@@ -3,9 +3,9 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Draft sound of V31, V35, V36, V37, V38, V39, V41, V42, and V54, synthesized here: the voice lines at their times, the effects, and the music.
 
-    /opt/moody-tools/bin/python sound.py <audio folder> [v31|v35|v36|v37|v38|v39|v40|v41|v42|v54]
+    /opt/moody-tools/bin/python sound.py <audio folder> [v31|v35|v36|v37|v38|v39|v40|v41|v42|v54|v56]
 
-V38 has no split-chat ad to mix it, so its soundtrack is also written whole, as `mix.wav`.
+V38 and V56 have no split-chat ad to mix it, so their soundtracks are also written whole, as `mix.wav`.
 """
 
 import json
@@ -103,6 +103,15 @@ LINES = {
         (9.8, "The Blender file is mine to keep."),
         (13.4, "Open moody dot tools."),
     ],
+    "v56": [
+        (0.1, "A bakery logo, drawn in curves."),
+        (4.9, "Zoom in. Keep going."),
+        (7.6, "The edge stays sharp."),
+        (11.0, "Stamp it on a bag."),
+        (13.9, "Hang it over the door."),
+        (15.4, "Moody hands you vector files."),
+        (17.4, "Open moody dot tools."),
+    ],
     "v39": [
         (0.6, "I play this one."),
         (3.0, "On my own keyboard."),
@@ -118,12 +127,12 @@ LINES = {
 def voice(folder: Path, card: str) -> None:
     """Speaks each line and lays it at its time, with the words' times beside it.
 
-    V31's, V38's, V40's, V42's, and V54's words are timed by the voice model, through the Scout's `read_aloud.py`, which `render.sh`
+    V31's, V38's, V40's, V42's, V54's, and V56's words are timed by the voice model, through the Scout's `read_aloud.py`, which `render.sh`
     puts beside the audio folder; the other cards' times are `say.py`'s guesses.
     """
     scout = folder.parents[1] / "scout"
     timed = None
-    if card in ("v31", "v38", "v40", "v42", "v54"):
+    if card in ("v31", "v38", "v40", "v42", "v54", "v56"):
         sys.path.insert(0, str(scout))
         import read_aloud
 
@@ -131,7 +140,7 @@ def voice(folder: Path, card: str) -> None:
         kokoro = Kokoro(str(read_aloud.timed_model()), str(MODEL / "voices-v1.0.bin"))
     else:
         kokoro = Kokoro(str(MODEL / "kokoro-v1.0.onnx"), str(MODEL / "voices-v1.0.bin"))
-    track = np.zeros(24_000 * 20, dtype=np.float32)
+    track = np.zeros(24_000 * 21, dtype=np.float32)
     words = []
     for at, line in LINES[card]:
         if timed is None:
@@ -253,8 +262,8 @@ def effects() -> dict[str, np.ndarray]:
     }
 
 
-def mix(folder: Path, seconds: float) -> None:
-    """V38's soundtrack: the voice, the music under it, and an effect at each press and arrival."""
+def mix(folder: Path, seconds: float, card: str) -> None:
+    """V38's or V56's soundtrack: the voice, the music under it, and an effect at each press and arrival."""
     out = np.zeros(int(seconds * RATE))
 
     def put(path: Path, at: float, gain: float) -> None:
@@ -266,9 +275,15 @@ def mix(folder: Path, seconds: float) -> None:
 
     put(folder / "voice" / "voice.wav", 0, 0)
     put(folder / "music" / "bed.wav", 0, -17)
-    for at in (4.9, 5.6):
-        put(folder / "sfx" / "click.wav", at, -9)
-    for name, at, gain in (("boom_logo", 0.0, -15), ("send", 5.6, -7), ("flip", 5.6, -9), ("boom_logo", 11.7, -11)):
+    cues = {
+        "v38": (("click", 4.9, -9), ("click", 5.6, -9), ("boom_logo", 0.0, -15), ("send", 5.6, -7), ("flip", 5.6, -9), ("boom_logo", 11.7, -11)),
+        "v56": (
+            ("boom_logo", 0.0, -15), ("click", 0.9, -12), ("click", 1.8, -12), ("click", 2.7, -12), ("send", 3.4, -12),
+            ("burn", 4.9, -16), ("flip", 10.0, -10), ("boom_logo", 11.25, -9), ("card_up", 13.8, -10), ("click", 14.3, -10),
+            ("boom_logo", 16.4, -11),
+        ),
+    }
+    for name, at, gain in cues[card]:
         put(folder / "sfx" / f"{name}.wav", at, gain)
     out *= np.minimum(1, (seconds - span(seconds)) / 1.0)
     soundfile.write(folder / "mix.wav", (out / max(1.0, np.abs(out).max())).astype(np.float32), RATE)
@@ -285,8 +300,8 @@ def main() -> None:
         soundfile.write(folder / "sfx" / f"{name}.wav", (sound / np.abs(sound).max() * 0.9).astype(np.float32), RATE)
     bed = played() if card == "v39" else music(21)
     soundfile.write(folder / "music" / "bed.wav", (bed / np.abs(bed).max() * 0.9).astype(np.float32), RATE)
-    if card == "v38":
-        mix(folder, 15.0)
+    if card in ("v38", "v56"):
+        mix(folder, {"v38": 15.0, "v56": 19.0}[card], card)
 
 
 if __name__ == "__main__":

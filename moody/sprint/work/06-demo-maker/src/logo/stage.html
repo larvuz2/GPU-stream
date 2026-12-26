@@ -1,0 +1,419 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  V56's picture, one canvas drawn at any time by seek(t): an invented bakery's mark draws itself as
+  Bezier curves with their anchors and handles, the camera goes into the tip of one score cut, pulls
+  back, and the same paths are stamped on a paper bag and painted on a sign over a door. Every frame
+  draws the paths again at its own scale, so the zoomed edge is as sharp as the curves. The mark,
+  the word, and the captions stay inside the 1080x1920 safe area.
+-->
+<meta charset="utf-8" />
+<style>
+  @font-face {
+    font-family: 'Word';
+    src: url('file:///usr/share/fonts/truetype/archivo-black/ArchivoBlack-Regular.ttf');
+  }
+  body {
+    margin: 0;
+    background: #15120f;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+  const c = document.getElementById('c').getContext('2d');
+  const CREAM = '#f3e8d2';
+  const CRUST = '#d8753a';
+  const INK = '#2a170d';
+  const LIME = '#d7f75b';
+  const BLUE = '#6cc7ff';
+
+  // The mark in its own units, centered at 0,0: each path is a list of cubic segments.
+  const loaf = [
+    [[-330, 150], [-390, -90], [-210, -270], [0, -270]],
+    [[0, -270], [210, -270], [390, -90], [330, 150]],
+    [[330, 150], [315, 205], [270, 220], [215, 220]],
+    [[215, 220], [70, 220], [-70, 220], [-215, 220]],
+    [[-215, 220], [-270, 220], [-315, 205], [-330, 150]],
+  ];
+  const cut = (x, y, k) => [
+    [[x - 62 * k, y + 108 * k], [x - 62 * k, y + 8 * k], [x - 10 * k, y - 76 * k], [x + 70 * k, y - 116 * k]],
+    [[x + 70 * k, y - 116 * k], [x + 68 * k, y - 20 * k], [x + 22 * k, y + 72 * k], [x - 62 * k, y + 108 * k]],
+  ];
+  const cuts = [cut(-160, 20, 0.95), cut(0, -20, 1.15), cut(165, 20, 0.95)];
+  const paths = [loaf, ...cuts];
+  // The point the camera goes into: the upper tip of the middle cut.
+  const TIP = cuts[1][0][3];
+
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const ease = (x) => {
+    x = clamp(x);
+    return x * x * (3 - 2 * x);
+  };
+  const span = (t, a, b) => ease((t - a) / (b - a));
+  const mix = (a, b, k) => a + (b - a) * k;
+
+  function trace(segments, part = 1) {
+    const whole = segments.length * part;
+    c.moveTo(...segments[0][0]);
+    segments.forEach(([p0, p1, p2, p3], i) => {
+      const k = clamp(whole - i);
+      if (k <= 0) return;
+      // De Casteljau: the first k of the segment is itself a cubic.
+      const at = (a, b) => [mix(a[0], b[0], k), mix(a[1], b[1], k)];
+      const q1 = at(p0, p1);
+      const m = at(p1, p2);
+      const q2 = at(q1, m);
+      const q3 = at(q2, at(m, at(p2, p3)));
+      c.bezierCurveTo(...q1, ...q2, ...q3);
+    });
+  }
+
+  function mark(body, scores, alpha = 1) {
+    c.globalAlpha = alpha;
+    c.fillStyle = body;
+    c.beginPath();
+    trace(loaf);
+    c.fill();
+    c.fillStyle = scores;
+    for (const one of cuts) {
+      c.beginPath();
+      trace(one);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  function text(words, x, y, size, color, font = 'Word', max = 820) {
+    c.font = `${font === 'Word' ? '' : '700 '}${size}px ${font}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = color;
+    c.fillText(words, x, y, max);
+  }
+
+  // Anchors and control handles, the same size on screen at any zoom.
+  function handles(px, part, alpha) {
+    c.globalAlpha = alpha;
+    paths.forEach((segments) => {
+      const whole = segments.length * part;
+      segments.forEach(([p0, p1, p2, p3], i) => {
+        if (whole <= i) return;
+        c.strokeStyle = BLUE;
+        c.fillStyle = BLUE;
+        c.lineWidth = 3 * px;
+        for (const [anchor, control, shown] of [[p0, p1, true], [p3, p2, whole >= i + 1]]) {
+          if (!shown) continue;
+          c.beginPath();
+          c.moveTo(...anchor);
+          c.lineTo(...control);
+          c.stroke();
+          c.beginPath();
+          c.arc(...control, 8 * px, 0, 7);
+          c.fill();
+          c.fillStyle = CREAM;
+          c.fillRect(anchor[0] - 9 * px, anchor[1] - 9 * px, 18 * px, 18 * px);
+          c.strokeRect(anchor[0] - 9 * px, anchor[1] - 9 * px, 18 * px, 18 * px);
+          c.fillStyle = BLUE;
+        }
+      });
+    });
+    c.globalAlpha = 1;
+  }
+
+  // The same view from a grid of pixels: the mark drawn once, 200 px wide, then cropped and enlarged.
+  const tiny = document.createElement('canvas');
+  tiny.width = tiny.height = 200;
+  function pixels(zoom, alpha) {
+    const g = tiny.getContext('2d');
+    const k = 200 / 800;
+    g.setTransform(k, 0, 0, k, 100, 100);
+    g.fillStyle = CRUST;
+    g.fillRect(-400, -400, 800, 800);
+    g.fillStyle = CREAM;
+    g.beginPath();
+    for (const one of cuts) {
+      g.moveTo(...one[0][0]);
+      for (const [, p1, p2, p3] of one) g.bezierCurveTo(...p1, ...p2, ...p3);
+    }
+    g.fill();
+    // The crop covers what the lens covers on screen.
+    const size = (440 / (1.2 * zoom)) * k;
+    c.save();
+    c.globalAlpha = alpha;
+    c.imageSmoothingEnabled = false;
+    c.beginPath();
+    c.arc(730, 1110, 220, 0, 7);
+    c.clip();
+    c.drawImage(tiny, 100 + TIP[0] * k - size / 2, 100 + TIP[1] * k - size / 2, size, size, 510, 890, 440, 440);
+    c.restore();
+    c.globalAlpha = alpha;
+    c.lineWidth = 8;
+    c.strokeStyle = INK;
+    c.beginPath();
+    c.arc(730, 1110, 220, 0, 7);
+    c.stroke();
+    c.fillStyle = INK;
+    c.beginPath();
+    c.roundRect(590, 1290, 280, 76, 38);
+    c.fill();
+    text('as pixels', 730, 1329, 44, CREAM, 'Inter');
+    c.globalAlpha = 1;
+  }
+
+  function paper(color, dot) {
+    c.fillStyle = color;
+    c.fillRect(0, 0, 1080, 1920);
+    c.fillStyle = dot;
+    for (let x = 30; x < 1080; x += 60) for (let y = 30; y < 1920; y += 60) c.fillRect(x, y, 4, 4);
+  }
+
+  function drawing(t) {
+    paper('#15120f', '#3a322a');
+    // Two dives: to 12x, a slow drift while the pixels are compared, then on to 400x.
+    const depth = Math.log(12) * span(t, 4.9, 6.4) + Math.log(1.25) * span(t, 6.4, 8.0) + Math.log(400 / 15) * span(t, 7.9, 9.0);
+    const back = span(t, 9.15, 10.4);
+    const zoom = Math.exp(depth * (1 - back));
+    // The tip travels to the middle of the picture early, while the scale is still small.
+    const toTip = span(t, 4.7, 6.0) * (1 - back);
+    const home = [540, 800];
+    const goal = [540, 760];
+    const sx = mix(home[0] + TIP[0] * 1.2, goal[0], toTip);
+    const sy = mix(home[1] + TIP[1] * 1.2, goal[1], toTip);
+    const scale = 1.2 * zoom;
+    const part = 0.2 + 0.8 * span(t, 0, 3.4);
+    const filled = span(t, 3.3, 4.2);
+    c.save();
+    c.translate(sx - TIP[0] * scale, sy - TIP[1] * scale);
+    c.scale(scale, scale);
+    if (filled > 0) mark(CRUST, CREAM, filled);
+    c.strokeStyle = CREAM;
+    // A canvas ignores a line width of zero and keeps the last one, so the width is checked before it is set.
+    const width = (mix(12, 4, filled) / scale) * (1 - span(t, 4.9, 5.6) * (1 - back));
+    if (width > 0) {
+      c.lineWidth = width;
+      c.lineJoin = 'round';
+      for (const one of paths) {
+        c.beginPath();
+        trace(one, part);
+        c.stroke();
+      }
+    }
+    handles(1 / scale, part, 1 - span(t, 4.2, 4.8) * 0.6);
+    c.restore();
+    // The word belongs to the far view.
+    c.globalAlpha = 1 - span(t, 4.7, 5.1) * (1 - span(t, 10.0, 10.4));
+    text('LOAFMOOR', 540, 1180, 112, CREAM, 'Word');
+    c.globalAlpha = clamp((zoom - 1.6) / 1.2);
+    if (c.globalAlpha > 0) {
+      c.fillStyle = INK;
+      c.beginPath();
+      c.roundRect(360, 270, 360, 130, 65);
+      c.fill();
+      text(`${Math.round(zoom)}×`, 540, 340, 76, LIME, 'Word');
+    }
+    c.globalAlpha = 1;
+    const lens = span(t, 6.2, 6.45) * (1 - span(t, 7.85, 8.1));
+    if (lens > 0) pixels(zoom, lens);
+  }
+
+  function bag(t) {
+    const u = t - 10.8;
+    c.fillStyle = '#5b7364';
+    c.fillRect(0, 0, 1080, 1920);
+    c.fillStyle = '#4a5f52';
+    c.fillRect(0, 1370, 1080, 550);
+    const push = 1 + 0.05 * clamp(u / 3);
+    c.save();
+    c.translate(540, 900);
+    c.scale(push, push);
+    c.translate(-540, -900);
+    c.fillStyle = 'rgba(0,0,0,.28)';
+    c.beginPath();
+    c.ellipse(560, 1420, 420, 46, 0, 0, 7);
+    c.fill();
+    c.fillStyle = '#c99a62';
+    c.beginPath();
+    c.moveTo(190, 450);
+    for (let i = 0; i <= 14; i++) c.lineTo(190 + i * 50, i % 2 ? 420 : 450);
+    c.lineTo(930, 1420);
+    c.lineTo(150, 1420);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#b48653';
+    c.beginPath();
+    c.moveTo(830, 450);
+    c.lineTo(890, 450);
+    c.lineTo(930, 1420);
+    c.lineTo(840, 1420);
+    c.fill();
+    c.fillStyle = 'rgba(70,40,15,.18)';
+    c.fillRect(182, 540, 710, 8);
+    // The print is there from the moment the stamp lands, on the voice's "Stamp".
+    if (u >= 0.45) {
+      c.save();
+      c.translate(520, 870);
+      c.rotate(-0.05);
+      c.scale(0.86, 0.86);
+      mark(INK, '#c99a62', 0.94);
+      text('LOAFMOOR', 0, 345, 104, INK);
+      c.restore();
+    }
+    const down = span(u, 0.05, 0.45);
+    const lift = span(u, 0.62, 1.2);
+    if (lift < 1) {
+      const y = mix(-300, 900, down * down) - lift * 1600;
+      c.fillStyle = '#6b3f22';
+      c.beginPath();
+      c.roundRect(430, y - 420, 180, 240, 80);
+      c.fill();
+      c.fillStyle = '#3b2314';
+      c.beginPath();
+      c.roundRect(180, y - 220, 680, 440, 40);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function door(t) {
+    const u = t - 13.8;
+    const push = 1 + 0.07 * clamp(u / 2.6);
+    c.save();
+    c.translate(540, 800);
+    c.scale(push, push);
+    c.translate(-540, -800);
+    c.fillStyle = '#8f4f3a';
+    c.fillRect(-60, -60, 1200, 2040);
+    c.fillStyle = '#7d4231';
+    for (let row = 0, y = -20; y < 1920; y += 62, row++) {
+      for (let x = -60 + (row % 2) * 80; x < 1140; x += 160) c.fillRect(x, y, 150, 6);
+      for (let x = -60 + (row % 2) * 80; x < 1140; x += 160) c.fillRect(x + 150, y, 6, 62);
+    }
+    // The door and its lit window.
+    c.fillStyle = '#20352f';
+    c.beginPath();
+    c.roundRect(270, 940, 540, 900, [270, 270, 0, 0]);
+    c.fill();
+    const lit = 0.55 + 0.45 * span(u, 0.5, 1.0);
+    c.fillStyle = `rgba(255,205,120,${lit})`;
+    c.beginPath();
+    c.roundRect(340, 1010, 400, 420, [200, 200, 12, 12]);
+    c.fill();
+    c.fillStyle = '#20352f';
+    c.fillRect(532, 1010, 16, 420);
+    c.fillRect(340, 1210, 400, 16);
+    c.fillStyle = '#d9b26a';
+    c.beginPath();
+    c.arc(740, 1520, 24, 0, 7);
+    c.fill();
+    c.fillStyle = '#54433a';
+    c.fillRect(-60, 1780, 1200, 300);
+    // The sign drops on its chains and settles.
+    const drop = span(u, 0, 0.45);
+    const swing = 0.05 * Math.sin(u * 9) * Math.exp(-u * 2.2);
+    c.translate(540, 250);
+    c.rotate(swing);
+    c.translate(0, mix(-520, 0, drop));
+    c.strokeStyle = '#2b1b12';
+    c.lineWidth = 12;
+    for (const x of [-300, 300]) {
+      c.beginPath();
+      c.moveTo(x, -400);
+      c.lineTo(x, 80);
+      c.stroke();
+    }
+    c.fillStyle = CREAM;
+    c.strokeStyle = INK;
+    c.lineWidth = 16;
+    c.beginPath();
+    c.roundRect(-400, 60, 800, 610, 46);
+    c.fill();
+    c.stroke();
+    c.save();
+    c.translate(0, 330);
+    c.scale(0.82, 0.82);
+    mark(CRUST, CREAM);
+    c.restore();
+    text('LOAFMOOR', 0, 590, 92, INK, 'Word', 720);
+    c.restore();
+  }
+
+  function card(t) {
+    const u = t - 16.4;
+    paper('#15120f', '#3a322a');
+    c.save();
+    c.translate(540, 620);
+    const s = 0.72 + 0.04 * clamp(u / 3);
+    c.scale(s, s);
+    mark(CRUST, CREAM);
+    c.restore();
+    text('SVG · PDF · PNG', 540, 920, 62, CREAM);
+    text('moody', 540, 1100, 150, CREAM);
+    const pill = span(u, 0.5, 0.8);
+    c.globalAlpha = pill;
+    c.fillStyle = LIME;
+    c.beginPath();
+    c.roundRect(250, 1215, 580, 130, 65);
+    c.fill();
+    text('Open moody.tools', 540, 1283, 56, INK, 'Word', 520);
+    c.globalAlpha = 1;
+  }
+
+  // Spoken words, a few at a time, the current one in lime; the end card shows the address itself.
+  let groups = [];
+  window.load = (words) => {
+    groups = [];
+    let group = [];
+    for (const word of words) {
+      group.push(word);
+      if (/[.?!]$/.test(word.text) || group.length === 3) {
+        groups.push(group);
+        group = [];
+      }
+    }
+    if (group.length) groups.push(group);
+    return document.fonts.load('40px Word');
+  };
+  function captions(t) {
+    const i = groups.findIndex((g, n) => t >= g[0].start - 0.05 && t < Math.min(g.at(-1).end + 0.35, groups[n + 1]?.[0].start ?? 99));
+    if (i < 0 || t >= 16.9) return;
+    const group = groups[i];
+    c.font = '72px Word';
+    const gap = 18;
+    const widths = group.map((w) => c.measureText(w.text).width);
+    const total = widths.reduce((a, b) => a + b, gap * (group.length - 1));
+    const k = Math.min(1, 800 / total);
+    c.save();
+    c.translate(540, 1470);
+    c.scale(k, k);
+    let x = -total / 2;
+    group.forEach((w, n) => {
+      const on = t >= w.start && (t < (group[n + 1]?.start ?? 99));
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.lineWidth = 14;
+      c.lineJoin = 'round';
+      c.strokeStyle = '#15100c';
+      c.strokeText(w.text, x, 0);
+      c.fillStyle = on ? LIME : '#ffffff';
+      c.fillText(w.text, x, 0);
+      x += widths[n] + gap;
+    });
+    c.restore();
+  }
+
+  window.seek = (t) => {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (t < 10.8) drawing(t);
+    else if (t < 13.8) bag(t);
+    else if (t < 16.4) door(t);
+    else card(t);
+    captions(t);
+  };
+</script>

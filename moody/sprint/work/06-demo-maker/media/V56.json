@@ -1,0 +1,26 @@
+{
+  "card": "V56",
+  "title": "The logo that never blurs",
+  "style": "drawn in code, full frame",
+  "feature": "AI logo design: real vectors",
+  "claims": [
+    {
+      "text": "A bakery logo, drawn in curves. Zoom in. Keep going. The edge stays sharp.",
+      "source": "moody/sprint/work/06-demo-maker/src/logo/stage.html: every frame draws the same cubic Bezier paths again at its own scale, up to 400 times; the inset 'as pixels' is the same view cropped from a 200 px wide picture of the mark"
+    },
+    {
+      "text": "Moody hands you vector files. SVG, PDF, PNG.",
+      "source": "https://moody.tools/ai-logo-generator/ (moody/web/src/site/content/design.ts): the agent delivers SVG, PDF, and PNG files that stay sharp at any size"
+    }
+  ],
+  "drawn_and_recorded": "Nothing is a recording and no app window is shown. Loafmoor is an invented bakery. The mark, the bag, and the sign are drawn in code on the sprint's machine, not made by Moody's VectorCraft.",
+  "credits": [
+    "Picture: canvas drawing written for this sprint (src/logo/stage.html)",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music and effects: synthesized by src/sound.py",
+    "Type: Archivo Black (OFL)"
+  ],
+  "seconds": 19.0,
+  "sound": "draft",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v56 <scratch folder> --out V56.mp4"
+}
