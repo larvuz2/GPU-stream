@@ -33,11 +33,12 @@ that fails to load is listed with its error.
 What the person brought decides where you start.
 
 **An idea.** Write the script yourself, or hand the `story` agent the idea, the feel the person
-wants, and who it is for. One short sentence a beat, said the way one person tells another; the first sentence is
-the hook (the `storytelling` skill). Where the video shows facts, hand `research` every date,
-number, place, and name with the sentence it is in, and use only what comes back with a source;
-keep the sources, since a chart shows them. Show the script before any voice is made, in the
-message that starts the work; in longer work, wait for their yes.
+wants, and who it is for. One short sentence a beat, said the way one person tells another; the
+first sentence is the hook, the surprising part itself and not its introduction (this skill's "Made
+for a feed" and the `storytelling` skill). Where the video shows facts, hand `research` every date,
+number, place, and name with the sentence it is in, and use only what comes back with a source; keep
+the sources, since a chart shows them. Show the script before any voice is made, in the message that
+starts the work; in longer work, wait for their yes.
 
 **A script.** Use it as it is. Offer a change to what it says once, as a suggestion.
 
@@ -54,7 +55,7 @@ line, fix the names it misheard, and show them to the person to confirm before y
 Write the script, exactly as spoken, into the scene folder:
 
 ```text
-engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && cat > motion/NAME/script.txt <<'TXT'\nIn 1497 four ships left Lisbon.\n...\nTXT")
+engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && cat > motion/NAME/script.txt <<'TXT'\nFour ships left Lisbon in 1497. Two came back.\n...\nTXT")
 ```
 
 ## 3. The style
@@ -96,8 +97,9 @@ A `motion/styles/NAME.py` is code, and it runs on every motion command that load
 (`styles` alone reads only the JSON). One you did not write, from an uploaded archive or a
 project someone shared, you read in full before running any motion command in that project.
 
-**The opening beat**, as a scene of its own, in kinds every candidate has (`text`, `shape`,
-`picture`, `backdrop`, `ink`, and the rest that `kinds` marks shared):
+**The opening beat**, the first three seconds with what they pay, as a scene of its own, in kinds
+every candidate has (`text`, `shape`, `picture`, `backdrop`, `ink`, and the rest that `kinds` marks
+shared):
 
 ```text
 engine_exec(engine_id, "cutroom motion new ref-look --name NAME")
@@ -217,7 +219,7 @@ longer work, show it in one card and wait for the yes:
   "components": {"type": "stack", "children": [
     {"type": "text", "text": "Map Story, vertical, 0:48. Each piece lands on the word in the Lands on column."},
     {"type": "table", "columns": ["#", "At", "Said", "Shown", "Lands on", "Camera"], "rows": [
-      ["1", "0:00", "In 1497 four ships left Lisbon.", "Lisbon pinned; 1497 in cut-out numbers", "Lisbon, 1497", "Close on Lisbon"],
+      ["1", "0:00", "Four ships left Lisbon in 1497. Two came back.", "Lisbon pinned; a cut-out 4 slaps down, then a red 2 over it", "four, two", "Close on Lisbon"],
       ["2", "0:04", "They sailed south, around the tip of Africa.", "A dashed route runs down the coast and around the Cape", "south, Africa", "Pulls back to the Atlantic"],
       ["3", "0:09", "...", "...", "...", "..."]]},
     {"type": "field", "id": "notes", "label": "Anything to change?", "lines": 2}]},

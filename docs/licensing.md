@@ -285,7 +285,8 @@ for those parts.
 
 `cargo xtask licenses` (`crates/xtask`), `deny.toml`, and the `Licenses` workflow
 (`.github/workflows/licenses.yaml`) hold this page to the dependency graph, on
-every push to `main` and every pull request.
+every push to `main` and every pull request, except a change to Moody's own
+files alone, which reaches no dependency on this page.
 
 The gate resolves the crate graph of both configurations with
 `cargo metadata` over the four Linux release targets, normal dependencies only:

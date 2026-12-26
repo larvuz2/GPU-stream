@@ -50,7 +50,7 @@ def test_the_page_lists_everything_the_agent_has_and_what_can_be_set(admin):
     assert {skill["name"] for skill in view["skills"]} == {skill.name for skill in deployed_skills()}
     assert [dial["id"] for dial in view["dials"]] == [dial.key for dial in DIALS] and len(view["rules"]) == len(RULES)
     asks = {tool["name"] for tool in view["tools"] if tool["approval"]}
-    assert asks == {"http_request", "github_pr", "github_merge", "social_post", "ads"}
+    assert asks == {"http_request", "github_pr", "github_merge", "social_post", "schedule", "ads"}
     assert not any(tool["askable"] for tool in view["tools"] if tool["approval"] or tool["reads"])
     assert any(agent["engine"] for agent in view["agents"]) and len(view["approaches"]) > 40
     assert (view["controls"], view["version"], view["ready"]) == ({}, None, True)

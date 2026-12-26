@@ -200,14 +200,15 @@ Every checkout is on the account's one Stripe customer, made before its first
 holds for it then. A refund or a dispute made in Stripe moves no credits: it
 is recorded and logged for the operator (`settle_payment_reversal`).
 
-Moody mails a customer three times, through Resend (`mail.py`), only where the
+Moody mails a customer four times, through Resend (`mail.py`), only where the
 deployment set Resend's key, the sender, and the site (`Config.mail`): a
 welcome on the first reading of a new profile whose sign-in address the auth
 server says was confirmed (`profile`, `welcome`), a receipt for an invoice
 Stripe holds paid for more than nothing (a plan's first payment, a renewal,
 or a plan change, `settle_invoice`) and for a paid top-up, which makes no
 invoice (`mail_top_up`), and a note for a renewal or a plan change whose
-payment failed (`settle_invoice`). Each goes to the account's own
+payment failed (`settle_invoice`), and a note when a scheduled task paused itself
+or a one-off did not go out (`schedule.notify`). Each goes to the account's own
 address, never one a request names, and at most once for its template and key
 (`mail_once`, `public.mail_sends`), however often its moment comes round.
 """
@@ -252,6 +253,7 @@ import memory
 import portrait
 import reading
 import relay
+import schedule
 import signup_source
 import socials
 import styles
@@ -1058,6 +1060,8 @@ class Config:
     turn_limit_max: int = 1000
     # How long a step waits for the person's approval before the agent is told to end its turn and ask
     approval_seconds: float = 600
+    # Whether scheduled tasks that are due are run (`schedule.py`)
+    schedule: bool = True
     # Where the loop reaches the Messages API where not Anthropic's own address: a proxy that holds the key. A turn
     # on a person's own key never goes there (`Sessions.own_key`)
     anthropic_base_url: str = ""
@@ -3548,6 +3552,7 @@ class Sessions:
 
         Only what they typed counts. Left out are a message that locked in a
         card, whose words the card gave, the turn a linked repository opens,
+        the turn a scheduled task opens,
         and the messages a turn joins together, each of which has an event of
         its own. So is a note found in an answer the agent offered for a tap,
         in a question or a message from its away work: the page sends a
@@ -3568,7 +3573,7 @@ class Sessions:
         typed = (row["data"] for row in rows if row["kind"] == "user_message")
         return any(
             memory.their_words(text, data["text"])
-            for data in typed if isinstance(data.get("text"), str) and not data.keys() & {"ui", "linked", "messages"}
+            for data in typed if isinstance(data.get("text"), str) and not data.keys() & {"ui", "linked", "messages", "scheduled"}
         )
 
     def skill_proposal(self, user: User, name: str, description: Any, body: Any, deployed: Collection[str]) -> dict[str, Any]:
@@ -10014,6 +10019,7 @@ class Sessions:
         changed = self.store.update(
             "social_accounts", {"last_posted_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{row['id']}"
         )
+        self.keep_post(row, published.url)
         return (changed[0] if changed else row), published
 
     def rename_social(self, user: User, project_id: str, social_id: str, name: str) -> dict[str, Any]:
@@ -10045,7 +10051,9 @@ class Sessions:
         if files > socials.FILES_MOST:
             raise Refused(400, f"A Discord post carries up to {socials.FILES_MOST} files; this has {files}.")
 
-    def post_social(self, row: dict[str, Any], text: str, files: list[Upload]) -> tuple[dict[str, Any], str | None]:
+    def post_social(
+        self, row: dict[str, Any], text: str, files: list[Upload], keep: bool = True
+    ) -> tuple[dict[str, Any], str | None]:
         """Post through a social, and return its row as it now is and the post's link in Discord.
 
         Raises:
@@ -10065,7 +10073,15 @@ class Sessions:
             "social_accounts", {"last_posted_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{row['id']}"
         )
         channel = str(message.get("channel_id") or row["channel_id"])
-        return (changed[0] if changed else row), socials.message_url(row["guild_id"], channel, message["id"])
+        url = socials.message_url(row["guild_id"], channel, message["id"])
+        if keep:
+            self.keep_post(row, url)
+        return (changed[0] if changed else row), url
+
+    def keep_post(self, row: dict[str, Any], url: str | None) -> None:
+        """Keep the link of a post with the scheduled run that made it, where the project's turn is one (`schedule.note_link`)."""
+        if url:
+            schedule.note_link(self, row["project_id"], {"kind": "post", "label": row["name"], "url": url, "network": row["network"]})
 
     @staticmethod
     def discord_refusal(name: str, error: DiscordError) -> Refused:
@@ -10099,7 +10115,7 @@ class Sessions:
             )
         brand = self.catalog.data["brand"]
         line = f"Connected to {brand}. What the project {project['name']} posts will appear here."
-        posted, url = self.post_social(row, line, [])
+        posted, url = self.post_social(row, line, [], keep=False)
         return {"social": self.social_view(posted), "url": url}
 
     def forget_social_webhook(self, row: dict[str, Any]) -> None:
@@ -11255,7 +11271,8 @@ class Sessions:
         (`moody_claim_queued`). Guest replies past their hour, and their
         admissions past the day they count in, are deleted (`moody_guest_purge`,
         `guest.py`). The voices of accounts deleted since are deleted at their
-        service (`forget_orphans`). Work for people who are away is claimed
+        service (`forget_orphans`). Scheduled tasks that are due start their
+        turns, and runs whose turn ended are closed (`schedule.claim`). Work for people who are away is claimed
         and handed to jobs (`away.claim`), and so are the learning passes over
         what was said since the last (`portrait.claim`).
         """
@@ -11290,6 +11307,9 @@ class Sessions:
             did["started"] += 1
         did["guest_purged"] = int(self.store.rpc("moody_guest_purge") or 0)
         did["orphans_forgotten"] = self.forget_orphans()
+        # Before the visits to people away, since a task is what the person asked for and takes its project's turn
+        if claimed := schedule.claim(self):
+            did["scheduled"] = claimed
         if claimed := away.claim(self):
             did["away"] = claimed
         if claimed := portrait.claim(self):

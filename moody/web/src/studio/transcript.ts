@@ -55,6 +55,9 @@
  *   because the credits ran out (`credits`), which offers the way to more.
  * - An `artifact` is a card for the page the agent published. Each event is a card of its own,
  *   and a card of an older version opens the newest one, which {@link newestArtifacts} reads.
+ * - A `user_message` with `scheduled` is a task's run opening a turn, a `scheduled` entry: it answers
+ *   no question, locks no card, and is no reply to a message left while the person was away. A
+ *   `schedule` event of a task made is a `scheduleCard` entry; its other actions draw nothing.
  * - A `ui` card is locked in by a later `user_message` whose `ui` names it, with that message's
  *   value; one not locked in is `current` until the person sends anything else.
  * - A `preview` is a card of work in progress. Each one knows how many previews its turn showed
@@ -103,6 +106,7 @@ import type {
   Asset,
   AwayData,
   LibraryData,
+  ScheduleData,
   Media,
   MovieTimeline,
   PlanItem,
@@ -161,6 +165,19 @@ export type TranscriptItem =
       /** The library entries the message attaches, by identifier, in order. */
       attachments: readonly string[];
     }
+  | {
+      /** The message that opens a scheduled task's run: its instructions, not words the person typed. */
+      type: 'scheduled';
+      key: string;
+      taskId: string;
+      runId: string;
+      title: string;
+      /** When the run was due, as an ISO 8601 timestamp. */
+      dueAt: string;
+      text: string;
+    }
+  /** A scheduled task just made. */
+  | { type: 'scheduleCard'; key: string; task: ScheduleData['task'] }
   | { type: 'agent'; key: string; text: string; streaming: boolean; first: boolean }
   | {
       type: 'thinking';
@@ -615,6 +632,20 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           items.push({ type: 'linked', key, repo: event.data.linked });
           break;
         }
+        const run = event.data.scheduled;
+        if (run !== undefined) {
+          // Not the person's words: it answers no question and locks no card.
+          items.push({
+            type: 'scheduled',
+            key,
+            taskId: run.task_id,
+            runId: run.run_id,
+            title: run.title,
+            dueAt: run.due_at,
+            text: event.data.text,
+          });
+          break;
+        }
         for (const index of openAways.splice(0)) {
           const away = items[index];
           if (away?.type === 'away') {
@@ -842,6 +873,11 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         break;
       case 'usage':
         usages.set(event.turn_id, event.data);
+        break;
+      case 'schedule':
+        if (event.data.action === 'created') {
+          items.push({ type: 'scheduleCard', key, task: event.data.task });
+        }
         break;
       case 'error':
         items.push({
@@ -1293,7 +1329,7 @@ export interface Activity {
  * @returns The activity, or `null` while another entry shows what is going on.
  */
 export function agentActivity(items: readonly TranscriptItem[]): Activity | null {
-  const since = items.slice(items.findLastIndex((item) => item.type === 'user') + 1);
+  const since = items.slice(items.findLastIndex((item) => item.type === 'user' || item.type === 'scheduled') + 1);
   if (since.some((item) => item.type === 'approval' && item.outcome === null)) {
     return null;
   }

@@ -303,7 +303,7 @@ def feedback(
         rows = store.rows("project_events", **scope, id=f"eq.{originals[0]}", limit="1")
         message = rows[0] if rows and rows[0].get("data", {}).get("queued") is True else {}
     match = FEEDBACK.fullmatch(str(message.get("data", {}).get("text") or "").strip())
-    if not match or message.get("data", {}).get("linked") or (match[1].lower(), match[2].lower(), int(match[3] or 1)) != (decision, tag, item):
+    if not match or message.get("data", {}).get("linked") or message.get("data", {}).get("scheduled") or (match[1].lower(), match[2].lower(), int(match[3] or 1)) != (decision, tag, item):
         raise Refused(400, "The current message needs an explicit media vote, such as approve @take or reject @take take 2.")
     media = asset.get("media", [])
     if asset.get("project_id") != project_id or type(item) is not int or not 1 <= item <= len(media):

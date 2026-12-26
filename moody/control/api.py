@@ -108,6 +108,7 @@ import billing
 import genui
 import offers
 import relay
+import schedule
 from catalog import ID_CHARACTERS, QUERY_CHARACTERS
 from catalog import LISTED as CATALOG_LISTED
 from catalog import MOST as CATALOG_MOST
@@ -142,6 +143,31 @@ class LinkChoice(BaseModel):
     """What `POST /v1/sessions/{sid}/link` takes, all of it optional: the picture to open, its desktop by default."""
 
     stream: str | None = None
+
+
+class NewTask(BaseModel):
+    """What `POST /v1/projects/{project_id}/schedule` takes: what to do, and one time or how often (`schedule.create`)."""
+
+    title: str | None = None
+    instructions: str | None = None
+    run_at: str | None = None
+    repeats: dict[str, Any] | None = None
+    timezone: str | None = None
+    may_post: list[str] | None = None
+    may_make_video: bool = False
+
+
+class TaskChanges(BaseModel):
+    """What `PATCH /v1/schedule/{id}` takes: any of a new task's fields, and whether it is active or paused."""
+
+    title: str | None = None
+    instructions: str | None = None
+    run_at: str | None = None
+    repeats: dict[str, Any] | None = None
+    timezone: str | None = None
+    may_post: list[str] | None = None
+    may_make_video: bool | None = None
+    status: str | None = None
 
 
 class Presence(BaseModel):
@@ -926,6 +952,8 @@ def create_app(
             "github": config.github and config.supabase,
             "epic": config.epic and config.supabase,
             "generation": config.generation,
+            # Whether scheduled tasks run here (`schedule.py`); a page that reads none shows nothing of them
+            "schedule": config.schedule and config.agent and config.supabase,
             # The ways each social network can be connected here, by network; none where socials are off
             "socials": config.social_ways,
             # The ways each ad platform can be connected here, by platform; none where ads are off
@@ -1296,6 +1324,33 @@ def create_app(
     @app.get("/v1/projects/{project_id}")
     def get_project(project_id: str, who: Who) -> dict[str, Any]:
         return {"project": service().public_project(service().owned_project(who, project_id))}
+
+    # Scheduled tasks (`schedule.py`)
+
+    @app.get("/v1/schedule")
+    def scheduled(who: Who, project: str | None = None) -> dict[str, Any]:
+        return schedule.listing(service(), who, project)
+
+    @app.get("/v1/schedule/{task_id}/runs")
+    def scheduled_runs(task_id: str, who: Who, before: str | None = None) -> dict[str, Any]:
+        return schedule.runs(service(), who, task_id, before)
+
+    @app.post("/v1/projects/{project_id}/schedule")
+    def schedule_task(project_id: str, body: NewTask, who: Who) -> dict[str, Any]:
+        return schedule.create(service(), who, project_id, body.model_dump(exclude_unset=True), "person")
+
+    @app.patch("/v1/schedule/{task_id}")
+    def change_task(task_id: str, body: TaskChanges, who: Who) -> dict[str, Any]:
+        return schedule.change(service(), who, task_id, body.model_dump(exclude_unset=True), "person")
+
+    @app.post("/v1/schedule/{task_id}/run")
+    def run_task(task_id: str, who: Who) -> dict[str, Any]:
+        return schedule.run_now(service(), who, task_id)
+
+    @app.delete("/v1/schedule/{task_id}")
+    def delete_task(task_id: str, who: Who) -> dict[str, bool]:
+        schedule.remove(service(), who, task_id)
+        return {"deleted": True}
 
     @app.post("/v1/projects/{project_id}/seen")
     def project_seen(project_id: str, who: Who, body: Presence | None = None) -> dict[str, Any]:
