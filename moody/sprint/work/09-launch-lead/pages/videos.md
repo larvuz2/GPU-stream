@@ -23,7 +23,8 @@ stands, with one addition: a film may carry its own start.
   The eight delivered files are about 55 MB, so shrink each:
   `ffmpeg -i V01.mp4 -vf scale=720:1280 -c:v libx264 -crf 26 -preset slow -c:a aac -b:a 128k -movflags +faststart out.mp4`
   Look at the shader films after it: fine grain may need a lower `crf`. V14 is already there as
-  `media/motion/words-read-before.mp4`. Posters: the Editor's `media/<card>-cover.jpg`, as WebP; where a card has none,
+  `media/motion/words-read-before.mp4` (same length, and the same picture at the one frame compared; its sound was not
+  compared). Posters: the Editor's `media/<card>-cover.jpg`, as WebP; where a card has none,
   a frame of the video.
 
 ## Head and top
