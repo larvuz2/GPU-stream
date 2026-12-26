@@ -772,10 +772,10 @@ export const designPages: readonly ContentPage[] = [
     cluster: 'design',
     keyword: 'ai logo generator',
     title: `AI Logo Generator: Vector Logos That Scale | ${brand} AI`,
-    description: `${brand}’s agent designs your logo in VectorCraft: directions in black, a refined mark, color and type, and SVG, PDF, and PNG files that stay sharp at any size.`,
+    description: `${brand}’s agent designs your logo in VectorCraft: directions in black, a refined mark, color and type, then SVG and PDF that stay sharp at any size, and a PNG.`,
     eyebrow: 'AI logo design',
     h1: 'An AI logo generator that draws real vectors',
-    lede: `${brand}’s AI logo generator designs a logo with you in VectorCraft, a vector design app: the agent takes a short brief, draws three directions in black, refines the one you choose with real geometry and type, builds the color, lockup, one-color, and reversed versions around it, and delivers SVG, PDF, and PNG files that stay sharp at any size.`,
+    lede: `${brand}’s AI logo generator designs a logo with you in VectorCraft, a vector design app: the agent takes a short brief, draws three directions in black, refines the one you choose with real geometry and type, builds the color, lockup, one-color, and reversed versions around it, and delivers SVG and PDF files that stay sharp at any size, and a PNG.`,
     start: {
       discipline: 'design',
       format: 'Logo',
