@@ -6,8 +6,8 @@
 
 # One pull request, ready to open
 
-All the repairs of this branch in one pull request: 90 files, without the sprint's own. Tried in a fresh clone on `main` at #155
-(42d2f06), and pushed nowhere.
+All the repairs of this branch in one pull request: 102 files, without the sprint's own. Tried in a separate worktree on `main` at #156
+(4778fe41), which has #154 and #157 too, and pushed nowhere.
 
 **Three things of the sprint stay out**, not one: `moody/sprint/`, `.claude/settings.json` (it forbids tools to these sessions, and would do
 so to yours), and `moody/marketing/ads/split-chat/`, an advertisement the sprint's branch started with.
@@ -25,11 +25,8 @@ git show origin/claude/sprint-10-product-engineer:moody/sprint/work/10-product-e
 gh pr create --base main --title "Moody: what the site promises is what a new account gets" --body-file ../body.md
 ```
 
-*You should see* "90 files changed" before the push. This page is frozen since 26 December, 16:40 UTC: only a fault that harms somebody still goes in. A file outside `moody/` and
-`addons/modal/cutroom/` is a mistake. If `git merge` names a conflict, `main` has moved: stop, and this seat brings the branch up to date.
-
-#154, #156, and #157 may be merged before this or after it, as they stood on 26 December, 18:20 UTC: tried together, with
-no conflict, still 90 files, and the tests pass (`ready.md`, "Checks with the three open pull requests").
+*You should see* "102 files changed" before the push. A file outside `moody/` and `addons/modal/cutroom/` is a mistake. If `git merge` names
+a conflict, `main` has moved: stop, and this seat brings the branch up to date. #158, open on 26 December, 19:50 UTC, merges with the branch without one.
 
 ## Before it is merged
 
@@ -45,4 +42,3 @@ If you took `free-lines.patch` already, nothing changes: the two merge.
 
 - The site deploys as it does for any merge. Look at the home page on a phone, `/pricing/`, and `/text-to-animation/`.
 - The control plane has to be deployed (the paused-account message, the game cards), and the Cut Room's image built again (its sound, the tall films).
-- `p32-studio.patch` and `p23-demo.patch` are not in it: they change files that #154 is changing.

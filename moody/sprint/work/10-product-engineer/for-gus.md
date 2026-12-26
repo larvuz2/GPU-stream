@@ -113,6 +113,9 @@ The live pages now offer a free account one short video. By #155's own notes non
 2. **Images.** Rebuild the workspace and Blender images as `addons/modal/README.md` describes. Blender without a machine needs them.
 3. **Check.** Sign up with an address Moody has never seen and ask for a five-second video.
    *You should see* a video with sound, and no word of a plan. If a plan is asked for, step 1 is not done.
+4. **Scheduled tasks (#154).** In the same editor, run `moody/supabase/migrations/20270109120000_scheduled_tasks.sql`, if it was not run with the
+   merge; then deploy the control plane and the site. *You should see* "Scheduled" in a project's right column, and a task set for a few minutes
+   ahead run at its time. Without the step, #154's notes say, its pages answer with an error and the rest works as before.
 
 ## 6. The terms page
 

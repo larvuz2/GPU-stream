@@ -13,7 +13,7 @@ Not `moody/sprint/` alone has to stay out, as this page said before; that page n
 home page, its answers, the video page, and the guest sign-in say that video needs a plan. The patch corrects only those lines, on
 `main` alone (24). Then the whole branch.
 
-The branch has `main` up to #155 in it, merges with the patch cleanly, and every text now agrees with #155. Pull requests that
+The branch has `main` up to #156 in it, merges with the patch cleanly, and every text now agrees with #155. Pull requests that
 change pages (A, B, C, E, H, K, P, Q, and R) can no longer be opened one by one: W corrects all of them together. **The simplest choice is
 the one in `pull-request.md`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, AA, AB, AC, and AE.
 Below them are write-ups that change no file. Pictures are in `shots/`.
@@ -61,6 +61,11 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | AM. Billing tells a free account what it can start (40) | `daff7d6` | |
 | AN. The old plan line (41) | `f1cd6ae` | |
 | AO. One film at a time (42) | `fdb5076` | AA |
+| AP. The studio's keyboard and focus (P32) | `f2ce2b5` | |
+| AQ. The demo starts FilmCraft itself (P23) | `8599763` | |
+| AR. The README's test command | `eeccefe` | |
+| AS. A scheduled task's credits (43) | `9e49927` | |
+| AT. An unsaved scheduled task is kept (44) | `5df31af` | |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
@@ -698,7 +703,7 @@ here", and with none open the database raises the other refusal (`Sessions.reque
 Commit `Moody: a step that needs a plan says so, and names no credits a free account cannot buy`. The line, which is also what a route refuses with, reads "This step opens
 with a plan. What you have made is kept." `STUDIO.md` quoted an older refusal and now quotes this one.
 
-1. **Reproduced before?** By the tester, and in the code. 2. **Gone now?** In what the server sends. The demo has its own copy, which is in `p23-demo.patch`, because #154 changes that file.
+1. **Reproduced before?** By the tester, and in the code. 2. **Gone now?** In what the server sends. The demo has its own copy, corrected by commit `8599763`.
 3. **What else?** Nothing reads the words: the page goes by `limit`. What the agent itself is told is unchanged, since credits an operator grants do open the step. 4. **Stripped?** Yes, one sentence.
 
 ## 42. Bug 24: two films played at once
@@ -708,6 +713,22 @@ Commit `Moody site: one example film plays at a time`. Starting a film pauses th
 1. **Reproduced before?** Yes, on the built `/text-to-animation/` at 390 and 1366 wide: both films ran, neither muted. 2. **Gone now?** Yes, there and on the patched `/videos/`: of three
 films started in turn only the last ran, and the first went on from where it was. 3. **What else?** Only the films of these grids; the home page's cards had a rule of their own already.
 4. **Stripped?** Yes, with a test (`site/oneFilm.test.ts`) that fails when the pause is taken out.
+
+## 43. Bug 26: a scheduled task said nothing of its cost
+
+Commit `9e49927`. The form says "Each run spends credits, as a message in the chat does.", and each past run shows its charge. Picture: `shots/s18-schedule.jpg`.
+
+1. **Reproduced before?** Yes, on the built demo at 1366 and 390 wide: no such words, though the server sends each run's credits. 2. **Gone now?** Yes, the same script on the
+new build. No real run was seen; the demo's figures are made up. 3. **What else?** Text alone. **The figure leaves out a machine's minutes**: the server adds up the calls and the
+model (`spent` in `control/schedule.py`), so a run that starts Blender costs more than it shows. Read in the code, and not changed here. 4. **Stripped?** Yes.
+
+## 44. Bug 27: closing the new task's form dropped what was typed
+
+Commit `5df31af`. The words and choices are there when "New" is pressed again, until the task is saved, "Cancel" is pressed, another project opens, or the page is loaded again.
+
+1. **Reproduced before?** Yes, on the built demo, by Escape, the X, and the arrow, at both sizes. 2. **Gone now?** Yes, all three, by the same script; after "Cancel" and after a
+save the form is empty. 3. **What else?** Editing an existing task still drops its changes on Escape: kept ones could undo what the agent changed meanwhile. 4. **Stripped?** Yes.
+No test covers it but the script. 43 and 44 also apply to `main` alone.
 
 ## Looked at and left: P39's still, and P41
 
@@ -719,7 +740,7 @@ films started in turn only the last ran, and the first went on from where it was
 ## P37: four control-plane tests that failed on `main`
 
 **The environment, not a fault.** The four import `control/app.py`, which imports the `modal` package, and the README's test command does not install it.
-With the version `addons/modal/requirements.txt` pins, all four pass; without it, the same four fail. `test-command.patch` corrects the
+With the version `addons/modal/requirements.txt` pins, all four pass; without it, the same four fail. Commit `eeccefe` corrects the
 README's command. It is not a commit, since #154 changes the README; it applies to `main`, to #154's branch, and here.
 
 ## Not a commit: the terms' sentence on video
@@ -771,9 +792,9 @@ I recommend all pages. What it costs: a visitor reads the title and then the box
 1. **Reproduced before?** Yes: the table. 2. **Gone now?** Yes, on the built page in Chromium. 3. **What else?** Compared on a third of the pages at 390, 820,
 and 1366 wide: only this page moved, and not at 1366. The paragraph is still before the box for a screen reader. 4. **Stripped?** Yes. Lint, types, and the build pass.
 
-## Not a commit: P32, two bugs in the studio
+## P32: two bugs in the studio
 
-`p32-studio.patch`, for `main` once #154 is merged or closed; it also applies to #154's branch and to this one, so its session could take it.
+Commit `f2ce2b5`, in the branch since #154 was merged. "With the patch" below means with that commit.
 
 | `?demo=movie`, 1366x768 | Before | With the patch |
 | --- | --- | --- |
@@ -790,12 +811,10 @@ Types and lint pass on `main` and on #154's branch.
 Pressing Enter or Space again, or clicking twice, sends the answer once; with the mouse the question looks as it did. Not tried: an answer that fails to send, a screen reader.
 4. **Stripped?** Yes. Pressing Generate still drops the focus: its button gives way to "Generate again", which spends credits, so the focus should not land there unasked.
 
-## Not a commit: P23, the demo asks before a machine
+## P23: the demo asked before a machine
 
-`p23-demo.patch` is written and tried, and waits because half of it is in `studio/demo.ts`, which another session is
-changing. The movie scene starts FilmCraft by itself, as the product does, and names its cost in the report. The other half
-is needed with it: without it, a person who stops the turn early and comes back to the project finds FilmCraft waiting for
-a machine that nobody started. Seen, then gone with the patch. Apply it with `git apply` once that file is free.
+Commit `8599763`, in the branch since #154 was merged. The movie scene starts FilmCraft by itself, as the product does, and names its cost in the report. Without the
+half in `studio/demo.ts`, a person who stopped the turn early and came back found FilmCraft waiting for a machine that nobody started.
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
 
@@ -804,8 +823,17 @@ rule (`opening_card`), for a demo account without a plan alone. Picture: `shots/
 
 1. Reproduced: in the code alone. `kindCard` gave the bare line whatever the plan, while the server adds the words. No picture of before was taken.
 2. Gone: yes, in the built demo, by pressing "Games": the words show at 1280 and 390 wide, and not in `?demo=subscribed`.
-3. Other effects: `kindCard` has one caller. `?demo=limit` still opens, with FilmCraft started and no approval asked. The movie scene was not played through.
+3. Other effects: `kindCard` has one caller. `?demo=limit` still opens, with FilmCraft started and no approval asked. The movie scene was played through in shift 18.
 4. Stripped: seven added lines, two of them in docblocks, one of which the patch had left stale.
+
+## Checks after #154, #156, and #157 were merged, shift 18
+
+The branch with `main` at 4778fe41 in it, merged without a conflict.
+
+- The control plane's and the catalog's tests: 3,706 passed, 196 skipped. The Cut Room's: 660 passed, 22 skipped. The database's: all pass.
+- The web: all 40 test files, lint, and the build of 58 pages, again after 43 and 44; the other suites ran before those two, which change only the web.
+- `ruff-check`, `codespell`, and the documents' tables. Not run: the Rust hooks, and the other hooks. No Rust changed on this branch.
+- Chromium: P32's two bugs again, beside the new Scheduled panel; the demo's movie from its first question to its last word, at 1366 and 390 wide, with no approval asked.
 
 ## Checks with the three open pull requests, shift 17
 

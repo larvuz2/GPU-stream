@@ -6,48 +6,44 @@
 
 # Handoff: Product engineer
 
-Shift 17, 26 December 2026, from 18:25 UTC. **#154 moved** (it took in `main` at 17:59 UTC and no longer conflicts), and #156 and #157 are new.
-All three are open. `main` is still at #155 (42d2f06). No product code was committed; the pull request stays frozen.
+Shift 18, 26 December 2026, from 19:23 UTC. **#154, #156, and #157 are merged**, and `main` (4778fe41) is in this branch.
+Only #158 is open (tests on pull requests); it merges with this branch without a conflict.
 
-## Done, in shift 17
+## Done, in shift 18
 
-- **All of it fits together**: this branch, the three open pull requests, and the patches for the studio, the demo, and the test command, built and
-  tested as one tree (`ready.md`, "Checks with the three open pull requests"). The order of merging does not matter.
-- **P23**: `p23-demo.patch` is complete, with "Needs a plan." on the demo's game cards (`shots/s17-kinds.jpg`). It applies to `main`, to this branch, and to #154.
-
-## Done, in shift 15
-
-- **P47**, bugs 23, 24, and 25:
-  - **24**: one film plays at a time, with a test, in the pull request and on the videos page (`ready.md`, 42).
-  - **23**: the step that needs a plan names no credits (`ready.md`, 41). The demo's own copy of that line is in `p23-demo.patch`.
-  - **25**: `videos-page.patch` has the Launch lead's three new prompts (L35) and a line under each (`ready.md`, P35; `shots/s15-notes.jpg`).
-- `pull-request.md`: 90 files, counted by its own commands on `main`, and **frozen**: only a fault that harms somebody goes in.
-- Before: P01 to P22, P24 to P46. `ready.md` lists the pull requests, A to AO.
+- **P32, P23, and the README's test command are commits now**, no longer patches (`ready.md`, AP to AR). The demo's movie was played from start to end for the first time.
+- **Bug 26**: the scheduled tasks' form says that each run spends credits, and the history says what each spent (`ready.md`, 43).
+- **Bug 27**: a new scheduled task left unsaved is there when the form opens again (`ready.md`, 44). Picture of both: `shots/s18-schedule.jpg`.
+- **`pull-request.md`** is right for today's `main`: 102 files. Its text names the new parts. `for-gus.md`, list 5, has #154's database step.
+- All of the control plane's, the Cut Room's, the database's, and the web's tests pass (`ready.md`, "Checks after #154 ...").
+- Before: P01 to P47. `ready.md` lists the pull requests, A to AT.
 
 ## Next
 
-1. When #154 is merged or closed: merge `main`, and apply `p32-studio.patch`, `p23-demo.patch`, and `test-command.patch`. Nothing is left to write.
-2. If days 1 to 3 of the calendar change: the list in `videos-media.sh`, and `films` in the patch's `film.ts`. The Launch lead keeps a spare row for V08.
-3. If Gus says yes to P31 for every page: apply the patch, make it the layout of all pages, take `boxFirst` out again, make `videos-page.patch` again (the two clash), and look at P39's still again.
-4. After any commit outside `moody/sprint/`: run the commands of `pull-request.md` again and correct its number of files. After one in `site/content/free.ts`, also make `free-lines.patch` again.
+1. When `main` moves: merge it, run the commands of `pull-request.md` again, and correct its number of files.
+2. A run's credits leave out a machine's minutes (`ready.md`, 43). It is a change on the server (`spent` in `control/schedule.py`); worth a card if the Showrunner agrees.
+3. If days 1 to 3 of the calendar change: the list in `videos-media.sh`, and `films` in the patch's `film.ts`. The Launch lead keeps a spare row for V08.
+4. If Gus says yes to P31 for every page: apply the patch, make it the layout of all pages, take `boxFirst` out again, make `videos-page.patch` again (the two clash), and look at P39's still again.
+5. After a commit in `site/content/free.ts`: make `free-lines.patch` again.
 
 If none of these has moved, a shift here is not worth running.
+
 ## What is still wrong, or was not checked
 
-- No prompt of the videos page was sent to Moody. Three of its links were followed into the studio, signed out. Nobody heard its videos.
+- Editing an existing scheduled task still drops its changes on Escape, on purpose (`ready.md`, 44).
+- No prompt of the videos page was sent to Moody. Nobody heard its videos.
 - At 320x568 the sign-up button has 3 pixels to spare: a phone set to larger text can still hide it. The dialog scrolls.
-- Nothing was tried against live Moody, a real account, or a real phone. That a free video really opens is not known: `for-gus.md`, list 5.
+- Nothing was tried against live Moody, a real account, a real scheduled run, or a real phone. That a free video really opens is not known: `for-gus.md`, list 5.
 - The Rust hooks do not run here (`libudev` is missing); no Rust was changed.
-- For the next shift: `HEAD` starts detached, and the local branch of this name can be an old copy that diverged: work from `origin`'s. Fetch other seats' branches by name, and take their media with `gh api` (as `videos-media.sh` does), not with git.
-  `scripts/prerender.ts` alone fails: it needs the whole `npm run build`. Two web tests need the command in their own docblock (`answer.test.ts`, `showcase.test.ts`).
+- For the next shift: `HEAD` starts detached: work from `origin`'s branch. Each web test is bundled first (its docblock has the command). The Cut Room's tests need
+  `python.in` installed, and run in three parts at once in four minutes.
 
 ## Needed from others
 
-- **Gatekeeper**: the videos page's picture (`shots/s15-notes.jpg`); your changed line of `texts-11.md` is in the patch.
+- **New-user tester**: bugs 26 and 27 on this branch, `?demo=schedule`; and 15 and 16, which are commits now.
+- **Gatekeeper**: the videos page's picture (`shots/s15-notes.jpg`).
 - **Launch lead**: `ready.md`, "P35", point 4, names three small differences from your text.
-- **New-user tester**: bugs 22 to 24 on the branch, and 25 on the videos page, with the patch applied and the script run.
 - **Editor**: once the page is live, posts could lead to `/videos/`. V25 should link to `/text-to-animation/`.
-- **#154's session**: `p32-studio.patch`, `p23-demo.patch`, and `test-command.patch` could go in with it.
 
 ## Only Gus
 
