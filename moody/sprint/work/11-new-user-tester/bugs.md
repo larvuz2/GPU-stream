@@ -2,10 +2,11 @@
 
 Shifts 1 to 4, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 1, 2, 3, 4, 8, 7, 5, 6, 9.
+the ranking: 1, 2, 3, 4, 8, 10, 7, 5, 6, 9.
 
-**Fixed, waiting for Gus to merge** means seen working at about 04:27 UTC on `claude/sprint-10-product-engineer`
-(9bb2cf3) merged locally into `main` (1b1f186). It merges cleanly and builds (58 pages). The web tests were not run.
+**Fixed, waiting for Gus to merge** means seen working on `claude/sprint-10-product-engineer` (c01a288) merged locally
+with `main` (d0bf100), at about 06:28 UTC on 26 December. It merges cleanly and builds (58 pages). The web tests were
+not run. Bugs 1 and 5 were not looked at again in shift 5; they were seen fixed in shift 2.
 
 ## 1. The home page invites a film, and a free account cannot make one
 
@@ -25,7 +26,7 @@ the ranking: 1, 2, 3, 4, 8, 7, 5, 6, 9.
 
 ## 2. The pricing page has nothing to buy, and "See pricing" reloads it
 
-**Open.** Still so on the live site at about 04:27 UTC.
+**Fixed, waiting for Gus to merge.** Three plan cards with buttons sit near the top, "See pricing" goes to them, and nothing scrolls sideways at 320 to 1920. Live still had no plan button at about 06:27 UTC.
 
 - Did: opened `/pricing/`, where "Pricing" in the header of every other page leads (the home page's own "Pricing"
   scrolls to the plan cards instead).
@@ -40,7 +41,7 @@ the ranking: 1, 2, 3, 4, 8, 7, 5, 6, 9.
 
 ## 3. "Create account" is cut off in the dialog shown after the first prompt
 
-**Fixed, waiting for Gus to merge, except on the smallest phones.** The button is in view at 390x664, 1366x650, and 1280x640. At 375x548 it is still cut off; Google sign-in is in view there.
+**Fixed, waiting for Gus to merge.** In the dialog after the first prompt the button is in view at 390x664, 375x548, 320x568, and 1280x640. With GitHub sign-in turned on too (it is off on live), the plain sign-up dialog cuts it again at 375x548.
 
 - Did: `?demo=guest`, the dialog "Sign in to see the rest".
 - Happens: at 390x664 (a phone with browser bars) the button starts at y=644 of 664, its label half off the screen.
@@ -55,7 +56,7 @@ the ranking: 1, 2, 3, 4, 8, 7, 5, 6, 9.
 
 ## 4. "Get Lite", "Get Plus", "Get Ultra" open a dialog that never names the plan
 
-**Open.** Not looked at again this shift: a local build has no sign-up.
+**Fixed, waiting for Gus to merge.** The form reads "You picked Lite, billed monthly. Create your account first, then pay in the studio." (Ultra the same). Live still showed the free wording at about 06:27 UTC. Seen with a stand-in sign-up service: whether the choice survives a real sign-up is not checked.
 
 - Did: opened the address the home page's "Get Lite" button links to, `/?plan=lite&interval=month#signup`.
 - Happens: "Create your Moody account. Start with 300 free credits. No card needed." Nothing says Lite, $20, or that
@@ -84,7 +85,28 @@ the ranking: 1, 2, 3, 4, 8, 7, 5, 6, 9.
 - Shot: `shots/8-card-no-price.jpg`.
 - Not checked: a real account's card.
 
+## 10. The music page says the agent opens SoundCraft, which a free account cannot
+
+**Open.** New in shift 5. On the fix branch's wording (`main`'s line is bug 1's). From the page and the code; no real
+account.
+
+- Did: `/ai-music-generator/` at 390x844, the song journey.
+- Happens: under the prompt box, "The agent opens SoundCraft and works in it with you", then "Start with 300 free credits
+  for your first pictures, no card needed. Video and engines come with a plan." A musician is not told that the free
+  credits make a song, nor that SoundCraft is one of the "engines". The page's SoundCraft section says its machine is
+  billed by the minute, and nowhere that it needs a plan. By the code, a song is paid from free credits (`paid_for` in
+  `control/service.py`; `PLAN_TOOLS` in `control/agent.py` has no audio), and starting SoundCraft is refused.
+- Expected: "Your 300 free credits make songs. Mixing in SoundCraft comes with a plan."
+- Who: people who came for music. Some leave at "pictures"; some expect a mix and are stopped after the song.
+- Code: `web/src/site/SitePage.tsx:115` takes `page.startLine`; give the `ai-music-generator` page in
+  `web/src/site/content/generate.ts` its own.
+- Shot: `shots/10-music-free-line.jpg`.
+- Not checked: whether the real agent warns before it composes (it is told that machines are closed to the account), and
+  what a song costs out of the 300.
+
 ## 7. On a phone, the return key sends the message, and the hint talks about Enter
+
+**Fixed, waiting for Gus to merge.** In the demo chat on a touch screen, return now adds a line. Emulation only.
 
 - Did: `?demo=movie` and `?demo=no-plan` at 390x664 with touch; typed in the home box and in the chat and pressed Enter.
 - Happens: Enter sends at once. A phone keyboard has no Shift+Enter, so a person cannot start a new line, and one who
@@ -111,7 +133,7 @@ the ranking: 1, 2, 3, 4, 8, 7, 5, 6, 9.
 
 ## 6. The pricing page offers yearly billing that no page prices
 
-**Open.** Still so on the live site at about 04:27 UTC.
+**Mostly fixed, waiting for Gus to merge.** `/pricing/` no longer mentions yearly billing. The terms still say "Plans are billed monthly or annually". Live `/pricing/` still said "monthly or yearly" at about 06:27 UTC.
 
 - Did: read all 57 pages, and the home page's plan cards.
 - Happens: `/pricing/` says plans are "billed monthly or yearly" and "once a year for less", its search description
@@ -133,6 +155,13 @@ the ranking: 1, 2, 3, 4, 8, 7, 5, 6, 9.
 - Expected: the demo shows what the product does.
 - Who: people who try the demo and then expect to be asked before machine time is spent.
 - Code: `web/src/studio/demoMovie.ts` (the approval at the fourth turn).
+
+# The song journey (card T06, first half)
+
+- **Demo:** the new project screen shows seven kinds and a box, with nothing about credits or plans. A song typed there
+  gets "This is the demo, so nothing is generated here". No song, and no plan stop, can be seen in demo mode.
+- **By the code**, a person without a plan gets the song and is stopped at SoundCraft. The studio's pages do not read
+  `engines_open`, so the first sign in the interface is the refusal. See bug 10.
 
 # Every link and form (card T04)
 
