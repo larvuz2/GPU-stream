@@ -19,5 +19,5 @@
   ],
   "seconds": 19.0,
   "sound": "final",
-  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v60.py DRAFT.mp4 moody/sprint/work/07-sound-designer/media/V60.mp4"
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v60.sh"
 }
