@@ -38,3 +38,9 @@ thing in a story needs a cause for arriving, and step 8's twelve stills are spre
 No: `K15.md`.
 
 Tried in `trials/way-in/`.
+
+## Verdict: A, by about two to one, and one rule of it is kept
+
+The page was used in A. The key's plan for a clear win was "what was always there is there from the first frame" and the check around each entrance. The Gatekeeper found more than taste in the first
+alone, so only that went into step 6 of `moody/skills/motion/references/pipeline.md`; V49, sent back for a fish with nothing to land in, is a second case of the same. The check around each entrance was left out: the film
+that had it still had a chair the Gatekeeper could not see arrive. One pair, one reviewer.

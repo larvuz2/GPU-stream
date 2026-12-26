@@ -53,3 +53,9 @@ acts the same way. The act takes the place of a card that would only state it. T
   between the two, and use another script than V21's. (Done so.)
 - **Skeptic, yes, for a trial.** Nothing in `words.md` makes a word act. One film, one judge praising a change they asked for; only a turn-over
   was shown, the other acts have no evidence. V14 is no example. No objection on license or safety.
+
+## Verdict: B in both pairs, clearly. Written into the `motion` skill.
+
+"1B, about three to one. 2B, about two to one" (`verdicts/trials-acting-word-and-way-in.md`); the words act in B. `moody/skills/motion/references/acting-word.md` has the code as a project style and the Gatekeeper's
+limits: only a movement or a size, whole for half a second first, halves close enough to read, never a shrunk word at the end. The code was changed to keep them (`wait` 15 frames, not 6; the halves 40 pixels
+apart, not 124; shrinks to 38%, not 20%) and both trial scenes were drawn again from the page: `check` finds nothing, and HALF and APART can be read once split. No one judged the new version blind.

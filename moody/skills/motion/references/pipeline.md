@@ -226,6 +226,11 @@ longer work, show it in one card and wait for the yes:
 }
 ```
 
+In a story that happens in a place, read the last rows first: **what the ending needs is in the picture from the first shot of
+its place**, whole or half hidden, before anybody speaks of it. The bigger pot is what the old man sits on; the glass
+the fish lands in stands on the shelf from the start. A thing that slides in for the ending, or is suddenly there, looks put
+there. A chart, a map, or a video of words has no such place.
+
 A change they ask for goes into the table and the card is shown again; once they say yes, keep
 the table in the project's plan.
 

@@ -11308,7 +11308,7 @@ def test_the_motion_skill_is_read_beside_the_cut_room_links_every_style_and_name
     motion = next(skill for skill in skills if skill.name == "motion")
     styles = ("map", "words", "board", "sketch", "chart", "theater", "shadow")
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", motion.body))
-    assert linked == {"references/pipeline.md", "references/styles.md", *(f"references/{style}.md" for style in styles)}
+    assert linked == {"references/pipeline.md", "references/styles.md", "references/acting-word.md", *(f"references/{style}.md" for style in styles)}
     references = sorted((motion.directory / "references").glob("*.md"))
     assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
     text = "\n".join([motion.body, *(path.read_text() for path in references)])

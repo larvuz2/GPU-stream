@@ -70,6 +70,8 @@ A new style is a file of the project, `motion/styles/NAME.json`, and is made in 
 
 [references/styles.md](references/styles.md) has the fields, what a style file may do, and a
 worked example. Read it before you make your first style.
+[references/acting-word.md](references/acting-word.md) has one more kind for a video of words: a
+word that names a movement or a size does it.
 
 ### Ready-made styles
 

@@ -154,6 +154,11 @@ moves down to make room.
 
 Fields: `text`, `size` (46), `color` (`accent`), `ink` (`paper`), `tilt` (-2 degrees).
 
+### A word that acts
+
+A word that names a movement or a size ("grow", "shrinks", "half", "fall") can do it once it has landed. That is a kind of
+the project's own: [acting-word.md](acting-word.md) has the code, when to use it, and when not to.
+
 The shared kinds (`card`, `tag`, `note`, `text`, `piece`, ...) work here too, but a Bold Words
 video rarely needs them.
 
