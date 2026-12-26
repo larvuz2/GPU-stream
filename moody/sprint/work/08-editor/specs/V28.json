@@ -1,0 +1,26 @@
+{
+  "card": "V28",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "Which marble\nfinishes last?",
+      "until": 2.0,
+      "y": 1000
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 6.0,
+        "seconds": 1.5
+      }
+    }
+  ],
+  "cover": {
+    "at": 4.0,
+    "headline": "Which marble\nfinishes last?",
+    "y": 1000
+  }
+}

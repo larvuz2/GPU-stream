@@ -1,0 +1,38 @@
+{
+  "card": "V18",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "The coyote\nwants the moon",
+      "until": 2.0,
+      "y": 300,
+      "box": [
+        180,
+        250,
+        900,
+        490
+      ]
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 11.03,
+        "seconds": 2.67
+      }
+    }
+  ],
+  "cover": {
+    "at": 12.0,
+    "headline": "The coyote\nwants the moon",
+    "y": 300,
+    "box": [
+      180,
+      250,
+      900,
+      490
+    ]
+  }
+}

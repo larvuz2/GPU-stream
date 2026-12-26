@@ -1,0 +1,32 @@
+{
+  "card": "V03",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "Watch a drop\nmake a crown",
+      "until": 2.0,
+      "y": 1110,
+      "box": [
+        200,
+        1110,
+        880,
+        1310
+      ]
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 3.2,
+        "seconds": 1.5
+      }
+    }
+  ],
+  "cover": {
+    "at": 4.0,
+    "headline": "One drop.\n100x slower.",
+    "y": 300
+  }
+}

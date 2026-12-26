@@ -6,8 +6,8 @@
 
 # Post text, drafts
 
-V01, V13, V14, V25, V26, V35, and V36 were checked against the delivered or draft files; the rest were written before
-their videos existed. When a video passes, read its `.json` and contact sheet again, cut any line the video does
+V01, V03, V04, V13, V14, V16, V17, V18, V25, V26, V28, V35, V36, V37, and V39 were checked against the delivered or
+draft files; the rest were written before their videos existed. When a video passes, read its `.json` and contact sheet again, cut any line the video does
 not show, and only then move the text into the calendar. Spanish is Mexican (tú), and not yet read by a native speaker.
 Copy from the rendered page: the source carries spell-checker comments on some Spanish lines.
 
@@ -51,7 +51,7 @@ Headline: Two countries. One tiny island. / Dos países. Una isla diminuta.
 > Dos veces al año cambia de manos, sin un solo disparo.  
 > El mapa está dibujado con código. moody.tools  
 
-Check: The Gatekeeper asked for a changed line; cut again from the fixed, mixed file.
+Check: Read against the delivered file.
 
 ## V25 · One street, six looks
 
@@ -89,23 +89,23 @@ Headline: Three looks. Which one? / Tres estilos. ¿Cuál?
 
 Check: The video says nothing about price; neither does the post.
 
-## V03 · One drop, a thousand times slower
+## V03 · One drop, a hundred times slower
 
-Headline: One drop. Very, very slow. / Una gota. Muy, muy lenta.
+Headline: One drop. 100x slower. / Una gota. 100 veces más lenta.
 
-**English** (Shorts title: A single drop, slowed down)
+**English** (Shorts title: One drop, 100x slower)
 
 > You have seen a drop land. You have not had time to look at it.  
-> The crown, the ripple, the ring, and around again.  
-> Drawn with code. moody.tools  
+> The crown, the crater, the jet, the rings, and around again.  
+> A simplified model, drawn with code. moody.tools  
 
-**Español** (título de Shorts: Una sola gota, en cámara lenta)
+**Español** (título de Shorts: Una gota, 100 veces más lenta)
 
 > Has visto caer una gota. Nunca te ha dado tiempo de mirarla. <!-- codespell:ignore te -->  
-> La corona, la onda, el anillo, y otra vez.  
-> Dibujada con código. moody.tools  
+> La corona, el cráter, el chorro, las ondas, y otra vez.  
+> Un modelo simplificado, dibujado con código. moody.tools  
 
-Check: Say loop only if the join is exact.
+Check: Read against the delivered file. The Gatekeeper saw the loop close without a jump.
 
 ## V02 · A storm on a giant planet
 
@@ -199,39 +199,39 @@ Check: Match the ending the video has.
 
 ## V37 · Blender in a tab
 
-Headline: Blender, in a browser tab / Blender, en una pestaña
+Headline: I asked for a table / Pedí una mesa
 
 **English** (Shorts title: Blender in a browser tab)
 
-> Ask in the chat and watch the scene change.  
-> Blender, working inside a browser tab.  
+> Ask for a table. Then ask for it round, and lit for evening.  
+> An illustrated demo, not a recording: the chat is scripted. The table is a real Blender render.  
 > moody.tools  
 
 **Español** (título de Shorts: Blender en el navegador)
 
-> Pídelo en el chat y mira cómo cambia la escena.  
-> Blender trabajando dentro de una pestaña del navegador.  
+> Pide una mesa. Luego pídela redonda y con luz de tarde.  
+> Es una demostración ilustrada, no una grabación: el chat sigue un guion. La mesa sí se renderizó en Blender.  
 > moody.tools  
 
-Check: Never say free or cloud GPU. If parts are drawn and not recorded, add: Parts of this demo are illustrated.
+Check: Never say free, cloud GPU, or that this is a session in Moody. Verdict `fix`.
 
 ## V39 · Play it on your keyboard
 
-Headline: Plug in a keyboard and play it / Conecta un teclado y tócalo
+Headline: I asked for a synth / Pedí un sintetizador
 
-**English** (Shorts title: Play Moody's instrument with MIDI)
+**English** (Shorts title: A synth you play from a MIDI keyboard)
 
-> Moody makes the instrument. Your MIDI keyboard plays it.  
-> Works in Chrome and Edge.  
-> moody.tools  
+> Ask for a synth, then play it from your MIDI keyboard.  
+> Chrome or Edge only: not Safari, iPhone, or iPad.  
+> This demo is drawn, not a recording. moody.tools  
 
-**Español** (título de Shorts: Toca el instrumento con tu teclado MIDI)
+**Español** (título de Shorts: Un sintetizador para tu teclado MIDI)
 
-> Moody hace el instrumento. Tú lo tocas con tu teclado MIDI. <!-- codespell:ignore hace -->  
-> Funciona en Chrome y Edge.  
-> moody.tools  
+> Pide un sintetizador y tócalo con tu teclado MIDI. <!-- codespell:ignore tu -->  
+> Solo en Chrome o Edge: no en Safari, iPhone ni iPad.  
+> Esta demostración está dibujada, no es una grabación. moody.tools  
 
-Check: Laptop, never a phone or iPad.
+Check: Verdict `fix` for one untrue line: read the new video before posting.
 
 ## V36 · Say it once
 
@@ -286,3 +286,39 @@ Headline: Watch a room build itself / Mira un cuarto armarse solo
 > moody.tools  
 
 Check: Never say Blender is free.
+
+## V04 · Your song has a shape
+
+Headline: What does a song look like? / ¿Qué forma tiene una canción?
+
+**English** (Shorts title: Your song has a shape)
+
+> Watch a song draw itself, one turn from start to end.  
+> The bass moves it, the drums break it. Drawn with code.  
+> moody.tools  
+
+**Español** (título de Shorts: Tu canción tiene una forma)
+
+> Mira cómo una canción se dibuja sola, en una sola vuelta.  
+> El bajo la mueve, la batería la rompe. Dibujado con código.  
+> moody.tools  
+
+Check: Verdict `fix`. The track is the sprint's own, not a listener's: do not suggest it is.
+
+## V17 · A year on each planet
+
+Headline: One spin, longer than a year? / ¿Un giro más largo que un año?
+
+**English** (Shorts title: A spin that outlasts the year)
+
+> On one planet, a single spin takes longer than the whole year.  
+> Guess which before the last chart. Source on screen.  
+> moody.tools  
+
+**Español** (título de Shorts: Un giro que dura más que el año)
+
+> En un planeta, una sola vuelta sobre sí mismo dura más que todo su año.  
+> Adivina cuál antes de la última gráfica. Fuente en pantalla.  
+> moody.tools  
+
+Check: Say spin, never day: a Venus solar day is shorter than its year. Verdict `fix`.

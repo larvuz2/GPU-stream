@@ -1,0 +1,35 @@
+{
+  "card": "V17",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "One spin, longer\nthan a year?",
+      "until": 2.0,
+      "y": 700,
+      "box": [
+        60,
+        480,
+        960,
+        1270
+      ]
+    },
+    {
+      "id": "c",
+      "headline": "Can you guess\nthe planet?",
+      "until": 2.0,
+      "y": 700,
+      "box": [
+        60,
+        480,
+        960,
+        1270
+      ]
+    }
+  ],
+  "cover": {
+    "at": 2.5
+  }
+}

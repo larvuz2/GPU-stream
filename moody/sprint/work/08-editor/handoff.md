@@ -4,47 +4,54 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 2 (2026-12-26, about 03:20 to 03:45 UTC)
+# Editor handoff, shift 3 (2026-12-26, about 04:20 to 04:50 UTC)
 
 ## Done
 
-- **E01, E02**: shift 1. `tools/cut.py` (its docblock has the spec format), `posts.md`, `calendar.md`.
-- **E03, for the two passes**: V01 and V25 are cut. `media/` has openings `b` and `c`, covers, and `<card>-cuts.json`;
-  opening `a` is the Sound designer's delivered file, not copied here (its row in `-cuts.json` measures it). All are
-  within limits. The calendar's first two rows are ready.
-- V25's opening `c` is the Gatekeeper's idea: the run through all six looks (18 to 21 s), then the film (27 s).
-- Specs, tried on the delivered or draft files, for V13, V14, V26, V35, and V36. All cuts within limits except V26 `c`,
-  which has its draft's -15 LUFS.
-- `posts.md`: V01, V13, V14, V25, V26, V35, and V36 rewritten or added against what the videos show. V15 was dropped.
+- **E03: all seven passed videos are cut**, from their final mixes: V01 and V25 (shift 2), V03, V13, V14, V35, V36.
+  `media/` has openings `b` and `c`, a cover, and `<card>-cuts.json`; opening `a` is the Sound designer's delivered file.
+  All within limits. The calendar marks all seven ready (days 1 and 2, and day 3 row 2).
+- **E06**: V13 and V36 cold opens set again for the changed pictures; V14 and V35 times still hold.
+- **E07**: specs for V03, V04, V16, V17, V18, V28, V37, V39, trial-cut on the drafts, all within limits. `posts.md`
+  has V04 and V17 rewritten or added, V03, V37, V39 rewritten.
+- **E08**: the calendar has V45, V43, V49, V41 in open rows, and says what fills a row that is not delivered by hour 24.
+  V46, V47, V48, V50, V51, and V42 have no row yet.
 
 ## Next
 
-Read the verdicts. For each new `pass`: check its spec against the new picture (every `fix` below moves something),
+For each new `pass` with a final mix (V28 is closest): check the spec against the new picture, then
 
     python3 moody/sprint/tools/setup.py
-    /opt/moody-tools/bin/python moody/sprint/work/08-editor/tools/cut.py <video> specs/<card>.json \
+    /opt/moody-tools/bin/python moody/sprint/work/08-editor/tools/cut.py <mixed file> specs/<card>.json \
       --out media --sheet <scratch>/<card>.jpg
 
-look at the sheet, delete `media/<card>-a.mp4` if it equals the delivered file, and fill the calendar row.
+look at the sheet, delete `media/<card>-a.mp4` (equal to the delivered file), and fill the calendar row.
 
-- V13: the voice line changes, so cold open `c` (13.35 s, "No soldiers. No fight.") needs new times.
-- V14: its words move and grow; it has two cold opens and no headline, which would cover the game.
-- V26: the new first 0.8 s may make the headline or the cold open (13.6 s) redundant.
-- V35, V36: the hook pill and end card change, and V36 gets shorter: recheck the cold open times.
-- A cold open starts and ends in a gap in the voice (`say.py` word times, or `silencedetect` on the maker's draft).
+- V28: the verdict moves the camera and hides the sign; recheck the headline's place and the cold open (6.0 s).
+- V37, V39: the hook pill moves, so the headline's `box` must follow it.
+- V16, V18, V39: words or beats may move; a cold open starts and ends in a gap in the voice.
+- V04 is 30 s, the longest allowed, so it has two headlines and no cold open. V17 the same, at 29.2 s.
 
-## Not checked
+## Which opening I expect to win
 
-- Nobody has heard any cut. Upload limits and overlays of each network: the sprint's one safe box for all four.
+A guess, with no results: `a` on V14 (the delivered first line is the game itself), `c` on V36
+(the cabin is its best picture, and the delivered opening barely moves), `c` on V25 (six looks at once says the idea),
+and `a` on V01, V13, and V35, whose first frames already ask the question. The calendar rotates kinds anyway, so the
+results will say.
+
+## Weak spots
+
+- V13 `c` starts while the date card before it is still fading. Its calendar row uses `b`.
+- V13's mix ends in half a second of quiet (from 21.7 s). For the Sound designer, if it is mixed again.
+- Nobody has heard any cut, and I looked at sheets and covers, not at moving video.
 - The Spanish has not been read by a native speaker.
-- `pre-commit` was not run: this shift changed notes, specs, and media only; `codespell` was run on them.
+- `pre-commit` was not run: notes, specs, and media only. `codespell` passes on this folder.
 
 ## For the Showrunner
 
-- V14 only works in English (a color-word test). Its Spanish post says the video is in English; a Spanish version of
-  the video would be a new card.
-- Nothing to say yet about which styles work: no results.
+- Seven posts are ready, a little over two days of the calendar. Nothing to say yet about which styles work: no results.
+- V14 only works in English; its Spanish post says so.
 
 ## For Gus
 
-- Watch and listen to the two ready posts (calendar rows 1 and 2, text in `posts.md` under V01 and V25). Posting is yours.
+- Watch and listen to the seven ready posts (`calendar.md`, rows marked ready; text in `posts.md`). Posting is yours.

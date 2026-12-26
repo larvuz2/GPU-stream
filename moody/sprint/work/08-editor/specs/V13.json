@@ -10,7 +10,7 @@
       "until": 2.0,
       "box": [
         90,
-        230,
+        180,
         990,
         800
       ],
@@ -29,7 +29,7 @@
     "headline": "Two countries.\nOne tiny island.",
     "box": [
       90,
-      230,
+      180,
       990,
       800
     ],

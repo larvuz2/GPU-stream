@@ -1,0 +1,29 @@
+[
+  {
+    "opening": "a",
+    "file": "V13-a.mp4",
+    "seconds": 22.2,
+    "bytes": 8443643,
+    "lufs": -14.0,
+    "peak_dbtp": -1.9,
+    "misses": []
+  },
+  {
+    "opening": "b",
+    "file": "V13-b.mp4",
+    "seconds": 22.2,
+    "bytes": 11543983,
+    "lufs": -14.0,
+    "peak_dbtp": -1.9,
+    "misses": []
+  },
+  {
+    "opening": "c",
+    "file": "V13-c.mp4",
+    "seconds": 23.97,
+    "bytes": 11634528,
+    "lufs": -14.0,
+    "peak_dbtp": -1.8,
+    "misses": []
+  }
+]

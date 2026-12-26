@@ -1,0 +1,30 @@
+{
+  "card": "V16",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "Same light.\nTwo colors.",
+      "until": 2.0,
+      "y": 380,
+      "box": [
+        150,
+        380,
+        930,
+        590
+      ]
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 12.4,
+        "seconds": 1.65
+      }
+    }
+  ],
+  "cover": {
+    "at": 13.0
+  }
+}

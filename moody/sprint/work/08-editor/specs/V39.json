@@ -1,0 +1,32 @@
+{
+  "card": "V39",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "I asked for\na synth",
+      "until": 2.0,
+      "y": 300,
+      "box": [
+        260,
+        270,
+        820,
+        490
+      ]
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 8.5,
+        "seconds": 2.0
+      }
+    }
+  ],
+  "cover": {
+    "at": 9.5,
+    "headline": "Play it on your\nkeyboard",
+    "y": 300
+  }
+}
