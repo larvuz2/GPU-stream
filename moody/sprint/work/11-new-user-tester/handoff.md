@@ -2,7 +2,7 @@
 
 ## Done
 - Shift 1: T01, first parts of T02 and T03. Shift 2: T04, the 57 sitemap pages.
-- Shift 3 (2026-12-26, about 04:23 to 04:45 UTC):
+- Shift 3 (2026-12-26, about 04:23 to 04:32 UTC):
   - **T05**: bugs 1, 3, and 5 are gone on the Product engineer's branch merged into `main` (1b1f186). Bug 3 remains on a
     375x548 phone. None of it is live until Gus merges. The invented numbers are gone from the list (#151).
   - **T02**: done. The demo film ends at "as far as this scene is scripted"; no film comes out.

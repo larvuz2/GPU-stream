@@ -4,7 +4,7 @@ Shifts 1 to 3, 2026-12-26. Live site moody.tools signed out, and the demo studio
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
 the ranking: 1, 2, 3, 4, 7, 5, 6.
 
-**Fixed, waiting for Gus to merge** means seen working at about 04:30 UTC on `claude/sprint-10-product-engineer`
+**Fixed, waiting for Gus to merge** means seen working at about 04:27 UTC on `claude/sprint-10-product-engineer`
 (9bb2cf3) merged locally into `main` (1b1f186). It merges cleanly and builds (58 pages). The web tests were not run.
 
 ## 1. The home page invites a film, and a free account cannot make one
@@ -25,7 +25,7 @@ the ranking: 1, 2, 3, 4, 7, 5, 6.
 
 ## 2. The pricing page has nothing to buy, and "See pricing" reloads it
 
-**Open.** Still so on the live site at about 04:35 UTC.
+**Open.** Still so on the live site at about 04:27 UTC.
 
 - Did: opened `/pricing/`, where "Pricing" in the header of every other page leads (the home page's own "Pricing"
   scrolls to the plan cards instead).
@@ -93,7 +93,7 @@ the ranking: 1, 2, 3, 4, 7, 5, 6.
 
 ## 6. The pricing page offers yearly billing that no page prices
 
-**Open.** Still so on the live site at about 04:35 UTC.
+**Open.** Still so on the live site at about 04:27 UTC.
 
 - Did: read all 57 pages, and the home page's plan cards.
 - Happens: `/pricing/` says plans are "billed monthly or yearly" and "once a year for less", its search description
