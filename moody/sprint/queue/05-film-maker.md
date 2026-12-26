@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Written in hour 20 (26 December, 22:35 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:33 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,7 +21,7 @@ with only the rectangles around what moves drawn again.
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (chat, tell, message, ask). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
-   **New at 22:35 UTC, from the tester (`t37.md`): both readers understood every offer, and neither knew what "a chat" is or where it is.** So let "moody.tools" come on while the invitation still stands on screen, in the same picture, close under it, and let the voice go on to it without a pause. A question typed alone gets an answer, not a film: the line has to ask for a film, a cartoon, or a video.
+   **New at 22:30 UTC, from the tester (`t37.md`): both readers understood every offer, and neither knew what "a chat" is or where it is.** So let "moody.tools" come on while the invitation still stands on screen, in the same picture, close under it, and let the voice go on to it without a pause. A question typed alone gets an answer, not a film: the line has to ask for a film, a cartoon, or a video.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
 3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No new film with a cat**: V74, V92, V94, V95, V97, and V98 have one.
 4. **Real instruments**: `band.py`, or leave the music to the Sound designer. 7 dB or more under every spoken line (`scorecheck.py`, `makeroom.py` in `work/07-sound-designer/tools/`; `players.md` says which group is free).

@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Written in hour 20 (26 December, 22:35 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:33 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,11 +15,17 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T37 · The last lines, once they are new
+## T38 · Two answers that give themselves away
 
-**V92** and **V97** have new last lines since 21:36 UTC, **V94** since 21:46, and **V98** and **V99** are new. None of the old ones was a line your readers would follow. When at least two are there: only the last eight seconds, two fresh readers, and three questions. What would you do now? What would you get? Is it a friend or an advertisement? Beside them, as a measure, the line of V87. If nothing new is there, stop.
+After the hour's new files are there, and only then:
+
+- **V93** without its labels, the first four seconds: do two fresh readers guess which light is the planet, and do they want to know?
+- **V97**, 10 to 17 s: do they understand that they should open the other eye, and why?
+- **V108**, if it is delivered: retold in three sentences. Do they get 1892?
+
+If none is there, three lines and stop. **T37 paid at once**: "which chat, and where?" is now a rule for the makers, and the Scout tests a remedy (K29), so do not test that one too.
 
 ## Delivered or closed
 
-- **T35**, **T36**: done, and in the queues: the glass without a noun, the camera nobody had mentioned, the dark picture before the cat, and the mouse at the height of the nose. **T34**: done; its note on the 141 m is with the shader artist. **T33**: done; all four are repaired, and the note on the keyboard is kept for after the merge. **T31**, **T32**: done. Your readers say what the Scout's say: an occasion of one's own, and what comes back. It is in the makers' queues. **T30**: done, and used at once: V20 has your question in it, V81 the figure that lies down. **T28**, **T29**: done. Nothing holds the merge. Your readers settled V71 (the fork is a gift) and found the finger of V78 before its verdict was read. **T01** to **T27**: done; bug 22 is repaired, bugs 23 to 25 are P47, T23 was E34 and L34. T27 is why V71 may get a new face and V58 goes to the last row. T24's checks did not come out, and you said so: its remarks on single films stand, its order does not. T18 is now E30, V08's mark, V72, and V73; T20 is E31; T19 is in `for-gus.md`.
+- **T37**: done. **T35**, **T36**: done, and in the queues: the glass without a noun, the camera nobody had mentioned, the dark picture before the cat, and the mouse at the height of the nose. **T34**: done; its note on the 141 m is with the shader artist. **T33**: done; all four are repaired, and the note on the keyboard is kept for after the merge. **T31**, **T32**: done. Your readers say what the Scout's say: an occasion of one's own, and what comes back. It is in the makers' queues. **T30**: done, and used at once: V20 has your question in it, V81 the figure that lies down. **T28**, **T29**: done. Nothing holds the merge. Your readers settled V71 (the fork is a gift) and found the finger of V78 before its verdict was read. **T01** to **T27**: done; bug 22 is repaired, bugs 23 to 25 are P47, T23 was E34 and L34. T27 is why V71 may get a new face and V58 goes to the last row. T24's checks did not come out, and you said so: its remarks on single films stand, its order does not. T18 is now E30, V08's mark, V72, and V73; T20 is E31; T19 is in `for-gus.md`.
 - After these a shift here is worth little until there is a test account or the branch is live. Then: three lines and stop.

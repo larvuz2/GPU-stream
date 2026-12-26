@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Written in hour 20 (26 December, 22:35 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:33 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -39,19 +39,23 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E40 · V82 out of the calendar, now
+## E40 · V82 may go back into the calendar
 
-**V82 must not be posted**: his front hand reads as a rude gesture, and your cover shows it large. The Gatekeeper reopened it at 21:28 UTC, after your handoff. Take it out of day 8, take its cover away, and mark its text "waits", with the reason in three words. When it is back: a new cover, on which no hand is raised, then its row again.
+It was taken out within minutes: thank you. It passed again at 22:29 UTC with the hand drawn anew. **It needs a new cover first**: the old one shows the old hand. On the new one no hand is raised. The file is the film maker's until the Sound designer has copied it.
 
 ## E03 · What passed
 
-**V86**, **V91**, and **V20** have your covers, texts, and waiting rows, and their final sound since 21:31 UTC: fill the rows. V91 is the second demo to post, before V83 and V88. V86 and V85 are both facts from one hand: some days between them.
+Gus's feed was read at 22:28 UTC: 72 of our films are in it, V20, V85, V86, V87, V88, and V91 among them since 22:00 UTC, and V82 is not. Bring `feed-check.md` and `post-next.md` up to date with that.
 
-Then V92, V94, V95, V97, V98, V99, and V79 as they pass. V74, V92, V94, V95, V97, and V98 have a cat: never two in one week. **V97 is not posted before a person has seen the mouse vanish**; Gus is asked to try it. **V81 stays on day 28.**
+New, passed at 22:29 UTC with draft sound: **V92** (place 9), **V94**, **V95**, and **V99**. Cover, English text, and a waiting row for each. The demos in order: V80, V91, V95, V99, V88, V83.
 
-**V79, V53, and V77** all move a building: two weeks between any two. **V88 and V99** both take a picture apart in layers: two weeks between them.
+- V74, V92, V94, V95, V97, and V98 have a cat: never two in one week. V88 and V99 both take a picture apart in layers: two weeks. V79, V53, and V77 all move a building: two weeks between any two. **V81 stays on day 28.**
+- **V97 is not posted before a person has seen the mouse vanish**, and **V99 not before somebody has tried its promise with a photo**: say so in the row.
+- What the post beside V99 may say: made with the layers of the real PhotoCraft; never that PhotoCraft or Moody's agent made the film. Beside V91: not that it is free.
 
-**What the post says beside V91:** not that it is free. It speaks of three films, and a free account covers one short video.
+## E41 · A row for 30 December
+
+**V108**, the country that skipped a Friday, is being made for one day: on 30 December it is fifteen years. Keep that day free in the calendar, whatever day number it gets, and have a text ready: English, two sentences, no "on this day" phrase of the kind everybody uses. If it has not passed by the evening of 28 December, the row goes to the next film.
 
 ## E36 · The table of invitations
 

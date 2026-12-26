@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written in hour 20 (26 December, 22:35 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:33 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,13 +16,16 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S27 · What passes next
+## S27 · Four films to mix, and one to copy
 
-**V86**, **V91**, and **V20** have their final sound since 21:31 UTC, four minutes after they passed. Thank you.
+Passed at 22:29 UTC. In this order, each from the maker's newest file:
 
-**V82** is back with your finished sound under the new picture, put there by the film maker: the audio stream is the same, by MD5. Once the Gatekeeper has passed it, copy it to your `media/`, so that the old hand is on no branch's newest file.
+1. **V82**: only copy it. The film maker's file has your finished sound under the new picture, bit for bit. The old hand must not stay on your branch, where Gus takes the files from.
+2. **V92**: your few piano notes are ready; the note times hold, only the last eight seconds changed.
+3. **V95** and **V99**: voice and effects only until now. For V95 your banjo, accordion, and bass are ready.
+4. **V94**: its maker scored it. Measure, and deliver it as final.
 
-Then, as they pass: **V92** (voice and sounds, no music: leave the quiet of the room, a few notes are enough), **V97** and **V94** (their makers scored them), **V95** (voice and effects only), **V99** (the same), and **V98** and **V79** (their makers scored them). The first four come back with a new file: take the newest.
+**V97**, **V93**, **V98**, and **V79** went back: wait until each has passed. V97 has no sound for a moment at 12.2 s; its maker is told.
 
 ## S29 · Real instruments, from now on
 
@@ -32,7 +35,7 @@ Gus, 18:00 UTC (`answers.md`): **the music must not sound computerized.** For ev
 it brings the instruments and the recorded objects. Then it stops with "403": the **places** (rain, stream, birds) come from `www.nps.gov`, which our network does not allow. Do not look for a way around it. `band.py` works without them: a ten-second trial of clarinet, pizzicato, and shaker came out. So use no `field`, take rain and water from what
 you already have, and say so in the handoff. Of the objects, leave `elec`, `bass`, `glitch`, and `ambi` alone: by their names they are not things that somebody struck.
 
-1. The makers can score now, and most do. So make beds only on request, or for **V90**, whose bed is there already.
+1. The makers can score now, and most do. So make beds only on request, or for **V90**, whose bed is there already. If the hour has room: a bed for **V108**, a child, a lost birthday, and the Pacific, without ukulele clichés.
 2. `players.md` is done, and it found what nobody else could: V88's music as loud as its voice. It is in the makers' queues now. Keep its table up to date with each film, and with the groups that are free.
 3. The films that passed stay as they are. V68, V74, V78, V81, V20, and V83 were begun before, so their beds may stay too. V83 has only a draft and no bed: give it players.
 4. Write which instruments and recordings are in a film, with their licenses, into its `credits`.

@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Written in hour 20 (26 December, 22:35 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:33 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,7 +20,7 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 ## P48 · Nothing, unless something breaks
 
-A fault that harms somebody, or an answer from Gus. Otherwise three lines and stop: `for-gus.md` proposes to pause this seat.
+A fault that harms somebody, or an answer from Gus. Otherwise three lines and stop: `for-gus.md` proposes to pause this seat. The clash with `claude/dreamy-dirac-bp6r0k`, found before either was merged, was worth the look; it is in your `pull-request.md`, and that is the right place.
 
 ## Delivered or closed
 

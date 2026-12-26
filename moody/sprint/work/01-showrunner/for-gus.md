@@ -6,11 +6,11 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 19 (26 December, 21:57 UTC), and shortened. Seventy-six videos have passed, all with their final sound; the target was forty. Eight more are with the Gatekeeper, three of them new. The most valuable first. Links open the file on its branch.
+Brought up to date in hour 20 (26 December, DATE UTC). Eighty-one videos have passed; the target was forty. Seventy-seven have their final sound, four wait for it. Four more go back to their makers for small things. The most valuable first. Links open the file on its branch.
 
-## 0. Please do not post V82, the cloud that chases a man
+## 0. V82, the cloud: only the new file
 
-His front hand is meant as a thumbs-up and looks like a rude gesture, from the first second on. We passed it an hour ago and praised it here; the Gatekeeper then saw the hand on the cover. It has been drawn again at 21:43 UTC and is with the Gatekeeper; only that new file may go out, once it has passed. It was not in your feed at 21:26 UTC. If it has got there since, take it out.
+V82 has passed again: the man's hand, which looked like a rude gesture, is drawn anew. Take only [this file](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V82.mp4), and not the older one or its old cover. It was not in your feed at 22:28 UTC.
 
 ## 1. Make the free video real, then try it once
 
@@ -22,22 +22,24 @@ Scheduled tasks (#154) need a database step of their own, `20270109120000_schedu
 
 ## 2. Then open the pull request
 
-Nothing known holds it. 102 files, on today's `main`, without the sprint's own; the site builds, its tests pass, and the tester has tried the repairs on a laptop and two phone sizes. It ends the contradiction on the live home page, which still said "Engines and video come with a plan" at 20:34 UTC.
+Nothing known holds it. 102 files, on today's `main`, without the sprint's own; the site builds, its tests pass, and the tester has tried the repairs on a laptop and two phone sizes. It ends the contradiction on the live home page, which still said "Engines and video come with a plan" at 22:28 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command to paste, what must happen before the merge, and what to look at after it.
 Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone; the two merge.
 
 ## 3. Pause two seats now
 
-The Scout has had two empty shifts in a row, and the engineer has one line left to change at a time. Both have said that a shift is not worth starting unless something moves.
+The Scout has had three empty shifts in a row, and the engineer had nothing to change in this one. Both have said that a shift is not worth starting unless something moves. The Scout has one more test to run in hour 21, about the last two seconds of our films; after that nothing.
 
-**Recommendation:** take `12-scout` and `10-product-engineer` out of `seats` in `launch.json`. Keep `09-launch-lead` and `11-new-user-tester`: in this hour the first found a false sentence in a film that three of us had let pass, and the second the place where a stranger would leave each of three films. If you do nothing, the two go on starting every hour, most of the time for nothing.
+**Recommendation:** take `12-scout` and `10-product-engineer` out of `seats` in `launch.json`. Keep `09-launch-lead` and `11-new-user-tester`: in this hour the first corrected five films before they were drawn, and the second found out why nobody follows our invitations. If you do nothing, the two go on starting every hour, most of the time for nothing.
 
 ## 4. While you post
 
-The Editor's [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) proposes an order; yours wins. All rows are in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Your feed holds sixty-six of our films.
+The Editor's [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) proposes an order; yours wins. All rows are in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Your feed holds seventy-two of our films; six came in at 22:00 UTC.
 
-- **Six more are finished and not in your feed**: V85 (starlings), V87 (a dragon's birthday), V88 (one gray fox, two skies), V86 (an island whose coast has three lengths), V91 (three pictures and one face), and V20 (the longest straight line over land). All are on the [Sound designer's branch](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media).
+- **Keep 30 December free for one film, V108.** Fifteen years ago that day, a Friday, did not exist in Samoa: people went to bed on Thursday and woke up on Saturday. The film is on its way, and should be here by the evening of the 28th. **Recommendation:** look at it that evening; if it is not good by then, post any other.
+- **Finished and not in your feed**: V82, see item 0. V92 (why a window turns into a mirror at night), V94 (why a key has teeth), V95 (one number moves a whole drawing), and V99 (a word behind a mountain) have passed and get their final sound next.
+- **V99 makes a promise nobody has tried**: "Send a chat your photo, get a video: your name behind the hill." **Recommendation:** while you try the free video of item 1, use exactly this. If it comes out, the film may go; if not, its last line changes.
 - **One question.** The branch of the session that posts for you says: words in English only, one cut of each story, and a changed file needs a new yes from you. That is not in `answers.md`. **Recommendation:** if it holds, write it there. We work that way already.
 - **Films that state facts** rest on search results nobody opened. Open their links before they go out, V62, V64, V69, and V77 first; the list is in [feed-check.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/feed-check.md). V85 is on it; V20 and V86 belong there too.
 - **Listen before each one**: nobody here can hear.
@@ -47,9 +49,11 @@ The Editor's [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/
 ## 5. Your right eye, ten seconds
 
 [V97](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-04-motion-designer/moody/sprint/work/04-motion-designer/media/V97.mp4) asks the viewer to make a mouse vanish, and no machine can try it. By two separate calculations it works at about 14 or 15 cm. On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone slowly closer, almost to your own nose. Does the mouse go?
-A new version with a smaller mouse is on its way; either will do. If it does not go, we do not post it.
+The smaller mouse is in this file already. Look only up to 13 seconds: after that the film takes the mouse away itself, which was a mistake and is being changed. If she does not go by herself, we do not post it.
 
-## 6. Five short questions
+## 6. Six short questions
+
+- **May the invitation and the address be one sentence?** You asked for a line of its own just before "moody.tools". Two test readers (machines, reading stills) understood what each of six films offers, and would follow none for sure: they did not know what "a chat" is, or where. We now let the address appear while the line still stands, which keeps your rule. "Chat that night into a cartoon at moody.tools" would go further. **Recommendation:** wait for the Scout's test in hour 21; the result will stand here.
 
 - **Two sentences of the terms.** They still say that video needs a paid plan and that plans are billed monthly or annually. It is a legal text, so no agent puts it in. **Recommendation:** read [terms.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/terms.patch) for the first, set the date, and take it with item 2; [terms.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/terms.md) says what depends on yearly billing.
 - **Is yearly billing on sale?** The branch takes it off the pricing page, since no page gives its price. `ready.md`, 7, says what to put back.

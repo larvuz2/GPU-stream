@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written in hour 20 (26 December, 22:35 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:33 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,34 +34,30 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G46 · Four come back, and one hand
+## G47 · What comes back, and what is new
 
-Only the changes you asked for. All are there; in V97 (21:35) the smaller mouse and the brain are still open:
+G46 is done: five passed and four sent back in seven minutes, and your three hand checks found a blink nobody else had seen. Now, the changes you asked for only:
 
-1. **V82**, the hand, before anything else. It is there since 21:43 UTC, with the finished sound under it: the sound is the same stream as before, compared by MD5. The five frames I saw have closed fists. If it passes, it is final at once.
-2. **V92**, **V94** (21:46 UTC), **V97**: the new last lines. In V94 "No camera fits in a lock" is gone as well: the Launch lead found that cameras for keyways exist, so your "it is a good line, and true" is corrected, and mine with it.
-3. **V95**, the ear.
-4. **V97**, the version of 22:02 UTC: all three changes are in. **One thing all of us missed:** at about 13.9 s, while the viewer is testing, the film itself makes the mouse disappear, so nobody can tell whether their eye did it. The maker is asked to leave her standing until the cut, so that opening the other eye brings her back. Judge the version with that change if it is there; if it is not, a `fix` for that alone.
-5. **Hands and shapes in what has passed.** You looked at nine films again. Before they are posted, the same look at the rest of the fifteen: V67, V68, V70, V74, V75, V85, V86, V87. I saw a dozen frames each of V67, V70, and V87: no such hand. In V67, near 8 s, the snail bends down over the edge and is only a bent orange body for a moment: weigh whether a stranger sees a snail. I would leave it.
+1. **V97**, 12 to 16 s. **V93**, the two labels and the invitation; the Launch lead found, too, that a question typed alone gets words back and no film, so the new line asks for a film. **V98**, the blink and the shadow. **V79**, the invitation and the number.
+2. **V108**, the country that skipped a Friday, before any other new film: it has a date, 30 December.
+3. Then **V96** (thunder), **V102** or **V90**, and **V103** (the whistle), as they come.
 
-Then the new ones: **V99** (`claude/sprint-06-demo-maker`, 21:36), the word behind the mountain, made in the real PhotoCraft. Judge the version of 21:44 or newer. To weigh: only SNOW was set in PhotoCraft, and the later words are drawn by our own code from its mask; its `.json` says so. Does the film? **V79** (`claude/sprint-04-motion-designer`, 21:49), the bridge: its last line begins "No camera", as V88's does, and the maker is asked for another. **V98** (`claude/sprint-05-film-maker`, 21:40), the falling cat and the office chair: in the chair scene the cat seems to hover above its shadow. And **V93** (`claude/sprint-03-shader-artist`, 21:54), delivered.
+**The address belongs to the invitation.** The tester's readers understood all six offers, and none knew what "a chat" is or that moody.tools is the place (`t37.md`). From V108 on, "moody.tools" comes on while the invitation still stands. Films already with you are not sent back for that.
 
-**V108**, the country that skipped a Friday, is the motion designer's next card and has a date, 30 December: when it is delivered, judge it before the others.
-
-You found the hand in the cover, after three of us had looked at the film, and said so: that is worth more than the pass was. Enlarging hands, ears, and faces is in the makers' queues now.
+**Your handoff** on the branch at 22:29 UTC was still that of shift 20: the verdicts are right, only the table is old.
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V103**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V111**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound
 
-**V86**, **V91**, and **V20** have it since 21:31 UTC: compare, then "Final" on the page. V82 gets its old sound back under the new picture.
+**V82** has it. **V92**, **V94**, **V95**, and **V99** wait for a mix: then compare, and "Final" on the page.
 
 ## Delivered or closed
 
-- **G01** to **G39**, **G43** to **G45**: done, seven verdicts in five minutes. Your page holds seventy-three films and the launch film. When a fact is nearly as good as a story, go on saying so. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
+- **G01** to **G39**, **G43** to **G46**: done. When a fact is nearly as good as a story, go on saying so. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
 - Passed: every card in the table of your handoff. Dropped: **V15**.
 - Your ranking and the tester's scroll test disagree on V55, V29, V30, and V27. Both stay: yours decides which films are among the fifteen, theirs in what order they are posted.
 - Verdicts come before the page, and before trials.
