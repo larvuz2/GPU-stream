@@ -46,15 +46,9 @@ Each film needs at least three clearly different pictures, one of them close.
 
 **Leave her standing until the cut to the eye**, on her spool, moving as little as before. Then the best second of the film is free: "Gone? Open the other eye", and there she is. "She was standing in your blind spot" can follow, or lead into the eye. Keep the brain that paints her over, and the hole of the first second. The sound stops for a moment at 12.2 s: a bed goes through.
 
-## V79 · Three changes, two of them needed
+## V79 · One change is left
 
-`verdicts/V79.md`: "a sentence one has to hear the end of".
-
-1. **A new first half for the invitation.** "No camera ..." opens V88 and two films of the factory. "Get your own journey drawn" may stay. Voice, paper, and `cta`.
-2. **No number on the stone from about 4 to 13 s**, in the bridge and in the man's thought: now it wears 417 long before the brush paints it on. In the first shot, as it leaves, the number is right.
-3. **The last eight seconds are one picture:** let the stone look after the empty truck, or let the camera go to the stone. One is enough.
-
-V97, V79, and V108 in one shift are much: V97 and V79 are small, so do them first, and get V108 as far as it goes.
+"Numbered boxes on moving day? Tell a chat, get that cartoon", and the truck comes back with boxes 1, 2, and 3: the invitation and the end are solved in one stroke, and better than either of us had asked. **Still open, and the verdict needs it: no number on the stone from about 4 to 13 s**, in the bridge and in the man's thought. In your version of 22:42 UTC it wears 417 long before the brush paints it on. In the first shot, as it leaves, the number is right.
 
 ## V108 · The country that skipped a Friday
 
