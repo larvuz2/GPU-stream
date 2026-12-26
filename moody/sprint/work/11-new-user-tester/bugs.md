@@ -67,7 +67,7 @@ machine needs a plan). A free account gets 15 minutes of live Blender and no oth
 **Open, on the fix branch only (9a0fd09). Fix before the merge.** New in shift 11. Live does not have it.
 
 - Did: opened `/#signup` with touch at 375x548 and 320x568 (small iPhones with browser bars), branch with a stand-in
-  sign-up service (Google and email on, as live), then the live site, signed out, nothing sent.
+  sign-up service (Google and email on, as live), built with `npm run build`, then the live site, signed out, nothing sent.
 - Happens: the button's bottom edge is at 577 where the dialog ends at 536 (375x548), and at 601 against 556
   (320x568): a sliver at most shows. Live: 537 against 536 and 556, so it is in view. Fine on the branch at 360x640,
   390x664, and on laptops, and after "Get Lite" (its line is shorter).
@@ -78,7 +78,7 @@ machine needs a plan). A free account gets 15 minutes of live Blender and no oth
 - Tried: with the line set to "300 free credits: pictures and one short video. No card needed." the button ends at 529
   on both, and "300 free credits, no card: pictures and one short video. More video needs a plan." ends at 529 and 553.
   `START_FREE` is also the line under the prompt box on the home page and site pages: give the dialog its own, or
-  shorten both. Web tests not run with either line.
+  shorten both. The two lines were put into the built page to measure them; web tests not run with either.
 - Shot: `shots/20-signup-button-hidden.jpg` (live left, branch right, 320x568).
 
 ## 21. At 320 wide the sign-up fields run into the dialog's right edge
@@ -424,8 +424,19 @@ in 35 s, 5.0 MB of it `/media/landing/studio-reels.mp4` (the moving cards, `land
 
 Not tried: a screen reader, a real phone, sending a prompt.
 
+# A Blender script, in demo mode (shift 11)
+
+`?demo=empty` on the fix branch at 9a0fd09, at 390x664 with touch and 1366x768. **No bug found.**
+
+- "Run my Blender script" opens a file chooser for `.py`, `.blend`, and `.glb`, attaches the file, writes the request,
+  and waits for Send. Words typed first are kept. Send answers that the demo generates nothing.
+- A `.fbx` handed to the chooser by the test, past its filter, is attached too. Whether the agent can use it was not seen.
+- No picture and no `.blend` can be seen in the demo, and no real account was tried.
+
 # Ideas (not bugs)
 
+- Removing the attached script leaves "Run this in Blender..." in the box, so Send would ask for a file that is gone.
+- After a script is attached, pressing another ready start keeps the script and the words in the box of the new project.
 - On a phone the home page takes 6.7 MB, mostly the 5 MB reel behind the first screen. A smaller reel for narrow
   screens would save a visitor on mobile data most of it.
 
