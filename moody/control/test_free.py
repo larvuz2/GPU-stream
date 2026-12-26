@@ -18,7 +18,7 @@ from agent import CLIP_OPENS
 from definitions import read_skills, skills_directory
 from service import PLAN_NEEDED_CALL, Refused, User
 from test_api import (
-    ALICE, CATALOG, auth, ended, fal_catalog, message, moment, new_project, reply, say, studio, tool_results,
+    ALICE, CATALOG, auth, ended, events, fal_catalog, message, moment, new_project, reply, say, studio, tool_results,
     turn_state, use,
 )
 from test_model_takes import asking, rain, run
@@ -321,3 +321,18 @@ def test_a_free_accounts_blender_is_not_opened_with_an_api_key(studio):
     with pytest.raises(Refused) as refused:
         studio.sessions.startable(User(id=ALICE.id, email="", by_key=True), "blender", "t4", "auto")
     assert refused.value.status == 402
+
+
+def test_a_new_game_says_which_kinds_need_a_plan_to_an_account_without_one_alone(studio):
+    free_account(studio)
+
+    def notes() -> dict[str, str]:
+        """Each kind's line on the card a new game project opens on."""
+        made = studio.client.post("/v1/projects", headers=auth("alice-token"), json={"name": "Game", "discipline": "games"}).json()["project"]
+        card = next(event["data"] for event in events(studio.client, made["id"])["events"] if event["kind"] == "ui")
+        return {option["value"]: option["note"] for option in card["spec"]["options"]}
+
+    needs = lambda: [kind for kind, note in notes().items() if note.endswith("Needs a plan.")]
+    assert needs() == ["Unreal Engine game", "World"], "what runs on a machine the free credits do not open"
+    paid(studio)
+    assert needs() == []

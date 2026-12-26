@@ -301,11 +301,13 @@
         },
         "Unreal Engine game": {
           "note": "Bigger worlds, on a cloud machine.",
-          "icon": "cloud"
+          "icon": "cloud",
+          "needs_plan": true
         },
         "World": {
           "note": "A place to explore, built on a cloud machine.",
-          "icon": "world"
+          "icon": "world",
+          "needs_plan": true
         },
         "Game assets": {
           "note": "Characters, props, and textures for a game.",

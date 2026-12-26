@@ -112,6 +112,8 @@ export interface Kind {
   icon: string;
   /** The library's first sections for a project of the kind, where they differ from the discipline's. */
   sections?: string[];
+  /** Whether it is made on a cloud machine that the free credits do not open. */
+  needs_plan?: boolean;
   /** The app a project of the kind shows on its Screen from the start, by {@link CatalogApp} identifier. */
   app?: string;
 }

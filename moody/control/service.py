@@ -5916,7 +5916,7 @@ class Sessions:
             raise Refused(400, "Unknown discipline.")
         if project_format and project_format not in offered["formats"]:
             raise Refused(400, f"{offered['name']} has no format {project_format!r}.")
-        self.me(user)
+        account = self.me(user)
         linked = self.readable_repo(user, github_repo, github_branch) if github_repo else (None, None)
         row = self.store.insert(
             "projects",
@@ -5946,7 +5946,7 @@ class Sessions:
                 raise
             self.name_soon(row, claimed["prompt"])
             return self.public_project(row)
-        card = None if project_format else self.opening_card(offered)
+        card = None if project_format else self.opening_card(offered, account["engines_open"])
         if card is not None:
             self.add_event(row["id"], None, "ui", card)
         return self.public_project(row)
@@ -5976,14 +5976,16 @@ class Sessions:
             raise Refused(*Store.REFUSALS["guest_reply_writing"])
         return rows[0]
 
-    def opening_card(self, discipline: dict[str, Any]) -> dict[str, Any] | None:
+    def opening_card(self, discipline: dict[str, Any], engines_open: bool = True) -> dict[str, Any] | None:
         """The card that asks a new project's kind, as its `ui` event, or nothing for a discipline that does not ask.
 
         A discipline asks where the catalog gives it an `opening`, the card's
         title, and formats to choose from. The card is one `pick` of the
         formats, in the catalog's order, each with the line and the icon its
         `kinds` entry names: the icon is looked up in the catalog's `icons`
-        and left out where there is none. Choosing locks the card (`instant`), and `sets`
+        and left out where there is none. A kind made on a cloud machine
+        (`needs_plan`) says so in its line where cloud engines are not open to
+        the account (`paid_for`), since the choice stays. Choosing locks the card (`instant`), and `sets`
         names what of the project the choice sets, which is also the pick's
         id, so the message that locks it carries `{format: <the kind>}`
         (`chosen_kind`). The card is built and checked as any other is
@@ -6001,7 +6003,7 @@ class Sessions:
             kind = discipline.get("kinds", {}).get(name, {})
             option = {"value": name, "label": name}
             if kind.get("note"):
-                option["note"] = kind["note"]
+                option["note"] = kind["note"] if engines_open or not kind.get("needs_plan") else f"{kind['note']} Needs a plan."
             if icons.get(kind.get("icon")):
                 option["icon"] = icons[kind["icon"]]
             options.append(option)

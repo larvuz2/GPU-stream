@@ -2517,7 +2517,8 @@ project's `Game`) is shown and named as it is, and only plays no game.
   "components", spec: {type: "pick", id: "format", options: [{value, label,
   note?, icon?}]}, submit: null, waits: true, instant: true, sets: "format",
   media: []}`. An option's `value` and `label` are the format, its `note` the
-  kind's line, and its `icon` the rows the catalog's `icons` has under the
+  kind's line (ending "Needs a plan." for a kind with `needs_plan`, where cloud
+  engines are not open to the account), and its `icon` the rows the catalog's `icons` has under the
   name the kind gives, left out where it has none. The pick's id is what the
   card sets, so the message that locks it carries `ui.value` `{format: <the
   kind>}`. A kind the discipline does not offer is a 400 and starts no turn.
