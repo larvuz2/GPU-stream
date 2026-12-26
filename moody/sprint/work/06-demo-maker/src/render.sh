@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# Renders V31, V35, V36, V37, V38, V39, V40, V41, V42, V54, V56, or V58: sh render.sh <v31|v35|v36|v37|v38|v39|v40|v41|v42|v54|v56|v58> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
+# Renders V31, V35, V36, V37, V38, V39, V40, V41, V42, V54, V56, V58, or V59: sh render.sh <v31|v35|v36|v37|v38|v39|v40|v41|v42|v54|v56|v58|v59> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
 # beside itself with this folder's ad and shaders, since it loads an ad from its own folder; the copy
 # is removed afterwards. Needs `npm ci` in moody/web and moody/sprint/tools/setup.py.
 set -eu
@@ -27,14 +27,15 @@ if [ "$card" = v56 ]; then
     -shortest -movflags +faststart "$2"
   exit 0
 fi
-if [ "$card" = v38 ]; then
+if [ "$card" = v38 ] || [ "$card" = v59 ]; then
+  # V59 is V38's card again, with its five seconds drawn after the press.
   # V38 is not a split-chat ad: it photographs the studio's own take card, served here in demo mode.
   # render.sh v38 <scratch folder> --out <mp4>
-  [ "${1:-}" = --out ] || { echo 'usage: render.sh v38 <scratch folder> --out <mp4>' >&2; exit 1; }
+  [ "${1:-}" = --out ] || { echo 'usage: render.sh v38|v59 <scratch folder> --out <mp4>' >&2; exit 1; }
   export NODE_PATH="$(npm root -g)"
   mkdir -p "$work/scout"
   git -C "$here" show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py >"$work/scout/read_aloud.py"
-  /opt/moody-tools/bin/python -I "$here/sound.py" "$work/audio" v38
+  /opt/moody-tools/bin/python -I "$here/sound.py" "$work/audio" "$card"
   # Vite runs as this shell's own child, so that it, and nothing else, is stopped by its id.
   out=$(realpath -m "$2")
   from=$PWD
@@ -46,7 +47,9 @@ if [ "$card" = v38 ]; then
   curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/app/
   cd "$from"
   node "$here/price/shoot.ts" "$work/shots" 'http://localhost:5199/app/?demo=take'
-  node "$here/price/render.ts" "$work/shots" "$work/frames"
+  picture=render.ts
+  [ "$card" != v59 ] || picture=render59.ts
+  node "$here/price/$picture" "$work/shots" "$work/frames"
   ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -i "$work/audio/mix.wav" \
     -c:v libx264 -crf 23 -pix_fmt yuv420p -af volume=14dB,alimiter=limit=0.8:level=false -ar 48000 -c:a aac -b:a 192k \
     -shortest -movflags +faststart "$out"

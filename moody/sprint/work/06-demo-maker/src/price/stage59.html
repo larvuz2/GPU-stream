@@ -1,0 +1,412 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V59's picture, each frame a function of its time through seek(seconds). A pencil sketch of the shot
+  moves above two parts cut from the studio's take card (shoot.ts): its Length control and its Generate
+  button. On the press the sketch takes color and the five seconds fill the screen, in the three shots
+  and the times the card lists for five seconds. The shot is drawn here on a canvas and is labeled an
+  illustration while it plays. render59.ts copies this page beside the captures.
+-->
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 432px; height: 768px; overflow: hidden; background: #0e111b; color: #f6f3ea; font-family: Inter, sans-serif; }
+  div, img, svg, canvas { position: absolute; }
+  canvas { left: 0; top: 0; width: 432px; height: 768px; }
+  #caption { left: 20px; top: 104px; width: 360px; height: 66px; display: flex; align-items: center; justify-content: center; text-align: center; font: 800 29px/1.14 "Inter Display", Inter, sans-serif; text-wrap: balance; text-shadow: 0 2px 12px #000, 0 0 4px #000; }
+  #card, #panelBox { left: 0; top: 0; width: 432px; height: 768px; }
+  #panel { left: 0; top: 412px; width: 432px; height: 356px; background: #0b0b0d; border-radius: 24px 24px 0 0; box-shadow: 0 -10px 40px #0009; }
+  .close { overflow: hidden; border-radius: 16px; box-shadow: 0 10px 40px #000c; }
+  #bar { left: 38px; top: 378px; height: 26px; border-radius: 8px; background: #d7fb6f; color: #16170f; font: 800 17px/26px "Inter Display", Inter, sans-serif; text-align: center; }
+  #slot { left: 38px; top: 378px; width: 340px; height: 26px; border-radius: 8px; background: #0009; border: 2px solid #ffffff55; }
+  #note { left: 20px; width: 360px; top: 601px; text-align: center; font: 500 12px Inter, sans-serif; color: #b4b2bd; }
+  #cursor { width: 34px; height: 34px; filter: drop-shadow(0 2px 3px #000a); }
+  #ring { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #fff; }
+  #film { left: 0; top: 0; width: 432px; height: 768px; }
+  #tag { left: 38px; top: 104px; width: 342px; padding: 5px 0; text-align: center; font: 600 13px/17px Inter, sans-serif; background: #000b; border-radius: 13px; }
+  .seg { top: 152px; height: 24px; border-radius: 7px; background: #000a; overflow: hidden; font: 700 12px/24px Inter, sans-serif; text-align: center; }
+  .seg i { position: absolute; left: 0; top: 0; height: 24px; background: #d7fb6f; }
+  .seg b { position: relative; mix-blend-mode: difference; color: #fff; }
+  #end { left: 0; top: 0; width: 432px; height: 768px; background: linear-gradient(#000000b0, #00000070 40%, #00000000 56%); }
+  #end div { left: 20px; width: 360px; text-align: center; text-shadow: 0 2px 14px #000; }
+</style>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="card">
+  <div id="slot"></div>
+  <div id="bar"></div>
+  <div id="panel"></div>
+  <div class="close" id="lengthBox"><img id="lengthImg"></div>
+  <div class="close" id="close"><img id="closeImg"></div>
+  <div id="note">An example price, from the studio&rsquo;s demo</div>
+</div>
+<div id="caption"></div>
+<div id="film">
+  <div id="tag">An illustration, drawn in code.<br>A real video takes a few minutes.</div>
+  <div class="seg" style="left:38px;width:100px"><i></i><b>0&ndash;1.5s</b></div>
+  <div class="seg" style="left:141px;width:135px"><i></i><b>1.5&ndash;3.5s</b></div>
+  <div class="seg" style="left:279px;width:101px"><i></i><b>3.5&ndash;5s</b></div>
+</div>
+<div id="end">
+  <div style="top:190px;font:700 40px 'Inter Display',Inter">Open</div>
+  <div id="address" style="top:244px;font:800 56px 'Inter Display',Inter;color:#d7fb6f">moody.tools</div>
+</div>
+<div id="ring"></div>
+<svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 11.5-7 .8 4 7.2-3.3 1.6-3.8-7.3L4 20z" fill="#fff" stroke="#111" stroke-width="1.3"/></svg>
+<script>
+/* The Length and Frame controls, in the card's CSS pixels; the captures' pixels per CSS pixel. */
+const LENGTH = { x: 24, y: 144, width: 150, height: 52 };
+const DSF = 5;
+/* The length chosen; Generate pressed; the five seconds, their two cuts, and their end. */
+const CUT = 5.5, PRESS = 9.6, FILM = 10.0, SHOT2 = 11.5, SHOT3 = 13.5, DONE = 15.0;
+const CAPTIONS = [[0, 'See the price first.'], [2.1, 'Ten seconds: 18 credits.'], [4.4, 'I cut it to five.'], [6.0, 'Now it\u2019s 9.'], [7.3, 'Nothing\u2019s made until I press Generate.'], [PRESS + 0.2, '']];
+const $ = (id) => document.getElementById(id);
+const g = $('c').getContext('2d');
+let boxes;
+const clamp = (v) => Math.min(1, Math.max(0, v));
+const ease = (t, a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+const mix = (a, b, x) => a + (b - a) * x;
+const rnd = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+
+/* Whether the scene is being drawn as the pencil sketch, and the sketch's redraw it is on. */
+let sketch = false, boil = 0, stroke = 0, ink = '#c9d3ea';
+const PAPER = '#141927', PENCIL = '#e8eefc', FAINT = '#66759c';
+
+function path(points, open) {
+  g.beginPath();
+  if (!sketch) {
+    points.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y)));
+  } else {
+    const seed = ++stroke * 31 + boil * 977;
+    const count = points.length - (open ? 1 : 0);
+    g.moveTo(...points[0]);
+    for (let n = 0; n < count; n++) {
+      const [ax, ay] = points[n], [bx, by] = points[(n + 1) % points.length];
+      const mx = (ax + bx) / 2 + (rnd(seed + n) - 0.5) * 7, my = (ay + by) / 2 + (rnd(seed + n + 0.5) - 0.5) * 7;
+      g.quadraticCurveTo(mx, my, bx + (rnd(seed + n * 3) - 0.5) * 3, by + (rnd(seed + n * 3 + 1) - 0.5) * 3);
+    }
+  }
+  if (!open) g.closePath();
+}
+
+/* A filled shape; in the sketch, paper with a penciled edge. */
+function shape(points, fill, edge, width = 3) {
+  path(points);
+  g.fillStyle = sketch ? PAPER : fill;
+  g.fill();
+  if (sketch || edge) { g.strokeStyle = sketch ? ink : edge; g.lineWidth = sketch ? (ink === PENCIL ? 6 : 3) : width; g.lineJoin = 'round'; g.stroke(); }
+}
+
+function line(points, color, width, alpha = 1) {
+  path(points, true);
+  g.strokeStyle = sketch ? ink : color;
+  g.lineWidth = sketch ? Math.min(width, ink === PENCIL ? 6 : 4) : width;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.globalAlpha = alpha;
+  g.stroke();
+  g.globalAlpha = 1;
+}
+
+/* Points around an ellipse. */
+function oval(x, y, rx, ry, n = 24, turn = 0) {
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * 2 * Math.PI, c = Math.cos(a) * rx, s = Math.sin(a) * ry;
+    return [x + c * Math.cos(turn) - s * Math.sin(turn), y + c * Math.sin(turn) + s * Math.cos(turn)];
+  });
+}
+
+function glow(x, y, r, color, alpha) {
+  if (sketch || alpha <= 0) return;
+  const f = g.createRadialGradient(x, y, 0, x, y, r);
+  f.addColorStop(0, `rgba(${color},${alpha})`);
+  f.addColorStop(1, `rgba(${color},0)`);
+  g.fillStyle = f;
+  g.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+
+function gradient(y0, y1, stops) {
+  if (sketch) return PAPER;
+  const f = g.createLinearGradient(0, y0, 0, y1);
+  stops.forEach(([at, color]) => f.addColorStop(at, color));
+  return f;
+}
+
+/* Blue-hour sky and gray sea, the horizon at `h`, with stars, clouds, and waves that drift. */
+function weather(t, h) {
+  g.fillStyle = gradient(0, h, [[0, '#101a3a'], [0.55, '#2b3f75'], [0.85, '#7b6fa0'], [1, '#e7a989']]);
+  g.fillRect(-700, -700, 2500, h + 700);
+  if (!sketch) for (let i = 0; i < 70; i++) {
+    g.fillStyle = `rgba(255,255,255,${0.25 + 0.35 * Math.abs(Math.sin(t * 1.7 + i))})`;
+    g.fillRect(rnd(i) * 1080, rnd(i + 90) * h * 0.55, 3, 3);
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = ((rnd(i + 7) * 1600 + t * (22 + 9 * i)) % 1900) - 400, y = h - 420 + rnd(i + 3) * 330;
+    const puff = [[x, y], [x + 70, y - 34], [x + 170, y - 46], [x + 260, y - 18], [x + 380, y], [x + 190, y + 14]];
+    shape(puff, 'rgba(34,40,78,0.55)');
+  }
+  g.fillStyle = gradient(h, h + 520, [[0, '#8a86a3'], [0.12, '#475275'], [1, '#151d36']]);
+  g.fillRect(-700, h, 2500, 2400);
+  line([[-700, h], [1800, h]], '#f0c3a8', 3);
+  for (let i = 0; i < 26; i++) {
+    const y = h + 16 + Math.pow(rnd(i + 40), 1.4) * 460;
+    const x = ((rnd(i + 60) * 1400 + t * (30 + (y - h) * 0.25)) % 1500) - 200;
+    const w = 40 + (y - h) * 0.3;
+    line([[x, y], [x + w / 2, y - 7], [x + w, y]], '#c3c6de', 3, 0.5);
+  }
+}
+
+/* Grass tufts along the ground, bending in the wind. */
+function grass(t, y, from, to, tall, color, seed) {
+  for (let x = from; x < to; x += sketch ? 46 : 17) {
+    const h = tall * (0.5 + rnd(x + seed)), bend = 14 + 12 * Math.sin(t * 3.2 + x * 0.02);
+    line([[x, y + 14], [x + bend * 0.4, y - h * 0.55], [x + bend, y - h]], color, 5);
+  }
+}
+
+/* The narrow glasshouse on its cliff: iron ribs, small square panes, one door, and a lantern. `lit` is the lamp inside. */
+function house(t, lit) {
+  const roof = [[175, 940], [540, 600], [905, 940]];
+  shape([[175, 940], [540, 600], [905, 940], [905, 1430], [175, 1430]], gradient(600, 1430, [[0, '#3d5a7e'], [1, '#172a44']]), '#0d1424', 12);
+  glow(690, 1130, 430, '255,190,90', 0.85 * lit);
+  for (const [x, s] of [[260, 1], [350, 0.7], [760, 0.9], [840, 1.1]]) {
+    for (let k = 0; k < 9; k++) {
+      const y = 1400 - k * 52 * s, dx = Math.sin(k * 1.7 + x) * 26;
+      if (!sketch || k % 3 === 0) shape(oval(x + dx, y, 30 * s, 16 * s, 8, Math.sin(k + x)), lit > 0.5 ? '#2a2417' : '#1c3b38');
+    }
+  }
+  for (let x = 248; x < 900; x += 73) line([[x, x < 540 ? 940 - (x - 175) * 0.93 : 600 + (x - 540) * 0.93], [x, 1430]], '#0d1424', 7);
+  for (let y = 940; y < 1430; y += 98) line([[175, y], [905, y]], '#0d1424', 7);
+  line([[300, 824], [780, 824]], '#0d1424', 7);
+  line(roof, '#8fa4c4', 8);
+  line([[175, 940], [175, 1430], [905, 1430], [905, 940]], '#8fa4c4', 8);
+  if (!sketch) line([[600, 690], [690, 775]], '#ffffff', 9, 0.18);
+  /* The door, at the near end. */
+  shape([[455, 1070], [625, 1070], [625, 1430], [455, 1430]], lit > 0 && !sketch ? `rgba(255,196,110,${0.2 + 0.5 * lit})` : '#24385a', '#c2b49a', 9);
+  line([[540, 1070], [540, 1430]], '#c2b49a', 6);
+  for (const y of [1160, 1250, 1340]) line([[455, y], [625, y]], '#c2b49a', 6);
+  /* The lantern to the door's left. */
+  line([[455, 925], [412, 925], [412, 952]], '#0a0e18', 8);
+  glow(412, 985, 190, '255,200,110', 0.75 + 0.08 * Math.sin(t * 9));
+  shape([[390, 952], [434, 952], [428, 1018], [396, 1018]], '#ffd58a', '#0a0e18', 7);
+}
+
+/*
+ * Mara from the side, facing right, feet at (x, y), `k` her scale: a sand coat, a plum wrap and scarf,
+ * dark trousers, laced boots. `reach` lifts her hand toward the door; `smile` turns her mouth up.
+ */
+function mara(t, x, y, k, reach, smile = 0) {
+  const p = (dx, dy) => [x + dx * k, y + dy * k];
+  const all = (list) => list.map(([a, b]) => p(a, b));
+  shape(all([[-44, -150], [-6, -150], [-12, -18], [-40, -18]]), '#1d2131');
+  shape(all([[2, -150], [38, -150], [40, -18], [12, -18]]), '#232839');
+  shape(all([[-44, -30], [-10, -30], [8, 0], [-46, 0]]), '#4a3226');
+  shape(all([[10, -30], [42, -30], [66, 0], [8, 0]]), '#5a3d2c');
+  const flap = Math.sin(t * 4.1) * 8;
+  shape(all([[-48, -372], [-2, -388], [40, -366], [52, -250], [72, -128], [6, -112], [-66 - flap, -130], [-54, -260]]), '#c9a978', '#7a5f3c', 3);
+  const wind = Math.sin(t * 5.3) * 12;
+  shape(all([[-30, -386], [20, -388], [-60, -352], [-128 - wind, -330 + wind], [-116 - wind, -308 + wind], [-50, -330], [6, -352]]), '#7c3a63');
+  shape(all([[-34, -398], [30, -396], [36, -366], [-26, -362]]), '#7c3a63');
+  /* Head in profile: brow, nose, lips, and chin facing right. */
+  shape(all([[-34, -452], [-8, -478], [22, -472], [36, -448], [35, -436], [48, -420], [36, -415], [37 - smile * 2, -406 - smile * 3], [31, -403], [33, -393], [20, -385], [-8, -388], [-30, -410]]), '#a9704f');
+  shape(all([[-40, -436], [-42, -464], [-16, -486], [18, -484], [35, -460], [6, -458], [-6, -438], [-14, -412], [-36, -408]]), '#8a3f6b');
+  shape(all(oval(-44, -446, 22, 20, 10)), '#8a3f6b');
+  line(all([[20, -436], [29, -437]]), '#2a1712', 4 * k);
+  line(all([[30, -406 - smile], [39 - smile * 2, -407 - smile * 4]]), '#6a2f2a', 3 * k);
+  const elbow = [mix(14, 74, reach), mix(-250, -300, reach)], hand = [mix(30, 132, reach), mix(-175, -352, reach)];
+  line(all([[-6, -350], elbow, hand]), '#b39363', 34 * k);
+  shape(all(oval(hand[0] + 6, hand[1] - 4, 17, 19, 10)), '#a9704f');
+  /* The lantern's light along her front. */
+  line(all([[40, -366], [52, -250], [72, -128]]), '#ffd9a0', 4, sketch ? 0 : 0.75);
+  return p(hand[0] + 6, hand[1] - 4);
+}
+
+/* Shot 1, wide, eye level: the path, the door, and her before it, with a slow push in. */
+function wide(t, lit) {
+  ink = FAINT;
+  weather(t, 1010);
+  shape([[-700, 1330], [120, 1395], [960, 1385], [1180, 1470], [1260, 2600], [-700, 2600]], gradient(1330, 1900, [[0, '#2f4f42'], [1, '#101d1c']]));
+  house(t, lit);
+  shape([[455, 1430], [625, 1430], [900, 1990], [110, 1990]], gradient(1430, 1900, [[0, '#8b6a5c'], [1, '#3b2a2c']]));
+  for (let n = 1; n < 8; n++) {
+    const y = 1430 + n * n * 9, s = (y - 1430) / 560;
+    line([[455 - 345 * s, y], [625 + 275 * s, y]], '#2b1f22', 4);
+  }
+  grass(t, 1440, -100, 440, 60, '#355a47', 1);
+  grass(t, 1440, 650, 1180, 60, '#355a47', 2);
+  ink = PENCIL;
+  mara(t, 262, 1600, 1.5, ease(t, FILM + 0.5, SHOT2));
+  ink = FAINT;
+  grass(t, 1900, -100, 1180, 150, '#0e1b1a', 3);
+}
+
+/* Shot 2, medium: her face and hand at the door, three knocks, breath fogging. */
+function medium(t) {
+  weather(t, 900);
+  shape([[640, -100], [1250, -100], [1250, 2000], [640, 2000]], gradient(0, 1900, [[0, '#2c486c'], [1, '#142238']]), '#c2b49a', 26);
+  for (let x = 800; x < 1200; x += 150) line([[x, -100], [x, 2000]], '#c2b49a', 12);
+  for (let y = 180; y < 1900; y += 250) line([[640, y], [1250, y]], '#c2b49a', 12);
+  glow(1000, 620, 130, '255,180,80', 0.3);
+  glow(700, 330, 520, '255,200,110', 0.45);
+  const knocks = [SHOT2 + 0.35, SHOT2 + 0.8, SHOT2 + 1.25];
+  const hit = Math.max(0, ...knocks.map((k) => 1 - Math.abs(t - k) / 0.14));
+  const k = 3.1;
+  const hand = mara(t, 210 - 14 * (1 - hit), 2130, k, 0.93 + 0.07 * hit);
+  for (const at of knocks) {
+    const age = t - at;
+    if (age >= 0 && age < 0.6) {
+      for (const r of [40, 90]) line([...oval(660, hand[1], r + age * 190, (r + age * 190) * 1.25, 28), [660 + r + age * 190, hand[1]]], '#ffe6c0', 9, 1 - age / 0.6);
+    }
+  }
+  /* Breath, three slow puffs from her lips. */
+  for (let i = 0; i < 3; i++) {
+    const age = t - (SHOT2 + 0.1 + i * 0.62);
+    if (age > 0 && age < 1.2) glow(372 + age * 120, 2130 - 405 * k - age * 40, 30 + age * 90, '225,235,255', 0.6 * (1 - age / 1.2));
+  }
+}
+
+/* Shot 3, over her shoulder through the door: the lamp comes on deep inside, and she steps back. */
+function over(t) {
+  const lit = ease(t, SHOT3 + 0.3, SHOT3 + 0.55), back = ease(t, SHOT3 + 0.7, DONE);
+  g.fillStyle = gradient(0, 1920, [[0, '#14233c'], [1, '#08101e']]);
+  g.fillRect(-100, -100, 1300, 2100);
+  const swing = Math.sin((t - SHOT3) * 2.6) * 34;
+  glow(540 + swing, 820, 900, '255,176,80', 0.75 * lit);
+  line([[540, 0], [540 + swing, 760]], '#05080f', 7);
+  shape([[500 + swing, 760], [580 + swing, 760], [600 + swing, 850], [480 + swing, 850]], lit > 0.5 ? '#ffe2a6' : '#1a2130', '#05080f', 9);
+  glow(540 + swing, 815, 190, '255,240,200', lit);
+  /* The brick aisle to the potting bench, then vines on both sides. */
+  shape([[420, 1100], [660, 1100], [980, 1920], [100, 1920]], lit ? `rgba(150,82,56,${0.35 + 0.5 * lit})` : '#171b29');
+  for (let n = 1; n < 9; n++) line([[420 - n * n * 4.6, 1100 + n * n * 12], [660 + n * n * 4.6, 1100 + n * n * 12]], '#2a140f', 5, lit);
+  shape([[390, 1070], [690, 1070], [700, 1110], [380, 1110]], '#20150f');
+  for (const [x, w] of [[420, 70], [520, 55], [620, 78]]) shape([[x - w / 2, 1000], [x + w / 2, 1000], [x + w / 3, 1070], [x - w / 3, 1070]], '#2b1a14');
+  for (let i = 0; i < 90; i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = 540 + side * (260 + rnd(i + 5) * 330), y = 250 + rnd(i + 200) * 1200;
+    if (!sketch) shape(oval(x + Math.sin(t * 2 + i) * 4, y, 46, 24, 8, rnd(i) * 6), lit > 0.5 ? (i % 3 ? '#232b18' : '#3b4a22') : '#0f2022');
+  }
+  /* The door's frame and panes in front. */
+  for (const x of [120, 540, 960]) line([[x, -100], [x, 2000]], '#1c1712', 30);
+  for (const y of [420, 980, 1540]) line([[-100, y], [1200, y]], '#1c1712', 24);
+  glow(110, 620, 300, '255,200,110', 0.7);
+  shape([[78, 570], [148, 570], [138, 686], [88, 686]], '#ffd58a', '#0a0e18', 10);
+  /* Her shoulder, scarf, and wrapped head, foreground right; stepping back, half a smile on the cheek's edge. */
+  const dx = back * 110, dy = back * 55, s = 1 + back * 0.07;
+  const p = (list) => list.map(([x, y]) => [1080 + (x - 1080) * s + dx, 1920 + (y - 1920) * s + dy]);
+  shape(p([[470, 2000], [520, 1560], [660, 1420], [820, 1380], [1000, 1430], [1180, 1560], [1180, 2000]]), gradient(1380, 1920, [[0, '#8f744e'], [1, '#3f3324']]));
+  shape(p([[690, 1420], [720, 1300], [900, 1290], [960, 1420], [840, 1470]]), '#5c2a4a');
+  shape(p([[742, 1310], [712, 1230], [716, 1160], [700, 1130], [722, 1106], [728, 1040], [780, 990], [890, 990], [950, 1060], [955, 1170], [905, 1300]]), '#4a2a22');
+  shape(p([[706, 1100], [724, 1010], [790, 962], [900, 968], [968, 1050], [962, 1150], [880, 1085], [780, 1070]]), '#6d3154');
+  shape(p(oval(966, 1150, 56, 52, 12)), '#6d3154');
+  line(p([[722, 1106], [700, 1130], [716, 1160], [712, 1230], [742, 1310]]), '#ffbf73', 9, lit);
+  line(p([[714, 1216], [734, 1222], [748, 1211]]), '#ffd9a8', 7, lit * back);
+  line(p([[520, 1560], [660, 1420], [740, 1395]]), '#ffbf73', 9, 0.3 + 0.6 * lit);
+}
+
+/* The scene at `t`, seen through a camera: scene point (cx, cy) at screen (sx, sy), `z` times as large. */
+function view(draw, t, cx, cy, sx, sy, z) {
+  g.save();
+  g.translate(sx, sy);
+  g.scale(z, z);
+  g.translate(-cx, -cy);
+  stroke = 0;
+  draw(t, 0);
+  g.restore();
+}
+
+/* The canvas at `t`: the sketch, the color spreading from the press, then the three shots. */
+function paint(t) {
+  boil = Math.floor(t * 7.5);
+  g.globalAlpha = 1;
+  if (t < FILM) {
+    const z = 0.8 + 0.035 * ease(t, 0, PRESS);
+    sketch = true;
+    view(wide, t, 490, 1100, 540, 740, z);
+    const spread = ease(t, PRESS + 0.05, FILM);
+    if (spread > 0) {
+      sketch = false;
+      g.save();
+      g.beginPath();
+      g.arc(540, 1420, spread * 1800, 0, 7);
+      g.clip();
+      view(wide, t, mix(490, 540, spread), 1100, 540, mix(740, 960, spread), mix(z, 1, spread));
+      g.restore();
+    }
+  } else if (t < SHOT2) {
+    sketch = false;
+    const z = 1 + 0.2 * ease(t, FILM, SHOT2);
+    view(wide, t, 520, 1200, 540 - 20 * z + 20, 1060, z);
+  } else if (t < SHOT3) {
+    sketch = false;
+    view(medium, t, 620, 900, 620, 900, 1 + 0.07 * ease(t, SHOT2, SHOT3));
+  } else {
+    sketch = false;
+    const z = 1 + 0.08 * ease(t, SHOT3, 18);
+    view(over, Math.min(t, 18), 540, 900, 540, 900, z);
+  }
+}
+
+/* Loads a capture and waits until it can be painted. */
+async function use(img, name) {
+  if (img.dataset.name === name) return;
+  img.dataset.name = name;
+  img.src = name + '.png';
+  await img.decode();
+}
+
+/* A part of a capture, given in the card's CSS pixels, shown `wide` stage pixels across from `left`, its middle on `y`. */
+async function cut(box, img, name, part, left, y, width, scale) {
+  await use(img, name);
+  const s = width / part.width;
+  Object.assign(box.style, { left: left + 'px', top: y - part.height * s / 2 + 'px', width: width + 'px', height: part.height * s + 'px', transform: `scale(${scale})` });
+  Object.assign(img.style, { width: img.naturalWidth / DSF * s + 'px', left: -part.x * s + 'px', top: -part.y * s + 'px' });
+}
+
+window.load = async (given) => { boxes = given; await document.fonts.ready; };
+
+window.seek = async (t) => {
+  paint(t);
+  const [from, words] = CAPTIONS.filter(([at]) => t >= at).pop();
+  $('caption').textContent = words;
+  $('caption').style.transform = `translateY(${from ? mix(8, 0, ease(t, from, from + 0.18)) : 0}px) scale(${from ? 1 : mix(1.07, 1, ease(t, 0, 0.5))})`;
+
+  const name = t < CUT ? 'at10' : 'at5';
+  const after = Math.max(0, t - CUT);
+  const jump = t < CUT ? mix(1.04, 1, ease(t, 0, 0.5)) : 1 + 0.1 * Math.max(0, 1 - after / 0.35);
+  await cut($('lengthBox'), $('lengthImg'), name, LENGTH, 38, 486, 340, 1);
+  const button = boxes[name].generate;
+  await cut($('close'), $('closeImg'), name, button, 38, 563, 340 * button.width / boxes.at10.generate.width, t >= PRESS && t < PRESS + 0.16 ? 0.95 : jump);
+  const flash = t >= PRESS ? 1 - (t - PRESS) / 0.4 : t >= CUT ? 1 - after / 0.6 : 0;
+  $('close').style.boxShadow = flash > 0 ? `0 0 ${60 * flash}px #d7fb6f` : '0 10px 40px #000c';
+  const share = mix(1, 0.5, ease(t, CUT, CUT + 0.25));
+  $('bar').style.width = 340 * share + 'px';
+  $('bar').textContent = t < CUT ? '10 seconds' : '5 seconds';
+  const gone = ease(t, PRESS + 0.18, FILM);
+  $('card').style.transform = `translateY(${gone * 420}px)`;
+  $('card').style.opacity = gone < 1 ? 1 : 0;
+
+  const length = [38 + (boxes.at10.length.x + boxes.at10.length.width / 2 - LENGTH.x) * (340 / LENGTH.width), 486 + (boxes.at10.length.y + boxes.at10.length.height / 2 - LENGTH.y - LENGTH.height / 2) * (340 / LENGTH.width)];
+  const way = [[0, 390, 640], [2.2, 330, 600], [4.4, ...length], [6.4, ...length], [8.0, 360, 620], [9.4, 150, 566], [18, 150, 566]];
+  let [x, y] = way[way.length - 1].slice(1);
+  for (let i = 1; i < way.length; i++) {
+    if (t < way[i][0]) {
+      const k = ease(t, way[i - 1][0], way[i][0]);
+      x = mix(way[i - 1][1], way[i][1], k);
+      y = mix(way[i - 1][2], way[i][2], k);
+      break;
+    }
+  }
+  const since = Math.min(...[4.8, CUT, PRESS].map((at) => (t >= at - 0.05 ? t - at : 9)));
+  const shown = t < PRESS + 0.2;
+  Object.assign($('cursor').style, { left: x - 5 + 'px', top: y - 3 + 'px', transform: `scale(${since < 0.14 ? 0.82 : 1})`, opacity: shown ? 1 : 0 });
+  Object.assign($('ring').style, { left: x - 23 + 'px', top: y - 23 + 'px', opacity: shown && since < 0.45 ? 1 - clamp(since / 0.45) : 0, transform: `scale(${0.3 + since * 2.4})` });
+
+  $('film').style.opacity = ease(t, FILM - 0.1, FILM + 0.15) * (1 - ease(t, DONE, DONE + 0.25));
+  const segments = [[FILM, SHOT2], [SHOT2, SHOT3], [SHOT3, DONE]];
+  document.querySelectorAll('.seg i').forEach((fill, n) => { fill.style.width = 100 * clamp((t - segments[n][0]) / (segments[n][1] - segments[n][0])) + '%'; });
+  $('end').style.opacity = ease(t, DONE, DONE + 0.3);
+  $('address').style.transform = `scale(${mix(0.8, 1, ease(t, DONE, DONE + 0.5)) * (1 + 0.04 * ease(t, DONE + 0.5, 18))})`;
+};
+</script>

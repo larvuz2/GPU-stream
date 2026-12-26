@@ -3,9 +3,9 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Draft sound of V31, V35, V36, V37, V38, V39, V41, V42, and V54, synthesized here: the voice lines at their times, the effects, and the music.
 
-    /opt/moody-tools/bin/python sound.py <audio folder> [v31|v35|v36|v37|v38|v39|v40|v41|v42|v54|v56|v58]
+    /opt/moody-tools/bin/python sound.py <audio folder> [v31|v35|v36|v37|v38|v39|v40|v41|v42|v54|v56|v58|v59]
 
-V38 and V56 have no split-chat ad to mix it, so their soundtracks are also written whole, as `mix.wav`.
+V38, V56, and V59 have no split-chat ad to mix it, so their soundtracks are also written whole, as `mix.wav`.
 """
 
 import json
@@ -67,6 +67,14 @@ LINES = {
         (6.2, "Now it's nine credits."),
         (8.5, "Nothing's made until I press Generate."),
         (11.9, "Open moody dot tools."),
+    ],
+    "v59": [
+        (0.1, "See the price first."),
+        (2.1, "Ten seconds, eighteen credits."),
+        (4.4, "I cut it to five."),
+        (6.0, "Now it's nine."),
+        (7.3, "Nothing's made until I press Generate."),
+        (15.3, "Open moody dot tools."),
     ],
     "v40": [
         (0.1, "A song, a cover, and a video."),
@@ -145,7 +153,7 @@ def voice(folder: Path, card: str) -> None:
     """
     scout = folder.parents[1] / "scout"
     timed = None
-    if card in ("v31", "v38", "v40", "v42", "v54", "v56", "v58"):
+    if card in ("v31", "v38", "v40", "v42", "v54", "v56", "v58", "v59"):
         sys.path.insert(0, str(scout))
         import read_aloud
 
@@ -268,6 +276,7 @@ def effects() -> dict[str, np.ndarray]:
         "send": tone(660, 0.18, 22) + np.pad(tone(990, 0.12, 25), (int(0.06 * RATE), 0)),
         "card_up": noise(0.5, 40) * np.sin(np.pi * t / 0.5) ** 2 * 0.8,
         "hover_tick": tone(1500, 0.09, 55),
+        "knock": (np.sin(2 * np.pi * 150 * span(0.22)) + 1.4 * noise(0.22, 24, 6)) * np.exp(-span(0.22) * 28),
         "click": noise(0.05, 4) * np.exp(-span(0.05) * 120) + tone(420, 0.05, 80),
         "flip": noise(0.3, 14, 3) * np.sin(np.pi * span(0.3) / 0.3) ** 3,
         "burn": noise(1.3, 60, 4) * np.sin(np.pi * t2 / 1.3) + crackle / max(np.abs(crackle).max(), 1e-9),
@@ -275,8 +284,16 @@ def effects() -> dict[str, np.ndarray]:
     }
 
 
+def shore(seconds: float) -> np.ndarray:
+    """V59's sea and wind, swelling and falling."""
+    t = span(seconds)
+    swell = 0.55 + 0.45 * np.sin(2 * np.pi * t / 3.4) ** 2
+    out = (noise(seconds, 90, 11) * swell + 0.35 * noise(seconds, 14, 12) * swell**3) * np.minimum(1, t * 2)
+    return out / np.abs(out).max()
+
+
 def mix(folder: Path, seconds: float, card: str) -> None:
-    """V38's or V56's soundtrack: the voice, the music under it, and an effect at each press and arrival."""
+    """V38's, V56's, or V59's soundtrack: the voice, the music under it, and an effect at each press and arrival."""
     out = np.zeros(int(seconds * RATE))
 
     def put(path: Path, at: float, gain: float) -> None:
@@ -286,10 +303,21 @@ def mix(folder: Path, seconds: float, card: str) -> None:
         b = min(len(out), a + len(sound))
         out[a:b] += sound[: b - a] * 10 ** (gain / 20)
 
-    put(folder / "voice" / "voice.wav", 0, 0)
     put(folder / "music" / "bed.wav", 0, -17)
+    if card == "v59":
+        # The music steps back while the five seconds play, under the sea and the knocks.
+        t = span(seconds)
+        out *= 1 - 0.6 * np.clip((t - 9.8) * 3, 0, 1) * np.clip((15.2 - t) * 3, 0, 1)
+        sea = shore(seconds - 9.6)
+        out[len(out) - len(sea) :] += sea * 10 ** (-19 / 20)
+    put(folder / "voice" / "voice.wav", 0, 0)
     cues = {
         "v38": (("click", 4.9, -9), ("click", 5.6, -9), ("boom_logo", 0.0, -15), ("send", 5.6, -7), ("flip", 5.6, -9), ("boom_logo", 11.7, -11)),
+        "v59": (
+            ("boom_logo", 0.0, -15), ("click", 4.8, -9), ("click", 5.5, -9), ("flip", 5.5, -11), ("send", 9.6, -7),
+            ("card_up", 9.65, -9), ("boom_logo", 10.0, -11), ("knock", 11.85, -4), ("knock", 12.3, -4),
+            ("knock", 12.75, -4), ("click", 13.75, -10), ("boom_logo", 13.8, -13), ("boom_logo", 15.0, -12),
+        ),
         "v56": (
             ("boom_logo", 0.0, -15), ("flip", 2.95, -12), ("click", 3.6, -12), ("click", 4.2, -12), ("send", 4.7, -12),
             ("burn", 5.45, -18), ("flip", 6.4, -12), ("burn", 8.7, -16), ("flip", 9.7, -10), ("boom_logo", 11.45, -9),
@@ -313,8 +341,8 @@ def main() -> None:
         soundfile.write(folder / "sfx" / f"{name}.wav", (sound / np.abs(sound).max() * 0.9).astype(np.float32), RATE)
     bed = played() if card in ("v39", "v58") else music(23 if card == "v56" else 21)
     soundfile.write(folder / "music" / "bed.wav", (bed / np.abs(bed).max() * 0.9).astype(np.float32), RATE)
-    if card in ("v38", "v56"):
-        mix(folder, {"v38": 15.0, "v56": 22.0}[card], card)
+    if card in ("v38", "v56", "v59"):
+        mix(folder, {"v38": 15.0, "v56": 22.0, "v59": 18.0}[card], card)
 
 
 if __name__ == "__main__":
