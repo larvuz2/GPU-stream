@@ -600,16 +600,16 @@ deployment has its partner key (`PIPEBOARD_PARTNER_KEY`); without it the
 health's `ads` is `{}`, the panel shows the platforms as coming soon, and the
 agent has no `ads` tool. The key never leaves the control plane.
 
-With the key, `MOODY_ADS_FOR` says who ads are for: `team`, which it is unless
-set, for the accounts of `MOODY_TEAM_EMAILS`, or `everyone`. The health answers
+With the key, `MOODY_ADS_FOR` says who ads are for: `everyone`, which it is
+unless set, or `team`, for the accounts of `MOODY_TEAM_EMAILS` alone. The health answers
 anyone alike, so its `ads` says what the deployment connects, and the person's
 own `GET /v1/me` says whether that is for them (`ads_open`). The page offers a
 platform only where both do, and until both are read shows what a deployment
 without ads shows. For a person ads are not for, the control plane does as
 without the key: connecting is refused in the same words, a sync only lists,
 and their agent has no `ads` tool and is told of no account. One who connected
-accounts and then left the team still sees them and disconnects them, and
-cannot reconnect one.
+accounts before ads were kept to the team, or who then left it, still sees them
+and disconnects them, and cannot reconnect one.
 
 Each project is one Pipeboard user, made under the external id `moody-<project
 id>` the first time the project connects an ad account, whose id the control

@@ -246,8 +246,8 @@ def test_the_ads_skill_is_read_in_every_project_and_names_only_tools_the_agent_h
         assert rule in body, rule
 
 
-def test_the_agent_of_an_account_off_the_team_has_no_ads_tool_by_the_key_alone(studio):
-    with_config(studio, pipeboard_key=KEY)
+def test_the_agent_of_an_account_off_the_team_has_no_ads_tool_where_ads_are_kept_to_the_team(studio):
+    with_config(studio, pipeboard_key=KEY, ads_for="team")
     film = new_project(studio.client, asks=True)
     studio.model.script(reply(say("Hello.")))
     message(studio.client, film["id"], "Hi")

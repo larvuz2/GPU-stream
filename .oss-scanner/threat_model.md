@@ -851,13 +851,13 @@
   and the `meta-ads.mcp.pipeboard.co` and `google-ads.mcp.pipeboard.co` MCP servers, `API_URL` and `MCP_URLS`):
   never to the page, the agent, a machine, or a host a person or the model writes. A deployment without the key
   offers no ads at all: `/v1/health` names no way, connecting is refused with a 503, a sync only lists, and the agent
-  is not offered the tool. With the key, who may reach Pipeboard is narrower than any signed-in account while
-  `MOODY_ADS_FOR` is `team`, which it is unless set: only an account whose address the operator named
-  (`MOODY_TEAM_EMAILS`) connects or syncs one, or has an agent with the tool; `everyone` opens both to every signed-in
-  account, and any other word stops the service from starting. `Sessions.ads_open` is the one check, asked on every
-  connect and sync and every call of the agent's that reaches a platform, so an account that leaves the team loses
-  them at once; it goes on listing and forgetting the accounts it connected, which ask nothing of Pipeboard. Others
-  get what a deployment without the key gives, in the same words; `/v1/health`, which knows no person, still names the
+  is not offered the tool. With the key, every signed-in account connects and syncs ad accounts of its own projects and
+  has an agent with the tool: `MOODY_ADS_FOR` is `everyone` unless set, by the owner's decision. `team` narrows that
+  to an account whose address the operator named (`MOODY_TEAM_EMAILS`), and any other word stops the service from
+  starting. `Sessions.ads_open` is the one check, asked on every
+  connect and sync and every call of the agent's that reaches a platform, so where ads are kept to the team an account
+  that leaves it loses them at once; it goes on listing and forgetting the accounts it connected, which ask nothing of
+  Pipeboard, and the others get what a deployment without the key gives, in the same words; `/v1/health`, which knows no person, still names the
   deployment's ways, and `GET /v1/me` says whether they are for the account. A project's ad accounts live under one Pipeboard user made for the project (`moody-<project id>`), whose
   Pipeboard id is stored on the project's own row (`ad_profiles`); every request names that stored id, read from a
   project the caller owns (each route loads the project as the caller's first, 404 for another's, and a disconnect
