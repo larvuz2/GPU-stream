@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# Renders V35 or V36: sh render.sh <v35|v36> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
+# Renders V35, V36, or V37: sh render.sh <v35|v36|v37> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
 # beside itself with this folder's ad and shaders, since it loads an ad from its own folder; the copy
 # is removed afterwards. Needs `npm ci` in moody/web and moody/sprint/tools/setup.py.
 set -eu
@@ -31,8 +31,15 @@ if [ "$card" = v35 ]; then
   clip paper 18.5
   clip ink 6
   clip neon 7.5
-else
+elif [ "$card" = v36 ]; then
   clip paper 9
   clip snow 17.5
+else
+  /opt/moody-tools/bin/python -I "$here/scenes/table.py" "$work/frames" 9000
+  /opt/moody-tools/bin/python -I "$here/scenes/table.py" "$work/frames"
+  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -frames:v 459 \
+    -vf scale=1080:1920:flags=lanczos -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/table.mp4"
+  ffmpeg -v error -y -loop 1 -framerate 30 -i "$work/frames/f9000.png" -t 4 \
+    -vf scale=1080:1920:flags=lanczos -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/hero.mp4"
 fi
 node render.ts --ad "$card" --media "$media" "$@"

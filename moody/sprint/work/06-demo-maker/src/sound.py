@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Draft sound of V35 and V36, synthesized here: the voice lines at their times, the effects, and the music.
+"""Draft sound of V35, V36, and V37, synthesized here: the voice lines at their times, the effects, and the music.
 
-    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36]
+    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37]
 """
 
 import json
@@ -37,6 +37,16 @@ LINES = {
         (11.2, "No reminding it."),
         (14.6, "It's on Moody."),
         (16.0, "Go make yours."),
+    ],
+    "v37": [
+        (0.1, "I asked for a side table."),
+        (2.8, "Blender built it, right there."),
+        (5.5, "Make the top round."),
+        (8.3, "Now, evening light."),
+        (11.1, "And spin it."),
+        (13.3, "Blender, in a browser tab."),
+        (15.9, "It's on Moody."),
+        (17.2, "Go make yours."),
     ],
 }
 
