@@ -1,8 +1,8 @@
 # Bugs, ranked by how many people each would lose
 
-Shifts 1 to 14, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
+Shifts 1 to 18, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 17, 2, 3, 4, 25, 24, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 23, 11, 19, 18, 21. Bug 20 is fixed; 22 is fixed on the fix branch.
+the ranking: 13, 14, 17, 2, 3, 4, 25, 24, 1, 8, 15, 12, 10, 7, 5, 6, 26, 27, 16, 9, 23, 11, 19, 18, 21. Bug 20 is fixed; 22 is fixed on the fix branch.
 24 and 25 are on a page that is only a patch.
 
 Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
@@ -348,6 +348,25 @@ account.
 - Code: `web/src/site/content/hubs.ts:788-807`. Not in the Product engineer's P06 table as of shift 2.
 - Not checked: the Billing tab of a signed-in account.
 
+## 26. A scheduled task never says what a run costs, or what one cost
+
+New on `main` with #154. Demo studio built from `main` at 4778fe41; no real run was seen. The form at laptop and phone sizes, the rest at laptop size.
+
+**Did:** set up a one-off and an hourly task, tried the monthly form, opened task pages and their runs, pressed "Run now".
+**Happened:** the form says when it runs, the time zone, and what it may post or make unasked. Neither it, nor the task's
+page, nor the history, nor the Scheduled list says that a run spends credits, or how many one spent.
+**Expected:** a line in the form that each run spends credits, and the credits of each past run beside it.
+**Code:** no `credits` in `moody/web/src/studio/schedule/`, though a run carries them (`control/schedule.py`, `run_view`).
+![](shots/27-no-cost.jpg)
+
+## 27. Closing the new-task form throws away what was typed, without asking
+
+**Did:** "New", typed an instruction, pressed Escape; again with the X; again with the back arrow. Laptop.
+**Happened:** the form closes at once, and "New" opens empty.
+**Expected:** ask "Discard?" once something is typed, or keep the words for the next "New".
+**Code:** `moody/web/src/studio/schedule/ScheduleDialog.tsx` (`onClose`, `back`).
+![](shots/26-form-discard.jpg)
+
 ## 16. The studio has no way past the sidebar by keyboard
 
 **Open.** New in shift 8. Demo studio of `main`, 1366x768, keyboard only.
@@ -494,6 +513,11 @@ Not tried: a screen reader, a real phone, sending a prompt.
 - No picture and no `.blend` can be seen in the demo, and no real account was tried.
 
 # Ideas (not bugs)
+
+- Scheduled tasks: with "Hourly" the form says only "Runs every 2 hours.", with no first time or zone until it is saved.
+- Scheduled tasks: the list's rows name no time zone; only the form and the task's page do.
+- Scheduled tasks: "Runs on the 31st of every month" does not say what happens in a shorter month (it runs on the last
+  day).
 
 - Removing the attached script leaves "Run this in Blender..." in the box, so Send would ask for a file that is gone.
 - After a script is attached, pressing another ready start keeps the script and the words in the box of the new project.
