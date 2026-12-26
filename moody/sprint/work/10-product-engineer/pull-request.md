@@ -28,6 +28,19 @@ gh pr create --base main --title "Moody: what the site promises is what a new ac
 *You should see* "102 files changed" before the push. A file outside `moody/` and `addons/modal/cutroom/` is a mistake. If `git merge` names
 a conflict, `main` has moved: stop, and this seat brings the branch up to date. #158, open on 26 December, 19:50 UTC, merges with the branch without one.
 
+### If `claude/dreamy-dirac-bp6r0k` is merged first
+
+That branch (f3000c6c, 26 December, 21:41 UTC) and this one clash in one place: the imports of `moody/web/src/studio/GuestStudio.tsx`, where each
+adds a line. Keep both. When `git merge --squash` names that file **and no other**, run this, and go on with `git rm`:
+
+```sh
+sed -i -e '/^<<<<<<< /d' -e '/^=======$/d' -e '/^>>>>>>> /d' moody/web/src/studio/GuestStudio.tsx
+git add moody/web/src/studio/GuestStudio.tsx
+```
+
+Tried on the two branches together: the site builds, lint and all 44 web tests pass, and so do the 961 tests of the control plane's files that either
+branch touches. The count stays at 102 files. The Blender kits' and the Cut Room's own tests were not run on the two together, and the visitor's page was not looked at in a browser with both in it.
+
 ## Before it is merged
 
 1. Do list 5 of `for-gus.md`: the pages will say everywhere that a new account makes one short video, and that opens only once #155's database step has run.

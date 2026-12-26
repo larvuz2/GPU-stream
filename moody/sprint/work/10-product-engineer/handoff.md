@@ -6,19 +6,18 @@
 
 # Handoff: Product engineer
 
-Shift 20, 26 December 2026, from 21:23 UTC. `main` is still 4778fe41, and it is in this branch. Only #158 is open (tests on pull requests).
+Shift 21, 26 December 2026, from 22:22 UTC. `main` is still 4778fe41, and it is in this branch. Only #158 is open (tests on pull requests).
 
-## Done, in shift 20
+## Done, in shift 21
 
-- **P51, the words**: "or bought credits" is gone from the cost section of `/text-to-animation/` (`ready.md`, 46).
-- **P51, the sentence**: built and measured, **not committed**. Alone it pushes the prompt box off the first screen of a 390x664 phone (594 to 670 pixels), so it is Gus's choice, as the
-  card says. With P31's order the sentence, the box, and its button all fit. That is `cost-line-box.patch`; the picture is `shots/s20-cost-line.jpg`.
-- The pull request's commands were run again, up to the count: still 102 files, no conflict. **It is frozen again.**
-- Before: P01 to P50. `ready.md` lists the pull requests, A to AV.
+- **P48, nothing broke**: no new bug from the tester, no new answer from Gus. No product code was changed.
+- **One thing moved**: `claude/dreamy-dirac-bp6r0k` (sketches, game blocks) clashes with this branch in the imports of `GuestStudio.tsx`. Both lines stay.
+  `pull-request.md` has the two commands, tried on both branches together. Nothing needs doing while neither is merged.
+- Before: P01 to P51. `ready.md` lists the pull requests, A to AV. **The pull request stays frozen**, at 102 files.
 
 ## Next
 
-1. When `main` moves: merge it, run the commands of `pull-request.md` again, and correct its number of files.
+1. When `main` moves: merge it (the clash above, if it is that branch), run the commands of `pull-request.md` again, and correct its number of files.
 2. After the merge: add a machine's minutes to a run's credits on the server (`spent` in `control/schedule.py`), and take P50's line out.
 3. If days 1 to 3 of the calendar change: the list in `videos-media.sh`, and `films` in the patch's `film.ts`. The Launch lead keeps a spare row for V08.
 4. If Gus says yes to P31 for every page: apply `cost-line-box.patch` (it holds P31), make it the layout of all pages, take `boxFirst` out again, make `videos-page.patch` again (the two clash), and look at P39's still again.
