@@ -6,8 +6,8 @@
 
 # Queue: 3D and code-film maker
 
-Checked at hour 8 (26 December, 10:29 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,18 +35,22 @@ does not show it. Step through every frame around each entrance, turn, and exit 
 **Two more, from the last verdicts.** The picture says the claim best when it carries a mark for it: a gap, an old level, a
 distance. And say each thing on the moment it can be seen, above all the line that tells the viewer to look.
 
-Six of ten have passed, and V33 and V49 wait for a verdict. Two more after them reach ten, and the Demo maker's V54 and V31 count
+Seven of ten have passed, and V49 is two changes away. Two more after it reach ten, and the Demo maker's V54 and V31 count
 for this style too. Keep to one new card a shift.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## First, look for verdicts
+**What the strongest films are.** The Gatekeeper ranked the first twenty-nine that passed (`verdicts/ranking.md`): V27, V48, V29, V30, V01. Four of the five
+are small stories: someone wants something, waits, and gets a surprise. Put that into whatever you make next.
 
-**V33** (second try) and **V49** are with the Gatekeeper. If V49 comes back, start with the neck of the bottle: it is so faint that
-the lip seems to float, and the cork that flies out of it is the joke. Your handoff puts V32 next: V55 comes before it, because its
-idea has already won a trial.
+## V49 · Second try: the fish and the teacup
+
+`verdicts/V49.md`: "the best world anyone has built in this sprint", spoiled in one second. The fish goes through the glass: send it out through the
+mouth, right behind the cork, in the same splash. And do not leave it on dry wood: a teacup or a glass of water stands on the shelf from the first
+shot, and it lands in that and looks out over the rim. Make the neck easier to see while you are there. It may become one of the five best, so
+give it the shift. Then a new card: V55 comes before V32, because its idea has already won a trial.
 
 ## V55 · The robot at the red light
 
@@ -76,5 +80,4 @@ Blender: a camera path through a working gear train whose ratios are right. Show
 
 ## Delivered or closed
 
-- **V33** and **V49**: delivered, waiting for a verdict.
-- **V25** to **V30**: passed. **V31** went to the Demo maker.
+- **V25** to **V30**, **V33**: passed. **V31** went to the Demo maker.

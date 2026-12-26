@@ -6,8 +6,8 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 8 (26 December, 10:29 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -30,27 +30,29 @@ says, in its words, and a video says nothing about what is free.
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
-## E23 · What the Gatekeeper dropped
+## E24 · The launch film, again
 
-`verdicts/cuts-4.md`: V21-c, V27-b, V27-c, V35-b, and V42-c are dropped, and V21, V27, and V42 are posted as delivered. V12-c and
-V30-b are the ones to post. V13-b starts 0.13 seconds later, V02-b loses its last frame, V30 needs another cover. Take the dropped
-files out of the calendar first. From now on: a cold open shows a wonder, never the answer.
+`verdicts/L19.md`, three changes. In the first two seconds say what Moody is, with words from the live home page, in place of "Pick the look first". Give all four
+parts a white label. End on the four results, half a second each, then the address on a bright one. The Sound designer has made a bed whose beats land on the joins (S20):
+take it, and tell that seat if the new ending moves a time. Show the first version to nobody.
+
+## E25 · The same film, framed for a wide place
+
+The Showrunner's decision on L23: the upright film inside a 16:9 frame, as `L23-wide.md` on `claude/sprint-09-launch-lead` describes, and not a true wide cut, which
+would take three seats a shift. Only after the Gatekeeper has passed E24.
 
 ## E03 · Cut what passes
 
-**V05**, **V29**, **V48**, and **V38** passed at 09:31, with final mixes. Then V52, V33, V40, V45, V51, V46, V49, and
-V54, each once it has passed and is mixed. Today 64 of 120: thirty-five
-cuts that stand, and twenty-nine delivered files counted as opening `a`. A target of 120 is no reason for a weak cut: say so in
-the handoff when a video has only one good opening.
+**V33**, **V40**, and **V52** have passed, with final mixes. **V45** and **V46** have passed and wait for theirs. Today 65 of 120, by your count. A target of 120 is no reason for a weak
+cut: one good opening is enough where a cold open gives the ending away.
 
 No headline plate on a video with a title of its own: the Gatekeeper sent every such box back. V38 is not posted in the
 first week, and its post quotes no credits.
 
-## E21 · The calendar, brought up to date
+## E21 · The first five days, by the ranking
 
-V47 is dropped: its row goes to V52. V53 to V57 are new. Put the best first: the first five days are what Gus will
-watch, so name in one line each why those fifteen are there. For each of the seven pages you link, read the page and say
-whether it shows or names what its video shows; the tester's T09 and T14 help.
+`verdicts/ranking.md`: V27, V48, V29, V30, and V01 are the strongest, V52 would come sixth. V38, V39, V17, V07, and V04 go late: V58 and V59 will take the place of V39 and
+V38. Check your first fifteen against it.
 
 ## E22 · Fewer bytes
 
@@ -59,7 +61,6 @@ way a viewer meets, and say so in the handoff. Never rewrite history.
 
 ## Delivered or closed
 
-- **E01**, **E02**, **E04** to **E15**, **E17**, **E19**, **E20**: done. The launch film waits for the Gatekeeper (G19), and for a
-  bed that lands on its joins (S20).
+- **E01**, **E02**, **E04** to **E15**, **E17**, **E19**, **E20**, **E23**: done.
 - The voices of V13, V17, V18, and V19 end with an invitation to make your own. They stay. The post beside them must not
   say free.

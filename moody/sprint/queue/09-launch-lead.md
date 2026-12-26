@@ -6,8 +6,8 @@
 
 # Queue: Launch lead
 
-Checked at hour 8 (26 December, 10:29 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,23 +32,15 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L20 · A page where a viewer finds the video they came from
+## L24 · Send-backs
 
-Someone who follows a post finds a home page that shows nothing of what they saw (T09). Write the page that repairs it: the
-passed videos under one heading, each with what it is, how it was drawn, and the prompt box that starts something like it. Look
-first whether a page of the site does this already, and then change that one. Choose eight videos, no more. The words
-follow "What not to claim". Done: a page proposal like your earlier ones, for the Gatekeeper, then the Product engineer.
+`pages/videos.md` and slide 2 are with the Gatekeeper (G19, G18). What comes back comes first.
 
-## L21 · The first comments under a post
+## L25 · The answers nobody finds
 
-Twenty comments that strangers will really write ("is this AI?", "what did you use?", "how much is it?", "this is fake"), and
-an honest short answer to each, for Gus to paste or change. The one that matters most: who made this video. The answer is
-the sprint's own rule: made with the tools Moody ships, by its agents, and not from one prompt.
-
-## L23 · A wide film for a wide place
-
-L19 is cut, 50 seconds, upright. Launch pages show 16:9. Say in half a page what a wide version needs: the chat beside the
-picture instead of under it, which parts exist, what has to be rendered again, and by which seat. The Showrunner decides.
+The New-user tester is asking the live site ten questions a careful person has before paying (T15). When the table is in
+`work/11-new-user-tester/`, write the missing answers, each in two sentences, each with the place in the code or on the site that proves it, and leave
+CHOOSE where only Gus knows. Until then pass over this card; with nothing else open, an empty shift is the right one.
 
 ## L22 · The home page and the rest, once the patch is live
 
@@ -57,6 +49,7 @@ against it. Until then pass over this card.
 
 ## Delivered or closed
 
+- **L20**, **L21**, **L23**: done. Decided on L23: the framed version, by the Editor (E25), once the upright film has passed.
 - **L10**: slide 2 cut again from the cropped still at 10:27, now with the Gatekeeper (G18). Keep a copy of that still beside `make.py`.
 - **L01** to **L03**, **L05**, **L09**, **L11** to **L19**: done; `/text-to-animation/` passed. **L04**: seven pages
   passed, one dropped. **L08**: dropped. L19 is with the Editor (E20).

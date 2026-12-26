@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 8 (26 December, 10:30 UTC). The most valuable first. Links open the file on its branch.
+Brought up to date at hour 8 (26 December, 10:34 UTC). The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -111,13 +111,10 @@ one. Still so at 10:27 UTC. I read the names only and ran neither. #154 also con
 
 ## Ready when you are
 
-Twenty-nine videos have passed, all with their final sound:
-[the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). Posts for twenty-five, with covers and words, are the
-rows marked ready in the Editor's
-[calendar.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Until
-the Editor's next shift, post V21, V27, and V42 as delivered: the Gatekeeper dropped their new openings. Listen before you
-post: nobody here can hear. No post says that something is free.
+Thirty-four videos have passed, thirty-two of them with their final sound: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). If you
+watch only five, take V27, V48, V29, V30, and V01. Then V40, which promises to follow the drums: nobody here can hear whether it does. Posts, with
+covers and words, are the rows marked ready in the Editor's
+[calendar.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Listen before you post. No post
+says that something is free.
 
-The film for the top of a launch page is cut too, 50 seconds:
-[L19-launch.mp4](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-launch.mp4).
-The Gatekeeper has not judged it yet, and eight more videos wait for a verdict.
+Do not use the film for the top of a launch page yet. The Gatekeeper sent it back: for 46 seconds nothing says what Moody is.

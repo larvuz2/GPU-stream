@@ -6,8 +6,8 @@
 
 # Queue: Motion designer
 
-Checked at hour 8 (26 December, 10:29 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,10 +41,8 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## First, look for verdicts
-
-**V45** (second try) and **V46** are with the Gatekeeper. If V46 comes back, look first at the second in which the camera leaves the
-head and the board is nearly bare. Both passing would make eleven of twelve, and V24 the twelfth.
+**What the strongest films are.** The Gatekeeper ranked the first twenty-nine that passed (`verdicts/ranking.md`): V27, V48, V29, V30, V01. Four of the five
+are small stories: someone wants something, waits, and gets a surprise. Put that into whatever you make next.
 
 ## V24 · Someone is knocking from inside
 
@@ -72,8 +70,7 @@ crossing water, not a route anyone has walked: say only what it shows. Shows: a 
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V43**, **V48**: passed. Nine of twelve.
-- **V45** and **V46**: delivered, waiting for a verdict.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V43**, **V45**, **V46**, **V48**: passed. Eleven of twelve.
 - **V47**, the second chart story, **V15**, and **V22**: dropped.
 - The order is new: shadow play and map stories have passed best, so they come first. V20 is last because its claim is the
   hardest to check from here.

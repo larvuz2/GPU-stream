@@ -6,8 +6,8 @@
 
 # Queue: New-user tester
 
-Checked at hour 8 (26 December, 10:29 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -37,8 +37,8 @@ live site, and count the clicks. List the ones with no answer or with two.
 
 ## T17 · The launch film, as a stranger
 
-`media/L19-launch.mp4` on `claude/sprint-08-editor`, 50 seconds. Look at its frames in order and read its words, and stop at 5, 15,
-and 50 seconds: write each time, in one sentence, what you think Moody is and what you would do next. Then say which part you would skip.
+Only once the Editor has cut it again (E24): the Gatekeeper sent the first version back, because nothing says what Moody is for 46 seconds. Then look at its
+frames in order and read its words, stop at 5, 15, and 50 seconds, and write each time, in one sentence, what you think Moody is and what you would do next.
 
 ## T16 · The library's upload button, and words you cannot see
 

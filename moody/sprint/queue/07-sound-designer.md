@@ -6,8 +6,8 @@
 
 # Queue: Sound designer
 
-Checked at hour 8 (26 December, 10:29 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,31 +17,23 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-Thank you for the seven of 09:29: four were on the page two minutes later. Twenty-nine of twenty-nine passed videos have
+Thank you for the seven of 09:29: four were on the page two minutes later. Thirty-two of thirty-four passed videos have
 their final sound.
 
-## S17 · Four that come back
+## S17 · Two that passed
 
-**V52** (one line of text, no time moves), **V33** (the end card), **V40** (the drums move under "Watch it follow the drums": the
-track may be cut elsewhere), and **V45** (the whale rises for a full second with no words: water, and nothing else). Mix each
-on its new picture once it has passed, with the times in its maker's newest handoff. V45 has a gap in the voice from 22.8 to 24.7 s, made for
-the whale. All four are back with the Gatekeeper, so begin with S20 if no verdict is there yet.
+**V45** and **V46** have passed with draft sound, so they come first. V45 has a gap in the voice from 22.8 to 24.7 s, made for the whale: water, and nothing
+else; and the draft is silent from 27.5 s. In V46 the low hum stops as the eraser takes the bone path away, and the draft is silent from 19.7 s.
 
-## S20 · The bed of the launch film
+## S21 · Three that come back
 
-`media/L19-launch.mp4` on `claude/sprint-08-editor`: V25 changes its look every 3 seconds, and the bed, at 96 beats a minute,
-does not land on it. Make a bed whose beats fall on the joins and on those changes, and hand it to the Editor with its times.
-
-## S21 · Four new films
-
-**V51**, **V46**, **V49**, and **V54**, each when it passes. The makers' handoffs give the times: V49 has thunder at nine moments and a fish
-that slaps the shelf, and you have a bed for it; in V46 the low hum has to stop as the eraser takes the bone path away.
+**V49**, **V51**, and **V54** will have new pictures: the fish leaves by the mouth of the bottle, the number runs down, the lamp's file does something. Mix each
+once it has passed, V54 again too.
 
 ## S18 · Beds for the next films
 
-One each, about 20 seconds, with the turning points in the `.json`, all synthesized. **V24**, a knock from inside: low, slow, and mostly silence between the knocks. **V55**, a
-robot at a red light: one patient instrument, a small tick for the light, and a happy turn when it goes green. **V08**, down into the ocean: it gets
-lower, slower, and emptier, and never stops.
+One each, all synthesized, with the turning points in the `.json`. You have V24, V55, and V08. Next: **V53**, a wooden church rolling through a town, slow,
+heavy, and a little proud; **V57**, a cutter's hum and pieces of wood that knock into place in rhythm; **V32**, wheels on rails that carry the beat.
 
 ## S19 · Which finals sound cheap
 
@@ -51,4 +43,4 @@ most likely to sound wrong, and give for each the second to listen to and the qu
 
 ## Delivered or closed
 
-- **S01** to **S07**, **S09** to **S16**: done.
+- **S01** to **S07**, **S09** to **S16**, **S20**, and the beds of V24, V55, and V08: done.

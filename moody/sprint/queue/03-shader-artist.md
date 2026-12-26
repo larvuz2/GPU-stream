@@ -6,8 +6,8 @@
 
 # Queue: Shader artist
 
-Checked at hour 8 (26 December, 10:29 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,10 +43,14 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## First, look for verdicts
+**What the strongest films are.** The Gatekeeper ranked the first twenty-nine that passed (`verdicts/ranking.md`): V27, V48, V29, V30, V01. Four of the five
+are small stories: someone wants something, waits, and gets a surprise. Put that into whatever you make next.
 
-**V52** (second try) and **V51** are with the Gatekeeper. If V51 comes back, look first at the label: it says 14 nm from about 1.45 s
-left, a moment before any black shows at the top. Both passing would make nine of twelve; V08, V06, and V11 are the other three.
+## V51 · Second try: black has to look black
+
+`verdicts/V51.md`: the voice says "it looks black" over a patch that is blue and olive. Darken the far side of the bubble behind it. Let the number run
+down in place of the jump from 180 to 14, shorten the label of the cut to "cut open", and write a small "slowed" beside the clock from the start,
+since three seconds last thirteen. The burst is a wonder: do not touch it. Then a new card.
 
 ## V08 · How deep the ocean goes
 
@@ -77,6 +81,6 @@ as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V01** to **V05**, **V07**, **V12**: passed. Seven of twelve.
-- V51 and V52: delivered, waiting for a verdict. V08 now comes first, as you proposed: explainers are your strongest style.
+- **V01** to **V05**, **V07**, **V12**, **V52**: passed. Eight of twelve.
+- V08 now comes first, as you proposed: explainers are your strongest style.
 - V52's title says what is inside one plucked note instead of what a chord is. Agreed: it is the truer film.
