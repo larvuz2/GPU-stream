@@ -1229,7 +1229,8 @@ picture.
 
 The site's admin page (`moody/web/admin/`, served at `/admin/` and linked from
 nowhere) reads eight routes that answer the deployment's operator, not a user,
-and writes through three; the offers have routes of their own beside them.
+and writes through three; the offers and the agent's settings have routes of
+their own beside them.
 `moody/control/admin.py` computes all but the list of approaches, which is a file
 of the control plane, from the tables and events above, over a period of `days`
 whole UTC days, today's included: 1, 7 (the default), 30, or 90; any other is a 400.
@@ -1259,6 +1260,19 @@ GET /v1/admin/approaches       {groups: [name], approaches: [{id, name, group, s
 PUT /v1/admin/models/{role}    {model} -> the answer above; role `default` or `balanced`, an empty model
                                 clears the pick: 404 for another role, 400 for a model that is not a Claude
                                 model on offer, 503 before the migration `20270104000000_agent_models.sql`
+GET /v1/admin/agent?days=      {controls, version: {id, note, created_at} | null, ready, dials, rules, bounds,
+                                disciplines, tools, skills, agents, approaches, used: {days, turns}}: everything
+                                the agent has as shipped, how often each was used, and the settings in use
+                                (`ready` is false before the migration `20270108000000_agent_controls.sql`)
+PUT /v1/admin/agent            {controls, note, after} -> {controls, version, ready}: puts settings in use as a
+                                new version; 400 for a value that cannot stand, 409 where `after` is not the
+                                version in use, 503 before that migration
+GET /v1/admin/agent/history    {versions: [{id, note, created_at, controls}]}, newest first
+POST /v1/admin/agent/preview   {controls, text, discipline} -> {ways, fits, picked, skills, agents, carried, searched,
+                                prompt, tokens: {prompt, tools}, asks: {model, usd} | null}: what code decides for
+                                a request under settings, saved or not; no model is asked
+POST /v1/admin/agent/ask       the same body -> {model, calls: [{tool, arguments}], words, tokens, cost_usd}: the
+                                model's own first step, none of it run, at the deployment's cost
 GET /v1/admin/users?days=      {days, users: [{id, email, name, signed_up, last_active, credits, invited,
                                 projects, turns, input_tokens, output_tokens, model_usd, generation_usd,
                                 tool_calls, engine_sessions, engine_minutes, engine_credits, loop, model}]}
@@ -1415,6 +1429,41 @@ the game lacks, a WebP picture, and sizes within bounds. A folder with any
 problem uploads nothing and lists every problem. Otherwise it uploads the
 files, upserts the rows, and removes the pieces of its packs the index no
 longer lists, so running it again changes nothing.
+
+### The operator's settings for the agent
+
+The admin page's Agent view (`/admin/?view=agent`) lists what the agent has and
+how it decides, and sets what may be set of it. The settings are one document,
+`agent_controls.controls`, that holds only what differs from the deployment:
+
+```text
+dials        {id: value}: effort, how tools are given, pace, matching, and limits
+rules        {id: false}: the steps code holds the agent to that are switched off
+tools        {name: {on?: false, loading?: always | searched, ask?: true, note?}}
+skills       {name: {on?: false, priority?: 0-100, when?, disciplines?}}
+agents       {name: {on?: false, model?: inherit | balanced | light}}
+approaches   {id: {on?: false, weight?: 0-3}}
+house_rules  text that closes the system prompt
+```
+
+`moody/control/controls.py` checks and reads it, and `workings.py` answers the
+routes. A turn reads the newest version as it begins, within half a minute of a
+save, so a turn under way ends on the settings it began with. A version is never
+changed or deleted: putting an earlier one back saves it again. With nothing
+saved, the prompt, the tools, and the rules are the deployment's own.
+
+What the settings cannot do: the tools a person always approves
+(`http_request`, `github_pr`, `github_merge`, `social_post`, and `ads`) keep
+their approval, and an account's own limits and credits stand.
+
+**Tools on demand.** Every request carries all 84 tools as shipped, about 45,000
+tokens. With `tool_loading` at `on_demand` a request carries the core ones
+(`controls.CORE_TOOLS`) and `ToolSearch`, which names the rest and brings a
+tool's definition when the agent asks for it. Claude's loop uses its own tool
+search; Moody's uses `tool_search.py`, which matches words, not meaning, and
+keeps the tools a conversation has already used. Each search is one more
+request, and on Moody's loop a tool brought in changes the start of the next
+request, which the provider then reads without its cache once.
 
 ## Contract: the agent on Anthropic's loop
 

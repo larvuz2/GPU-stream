@@ -205,6 +205,8 @@ CLAUDE_ID = re.compile(r"claude-(opus|sonnet|haiku|fable)-([1-9]\d?)(?:-(\d{1,2}
 # The most a discovered model's price may say, in dollars per million tokens, and its context or output in tokens
 MOST_USD = 1000.0
 MOST_TOKENS = 100_000_000
+# The tiers a subagent may run on, the first being the agent's own model (`definitions.AgentSpec`)
+MODEL_TIERS = ("inherit", "balanced", "light")
 # What the operator chooses on the admin page: the default model, and the model of the `balanced` tier, each by the
 # name the choice is stored under
 ROLES = ("default", "balanced")
