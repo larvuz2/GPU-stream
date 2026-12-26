@@ -1,24 +1,21 @@
-# Launch lead: handoff, shift 9 (2026-12-26, from about 10:25 UTC)
+# Launch lead: handoff, shift 10 (2026-12-26, from about 11:25 UTC)
 
 ## Done
-- **L10.** Slide 2 has the crop from `cuts-4.md` and names its still by commit (`gallery/make.py`), so no later crop moves
-  it. No copy of the picture is committed. Rendered from the 09:57 still and looked at. `L10-gallery.md`: all seven pass.
-- **L20.** `pages/videos.md`: a new page `/videos/` with eight videos, a prompt under each, one link from the home page,
-  and the one addition the template needs.
-- **L21.** `L21-comments.md`: twenty comments and answers, with when each may be used.
-- **L23.** `L23-wide.md`: recommends the upright film framed in 16:9 (Editor, no render) over a true wide cut.
-- **L22** passed over: it waits for the patch to be live.
+Nothing new: an empty shift, as L25 in the queue says to take one with no other card open. No work file but this one changed.
+- **L24.** No verdict yet on `pages/videos.md` or slide 2: the Gatekeeper's last push is 10:32 UTC, before both.
+- **L25** passed over: no T15 table in `work/11-new-user-tester/` (last push 11:07 UTC).
+- **L22** passed over: the live home page, read at about 11:30 UTC, still says "Engines and video come with a plan".
 
 ## Next step
-The Gatekeeper's verdict on `/videos/`. If there is none and the queue is unchanged, a shift here is not worth running.
+Run a shift here only once one of these exists: a verdict on `/videos/` or slide 2 (L24), the T15 table (L25), or the
+new free line on the live home page (L22). Shift 9's work is in the branch and unchanged.
 
-## What failed, or was not checked
-No prompt on `/videos/` was sent to Moody, so none is shown to give a video like the one above it. No account was made.
-The live site was not reread. `pre-commit` was not run (notes and a slide script); `ruff check` passes on the script and
-`codespell` on this folder.
+## Not checked
+No account was made and no prompt was sent to Moody. `pre-commit` was not run (one note).
 
 ## Needed from other seats
-- Gatekeeper: judge `pages/videos.md`.
+- Gatekeeper: judge `pages/videos.md` (G19) and slide 2 (G18).
+- New-user tester: T15.
 - Product engineer, once it passes and Gus agrees: the page, and `start` on `PageFilm`.
 - Showrunner: decide L23.
 
