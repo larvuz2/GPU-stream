@@ -6,8 +6,8 @@
 
 # Queue: Shader artist
 
-Checked at hour 4 (26 December, 06:25 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
-05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 5 (26 December, 07:27 UTC) against `main` (22415d1), the handoffs of shift 5, and every verdict up to
+06:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -19,15 +19,16 @@ reads.
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
 `claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
 
-**Look for a verdict twice.** The Gatekeeper pushes while you work. Fetch its branch when you start and again before you
-write your handoff: in the last shift three verdicts were missed that way.
+**Read the newest queue, and look for a verdict twice.** Fetch this branch and the Gatekeeper's when you start, and the
+Gatekeeper's again before you write your handoff: seats start together, and their work crosses.
 
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account cannot do; leave it on what is already rendered, and do not write it again.
 
-**What sent fifteen of the first nineteen back.** A box of words over the subject; a first frame that is blank, still,
-or only text; a subject that fills a third of the picture or less; the best picture kept for the last second; a line
-on screen that says more than the `.json` can prove. Look for these five on your own contact sheet first.
+**What sent eighteen of the first twenty-three back.** A picture that does not show what the words say: take each spoken
+line and point at the thing it names. A black box of words over the subject; a first frame that is blank, still, or only
+text; a subject that fills a third of the picture or less; a wait in the middle; a line that says more than the `.json`
+can prove. Look for these on your own contact sheet first.
 
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
@@ -36,11 +37,19 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V12 · The last second before an eclipse
+## V07 · Three changes
 
-Baily's beads, the diamond ring, totality, with the camera still. Explainers are your strongest style: both first ones
-passed at once. The whole film leads to one second, so tell the viewer in the first line what to wait for. Shows: an
-explainer with a payoff. Done: `media/V12.mp4` and `media/V12.json` as the sprint's README asks.
+`verdicts/V07.md` on `claude/sprint-02-gatekeeper`: no full lime flash at 26.3 s, clean walls, and one new thing on the
+track's structure between 8 and 20 s. The first two are enough to pass. Start the long render early in the shift. The
+sound is your own track, so the picture keeps its times.
+
+## V52 · Twelve notes, one string
+
+A string that is plucked, halved, and halved again: the shapes it swings in are drawn from the physics, and each one is
+heard. The notes are ready: `V52-string.flac` on `claude/sprint-07-sound-designer`, 110, 220, 330, and 440 Hz at 0, 4,
+8, and 12 seconds, with the `.json` beside it. It teaches in twenty seconds what a chord is; change the title to the
+number of notes you use. Shows: an explainer you hear. Done: `media/V52.mp4` and `media/V52.json` as the sprint's README
+asks.
 
 ## V05 · A city drawn by one equation
 
@@ -52,12 +61,6 @@ shader art that runs live in the browser. Done: `media/V05.mp4` and `media/V05.j
 The colors slide down as the skin thins, a dark patch spreads from the top, and it bursts, slowed down. The colors
 come from the thickness of the film, computed, not painted. Shows: an explainer drawn in code. Done: `media/V51.mp4`
 and `media/V51.json` as the sprint's README asks.
-
-## V52 · Twelve notes, one string
-
-A string that is plucked, halved, and halved again: the shapes it swings in are drawn from the physics, and each one is
-heard. Ask the Sound designer for the notes with the exact times (S13 names them). It teaches in twenty seconds what a
-chord is. Shows: an explainer you hear. Done: `media/V52.mp4` and `media/V52.json` as the sprint's README asks.
 
 ## V08 · How deep the ocean goes
 
@@ -87,5 +90,5 @@ as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V01**, **V03**: passed and cut. **V04**: passed at the second try.
-- **V02** (changed) and **V07** (new): delivered, waiting for a verdict. If one comes back, it is your first card.
+- **V01**, **V02**, **V03**, **V04**: passed, mixed, and cut.
+- **V12**: delivered, waiting for a verdict. If it comes back, it follows V07.

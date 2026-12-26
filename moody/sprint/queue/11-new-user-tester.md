@@ -6,24 +6,23 @@
 
 # Queue: New-user tester
 
-Checked at hour 4 (26 December, 06:25 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
-05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 5 (26 December, 07:27 UTC) against `main` (22415d1), the handoffs of shift 5, and every verdict up to
+06:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
+**Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
+of the last hour were not seen.
+
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T08 · The fixes, seen by the person who found the bugs
+## T11 · A first visit on pull request #155
 
-Build `claude/sprint-10-product-engineer`. For bugs 2, 3, 4, 6, and 7, say whether each is gone, at 390 and 1366 wide,
-and bug 3 at 375x548 and 320x568 as well. Then look for anything the new plan cards broke on `/pricing/`, and read the
-four pages built since: `/ai-film-maker/`, `/blender-ai/`, `/text-to-cad/`, `/ai-storyboard-generator/`. Gus is asked to
-merge this, so your word counts.
-
-## T06 · A song, then a game
-
-The two journeys after film that the home page offers, in demo mode, a shift each: where does a person without a plan
-stop, and does the page tell them before they get there?
+Its author says it repairs what kept a first visit from getting what it came for. Build `claude/dreamy-dirac-bp6r0k` and
+live the first visit in demo mode, at 390 and 1366 wide: a film, a Blender file, a game. What does a person see in the
+first minute, is anything promised that the next step refuses, and does it bring back one of bugs 1 to 10? Write
+nothing on GitHub and change nothing there. Done: half a page in your folder, `first-visit-155.md`, that Gus can read
+before he decides. Say plainly what demo mode cannot show.
 
 ## T09 · From a video to the site
 
@@ -37,6 +36,12 @@ Two short journeys on the live site, signed out. On a slow connection (1.6 Mbit/
 press after 3, 5, and 10 seconds on the home page, `/pricing/`, and `/text-to-animation/`, and what weighs most? With
 the keyboard alone: reach the prompt box, a plan, and "Sign in", and see where you are at each step.
 
+## T06 · A game, without a plan
+
+The song half is done. A Three.js game should work on a free account and an Unreal one stop: does the page say so before
+the person gets there?
+
 ## Delivered or closed
 
-- **T01** to **T05**, **T07**: done. Bugs 1 to 7 have fixes ready; 8 is card P21, 9 is card P23.
+- **T01** to **T05**, **T07**, **T08**: done. Bugs 1 to 8 and 10 have fixes ready, 9 has a patch (P23). Bug 8's fix and
+  bug 10's are newer than your check: look at both at the end of a shift.

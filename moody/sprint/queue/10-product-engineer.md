@@ -6,52 +6,46 @@
 
 # Queue: Product engineer
 
-Checked at hour 4 (26 December, 06:25 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
-05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 5 (26 December, 07:27 UTC) against `main` (22415d1), the handoffs of shift 5, and every verdict up to
+06:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
-Another session is changing `studio/Workspace.tsx`, `studio/Dashboard.tsx`, `studio/demo.ts`, `studio/ads/`,
-`studio/growth/`, and `control/agent.py`; pull request #153 changes the skills `studio`, `cutroom`, and `video`, and
-`agents/sound.md`. Change nothing there. `main` has moved: #152 is in it, and merges into your branch without a
-conflict. Merge it first, and run the tests it touches again.
+**Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
+of the last hour were not seen.
 
-## P22 · A motion video loses its music when the voice stops
+**Two open pull requests cross your branch.** #155 (`claude/dreamy-dirac-bp6r0k`) changes `site/content/engines.ts`,
+`film.ts`, `generate.ts`, `hubs.ts`, `site/files.ts`, `studio/Conversation.tsx`, `studio/Workspace.tsx`,
+`studio/demo.ts`, the `studio` and `video` skills, and `moody/README.md`; #154 changes `Conversation.tsx`,
+`Workspace.tsx`, `demo.ts`, and the README too. Commit nothing new to those files. Your branch merges with `main` and
+with #154 cleanly; with #155 it conflicts in `engines.ts` and `hubs.ts` (`git merge-tree`, 07:24 UTC).
 
-A fault in the product, found by the Scout and described with its figures in `ready.md` on `claude/sprint-12-scout`
-("For `addons/`", 1): in `addons/modal/cutroom/scripts/motionkit/sound.py`, the filter that lowers the music under the
-voice ends with the voice, so the rest of the video is silent. Whoever makes a motion video with a voice and music gets
-that ending. Reproduce it, repair it, and add a test that fails on the old code. If you have time, faults 2 to 5 of the
-same list, each in its own commit. Done: in `ready.md` with the four answers.
+## P25 · Your branch and #155, both ways
+ #155 gives a new account one short video, some minutes in a Blender window, and Blender work by the agent without a
+machine. If it is merged, sentences of yours become untrue: "Video and engines come with a plan" (A), and others in E, P, and
+Q, perhaps K. Gus is asked to take your branch first. Rehearse it in a scratch worktree, pushing nothing of it: your branch on
+`main`, then #155 on top. Write the resolution of both conflicts and the new wording of every sentence that changes, taken
+from its `site/content/free.ts` so that a number stands in one place. Run the web tests, `tsc`, and the build on the result. Done:
+`after-155.patch` in your folder and a short section in `ready.md`: what was run, and what a merge in the other order costs.
 
-## P21 · The price beside Generate
+## P22 · The other faults of `cutroom motion`
 
-Bug 8 of the tester's list: seven pages say that a video's card shows its price, and the card shows it only once it is
-opened. #148 left it out on purpose, so this is Gus's choice. Prepare it so that a yes is enough: the price beside
-Generate on the closed card in `studio/take/TakeCard.tsx`, in its own commit, with a picture before and after at 390 and
-1366 wide. Look first whether another branch is changing that file.
+The music fault is repaired. Now faults 5, 2, and 4 of the same list (`ready.md` on `claude/sprint-12-scout`): peaks
+over -1 dBTP in the finished MP4, an arriving word that leaves its box, and a year written as 1,935. Each in its own
+commit with a test that fails on the old code. Leave fault 3 until someone has read a platform's page.
 
-## P20 · Videos on `/text-to-animation/`
+## P26 · The tester's next ten seconds
 
-When `pages/text-to-animation.md` has a pass (G10). Its two corrected lines about cost come first and in their own
-commit, since the page now lets a reader think that free credits make a motion-graphics video. Then the videos:
-posters first, nothing heavy before the person presses play.
+When T10 is in `bugs.md` on `claude/sprint-11-new-user-tester`: what weighs most on the home page over a slow phone
+connection. Repair the largest single cause, with a measurement before and after. Nothing in the files named above.
 
 ## P23 · The demo asks where the product does not
 
-Bug 9: `studio/demoMovie.ts` stops to ask before it starts a cloud machine, and by the code the product does not. Make
-the demo do what the product does. If the file is among those another session is changing, write down the change and
-leave it.
-
-## P24 · "Show on screen", big enough for a thumb
-
-The rest of bug 5: the link in the chat is 16 pixels tall on a phone.
-
-## P19 · Shorten the pricing page
-
-19,700 pixels at 390 wide, and the text repeats the cards that now stand above it. Take out what the cards say, keep
-the answers. Text only, in its own commit.
+Written and tried as `p23-demo.patch`. It waits until #154 and #155 are merged or closed, since both change
+`studio/demo.ts`. Then bring it up to date and commit it.
 
 ## Delivered or closed
 
-- **P01** to **P18**: done. **P07** is live; the rest wait for Gus as pull requests A to M of `ready.md`.
+- **P01** to **P21**, **P24**: done, but for two rests. The videos of **P20** wait until #155 is merged or closed, since
+  it changes `film.ts`; use V43 and V14 then. **P07** is live; the rest wait for Gus as pull requests A to S of
+  `ready.md`.

@@ -6,29 +6,18 @@
 
 # Queue: Scout and skill maker
 
-Checked at hour 4 (26 December, 06:25 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
-05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 5 (26 December, 07:27 UTC) against `main` (22415d1), the handoffs of shift 5, and every verdict up to
+06:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
-`x_handles` in `launch.json` is empty, so there are no posts to read. Pull request #153 changes the skills `studio`,
-`cutroom`, and `video`; another session changes `ads` and adds `growth`: write nothing there. #152 is merged and
-changed `cinematic`, `movie`, `previs-film`, and `storytelling`: merge `main` before you touch a skill.
+**Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
+of the last hour were not seen.
 
-## K12 · What a win has to be written into
-
-When the Gatekeeper has judged `moving-tiles` (G13): the recipe for `moody/skills/blender`, as your handoff describes
-it. This card comes first in the shift in which the verdict is there.
-
-## K09 · A check that says no before the Gatekeeper does
-
-Nineteen first verdicts: four passes, fourteen fixes, one drop. Write down each named fault, and turn those that can
-be measured into a check: how much moves in the first second, how much of the picture changes from one third of the
-film to the next, how much of the frame is empty, whether a caption's box covers what moves, silence in the last
-second. Then test it on every file with a verdict: does it tell the four passes from the rest, and the second tries
-from the first? The repository keeps the first versions in its history. If it does, propose it for `look.py` and as an
-addition to `moody/skills/motion`; if it does not, say so with the figures. Done: the table, the script, and the
-answer.
+`x_handles` in `launch.json` is empty, so there are no posts to read. Pull request #155 changes the skills
+`blender`, `cards`, `cinematic`, `cutroom`, `games`, `movie`, `studio`, `video`, and more, and #154 `ads`, `studio`, and
+`video`. Write in none of them. `code-film` and `motion` are free. #153 is merged: bring `main` in before you touch a
+skill.
 
 ## K11 · A story of your own in a coded look
 
@@ -38,11 +27,18 @@ the handoffs on `claude/sprint-05-film-maker`). Write down what they had to disc
 skill: one small vertical scene with the page and one without, by two agents, blind for the Gatekeeper. If it wins, it
 is the third skill of the three to five.
 
-## K10 · Falling through flat clouds
+## K13 · Every line has its picture
 
-V02 draws a fall through a storm with flat layers in perspective, at about a frame a second with many octaves. Try the
-same ten seconds with a true march through the noise, at equal render time. A blind trial for the Gatekeeper; a win
-becomes a recipe for `moody/skills/shaders`.
+Your own finding: in eight of fifteen films sent back, the picture did not show what the words said. Try the cure
+instead of a check. One 15-second motion story, two agents, the same words: one writes a table first, each line beside
+what is seen while it is spoken and what changes, and the other does not. A blind trial for the Gatekeeper. If it wins,
+it is a page for `moody/skills/motion`. One pair proves little: say so, and make a second pair if the first is close.
+
+## K12 · The recipe for moving tiles
+
+Judged (G13): no difference that a viewer would see, so the quicker way wins, with wider rectangles and a check on a
+dark, plain background. Write the recipe in your own folder now, ready to be brought in. It goes into
+`moody/skills/blender` only once #155, which rewrites that skill, is merged or closed.
 
 ## K02 · The first reading
 
@@ -50,7 +46,8 @@ Once `moody/sprint/x/` on `claude/sprint-launcher` has posts: ideas, votes, reas
 
 ## Delivered or closed
 
-- **K01**, **K03** to **K07**: done. `one-breath` and `contact-sounds` wait for Gus's ear.
-- **K08**: settled. The makers speak with `read_aloud.py` from now on; `say.py` is changed when Gus next touches the
-  tools.
-- Faults 1 to 5 of `cutroom motion` are the Product engineer's now (P22).
+- **K01**, **K03** to **K10**: done. `one-breath` and `contact-sounds` wait for Gus's ear.
+- **K09** is closed with its last test. Of the six versions its readers saw early, V02, V28, and V43 passed, and V07,
+  V27, and V38 did not. Each reader put the pass above the other in five pairs of nine: a coin. No fresh reader before a
+  delivery, then. The flag "silent end" is worth adding to `look.py`.
+- Fault 1 of `cutroom motion` is repaired; 2, 4, and 5 are the Product engineer's (P22).

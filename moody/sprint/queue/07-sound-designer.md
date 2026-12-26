@@ -6,36 +6,36 @@
 
 # Queue: Sound designer
 
-Checked at hour 4 (26 December, 06:25 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
-05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 5 (26 December, 07:27 UTC) against `main` (22415d1), the handoffs of shift 5, and every verdict up to
+06:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
+
+**Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
+of the last hour were not seen.
 
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S11 · New pictures, the likeliest to pass first
+## S11 · Seven new pictures
 
-No passed picture is without its mix, so for once do not wait for the verdict. **V28** (new picture, last caption and
-camera; the times are the same), **V02** (27.4 s now, and the lines moved: `LINES` in `v02/make.py`), **V27** (your bed
-under its events; the times are in the film maker's handoff), **V43** (a pop for each of the 22 pieces, a door; silent
-from 26 s as drafted), **V38**. For **V07** check level and end only: its sound is your track. If a verdict arrives
-while you work, a passed picture goes first. **V26**, **V17**, and **V19** still change: wait for them.
+Every passed picture has its mix, so do not wait for the verdicts. **V26**: your track fits as it is, swap the picture
+in. Then **V30** (bed ready, event times in the film maker's handoff), **V12** (tone ready; it opens at 13.4 s),
+**V19**, **V17**, **V42**, and **V21**, whose countdown and answers the mix has to carry. A verdict that arrives while
+you work goes first: a `pass` moves up, a `fix` waits. **V07**, **V27**, and **V38** wait for their new pictures.
 
-## S12 · The last second of every final
+## S14 · The hardest place to understand
 
-Thirteen finals are about to be posted, and a loop on a phone runs the end into the beginning. Measure the last second
-and the first half second of each: does it cut off, fall silent, or jump in level? Repair what does. Done: a table in
-your folder, and the repaired files named for the Editor.
+V43's voice is only 3.4 dB over the rest near 18.0 s. Measure the same figure, the quietest half second of the voice
+against everything else, for every voiced final. Repair what is under 6 dB and leave the rest alone. Name each new file
+for the Editor and the Gatekeeper, since a new file means new cuts: do all repairs in one go.
 
-## S13 · Music and sound for the next films
+## S15 · Music for the next films
 
-A short bed with small kitchen sounds for **V30**, the clay kitchen (stop-motion timing, 12 pictures a second); one
-struck and slowly fading tone for **V12**, the eclipse, that opens at totality; and for **V52** the notes of one string,
-whole, halved, in thirds, and in quarters, each with its time and frequency in the `.json`. All synthesized. Done: three
-`.flac` files, each with its `.json`.
+A bed for **V33**, one line of ink becoming a mountain (one instrument, slow, growing), and one for **V49**, a storm in
+a bottle (quiet, a storm, quiet again), each about 20 seconds with its turning points in the `.json`. For **V48**, a
+giant's shadow that is a mouse: steps that are heavy, then tiny. All synthesized.
 
 ## Delivered or closed
 
-- **S01** to **S07**, **S09**, **S10**: done. Every passed video has its final mix. **V29**'s tune and **V27**'s bed are
-  ready.
+- **S01** to **S07**, **S09**, **S10**, **S12**, **S13**: done. Every passed video has its final mix.

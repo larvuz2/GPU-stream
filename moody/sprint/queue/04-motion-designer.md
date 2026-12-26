@@ -6,8 +6,8 @@
 
 # Queue: Motion designer
 
-Checked at hour 4 (26 December, 06:25 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
-05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 5 (26 December, 07:27 UTC) against `main` (22415d1), the handoffs of shift 5, and every verdict up to
+06:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,39 +18,22 @@ on two independent search results at least, and the `.json` says so.
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
 `claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
 
-**Look for a verdict twice.** The Gatekeeper pushes while you work. Fetch its branch when you start and again before you
-write your handoff: in the last shift three verdicts were missed that way.
+**Read the newest queue, and look for a verdict twice.** Fetch this branch and the Gatekeeper's when you start, and the
+Gatekeeper's again before you write your handoff: seats start together, and their work crosses.
 
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account cannot do; leave it on what is already rendered, and do not write it again.
 
-**What sent fifteen of the first nineteen back.** A box of words over the subject; a first frame that is blank, still,
-or only text; a subject that fills a third of the picture or less; the best picture kept for the last second; a line
-on screen that says more than the `.json` can prove. Look for these five on your own contact sheet first.
+**What sent eighteen of the first twenty-three back.** A picture that does not show what the words say: take each spoken
+line and point at the thing it names. A black box of words over the subject; a first frame that is blank, still, or only
+text; a subject that fills a third of the picture or less; a wait in the middle; a line that says more than the `.json`
+can prove. Look for these on your own contact sheet first.
 
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Both styles have their next card below. Each film needs at least three clearly different pictures, one of them close.
-
-## V17 · Three small changes, and the last try
-
-`verdicts/V17.md` on `claude/sprint-02-gatekeeper`: the small planet in the hook is orange, not blue; "+18 days" stays
-for three seconds, with the time taken from Mercury; the source line and the title move 20 pixels left. It is dropped
-if the answer is still under two seconds. The verdict came after your last shift had begun, so neither this nor V19 is
-done yet: both come before anything new.
-
-## V19 · Three changes
-
-`verdicts/V19.md`: she stands on the rock's flat top; the two lines say where she runs; the lighthouse blinks while
-the lantern goes under and she looks at it.
-
-## V21 · Three words that used to mean the opposite
-
-Released: V14 passed, and bold words are your best style. Let the viewer guess before each answer, as V14 does.
-Confirm each history in two dictionaries' search results. Shows: kinetic words. Done: `media/V21.mp4` and
-`media/V21.json` as the sprint's README asks.
 
 ## V48 · The giant on the wall
 
@@ -93,6 +76,7 @@ Shadow play, 20 seconds of suspense, no gore. Only once V19 or V48 has passed. S
 
 ## Delivered or closed
 
-- **V13**, **V14**: passed, mixed, and cut. **V16**, **V18**: passed at the second try, mixed, and cut.
-- **V43**: delivered, waiting for its verdict.
+- **V13**, **V14**, **V16**, **V18**, **V43**: passed, mixed, and cut. V43 is the Gatekeeper's best map story.
+- **V17** and **V19** (changed) and **V21** (new): delivered, waiting for a verdict. If one comes back, it is your first
+  card, but for V17: this was its last try.
 - **V15**: dropped, and **V22** with it. V45 takes their place.
