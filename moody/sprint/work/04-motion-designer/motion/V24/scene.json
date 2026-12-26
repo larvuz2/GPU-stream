@@ -1,0 +1,481 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.4,
+ "music": null,
+ "sounds": "synth",
+ "style": "knock",
+ "world": {
+  "setting": "room",
+  "time": "night"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "Knock"
+  },
+  {
+   "at": {
+    "word": "ada",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Found"
+  },
+  {
+   "at": {
+    "word": "crack",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Hatch"
+  },
+  {
+   "at": {
+    "word": "then",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Outside"
+  }
+ ],
+ "elements": [
+  {
+   "id": "story",
+   "kind": "story",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "in1": {
+     "frame": -3
+    },
+    "in2": {
+     "word": "knocking",
+     "off": 0,
+     "nth": 0
+    },
+    "in3": {
+     "word": "inside",
+     "off": 0,
+     "nth": 0
+    },
+    "snow": {
+     "word": "ada",
+     "off": -3,
+     "nth": 0
+    },
+    "hearth": {
+     "word": "and",
+     "off": -2,
+     "nth": 0
+    },
+    "set": {
+     "word": "and",
+     "off": -2,
+     "nth": 0
+    },
+    "k1": {
+     "word": "knocked",
+     "off": 0,
+     "nth": 0
+    },
+    "k2": {
+     "word": "three",
+     "off": 0,
+     "nth": 0
+    },
+    "k3": {
+     "word": "times",
+     "off": 2,
+     "nth": 0
+    },
+    "k4": {
+     "word": "crack",
+     "off": -3,
+     "nth": 0
+    },
+    "crack": {
+     "word": "crack",
+     "off": 0,
+     "nth": 0
+    },
+    "eye": {
+     "word": "something",
+     "off": -12,
+     "nth": 0
+    },
+    "hatch": {
+     "word": "baby",
+     "off": -2,
+     "nth": 0
+    },
+    "sneeze": {
+     "word": "sneezed",
+     "off": 0,
+     "nth": 0
+    },
+    "laugh": {
+     "word": "laughed",
+     "off": -10,
+     "nth": 0
+    },
+    "door1": {
+     "word": "knocked",
+     "off": -2,
+     "nth": 1
+    },
+    "door2": {
+     "word": "much",
+     "off": -2,
+     "nth": 0
+    },
+    "door3": {
+     "word": "much",
+     "off": -1,
+     "nth": 1
+    },
+    "door4": {
+     "word": "louder",
+     "off": 2,
+     "nth": 0
+    },
+    "mother": {
+     "word": "mother",
+     "off": -6,
+     "nth": 0
+    },
+    "end": {
+     "word": "open",
+     "off": -4,
+     "nth": 0
+    }
+   },
+   "camera": [
+    [
+     "in3",
+     560,
+     1130,
+     1.75,
+     1.0
+    ],
+    [
+     "snow",
+     500,
+     1230,
+     1.3,
+     0
+    ],
+    [
+     "snow",
+     560,
+     1250,
+     1.5,
+     2.2
+    ],
+    [
+     "hearth",
+     540,
+     1190,
+     1.15,
+     0
+    ],
+    [
+     "hearth",
+     570,
+     1190,
+     1.22,
+     1.7
+    ],
+    [
+     "k1",
+     560,
+     1150,
+     1.7,
+     0.3
+    ],
+    [
+     "crack",
+     570,
+     1120,
+     1.9,
+     1.0
+    ],
+    [
+     "eye",
+     565,
+     1105,
+     2.25,
+     0.9
+    ],
+    [
+     "hatch",
+     520,
+     1030,
+     1.55,
+     0.25
+    ],
+    [
+     "sneeze",
+     690,
+     1020,
+     1.45,
+     0.4
+    ],
+    [
+     "laugh",
+     420,
+     1080,
+     1.45,
+     0.6
+    ],
+    [
+     "door1",
+     100,
+     1090,
+     1.15,
+     0.45
+    ],
+    [
+     "door2",
+     20,
+     1070,
+     1.3,
+     0.3
+    ],
+    [
+     "door4",
+     80,
+     1070,
+     1.2,
+     0.4
+    ],
+    [
+     "mother",
+     590,
+     950,
+     1.2,
+     0.6
+    ],
+    [
+     "end",
+     580,
+     970,
+     1.14,
+     1.5
+    ]
+   ]
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "text": "Someone is knocking\nfrom inside.",
+   "at": "start",
+   "until": {
+    "word": "ada",
+    "off": -3,
+    "nth": 0
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "text": "Ada found the egg\nin the snow,",
+   "at": {
+    "word": "ada",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "and",
+    "off": -2,
+    "nth": 0
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "text": "and set it\nby the fire.",
+   "at": {
+    "word": "and",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "at",
+    "off": -3,
+    "nth": 0
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "text": "At midnight,\nit knocked\nthree times.",
+   "at": {
+    "word": "at",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "a",
+    "off": -3,
+    "nth": 0
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "text": "A crack ran\ndown the side.",
+   "at": {
+    "word": "a",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "something",
+    "off": -12,
+    "nth": 0
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "text": "Something\nlooked out.",
+   "at": {
+    "word": "something",
+    "off": -12,
+    "nth": 0
+   },
+   "until": {
+    "word": "baby",
+    "off": -6,
+    "nth": 0
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "text": "A baby dragon!",
+   "at": {
+    "word": "baby",
+    "off": -6,
+    "nth": 0
+   },
+   "until": {
+    "word": "it",
+    "off": -3,
+    "nth": 2
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "text": "It sneezed,\nand Ada laughed.",
+   "at": {
+    "word": "it",
+    "off": -3,
+    "nth": 2
+   },
+   "until": {
+    "word": "then",
+    "off": -3,
+    "nth": 0
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "text": "Then someone knocked\nfrom outside.",
+   "at": {
+    "word": "then",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "much",
+    "off": -3,
+    "nth": 0
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c10",
+   "kind": "caption",
+   "text": "Much, much louder.",
+   "at": {
+    "word": "much",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "its",
+    "off": -3,
+    "nth": 0
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c11",
+   "kind": "caption",
+   "text": "Its mother\nhad come to\ntake it home.",
+   "at": {
+    "word": "its",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "c12",
+   "kind": "caption",
+   "text": "Open moody.tools",
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut"
+  }
+ ]
+}
