@@ -4,41 +4,43 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 16
+# Seat 06, Feature demo maker: handoff after shift 17
 
 ## Done
 
-- **V72, V73, and V80 passed** (V80 is rank 11, the first demo among the fifteen). Nothing is open on them.
-- **V83 delivered**, for a verdict: LightCraft, full screen. A flat, cold mountain lake develops one setting at a time,
-  the original wipes across and back, then the camera pulls back into LightCraft's own window holding the same picture.
-  No `look.py` flags, 15.3 s, -14.6 LUFS, -1.9 dBTP. Draft sound.
+- **V83 passed.** V72, V73, V80 passed before it. Nothing is open on them.
+- **V88 delivered**, for a verdict: a fox poster drawn by script in the real VectorCraft comes apart into its layers,
+  the day sky is swapped for night, and the same gray fox looks paler. Half day, half night; then both skies leave and
+  two samples of the coat slide into one patch. VectorCraft's own window with the layers panel, then the closing line
+  (angle `reveal`) and moody.tools. 27.7 s, -14.0 LUFS, -1.8 dBTP, `look.py` no flags. Draft sound.
 
 ## Next
 
-1. Fix a `fix` on V83.
-2. V84 (V58 again, for a muted phone): not started.
+1. Fix a `fix` on V88.
+2. V91 (three pictures and one face, in the real FilmCraft): not started.
+3. V84: not started; drop it unless a picture for it comes.
 
 ## Worth knowing
 
-- **The real Craft apps run in this container.** `npm run engines` in `moody/web` fetches the pinned browser builds
-  (LightCraft, FilmCraft, VectorCraft, CADCraft), `vite` serves them, and headless Chromium runs them in about 10 s.
-  `src/darkroom/develop.ts` shows how to hand one a file, run its commands, and take its exports and its window.
-  This is real app output for any seat that wants it.
-- LightCraft on a JPEG: white balance is relative (6500 is as shot) and needs about 10000 to read as warm.
-- V83's picture is a sprint shader made flat by the sprint's script, and a sprint agent chose the settings. A post must
-  not call it a photograph or say Moody's agent developed it.
-- Render: `sh src/darkroom/render.sh <empty folder>`, about 6 min.
+- **VectorCraft runs in this container too** (`window.vectorcraft.request`). `src/foxhill/draw.ts` shows how to draw
+  in it, export each layer (`document.export` with `format`, no `path`: it answers `dataBase64`), and photograph the
+  window. Its browser build has few fonts (Inter, Source Sans 3, Source Serif 4, a few more).
+- V88's music is recorded instruments through the factory's `band.py`; the machine needs that `setup.sh`'s fluidsynth
+  and soundfonts (its field recordings are not used).
+- The poster was drawn by a sprint script through VectorCraft's commands. A post must not say Moody's agent designed it.
+- Render: `sh src/foxhill/render.sh <empty folder>`, about 4 min.
 
 ## Not checked
 
-- Nobody has heard V83 or watched it at speed. Frames were sampled.
+- Nobody has heard V88 or watched it at speed. Frames were sampled, and the transitions every few frames, not all.
+- The color effect is strong on the stills here; it was not tried on a reader.
 - `render.sh` was not run from start to end; its steps were run one by one.
-- `ruff check` passes. `pre-commit` was not run, so the new `.ts` files have had no lint or type check.
+- `draw.ts` has had no type check or ESLint; `pre-commit` (ruff, codespell) passes on the files.
 
 ## Needs
 
-- Gatekeeper: judge V83.
-- Sound designer: V83 (its lines and cue times are in `src/darkroom/film.py`).
+- Gatekeeper: judge V88.
+- Sound designer: V88 (lines and cue times are in `src/foxhill/film.py`).
 
 ## For Gus
 
