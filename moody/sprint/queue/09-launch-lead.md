@@ -38,6 +38,10 @@ Do it early in the hour: the makers reach these cards within it.
 - **V101, the year on two fists.** Knuckles and valleys, January to December: is it right for both hands, whichever fist one begins with, and does the joint between the hands always give July and August side by side? Is it known in more than one country, so that one can say "people have counted like this for a long time", or is there no source for that?
 - **V103, the whine.** Does a steady whine or hum really sit at one pitch and its multiples? Name two sources. If the multiples matter, one narrow cut does not take it out: how must the film say it?
 
+## L54 · Facts for V104, the crooked room
+
+Who built the first such room, and when; that it works from one spot and for one eye (does a peephole matter?); that people who walk across it seem to grow. Two sources. And one sentence that is safe to say about why the eye takes the crooked room for a straight one.
+
 ## L52 · The words beside the finished film
 
 Done for V92, V94, and V97, and it paid at once: cameras for keyways exist, and three of us had let the line pass. The film maker has it. Next: the **new** last lines of V92, V94, and V97 when they come back, as a claim like any other, and **V93** when it is delivered.

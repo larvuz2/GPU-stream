@@ -85,6 +85,13 @@ SoundCraft, after V99; no film shows it yet. V58 lost its readers because a soun
 the mosquito on its needle over the moving hills, and the whine. The hills are computed from the real sound, before and after, and the cut is made in the real SoundCraft: it has a one-band filter with a notch (`eq_1band`, `moody/skills/soundcraft/references/soundcraft-commands.md` on `main`). Try first whether the app runs in your machine, and drop the card if not. It has no picture of the spectrum: do not draw one as if it were its own. `/ai-sound-effects-generator/` on moody.tools says that a sound is mixed there with EQ. The voice is a synthetic one and the tune is ours. Angle: `question`.
 After this, you know that a whine sits in one place and can be taken out there. Done: `media/V103.mp4` and `media/V103.json` as the sprint's README asks.
 
+## V104 · The room you can walk out of
+
+After V99 and V103. A room with two people in it: one fills it to the ceiling, one stands beside the lamp like a doll. They change places, and grow and shrink as they walk. Then **we** walk: three steps to the side, and the room falls apart into what it is, a crooked box whose far corner is twice as far away. The two are the same size. It is a trick that works from one spot only, and a place one can walk in is the only thing that can show it. First second: a giant and a doll shake hands.
+Hold the side step back until second 10 or so; before it, one question only: which one is the giant?
+Make it as a real page with Three.js that you walk with the keys (`moody/skills/walkable-worlds` on `main` has a kit, with a route test that runs in Node), and record that page, so that the picture is what a visitor of it sees. Geometry: every point of the plain room is moved along its line of sight from the one spot; then the trick is exact, and needs no drawing by eye. Source for the feature: `/ai-game-maker/` on moody.tools, a Three.js game that plays in the browser and is shared with a link. Say no more than that page says, and do not say that a visitor can open this very room.
+Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. Two designed people, not stand-ins. Angle: `dare`. After this, you know that a room can lie about who is tall. Done: `media/V104.mp4` and `media/V104.json` as the sprint's README asks.
+
 ## Delivered or closed
 
 - **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. Twenty against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
