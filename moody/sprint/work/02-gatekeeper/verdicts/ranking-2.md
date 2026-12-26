@@ -1,0 +1,36 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# The first fifteen, for a stranger who scrolls (G24)
+
+Judged on 2026-12-26 from eight frames of each of the forty-two passed films side by side, and from their verdicts. No sound was heard. This replaces the five strongest of `ranking.md`; its five weakest stand.
+
+| | Card | Opening | Why a stranger stays |
+| --- | --- | --- | --- |
+| 1 | V27, the taxi | a | A question, a wait, and a dog. |
+| 2 | **V32, the night train** (new) | a | Nobody looks out, then one child does. The clearest story of all, without a voice. |
+| 3 | V48, the giant on the wall | a | The giant shrinks before the words say so. |
+| 4 | **V55, the robot at the red light** (new) | a | You love it in two seconds and want to know whether it will go. |
+| 5 | V30, one more pancake | b | Two jokes, and a face at the end. |
+| 6 | V01, the black hole | a | The only explainer that is a spectacle from its first frame. |
+| 7 | V29, one paper bird | a | The richest picture, and one clear wish. |
+| 8 | **V49, a storm in a bottle** (new) | c | The storm first, then "It's only a model." |
+| 9 | **V53, the church that drove across town** (new) | a | It sounds like a joke and it happened. The fact people will send to someone. |
+| 10 | **V24, someone is knocking** (new) | a | An egg, a knock, and an eye that fills the window. |
+| 11 | **V51, the soap bubble** (new) | a | The most beautiful single object, and it is about to burst. |
+| 12 | V52, one string | a | One finger shows where every note comes from. |
+| 13 | V13, the island | a | The odd fact is clear with the sound off. |
+| 14 | **V57, one sheet, one table** (new) | a | The only demo that needs no chat to be understood. It waits for its mix. |
+| 15 | V05, the city from one equation | a | A whole city, and then the sum behind it. |
+
+**Next in line, if one of these has to wait:** V28, V25, V35.
+
+## For the calendar
+
+- **Do not post them in this order.** V27, V32, V55, V30, and V49 are all small stories in the same warm manner. Put a fact or a spectacle between any two: V01, V53, V51, V52, V13, V05, V57.
+- V32 now stands on day 16 and V53 on day 13. Both belong in the first five days.
+- V14, V35, V37, V18, and V41 leave the first fifteen. They are good, and a demo is still useful in the first week for whoever opens the profile after a story: V35 or V37, once, is enough.
+- V32 and V55 both happen in falling snow. Keep some days between them.
