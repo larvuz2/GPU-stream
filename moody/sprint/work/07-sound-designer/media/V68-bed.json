@@ -1,0 +1,20 @@
+{
+  "card": "V68",
+  "title": "The paper boat and the drain",
+  "seconds": 19.0,
+  "turns": {
+    "drain_first": 0.0,
+    "boat_pulled": 1.0,
+    "twig_holds": 7.5,
+    "tram_comes": 10.0,
+    "wave": 13.0,
+    "free": 13.6,
+    "calm": 15.4
+  },
+  "lufs": -14.2,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/sunbeds.py"
+}

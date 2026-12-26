@@ -1,0 +1,22 @@
+{
+  "card": "V81",
+  "title": "Why the sun goes red",
+  "seconds": 22.0,
+  "turns": {
+    "sun_on_the_sea": 0.0,
+    "colors_leave": [
+      4.0,
+      6.5,
+      9.0,
+      11.5
+    ],
+    "only_red": 12.5,
+    "seen_from_above": 16.0
+  },
+  "lufs": -14.0,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/sunbeds.py"
+}
