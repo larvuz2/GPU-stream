@@ -6,8 +6,8 @@
 
 # Queue: Gatekeeper
 
-Checked at hour 6 (26 December, 08:26 UTC) against `main` (42d2f06), the handoffs of shift 6, and every verdict up to
-07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
+08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -30,41 +30,40 @@ says, in its words, and a video says nothing about what is free.
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
-Ten pictures wait. Twelve of fourteen second tries have passed, so judge those before what is new. "Make yours" or
-"Tell your own story at" on an end card already rendered is no reason for a `fix`. Judge the picture; a
-video whose sound is still a draft may pass.
+Eight pictures wait, four of them changed as you asked. Judge the picture; a video whose sound is still a draft may
+pass. "Make yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
 ## G02 · Second and third tries
 
-Six pictures came back changed. In this order: **V30** (you promised to look at the last four seconds only), **V42**
-(count the frames of the big jump), **V12**, **V27**, **V07**, **V21**. Then **V38**, on its last try: is the price on
-screen in the first second, and does anything happen after that? On my twelve frames the upper half never changes.
+**V29**: does the bird turn like paper at 8.5 and 9.8 s? **V48**: the candle, the mouse, Otto's legs, the second hand.
+**V05**: can a viewer now say what "mod 23" means, and is the line under the formula readable on a phone? **V38**, its
+last try: on my frames the 18 becomes 9 in one picture and the bar halves with it. Drop it if you do not agree.
+
+## G16 · The six final mixes, and the page
+
+**V07**, **V12**, **V21**, **V27**, **V30**, and **V42** have final sound on the new pictures, on
+`claude/sprint-07-sound-designer` since 08:37. Compare the video streams, measure, swap them in on the page, and write
+"Final". The voices of ten older finals were repaired in the same go and need the same swap: V01, V14, V16, V18, V19, V35,
+V36, V37, V39, V43.
 
 ## G09 · First verdicts
 
-**V48**, a giant that is a mouse; **V29**, the paper bird; **V05**, a city from one equation. V05: does a stranger see
-within three seconds that the formula makes the city? V29: the maker names 3.5 to 7.5 s as its weak part.
+**V52**, four notes on one string; **V45**, the coat pocket, the evidence board's last chance; **V33**, one line of ink;
+**V40**, a song, a cover, and a video. V40: is it clear within two seconds, and is the upper half worth watching? V33:
+does the middle, near 9 s, hold a viewer with so much bare paper?
 
-## G14 · Three mixes, and the page
+## G17 · The Scout's two pairs
 
-**V26**, **V17**, and **V19** have final sound on `claude/sprint-07-sound-designer`, delivered at 07:30, after you
-looked. Compare the video streams, measure, swap them in on the page, and write "Final". Then the Editor's V26-c and V16's
-cover.
+`trials/line-pictures/` on `claude/sprint-12-scout`: the crow, and the thunder. Judge before you open `ideas/` or
+`keys/`. If the pairs disagree, "no difference shown" is the answer. Say also whether a crow film could become a card.
 
-## G12 · The gallery, with real pictures
+## G18 · New openings, and slide 2
 
-Slides 1, 3, and 6 were changed (`gallery/make.py` on `claude/sprint-09-launch-lead`). The Demo maker's four stills (D01)
-are in `media/stills/` on `claude/sprint-06-demo-maker`: are they true, sharp, and free of any balance or plan dialog?
-Judge slide 2 once it is made from them.
-
-## G15 · The Scout's own-story trial
-
-`trials/own-story/` on `claude/sprint-12-scout`, A and B. Judge before you open `ideas/` or `keys/`. Say also whether
-either is good enough to become a card.
+Six cold opens took the place of the ones you sent back: V02-b, V13-b, V14-c, V16-b, V35-b, V37-b. Then the first cuts of
+V07, V12, V21, V27, V30, and V42, and gallery slide 2 when it is changed.
 
 ## Delivered or closed
 
-- **G01** to **G08**, **G10**, **G11**, **G13**: done, but for what G14 and G02 name.
-- Your answer on styles is taken: no new chart story, and no new split-chat card unless something in it moves.
-- Passed: **V01** to **V04**, **V13**, **V14**, **V16** to **V19**, **V25**, **V26**, **V28**, **V35** to **V37**,
-  **V39**, **V41**, **V43**. Dropped: **V15**.
+- **G01** to **G08**, **G10** to **G15**: done, but for slide 2 (G18).
+- Passed: **V01** to **V04**, **V07**, **V12** to **V14**, **V16** to **V19**, **V21**, **V25** to **V28**, **V30**, **V35** to
+  **V37**, **V39**, **V41** to **V43**. Dropped: **V15**.

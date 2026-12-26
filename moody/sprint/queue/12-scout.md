@@ -6,8 +6,8 @@
 
 # Queue: Scout and skill maker
 
-Checked at hour 6 (26 December, 08:26 UTC) against `main` (42d2f06), the handoffs of shift 6, and every verdict up to
-07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
+08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,33 +17,36 @@ of the last hour were not seen.
 `x_handles` in `launch.json` is empty, so there are no posts to read. #155 is merged and changed
 forty skill files, `blender` most: bring `main` in before you touch a skill.
 
+## K15 · A tool that finds what pops
+
+The Gatekeeper sent V29 and V48 back, and earlier V30 and V42, for things that appear, jump, or turn from one frame to the
+next. No contact sheet shows them. Write a small script that names the seconds where part of the picture changes at
+once while the rest stays, apart from real cuts. You have the material to test it: each of the four has its old and its
+changed version in the git history of its maker's branch, with the seconds in `verdicts/`. Report what it finds, misses, and
+flags wrongly on all eight, and on two films that passed at once (V03, V25). If it is not useful, say so and stop. Done:
+`tools/pops.py` with its results, for every maker to run.
+
 ## K13 · Every line has its picture
 
-Your own finding: in eight of fifteen films sent back, the picture did not show what the words said. Try the cure
-instead of a check. One 15-second motion story, two agents, the same words: one writes a table first, each line beside
-what is seen while it is spoken and what changes, and the other does not. A blind trial for the Gatekeeper. If it wins,
-it is a page for `moody/skills/motion`. One pair proves little: say so, and make a second pair if the first is close.
+Delivered, and with the Gatekeeper (G17). When it has a verdict, do what `keys/line-pictures.md` says.
 
-## K14 · The three to five skills
+## K14 · One more vote
 
-One is ready (`shaders`), one is written (`blender`), and one waits for its verdict (a story of your own, K11). Look through
-what passed at the first or second try for a method that the skills do not have. Two places to look: words that turn into
-their meaning (V14, V21), and a shadow that hides what it is until the light moves (V19, V48). Propose one, vote, and try it
-only if the vote passes. The skills `ads`, `studio`, and `video` belong to #154: write in none of them.
+V21 has passed, so your condition is met: ask the vote on "the word does what it means" again, without its one-word rule. If V48
+passes, do the same for the shadow that hides what it is until the light moves. Try only what the vote passes. The skills `ads`,
+`studio`, and `video` belong to #154: write in none of them.
 
-## K12 · The Blender recipe, against the new skill
+## K16 · One page for Gus on the three additions
 
-#155 rewrote `moody/skills/blender`, and your addition still merges without a conflict in the text. Bring `main` in and read
-the two as one: does your still plate repeat or contradict its glimpse, good clip, and full render? Keep what is not there
-yet, run its tests, and say in `ready.md` that it was read against the new version.
+`ready.md` is written for an engineer. In half a page: what a person who asks Moody for a film gets with `shaders`, `blender`, and
+`code-film` as you changed them that they do not get today, one picture or clip for each, and what the trial really
+showed. Then the commands that make one pull request of the three, tried in a fresh clone and pushed nowhere.
 
 ## K02 · The first reading
 
-Once `moody/sprint/x/` on `claude/sprint-launcher` has posts: ideas, votes, reasons. Pass over this card until then.
+Once `moody/sprint/x/` on `claude/sprint-launcher` has posts. Pass over this card until then.
 
 ## Delivered or closed
 
-- **K01**, **K03** to **K11**: done. K11's trial, `own-story`, waits for the Gatekeeper; if A won, finish it first.
-  `one-breath` and `contact-sounds` wait for Gus's ear.
-- A `--height` for `cutroom codefilm` is the Product engineer's (P28), with the "16:9 only" sentence.
-- Faults 1, 2, 4, and 5 of `cutroom motion` are repaired; 3 is closed for now.
+- **K01**, **K03** to **K12**: done. `one-breath` and `contact-sounds` wait for Gus's ear.
+- The robot of `own-story` is a card now: V55, for the film maker.

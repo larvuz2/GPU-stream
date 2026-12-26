@@ -6,8 +6,8 @@
 
 # Queue: Launch lead
 
-Checked at hour 6 (26 December, 08:26 UTC) against `main` (42d2f06), the handoffs of shift 6, and every verdict up to
-07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
+08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,32 +32,31 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L10 · Slide 2, from real pictures
+## L10 · Slide 2, closer
 
-D01 is there: `work/06-demo-maker/media/stills/` on `claude/sprint-06-demo-maker`, four pictures and a note on how to name
-each. Make slide 2. Slides 1, 3, and 6 wait for the Gatekeeper.
+`verdicts/cuts-3.md`: the right picture, but its text is too small and a third of it is empty. Crop from the agent's icon on
+the left to the right edge, and from the top to "Where you left off". If that cuts the reply under the film, leave the
+reply out whole. Slides 1, 3, and 6 passed, and slide 3 may go first: decide, and say why.
 
-## L17 · Your texts after #155
+## L20 · A page where a viewer finds the video they came from
 
-It is merged, and the live pricing page says what a free account now gets. Bring `free-account.md` up to date from
-`moody/control/free.py`, `Sessions.free_engine`, and `site/content/free.ts` on `main`, then the Product Hunt page, the Show
-HN notes, the press kit, `support.md`, and `L01-facts.md`. "Do not print free video" is over, but keep to the words of
-`free.ts`: one short video with sound, its cost paid out of the 300 credits, so it is included and not extra. Add the three
-questions a stranger will ask: why is my video shorter than ten seconds, why is Blender closed now, and why did my address
-get no credits.
+Someone who follows a post finds a home page that shows nothing of what they saw (T09). Write the page that repairs it: the
+passed videos under one heading, each with what it is, how it was drawn, and the prompt box that starts something like it. Look
+first whether a page of the site does this already, and then change that one. Choose eight videos, no more. The words
+follow "What not to claim". Done: a page proposal like your earlier ones, for the Gatekeeper, then the Product engineer.
 
-## L18 · The first hour, again
+## L21 · The first comments under a post
 
-`first-hour.md` describes a `main` that is gone. Walk the path once more in the pages as they are now, and cut what is
-settled. Say which repairs must still be live before a date.
+Twenty comments that strangers will really write ("is this AI?", "what did you use?", "how much is it?", "this is fake"), and
+an honest short answer to each, for Gus to paste or change. The one that matters most: who made this video. The answer is
+the sprint's own rule: made with the tools Moody ships, by its agents, and not from one prompt.
 
-## L19 · The video at the top of the launch page
+## L22 · The home page and the rest, once the patch is live
 
-Product Hunt's gallery can open with a video. Choose from the nineteen that passed, or propose one cut of 40 to 60 seconds
-made from them, with the order and the reason for each part. It has to show the product within five seconds. Done: half a
-page the Editor can cut from.
+`free-lines.patch` waits for Gus. When the live home page says that one short video is included, read your launch texts once
+against it. Until then pass over this card.
 
 ## Delivered or closed
 
-- **L01** to **L03**, **L05**, **L09**, **L11** to **L16**: done; `/text-to-animation/` passed. **L04**: seven pages
-  passed, one dropped. **L08**: dropped.
+- **L01** to **L03**, **L05**, **L09**, **L11** to **L19**: done; `/text-to-animation/` passed. **L04**: seven pages
+  passed, one dropped. **L08**: dropped. L19 is with the Editor (E20).

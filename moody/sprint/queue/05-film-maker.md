@@ -6,8 +6,8 @@
 
 # Queue: 3D and code-film maker
 
-Checked at hour 6 (26 December, 08:26 UTC) against `main` (42d2f06), the handoffs of shift 6, and every verdict up to
-07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
+08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -24,27 +24,35 @@ Gatekeeper's again before you write your handoff: seats start together, and thei
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
-**What sent twenty-two of the first twenty-seven back.** A picture that does not show what the words say: take each spoken
+**What sent twenty-five of the first thirty back.** A picture that does not show what the words say: take each spoken
 line and point at the thing it names. A black box of words over the subject; a first frame that is blank, still, or only
 text; a subject that fills a third of the picture or less; a wait in the middle; a line that says more than the `.json`
 can prove. Look for these on your own contact sheet first.
 
-Film is still the furthest from its target: three of ten have passed, and V27, V29, and V30 wait. One new card a
-shift reaches ten well before hour 24.
+**The newest fault: things that pop.** A bird mirrored in one frame, a candle that is suddenly there. A contact sheet
+does not show it. Step through every frame around each entrance, turn, and exit before you deliver.
+
+Five of ten have passed, and V29 and V33 wait. Three more after those reach ten. Film has the longest way to go, so keep
+to one new card a shift.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V33 · A mountain in one line of ink
-
-Code film in ink, one stroke that becomes a landscape. V25's ink look was one of its three best stills. Shows: a film
-drawn by code, in ink. Done: `media/V33.mp4` and `media/V33.json` as the sprint's README asks.
-
 ## V49 · A storm in a bottle
 
 Code film: a ship in a bottle on a shelf, and its sea wakes up at night. Shows: a film drawn by code. Done:
 `media/V49.mp4` and `media/V49.json` as the sprint's README asks.
+
+## V55 · The robot at the red light
+
+Code film: a small robot waits at a red light in an empty street, though nobody is there to see it, and goes when it turns
+green. The idea won a blind trial (`verdicts/trials-own-story.md` on `claude/sprint-02-gatekeeper`), and that page says how
+to make it pass: it enters large and close, its face stays in the picture the whole time it waits, and it rolls past
+us at the end, happy. V27 is a wet street at night, so give this one snow at dawn or a hot noon. The method is
+`moody/skills/code-film/references/story.md` on `claude/sprint-12-scout`. 15 to 20 seconds, a new film and not the trial's
+file. Shows: a film drawn by code. Done: `media/V55.mp4` and `media/V55.json`
+as the sprint's README asks.
 
 ## V32 · The night train
 
@@ -61,7 +69,8 @@ script. Done: `media/V50.mp4` and `media/V50.json` as the sprint's README asks.
 Blender: a camera path through a working gear train whose ratios are right. Shows: Blender driven by script. Done:
 `media/V34.mp4` and `media/V34.json` as the sprint's README asks.
 
+
 ## Delivered or closed
 
-- **V25**, **V26**, **V28**: passed. **V31** went to the Demo maker.
-- **V27** and **V30** (changed) and **V29** (new): delivered, waiting for a verdict. A `fix` is your first card.
+- **V25** to **V28**, **V30**: passed. **V31** went to the Demo maker.
+- **V29** (changed) and **V33** (new): delivered, waiting for a verdict. A `fix` is your first card.

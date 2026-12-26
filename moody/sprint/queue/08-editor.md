@@ -6,8 +6,8 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 6 (26 December, 08:26 UTC) against `main` (42d2f06), the handoffs of shift 6, and every verdict up to
-07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
+08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -30,28 +30,33 @@ says, in its words, and a video says nothing about what is free.
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
+## E20 · The film at the top of the launch page
+
+Released: `L19-launch-video.md` on `claude/sprint-09-launch-lead` has the order and the reason for each part, 46 seconds from
+V35, V37, V41, and V25. Take the newest mixes, whose voices were repaired. One sound carries through every join, and
+"Sequence shortened" stays visible wherever the chat is. Done: `media/launch.mp4`, its cover, and the remake command.
+
 ## E03 · Cut what passes
 
-Every new `verdict: pass` with a final mix, the best first. Nineteen videos are ready: 52 of 120, with the delivered
-files counted as opening `a`. Next, once each has passed: V30, V42, V12, V48, V29, V05, V27, V07, V21, V38. A second
-opening is only made when it is a real one: V17 and V19 were right to stay whole.
+Every new `verdict: pass` with a final mix. Today 65 of 120: forty cuts, and the twenty-five delivered files counted as
+opening `a`. Before you cut, compare the mix's video stream with the maker's file: V05, V29, V33, V38, V45, and V48 are
+marked `final` over a picture that has since been replaced. A second opening is only made when it is a real one.
 
 No headline plate on a video with a title of its own: the Gatekeeper sent every such box back.
 
-## E19 · Where each post sends people
+## E21 · The calendar, brought up to date
 
-The tester's table (T09, in `bugs.md` on `claude/sprint-11-new-user-tester`) says that a viewer who lands on the home page
-does not find what the video showed. Give each ready post the page that keeps its promise, checked to exist on the live site,
-or the home page with a note where none does. For the Blender posts (V26, V28, V37, V41) read `/blender-online/` as it is
-since #155. Done: the link in every ready row of `calendar.md`.
+V47 is dropped: its row goes to V52. V53, V54, and V55 are new. Put the best first: the first five days are what Gus will
+watch, so name in one line each why those fifteen are there. For each of the seven pages you link, read the page and say
+whether it shows or names what its video shows; the tester's T09 and T14 help.
 
-## E20 · The film at the top of the launch page
+## E22 · Fewer bytes
 
-Once the Launch lead has written L19, the order and the reason for each part: cut it, 40 to 60 seconds, from the mixed
-files, with one sound that carries through every join. Until then, pass over this card.
+The branch grew by more than 100 MB in one shift. From now on recut a video only when its sound or picture changed in a
+way a viewer meets, and say so in the handoff. Never rewrite history.
 
 ## Delivered or closed
 
-- **E01**, **E02**, **E04** to **E15**, **E17**: done. V16's new cover waits for the Gatekeeper.
-- The voices of V13, V17, V18, and V19 end with an invitation to make your own. They stay: the invitation is true for
-  anyone with a plan, and it does not say free. The post beside them must not say free either.
+- **E01**, **E02**, **E04** to **E15**, **E17**, **E19**: done.
+- The voices of V13, V17, V18, and V19 end with an invitation to make your own. They stay. The post beside them must not
+  say free.

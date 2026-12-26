@@ -6,8 +6,8 @@
 
 # Queue: Product engineer
 
-Checked at hour 6 (26 December, 08:26 UTC) against `main` (42d2f06), the handoffs of shift 6, and every verdict up to
-07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
+08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,47 +17,37 @@ of the last hour were not seen.
 **#155 is merged; #154 is open** and changes `Conversation.tsx`, `Studio.tsx`, `Workspace.tsx`, `demo.ts`, and the README.
 It now conflicts with `main` in `Studio.tsx`, which is its own session's to settle. Commit nothing new to those files.
 
-## P25 · The live pages contradict each other
+## P29 · One pull request, ready to open
 
-#155 is live, and it did not reach every page. The pricing page now says that the free credits cover one short video, while
-a card on the home page still says "Engines and video come with a plan". The same old promise is on `main` in
-`landing/Faq.tsx`, `landing/Pricing.tsx`, `studio/GuestStudio.tsx`, `video-landing/VideoLanding.tsx`, and
-`video-landing/page.ts` (twice). Two parts, in this order:
+`ready.md` recommends the whole branch without `moody/sprint/`, and Gus has no such branch. Take away the work that is left:
+the exact commands that make it from your branch and `main`, tried in a fresh clone in a scratch folder and pushed nowhere, and
+the text of the pull request, under a page, with the four answers `AGENTS.md` asks for and what Gus should look at first.
+Say what has to happen before it is merged. Done: `pull-request.md` in your folder, at the top of `ready.md`.
 
-1. **One small patch on `main` alone**, only these lines, worded from `site/content/free.ts` and tested. Gus can take it
-   today, before anything else. Done: `free-lines.patch` in your folder, its place at the top of `ready.md`, and the
-   commit that carries it.
-2. **`main` into your branch.** It conflicts in `engines.ts` and `hubs.ts` (`git merge-tree`, 08:25 UTC). Then every line
-   in your own list, "If #155 is merged". Run the web tests, `tsc`, and the build. Done: `ready.md` says again, truthfully,
-   that the branch merges.
+## P26 · The home page on a phone
 
-## P27 · Two wrong words before a game
+The tester measured it (T10 in `bugs.md`): 6.7 MB on a slow phone, 5.0 of it `studio-reels.mp4`, behind the first
+screen. Serve narrow screens a smaller one, or wait until it comes into view. Measure before and after with the same slow
+connection, at 390 wide. `landing/StudioStage.tsx` is not in #154.
 
-Bugs 11 and 12 in `bugs.md` on `claude/sprint-11-new-user-tester`. 11 is in your branch: three game pages need a line of
-their own, since a Three.js game needs no plan. 12: the Unreal and World cards say nothing of a plan before a project is
-locked to them. Look first whether #155, which lets a project change kind, has settled part of 12.
+## P30 · The same peaks in the other Cut Room tools
 
-## P28 · Tall films in 630 looks
+The end of `ready.md`, 21. `edit.py` first, then `cut.py`: show the peak over -1 dBTP on the code as it is, then repair it.
+The Shader artist met the same thing: ffmpeg's own AAC encoder turned a plucked string from -2.1 to +1.5 dBTP
+(`work/03-shader-artist/handoff.md`), so use a sharp synthetic note as the test.
 
-The Scout found that a catalog study draws 1080x1920 if its program is run directly, and that the `code-film` skill says it
-cannot. Give `cutroom codefilm` a way to ask for the height, with a test, and correct the sentence in the skill. Most
-people who come want a vertical film.
+## P31 · The prompt box on a phone
 
-## P26 · The tester's next ten seconds
-
-When T10 is in `bugs.md` on `claude/sprint-11-new-user-tester`: what weighs most on the home page over a slow phone
-connection. Repair the largest single cause, with a measurement before and after. Nothing in the files named above.
-
-## P20 · The videos on `/text-to-animation/`
-
-`film.ts` is free again. Use V43 and V14, whose claims are the safest. Gus has been asked to listen to V14.
+From the tester's ideas: on most task pages the prompt box begins below the first screen at 390x664, under a long
+paragraph. Try one page with the box higher, measure where it lands, and show both pictures. Gus decides whether the
+others follow.
 
 ## P23 · The demo asks where the product does not
 
-Written and tried as `p23-demo.patch`. It waits until #154 is merged or closed, since it changes
-`studio/demo.ts`. Then bring it up to date and commit it.
+Written and tried as `p23-demo.patch`. It waits until #154 is merged or closed, since it changes `studio/demo.ts`. Then bring
+it up to date, with "Needs a plan." on the demo's game card.
 
 ## Delivered or closed
 
-- **P01** to **P22**, **P24**: done, but for the rest of P20 above. **P07** is live; the others wait for Gus in `ready.md`,
-  A to V. The safe area at the right, the Scout's fault 3, stays closed until someone has read a platform's page.
+- **P01** to **P22**, **P24**, **P25**, **P27**, **P28**: done. **P07** is live; the others wait for Gus in `ready.md`, A to
+  AA. The safe area at the right, the Scout's fault 3, stays closed until someone has read a platform's page.

@@ -6,25 +6,25 @@
 
 # Queue: Showrunner
 
-Checked at hour 6 (26 December, 08:26 UTC) against `main` (42d2f06), the handoffs of shift 6, and every verdict up to
-07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
+08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
+## C06 · More than forty
+
+Twenty-five passed in six hours, eight more are delivered, and every maker has cards for its target. Forty may be reached
+before hour 20. At hour 12 name the weakest passed videos and queue a better version of each before more new cards.
+
 ## C07 · After Gus answers
 
-Read `answers.md` first and turn each answer into queue changes. #155 is merged; its paragraph stands in four queues.
-If #154 is merged, do the same. The next full brief is `briefs/hour-12.md`, before 14:21 UTC.
+Read `answers.md` first and turn each answer into queue changes. If #154 is merged, its changes go into the queues that
+name it: the Product engineer's, the Demo maker's, and the Scout's. The next full brief is `briefs/hour-12.md`, before
+14:21 UTC.
 
 ## C05 · Which styles pass first time
 
-`work/01-showrunner/styles.md` has twenty-seven first verdicts, fourteen second, and two third. Add each new one. It
-decides what moves after hour 24.
-
-## C06 · More than forty
-
-Nineteen passed in five hours and ten more wait, so forty may be reached before hour 20. If it is, raise the bar instead
-of the number: at hour 12, name the weakest passed videos and queue a better version of each before more new cards.
+`work/01-showrunner/styles.md`. Add each new verdict. It decides what moves after hour 24.
 
 ## Delivered or closed
 
