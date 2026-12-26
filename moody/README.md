@@ -719,7 +719,7 @@ a screenshot, stops it, and prints what happened; `--gpu T4` tries a GPU. It
 needs no Supabase project.
 
 ```bash
-pip install -r moody/control/requirements.txt pytest && pytest moody/control
+pip install -r moody/control/requirements.txt -r addons/modal/requirements.txt pytest && pytest moody/control
 ```
 
 runs the API, the MCP endpoint, and the agent against stand-ins for Supabase,
