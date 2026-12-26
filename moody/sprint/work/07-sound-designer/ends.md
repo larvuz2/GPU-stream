@@ -1,0 +1,41 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# How every mix starts, ends, and loops (S12)
+
+RMS in dBFS of the finished files in `media/`. None cuts off (the last 10 ms are under -50 dBFS in every file) and
+none opens in silence. A file counts as falling silent when its last half second is under -35 dBFS. The end is quieter
+than the start everywhere a film closes on a ringing chord; that is left as a clean end.
+
+**For the Editor: V13, V18, V35, V36, V37, and V41 changed (ends only held longer, pictures the same). Cut from the new
+files.** V17 and V19 still fall silent: their pictures are not passed, and their scripts are already changed for the
+next mix.
+
+| Card | First 0.5 s | Whole | Last 0.5 s | Last 10 ms | Last 0.5 s before the repair |
+| --- | --- | --- | --- | --- | --- |
+| V01 | -16.7 | -17.3 | -29.3 | -119.0 |  |
+| V02 | -14.9 | -17.0 | -24.3 | -92.0 |  |
+| V03 | -19.5 | -15.1 | -17.4 | -76.3 |  |
+| V04 | -13.7 | -14.8 | -30.7 | -116.3 |  |
+| V07 | -15.9 | -15.3 | -12.7 | -91.8 |  |
+| V13 | -13.8 | -17.1 | -32.1 | -82.0 | -49.5 |
+| V14 | -15.3 | -17.3 | -28.0 | -111.6 |  |
+| V15 | -15.2 | -16.5 | -31.6 | -102.4 |  |
+| V16 | -15.2 | -17.4 | -30.0 | -61.8 |  |
+| V17 | -15.4 | -17.4 | -44.1 | -119.4 |  |
+| V18 | -15.4 | -16.5 | -29.1 | -67.8 | -43.9 |
+| V19 | -14.7 | -16.5 | -40.9 | -84.9 |  |
+| V25 | -14.7 | -15.7 | -31.2 | -107.0 |  |
+| V26 | -20.8 | -16.0 | -26.4 | -83.6 |  |
+| V27 | -18.2 | -16.9 | -20.2 | -56.8 |  |
+| V28 | -21.9 | -17.2 | -32.5 | -108.7 |  |
+| V35 | -13.9 | -16.6 | -24.8 | -98.6 | -38.9 |
+| V36 | -14.1 | -16.8 | -28.3 | -105.0 | -40.6 |
+| V37 | -14.9 | -16.9 | -27.9 | -107.1 | -41.9 |
+| V38 | -14.4 | -16.8 | -23.8 | -51.5 |  |
+| V39 | -17.9 | -16.7 | -18.6 | -120.0 |  |
+| V41 | -13.9 | -16.8 | -26.7 | -78.0 | -40.6 |
+| V43 | -13.0 | -17.0 | -29.0 | -69.3 |  |

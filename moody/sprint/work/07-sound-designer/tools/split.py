@@ -95,7 +95,7 @@ def bed(card: Card) -> np.ndarray:
         for note in notes:
             synth.place(music, synth.pad(hz(note), held + 0.3, 0.3, 0.5, 1700), start, 0.13)
     for note in ("C3", "G3", "C4", "E4", "D5"):
-        synth.place(music, synth.pad(hz(note), card.length - card.end, 0.02, 1.4, 2600), card.end, 0.17)
+        synth.place(music, synth.pad(hz(note), card.length - card.end, 0.02, 0.2, 2600), card.end, 0.17)
     for i, note in enumerate(("E5", "G5", "C6")):
         synth.place(music, synth.bell(hz(note), 2.5), card.end + 0.4 + i * 0.25, 0.3)
     return synth.room(music, 0.4, 0.1)
@@ -126,7 +126,7 @@ def main() -> None:
             played = np.pad(played, ((0, len(spoken) - len(played)), (0, 0)))
             music = under(duck(played * level * 10 ** (-8 / 20), key, work, 0.03, 2), spoken, 10)
         rest = music + duck(effects, key, work, 0.05, 1.8)
-    finish(video, out, spoken, rest)
+    finish(video, out, spoken, rest, fade=0.1)
 
 
 if __name__ == "__main__":

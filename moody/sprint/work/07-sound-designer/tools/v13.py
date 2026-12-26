@@ -61,6 +61,8 @@ def main() -> None:
                 synth.place(shaker, synth.hat(0.018, 60 + number), start + i * STEP, 0.18)
     for i, note in enumerate(("D3", "A3", "D4", "F#4", "A4")):
         synth.place(plucks, synth.pluck(hz(note), 2.0, 0.0, 300 + i), LENGTH - 1.2 + 0.02 * i, 0.4)
+        # Held to the last frame, so a looping player does not run a silence into the first word.
+        synth.place(plucks, synth.pad(hz(note), 1.2, 0.1, 0.1, 1800), LENGTH - 1.2, 0.14)
     bed = synth.room(plucks, 0.45, 0.12) + low + shaker
     soundfile.write(folder / "bed.flac", bed / np.abs(bed).max() * 0.5, RATE, subtype="PCM_16")
     cues = [{"effect": effect, "at": round(max(0.0, said[word][nth] + frames / 30), 3), "gain": gain}

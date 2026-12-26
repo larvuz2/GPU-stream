@@ -25,5 +25,5 @@ else
     "$python" "$here/story.py" "$card" "$work/voice.motion.json" "$work"
 fi
 "$python" "$here/mix.py" --video "$work/draft.mp4" --track "$work/bed.flac" --voice "$work/voice.wav" \
-    --cues "$work/cues.json" --out "$here/../media/$card.mp4"
+    --cues "$work/cues.json" --fade-out 0.12 --out "$here/../media/$card.mp4"
 rm -r "$work"

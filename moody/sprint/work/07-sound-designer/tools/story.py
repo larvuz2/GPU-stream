@@ -162,6 +162,8 @@ def bed(card: str, length: float, at) -> np.ndarray:
                 synth.place(plucks, synth.pad(hz(note), end - start + 0.5, 0.4, 0.6, 1400), start, 0.07)
     for i, note in enumerate(SECTIONS[card][-1][2]):
         synth.place(plucks, synth.pluck(hz(note), 2.0, 0.0, 300 + i), length - 1.0 + 0.02 * i, 0.4)
+        # Held to the last frame, so a looping player does not run a silence into the first word.
+        synth.place(plucks, synth.pad(hz(note), 1.0, 0.1, 0.1, 1800), length - 1.0, 0.14)
     music = synth.room(plucks, 0.45, 0.12) + low + beat
     if card == "V18":
         music += crickets(length) * 0.12
