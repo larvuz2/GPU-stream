@@ -24,7 +24,7 @@ Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
 
 ## 25. Three "Start with this prompt" buttons lead to work that needs a plan
 
-**Open, in `videos-page.patch` only; not live.** New in shift 14. From the page and the code; no real account.
+**Fixed in `videos-page.patch` (ed9cc959), seen in shift 16 (`t28.md`); the page is not live.** From the page and the code; no real account.
 
 - Did: the patched `/videos/` at 390x664. Read what the three buttons under the giant, the church, and the egg open.
 - Happens: they open `/app/` with `format=Motion+graphics` and a style. The page says "These need a plan", at 5,140
@@ -38,7 +38,7 @@ Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
 
 ## 24. A second film starts while the first goes on playing
 
-**Open on the fix branch and in `videos-page.patch`; not live** (`main`'s site pages have no video). New in shift 14.
+**Fixed on the fix branch (fdb50760), seen in shift 16 (`t28.md`); not live** (`main`'s site pages have no video).
 
 - Did: on `/videos/`, played two films by touch at 390x664, and three by mouse at 1366x768.
 - Happens: all of them play at once, unmuted. On a phone two stand side by side, so both voices are heard together.
@@ -51,7 +51,7 @@ Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
 
 ## 23. An older step still says "a plan or with credits added to your account"
 
-**Open: `main` and the fix branch.** New in shift 14.
+**Fixed on the fix branch in what the server sends (f1cd6aea); open on `main`.** The demo's copy waits for #154 (`t28.md`).
 
 - Did: `?demo=no-plan` at 390x664 and 1366x768, then sent one more message.
 - Happens: the card "Cloud engines and video like this open with a plan" turns into a line that says "This step opens
