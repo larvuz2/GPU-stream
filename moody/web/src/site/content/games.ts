@@ -173,7 +173,7 @@ export const gamePages: readonly ContentPage[] = [
       },
       {
         question: 'Should I make my game in Three.js or Unreal Engine?',
-        answer: 'Pick Three.js for a game that plays at once in a browser and shares as a link, with no machine of its own to rent while you work on it. Pick Unreal Engine for bigger worlds, Unreal’s templates and tools, or a team’s existing project, on a cloud GPU billed by the minute. The [guide to making a game with AI](/make-a-game-with-ai/) walks through the Three.js path step by step.',
+        answer: 'Pick Three.js for a game that plays at once in a browser and shares as a link, with no machine of its own to rent while you work on it. Pick Unreal Engine for bigger worlds, Unreal’s templates and tools, or a team’s existing project, on a cloud machine billed by the minute. The [guide to making a game with AI](/make-a-game-with-ai/) walks through the Three.js path step by step.',
       },
       {
         question: 'Can I bring my own art or 3D models?',

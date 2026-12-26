@@ -54,7 +54,7 @@ function readiness(discipline: Discipline): string {
   const live = enginesOf(discipline).filter(isAvailable);
   return live.length === 0
     ? `${discipline.name} engines are on the way. The agent can already plan the project with you.`
-    : `The agent opens ${listFormat.format(live.map((app) => app.name))} on a cloud GPU and works in it with you.`;
+    : `The agent opens ${listFormat.format(live.map((app) => app.name))} and works in it with you.`;
 }
 
 /** A complete project brief, including the fields the studio needs to open it. */

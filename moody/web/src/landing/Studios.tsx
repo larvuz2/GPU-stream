@@ -75,7 +75,7 @@ const STUDIOS: readonly Studio[] = [
   {
     name: 'Blender',
     logo: 'blender',
-    line: 'Model, sculpt, animate, and render on a fast cloud GPU.',
+    line: 'Model, sculpt, animate, and render on a cloud machine.',
     picture: SHOTS.blender,
     fallback: ENGINE_ART.blender,
     alt: 'Blender running on a Moody machine',

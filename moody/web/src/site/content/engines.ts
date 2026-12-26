@@ -974,7 +974,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'What the AI leaves to you in Blender',
         paragraphs: [
-          'The decisions stay yours: sizes, the light, the views, materials, and every full render or larger machine, which the agent asks about first. Some work it does not do: sculpting and painting with brushes need a hand on the window, and it has no recipes for a character rig with a face or for animating a character by hand, which it says before trying. There is no library of people, trees, or furniture, so it uses quiet stand-ins and says so. Open the Screen and you can take over in Blender at any time.',
+          'The decisions stay yours: sizes, the light, the views, materials, and every full render, which the agent asks about first. Some work it does not do: sculpting and painting with brushes need a hand on the window, and it has no recipes for a character rig with a face or for animating a character by hand, which it says before trying. There is no library of people, trees, or furniture, so it uses quiet stand-ins and says so. Open the Screen and you can take over in Blender at any time.',
         ],
       },
     ],
@@ -1017,7 +1017,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'How much does Blender AI cost?',
-        answer: `The agent’s work, any images it generates, and the machine’s minutes are paid in credits. New accounts start with ${START_CREDITS} free credits, and a step that spends them, such as a larger machine, is asked about first.`,
+        answer: `Blender runs on a cloud machine, which comes with a plan. The agent’s work, any images it generates, and the machine’s minutes are paid in credits. New accounts start with ${START_CREDITS} free credits for their first pictures, which do not start a machine.`,
       },
     ],
     related: [

@@ -56,7 +56,7 @@ export const comparePages: readonly ContentPage[] = [
       'Moody vs Runway, compared from each one’s own pages: an AI video suite of models and tools, or an agent that makes the work inside full creative apps.',
     eyebrow: 'Comparison',
     h1: 'Moody vs Runway: an AI video suite, or an agent in real creative apps',
-    lede: '[Runway](https://runway.com/) is a cloud creative platform for generating and editing video, images, and audio with its own models and other labs’, with an agent, an API, and phone apps beside it. Moody is an AI creative studio where an agent plans a project with you and makes it inside full creative apps on a cloud GPU, such as Blender, Unreal Engine, and a film editor, generating images, video, music, and voices as it goes.',
+    lede: '[Runway](https://runway.com/) is a cloud creative platform for generating and editing video, images, and audio with its own models and other labs’, with an agent, an API, and phone apps beside it. Moody is an AI creative studio where an agent plans a project with you and makes it inside full creative apps on a cloud machine, such as Blender, Unreal Engine, and a film editor, generating images, video, music, and voices as it goes.',
     start: {
       discipline: 'media',
       placeholder: 'A 90-second short film about a lighthouse keeper who starts receiving letters from the sea',
@@ -80,7 +80,7 @@ export const comparePages: readonly ContentPage[] = [
       {
         heading: 'What Moody is built for',
         paragraphs: [
-          'Moody is an AI creative studio. You describe what you want to make, and its agent plans it with you, builds a library of the characters, places, and props with reference images you approve, then opens real creative software on a cloud GPU and works there while you watch the stream in your browser tab. You can steer it in words or take the mouse and keyboard at any moment, and it asks you at every decision that is yours, such as the story, the cut, or the color.',
+          'Moody is an AI creative studio. You describe what you want to make, and its agent plans it with you, builds a library of the characters, places, and props with reference images you approve, then opens real creative software on a cloud machine and works there while you watch the stream in your browser tab. You can steer it in words or take the mouse and keyboard at any moment, and it asks you at every decision that is yours, such as the story, the cut, or the color.',
           `A project can be in any of Moody’s ${DISCIPLINES} disciplines, from film to games, architecture, music, and design, and all its apps open the same project folder, so a film cut in the editor can become a poster in PhotoCraft. [What Moody is](/creative-ai/) has the whole picture; its apps today are these:`,
         ],
         bullets: [
@@ -138,7 +138,7 @@ export const comparePages: readonly ContentPage[] = [
       },
       {
         title: 'Watch the apps work',
-        body: 'When the work needs an app, the agent names the machine, the app starts on a cloud GPU and streams to your tab, where you can steer or take over.',
+        body: 'When the work needs an app, the agent names the machine, the app starts on a cloud machine and streams to your tab, where you can steer or take over.',
       },
       {
         title: 'Decide and export',
@@ -182,7 +182,7 @@ export const comparePages: readonly ContentPage[] = [
       'Looking for a Vagon alternative? Vagon rents you a Windows cloud computer; Moody gives you an agent that works in Blender and other apps on a cloud GPU.',
     eyebrow: 'Comparison',
     h1: 'A Vagon alternative for Blender and creative apps, with the agent built in',
-    lede: '[Vagon](https://vagon.io/cloud-computer) rents you a Windows cloud computer with an NVIDIA GPU that you open in a browser and set up as you like. Moody is a different kind of cloud workstation: you describe the project, and its built-in agent opens Blender, Unreal Engine, or a film editor on a cloud GPU, streams it to your tab, and does the work with you, generating images, video, and sound as it goes.',
+    lede: '[Vagon](https://vagon.io/cloud-computer) rents you a Windows cloud computer with an NVIDIA GPU that you open in a browser and set up as you like. Moody is a different kind of cloud workstation: you describe the project, and its built-in agent opens Blender, Unreal Engine, or a film editor on a cloud machine, streams it to your tab, and does the work with you, generating images, video, and sound as it goes.',
     start: {
       discipline: 'art',
       format: '3D object',
@@ -314,7 +314,7 @@ export const comparePages: readonly ContentPage[] = [
       'An LTX Studio alternative for AI film: an agent writes, designs, and generates the film with you, then cuts, grades, and mixes it in full editing apps.',
     eyebrow: 'Comparison',
     h1: 'An LTX Studio alternative that carries the film from script to final cut',
-    lede: '[LTX Studio](https://ltx.io/studio) is a web-based AI video studio where you go from a script or a concept to storyboards, generated shots, and an edit in one workspace. Moody is an AI creative studio where an agent writes, designs, and generates the film with you, then cuts, colors, and mixes it in full editing software on a cloud GPU, beside any 3D, music, or design work the project needs.',
+    lede: '[LTX Studio](https://ltx.io/studio) is a web-based AI video studio where you go from a script or a concept to storyboards, generated shots, and an edit in one workspace. Moody is an AI creative studio where an agent writes, designs, and generates the film with you, then cuts, colors, and mixes it in full editing software on a cloud machine, beside any 3D, music, or design work the project needs.',
     start: {
       discipline: 'media',
       format: 'Film & TV',

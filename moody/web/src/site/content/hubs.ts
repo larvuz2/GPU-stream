@@ -367,10 +367,10 @@ export const hubPages: readonly ContentPage[] = [
     keyword: 'ai creative agent',
     title: 'AI Creative Agent: Plans, Generates, and Builds | Moody AI',
     description:
-      'Moody’s AI creative agent plans your project, generates media, works in Blender, FilmCraft, and Unreal Engine on cloud GPUs, and asks before it makes a video.',
+      'Moody’s AI creative agent plans your project, generates media, works in Blender, FilmCraft, and Unreal Engine on cloud machines, and asks before a video.',
     eyebrow: 'Creative agent',
     h1: 'An AI creative agent that plans, generates, and builds in real apps',
-    lede: 'An AI creative agent is an AI that takes a creative brief and carries it out step by step: it plans, uses tools, makes the work, checks it, and asks you at the decisions that are yours. Moody’s creative agent does that across a whole project, generating images, video, music, and voices, and opening apps such as Blender, FilmCraft, and Unreal Engine on cloud GPUs to build the piece with you.',
+    lede: 'An AI creative agent is an AI that takes a creative brief and carries it out step by step: it plans, uses tools, makes the work, checks it, and asks you at the decisions that are yours. Moody’s creative agent does that across a whole project, generating images, video, music, and voices, and opening apps such as Blender, FilmCraft, and Unreal Engine on cloud machines to build the piece with you.',
     start: {
       discipline: 'media',
       format: 'Commercials',
@@ -526,7 +526,7 @@ export const hubPages: readonly ContentPage[] = [
     description: `Moody is an AI creative studio in your browser: projects in ${catalog.disciplines.length} disciplines, a library of every file, and creative apps on cloud GPUs that an agent works in.`,
     eyebrow: 'Creative studio',
     h1: 'An AI creative studio where your projects, files, and apps live',
-    lede: 'An AI creative studio is a workspace where a person and an AI agent make creative work together, with the projects, the files, and the software in one place. Moody’s studio runs in your browser: each project has its conversation with the agent, a library of characters, references, and versions, and creative apps that start on cloud GPUs or in your tab, all reading the same project folder.',
+    lede: 'An AI creative studio is a workspace where a person and an AI agent make creative work together, with the projects, the files, and the software in one place. Moody’s studio runs in your browser: each project has its conversation with the agent, a library of characters, references, and versions, and creative apps that start on cloud machines or in your tab, all reading the same project folder.',
     start: {
       discipline: 'media',
       format: 'Film & TV',
@@ -589,7 +589,7 @@ export const hubPages: readonly ContentPage[] = [
         heading: 'What the studio costs',
         paragraphs: [
           `Opening the studio and keeping projects costs nothing, and every account starts with ${SIGNUP} credits and no card. Credits pay for the agent, for generation, and for cloud machines by the minute; apps in your tab use no machine time. Plans start at ${FROM_PRICE} a month, and the [Moody pricing](/pricing/) page lists every plan and top-up.`,
-          'You do not have to use the agent to use the studio: you can start an app from the Environment panel and work in it yourself on a cloud GPU. If that is all you need, the [cloud workstation](/cloud-workstation/) page covers it, and the [AI film studio](/ai-film-studio/) page shows the studio set up for a film. The [AI creative agent](/ai-creative-agent/) page explains what the agent does once you hand it the work.',
+          'You do not have to use the agent to use the studio: you can start an app from the Environment panel and work in it yourself on a cloud machine. If that is all you need, the [cloud workstation](/cloud-workstation/) page covers it, and the [AI film studio](/ai-film-studio/) page shows the studio set up for a film. The [AI creative agent](/ai-creative-agent/) page explains what the agent does once you hand it the work.',
         ],
       },
     ],

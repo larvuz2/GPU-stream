@@ -136,7 +136,7 @@ export const filmPages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free AI film maker?',
-        answer: `Moody starts every account with ${START_CREDITS} free credits and no card, and FilmCraft in your own browser tab runs on no machine. Generated pictures, video, and sound are charged per result, so how far the free credits go depends on what you make. A finished film’s shots usually need a monthly plan or a top-up.`,
+        answer: `Moody starts every account with ${START_CREDITS} free credits and no card, and FilmCraft in your own browser tab runs on no machine. The free credits are for your first pictures. Generated pictures, video, and sound are charged per result, and a film’s video shots come with a monthly plan.`,
       },
       {
         question: 'Can AI make a whole film?',
@@ -268,7 +268,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Does AI filmmaking take the creative decisions away from me?',
-        answer: 'Not in Moody. The agent asks before it locks the story, the look, each reference, the shot list, the takes, and every full render, and it recommends without deciding. You can take its option, answer in your own words, or choose something else, and you can take the controls of the editor at any point.',
+        answer: 'Not in Moody. The agent asks about the decisions that shape the film, such as the story and the look, and says which option it recommends. You can take it, answer in your own words, or choose something else; a question left alone for a minute goes on with the recommendation. You can ask for a change at any time, and you can take the controls of the editor at any point.',
       },
       {
         question: 'How do I keep a character consistent across shots?',
@@ -391,7 +391,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI movie maker?',
-        answer: `Every Moody account starts with ${START_CREDITS} free credits and no card. Writing and planning spend only the agent’s work, while pictures and video are charged per result, so how far the free credits go depends on what you generate. A whole movie’s shots need more, from monthly plans starting at ${CHEAPEST_PLAN}.`,
+        answer: `Every Moody account starts with ${START_CREDITS} free credits and no card. Writing and planning spend only the agent’s work, while pictures and video are charged per result. The free credits are for your first pictures; a movie’s video shots come with a monthly plan, from ${CHEAPEST_PLAN}.`,
       },
       {
         question: 'Can the AI movie maker do dialogue and lip sync?',
@@ -802,7 +802,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'How the AI script writer works',
         paragraphs: [
-          'Writing in Moody is a conversation with checkpoints. The logline comes first, then the beat sheet, then the script, and each is approved before the next is written. At each stage the agent offers two or three versions that differ in idea, its recommendation first, and asks which is the film. Once the beats are approved, a full draft can go to the story subagent, so the writing runs while you look at character designs.',
+          'Writing in Moody is a conversation with checkpoints. The logline comes first, then the beat sheet, then the script, and you can change each before the next builds on it. At each stage the agent offers two or three versions that differ in idea, its recommendation first, and asks which is the film. Once the beats are approved, a full draft can go to the story subagent, so the writing runs while you look at character designs.',
           'Starting with nothing is fine: the agent pitches three loglines that differ in genre and tone, each in the form “when an inciting incident happens, a protagonist with a flaw must reach a goal before the stakes land”. Starting with an idea, it writes your idea back as a logline with two sharper variations, and yours stays the first option.',
         ],
       },

@@ -140,7 +140,7 @@ function aboutMoody(): string {
   const plans = catalog.plans.map((plan) => `${plan.name}, ${usd(plan.usd)} a month for ${creditCount(plan.week_credits)} credits a week`);
   const packs = catalog.credit_packs.map((pack) => `${creditCount(pack.credits)} credits for ${usd(pack.usd)}`);
   return [
-    `${brand} pairs one creative agent with an entire production studio. A project starts from a sentence, in one of ${catalog.disciplines.length} disciplines: ${disciplines}. The agent plans the work with you, fills the project's library with references you approve, and opens the apps the work needs, on a cloud GPU streamed to your browser tab or in the tab itself. It works in them through the same commands their menus run while you watch, steer, or take the controls, and it asks you at every decision that is yours.`,
+    `${brand} pairs one creative agent with an entire production studio. A project starts from a sentence, in one of ${catalog.disciplines.length} disciplines: ${disciplines}. The agent plans the work with you, fills the project's library with references you approve, and opens the apps the work needs, on a cloud machine streamed to your browser tab or in the tab itself. It works in them through the same commands their menus run while you watch, steer, or take the controls, and it asks you at every decision that is yours.`,
     '',
     `Apps live today: ${live}.${soon.length === 0 ? '' : ` Coming: ${and.format(soon)}.`}${liveApps.some((app) => app.id === UNREAL_APP) ? ` ${unrealFork(brand)}` : ''}`,
     '',
