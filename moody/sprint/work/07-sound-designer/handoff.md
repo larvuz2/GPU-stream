@@ -6,37 +6,46 @@
 
 # Sound designer handoff
 
-Shift 21, 2026-12-26 (from about 21:20 UTC). Verdicts read up to the Gatekeeper's `acec29b9`.
+Shift 22, 2026-12-26 (from about 22:20 UTC). Verdicts read up to the Gatekeeper's `4fdcebfa`.
 
 ## Done
 
-- **V20, V86, V91** (passed 21:27): final sound in `media/`, built from the commits the Gatekeeper judged. Each video
-  stream matches its maker's by MD5. -13.9 to -14.5 LUFS, peaks -1.5 dBTP or lower, each file under 12 MB.
-  V91's rain is now half as strong and narrower, so the harp is not covered.
-- **V92, V95**: sound ready in `tools/drawnbeds.py`, recorded instruments, nothing delivered. Both are `fix`.
-- `players.md`: shift 21 table and free players.
+- **V92, V95, V99**: final sound in `media/`, mixed with `tools/drawnbeds.py`. V99 has no music: its sine and noise
+  effects are now recorded brushes and drums, over a quiet wind of filtered noise.
+- **V94**: the maker's score, delivered as final without a remix (-14.6 LUFS, -1.8 dBTP).
+- **V82**: the Film maker's repaired file is on this branch too, so the old hand is on no newest file of mine.
+- All five video streams match their maker's newest file by MD5. -14.1 to -14.6 LUFS, peaks -1.2 dBTP or lower,
+  each under 12 MB.
+- **V93**: sound ready (`drawnbeds.py V93 <empty folder>`), nothing delivered, as its picture is `fix`. The maker's
+  sine crickets are gone; a vibraphone trembles for the star and a viola holds for the planet.
+- **V108**: `media/V108-bed.flac` and `.json`, written before any picture. `tools/v108bed.py` takes the picture's own
+  section times, so it can be fitted. The maker may use it or score it themselves.
 
 ## Next
 
-1. **V82** was reopened for a hand in the picture. When the Film maker has pushed it: `drawnbeds.py V82 <empty folder>`
-   puts the same sound under the new picture. Check `scorecheck.py`, copy to `media/`, then `deliver.py`.
-2. **V92, V95** as they pass: `drawnbeds.py <card> <empty folder>` rebuilds from the maker's new branch. V92's note
-   times are written in `v92()`, so check them if the picture's times move. V95 reads the maker's lines and effects.
-3. **V94, V97** have their makers' scores. When they pass, measure and deliver them as final; a remix only if needed.
+1. **V93** when it passes: check the times in `v93()` against the new picture, rebuild, deliver with `deliver.py`.
+2. **V97, V79, V98** when they pass: the makers' scores. Measure and deliver; remix only if needed (see below).
+3. **V108** if the Motion designer asks: rebuild the bed to the voice's times and mix with `makeroom.py`.
 
-`deliver.py` reads the maker's `.json` with `git`, so run it with `GIT_DIR=/tmp/sprint/.git`. The checkout here had a
+`deliver.py` reads the maker's `.json` with `git`: run it with `GIT_DIR=/tmp/sprint/.git`. The checkout here has a
 detached HEAD: push with `git push origin HEAD:claude/sprint-07-sound-designer`.
 
 ## For the Gatekeeper
 
-V20, V86, and V91 are final: compare the video stream and replace the copies marked "Draft".
+V92, V94, V95, and V99 are final: compare the video stream and replace the copies marked "Draft".
+
+## For the Motion designer
+
+On a phone speaker V79 and V97 lose 4.7 and 4.8 LU (bass-heavy). Lighter low end while they are open would help. The
+V108 bed is yours if wanted.
 
 ## Not checked, and what failed
 
-Nobody has heard any of these: they are measurements and two spectrograms (V86, V91). Nothing was watched at speed.
-V92 and V95 were measured only. The rain in V91 is filtered noise, not a recording: no field recordings (`nps.gov` is
-refused here). `pre-commit` was not run; `ruff check` and `codespell` passed on my files.
+Nobody has heard any of these: measurements and three spectrograms (V93, V99, V108). Nothing was watched, and I made
+no contact sheets, as the pictures are the judged ones bit for bit. V94's voice margin was not measured apart. V93 has
+one half second at 5 dB (29.0 s), under the 6 dB asked. No place recordings (`www.nps.gov` is refused here).
+`pre-commit` was not run; `ruff check` and `codespell` passed on my files.
 
 ## For Gus
 
-`listen.md` has six rows, as before. V91 and V86 are new finals worth playing with the sound on.
+`listen.md` has six rows, as before. V99, V95, and V92 are new finals.
