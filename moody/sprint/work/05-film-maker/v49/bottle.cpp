@@ -359,7 +359,7 @@ static V lightAt(const State& s, V p, V n) {
     V toFlash = V{-.2f, 2.0f, 0} - p;
     float flash = s.flash * 5.f / (1.5f + dot(toFlash, toFlash)) * std::max(0.f, dot(n, norm(toFlash)) * .7f + .3f);
     V ambient = mix({.16f, .19f, .34f}, {.34f, .26f, .22f}, s.lamp);
-    return ambient + V{1.35f, .92f, .55f} * lamp + V{.20f, .30f, .55f} * (moon * (1 - .7f * s.lamp)) + V{.75f, .85f, 1.15f} * flash;
+    return ambient + V{1.35f, .92f, .55f} * lamp + V{.30f, .46f, .80f} * (moon * (1 - .8f * s.lamp)) + V{.75f, .85f, 1.15f} * flash;
 }
 
 // The room as a ray from `o` sees it; `t` receives the distance.
@@ -574,9 +574,9 @@ struct Key { float t; V eye, at; };
 static const Key KEYS[] = {
     {0.0f, {1.0f, 2.2f, 4.3f}, {-.3f, 1.55f, 0}},
     {2.8f, {3.2f, 3.0f, 8.1f}, {.45f, 1.9f, 0}},
-    {4.2f, {2.8f, 2.9f, 7.6f}, {.3f, 2.2f, 0}},
-    {5.4f, {2.3f, 2.7f, 7.0f}, {.2f, 1.95f, 0}},
-    {6.95f, {1.4f, 2.4f, 5.9f}, {.0f, 1.75f, 0}},
+    {4.2f, {2.4f, 2.8f, 6.8f}, {.25f, 2.1f, 0}},
+    {5.4f, {1.9f, 2.6f, 6.3f}, {.15f, 1.9f, 0}},
+    {6.95f, {1.2f, 2.3f, 5.4f}, {.0f, 1.75f, 0}},
     // inside the storm
     {7.0f, {1.0f, 1.85f, 3.9f}, {-.3f, 1.6f, 0}},
     {11.2f, {-.7f, 1.8f, 3.7f}, {-.35f, 1.65f, 0}},
