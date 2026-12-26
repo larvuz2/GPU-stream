@@ -1136,7 +1136,7 @@ Headline (opening `b`): Can an ant fold its way to the Moon? / ¿Puede una hormi
 **Español** (título de Shorts: Dobla un papel 42 veces)
 
 > Esta hormiga quiere llegar a la Luna con una hoja de papel.  
-> Si pudieras seguir doblándola, cada vez mediría el doble. Adivina cuántos dobleces. Dibujado con código.   <!-- codespell:ignore doble -->
+> Si pudieras seguir doblándola, cada vez mediría el doble. Adivina cuántos dobleces. Dibujado con código. <!-- codespell:ignore doble -->  
 > (El video está en inglés.)  
 > moody.tools  
 
