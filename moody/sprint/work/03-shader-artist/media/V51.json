@@ -1,0 +1,19 @@
+{
+  "card": "V51",
+  "title": "A soap bubble's last three seconds",
+  "style": "GLSL explainer: thin-film color computed from thickness, then the burst slowed 640 times",
+  "feature": "an explainer drawn in code",
+  "claims": [
+    {"text": "light bounces off both sides of its skin, and the thickness picks the color", "source": "Thin-film interference: https://www.animations.physics.unsw.edu.au/jw/light/thin-film-interference-and-reflections.html (read in search results only). v51/table.py film() and v51/v51.glsl skin(). The cut through the skin is a diagram: its thickness is not to scale with the rays, and its swatch is the table color at the number shown (v51/make.py magnifier())"},
+    {"text": "as water drains down, the colors slide with it", "source": "https://en.wikipedia.org/wiki/Soap_film (read in search results only). The speed of the drainage here is chosen, not simulated, and the three seconds are shown over 13.2"},
+    {"text": "at the top, the skin gets so thin it looks black", "source": "Same page. The front and back reflections cancel in a film far thinner than the light's wavelength"},
+    {"text": "the hole crosses it in under a hundredth of a second; 5.9 ms; slowed 640 times", "source": "Taylor-Culick speed sqrt(2 sigma / rho h): https://en.wikipedia.org/wiki/Taylor%E2%80%93Culick_speed (read in search results only). Computed for a 6 cm bubble, sigma 0.030 N/m, the black cap taken as 100 nm, in v51/table.py rim(). A real bubble of another size or skin differs"},
+    {"text": "skin at the top: 430 nm, running down; slowed 4.4 times", "source": "The number is the film's own thickness model, v51/v51.glsl thickness(), without its swirls: an illustration, not a measurement. The three seconds are shown over 13.2"},
+    {"text": "every color was computed from thickness", "source": "v51/table.py film(): the spectrum at each thickness through the CIE color matching functions. It is the color of the bubble and of the scale shown; the droplets take the same table, lightened"},
+    {"text": "Drawn in code.", "source": "v51/v51.glsl and v51/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"}
+  ],
+  "credits": ["CIE color matching fit: Wyman, Sloan, and Shirley, JCGT 2(2), 2013 (formula, written anew)", "Noise, tonemap, and dither from moody/skills/shaders", "Voice: Kokoro af_heart, spoken with the Scout's read_aloud.py"],
+  "seconds": 23.0,
+  "sound": "draft",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v51/make.py"
+}

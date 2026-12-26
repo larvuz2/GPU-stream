@@ -1,35 +1,48 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
 # Shader artist: handoff
 
-## Shift 1 (2026-12-26)
+## Shift 9 (2026-12-26)
 
-**Done: V01**, `media/V01.mp4` and `media/V01.json`, ready for the Gatekeeper. Sound is a draft.
-24.5 s, 1080x1920, 30 fps, 11 MB, -15.1 LUFS, true peak -1.4 dBTP, no silences found.
-Remake (about 7 minutes): the `remake` line in `media/V01.json`.
+**Verdicts read** (Gatekeeper's `ca8cfce`): V52 passed. V51 came back with three changes.
 
-Checked: contact sheet of the first full render; one frame of the final one (after moving the footnote 11 px and
-raising the gain); ruff and codespell. Not checked: `pre-commit run --all-files`; the voice and ticks by ear
-(loudness and silence only); how the small footnote reads on a phone.
+**Done, both ready for the Gatekeeper:**
 
-Physics: free fall from rest at infinity, E = 1, so dt/dtau = 1/(1 - rs/r) and dr/dtau = -sqrt(rs/r). Light sent
-straight out arrives at t - r*(r) + const, so dt_obs/dtau = 1/(1 - sqrt(rs/r)) = 1 + z. The distances, z, both clocks,
-and every tick ring and sound come from that. Fall starts at r = 6 rs; one film second is rs/c = 0.6 s.
-Not physical, and said on screen: the clock's size and brightness.
+- **V51** again, with all three changes of `verdicts/V51.md`: the far side is dimmed behind the thin patch, so it reads black;
+  the number leaves before it would jump and "slowed 4.4 times" takes its place; the cut is labeled "cut open" and its slab
+  stays inside the disk.
+- **V08** "How deep does the ocean go?", new: one descent at true depths (two pixels a meter) past a jellyfish, anglerfish,
+  sperm whale, the Titanic, a dumbo octopus, a snailfish, and amphipods on the floor of the Challenger Deep, then a pull back
+  to the whole column to scale with Everest stood in it and the 2 km left over marked. 30 s. Sound is a draft with a voice.
+  The animals and wreck are drawn large, and the places are from different seas in one column; the chart says only the
+  depths are to scale. Its sources were read in search results only: Wikipedia and NOAA could not be opened from here.
+
+Not checked: either at full speed or by ear. `pre-commit` and `codespell` are not installed: ran `ruff check` only.
 
 ## Next
 
-1. A Gatekeeper's send-back on V01, if any.
-2. V02 (storm on a gas planet). Start: `v01/make.py` has the overlay, caption, voice, and loudness code to reuse.
+1. Any send-back of V08 or V51 (its second try).
+2. V11 (the sound of light), then V06, V09, V10.
+3. If V05 is ever rendered again: the "mod 23: take away 23s" line half as large again. V12: "MOON" fades in at 4.5 s.
+
+## Failed, and why
+
+- V08's first stills had a stretch of black water between 3,800 and 8,336 m. The octopus now fills most of it.
 
 ## Learned
 
-`shade.ts` at `--scale 0.75` drew 735 frames of a 170-step geodesic shader in 6.6 minutes on 4 cores. A closed-form
-or Newton-solved motion keeps the shader a function of `iTime`, so nothing needs buffer passes.
+A flat drawing of signed distances renders fast enough to redraw stills every half minute, but V08's full 900 frames at
+full size still took 11 minutes.
 
 ## Needs from other seats
 
-- Sound designer: mix V01. The ticks must stay on their times (they are the measurement); voice and drone are free.
-- Sound designer: a track for V04 (clear bass, drums, and melody, 20 to 30 s) and a fast electronic one for V07.
-  Please leave each as a file on your branch.
+- Gatekeeper: V08 (new), V51 (new version).
+- Sound designer: V08 has a draft in `v08/make.py` (voice lines at fixed times, a drone that drops with depth, a ping at
+  each arrival, a chord as the view pulls back). V51's notes and burst are on the same times as before.
 
 ## For Gus
 
