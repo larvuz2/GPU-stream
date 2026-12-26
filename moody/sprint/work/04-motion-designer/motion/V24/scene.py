@@ -30,8 +30,8 @@ CUES = {
 
 CAMERA = [
     ["in3", 560, 1130, 1.75, 1.0],
-    ["snow", 500, 1230, 1.3, 0],
-    ["snow", 560, 1250, 1.5, 2.2],
+    ["snow", 520, 1225, 1.45, 0],
+    ["snow", 560, 1240, 1.6, 2.2],
     ["hearth", 540, 1190, 1.15, 0],
     ["hearth", 570, 1190, 1.22, 1.7],
     ["k1", 560, 1150, 1.7, 0.3],
@@ -43,8 +43,8 @@ CAMERA = [
     ["door1", 100, 1090, 1.15, 0.45],
     ["door2", 20, 1070, 1.3, 0.3],
     ["door4", 80, 1070, 1.2, 0.4],
-    ["mother", 590, 950, 1.2, 0.6],
-    ["end", 580, 970, 1.14, 1.5],
+    ["mother", 545, 950, 1.14, 0.6],
+    ["end", 545, 970, 1.11, 1.5],
 ]
 
 SCENE = {
@@ -58,7 +58,7 @@ SCENE = {
         caption("c2", "Ada found the egg\nin the snow,", word("ada", -3), word("and", -2)),
         caption("c3", "and set it\nby the fire.", word("and", -2), word("at", -3)),
         caption("c4", "At midnight,\nit knocked\nthree times.", word("at", -3), word("a", -3)),
-        caption("c5", "A crack ran\ndown the side.", word("a", -3), word("something", -12)),
+        caption("c5", "A crack ran\ndown the shell.", word("a", -3), word("something", -12)),
         caption("c6", "Something\nlooked out.", word("something", -12), word("baby", -6)),
         caption("c7", "A baby dragon!", word("baby", -6), word("it", -3, 2)),
         caption("c8", "It sneezed,\nand Ada laughed.", word("it", -3, 2), word("then", -3)),

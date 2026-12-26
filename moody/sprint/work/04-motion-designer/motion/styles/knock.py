@@ -111,9 +111,18 @@ def snow(shot: Shot, t: float, box, count: int, seed: int, size: float = 6.0) ->
         shot.oval(x + 14 * math.sin(t * 1.3 + y), fy, size * r, size * r, (225, 235, 255), 0.85)
 
 
-def girl(shot: Shot, x: float, ground: float, t: float, face: int = 1, mood: str = "calm", rim=RIM, reach: float = 0.0) -> None:
-    """Ada as a silhouette with a ponytail, about 520 tall. `mood` is `calm`, `laugh`, or `gasp`; `reach` lifts the front arm."""
-    bob = -abs(math.sin(t * 9)) * 22 if mood == "laugh" else 3 * math.sin(t * 2.1)
+def turn(seconds: float, start: float, end: float) -> float:
+    """A paper puppet's turn over a fifth of a second: it narrows to its edge and widens the other way."""
+    return start + (end - start) * ease(seconds / 0.2)
+
+
+def girl(shot: Shot, x: float, ground: float, t: float, face: float = 1, mood: str = "calm", rim=RIM, reach: float = 0.0,
+         hush: float = 0.0, joy: float = 1.0) -> None:
+    """Ada as a silhouette with a ponytail, about 520 tall. `mood` is `calm`, `laugh`, or `gasp`; `reach` lifts the front arm.
+
+    `face` runs from 1 (right) to -1 (left), `hush` from 0 to 1 brings her hand to her chin, and `joy` eases a laugh in.
+    """
+    bob = -abs(math.sin(t * 9)) * 22 * joy if mood == "laugh" else 3 * math.sin(t * 2.1)
     y = ground + bob
 
     def at(pairs):
@@ -127,8 +136,7 @@ def girl(shot: Shot, x: float, ground: float, t: float, face: int = 1, mood: str
     shot.poly(at([(-50, -470), (-118 - swing, -452), (-140 - swing, -350), (-96 - swing, -372), (-60, -420)]), DARK)
     shot.line(at([(-30, -320), (-78, -225)]), DARK, 28)
     hand = (90 + 25 * reach, -250 - 140 * reach)
-    if mood == "gasp":
-        hand = (62, -385)
+    hand = (hand[0] + (62 - hand[0]) * hush, hand[1] + (-385 - hand[1]) * hush)
     shot.line(at([(22, -320), (66, -270 - 40 * reach), hand]), DARK, 28)
     head = oval(x + face * 2, y - 432, 80, 82)
     shot.poly(head, DARK)
@@ -254,8 +262,8 @@ def wing(shot: Shot, x: float, y: float, side: int, lift: float) -> None:
         shot.line([out[0], out[1], out[tip]], RIM, 3, 0.45)
 
 
-def baby(shot: Shot, x: float, ground: float, t: float, age: float, sneeze: float, look: int = 1, happy: bool = False) -> None:
-    """The hatchling in the bottom of its shell. `age` is the seconds since it came out, `sneeze` since it sneezed; `look` is -1 to face left."""
+def baby(shot: Shot, x: float, ground: float, t: float, age: float, sneeze: float, look: float = 1, happy: bool = False) -> None:
+    """The hatchling in the bottom of its shell. `age` is the seconds since it came out, `sneeze` since it sneezed; `look` runs from 1 (facing right) to -1."""
     up = ease(age / 0.3) + 0.12 * math.sin(min(1.0, age / 0.55) * math.pi)
     recoil = 0.0
     if -0.45 <= sneeze < 0:
@@ -382,9 +390,9 @@ def room(shot: Shot, t: float, mother_age: float, shake: float) -> None:
     mother(shot, t, mother_age)
     x0, y0, x1, y1 = WINDOW
     shot.line(window_arch() + window_arch()[:1], DARK, 34)
-    if mother_age < 0:
-        shot.line([((x0 + x1) / 2, y0), ((x0 + x1) / 2, y1)], DARK, 18)
-        shot.line([(x0, 900), (x1, 900)], DARK, 18)
+    bars = 1.0 if mother_age < 0 else 1 - ease(mother_age / 0.35)
+    shot.line([((x0 + x1) / 2, y0), ((x0 + x1) / 2, y1)], DARK, 18, bars)
+    shot.line([(x0, 900), (x1, 900)], DARK, 18, bars)
     shot.poly([(x0 - 44, y1), (x1 + 44, y1), (x1 + 44, y1 + 36), (x0 - 44, y1 + 36)], DARK)
     dx = 16 * shake * math.sin(t * 70)
     a, b, c, d = DOOR
@@ -437,6 +445,8 @@ def outside(shot: Shot, t: float, since: float) -> None:
     shot.poly(egg_outline(720, 1440, 108, 290), (240, 130, 40), glint, 12)
     shot.line(egg_outline(720, 1470, 140, 350, 100, 250), HOT, 6)
     shot.poly(oval(725, 1500, 300, 120, 0, 180, 360), (172, 198, 240))
+    for i in range(7):
+        shot.oval(330 - 62 * i, 1462 + 16 * i + 14 * (i % 2), 24, 9, (112, 140, 196))
     walk = ease(since / 1.5)
     x = 260 + 150 * walk
     girl(shot, x, 1450 - abs(math.sin(since * 9)) * 16 * (1 - walk), t, 1, "gasp" if since > 1.5 else "calm", COLD_RIM, 0.0)
@@ -491,7 +501,10 @@ def story(ctx: Ctx, el: Element) -> None:
         eye = since("eye") if not early else -1.0
         egg(shot, ex, FLOOR, t, knocks, crack, eye, ease(since("crack") / 1.5) if not early else 0.0)
     else:
-        look = -1 if (since("door1") >= 0 and mum < 0) or since("laugh") >= -0.2 and since("door1") < 0 else 1
+        look = 1.0
+        for name, value in (("laugh", -1.0), ("mother", 1.0)):
+            if since(name) >= 0:
+                look = turn(since(name), look, value)
         baby(shot, 560, FLOOR, t, hatch, since("sneeze"), look, happy=since("end") >= 0)
         cap(shot, 560, FLOOR, hatch)
         if hatch < 0.25:
@@ -510,7 +523,17 @@ def story(ctx: Ctx, el: Element) -> None:
             mood = "laugh"
         if 0 <= since("set") < 1.2:
             reach = math.sin(min(1.0, since("set") / 1.2) * math.pi)
-        girl(shot, 170, FLOOR + 40, t, -1 if since("door1") >= 0 and mum < 0 else 1, mood, reach=reach)
+        face = 1.0
+        for name, value in (("door1", -1.0), ("mother", 1.0)):
+            if since(name) >= 0:
+                face = turn(since(name), face, value)
+        hush = 0.0
+        if since("eye") >= 0:
+            hush = ease(since("eye") / 0.25) * (1 - ease((since("hatch") - 0.4) / 0.25))
+        if since("door1") >= 0:
+            hush = ease(since("door1") / 0.25) * (1 - ease(since("end") / 0.25))
+        joy = ease(since("end" if since("end") >= 0 else "laugh") / 0.2)
+        girl(shot, 170, FLOOR + 40, t, face, mood, reach=reach, hush=hush, joy=joy)
 
 
 KINDS = {"story": story}
