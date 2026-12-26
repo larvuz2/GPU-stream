@@ -4,21 +4,39 @@
 
 // V04, "Your song has a shape": a form built only from one track's analysis. The low band swells and
 // weighs down a sphere, each drum hit breaks it into shards that fall back, and the middle band (the
-// melody) draws a line once around it in the track's 30 s, so the finished line is the whole song.
+// melody) draws a line once around it in the track's first 24 s, then holds the finished ring.
 // The high band sets the sparks on the line. Positions are pixels of the 1080x1920 frame, y down.
 
 #include "track.glsl"
 
-const float SONG = 30.0;
+// The line closes after this much of the track; the finished ring then holds and grows.
+const float SONG = 24.0;
 const float PI = 3.14159265;
 const vec2 CENTER = vec2(512.0, 840.0);
-const float ZOOM = 1.12;
+const float ZOOM = 0.92;
+const float FINAL_ZOOM = 1.10;
 const int SHARDS = 19;
 
 vec3 level(float t) {
     float x = clamp(t * 15.0, 0.0, 448.999);
     int i = int(x);
     return mix(LV[i], LV[i + 1], fract(x));
+}
+
+// The camera: close on the opening, in on the hits near 4 and 10 s until the shards fill the width, then back, and in a
+// little on the finished ring.
+float punch(float t, float at) {
+    float a = t - at;
+    return smoothstep(0.0, 0.16, a) * (1.0 - smoothstep(0.9, 2.3, a));
+}
+float zoomAt(float t) {
+    float first = 0.0, second = 0.0;
+    for (int i = 1; i < 24; i++) {
+        if (first == 0.0 && DRUM[i] > 3.6) first = DRUM[i];
+        if (second == 0.0 && DRUM[i] > 9.6) second = DRUM[i];
+    }
+    float z = mix(ZOOM, FINAL_ZOOM, smoothstep(SONG, SONG + 1.4, t));
+    return z * (1.0 + 1.5 * max(punch(t, first), punch(t, second)) + 0.55 * punch(t, -0.5));
 }
 
 // The sphere's burst from the drum hits, 0 whole to 1 blown apart, and the number of the latest hit.
@@ -59,7 +77,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 lv = level(t);
     float hit;
     float b = burst(t, hit);
-    vec2 p = (px - CENTER) / ZOOM;
+    vec2 p = (px - CENTER) / zoomAt(t);
+    float done = smoothstep(SONG, SONG + 1.4, t);
     float rp = length(p);
 
     vec3 col = vec3(0.011, 0.010, 0.026) * (1.2 - rp / 1600.0);
@@ -70,7 +89,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col += vec3(0.5, 0.6, 1.0) * 0.16 * exp(-abs(rp - 200.0 - 900.0 * since) / 7.0) * exp(-since * 3.5);
 
     // The mass.
-    float R = 118.0 + 92.0 * lv.x;
+    float R = (118.0 + 92.0 * lv.x) * max(1.0 - smoothstep(SONG - 0.2, SONG + 0.9, t), 0.001);
     vec2 sag = vec2(0.0, 34.0 * lv.x);
     vec2 q = (p - sag) / R;
     float spin = t * 0.22;
@@ -110,12 +129,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     } else {
         col += hue(t / SONG) * exp(-max(length(q) - 1.0, 0.0) * 7.0) * 0.2 * (0.3 + lv.x) * (1.0 - min(b, 1.0));
     }
+    col += hue(rp / 700.0 + t * 0.05) * done * (0.08 + 0.3 * lv.x) * exp(-rp / 160.0);
     // The heat inside shows between the shards.
     col += vec3(1.0, 0.45, 0.15) * b * exp(-rp * rp / (R * R * 0.5)) * (owner < 0 ? 1.0 : 0.15);
 
     // The line: one turn a song, clockwise from the top.
     float s = fract(atan(p.x, -p.y) / (2.0 * PI)) * SONG;
-    float close = smoothstep(29.0, 29.9, t);
+    float close = smoothstep(SONG - 1.0, SONG - 0.1, t);
     float r0 = lineR(s);
     float slope = (lineR(min(s + 0.05, SONG)) - lineR(max(s - 0.05, 0.0))) / (0.1 * 2.0 * PI / SONG * max(rp, 1.0));
     float wide = abs(rp - r0);
@@ -128,8 +148,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         // Under the line, a thread for every eighth of a second: as long as the melody is loud.
         float cell = (floor(s * 8.0) + 0.5) / 8.0;
         float arc = abs(s - cell) * 2.0 * PI / SONG * rp;
-        float inner = 252.0;
-        if (rp > inner && rp < lineR(cell)) col += ink * smoothstep(2.4, 0.8, arc) * (0.07 + 0.2 * fresh);
+        // Once the ring is closed its threads reach in toward the middle.
+        float inner = mix(252.0, 70.0 + 60.0 * lv.x, done);
+        if (rp > inner && rp < lineR(cell)) col += ink * smoothstep(2.4, 0.8, arc) * (0.07 + 0.2 * fresh + 0.3 * done);
         // Sparks outside it, from the high band.
         float high = level(cell).z;
         float away = lineR(cell) + 12.0 + 52.0 * high * hashf(floor(s * 8.0));
@@ -137,13 +158,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     } else {
         col += vec3(0.25, 0.27, 0.4) * smoothstep(2.0, 0.5, abs(rp - 268.0)) * 0.35;
     }
-    float ha = t / SONG * 2.0 * PI;
+    float ha = min(t, SONG) / SONG * 2.0 * PI;
     vec2 head = lineR(min(t, SONG)) * vec2(sin(ha), -cos(ha));
     col += vec3(1.0) * (smoothstep(11.0, 7.0, length(p - head)) + exp(-length(p - head) / 22.0) * 0.6) * (1.0 - close);
     // Each hit leaves a mark on the dial.
     for (int i = 1; i < 24; i++) {
         float a = DRUM[i] / SONG * 2.0 * PI;
-        if (t < DRUM[i]) break;
+        if (t < DRUM[i] || DRUM[i] > SONG) break;
         vec2 dir = vec2(sin(a), -cos(a));
         float along = dot(p, dir), across = abs(dot(p, vec2(dir.y, -dir.x)));
         col += vec3(0.8, 0.85, 1.0) * smoothstep(2.5, 1.0, across) * step(228.0, along) * step(along, 248.0) * 0.6;

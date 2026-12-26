@@ -26,11 +26,11 @@ FPS, SECONDS = 30, 30.0
 CENTER_X = 515
 WHITE, DIM, LIME = (255, 255, 255), (168, 172, 200), (198, 255, 61)
 CAPTIONS = (
-    (3.75, 7.4, "the bass moves the mass"),
-    (7.5, 11.2, "the drums break it"),
-    (11.25, 17.7, "the melody draws the line"),
-    (18.75, 22.4, "one turn is one song"),
-    (22.5, 26.2, "and its shape appears"),
+    (3.75, 7.4, "the bass moves|the mass"),
+    (7.5, 11.2, "the drums|break it"),
+    (11.25, 17.7, "the melody|draws the line"),
+    (18.75, 22.4, "each hit|leaves a mark"),
+    (22.5, 25.6, "and its shape|appears"),
 )
 
 
@@ -40,7 +40,7 @@ def font(name: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(path, size)
 
 
-TITLE, CAPTION, ADDRESS = font("Archivo Black", 62), font("Archivo Black", 48), font("Archivo Black", 76)
+TITLE, CAPTION, ADDRESS = font("Archivo Black", 62), font("Archivo Black", 64), font("Archivo Black", 76)
 NOTE = font("IBM Plex Mono", 28)
 
 
@@ -63,11 +63,12 @@ def overlay(t: float) -> Image.Image:
     word(1350, "YOUR SONG", TITLE, WHITE, title)
     word(1425, "HAS A SHAPE", TITLE, WHITE, title)
     for on, off, text in CAPTIONS:
-        word(1390, text, CAPTION, WHITE, ramp(t, on, off))
-    end = ramp(t, 26.4, 31.0)
+        for index, line in enumerate(text.split("|")):
+            word(1378 + 78 * index, line, CAPTION, WHITE, ramp(t, on, off))
+    end = ramp(t, 27.0, 31.0)
     word(1345, "This video was drawn in code.", NOTE, WHITE, end)
     word(1430, "open moody.tools", ADDRESS, LIME, end)
-    word(1515, "Every shape here comes from the track", NOTE, DIM, 1.0 - end)
+    word(1525, "Every move here comes from the track", NOTE, DIM, 1.0 - end)
     return picture
 
 
