@@ -138,6 +138,191 @@ again. Save the file, or change the command, and it starts over.
 A moving camera needs fewer samples than a still: `--samples 32` with the denoiser held up in a full
 clip. Judge one frame as a still first (`render FILE --camera Walk --frame 48`).
 
+## A still camera, and little that moves
+
+Where the camera holds still and only small things move (marbles on a run, a clock's hands, one figure in a wide
+room), draw the still part once and then only what changes. Save this as `scripts/moving_parts.py`:
+
+```python
+# Render a clip whose camera holds still and in which little moves: the still part once (the plate), then for
+# every frame only the rectangles that what moves changes, laid over the plate with a soft edge. A quarter-size
+# frame says where those are: shadows and reflections are in it. Three frames are also drawn whole and compared,
+# and the script fails where they differ.
+import json, os, sys, time
+import bpy
+import numpy as np
+
+FADE, LIMIT = 8, 6.0        # the soft edge in pixels; the largest difference allowed, of 255, over 8 x 8 pixels
+CELL, SEEN = 4, 1.5         # a probe is read in cells of 4 x 4 of its pixels; a cell this far from the still one, of 255, moved
+
+
+def merge(boxes):
+    """Rectangles that touch become one, so no pixel is drawn twice."""
+    boxes = [list(b) for b in boxes]
+    at = 0
+    while at < len(boxes):
+        a = boxes[at]
+        hit = next((b for b in boxes[at + 1:] if a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]), None)
+        if hit is None:
+            at += 1
+            continue
+        boxes.remove(hit)
+        boxes[at] = [min(a[0], hit[0]), min(a[1], hit[1]), max(a[2], hit[2]), max(a[3], hit[3])]
+        at = 0
+    return boxes
+
+
+def changed(probe, still, width, height):
+    """The rectangles of the full picture that differ between two quarter-size ones, a cell wider on every side."""
+    rows, columns = probe.shape[0] // CELL, probe.shape[1] // CELL
+    apart = np.abs(probe - still)[: rows * CELL, : columns * CELL, :3].max(2) * 255
+    cells = np.argwhere(apart.reshape(rows, CELL, columns, CELL).mean((1, 3)) > SEEN)
+    size, last_row, last_column = 4 * CELL, rows - 1, columns - 1
+    return merge([[max(0, c - 1) * size, max(0, r - 1) * size, width if c + 1 >= last_column else (c + 2) * size,
+                   height if r + 1 >= last_row else (r + 2) * size] for r, c in cells.tolist()])
+
+
+def border(low, high, size):
+    """Two pixel edges as the fractions Blender takes, a hundredth of a pixel inside: it rounds down, and a bare
+    edge can come out a pixel off."""
+    return (low + 0.01) / size, (high + 0.01) / size
+
+
+def lay(under, tile, box):
+    """`tile` over `under` at `box` (left, bottom, right, top), fading out where its edge is not the picture's."""
+    height, width = under.shape[:2]
+    left, bottom, right, top = box
+    ramp = lambda n, start, end: np.minimum(1, np.minimum(np.arange(1, n + 1) if start else FADE, np.arange(n, 0, -1) if end else FADE) / FADE)
+    across, up = ramp(right - left, left > 0, right < width), ramp(top - bottom, bottom > 0, top < height)
+    weight = (np.ones(right - left) * across)[None, :, None] * (np.ones(top - bottom) * up)[:, None, None]
+    part = under[bottom:top, left:right]
+    under[bottom:top, left:right] = part + (tile - part) * weight
+
+
+def read(path):
+    """A picture's stored values, rows from the bottom up."""
+    image = bpy.data.images.load(path)
+    image.colorspace_settings.name = "Non-Color"
+    pixels = np.empty(image.size[0] * image.size[1] * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(image.size[1], image.size[0], 4)
+    bpy.data.images.remove(image)
+    return pixels
+
+
+def write(path, pixels):
+    """The same values back as a PNG."""
+    image = bpy.data.images.new("frame", pixels.shape[1], pixels.shape[0], alpha=True)
+    image.colorspace_settings.name = "Non-Color"
+    image.pixels.foreach_set(pixels.astype(np.float32).ravel())
+    image.filepath_raw, image.file_format = path, "PNG"
+    image.save()
+    bpy.data.images.remove(image)
+
+
+def main(out, first, last, prefixes):
+    scene, spent = bpy.context.scene, {"probes": 0.0, "plate": 0.0, "tiles": 0.0, "whole": 0.0}
+    settings, camera = scene.render, scene.camera
+    width, height = (n * settings.resolution_percentage // 100 for n in (settings.resolution_x, settings.resolution_y))
+    settings.resolution_x, settings.resolution_y, settings.resolution_percentage = width, height, 100
+    movers = [o for o in scene.objects if o.type not in {"LIGHT", "CAMERA"} and o.name.startswith(tuple(prefixes))]
+    if not movers:
+        sys.exit(f"Nothing is named {prefixes}.")
+    settings.use_persistent_data = True
+    settings.image_settings.media_type = "IMAGE"                       # first: a file set to video refuses PNG
+    settings.image_settings.file_format, settings.image_settings.color_mode = "PNG", "RGBA"
+    os.makedirs(f"{out}/parts", exist_ok=True)
+
+    def draw(path, kind, box=None):
+        if os.path.exists(path):
+            return read(path)
+        settings.use_border = settings.use_crop_to_border = box is not None
+        if box:
+            settings.border_min_x, settings.border_max_x = border(box[0], box[2], width)
+            settings.border_min_y, settings.border_max_y = border(box[1], box[3], height)
+        settings.filepath, began = path + ".part.png", time.time()
+        bpy.ops.render.render(write_still=True)
+        os.replace(path + ".part.png", path)
+        spent[kind] += time.time() - began
+        return read(path)
+
+    def quarter(name):
+        settings.resolution_x, settings.resolution_y = width // 4, height // 4
+        try:
+            return draw(f"{out}/parts/probe_{name}.png", "probes")
+        finally:
+            settings.resolution_x, settings.resolution_y = width, height
+
+    def still(draws, *asked):
+        for thing in movers:
+            thing.hide_render = True
+        try:
+            return draws(*asked)
+        finally:
+            for thing in movers:
+                thing.hide_render = False
+
+    boxes, views = {}, set()
+    for frame in range(min(scene.frame_start, first), last + 1):      # from the start, so a simulation is stepped
+        scene.frame_set(frame)
+        if frame < first:
+            continue
+        views.add(tuple(round(v, 5) for row in camera.matrix_world for v in row) + (round(camera.data.lens, 4),))
+        if len(views) > 1:
+            sys.exit("The camera moves: render whole frames.")
+        if frame == first:
+            bare, plate = still(quarter, "still"), still(draw, f"{out}/plate.png", "plate")
+        boxes[frame] = changed(quarter(f"{frame:04d}"), bare, width, height)
+    worst, share = {}, []
+    for frame in range(first, last + 1):
+        scene.frame_set(frame)
+        picture, places = plate.copy(), boxes[frame]
+        for index, box in enumerate(places):
+            lay(picture, draw(f"{out}/parts/{frame:04d}_{index}.png", "tiles", box), box)
+        write(f"{out}/frame_{frame:04d}.png", picture)
+        share.append(sum((b[2] - b[0]) * (b[3] - b[1]) for b in places) / width / height)
+        if frame in (first, (first + last) // 2, last):
+            apart = np.abs(draw(f"{out}/parts/whole_{frame:04d}.png", "whole") - picture)[..., :3].mean(2) * 255
+            rows, columns = height // 8, width // 8
+            blocks = apart[:rows * 8, :columns * 8].reshape(rows, 8, columns, 8).mean((1, 3))
+            row, column = np.unravel_index(blocks.argmax(), blocks.shape)
+            worst[frame] = {"mean": round(float(apart.mean()), 2), "worst": round(float(blocks.max()), 1), "at": [int(column * 8 + 4), int(height - row * 8 - 4)]}
+    print(json.dumps({"frames": last - first + 1, "share": round(float(np.mean(share)), 3), "seconds": {k: round(v, 1) for k, v in spent.items()}, "against_whole": worst}))
+    if max(w["worst"] for w in worst.values()) > LIMIT:
+        sys.exit("A whole frame differs at the place above (from the top left): render whole frames.")
+
+
+if __name__ == "__main__":
+    folder, start, end, *names = sys.argv[sys.argv.index("--") + 1:]
+    main(os.path.abspath(folder), int(start), int(end), names)
+```
+
+```bash
+cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && selkies-modal-job start moving -- blender -b run.blend --python-exit-code 1 --python scripts/moving_parts.py -- renders/run-parts 1 240 Marble Stopper
+```
+
+The words after the folder are the first frame, the last, and how the names of **everything that moves** begin. Then make the clip
+from `frame_0001.png` and on. The last line is JSON: `share` is how much of the picture was drawn again,
+and `against_whole` is how far three whole frames are from the finished ones, of 255 (`worst` is an 8 by 8 pixel patch, `at` its
+place from the top left). Over 6 the script fails: something was not named, or changes light too faintly to be found. Look at those three frames
+yourself, on a plain dark background most of all, and play a second of the clip before you call it done.
+
+Measured on 4 cores with no GPU, at 12 to 16 samples with the denoiser:
+
+| Scene | A whole frame | A frame this way | The most a patch differed |
+|---|---|---|---|
+| two balls, 24 frames at 960 × 540, 16% drawn again | 5.2 s | 1.5 s with its share of the plate | 0.8 |
+| a marble run at 810 × 1440, rectangles placed by hand, 30 frames | 14.1 s | 2.2 s with its share of the plate | not measured |
+
+In a blind comparison of that marble run a reviewer saw no difference at normal size. The script itself was run on Blender 5.3.1 as a Python
+module, not on the workspace's Blender or on a GPU, where a frame's fixed cost may leave less to save: time ten frames each way first.
+
+- **It saves nothing** when what moves lights the room, is seen in a large mirror, or fills the frame: with a glowing ball 96%
+  was drawn again. Nor for a short clip of quick frames, since a rectangle costs about half a second however small.
+- **The camera cannot move.** Render the plate larger than the film and crop into it in the edit: a slow push or drift, with no parallax.
+- **What it keeps, it uses again.** Started again it takes up where it stopped. After any change to the file, give it a new folder.
+- **A light, a material, or a compositor that changes** is not in the names: render whole frames.
+
 ## `looks` and `health`
 
 **`looks`** renders one frame once, into OpenEXR, and saves it under several view settings, so four looks

@@ -319,7 +319,7 @@ ball, a subdivided ball, procedural materials with bump, twelve glowing beads; 3
 |---|---|---|
 | expensive shading on camera rays only (below) | 0.31 times | -3% |
 | `visible_shadow = False` on the glass ball | 0.80 times | +3%: its shadow is gone |
-| a region again: `use_border` without crop | 0.076 times for 9% of the frame | identical inside |
+| a region again: `use_border` without crop | 0.076 times for 9% of the frame | identical inside, with the denoiser off |
 | `material.cycles.emission_sampling = "NONE"` on glowing beads | 0.87 times (light scene) | the same |
 
 - **Camera rays only.** In a material whose shading is heavy, put a Mix Shader in front of the
@@ -327,7 +327,9 @@ ball, a subdivided ball, procedural materials with bump, twelve glowing beads; 3
   the first slot, the full BSDF in the second. Bounces see the plain color.
 - **A region again.** `render.use_border = True`, `use_crop_to_border = False`, `border_min_x` and
   the others from 0 to 1 (from the bottom left), the same `cycles.seed`: the picture keeps its size,
-  is identical to the full render inside the box, and transparent outside, ready to lay over it.
+  is identical to the full render inside the box, and transparent outside, ready to lay over it. With the
+  denoiser on it is close, not identical (a mean of 1 of 255, single pixels to 39): lay it with a soft edge.
+  For a whole clip, rendering.md, "A still camera, and little that moves".
 - **Glowing for looks.** `emission_sampling = "NONE"` on a material that glows but is not meant to
   light (beads, a sign, a screen): with 15,360 glowing triangles on the light product scene it saved
   13% for the same mean; in the heavy room it saved nothing. `health` names such materials.

@@ -25,7 +25,7 @@ The detail lives in twelve references; read the one a stage needs before you sta
 | [references/look.md](references/look.md) | sun and sky, a panorama world, room light, cameras, materials |
 | [references/quality.md](references/quality.md) | showing any picture: the check by numbers, light ratios, settings by kind of shot, exact colors |
 | [references/finishing.md](references/finishing.md) | depth of field, motion blur, fog, glare and grain, toon shading, outlines |
-| [references/rendering.md](references/rendering.md) | any render: the tools, a glimpse and its options, clips, the full render as a job, measured times |
+| [references/rendering.md](references/rendering.md) | any render: the tools, a glimpse and its options, clips, the full render as a job, a clip where little moves, measured times |
 | [references/animation.md](references/animation.md) | keys, loops, camera moves and cuts, a rig, shape keys, sound, an animated file in or out |
 | [references/simulation.md](references/simulation.md) | things that fall, drape, squash, burn, pour, or scatter, and baking them |
 | [references/surfaces.md](references/surfaces.md) | UV maps, baked textures, clean hard surfaces, levels of detail, hair, what each format keeps |
