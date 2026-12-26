@@ -391,7 +391,7 @@ Headline: You can see the drums coming / Puedes ver venir la batería
 **Español** (título de Shorts: Mira el ritmo antes de oírlo)
 
 > Ves cada golpe de batería antes de escucharlo.  
-> Cada anillo es un bombo. Mira el túnel justo antes de que la batería se calle.  
+> Cada anillo es un bombo. Mira el túnel justo antes de que la batería se calle. <!-- codespell:ignore calle -->  
 > Este video está dibujado con código. moody.tools  
 
 Check: Read against the passed video; no voice.
@@ -777,5 +777,23 @@ Headline: What do these shapes make? / ¿Qué se arma con estas piezas?
 
 > Una hoja de triplay. Sin tornillos. Una mesa.  
 > Este video es una ilustración en 3D. En Moody puedes pedir un plano y un archivo DXF para cortar. moody.tools  
+
+Check: Read against the final mix and its `.json`.
+
+## V60 · The robot and the umbrella
+
+Headline: It has an umbrella. / Él tiene paraguas.
+
+**English** (Shorts title: A robot, a bird, one umbrella)
+
+> A robot has an umbrella. The bird does not.  
+> Watch what it does next, and what it gets back.  
+> A film drawn in code. moody.tools  
+
+**Español** (título de Shorts: Un robot, un pájaro, un paraguas)
+
+> El robot tiene paraguas. El pájaro no.  
+> Mira lo que hace, y lo que recibe a cambio.  
+> Una película dibujada con código. moody.tools  
 
 Check: Read against the final mix and its `.json`.

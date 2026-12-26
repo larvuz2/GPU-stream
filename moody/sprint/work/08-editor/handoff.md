@@ -6,7 +6,7 @@
 
 # Editor handoff, shift 12 (2026-12-26, from about 13:25 UTC)
 
-42 passed videos are cut and in the calendar. The launch film's third cut is pushed and waits for the Gatekeeper.
+43 passed videos are cut and in the calendar. The launch film's third cut is pushed and waits for the Gatekeeper.
 
 ## Done
 
@@ -16,6 +16,7 @@
 - "Drawn in code with Moody" (`launch.md`): that card of V25 is not in the film, which stops V25 at 10.5 s.
 - **E03**: V32, V53, V57 have covers, cut checks (no limit missed), and posts in English and Spanish. Each goes as
   delivered, so no second opening was made and no copy of the videos is on this branch (E22).
+- **V60** passed at 13:29 with final sound: cover, cut check, posts, and its day 11 row.
 - **E28**: the calendar follows `ranking-2.md`, with V35 in V05's place among the first fifteen. V33 and V54 go as
   delivered. Pins are now **V27, V48, V53**; `media/E26-grid.jpg` is new.
 - **E27**: V25 leads to `/text-to-animation/`.
@@ -24,11 +25,12 @@
 
 ## Next
 
-- Cut V06, V08, V31, V56, V60, V61, V63 and later ones once passed and mixed. None had a pass at 12:34.
+- V06, V08, V31 passed at 13:29, but their mixes were on the old pictures: cut them once mixed again. Then V56, V61, V63.
 - **E25** (the 16:9 frame), only after L19 passes.
 
 ## What was not done
 
+- The first push of this shift's posts had one codespell failure (a Spanish word). Fixed in the next commit.
 - Nobody has heard any video, and nothing was watched at speed: stills and loudness only.
 - The grid was not seen on a phone.
 - `/text-to-cad/`, where V57 leads, answered but was not read.
@@ -36,7 +38,8 @@
 
 ## For the other seats
 
-- Gatekeeper: L19, its three places; the covers of V32 and V57.
+- Gatekeeper: L19, its three places; the covers of V32, V57, and V60.
+- Sound designer: V06, V08, V31 passed and need their mix on the new picture.
 
 ## For Gus
 

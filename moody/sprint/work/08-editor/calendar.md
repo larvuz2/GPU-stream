@@ -6,7 +6,7 @@
 
 # Calendar: two weeks, three posts a day
 
-42 videos are ready for Gus to watch and post (checked 2026-12-26, about 13:45 UTC): every card that has passed and has final sound. Rows marked waiting have no passed video yet. Nobody in the sprint can hear, so listen before posting.
+43 videos are ready for Gus to watch and post (checked 2026-12-26, about 13:35 UTC): every card that has passed and has final sound. Rows marked waiting have no passed video yet. Nobody in the sprint can hear, so listen before posting.
 
 - A post is one video with one opening, sent to all four networks. Day 1 is the first day Gus posts. No hour of day is
   set: there are no results to choose one from.
@@ -55,7 +55,7 @@
 | 10 | 1 | demo | V41 | c | `V41-c.mp4` | V41 | TikTok, Reels, Shorts, X | ready | `/ai-floor-plan-generator/` |
 | 10 | 2 | film or 3D | V33 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V33.mp4` | V33 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 10 | 3 | story | V45 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V45.mp4` | V45 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 11 | 1 | film or 3D | V60 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 11 | 1 | film or 3D | V60 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V60.mp4` | V60 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 11 | 2 | demo | V40 | c | `V40-c.mp4` | V40 | TikTok, Reels, Shorts, X | ready | `/` |
 | 11 | 3 | story | V21 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V21.mp4` | V21 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 12 | 1 | demo | V54 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V54.mp4` | V54 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
@@ -86,7 +86,7 @@
 They are the Gatekeeper's first fifteen (`verdicts/ranking-2.md`), with V35 in the place of V05 so that whoever opens
 the profile after a story finds one demo. Two warm stories (V27, V32, V55, V30, V49) never follow each other: a fact or
 a spectacle goes between. V32 and V55 share their snow and are two days apart. V25 is in the second week, V60 (the
-robot of V55) a week after V55 once it passes, and V43 on day 17. V33 and V54 go as delivered.
+robot of V55) a week after V55, and V43 on day 17. V33 and V54 go as delivered.
 
 ## The first nine, as a profile shows them
 
@@ -105,7 +105,7 @@ Read on 2026-12-26, from the HTML, except where a row says otherwise; none was l
 
 | Page | Videos | Does it show or name what the video shows? |
 |---|---|---|
-| `/text-to-animation/` | V25, V32, V53, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
+| `/text-to-animation/` | V25, V32, V53, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
 | `/ai-video-maker/` | V13, V16, V18, V19, V48 | Yes: Map Story, Whiteboard Sketch, Paper Theater, and Shadow Play, with the sky question. It says videos need a plan |
 | `/ai-film-maker/` | V35, V38 | Yes for V35 (two or three style frames) and V38 (a price on each video's card) |
 | `/ai-creative-agent/` | V36, V42 | Yes for V42 (a game in the browser you jump in). No for V36: it does not mention memory |
