@@ -89,7 +89,7 @@ export default function v39(timings: Timings): AdConfig {
       at: end,
       above: 'Make yours at',
       address: 'moody.tools',
-      below: 'MIDI works in Chrome and Edge.',
+      below: '',
       addressAt: 14.9,
       belowAt: 15.3,
       pressAt: press,

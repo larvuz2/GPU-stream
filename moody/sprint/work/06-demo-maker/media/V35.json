@@ -4,8 +4,10 @@
   "style": "split chat over a shader film",
   "feature": "the look is chosen from pictures before the film is made",
   "claims": [
-    { "text": "Pick the look first / before the film is made", "source": "https://moody.tools/ai-filmmaking/ (\"The look is chosen from pictures\"; moody/web/src/site/content/film.ts)" },
-    { "text": "Start with free credits.", "source": "moody/catalog.json signup_credits (300); https://moody.tools/pricing/" }
+    {
+      "text": "Pick the look first / before the film is made",
+      "source": "https://moody.tools/ai-filmmaking/ (\"The look is chosen from pictures\"; moody/web/src/site/content/film.ts)"
+    }
   ],
   "credits": [
     "Pictures: shaders written for this video (src/shaders/harbor.glsl)",

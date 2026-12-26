@@ -1,18 +1,24 @@
 {
   "card": "V36",
-  "title": "Say it once",
+  "title": "Tell it your style once",
   "style": "split chat over a shader film",
   "feature": "account memory: a later project already knows the person's taste",
   "claims": [
-    { "text": "Say it once / It remembers you. / In cut paper, the way you like it.", "source": "https://moody.tools/privacy/ (\"Moody also learns how you like to work from what you write in your projects\"; moody/web/src/site/content/legal.ts); mechanism in moody/STUDIO.md, Account memory" },
-    { "text": "Start with free credits.", "source": "moody/catalog.json signup_credits (300); https://moody.tools/pricing/" }
+    {
+      "text": "Tell it your style once / It remembers you. / In cut paper, the way you like it.",
+      "source": "https://moody.tools/privacy/ (\"Moody also learns how you like to work from what you write in your projects\"; moody/web/src/site/content/legal.ts); mechanism in moody/STUDIO.md, Account memory"
+    },
+    {
+      "text": "Saved in Settings, Memory.",
+      "source": "moody/STUDIO.md, Account memory: the person reads and deletes what was learned in Settings, Memory"
+    }
   ],
   "credits": [
     "Pictures: shaders written for this sprint (src/shaders/harbor.glsl, cabin.glsl)",
     "Voice: Kokoro (Apache-2.0), voice af_heart",
     "Music and effects: synthesized by src/sound.py"
   ],
-  "seconds": 17.8,
+  "seconds": 15.6,
   "sound": "draft",
   "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v36 <scratch folder> --out V36.mp4, then ffmpeg -crf 23 to stay under 12 MB"
 }

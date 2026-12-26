@@ -137,7 +137,7 @@ export default function v35(timings: Timings): AdConfig {
       at: end,
       above: 'Make yours at',
       address: 'moody.tools',
-      below: 'Start with free credits.',
+      below: '',
       addressAt: 15,
       belowAt: 15.5,
       pressAt: 16.7,

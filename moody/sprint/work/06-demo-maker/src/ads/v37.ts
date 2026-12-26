@@ -96,7 +96,7 @@ export default function v37(timings: Timings): AdConfig {
       at: end,
       above: 'Make yours at',
       address: 'moody.tools',
-      below: 'Blender runs on a plan.',
+      below: '',
       addressAt: 15.6,
       belowAt: 16.1,
       pressAt: press,

@@ -20,6 +20,9 @@ mkdir -p "$copy/ads" "$copy/shaders" "$media/keys" "$media/clips"
 cp -r "$ads"/split-chat/*.ts "$ads"/split-chat/*.json "$ads"/split-chat/*.html "$ads"/split-chat/src "$copy/"
 cp "$here"/ads/*.ts "$copy/ads/"
 cp "$here"/shaders/*.glsl "$copy/shaders/"
+# Lines to read stay out of the bottom 370 and right 130 pixels; V35 and V36's hook stays clear of the lighthouse.
+printf '.ad-composer .composer { margin-bottom: 62px; }\n.ad-panel .message-user { margin-right: 26px; }\n' >>"$copy/src/ad.css"
+case $card in v35 | v36) printf '.ad-hook { justify-content: flex-start; left: 36px; }\n' >>"$copy/src/ad.css" ;; esac
 /opt/moody-tools/bin/python -I "$here/sound.py" "$work/audio" "$card"
 cd "$copy"
 # clip <name> <seconds>: renders a shader's clip once.

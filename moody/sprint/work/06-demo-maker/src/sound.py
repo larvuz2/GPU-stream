@@ -31,12 +31,12 @@ LINES = {
     ],
     "v36": [
         (0.1, "I told it once."),
-        (3.0, "Next day. New project."),
-        (5.4, "A cabin in the mountains."),
-        (8.3, "It already knew."),
-        (11.2, "No reminding it."),
-        (14.6, "It's on Moody."),
-        (16.0, "Go make yours."),
+        (2.4, "Next day. New project."),
+        (4.1, "A cabin in the mountains."),
+        (6.3, "It already knew."),
+        (8.9, "No reminding it."),
+        (12.4, "It's on Moody."),
+        (13.8, "Go make yours."),
     ],
     "v37": [
         (0.1, "I asked for a side table."),

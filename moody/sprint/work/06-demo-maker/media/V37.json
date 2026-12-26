@@ -4,9 +4,14 @@
   "style": "split chat over a Blender render",
   "feature": "Blender online: ask in the chat, the scene changes",
   "claims": [
-    { "text": "Real Blender, in a browser tab.", "source": "https://moody.tools/blender-online/ (moody/web/src/site/content/engines.ts)" },
-    { "text": "A table built and changed by asking: round top, evening light and a vase, turntable.", "source": "https://moody.tools/blender-online/ (\"the agent ... builds it by running Python inside the Blender you are watching\")" },
-    { "text": "Blender runs on a plan.", "source": "https://moody.tools/blender-online/ (\"machines come with a plan\")" }
+    {
+      "text": "Real Blender, in a browser tab.",
+      "source": "https://moody.tools/blender-online/ (moody/web/src/site/content/engines.ts)"
+    },
+    {
+      "text": "A table built and changed by asking: round top, evening light and a vase, turntable.",
+      "source": "https://moody.tools/blender-online/ (\"the agent ... builds it by running Python inside the Blender you are watching\")"
+    }
   ],
   "drawn_and_recorded": "Nothing is a recording of a studio session. The film is rendered by Blender (bpy 5.3.1, Cycles; the studio runs Blender 5.2) from src/scenes/table.py, without Blender's window. The chat is drawn with the studio's components and scripted.",
   "credits": [
