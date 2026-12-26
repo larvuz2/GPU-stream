@@ -5,7 +5,7 @@
 
     /opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v94/make.py --factory <dir> [--stills 0,4,8]
 
-28.8 s at 30 fps, 1080x1920. `lock.cpp` is our own painter and takes a frame number; one process draws each frame,
+26.8 s at 30 fps, 1080x1920. `lock.cpp` is our own painter and takes a frame number; one process draws each frame,
 as many at once as there are cores. Each spoken line is its own run of the sprint's `say.py`, placed on the moment
 it can be seen. The music (kalimba, marimba, upright bass, shaker) is recorded instruments and the clicks and knocks
 are recorded objects, both from the factory's `band.py` (`--factory` names `moody/sprint/factory/tools` of the
@@ -29,23 +29,23 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "media" / "V94.mp4"
 SAY = HERE.parents[2] / "tools" / "say.py"
-W, H, FPS, SECONDS, RATE = 1080, 1920, 30, 28.8, 48000
+W, H, FPS, SECONDS, RATE = 1080, 1920, 30, 26.8, 48000
 HIGH = 262
 
 # (spoken from, the words, captions as (text, top), shown until)
 LINES = [
     (0.1, "Why does a key have teeth?", [("Why does a key", HIGH), ("have teeth?", HIGH + 100)], 2.0),
-    (2.2, "Inside your lock stand five little pins.", [("Inside your lock stand", HIGH), ("five little pins.", HIGH + 100)], 4.5),
+    (2.2, "Inside this lock stand five little pins.", [("Inside this lock stand", HIGH), ("five little pins.", HIGH + 100)], 4.5),
     (4.7, "Each one is split in two.", [("Each one is split in two.", HIGH)], 6.3),
     (6.6, "To turn, every split must sit on this line.", [("To turn, every split", HIGH), ("must sit on this line.", HIGH + 100)], 9.3),
-    (10.1, "A wrong key lifts them all wrong.", [("A wrong key lifts", HIGH), ("them all wrong.", HIGH + 100)], 12.0),
+    (10.1, "A wrong key lifts them wrong.", [("A wrong key lifts", HIGH), ("them wrong.", HIGH + 100)], 12.0),
     (12.3, "Stuck.", [("Stuck.", HIGH)], 13.6),
     (14.2, "The right key.", [("The right key.", HIGH)], 15.5),
     (16.3, "Each tooth fits one pin.", [("Each tooth fits one pin.", HIGH)], 18.1),
     (18.6, "Click. Now it can turn.", [("Click. Now it can turn.", HIGH)], 20.6),
-    (22.1, "No camera fits in a lock.", [("No camera fits in a lock.", HIGH)], 23.9),
-    (24.0, "Chat with an AI, and it draws the film.", [("Chat with an AI,", HIGH), ("and it draws the film.", HIGH + 100)], 26.35),
-    (26.45, "Moody dot tools.", [("Open moody.tools", HIGH + 40)], SECONDS),
+    (21.6, "Ever been locked out?", [("Ever been locked out?", HIGH)], 23.05),
+    (23.15, "Chat that night into a cartoon.", [("Chat that night", HIGH), ("into a cartoon.", HIGH + 100)], 25.2),
+    (25.35, "Moody dot tools.", [("Open moody.tools", HIGH + 40)], SECONDS),
 ]
 
 _spec = importlib.util.spec_from_file_location("v25", HERE.parent / "v25" / "make.py")
@@ -97,16 +97,16 @@ def score(path: Path, work: Path, factory: Path) -> None:
         note("marimba", 17.35 + i * 0.14, 0.8, what, 0.75)
     # the turn and the door: warm and rolling
     for bar, (low, chord) in enumerate((("D2", ["F#4", "A4", "D5"]), ("G1", ["G4", "B4", "D5"]), ("B1", ["F#4", "B4", "D5"]),
-                                        ("G1", ["G4", "B4", "E5"]), ("A1", ["E4", "A4", "C#5"]), ("D2", ["F#4", "A4", "D5"]))):
+                                        ("G1", ["G4", "B4", "E5"]), ("A1", ["E4", "A4", "C#5"]))):
         at = 19.3 + bar * 1.45
         note("upright bass", at, 1.2, low, 0.7)
         for i, what in enumerate(chord + chord[1:2]):
             note("kalimba", at + i * 0.3, 0.6, what, 0.5)
-    note("marimba", 26.0, 1.5, ["D4", "A4", "F#5"], 0.55)
-    note("upright bass", 27.7, 1.1, "D2", 0.75)
+    note("marimba", 24.6, 1.5, ["D4", "A4", "F#5"], 0.55)
+    note("upright bass", 25.5, 1.1, "D2", 0.75)
     for i, what in enumerate(("D4", "F#4", "A4", "D5")):
-        note("kalimba", 27.7 + i * 0.12, 1.0, what, 0.6)
-    b.drums([(t / beat, "shaker", 0.28 if i % 2 else 0.4) for i, t in enumerate(19.3 + k * beat / 2 for k in range(28))])
+        note("kalimba", 25.5 + i * 0.12, 1.0, what, 0.6)
+    b.drums([(t / beat, "shaker", 0.28 if i % 2 else 0.4) for i, t in enumerate(19.3 + k * beat / 2 for k in range(20))])
     for instrument, notes in parts.items():
         b.play(instrument, notes)
     music = b.render(SECONDS)
@@ -118,10 +118,10 @@ def score(path: Path, work: Path, factory: Path) -> None:
               ("perc_snap", 1.0, 0.1, 18.62, -8), ("drum_tom_mid_soft", 1.6, 0.2, 18.64, -12), ("perc_swoosh", 0.6, 1.2, 19.45, -16),
               ("drum_tom_lo_soft", 1.3, 0.3, 20.7, -12), ("perc_swoosh", 0.8, 1.0, 21.5, -17), ("perc_bell", 1.4, 1.2, 22.7, -24),
               ("perc_bell2", 1.6, 1.0, 17.9, -23),
-              ("perc_bell", 2.6, 0.25, 23.85, -22), ("drum_tom_mid_soft", 2.2, 0.1, 25.35, -20),
-              ("drum_tom_mid_soft", 2.4, 0.1, 25.64, -20), ("drum_tom_mid_soft", 2.2, 0.1, 25.92, -21),
-              ("drum_tom_mid_soft", 2.4, 0.1, 26.2, -22),
-              ("drum_tom_mid_soft", 2.2, 0.1, 26.48, -23), ("perc_bell", 2.8, 0.25, 28.0, -23)]
+              ("perc_bell", 2.6, 0.25, 22.35, -22), ("drum_tom_mid_soft", 2.2, 0.1, 22.95, -20),
+              ("drum_tom_mid_soft", 2.4, 0.1, 23.24, -20), ("drum_tom_mid_soft", 2.2, 0.1, 23.52, -21),
+              ("drum_tom_mid_soft", 2.4, 0.1, 23.8, -22),
+              ("drum_tom_mid_soft", 2.2, 0.1, 24.08, -23), ("perc_bell", 2.8, 0.25, 25.6, -23)]
     for i in range(10):  # pins riding the teeth
         for start in (0.3, 9.9, 14.6):
             knocks.append(("perc_snap", 1.7 + (i % 4) * 0.25, 0.03, start + i * 0.17 + (i % 3) * 0.03, -23))

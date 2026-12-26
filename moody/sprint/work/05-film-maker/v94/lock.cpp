@@ -462,8 +462,8 @@ static void doorway(float k) {
     box({150, 1500}, {930, 1545}, 10, rgb(0xa79aa0), 1, 9);
     box({-100, 1545}, {1200, 2100}, 0, rgb(0x2a2440));
     poly({{235, 1545}, {845, 1545}, {1000, 1920}, {120, 1920}}, rgb(0xffc877), .28f * k, 0, 60);
-    float look = smooth(23.2f, 23.6f, T) * (1 - smooth(24.7f, 24.95f, T)) + smooth(27.7f, 28.05f, T);
-    cat(look, smooth(24.9f, 25.3f, T) * (1 - smooth(27.3f, 27.7f, T)), smooth(25.3f, 27.4f, T));
+    float look = smooth(22.0f, 22.35f, T) * (1 - smooth(22.6f, 22.8f, T)) + smooth(25.3f, 25.65f, T);
+    cat(look, smooth(22.5f, 22.9f, T) * (1 - smooth(24.9f, 25.3f, T)), smooth(22.9f, 25.0f, T));
     // the porch lamp and its moths
     V lamp{150, 690};
     disc(lamp, 150, rgb(0xffd98a), .28f, 0, 130);
@@ -527,7 +527,7 @@ int main(int argc, char **argv) {
         cam({mix(520, 500, ease(19.1f, 21.3f)), 930}, mix(1.2f, 1.3f, ease(19.1f, 21.3f)));
         endview(ease(19.45f, 20.7f));
     } else {
-        cam({540, mix(1010, 960, ease(21.3f, 28.8f))}, mix(1.14f, 1.0f, ease(21.3f, 28.8f)));
+        cam({540, mix(1010, 960, ease(21.3f, 26.8f))}, mix(1.14f, 1.0f, ease(21.3f, 26.8f)));
         doorway(back(ease(21.55f, 22.7f)));
     }
     static unsigned char out[W * H * 3];
