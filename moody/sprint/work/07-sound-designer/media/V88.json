@@ -1,0 +1,37 @@
+{
+  "card": "V88",
+  "title": "One gray, two skies",
+  "style": "A fox poster that comes apart into its layers in space; one layer is swapped and the same gray looks different",
+  "feature": "VectorCraft, the vector app in Moody: artwork on separate layers",
+  "claims": [
+    {
+      "text": "This poster comes apart into flat layers",
+      "source": "src/foxhill/draw.ts: each sheet on screen is VectorCraft's own export of one layer"
+    },
+    {
+      "text": "The fox is one gray under both skies",
+      "source": "src/foxhill/film.py: one fox export is used throughout; its coat is one fill in draw.ts"
+    },
+    {
+      "text": "Your eye judges a color by its surroundings",
+      "source": "simultaneous contrast, a standard effect of human color vision; not a claim about Moody"
+    },
+    {
+      "text": "Drawn as layers in VectorCraft, one of Moody's apps",
+      "source": "moody.tools/ai-logo-generator/ (vector art is drawn in VectorCraft); moody/catalog.json: vectorcraft is available"
+    }
+  ],
+  "credits": [
+    "Music: MuseScore General and FluidR3 instrument recordings (MIT), played by moody/sprint/factory/tools/band.py",
+    "Voice: synthetic, read_aloud.py"
+  ],
+  "takeaway": "After this, you know one gray can look like two, because of what is around it.",
+  "cta": {
+    "angle": "reveal",
+    "words": "No camera ever met this fox. Chat one into a video of your own.",
+    "at": 18.95
+  },
+  "seconds": 25.6,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/room.sh V88 <empty work folder>"
+}

@@ -29,5 +29,12 @@ if [ "$card" = V81 ]; then
     exit
 fi
 /opt/moody-tools/bin/python "$here/stems.py" "$work" "$card"
-/opt/moody-tools/bin/python "$here/makeroom.py" "$work/film.mp4" "$work/stems/$card/bed.wav" "$work/stems/$card/voice.wav" "$work/$card.mp4"
+# knocks and horn notes that start too suddenly for the slow gain
+case $card in
+    V85) dips="10.0:-10" ;;
+    V87) dips="11.0:-6" ;;
+    *) dips="" ;;
+esac
+# shellcheck disable=SC2086
+/opt/moody-tools/bin/python "$here/makeroom.py" "$work/film.mp4" "$work/stems/$card/bed.wav" "$work/stems/$card/voice.wav" "$work/$card.mp4" $dips
 echo "$work/$card.mp4"
