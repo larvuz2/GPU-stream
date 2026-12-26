@@ -45,12 +45,6 @@ Twelve texts were written on different days while the product changed. Read them
 first hour, `paying.md`. List every place where two of them disagree, or where one says what is no longer so, and mend what is yours. Then one page at the top, `launch.md`: what is ready, what waits for
 which answer of Gus, in the order in which he would do it.
 
-## L26 · The Spanish, read by someone who was not there
-
-The Editor says that no native speaker has read the Spanish posts. Neither are you one, but you did not write them. Read each of `posts.md` on
-`claude/sprint-08-editor` as a person in Mexico City would, without the English beside it. Mark what sounds translated, too formal, or from Spain, and write the
-better line. Done: `spanish.md`, a table of old and new for the Editor, with the ten a person should check at the top.
-
 ## L22 · The home page and the rest, once the patch is live
 
 `free-lines.patch` waits for Gus. When the live home page says that one short video is included, read your launch texts once
