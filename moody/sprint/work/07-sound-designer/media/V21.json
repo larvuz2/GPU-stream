@@ -1,0 +1,31 @@
+{
+  "card": "V21",
+  "title": "Three words that used to mean the opposite",
+  "style": "words",
+  "feature": "Motion graphics: the Bold Words style",
+  "claims": [
+    {
+      "text": "Terrific first meant causing terror (Latin terrificus); the sense 'excellent' came much later",
+      "source": "https://www.etymonline.com/word/terrific and https://www.wordorigins.org/big-list-entries/terrific (search summaries only)"
+    },
+    {
+      "text": "Egregious first meant distinguished, excellent, from Latin for standing out from the flock; it now means conspicuously bad",
+      "source": "https://merriam-webster.com/wordplay/egregious-word-history-and-meaning and https://www.dictionary.com/browse/egregious (search summaries only)"
+    },
+    {
+      "text": "Sophisticated once meant adulterated: mixed with a foreign or inferior substance",
+      "source": "https://en.wiktionary.org/wiki/sophisticated and https://www.wordorigins.org/big-list-entries/sophisticated (search summaries only)"
+    },
+    {
+      "text": "Make your own word video at moody.tools",
+      "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Bold Words among the Cut Room's styles)"
+    }
+  ],
+  "credits": [
+    "Voice: Kokoro (Apache-2.0), am_michael",
+    "Fonts: the Cut Room's OFL fonts"
+  ],
+  "seconds": 25.6,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/narrated.sh V21"
+}

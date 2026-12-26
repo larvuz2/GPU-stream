@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Beds and cue sheets for V16 (whiteboard), V17 (chart), V18 (paper theater), and V19 (shadow play), timed by the
+"""Beds and cue sheets for V16 (whiteboard), V17 (chart), V18 (paper theater), V19 (shadow play), and V21 (bold words), timed by the
 voice's words.
 
     /opt/moody-tools/bin/python story.py CARD voice.motion.json FOLDER
@@ -84,9 +84,12 @@ SECTIONS = {
             ("then", 0, ("A#1", "A#3", "D4", "F4", "A4")), ("so", 1, ("G1", "A#3", "D4", "G4", "A#4")),
             ("ran", 0, ("A1", "A3", "C#4", "E4", "G4")), ("never", 0, ("A#1", "A#3", "D4", "F4", "A4")),
             ("tell", 0, ("D2", "A3", "D4", "F#4", "A4"))],
+    "V21": [("", 0, ("A1", "A3", "C4", "E4", "A4")), ("terrific", 0, ("F2", "A3", "C4", "F4", "A4")),
+            ("egregious", 0, ("D2", "A3", "D4", "F4", "A4")), ("sophisticated", 0, ("E2", "B3", "E4", "G#4", "B4")),
+            ("which", 0, ("F2", "C4", "F4", "A4", "C5")), ("make", 0, ("C2", "E4", "G4", "C5", "E5"))],
 }
 # Seconds between the plucked notes of each card's figure.
-STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4, "V19": 0.55}
+STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4, "V19": 0.55, "V21": 0.25}
 
 
 # V19's blinks, on the words and frames of the card's `layout.py`: the lighthouse's ring, the lantern's click.
@@ -95,6 +98,12 @@ TOWER = [("empty", 0, (2,)), ("blinked", 0, (0, 11)), ("fun", 0, (4,)), ("blinke
          ("lantern", 0, (-2, 16)), ("sank", 0, (4,)), ("under", 0, (8,)), ("waves", 0, (2, 20)),
          ("warning", 0, (-2, 12)), ("moody", 0, (4,))]
 LANTERN = [("the", 0, (0,)), ("flashed", 0, (2,)), ("flashed", 1, (0, 11)), ("flashed", 2, (-2, 7, 16))]
+
+
+def countdown(word: str) -> list[tuple]:
+    """V21's "3, 2, 1" before an answer, on the frames of the card's `layout.py`, and the hit the answer lands on."""
+    ticks = [("tick", word, 0, off, gain) for off, gain in ((-36, -5), (-25, -3), (-14, -1))]
+    return [*ticks, ("hit", word, 0, -3, -9), ("bell", word, 0, -3, -14)]
 
 
 def draws(word: str, nth: int, first: int, count: int, apart: int, gain: float = -12) -> list[tuple]:
@@ -128,6 +137,11 @@ CUES = {
             *[("switch", word, nth, f, -8) for word, nth, frames in LANTERN for f in frames],
             ("hit", "stopped", 0, 0, -14), ("whoosh", "turned", 0, -3, -12), ("hit", "closing", 0, 0, -10),
             ("splash", "ran", 0, -3, -12), ("splash", "sank", 0, 0, -6), ("hit", "warning", 0, 0, -9)],
+    "V21": [("hit", "these", 0, 0, -12), ("hit", "these", 0, 7, -12), ("hit", "these", 0, 14, -10),
+            ("whoosh", "opposite", 0, -3, -10), *[("hit", w, 0, -4, -13) for w in ("terrific", "egregious", "sophisticated")],
+            *countdown("terrifying"), *countdown("outstanding"), *countdown("spoiled"), ("whoosh", "which", 0, -4, -10),
+            *[("p%d" % i, "which", 0, 4 + i * 5, -12) for i in range(3)], ("hit", "make", 0, -4, -11),
+            ("bell", "moody", 0, -3, -11)],
 }
 
 
@@ -156,7 +170,7 @@ def bed(card: str, length: float, at) -> np.ndarray:
         for i in range(int((end - start - 0.05) / step) + 1):
             synth.place(plucks, synth.pluck(hz(chord[order[i % 6]]), 1.1, 0.25 * (-1) ** i, 200 + i % 6),
                         start + i * step, 0.55 if i == 0 else 0.34)
-            if card == "V17":
+            if card in ("V17", "V21"):
                 synth.place(beat, synth.hat(0.018, 60 + number), start + i * step, 0.2 if i % 2 else 0.1)
         if card in ("V18", "V19"):
             for note in chord[1:4]:

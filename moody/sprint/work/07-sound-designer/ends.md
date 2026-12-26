@@ -11,8 +11,7 @@ none opens in silence. A file counts as falling silent when its last half second
 than the start everywhere a film closes on a ringing chord; that is left as a clean end.
 
 **For the Editor: V13, V18, V35, V36, V37, and V41 changed (ends only held longer, pictures the same). Cut from the new
-files.** V17 and V19 still fall silent: their pictures are not passed, and their scripts are already changed for the
-next mix.
+files.** V17 and V19 no longer fall silent: their new pictures are mixed.
 
 | Card | First 0.5 s | Whole | Last 0.5 s | Last 10 ms | Last 0.5 s before the repair |
 | --- | --- | --- | --- | --- | --- |
@@ -25,11 +24,11 @@ next mix.
 | V14 | -15.3 | -17.3 | -28.0 | -111.6 |  |
 | V15 | -15.2 | -16.5 | -31.6 | -102.4 |  |
 | V16 | -15.2 | -17.4 | -30.0 | -61.8 |  |
-| V17 | -15.4 | -17.4 | -44.1 | -119.4 |  |
+| V17 | -12.5 | -14.6 | -28.7 | -70.1 |  |
 | V18 | -15.4 | -16.5 | -29.1 | -67.8 | -43.9 |
-| V19 | -14.7 | -16.5 | -40.9 | -84.9 |  |
+| V19 | -11.5 | -13.5 | -26.1 | -62.1 |  |
 | V25 | -14.7 | -15.7 | -31.2 | -107.0 |  |
-| V26 | -20.8 | -16.0 | -26.4 | -83.6 |  |
+| V26 | -19.0 | -13.3 | -24.1 | -83.5 |  |
 | V27 | -18.2 | -16.9 | -20.2 | -56.8 |  |
 | V28 | -21.9 | -17.2 | -32.5 | -108.7 |  |
 | V35 | -13.9 | -16.6 | -24.8 | -98.6 | -38.9 |
@@ -39,3 +38,6 @@ next mix.
 | V39 | -17.9 | -16.7 | -18.6 | -120.0 |  |
 | V41 | -13.9 | -16.8 | -26.7 | -78.0 | -40.6 |
 | V43 | -13.0 | -17.0 | -29.0 | -69.3 |  |
+| V12 | -14.5 | -14.7 | -30.8 | -61.4 |  |
+| V21 | -12.7 | -14.8 | -27.1 | -76.8 |  |
+| V30 | -12.1 | -13.9 | -20.7 | -73.1 |  |

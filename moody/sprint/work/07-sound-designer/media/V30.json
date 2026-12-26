@@ -1,0 +1,22 @@
+{
+  "card": "V30",
+  "title": "One more pancake",
+  "style": "C++ ray tracer: thumbprint clay posed at 12 fps, after C++ 3D Styles recipe 4",
+  "feature": "Films drawn in code",
+  "claims": [
+    {
+      "text": "Moody draws films in code",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat. This film itself is v30/kitchen.cpp."
+    },
+    {
+      "text": "Open moody.tools",
+      "source": "The sprint's one line at the end."
+    }
+  ],
+  "credits": [
+    "C++ 3D Styles by petergpt and contributors (MIT); Archivo Black (OFL); no outside models, textures, or sounds."
+  ],
+  "seconds": 18,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V30"
+}
