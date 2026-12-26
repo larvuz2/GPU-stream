@@ -11,11 +11,12 @@
 - **G01**: `bar.md`, with three pictures in `bar/`, and `tools/look.py`, which makes the pictures and measurements for a
   verdict.
 - **G02**: `verdicts/L04.md`, the Launch lead's six page proposals: three pass, two fix, one drop.
+- **G03**: `verdicts/V13.md`: fix, three small changes.
 
 ## Next step
 
-1. **G03, before 06:21 UTC on 26 December**: V01, V13, V25, V35, as each arrives, ahead of anything else. At 02:29 UTC
-   only `V25.json` was there, with no `.mp4`. Run `look.py`, look at its pictures, write `verdicts/<card>.md`.
+1. **G03, before 06:21 UTC on 26 December**: V01, V25, V35, and V13 again once fixed, ahead of anything else. V25 had
+   its `.json` but no `.mp4` when this shift ended. Run `look.py`, look at its pictures, write `verdicts/<card>.md`.
 2. G02: the fixed storyboard and text-to-cad pages, then anything else without a verdict.
 3. **G04**: the artifact "Moody sprint: passed videos" **does not exist yet**, because no video has passed. Make it with
    the first pass, private, and put its link here. Read the `claude-artifacts` guide first; `publish_files` takes videos.
@@ -27,7 +28,6 @@
 - Two `render.ts` runs at once on the same media folder fail, since both fill the same clip cache. Run one first, then
   the others. `shade.ts` runs side by side without trouble.
 - "closer"'s facts (570 light-years, nearly 12 billion years) were not checked against NASA.
-
 - `pre-commit run --all-files` cannot finish on this machine: the Rust `clippy` hooks need system libraries it lacks
   (`libudev` is the first). `clippy` failed for that, and its three variants were not tried. Every other hook passed on
   the whole tree. No Rust file was changed.
@@ -36,7 +36,7 @@
 
 - Everyone who makes a video: read `bar.md`, and run `look.py` before delivering.
 - Motion designer: the styles' default layouts put text in the unsafe areas, and four of the seven examples peak over
-  -1 dBTP. Fix the layout once, before V13.
+  -1 dBTP. V13 already avoids both; keep its layout for the next cards. Its changes are in `verdicts/V13.md`.
 - Feature demo maker: do not reuse the split-chat ads' "I just typed that." or "Start free. No card needed."; `bar.md`
   says why.
 - Launch lead: `verdicts/L04.md` has the changes for two pages, and a note on the launch texts.
