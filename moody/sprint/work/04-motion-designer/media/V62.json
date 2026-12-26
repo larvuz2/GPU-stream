@@ -1,0 +1,32 @@
+{
+ "card": "V62",
+ "title": "The thirsty crow, and the rooks who tried it",
+ "style": "motion graphics: cut paper, drawn in code",
+ "feature": "Motion graphics in the Cut Room, with a style written for the video",
+ "claims": [
+  {
+   "text": "In 2009, rooks, birds of the crow family, dropped stones in a lab to reach a floating worm (Bird and Emery, Current Biology)",
+   "source": "https://www.cam.ac.uk/news/aesops-fable-the-crow-and-the-pitcher-more-fact-than-fiction and https://www.nationalgeographic.com/science/article/confirming-aesop-rooks-use-stones-to-raise-the-level-of-water-in-a-pitcher (search summaries in the Launch lead's facts.md; no page was opened)"
+  },
+  {
+   "text": "Two managed on their first try, the other two on their second (four captive rooks)",
+   "source": "https://www.sciencedaily.com/releases/2009/08/090806121754.htm and https://www.scientificamerican.com/blog/news-blog/aesops-fable-not-so-fantastical-roo-2009-08-06/ (search summaries; no page was opened)"
+  },
+  {
+   "text": "They picked water over sawdust",
+   "source": "https://www.cam.ac.uk/news/aesops-fable-the-crow-and-the-pitcher-more-fact-than-fiction and https://www.scientificamerican.com/blog/news-blog/aesops-fable-not-so-fantastical-roo-2009-08-06/ (search summaries; no page was opened)"
+  },
+  {
+   "text": "Open moody.tools (the video was drawn by the sprint's agents with the Cut Room's motion tool)",
+   "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts)"
+  }
+ ],
+ "credits": [
+  "Fable: Aesop, public domain, retold",
+  "Crow, jar, and desert: the Scout's line-pictures trial of this sprint",
+  "Voice: Kokoro (Apache-2.0), af_heart"
+ ],
+ "seconds": 19.6,
+ "sound": "draft",
+ "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V62"
+}

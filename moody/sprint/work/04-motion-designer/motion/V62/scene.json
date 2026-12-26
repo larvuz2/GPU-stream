@@ -1,0 +1,249 @@
+{
+ "style": "rooks",
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "voice_start": 0,
+ "tail": 1.6,
+ "timing": "timing.json",
+ "sounds": "synth",
+ "elements": [
+  {
+   "id": "story",
+   "kind": "rooks",
+   "at": "start",
+   "until": "end",
+   "k": {
+    "lab": 5.82,
+    "drops": [
+     7.282,
+     8.432,
+     9.257000000000001,
+     9.782
+    ],
+    "grab": 10.882,
+    "four": 11.304,
+    "take1": 12.448,
+    "take2": 14.073,
+    "ch": 14.673,
+    "pick": 15.338,
+    "mark": 15.613000000000001,
+    "cross": 16.012999999999998,
+    "end": 16.473,
+    "hop": 17.563
+   }
+  },
+  {
+   "id": "c1",
+   "kind": "phrase",
+   "at": "start",
+   "until": {
+    "time": 2.069
+   },
+   "text": "A thirsty *crow*|can't reach the water.",
+   "box": [
+    0.075,
+    0.14,
+    0.8,
+    0.29
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "em_color": "accent",
+   "sound": "none",
+   "size": 92,
+   "pos": "middle"
+  },
+  {
+   "id": "c2",
+   "kind": "phrase",
+   "at": {
+    "time": 2.109
+   },
+   "until": {
+    "time": 4.327
+   },
+   "text": "So she drops in *stones*,|and it *climbs*.",
+   "box": [
+    0.075,
+    0.14,
+    0.8,
+    0.29
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "em_color": "accent",
+   "sound": "none",
+   "size": 92,
+   "pos": "middle"
+  },
+  {
+   "id": "c3",
+   "kind": "phrase",
+   "at": {
+    "time": 4.367
+   },
+   "until": {
+    "time": 5.82
+   },
+   "text": "Could a *real* bird|do that?",
+   "box": [
+    0.075,
+    0.14,
+    0.8,
+    0.29
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "em_color": "accent",
+   "sound": "none",
+   "size": 112,
+   "pos": "middle"
+  },
+  {
+   "id": "c4",
+   "kind": "phrase",
+   "at": {
+    "time": 5.94
+   },
+   "until": {
+    "time": 9.127
+   },
+   "text": "In 2009, *rooks*,|birds of the crow family,",
+   "box": [
+    0.075,
+    0.14,
+    0.8,
+    0.29
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "em_color": "accent",
+   "sound": "none",
+   "size": 84,
+   "pos": "middle"
+  },
+  {
+   "id": "c5",
+   "kind": "phrase",
+   "at": {
+    "time": 9.167
+   },
+   "until": {
+    "time": 11.304
+   },
+   "text": "did it in a lab, to reach|a floating *worm*.",
+   "box": [
+    0.075,
+    0.14,
+    0.8,
+    0.29
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "em_color": "accent",
+   "sound": "none",
+   "size": 84,
+   "pos": "middle"
+  },
+  {
+   "id": "c6",
+   "kind": "phrase",
+   "at": {
+    "time": 11.424
+   },
+   "until": {
+    "time": 13.265
+   },
+   "text": "Two managed on|their *first* try,",
+   "box": [
+    0.075,
+    0.14,
+    0.8,
+    0.29
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "em_color": "accent",
+   "sound": "none",
+   "size": 92,
+   "pos": "middle"
+  },
+  {
+   "id": "c7",
+   "kind": "phrase",
+   "at": {
+    "time": 13.305
+   },
+   "until": {
+    "time": 14.673
+   },
+   "text": "the other two|on their *second*.",
+   "box": [
+    0.075,
+    0.14,
+    0.8,
+    0.29
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "em_color": "accent",
+   "sound": "none",
+   "size": 92,
+   "pos": "middle"
+  },
+  {
+   "id": "c8",
+   "kind": "phrase",
+   "at": {
+    "time": 14.793
+   },
+   "until": {
+    "time": 16.473
+   },
+   "text": "And they picked *water*|over sawdust.",
+   "box": [
+    0.075,
+    0.14,
+    0.8,
+    0.29
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "em_color": "water",
+   "sound": "none",
+   "size": 88,
+   "pos": "middle"
+  },
+  {
+   "id": "c9",
+   "kind": "phrase",
+   "at": {
+    "time": 16.593
+   },
+   "until": "end",
+   "text": "Open|*moody.tools*",
+   "box": [
+    0.075,
+    0.14,
+    0.8,
+    0.29
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "em_color": "accent",
+   "sound": "none",
+   "size": 128,
+   "pos": "middle"
+  }
+ ]
+}
