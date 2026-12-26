@@ -38,6 +38,7 @@ import { brand, catalog } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { supabaseConfig } from '../lib/env';
 import { planChoiceIn, withPlanChoice } from '../lib/offers';
+import { START_FREE } from '../lib/startFree';
 import { DASHBOARD_PATH, dashboardUrl, loadSupabase, signInWays, type SignInWays } from '../lib/supabase';
 import { LEGAL_LINKS } from '../site/legal';
 import { pagePath } from '../site/links';
@@ -434,9 +435,7 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
             {signingUp ? `Create your ${brand} account` : 'Welcome back'}
           </h2>
           <p id={ledeId} className="lede mt-2 text-[0.9375rem]">
-            {signingUp
-              ? `Start with ${catalog.signup_credits} free credits. No card needed.`
-              : 'Sign in to open your studio.'}
+            {signingUp ? START_FREE : 'Sign in to open your studio.'}
           </p>
         </>
       ) : (

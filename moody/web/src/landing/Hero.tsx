@@ -12,8 +12,7 @@
  */
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { Box, Clapperboard, Gamepad2, Image, Music2, Pause, PenTool, Play, type LucideIcon } from 'lucide-react';
-import { catalog } from '../lib/catalog';
-import { creditCount } from '../lib/format';
+import { START_FREE } from '../lib/startFree';
 import StudioStage from './StudioStage';
 import { WorldMotion } from './WorldMotion';
 import { WORLDS } from './media';
@@ -147,7 +146,7 @@ export function Hero() {
         <h1 id="hero-title">Your creative <em>agent</em></h1>
         <p className="world-lede">Describe a film, game, song, or 3D world. Moody builds it with you.</p>
         <PromptBox ref={composer} onInspire={inspire} />
-        <p className="world-credits">Start free with {creditCount(catalog.signup_credits)} credits. No card needed.</p>
+        <p className="world-credits">{START_FREE}</p>
       </div>
       {studio ? (
         <StudioStage paused={paused} />

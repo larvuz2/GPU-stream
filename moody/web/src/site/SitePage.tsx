@@ -25,9 +25,9 @@ import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
 import { FinalCta } from '../landing/Footer';
 import { PromptBox } from '../landing/PromptBox';
 import { SectionHeading } from '../landing/SectionHeading';
-import { catalog, findApp, isAvailable, type CatalogApp } from '../lib/catalog';
+import { findApp, isAvailable, type CatalogApp } from '../lib/catalog';
 import { cx } from '../lib/cx';
-import { creditCount } from '../lib/format';
+import { START_FREE } from '../lib/startFree';
 import { crumbCluster, type PageCard, type PageView, type SiteData } from './data';
 import { Directory } from './Directory';
 import { PART_HEADINGS } from './labels';
@@ -108,9 +108,7 @@ export function SitePage({ site, view }: SitePageProps) {
           </div>
           <div className="animate-rise [animation-delay:180ms]">
             <PromptBox start={page.start} />
-            <p className="mt-3 text-sm text-faint">
-              Start free with {creditCount(catalog.signup_credits)} credits. No card needed.
-            </p>
+            <p className="mt-3 text-sm text-faint">{START_FREE}</p>
           </div>
         </div>
       </section>
