@@ -94,6 +94,30 @@ def under(sound: np.ndarray, spoken: np.ndarray, margin: float) -> np.ndarray:
     return sound * min(1.0, voice * 10 ** (-margin / 20) / max(other, 1e-9))
 
 
+def hold(spoken: np.ndarray, rest: np.ndarray, margin: float = 6.5) -> np.ndarray:
+    """The rest turned down, only where needed, so that no half second of speech has it within `margin` dB.
+
+    The balance over the whole film (`under`) leaves single moments where an effect or a swell lands on the end of a
+    word. Each such half second is turned down as far as it takes, with short ramps outside it; the windows are the
+    ones `margin_report` measures.
+    """
+    step, ramp = synth.RATE // 2, synth.RATE // 10
+    gain = np.ones(len(rest))
+    for a in range(0, len(spoken), step):
+        voice = np.sqrt(np.mean(spoken[a : a + step] ** 2))
+        if voice <= 0.03:
+            continue
+        need = voice * 10 ** (-margin / 20) / max(np.sqrt(np.mean(rest[a : a + step] ** 2)), 1e-9)
+        if need < 1:
+            low, high = max(a - ramp, 0), min(a + step + ramp, len(rest))
+            index = np.arange(low, high)
+            away = np.maximum(np.maximum(a - index, index - (a + step - 1)), 0) / ramp
+            gain[low:high] = np.minimum(gain[low:high], need + (1 - need) * away)
+    if (gain < 1).any():
+        print(f"voice held clear: the rest turned down by up to {-20 * np.log10(gain.min()):.1f} dB")
+    return rest * gain[:, None]
+
+
 def margin_report(spoken: np.ndarray, rest: np.ndarray) -> str:
     """How far the voice stands over everything else, per half second of speech: the median and the worst."""
     step = synth.RATE // 2
@@ -106,6 +130,8 @@ def margin_report(spoken: np.ndarray, rest: np.ndarray) -> str:
 
 def finish(video: Path, out: Path, spoken: np.ndarray, rest: np.ndarray, fade: float = 0.4) -> None:
     """Sums the voice and the rest, fades the end, masters onto the picture, and prints what the file measures."""
+    if spoken.any():
+        rest = hold(spoken, rest)
     mixed = spoken + rest
     ends = round(fade * synth.RATE)
     mixed[-ends:] *= np.linspace(1, 0, ends)[:, None]
@@ -150,8 +176,11 @@ def main() -> None:
             soundfile.write(folder / "voice.wav", spoken, synth.RATE, subtype="FLOAT")
             music = under(duck(music, folder / "voice.wav", folder, 0.025, 4), spoken, 17 - arguments.music_gain)
             effects = under(duck(effects, folder / "voice.wav", folder, 0.05, 1.8), spoken, 15)
-            print(margin_report(spoken, music + effects))
-        mixed = spoken + music + effects
+        rest = music + effects
+        if arguments.voice:
+            rest = hold(spoken, rest)
+            print(margin_report(spoken, rest))
+        mixed = spoken + rest
         fade = round(arguments.fade_out * synth.RATE)
         if fade:
             mixed[-fade:] *= np.linspace(1, 0, fade)[:, None]
