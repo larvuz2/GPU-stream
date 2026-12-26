@@ -15,4 +15,4 @@
 7. Line: it brightens. Wrong key: pins ride to wrong heights; the plug shudders, the guards frown.
 8. Right key: the splits land on the line one at a time, each with a flash; the guards look pleased.
 9. Turn: end view, the plug rolls over with its half of the pin, the red guard stays behind; the bolt draws.
-10. End: the door swings open on a warm room, a kettle steaming, moths at the porch lamp, the keys still swinging.
+10. End: the door opens on a warm room; a cat on the step looks round, trots in tail up, sits, and looks back.

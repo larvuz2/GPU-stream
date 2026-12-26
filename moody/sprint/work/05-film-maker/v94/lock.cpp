@@ -356,6 +356,52 @@ static void endview(float turn) {
     motes();
 }
 
+// A cat seen from behind: it waits on the step, looks round at us, then gets up and trots in, tail up.
+// `look` turns its head, `rise` stands it up, and `go` (0 to 1) takes it over the sill and into the room.
+static void cat(float look, float rise, float go) {
+    C fur = rgb(0x2c2138), rim = rgb(0xffb469), pale = rgb(0x4a3a55);
+    float far = 1 - .42f * go, bob = go > 0 && go < 1 ? std::fabs(std::sin(T * 11)) * 14 : 0;
+    V seat = mix(V{420, 1660}, V{560, 1400}, go);
+    auto at = [&](float x, float y) { return seat + V{x * far, (y - bob) * far}; };
+    float breath = std::sin(T * 2.6f) * 3, lift = rise * 62;
+    oval(at(0, 8), 118 * far, 20 * far, DARK, .45f, 0, 14);
+    // the tail lies round the step while it sits, and stands up as it walks
+    float sway = std::sin(T * (rise > .5f ? 5.f : 2.f)) * 26;
+    V root = at(10, -40 - lift), mid = mix(at(150, -10), at(190, -90), rise), tip = mix(at(120 + sway, 20), at(112 + sway, -268), rise);
+    curve(root, mid, tip, 27 * far, 17 * far, rim, 0);
+    curve(root, mid, tip, 23 * far, 13 * far, fur, 0);
+    for (int side = -1; side <= 1; side += 2) {  // hind legs, stepping in turn
+        float step = go > 0 && go < 1 ? max(0.f, std::sin(T * 11 + (side > 0 ? PI : 0))) * 22 : 0;
+        limb(at(side * 46.f, -46 - lift), at(side * 50.f, -8 - step), 30 * far, 17 * far, fur, 0);
+        oval(at(side * 52.f, -4 - step), 24 * far, 13 * far, pale);
+    }
+    // rim of the room's light round hips, shoulders, and head
+    V hips = at(0, -78 - lift), chest = at(0, -168 - lift + breath), head = at(look * -16, -262 - lift + breath);
+    for (int pass = 0; pass < 2; pass++) {
+        float grow = pass == 0 ? 6.f : 0.f;
+        C c = pass == 0 ? rim : fur;
+        oval(hips, (92 + grow) * far, (82 + grow) * far, c);
+        limb(hips, chest, (78 + grow) * far, (50 + grow) * far, c, 0);
+        disc(head, (64 + grow) * far, c);
+        for (int side = -1; side <= 1; side += 2) {
+            V base = head + V{side * 38.f, -34} * far;
+            float flick = side > 0 && std::fmod(T, 2.3f) < .15f ? 9.f : 0.f;
+            poly({base + V{-27 - grow, 8} * far, base + V{side * (16.f + flick), -54 - grow} * far, base + V{27 + grow, 8} * far}, c);
+        }
+    }
+    limb(at(0, -30 - lift), at(0, -130 - lift), 3 * far, 1, pale, 0);
+    if (look > .2f) {  // over its shoulder, two eyes
+        float blink = std::fmod(T, 1.9f) < .13f ? .15f : 1;
+        for (int side = -1; side <= 1; side += 2) {
+            V e = head + V{side * 23.f - 12, 2} * far;
+            oval(e, 14 * far * look, 15 * far * look * blink, rgb(0xffd65c));
+            oval(e, 4 * far * look, 12 * far * look * blink, DARK);
+            disc(e + V{-4, -5} * far, 2.5f * far * blink, rgb(0xffffff));
+        }
+        poly({head + V{-18, 24} * far, head + V{-6, 24} * far, head + V{-12, 32} * far}, rgb(0xe08a86), look);
+    }
+}
+
 // The door from the porch, swinging open by `k` on a warm room.
 static void doorway(float k) {
     for (int y = 0; y < H; y++)
@@ -416,6 +462,8 @@ static void doorway(float k) {
     box({150, 1500}, {930, 1545}, 10, rgb(0xa79aa0), 1, 9);
     box({-100, 1545}, {1200, 2100}, 0, rgb(0x2a2440));
     poly({{235, 1545}, {845, 1545}, {1000, 1920}, {120, 1920}}, rgb(0xffc877), .28f * k, 0, 60);
+    float look = smooth(23.2f, 23.6f, T) * (1 - smooth(24.7f, 24.95f, T)) + smooth(27.7f, 28.05f, T);
+    cat(look, smooth(24.9f, 25.3f, T) * (1 - smooth(27.3f, 27.7f, T)), smooth(25.3f, 27.4f, T));
     // the porch lamp and its moths
     V lamp{150, 690};
     disc(lamp, 150, rgb(0xffd98a), .28f, 0, 130);

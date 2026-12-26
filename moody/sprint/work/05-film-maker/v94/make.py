@@ -117,7 +117,11 @@ def score(path: Path, work: Path, factory: Path) -> None:
               ("drum_tom_lo_soft", 0.8, 0.4, 12.2, -9), ("perc_snap", 0.8, 0.1, 12.2, -15), ("drum_tom_lo_soft", 1.0, 0.3, 12.5, -13),
               ("perc_snap", 1.0, 0.1, 18.62, -8), ("drum_tom_mid_soft", 1.6, 0.2, 18.64, -12), ("perc_swoosh", 0.6, 1.2, 19.45, -16),
               ("drum_tom_lo_soft", 1.3, 0.3, 20.7, -12), ("perc_swoosh", 0.8, 1.0, 21.5, -17), ("perc_bell", 1.4, 1.2, 22.7, -24),
-              ("perc_bell2", 1.6, 1.0, 17.9, -23)]
+              ("perc_bell2", 1.6, 1.0, 17.9, -23),
+              ("perc_bell", 2.6, 0.25, 23.85, -22), ("drum_tom_mid_soft", 2.2, 0.1, 25.35, -20),
+              ("drum_tom_mid_soft", 2.4, 0.1, 25.64, -20), ("drum_tom_mid_soft", 2.2, 0.1, 25.92, -21),
+              ("drum_tom_mid_soft", 2.4, 0.1, 26.2, -22),
+              ("drum_tom_mid_soft", 2.2, 0.1, 26.48, -23), ("perc_bell", 2.8, 0.25, 28.0, -23)]
     for i in range(10):  # pins riding the teeth
         for start in (0.3, 9.9, 14.6):
             knocks.append(("perc_snap", 1.7 + (i % 4) * 0.25, 0.03, start + i * 0.17 + (i % 3) * 0.03, -23))
