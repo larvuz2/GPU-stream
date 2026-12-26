@@ -4,17 +4,19 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 4 (2026-12-26, about 05:23 to 05:50 UTC)
+# Editor handoff, shift 5 (2026-12-26, about 06:23 to 06:35 UTC)
+
+A short shift: no verdict since 05:27, so no new video to cut. E03, E09 to E12 are done.
 
 ## Done
 
-- **E03: thirteen passed videos are cut** from their final mixes. New: V04, V16, V18, V37, V39, V41 (their pictures
-  are byte-identical to the makers'). With the delivered files counted as opening `a`, 39 of 120 cuts.
-- **E10**: specs for V04, V16, V17, V18, V26, V37, V39 checked against the new pictures; all but V04's changed.
-- **E09**: specs for V02, V19, V41, trial-cut within limits; words for V19 and V41, V02's rewritten.
-- **E11**: the calendar's "Leads to" column, with a reason for each page. Each of those pages answered.
-- **E12**: V42, V46, V47, V48, V50, V51 are on days 15 and 16.
-- Calendar: days 1 to 4 and the first row of day 5 are ready.
+- **`tools/speech.py` checks cold opens without ears.** It speaks each voiced card's lines again from the maker's
+  script, voice, and start times, and reports a cold open that begins or ends inside speech. On V13's mix the rebuilt
+  lines sit within 4 ms of where they are heard (two lines checked).
+- All cold opens of the thirteen ready videos were checked. One was cut off: **V13-c** ended in the middle of "No
+  soldiers. No fight. The island never moves." It now says "No soldiers. No fight." and also starts on its own words,
+  without the previous card flashing first. V13-c is cut again; V13-a and V13-b are unchanged.
+- V01, V14, V16, V18, V35, V36, V37, V39, V41 are clean. V03, V04, V25 have no voice.
 
 ## Next
 
@@ -23,21 +25,22 @@ For each new `pass` with a final mix (V26 is closest, then V28, V17, V19, V02):
     python3 moody/sprint/tools/setup.py
     /opt/moody-tools/bin/python moody/sprint/work/08-editor/tools/cut.py <mixed file> specs/<card>.json \
       --out media --sheet <scratch>/<card>.jpg
+    /opt/moody-tools/bin/python moody/sprint/work/08-editor/tools/speech.py specs/<card>.json
 
-look at the sheet, delete `media/<card>-a.mp4`, and move the card's calendar row up to the first waiting one.
+Look at the sheet, delete `media/<card>-a.mp4`, and move the card's calendar row up to the first waiting one.
 
+- `speech.py` knows the voiced cards by name: add V02, V17, V19, V26, or V28 to it (where its lines are kept) before
+  trusting "no voice known" for one of them.
 - V26: only the caption from 13.7 s changes; its spec should hold.
-- V28: the spec is older than the new render: set the times and the headline's place again.
-- V02 is to be three seconds shorter, which makes room for a cold open. V17 and V19 will move words.
+- V28 and V02 are new renders: set the times and the headline's place again.
 
 ## Weak spots
 
-- Nobody has heard any cut, and I looked at sheets and covers, not at moving video. Cold-open ends were set from the
-  captions on screen and gaps in the draft sound, not by ear.
+- Nobody has heard any cut. The check covers speech only, not music, effects, or how a cut sounds.
 - The Spanish has not been read by a native speaker.
 - V39's cut keeps the agent's replies in the bottom 370, where a network's own buttons may cover them.
-- `media/` is now about 200 MB on this branch.
-- `pre-commit` was not run: notes, specs, and media only. `codespell` passes on this folder.
+- `media/` is about 200 MB on this branch, and each recut adds to its history.
+- `pre-commit` ran on the files of this shift only (ruff and codespell passed), not with `--all-files`.
 
 ## For the Showrunner
 

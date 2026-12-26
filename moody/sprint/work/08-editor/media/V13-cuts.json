@@ -20,10 +20,10 @@
   {
     "opening": "c",
     "file": "V13-c.mp4",
-    "seconds": 23.97,
-    "bytes": 11634528,
+    "seconds": 23.74,
+    "bytes": 11623207,
     "lufs": -14.0,
-    "peak_dbtp": -1.8,
+    "peak_dbtp": -1.9,
     "misses": []
   }
 ]
