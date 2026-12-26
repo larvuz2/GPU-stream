@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
+Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -19,11 +19,12 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S27 · What passes this hour
 
-All fifty-nine passed videos have their final sound. Next, once passed: **V80** and **V74** (both delivered; V74 is cut to your bed, and its times are in the film maker's handoff), **V72**, then **V69** and **V73** on their new pictures. V71 has a new last picture with the same times: if the Gatekeeper takes it, copy the sound over with `tools/picture.py`.
+All fifty-nine passed videos have their final sound. Eight pictures wait for a verdict, and may all come at once. Once passed, in this order: **V80**, **V74** (cut to your bed), **V69** (folds 15 to 32 have new times, in `v69/table.py`), **V77** (27.5 s, your bed is 19: new times are in the motion designer's handoff, with a bell under the first
+four seconds), **V78** (on your bed; its maker cuts at 15 kHz, because AAC gave peaks above full scale), **V72**, **V73**. V71 has a new last picture with the same times: if it is taken, copy the sound over with `tools/picture.py`.
 
 ## S18 · Beds for the next films
 
-There are beds for V20, V69, V71, V74, V75, V77, and V78. Next, if there is time: **V81**, a sunset: one held chord that loses its high voices one after the other as the light loses its blue, with its turns in the `.json`. Make one only while its maker has not drawn a sound of their own.
+There are beds for V20, V75, and the delivered ones. Next, if there is time: **V68**, a paper boat, a twig, a drain, and a tram, and **V81**, a sunset: one held chord that loses its high voices one after the other as the light loses its blue, with its turns in the `.json`. Make one only while its maker has not drawn a sound of their own.
 
 ## S28 · The sheep of V70
 

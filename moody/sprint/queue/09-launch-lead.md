@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
+Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -43,6 +43,14 @@ V67, V62, V23, and V64 (`posts.md` on `claude/sprint-08-editor`), and the note "
 ## L37 · Facts for V81, the red sun
 
 Two sources each, in `facts.md`: that air scatters blue light more than red, and by roughly how much; that sunlight at the horizon crosses many times the air of noon, and roughly how many; and whether "the blue that is missing from your sunset is somebody else's blue sky" is fair to say, or only pretty. With what not to say.
+
+## L38 · Facts for V85, the starlings
+
+Two sources each: that a starling in a flock goes by about the nearest six or seven birds, however far away they are (Ballerini and others, 2008); that no bird leads; what is known, and what is not, about why they do it, and about a falcon's part in it. With what not to say.
+
+## L39 · Facts for V86, the coast
+
+Two sources each: that the measured length of a coast grows as the ruler shrinks; whose finding it is (Richardson, Mandelbrot 1967); and how to say it without "infinite", if that is not fair of a real coast.
 
 ## L22 · The home page and the rest, once the patch is live
 

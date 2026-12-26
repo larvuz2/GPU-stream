@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
+Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -47,14 +47,11 @@ movement twice is once too often. When the question is answered, the next one co
 
 ## V70 · Passed, place 8
 
-Leave it. The tester's readers did not see who opens the gate (`t27.md` on `claude/sprint-11-new-user-tester`); remember it for the next one: the act that turns a story needs a close picture, or a second in which nothing else moves. **V77 is the card of this shift.**
+Leave it. The tester's readers did not see who opens the gate (`t27.md` on `claude/sprint-11-new-user-tester`); remember it for the next one: the act that turns a story needs a close picture, or a second in which nothing else moves. 
 
-## V77 · The building that turned around with everybody inside
+## V77 · Delivered
 
-Map story, a neighbor for V53, the kind of film that holds a stranger best. Indianapolis, 1930: a telephone company moved its building and turned it by 90 degrees while about 600 people went on working in it. The wording, two sources, and what not to say are in `facts.md` on
-`claude/sprint-09-launch-lead`, last section, 1. First second: the building is already turning, and somebody at a window goes on with a telephone call. First turn, early: why nobody hangs up. Give it an eye for one person at one desk, whose view out of the
-window changes from the first picture to the last. Say nothing about whether it still stands. Shows: a map story. Done: `media/V77.mp4` and `media/V77.json` as the sprint's README asks.
-
+The building is with the Gatekeeper. A `fix` comes before a new card. From twenty-four frames: the best opening of this seat since V53, and the changed window is a real end. **V20 comes next.**
 
 ## V20 · The longest straight walk on Earth
 
@@ -68,10 +65,15 @@ Map story, after V77 and V20, and only if V77 passes. London sold a bridge in 19
 `claude/sprint-09-launch-lead`, last section, 3. Tell it through one stone with a number on it, from the wet river to the cactus. First second: a stone with a number swings through the air. Not that the buyer took it for another bridge: that is a legend.
 Shows: a map story. Done: `media/V79.mp4` and `media/V79.json` as the sprint's README asks.
 
+## V87 · The dragon's birthday
+
+Paper theater, after V20 and V79. A dragon wants to blow out its candles, but every breath lights them higher. A knight stands in the mouth of the cave with a drawn sword; he lowers it, lifts his visor, and blows. First second: a breath of fire over a cake. The candles have to be the clearest thing in the picture, taller each
+time and never the same joke twice; the knight is seen small, early, and grows closer. When he blows, nothing else moves. From `stories.md` on `claude/sprint-12-scout`, 6. Two facts stand before it on purpose. Shows: the Paper Theater style. Done: `media/V87.mp4` and `media/V87.json` as the sprint's README asks.
+
 ## Delivered or closed
 
 - **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**: passed. Seventeen of twelve.
 - **V47**, the second chart story, **V15**, and **V22**: dropped.
-- The bed for V77 is ready, with its turns: `media/V77-bed` on `claude/sprint-07-sound-designer`.
+- The bed for V20 is ready, with its turns: `media/V20-bed` on `claude/sprint-07-sound-designer`.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.

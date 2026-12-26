@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
+Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -47,27 +47,30 @@ dissolve, for a loop.
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V69 · The arrival
+## V69, V78 · Delivered
 
-It came back (`verdicts/V69.md`), and with the first change it enters the fifteen. This is worth the whole shift.
-
-- At fold 42 ride up with the ant: the Moon comes down past it, large, and its eyes follow. Then pull back for the measure, and let the ant do one thing there.
-- Hold the count for half a second at 14, 23, and 27, and take each line away within two folds.
-- From second 14 to 16 there is only a white bar on black. The Gatekeeper expects a stranger to leave there: let the ant hold on at the edge of the picture, or shorten it.
-
-The bed's times move with it: tell the Sound designer the new fold times.
-
-## V78 · The race on the window
-
-Rain on a car window, and a child behind it who wants the smallest drop to win. A fat one is far ahead; it leaves a wet track, grows thin, and stops, and the small one slides down that track and past it. Compute the
-drops: they run faster on wet glass, lose water to their track, and swallow what they meet. First second: a drop as large as a face, with a child's eye behind it. First turn, early: a neighbor swallows the small one, and it comes out larger. From `stories.md`
-on `claude/sprint-12-scout`, 7. No claim about physics on screen. Shows: a film drawn by a shader. Done: `media/V78.mp4` and `media/V78.json` as the sprint's README asks.
+Both are with the Gatekeeper. A `fix` on either comes first. **V78, whatever the verdict says:** in the first four seconds the blurred finger lies on the child's nose and seems to be in it. Move the hand so that the fingertip meets
+the drop beside the face, or let the drop start left of the head. It is the frame everybody sees first.
 
 ## V81 · Why the sun goes red
 
 After V69 and V78. The list is short of spectacles that are also true. Sunlight starts out with all its colors; the lower the sun, the more air it crosses, and the blue is scattered away first. Compute it: a sky with real scattering, the sun sinking through the film, and beside it the path through the air
 growing longer, with the colors that fall out of it. First second: a huge sun already touching the sea. The question: where did the blue go? The turn: the same light, seen from above, is somebody else's blue sky. Wording and sources come from the Launch lead (L37, `facts.md`); say no number that is not there. Keep it apart from V64,
 which is about light too. Shows: an explainer drawn in code. Done: `media/V81.mp4` and `media/V81.json` as the sprint's README asks.
+
+**It is also the fact of V16**, the whiteboard, which passed long ago. So do not explain it the same way: V16 draws arrows on a board, this one is the sunset itself, and the turn, somebody else's blue sky, is what V16 does not have. If the
+turn does not work, drop the card and take V85.
+
+## V85 · Seven neighbors
+
+Shader film, after V81. A cloud of starlings at dusk, thousands of birds, computed. The question: who leads? Nobody does. The camera goes in to one bird with an eye, and thin lines show the few it watches, about seven; it turns because they turn. Then a falcon comes, and the turn runs through
+the whole cloud from bird to bird. First second: the cloud folds over itself and fills the picture. Do not say that they are commanded, or that it is solved why they do it. Wording and sources: L38, `facts.md` on `claude/sprint-09-launch-lead`; say no number that is not there. It is the neighbor of V65, the fireflies: keep it in daylight colors, and end it another way.
+Shows: an explainer drawn in code. Done: `media/V85.mp4` and `media/V85.json` as the sprint's README asks.
+
+## V86 · How long is this coast?
+
+Shader film, after V85. An elephant, a child, and an ant walk once around the same small island, each with steps of its own size, and each comes home with another number: the smaller the step, the longer the coast. One long zoom from the elephant's step to the ant's, into a coast that never gets smooth. First second: an elephant
+walks around an island hardly larger than itself. The numbers are computed on this invented island, and the picture says so. Last: which of them is right? Wording and sources: L39. Shows: an explainer drawn in code. Done: `media/V86.mp4` and `media/V86.json` as the sprint's README asks.
 
 ## Delivered or closed
 

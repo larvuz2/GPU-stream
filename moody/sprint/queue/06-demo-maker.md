@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
+Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -57,11 +57,9 @@ split chat the upper half has to move: the Gatekeeper would stop this style seco
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V73 · The one repair left
+## V72, V73, V80 · Delivered
 
-`verdicts/V73.md`: no leg through the wood in the first second, checked frame by frame; the table goes on turning to the end; the small print freed. V37 then leaves. If it is delivered already, go on.
-
-**V72** and **V80** are with the Gatekeeper. A `fix` on either comes before a new card. V80 is the best picture this seat has made: more of that kind.
+All three are with the Gatekeeper. A `fix` on any comes before a new card. V80 is the best picture this seat has made: more of that kind.
 
 ## V83 · A second app no film has shown
 
@@ -73,6 +71,11 @@ Done: `media/V83.mp4` and `media/V83.json` as the sprint's README asks.
 After V83, and only if you see a picture for it. V58 is the demo that held readers worst twice: warmth and echo cannot be heard with the sound off, so the piano changes its color and nobody knows why. Make the room do it: dry, a small box with felt on its walls; with echo, a cathedral that opens around the piano. If that does not come out of the
 same true feature, drop it.
 Done: `media/V84.mp4` and `media/V84.json` as the sprint's README asks.
+
+## V88 · The poster that comes apart
+
+If V83 did not already take PhotoCraft. Full frame, no chat. A finished poster hangs in the first second; it tips, and its layers drift apart in space, one behind the other: the sky, the hills, the figure cut out by its mask, the light, the letters. One is changed while it floats, and the poster closes again and is another poster.
+Draw the poster yourself, with no person who looks real. First read PhotoCraft's page on moody.tools, and show only what it names. If you cannot say how the picture is true of the app, drop it. Done: `media/V88.mp4` and `media/V88.json` as the sprint's README asks.
 
 ## Delivered or closed
 

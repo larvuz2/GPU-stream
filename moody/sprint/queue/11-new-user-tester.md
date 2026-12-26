@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
+Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -22,7 +22,7 @@ P47 on `claude/sprint-10-product-engineer`, pushed at 16:42 UTC: bugs 23 and 24 
 
 ## T29 · Can they retell it?
 
-Only if T28 leaves time, as in T27: the new end of **V71**, **V74**, and **V80** beside **V66**. For V71 one question counts: is the fork a gift?
+As in T27, beside **V66**: the new end of **V71**, **V74**, **V77**, **V78**, and **V80**. For V71 one question counts: is the fork a gift? For V78: what is the child doing with its finger in the first picture? For V77: what changed in the window?
 
 ## Delivered or closed
 

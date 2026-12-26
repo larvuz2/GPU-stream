@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
+Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -35,12 +35,15 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G35 · Verdicts, in this order
 
-1. **V80**, a lake town from noon to a sky of lanterns (`claude/sprint-06-demo-maker`, 16:44 UTC). New. From eighteen frames the best demo picture of the sprint, and the first demo that might enter the fifteen. Look at the jump from night to noon near second 3, and at the small print on the end card.
-2. **V74**, the goldfish and the paw (`claude/sprint-05-film-maker`, 16:41 UTC). New. Is the cat a friend at the end, and do the scratches make sense?
-3. **V71**, only from second 17: her brows rise at the fork, and she smiles. Times and sound are as they were. From eight frames it is clearer than before; if you agree, the new file is the one to post.
-4. **V72**, second try (`claude/sprint-06-demo-maker`, 16:40 UTC): it goes into the bathroom now. The white strips behind the words cover the drawing there. Then V41 may leave your page.
-5. **V69**, second try, and **V73**, second try, once they are back. V73 decides about V37.
-6. New ones, as they come: **V77**, **V78**.
+Eight wait. All are delivered.
+
+1. **V80**, a lake town from noon to a sky of lanterns (`claude/sprint-06-demo-maker`). New. The best demo picture so far, and the first demo that might enter the fifteen. Look at the jump from night to noon near second 3, and at the small print on the end card.
+2. **V74**, the goldfish and the paw (`claude/sprint-05-film-maker`). New. Is the cat a friend at the end, and do the scratches make sense?
+3. **V69**, second try (`claude/sprint-03-shader-artist`, 17:00 UTC). The Moon comes down past the ant now, and its eyes follow. From twenty-four frames the arrival works. Look at the two columns at 13.7 s, and at the still last second.
+4. **V77**, the building that turned around (`claude/sprint-04-motion-designer`, 16:46 UTC). New. A neighbor for V53. Does the operator's changed window read as the end of the story?
+5. **V78**, the race on the window (`claude/sprint-03-shader-artist`, 16:48 UTC). New. One thing I would send back: for the first four seconds the blurred finger lies on the child's nose and seems to be in it. Look too at the wet tracks across the face: a road, or a scar?
+6. **V71**, only from second 17: her brows rise at the fork, and she smiles. Times and sound are as they were. If it is clearer, the new file is the one to post.
+7. **V72** and **V73**, second try (`claude/sprint-06-demo-maker`, 17:02 UTC). They decide whether V41 and V37 leave your page.
 
 Give each its place in `ranking-2.md`, or "not among the fifteen", and the second at which a stranger would leave.
 
