@@ -1,0 +1,14 @@
+{
+  "bed": "curious",
+  "mood": "a light syncopated figure that asks a question",
+  "bpm": 100,
+  "seconds": 19.2,
+  "loops": true,
+  "lufs": -20.0,
+  "true_peak_dbtp": -9.9,
+  "share_300_to_3000_hz": 0.38,
+  "credits": [
+    "Synthesized for this sprint by the Sound designer (tools/beds.py)"
+  ],
+  "use": "mix.py --video draft.mp4 --track media/bed-curious.flac --voice voice.wav --out final.mp4; repeat the file end to end for a film longer than the loop"
+}

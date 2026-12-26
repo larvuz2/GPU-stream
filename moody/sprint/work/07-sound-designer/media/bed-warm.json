@@ -1,0 +1,14 @@
+{
+  "bed": "warm",
+  "mood": "soft plucked chords and a pad, unhurried",
+  "bpm": 84,
+  "seconds": 22.857,
+  "loops": true,
+  "lufs": -20.0,
+  "true_peak_dbtp": -5.8,
+  "share_300_to_3000_hz": 0.07,
+  "credits": [
+    "Synthesized for this sprint by the Sound designer (tools/beds.py)"
+  ],
+  "use": "mix.py --video draft.mp4 --track media/bed-warm.flac --voice voice.wav --out final.mp4; repeat the file end to end for a film longer than the loop"
+}

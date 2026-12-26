@@ -1,0 +1,14 @@
+{
+  "bed": "tense",
+  "mood": "a low steady pulse over a held bass",
+  "bpm": 92,
+  "seconds": 20.87,
+  "loops": true,
+  "lufs": -20.0,
+  "true_peak_dbtp": -5.9,
+  "share_300_to_3000_hz": 0.03,
+  "credits": [
+    "Synthesized for this sprint by the Sound designer (tools/beds.py)"
+  ],
+  "use": "mix.py --video draft.mp4 --track media/bed-tense.flac --voice voice.wav --out final.mp4; repeat the file end to end for a film longer than the loop"
+}
