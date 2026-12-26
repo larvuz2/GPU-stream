@@ -12,6 +12,17 @@ at the first frame that is no longer the board (`trimmed`). The cut falls on
 the exact frame, so what the person gets is the film they asked for, at the
 length they asked for, less whatever a board that ran over took from it.
 
+The film's own times move past the board with it. A shot's time is its
+bracketed span, and the seconds written inside a shot's line or its sound count
+from that shot's start, so they stay. The music and lighting paragraphs of the
+timed family have no spans: they name moments of the whole take in words ("At
+29 s:", "from 14 to 21 seconds"), which move too (`moment_later`), in those two
+sections and no other. A moment is a number or a range with its unit that opens
+a clause ending in a colon or a comma, or that follows a word such as "at",
+"from", or "between"; after "at", "from", "by", or "until" the unit may be left
+out before punctuation. A length ("for 2 s", "2 s later", "90 bpm") names no
+moment, and neither does a number past the take's length.
+
 `led` rewrites a submission only (`generation.Fal.submit` is its one caller),
 so every prompt, record, length, and card elsewhere stays in the film's own
 time; the board's seconds appear only in what is charged.
@@ -76,6 +87,21 @@ SPAN = re.compile(r"([\[(])(\d+(?:\.\d+)?)(\s*[-–]\s*)(\d+(?:\.\d+)?)(\s*s)([\
 HEADER = re.compile(r"\A(\[[^\n]* - )(\d+(?:\.\d+)?)s - (\d+) SHOTS?\]")
 SHOTS = re.compile(r"^SHOTS\n", re.MULTILINE)
 SOUND = re.compile(r"^SOUND\n", re.MULTILINE)
+# The sections of that prompt whose words name moments of the whole take, each to the next heading
+BY_THE_SECOND = re.compile(r"^((?:MUSIC|LIGHTING)\n)(.*?)(?=\n\n[A-Z]{4,}\n|\Z)", re.MULTILINE | re.DOTALL)
+NUMBER = r"\d+(?:\.\d+)?(?![.:]?\d)"
+# A dash after the unit ties it to a word ("a 2 s-long hold"), unless a number follows ("3s-10s")
+UNIT = r"\s?(?:seconds?|secs?|s)\b(?!-(?!\d))"
+# A number or a range that may name a moment, with what leads to it: "between", another such word, or a clause's start.
+# A "to" that is the middle of a range ("every 2 to 3 seconds") or of "up to" leads to nothing. The space after a clause's
+# start stays on its line, so that a text of empty lines is read in linear time
+MOMENT = re.compile(
+    r"(?P<lead>(?P<between>\bbetween\s+)|(?P<word>\b(?:at|from|by|until|before|after|around|near|through|"
+    r"(?<!\d\s)(?<!\ds\s)(?<!\d\ss\s)(?<!\bup\s)to)\s+)|(?:^|[.;:!?,(—])[^\S\n]*)"
+    rf"(?P<first>{NUMBER})(?P<unit>{UNIT})?"
+    rf"(?:(?P<joint>(?(between)\s+and\s+|(?:\s+to\s+|\s*[-–]\s*)))(?P<second>{NUMBER})(?P<last>{UNIT})?)?",
+    re.IGNORECASE | re.MULTILINE,
+)
 
 
 class Uncut(Exception):
@@ -102,19 +128,42 @@ def later(text: str, seconds: int) -> str:
     )
 
 
+def moment_later(found: re.Match[str], seconds: int, length: float) -> str:
+    """What `MOMENT` found, moved `seconds` later where it names a moment of a take of `length` seconds, else as it was."""
+    numbers = [found[name] for name in ("first", "second") if found[name]]
+    unit = found["last"] if found["second"] else found["unit"]
+    after = found.string[found.end():]
+    if found["word"]:
+        word = found["word"].strip().lower()
+        named = not re.match(r"\s*(?:later|earlier|long|of)\b", after) if unit else (
+            word in ("at", "from", "by", "until") and (not after or after[0] in ".,;:!?)")
+        )
+    else:
+        named = unit is not None and (found["between"] is not None or after.startswith((":", ",")))
+    if not named or any(float(number) > length for number in numbers):
+        return found[0]
+    moved = [said(float(number) + seconds) for number in numbers]
+    text = f"{found['lead']}{moved[0]}{found['unit'] or ''}"
+    return text if len(moved) == 1 else f"{text}{found['joint']}{moved[1]}{found['last'] or ''}"
+
+
 def prompted(prompt: str, seconds: int) -> str:
     """A prompt whose first `seconds` are the board, and whose own times are moved past them.
 
     A prompt of the timed family gets the board as shot 0 of its shot list,
-    its header's length and count of shots take the board in, and its sound
-    list, where it has one, opens on the board's silence: a board left out of
-    the count runs on, for up to three seconds. Any other prompt gets the
+    its header's length and count of shots take the board in, its sound list,
+    where it has one, opens on the board's silence, and the moments its music
+    and lighting paragraphs name move with the shots (`moment_later`): a board
+    left out of the count runs on, for up to three seconds. Any other prompt gets the
     board as a first paragraph.
     """
     board = f"[0-{seconds}s] The board: the reference pictures side by side, perfectly still, silent. At {seconds}s a hard cut, full frame, to"
     header = HEADER.match(prompt)
     if header is not None and SHOTS.search(prompt):
-        shifted = later(prompt, seconds)
+        shifted = BY_THE_SECOND.sub(
+            lambda section: section[1] + MOMENT.sub(lambda found: moment_later(found, seconds, float(header[2])), section[2]),
+            later(prompt, seconds),
+        )
         counted = f"{header[1]}{said(float(header[2]) + seconds)}s - {int(header[3]) + 1} SHOTS]"
         shifted = HEADER.sub(lambda found: counted, shifted, count=1)
         shifted = SOUND.sub(lambda found: f"{found[0]}[0-{seconds}s] Silence.\n", shifted, count=1)

@@ -165,7 +165,7 @@ def made_agent(studio: SimpleNamespace) -> Agent:
     agent.heartbeat_seconds = 3600
     agent.approval_poll_seconds = 0.01
     # The tools' own tests make videos straight away; the take that comes first has tests of its own (`test_takes.py`)
-    agent.takes_first = False
+    agent.takes_first = agent.takes_in_full = False
     return agent
 
 

@@ -779,11 +779,11 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'Writing the motion prompt',
         paragraphs: [
-          'An image-to-video prompt is 40 to 120 words in the present tense, in this order: the frame (shot size, angle, lens), the subject and one action with a clear start and end, the place and the light, one camera move, the style line, any dialogue, and the sound. The picture already shows what things look like, so the words go to what changes.',
+          'An image-to-video prompt is written in full, in the present tense, shot by shot: the frame (shot size, angle, lens) and what is in it, the subject’s action with a clear start and end, the light and what moves by itself, how the camera moves, and the sound, with the style line and any dialogue. The picture already shows what things look like, so most of the words go to what changes.',
         ],
         bullets: [
           'Camera moves that steer a shot: static and locked off, push-in, pull-back, pan, tilt, tracking, crane up or down, handheld, orbit, whip pan, and rack focus.',
-          'One action per shot. Several beats from one setup come from one longer take, cut apart in the edit.',
+          'One or two actions per shot. Several beats from one setup come from one longer take, cut apart in the edit.',
           'Normal speed. A slow-motion or sped-up moment you may want to change is generated at normal speed and retimed in the edit.',
         ],
       },
@@ -893,7 +893,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'From a sentence to a clip',
         paragraphs: [
-          'A sentence is enough to start. The agent expands it into the prompt a video model needs, in a fixed order: the frame, the subject and one action with a beginning and an end, the place and its light, one camera move, a style line, any spoken words, and the sound. Typed as “a fox in the snow”, it might reach the model as a wide shot at eye level on a 35mm lens, a red fox trotting across fresh snow at the edge of a birch wood, a slow pan left, soft overcast light, and the crunch of snow under the wind.',
+          'A sentence is enough to start. The agent expands it into the prompt a video model needs, written in full shot by shot: the frame, the subject and what it does from start to end, the place and its light, how the camera moves, a style line, any spoken words, and the sound. Typed as “a fox in the snow”, it might open on a wide shot at eye level on a 35mm lens, a red fox trotting across fresh snow at the edge of a birch wood, a slow pan left, soft overcast light, and the crunch of snow under the wind.',
           'You choose the shape (9:16 for a phone, 16:9 or 21:9 for a screen), the agent sets the length and the resolution, and the clip is made when you press Generate on its card, which shows its price.',
         ],
       },

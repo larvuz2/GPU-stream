@@ -91,7 +91,7 @@ What the person did not already say is decided by you and stated in a line, neve
 | What happens, in a line, and how it ends | Theirs written back sharper, or your own where they gave only a subject |
 | How it looks | The one question, or the chosen style; the family references say which |
 | The shape and the length | Vertical 9:16 for a feed; 20 to 30 seconds for a story, 6 to 15 for one explainer shot |
-| Sound | The take's own ambience and effects, with no music in it; a score laid after, and a voice where it has something to say (the `studio` skill's `references/sound.md`) |
+| Sound | The take's own ambience and effects. A piece of one take from references has its score written into the take, by seconds; a piece of several takes has no music in them and one score laid after. A voice where it has something to say (the `studio` skill's `references/sound.md`) |
 
 Decide by yourself and say in a line: the family reference that fits, whether a shot is made
 from its first frame or from references (below), how many takes the piece needs, and each one's
@@ -159,7 +159,8 @@ from the same prompt and stills, so its motion can differ from the draft's.
 
 - **Callouts, labels, titles**: drawn in code over the final, never by the video or image
   model, which garbles letters ([references/cutaway.md](references/cutaway.md), "Callouts").
-- **The score, and a voice**: `generate_audio`, laid in the Cut Room (the `cutroom` skill).
+- **The score, and a voice**: a score the take does not carry, and any voice, are made with `generate_audio` and laid
+  in the Cut Room (the `cutroom` skill).
 - **Several takes**: cut in the Cut Room in order, by the `cutroom` skill.
 - **A single take is finished once its score is under it** and the file is measured: keep it and deliver it.
 
@@ -169,8 +170,12 @@ from the same prompt and stills, so its motion can differ from the draft's.
   neither; a still fixes the look, and the take only has to move it.
 - **Name colors as hex values** in the hero prompt and in every prompt after it, the same
   values each time: words like "teal" drift from take to take; `#06283D` does not.
-- **One camera move a shot**: a push in, a track alongside, an orbit, a crane, or none. Two
-  moves in one shot make the model choose, and it chooses badly.
+- **Say each shot's camera move exactly**: a push in, a track alongside, an orbit, a crane, or
+  none, with its start, end, and speed; two phases are said in order. Two moves at once make the
+  model choose, and it chooses badly.
+- **Write every shot in full** (the `cinematic` skill's `references/shot-writing.md`): three
+  planes, one or two large actions told fully with the reaction they cause, and two or three large things
+  moving by themselves.
 - **Say what is seen, in time order, with seconds.** "0-2 s: the tail sweeps left" is acted;
   "majestic and alive" is not.
 - **Subjects stay where they are put.** Say where each one is in the frame and that it stays
@@ -190,7 +195,7 @@ Measured on the calls this skill makes:
 |---|---|
 | A hero keyframe | about 10 seconds at 1K; under 20 at 2K |
 | A cutout on a transparent background | about 15 seconds |
-| A Kling 4.5 draft take | about 3 minutes and 7 seconds more for each second of video |
+| A Kling 4.5 draft take | about 2 minutes and 12 seconds more for each second of video |
 | Finishing a draft in 1080p | about half a minute and 11 seconds for each second of video |
 | Finishing it after its hour (enlarged) | under a minute |
 
@@ -210,7 +215,7 @@ one step, so they run together.
 - **Text drawn by a model is unreliable.** Labels and titles are drawn in code afterwards.
 - **You see frames, not motion, and hear nothing.** Say what to check by eye and by ear, and
   let the person judge a take.
-- **Music generated inside a take cannot be removed**, so every prompt says no music.
+- **Music generated inside a take is part of its sound**, so a piece of several takes says no music in each.
 - **A take from its first frame comes back near, not exactly at, 720x1280** (716x1284 was
   measured); fit it in the edit or the callout step, which crops to the exact size.
 

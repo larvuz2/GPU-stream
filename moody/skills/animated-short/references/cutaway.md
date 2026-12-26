@@ -85,6 +85,10 @@ shapes and colors. The shark does not turn toward or away from the camera. No te
 subtitles, no logos, no watermark.
 ```
 
+A new cutaway keeps this shape and adds what the standard asks around the subject: something
+drifting in front of it and behind it at its own pace, and light moving over the shell (the
+`cinematic` skill's `references/shot-writing.md`).
+
 What came back: the shark held its place and its look for all six seconds, with gentle motion
 in the tail, the gills, and the jaw. What the model still got wrong: the spine runs into the
 lower lobe of the tail rather than the upper, and the gill arches read a little like ribs.

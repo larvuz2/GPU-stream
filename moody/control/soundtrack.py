@@ -68,8 +68,9 @@ MUTE_NOTE = (
 # to a recording
 SOUND = (
     "Design the sound with the picture: the voices, the music, the effects, and the ambience of each scene. Make it in the take "
-    "(each beat's `sound`: the place, the effects, each line word for word with its speaker and their voice reference) or with "
-    f"`generate_audio`, kind `music` on {MUSIC_MODEL} for the score, kind `sound` for effects and ambience, kind `speech` for "
+    "(each beat's `sound`: the place, the effects, each line word for word with its speaker and their voice in words; in the "
+    "take's `music` paragraph, the score of a piece that is one take) or with "
+    f"`generate_audio`, kind `music` on {MUSIC_MODEL} for the score of a film of several takes, kind `sound` for effects and ambience, kind `speech` for "
     "lines, laid under the picture in the edit. A model that makes no sound gets its sound that way. Listen to it before it is "
     "delivered, and never deliver it mute."
 )
@@ -263,8 +264,8 @@ def refusal(problem: str = "") -> str:
     return (
         f"Nothing was made or shown: `audio` is false, and no reason for that holds. {problem}{' ' if problem else ''}Leave "
         "`audio` out and write what is heard in each beat's `sound`: the place, the effects, and every spoken line word for "
-        "word, with its speaker and their voice reference. A model that makes no sound is fine: leave `audio` out all the same, "
-        f"make its sound with `generate_audio` (kind `music` on {MUSIC_MODEL}, kinds `sound` and `speech`), and lay it in the "
+        "word, with its speaker and their voice in words (or the tag of a recording the person gave). A model that makes no sound "
+        f"is fine: leave `audio` out all the same, make its sound with `generate_audio` (kind `music` on {MUSIC_MODEL}, kinds `sound` and `speech`), and lay it in the "
         f"edit. `audio` false needs `{REASON}`: the person's own words asking for no sound, copied from their message, or the "
         "library tag of the recording the video is cut to in the edit."
     )
@@ -275,7 +276,8 @@ def unwritten(take_ids: Iterable[str]) -> str:
     return (
         f"This was not shown: no beat of {', '.join(take_ids)} says what is heard, so the model would invent it and the person "
         "could not read it before they approve. Write the `sound` of the beats: the place, the effects, the music if there is "
-        "any, and every spoken line word for word, with its speaker and their voice reference. Then show the takes again."
+        "any, and every spoken line word for word, with its speaker and their voice in words (or the tag of a recording the person gave). "
+        "Then show the takes again with the same take_ids, giving only what changes."
     )
 
 

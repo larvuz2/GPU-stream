@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
+import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -121,3 +124,91 @@ def test_a_prompt_with_no_times_only_gains_the_board_and_a_call_with_no_picture_
     plain = {"prompt": "A dog runs.", "duration": 45}
     assert board.led(plain) == plain
     assert board.led({**plain, "image_urls": ["a"]})["duration"] == 45, "never past what the model makes"
+
+
+def timed(seconds: int, lighting: str, music: str) -> str:
+    """A prompt of the timed family with these two paragraphs, as `takes.TimedFamily` lays one out."""
+    return (
+        f"[T - {seconds}s - 1 SHOT]\n\nLIGHTING\n{lighting}\n\nCAMERA\nOne push at 2 s, held.\n\n"
+        f"SHOTS\n1. [0-{seconds}s] @orla turns at 2 s; 0 to 0.8 s: the click.\n\nSOUND\n[0-{seconds}s] A click at 2 s.\n\n"
+        f"MUSIC\n{music}\n\nCONSTRAINTS\nNothing changes after 3 s."
+    )
+
+
+def paragraph(prompt: str, heading: str) -> str:
+    """One section of a prompt, without its heading."""
+    return prompt.split(f"\n\n{heading}\n", 1)[1].split("\n\n", 1)[0]
+
+
+def worked_takes() -> list[takes.Take]:
+    """The takes written out in the guides that have a music or a lighting paragraph."""
+    skills = Path(__file__).resolve().parent.parent / "skills"
+    found: list[takes.Take] = []
+
+    def walk(value: Any) -> None:
+        if isinstance(value, dict) and "beats" in value:
+            standing = value.get("standing") or {}
+            if standing.get("music") or standing.get("lighting"):
+                found.append(takes.read_take({**value, "model": "kling-draft"}))
+        elif isinstance(value, (dict, list)):
+            for item in value.values() if isinstance(value, dict) else value:
+                walk(item)
+
+    for name in ("cinematic/references/prompt.md", "cinematic/references/movie.md", "storytelling/references/packed-stories.md"):
+        for block in re.findall(r"^```json\n(.*?)^```", (skills / name).read_text(encoding="utf-8"), re.DOTALL | re.MULTILINE):
+            walk(json.loads(block))
+    return found
+
+
+def moved_numbers(before: str, after: str) -> list[tuple[float, float]]:
+    """Each number of a text that changed, with what it became; the words around the numbers are held to be the same."""
+    number = r"\d+(?:\.\d+)?"
+    assert re.split(number, before) == re.split(number, after)
+    return [(float(one), float(other)) for one, other in zip(re.findall(number, before), re.findall(number, after)) if one != other]
+
+
+@pytest.mark.parametrize("seconds", [1, 2])
+def test_the_moments_of_a_worked_takes_music_and_lighting_move_with_its_shots(seconds: int):
+    worked = worked_takes()
+    assert worked, "the guides write takes out"
+    for take in worked:
+        written = takes.assemble(take, {})
+        sent = board.prompted(written, seconds)
+        for heading in ("MUSIC", "LIGHTING"):
+            if f"\n\n{heading}\n" not in written:
+                continue
+            before, after = paragraph(written, heading), paragraph(sent, heading)
+            moved = moved_numbers(before, after)
+            assert all(other == one + seconds for one, other in moved)
+            # Every number of seconds in these paragraphs is a moment of the take, and every one moved
+            assert len(moved) == len(re.findall(r"\d+(?:\.\d+)?", before)), (take.take_id, heading, before)
+
+
+def test_the_music_still_stops_on_the_shot_it_stops_on():
+    (take,) = [one for one in worked_takes() if "everything stops dead" in one.standing_text("music")][:1]
+    for seconds in (1, 2):
+        music = paragraph(board.prompted(takes.assemble(take, {}), seconds), "MUSIC")
+        stop = float(re.search(r"At (\d+(?:\.\d+)?) s: everything stops dead", music)[1])
+        assert stop - seconds in [beat.start for beat in take.beats]
+
+
+def test_a_shots_own_seconds_and_lengths_stay_where_they_are():
+    lengths = (
+        "A note held for 2 s, swelling over 3 seconds, a 2-second pause, in 2 s, every 4 s, every 2 to 3 seconds, "
+        "a 2 s-long hold, 90 bpm, 2 s later the drum, up to 3 seconds of rain, at 90 bpm, at 2 a.m. and after 50 s."
+    )
+    moments = "0 to 3 s: hush. From 3 s the lamp sways; between 4 and 6 s it swings, 7-8.5 s, dark, from 3s-7s it sways, and it leaves at 9."
+    written = timed(10, moments, lengths)
+    sent = board.prompted(written, 2)
+    assert paragraph(sent, "MUSIC") == lengths
+    assert paragraph(sent, "LIGHTING") == (
+        "2 to 5 s: hush. From 5 s the lamp sways; between 6 and 8 s it swings, 9-10.5 s, dark, from 5s-9s it sways, and it leaves at 11."
+    )
+    for heading in ("CAMERA", "CONSTRAINTS"):
+        assert paragraph(sent, heading) == paragraph(written, heading), "no other paragraph is moved"
+    assert "@orla turns at 2 s; 0 to 0.8 s: the click." in sent and "] A click at 2 s." in sent
+
+
+def test_a_paragraph_of_empty_lines_is_given_back_as_it_was():
+    empty = "Hush." + "\n" * 20_000 + "Hush."
+    assert paragraph(board.prompted(timed(10, "Dim.", empty), 2), "MUSIC").strip() == empty.split("\n\n", 1)[0]

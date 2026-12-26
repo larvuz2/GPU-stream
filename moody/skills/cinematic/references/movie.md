@@ -16,13 +16,14 @@ One piece, `p1`, and a short name, its slug (`keeper`), which names the edit. Wr
 `cast.md` (casting.md, "The cast list") the premise, the frame, and the takes: a movie of up to
 43 seconds is one take; a longer one the fewest takes that hold it, each cut where a scene
 changes, never shorter to make them easier. Each take has its shots numbered and timed to the
-second from its start, and its lines. Five takes of 36 seconds make three minutes.
+second from its start, and its lines. Five takes of 36 seconds make three minutes. A take of 43 seconds has 10 to 15
+shots, each written in full ([shot writing](shot-writing.md)).
 
 ```text
-P1 C02, 43 s: 1 [0-4] hook, 2 [4-10] establishing, 3 [10-17], 4 [17-24], 5 [24-31], 6 [31-38] turn, 7 [38-43]
+P1 C02, 43 s: 1 [0-3] hook, 2 [3-7] establishing, 3 [7-10], 4 [10-14], 5 [14-18], 6 [18-21], 7 [21-25], 8 [25-29], 9 [29-32] turn, 10 [32-35], 11 [35-39], 12 [39-43]
 ```
 
-Those starts (`0,4,10,17,24,31,38`) are what `add --shots --expect` is given at assembly: the
+Those starts (`0,3,7,10,14,18,21,25,29,32,35,39`) are what `add --shots --expect` is given at assembly: the
 SHOTS of the take's prompt are written from this line and say the same seconds. A change to one
 is made to the other.
 
@@ -34,21 +35,22 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 |---|---|---|
 | 1. The look | The brief card and the look card (development.md) | |
 | 2. The film on one card | The key picture, a face for each lead, and the card the person locks, at `resolution="1K"` (development.md) | `@style`, `@mara` |
-| 3. References | At 2K (casting.md): a character sheet for each lead, one picture a place, each prop a hand holds close, the score at the movie's length; `cast.md` written, each speaker's voice in words; `update_plan`; the takes written out to read (story.md) | `@mara-sheet`, `@kitchen-night`, `@p1-score`, `cast.md` |
+| 3. References | At 2K (casting.md): a character sheet for each lead, one picture a place, each prop a hand holds close, for several takes the score at the movie's length; `cast.md` written, each speaker's voice in words; `update_plan`; the takes written out to read (story.md) | `@mara-sheet`, `@kitchen-night`, `@p1-score` (several takes), `cast.md` |
 | 4. Storyboards | One storyboard sheet a take, nine panels, made with the sheets and the places (storyboard.md) | `@p1-c01-board` |
 | 5. Takes | The take card with every take, its time on it; approved, every take that does not continue the one before it, at once, its beats written from its panels, sent its characters (their sheets) and its places, never a panel, as drafts | `@p1-c01`, `@p1-c02` |
-| 6. Bring in, separate | `engine_import` of the takes and the score; `audio_stems` a take, by its tag | `library/p1-c01/*.mp4`, `stems/p1-c01-dialogue.wav` |
-| 7. Assemble | One `workspace` command: `add` every take, `stems` every take, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
-| 8. Review | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
-| 9. Show | The glimpse with `preview`: the timeline appears on the Screen | |
+| 6. Bring in, separate (several takes) | `engine_import` of the takes and the score; `audio_stems` a take, by its tag | `library/p1-c01/*.mp4`, `stems/p1-c01-dialogue.wav` |
+| 7. Assemble (several takes) | One `workspace` command: `add` every take, `stems` every take, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
+| 8. Review (several takes) | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
+| 9. Show (several takes) | The glimpse with `preview`: the timeline appears on the Screen | |
 
 The person answers three of them: the look after message 1, the film card after message 2, and the
 take card of message 5. Messages 3 and 4 follow the lock by themselves, each shown as it lands. A
 camera rehearsal, only where they ask for one, comes between messages 4 and 5 (motion-guide.md). On
 the direct route nothing waits: you pick the style, and message 2 has no card. After message 9, the
-full render, inspection, and delivery.
+full render, inspection, and delivery. A film of one take ends at message 5, with its draft
+finished and delivered.
 
-The score is one piece for the whole movie, made as shots.md's "The score" says, with `seconds`
+A film of several takes has one score, a piece for the whole movie, made as shots.md's "The score" says, with `seconds`
 the movie's length plus about ten and more `[instrumental]` tags in its sheet the longer the
 movie runs.
 
@@ -58,13 +60,29 @@ the beats are written from, never a reference of the take: each panel is written
 (who enters from where, the composition, the size and lens, the camera move). Where the person
 asks to skip the storyboards, the beats are written from the plan alone.
 
+## A film that is one take
+
+A movie of up to 43 seconds (45 on Happy Wan) is one take, and nothing follows it but its
+finishing. Its score is written into the take's `music` paragraph by seconds (shot-writing.md,
+"Sound and music"), so no score is made beforehand, no stems are separated, and nothing is
+assembled. Finish its draft when the person likes it ("Finishing the drafts"), bring it in with
+`engine_import`, check it with `cutroom inspect` (its size, its length, `--audio required`), and
+deliver that take.
+
+The edit is made only when the person first asks to change a shot by time or to change the music:
+`cutroom edit keeper add library/p1-c01/02-p1-c01-9b07d1.mp4 --shots --expect <the shot starts>`. Before
+a shot is made again or the music is leveled, `audio_stems` with `music: true` and
+`cutroom edit keeper stems` give the take's music a lane of its own, so it runs on unchanged under
+the new shot. The separation is rough, so check it by ear; a different score is laid in that lane's
+place.
+
 ## At once, or one after another
 
 Takes sent in one message run at the same time, so the movie takes about as long as its
 longest take. A take that starts from the last frame of the one before cannot be sent until
 that one is made, so every such link adds a whole take's wait. Continuity comes from what the
-takes share instead: the same character sheets, places, words for each voice, and "take this,
-ignore that" lines, made beforehand. Chain a take from the one before only where an action
+takes share instead: the same character sheets, places, words for each voice, reference lines, and
+general part, made beforehand. Chain a take from the one before only where an action
 runs through the join (a walk through a door, a fall, a car in motion), and then only that pair
 waits: the rest go out in message 5, and the continuing take after its predecessor lands, from
 its last lit frame:
@@ -80,8 +98,11 @@ continues from. Name the same room tone and weather in SOUND on both sides of ev
 ## A show, episode by episode
 
 A vertical show made here is a movie an episode: each its own piece (`p1`, `p2`, ...) and edit,
-in the same `cast.md`, with the same `@style`, locked cast, voices, plates, and look line, so
-only the first episode has a look card, and a later one shows a face only for someone new. An episode is as long as the person asks, often one take of up to
+in the same `cast.md`, with the same `@style`, locked cast, voices, plates, and general part
+(casting.md, "The cast list"): a new episode's take is `like` the first episode's, which gives it the
+reference notes, look, staging, lighting, camera, and acting, and writes new shots, with `music` and
+`continuity` following them. So only the
+first episode has a look card, and a later one shows a face only for someone new. An episode is as long as the person asks, often one take of up to
 43 seconds. Each episode begins from the last frame of the one before: once that episode is
 made, its last take's last lit frame is the first reference of the next episode's storyboard
 and of its first take ("@p1-end - The last frame of the episode before. Begin from it: the
@@ -95,8 +116,8 @@ video_frame(tag="@p1-c01", save_to={"section": "Frames", "name": "P1 end", "tag"
 
 `generate_video(model="cinematic", ...)` with the prompt in prompt.md's structure,
 `duration_seconds` the take's length, `aspect_ratio` the movie's, and `resolution` left out:
-the takes are 480p drafts until they are finished. NO MUSIC in SOUND and CONSTRAINTS: the score is
-laid in the edit. Save each as `@p1-c02` in a Takes section, its prompt and
+the takes are drafts until they are finished. A film of one take carries its score in `music`; in a
+film of several takes `music` is empty and `avoid` says "No music", since the score is laid in the edit. Save each as `@p1-c02` in a Takes section, its prompt and
 references in its metadata, and write it into `cast.md`'s take row.
 
 **Show each take the moment it lands**, before you check it. Then look at its sampled frames once
@@ -120,7 +141,7 @@ the newest paths and the shot starts from the plan:
 
 ```text
 workspace("cutroom edit keeper add library/p1-c01/01-p1-c01-4f2a9c.mp4 --shots --expect 0,5,12,20,28,36 --chunk c01
-  && cutroom edit keeper add library/p1-c02/01-p1-c02-8d13e5.mp4 --shots --expect 0,4,10,17,24,31,38 --chunk c02
+  && cutroom edit keeper add library/p1-c02/01-p1-c02-8d13e5.mp4 --shots --expect 0,3,7,10,14,18,21,25,29,32,35,39 --chunk c02
   && ...
   && cutroom edit keeper stems --chunk c01 --dialogue stems/p1-c01-dialogue.wav --effects stems/p1-c01-effects.wav
   && ...
@@ -269,17 +290,19 @@ edit keeper show`. A character whose look changed mid-story is a new entry and a
 ## Time
 
 The references, sent together, take about a minute, the score up to two, and the storyboards another
-minute. A Kling 4.5 draft takes three to eight minutes by its length, and finishing it in 1080p about
+minute. A Kling 4.5 draft takes three to twelve minutes by its length, and finishing it in 1080p about
 a minute and eleven seconds a second. On Happy Wan a 45-second take takes about 26 minutes at
 720p and about 45 at 1080p. Takes sent together take about as long as the longest. The take card says
 the time.
 
-**A fast first version** stands beside a long take on Happy Wan only, and the take card offers it: the
-same beats on `long` (Muse Video 2, 720p with sound, 4 to 30 seconds a take), ready in a minute or
-two, so a 45-second film is two takes sent at once. It shows whether the story plays before the final
-is made, and the final is made from the same beats and references. It is made only where the person
-takes the offer.
+**A fast first version** stands beside a film take expected to take more than ten minutes (a long
+one on Happy Wan, or on Kling 4.5 straight at 1080p; never a draft, which is itself the quick first
+look), and the take card offers it: the same beats on `long` (Muse Video 2, 720p with sound, 4 to 30
+seconds a take), ready in a minute or two, so a 45-second film is two takes sent at once. It shows
+whether the story plays before the final is made, and the final is made from the same beats and
+references. It is made only where the person takes the offer.
 
 Assembly is seconds a take, the first glimpse well under a minute, and the full render a minute or
 so for three minutes of movie. A `shot_redo` takes the generation's minutes and seconds more. Before
-message 5, post the beats of every take, one line a shot with its seconds and a label.
+message 5, post the beats of every take, one line a shot with its seconds and a label; the take card
+holds each shot in full.

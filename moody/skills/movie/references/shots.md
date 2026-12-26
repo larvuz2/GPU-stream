@@ -78,14 +78,15 @@ the model, and the number of clips it may make.
 
 ## The shot list (`shotlist.md`)
 
-It needs the locked script and its breakdown (story.md). One row per shot; the id is the scene
+It needs the locked script and its breakdown (story.md). One row per shot; a row is the index of a shot, and its prompt is
+written in full from it (the `cinematic` skill's `references/shot-writing.md`). The id is the scene
 and a shot number in tens, so inserts fit between (`S01-SH10`, `S01-SH15`, `S01-SH20`). The tag
 of a take is the id and the take, lowercase: `@s01-sh20-t2`.
 
 | Shot | Beat | Size | Angle | Lens | Move | Action | Dialogue | References | Gen s | Cut s | Aspect | Res | Takes | Selected |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | S01-SH10 | Setup | WS | eye level | 24mm | slow push-in | Mara alone at the counter, rain on the window | - | @mara @kitchen-night @locket | 6 | 4 | 9:16 | 480p | 1 | - |
-| S01-SH20 | Inciting | MS | eye level, door in background | 35mm | static | The back door opens; Jonas stops in the doorway | JONAS: "You kept it." | @jonas @kitchen-night | 5 | 3 | 9:16 | 480p | 1 | - |
+| S01-SH20 | Inciting | MS | eye level, door in background | 35mm | slow push-in | The back door opens; Jonas stops in the doorway as Mara's hand stops on the counter | JONAS: "You kept it." | @jonas @kitchen-night | 5 | 3 | 9:16 | 480p | 1 | - |
 | S01-SH30 | Reaction | CU | slightly low | 85mm | static | Mara does not look up, closes her hand on the locket | MARA: "You said you'd come back." | @mara @kitchen-night | 5 | 3.5 | 9:16 | 480p | 2 | - |
 
 Add the totals under the table: shots, generated seconds per resolution, and takes.
@@ -167,7 +168,7 @@ Then ask the person to lock the list.
 Save every take, then record what made it, so a retake changes one known thing:
 
 ```text
-generate_video(prompt="Wide shot, eye level, 24mm. @mara, ..., stands alone at the counter of @kitchen-night, ...",
+generate_video(prompt="Wide shot, 24mm, eye level, from the hall; a slow push-in. Foreground left, soft: the door frame. @mara, ..., stands alone at the counter of @kitchen-night, ...",
   references=["@mara", "@kitchen-night"], duration_seconds=6, aspect_ratio="9:16",
   save_to={"section": "Shots", "name": "S01 SH10 T1", "tag": "@s01-sh10-t1"})
 library_upsert(section="Shots", name="S01 SH10 T1", tag="@s01-sh10-t1",

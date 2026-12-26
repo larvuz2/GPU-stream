@@ -576,7 +576,8 @@ class CatalogPreset:
     The rest is what the preset is offered as (`media_models.preset_offer`):
     `label` its name, `seconds` the shortest and longest it makes, `resolutions`
     those it makes (its default in `defaults`), `shapes` the aspect ratios it
-    takes (empty for any), and `most` the most references of each kind, by
+    takes (empty for any), `prompt_characters` the longest prompt it takes (0
+    where its schema states none), and `most` the most references of each kind, by
     `image`, `video`, and `audio`: a kind not named is not taken, and an empty
     dict holds nothing here (`reference_refusal`).
     """
@@ -595,6 +596,7 @@ class CatalogPreset:
     resolutions: tuple[str, ...] = ()
     shapes: tuple[str, ...] = ()
     most: dict[str, int] = dataclasses.field(default_factory=dict)
+    prompt_characters: int = 0
 
     def endpoint(self, referenced: bool) -> str:
         """The endpoint a call runs: the one that takes references where it is given any."""
@@ -661,15 +663,18 @@ KLING_WORDS = "kling/v4.5-preview/text-to-video"
 KLING_FRAME = "kling/v4.5-preview/image-to-video"
 KLING_FINISH = "kling/v4.5-preview/draft-to-video"
 # How long Kling takes on fal as measured, for a take (at 480p and straight at 1080p alike) and for finishing a draft. A
-# card is not to promise less than the person will wait, so each starts above its median. A take starts at 180 s, not
-# the median's 120 s: nine drafts in ten came within 180 s and 7 s a second made. Finishing starts at 60 s, with 11 s a
-# second: two drafts of 6 s finished in 91 s and 109 s, and one of 10 s in 172 s
-KLING_PACE = (180.0, 7.0)
+# card is not to promise less than the person will wait, so each starts above its median. A take starts at 140 s and 12 s a
+# second: of 39 drafts of 3 to 45 s, 38 came within its whole minutes, a full 44 s one in 672 s. Finishing starts at 60 s
+# with 11 s a second: two drafts of 6 s finished in 91 s and 109 s, and one of 10 s in 172 s
+KLING_PACE = (140.0, 12.0)
 KLING_FINISH_PACE = (60.0, 11.0)
 # How long enlarging a draft to 1080p takes, as measured: about 13 s and 1 s a second of film
 ENLARGE_PACE = (13.0, 1.0)
 # What Kling publishes it charges a second at each resolution
 KLING_PRICES = {"480p": 0.066, "1080p": 0.246}
+# The longest prompt Kling takes, of English characters and of others, which it counts heavier: the English ones over the
+# first figure and the others over the second may not pass 1 together (`media_models.counted_characters`)
+KLING_PROMPT_CHARACTERS = (52_000, 22_000)
 # The longest film Kling makes here: its 45 less the longest board cut off the front
 KLING_SECONDS = (3, 43)
 KLING_SHAPES = ("auto", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9")
@@ -712,6 +717,7 @@ def kling_preset(label: str, resolution: str) -> CatalogPreset:
         resolutions=(resolution,),
         shapes=KLING_SHAPES,
         most={"image": 9},
+        prompt_characters=KLING_PROMPT_CHARACTERS[0],
     )
 
 
@@ -732,6 +738,7 @@ VIDEO_PRESETS = {
         resolutions=("480p", "720p", "1080p"),
         shapes=VIDEO_ASPECT_RATIOS,
         most={"image": 50, "video": 10, "audio": 10},
+        prompt_characters=25_000,
     ),
     "long": CatalogPreset(
         MUSE_WORDS,

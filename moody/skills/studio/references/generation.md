@@ -181,7 +181,7 @@ for at least 720 pixels on each side and 23 frames a second: for a smaller or sl
   nothing of them, and the result comes in when it is made.
 - **A call that takes minutes is announced first**, never run in silence: what it will make (a
   video's timed, labeled beats), what it references, and the usual wait. A picture takes seconds;
-  a video from about two minutes up: a Kling 4.5 draft three to eight minutes by its length,
+  a video from about two minutes up: a Kling 4.5 draft three to twelve minutes by its length,
   finishing it about half a minute and eleven seconds a second, and a Happy Wan take about 26
   minutes for 45 seconds at 720p. The call's line shows the wait
   as it runs. Several such calls,

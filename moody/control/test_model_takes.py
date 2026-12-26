@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 import board
+import media_models
 import scripted_fal
 import takes
 from agent import TAKE_SETTING
@@ -322,3 +323,110 @@ def test_two_drafts_run_at_once_are_held_at_what_they_cost_not_at_the_price_of_f
     value = {"action": "generate", "takes": card["takes"], "approve": ["rain", "snow"]}
     assert lock(studio, film, card, value).status_code == 202
     assert [one["ok"] for one in ended(studio.client, film["id"])[-2:]] == [True, True]
+
+
+def kling_film(**changed: Any) -> dict[str, Any]:
+    """A take that names no model, on the film route, with the kitchen as its place."""
+    return rain(**{"model": "", "film": True, **changed})
+
+
+def test_a_six_second_film_on_kling_draft_with_no_staging_is_thin():
+    written = rain(model="kling-draft", film=True, duration_seconds=6, references=[], beats=[
+        {"start": 0, "end": 6, "action": "Rain runs down the glass.", "camera": "Wide shot", "sound": "Rain."},
+    ])
+    film = takes.thin(takes.read_take(written), [])
+    plain = takes.thin(takes.read_take({**written, "film": False}), [])
+    assert film is not None and "staging" in film
+    assert "staging" not in (plain or ""), "a plain video of six seconds is judged by its shot alone"
+
+
+@pytest.mark.parametrize("card", ["the same", "a later one"])
+def test_a_take_like_a_kling_film_stays_a_film_on_kling_and_goes_to_happy_wan_for_a_recording(studio, card):
+    asking(studio, True)
+    film = film_with_cast(studio)
+    media_entry(studio, film["id"], "@given", "Given", "audio", 5.0)
+    chosen = {"video_model": "happy-wan"}
+    # Long enough that the card's takes are not one take's worth together
+    first = kling_film(model="kling-draft", resolution="480p", duration_seconds=30, beats=[{**rain()["beats"][0], "end": 30}])
+    again = {"take_id": "again", "like": "rain"}
+    voiced = {"take_id": "voiced", "like": "rain", "references": [{"tag": "@kitchen", "role": "place"}, {"tag": "@given", "role": "voice"}]}
+    assert studio.client.patch("/v1/me", headers=auth("alice-token"), json={"settings": chosen}).status_code == 200
+    if card == "the same":
+        calls = [use("show_take", title="Rain", takes=[first, again, voiced])]
+    else:
+        calls = [use("show_take", title="Rain", takes=[first]), use("show_take", title="Rain", takes=[again, voiced])]
+    for call in calls:
+        studio.model.script(reply(call))
+        message(studio.client, film["id"], "The kitchen in the rain")
+    shown = {take["take_id"]: take for take in card_of(studio, film)["takes"]}
+    assert (shown["again"]["model"], shown["again"]["film"]) == ("kling-draft", True), "not on the person's own model"
+    assert (shown["voiced"]["model"], shown["voiced"]["film"]) == ("happy-wan", True)
+    studio.model.script(reply(say("Done.")))
+    message(studio.client, film["id"], "Thanks")
+    said = json.dumps(studio.model.requests[-1]["messages"])
+    assert "A recorded voice needs it" in said or "so Happy Wan makes this one" in said
+    assert "finish_draft" not in said and "has no 480p" not in said, "nothing about a resolution nobody asked for"
+
+
+def test_a_45_second_film_on_kling_is_refused_once_and_shown_after_a_call_that_gives_only_what_changes(studio):
+    asking(studio, True)
+    film = film_with_cast(studio)
+    shot = lambda start, end, action: {"start": start, "end": end, "action": action, "camera": "Wide shot, 24mm", "sound": "Rain."}
+    long = kling_film(duration_seconds=45, beats=[
+        shot(0, 15, "Rain runs down the glass."), shot(15, 30, "The lamp sways."), shot(30, 45, "The lamp goes out."),
+    ])
+    studio.model.script(
+        reply(use("show_take", title="Rain", takes=[long])),
+        reply(use("show_take", title="Rain", takes=[{"take_id": "rain", "duration_seconds": 43, "beats": [
+            {"start": 30, "end": 43},
+        ]}])),
+    )
+    message(studio.client, film["id"], "Forty five seconds of rain")
+    refused, shown = ended(studio.client, film["id"])[-2:]
+    assert refused["ok"] is False and "duration_seconds 43" in refused["summary"] and "take_id" in refused["summary"]
+    assert shown["ok"] is True, shown["summary"]
+    (take,) = card_of(studio, film)["takes"]
+    assert (take["model"], take["duration_seconds"]) == ("kling-draft", 43)
+    assert [(beat["start"], beat["end"], beat["action"]) for beat in take["beats"]] == [
+        (0, 15, "Rain runs down the glass."), (15, 30, "The lamp sways."), (30, 43, "The lamp goes out."),
+    ]
+
+
+SHORT = "someone/short/reference-to-video"
+
+
+def test_a_model_that_takes_2500_characters_refuses_a_long_take_says_so_and_refuses_the_cards_edit(studio, fal_catalog, monkeypatch):
+    monkeypatch.setitem(scripted_fal.ENDPOINTS, SHORT, {
+        "entry": ("Brief", "text-to-video", "", "active"), "price": (0.05, "seconds"),
+        "schema": ({"prompt": {"type": "string", "maxLength": 2500}, "duration": {"type": "integer", "minimum": 2, "maximum": 15},
+                    "image_urls": {"type": "array", "items": {"type": "string"}, "maxItems": 4}}, ["prompt"],
+                   {"video": scripted_fal.FILE}),
+    })
+    asking(studio, True)
+    film = film_with_cast(studio)
+    monkeypatch.setattr(studio.sessions, "fal", lambda: studio.agent.generator)
+    made = media_models.described(studio.agent.generator, "video", SHORT)
+    assert made.prompt_characters == 2500 and "prompts of up to 2,500 characters" in media_models.limits_said(made, "video")
+    short = rain(model=SHORT, references=[{"tag": "@kitchen", "role": "place"}])
+    long = {**short, "beats": [{**short["beats"][0], "action": "Rain runs down the glass. " * 100}]}
+    (refused,) = run(studio, film, use("show_take", title="Rain", takes=[long]))
+    assert refused["ok"] is False and "2,500" in refused["summary"] and "Shorten" in refused["summary"]
+    studio.model.script(reply(use("show_take", title="Rain", takes=[short])))
+    message(studio.client, film["id"], "Short then")
+    card = card_of(studio, film)
+    (take,) = card["takes"]
+    edited = {**take, "beats": [{**take["beats"][0], "action": "Rain runs down the glass. " * 100}]}
+    told = studio.client.post(f"/v1/projects/{film['id']}/takes/preview", headers=auth("alice-token"),
+                              json={"ui_id": card["ui_id"], "take": edited}).json()
+    assert "2,500" in told["problem"]
+
+
+def test_kling_counts_letters_outside_english_heavier():
+    def sized(letter: str) -> takes.Take:
+        return takes.read_take(rain(model="kling-draft", references=[], beats=[{**rain()["beats"][0], "action": letter * 23_000}]))
+
+    assert media_models.counted_characters("kling-draft", "a" * 24_000) == 24_000
+    assert sized("a")
+    with pytest.raises(takes.Invalid, match="outside English"):
+        sized("я")
+    assert takes.read_take(rain(model="happy-wan", references=[], beats=[{**rain()["beats"][0], "action": "я" * 23_000}]))

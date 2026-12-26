@@ -36,7 +36,9 @@ longest: the next one up is made, and said (`Offer.length`).
 
 An `Offer` is what a model takes and makes. A preset's is written in the
 preset (`preset_offer`, no network); an endpoint's is read from its schema
-(`endpoint_offer`). A take's card holds offers as `Offer.as_data` (the models
+(`endpoint_offer`). The longest prompt a model takes is part of it, since a
+film's full prompt is longer than many models take (`counted_characters`). A
+take's card holds offers as `Offer.as_data` (the models
 it may be switched to), and `Offer.from_data` reads them back.
 
 **What a generation tool's line prints** on the page passes `shown`, which
@@ -47,15 +49,16 @@ other line that is about an endpoint is written with `name_of`.
 from __future__ import annotations
 
 import dataclasses
+import math
 import re
 import weakref
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 from generation import (
     DEFAULT_IMAGE_MODEL, DEFAULT_VIDEO_MODEL, IMAGE_ASPECT_RATIOS, IMAGE_MODELS, IMAGE_PRESETS, IMAGE_REFERENCES,
-    IMAGE_RESOLUTION, IMAGE_RESOLUTIONS, MODEL_NAMES, VIDEO_ASPECT_RATIOS, VIDEO_LONGEST, VIDEO_MODELS, VIDEO_PRESETS,
+    IMAGE_RESOLUTION, IMAGE_RESOLUTIONS, KLING, KLING_FRAME, KLING_PROMPT_CHARACTERS, KLING_WORDS, MODEL_NAMES, VIDEO_ASPECT_RATIOS, VIDEO_LONGEST, VIDEO_MODELS, VIDEO_PRESETS,
     VIDEO_REFERENCES, VIDEO_RESOLUTIONS, VIDEO_SHORTEST, CatalogUnreachable, Endpoint, Generator, Schema, Unfit,
     asked_number, endpoint_input, is_endpoint, listed_words, preset_named,
 )
@@ -71,6 +74,11 @@ PRESETS = {"video": (*VIDEO_PRESETS, *VIDEO_MODELS), "image": (*IMAGE_MODELS, *I
 UNSTATED_MOST = 30
 # The clips and sounds Seedance's reference endpoint takes, as its documentation states them
 SEEDANCE_CLIPS = SEEDANCE_SOUNDS = 10
+# The most characters of the prompt a take is sent as, which is what Happy Wan's endpoints take (the `maxLength` of
+# `prompt` in its schema), so a long text a person wrote fits whole in one beat. A model may take less (`Offer`)
+PROMPT_CHARACTERS = 25_000
+# The models that count a prompt's characters outside English heavier (`KLING_PROMPT_CHARACTERS`)
+KLING_MODELS = frozenset({"kling-draft", "kling", KLING, KLING_WORDS, KLING_FRAME})
 
 # The last part of an endpoint id that says what the call starts from: words, one picture, several, or something else
 VIDEO_JOBS = {
@@ -198,7 +206,9 @@ class Offer:
     says it can make a video with no sound. `lengths` are the only lengths it
     makes, where its schema lists some that are not every whole second between
     the ends, and `()` otherwise. `opens` says its one picture goes to a
-    one-picture endpoint, which opens on it.
+    one-picture endpoint, which opens on it. `prompt_characters` is the longest
+    prompt it takes, the shortest over the endpoints a take may be sent to, and
+    0 where none is stated.
     """
 
     id: str
@@ -213,6 +223,7 @@ class Offer:
     silent: bool
     lengths: tuple[int, ...] = ()
     opens: bool = False
+    prompt_characters: int = 0
 
     def length(self, asked: int) -> int | None:
         """The length made for one asked: itself where it is made, else the next one up, and nothing past the longest."""
@@ -230,6 +241,7 @@ class Offer:
             "resolution": self.resolution, "shapes": list(self.shapes), "pictures": self.pictures, "clips": self.clips,
             "sounds": self.sounds, "silent": self.silent, "lengths": list(self.lengths),
             **({"opens": True} if self.opens else {}),
+            **({"prompt_characters": self.prompt_characters} if self.prompt_characters else {}),
         }
 
     @classmethod
@@ -256,7 +268,7 @@ class Offer:
             shapes=tuple(held("shapes", VIDEO_ASPECT_RATIOS)), pictures=int(held("pictures", UNSTATED_MOST)),
             clips=int(held("clips", SEEDANCE_CLIPS)), sounds=int(held("sounds", SEEDANCE_SOUNDS)),
             silent=bool(held("silent", True)), lengths=tuple(int(one) for one in data.get("lengths", ())),
-            opens=bool(data.get("opens", False)),
+            opens=bool(data.get("opens", False)), prompt_characters=int(data.get("prompt_characters") or 0),
         )
 
 
@@ -312,7 +324,7 @@ def preset_offer(name: str) -> Offer | None:
             id=name, label=preset.label, seconds=preset.seconds, resolutions=preset.resolutions,
             resolution=preset.defaults["resolution"], shapes=preset.shapes,
             pictures=preset.most.get("image", 0), clips=preset.most.get("video", 0), sounds=preset.most.get("audio", 0),
-            silent=not preset.always_sound,
+            silent=not preset.always_sound, prompt_characters=preset.prompt_characters,
         )
     if name in VIDEO_MODELS:
         resolutions = VIDEO_RESOLUTIONS[name]
@@ -400,7 +412,34 @@ def endpoint_offer(endpoint: str, schema: Schema) -> Offer:
         resolution=chosen, shapes=shapes, pictures=pictures, clips=most("video"), sounds=most("audio"),
         silent=schema.role("audio") is not None, lengths=lengths_of(schema) if video else (),
         opens=family_of(endpoint)[1] == "picture" and pictures == 1,
+        prompt_characters=prompt_limit(schema),
     )
+
+
+def prompt_limit(schema: Schema) -> int:
+    """The longest prompt an endpoint takes, by its prompt field's `maxLength`, or 0 where it states none."""
+    found = schema.prompt()
+    stated = found.summary.get("max_length") if found is not None else None
+    return stated if isinstance(stated, int) else 0
+
+
+def shortest_prompt(limits: Iterable[int]) -> int:
+    """The smallest of the prompt limits that are stated, or 0 where none is."""
+    return min((limit for limit in limits if limit), default=0)
+
+
+def counted_characters(model: str, prompt: str) -> int:
+    """How many characters a prompt counts as against its model's limit (`Offer.prompt_characters`).
+
+    Kling counts a character outside English as more than one, in the
+    proportion of its two limits (`KLING_PROMPT_CHARACTERS`); any other model
+    counts each as one.
+    """
+    if model not in KLING_MODELS:
+        return len(prompt)
+    english, other = KLING_PROMPT_CHARACTERS
+    heavier = sum(not character.isascii() for character in prompt)
+    return len(prompt) - heavier + math.ceil(heavier * english / other)
 
 
 def fits(offer: Offer, need: Need) -> str | None:
@@ -780,6 +819,10 @@ def own_offer(fal: Generator, value: str, need: Need) -> tuple[Offer | None, str
                 why = "cannot run here"
                 continue
             offer = endpoint_offer(endpoint, schema)
+            if need.made == "video":
+                # A take may be sent to any of the family's endpoints that make it
+                jobs = [family.jobs[job] for job in ("words", "pictures", "picture") if job in family.jobs]
+                offer = dataclasses.replace(offer, prompt_characters=shortest_prompt(prompt_limit(fal.schema(one)) for one in jobs))
             if (need.pictures and not offer.pictures) or (several and max(offer.pictures, offer.clips, offer.sounds) < 2):
                 why = refused_references(family, need)
                 continue
@@ -877,6 +920,8 @@ def limits_said(offer: Offer, made: str) -> str:
     if offer.resolutions:
         said.append(listed_words(list(offer.resolutions)))
     said.append(references_said(offer, made))
+    if made == "video" and 0 < offer.prompt_characters < PROMPT_CHARACTERS:
+        said.append(f"prompts of up to {offer.prompt_characters:,} characters")
     if made == "video" and offer.silent:
         said.append("with or without sound")
     elif made == "video" and preset_offer(offer.id) is not None:
@@ -905,7 +950,10 @@ def described(fal: Generator | None, made: str, value: str) -> Offer | None:
     by_endpoint = dict(zip(endpoints, offers))
     # As `own_offer` has it: the several-pictures endpoint, unless it takes no picture and the one-picture one does
     taking = next((by_endpoint[one] for one in taking if by_endpoint[one].pictures), by_endpoint[taking[0]] if taking else plain)
-    return dataclasses.replace(plain, pictures=taking.pictures, clips=taking.clips, sounds=taking.sounds, opens=taking.opens)
+    return dataclasses.replace(
+        plain, pictures=taking.pictures, clips=taking.clips, sounds=taking.sounds, opens=taking.opens,
+        prompt_characters=shortest_prompt(one.prompt_characters for one in offers),
+    )
 
 
 def chosen_lines(fal: Generator | None, settings: Mapping[str, Any]) -> list[str]:

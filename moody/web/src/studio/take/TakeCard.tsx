@@ -10,7 +10,7 @@
  * `moody/control/agent.py` writes).
  *
  * The card opens folded, every time and also as the log is read back, on one sentence of what is
- * about to be made (`madeLine` in `take.ts`: "A 45-second video in 9 shots, made with Kling 4.5
+ * about to be made (`madeLine` in `take.ts`: "A 43-second video in 9 shots, made with Kling 4.5
  * draft."), how long that takes, a row of small squares of the pictures the video is made from
  * (`madeFrom`; each opens in the studio's viewer, whose arrows move through the row), and two
  * controls: Generate and View details. Nothing else of a take shows folded, the price included, so
@@ -21,17 +21,22 @@
  * resolution, each model bringing its own, and no control where it leaves no choice), how long it
  * takes, which follows each of those as it is changed, and its price in credits, the library
  * entries it names as small square pictures each with its tag and nothing more (a press opens the
- * studio's viewer), its time as a bar drawn to scale, and its shots as one text the person edits
- * like a page (`shotsText` and `readShots`): each shot's time, what happens, and its `Camera:` and
- * `Sound:` lines. The standing paragraphs every take keeps (look, camera, acting, continuity, and
- * what to avoid) are a fold below, and below that the exact prompt it would be sent as, in full
- * view with a button that copies the whole of it, since the card is where the person reads the
- * prompt. Undo walks back through every edit.
+ * studio's viewer), its time as a bar drawn to scale, then its two halves. The general part,
+ * folded: who each reference picture is, its note edited in place, and the standing paragraphs
+ * every take keeps (look, staging, lighting, camera, acting, continuity, music, and what to avoid).
+ * Then shot by shot, as a list or, under "As text", as one text to write or paste whole
+ * (`shotsText` and `readShots`). In the list a shot is closed on its number, its time, the start of
+ * what happens, and a line each of its camera and sound, so a take of fifteen long shots is read at
+ * a glance; a press opens it on its time and its five parts (`BEAT_PARTS`), each under a plain
+ * label and edited in place, with the shot moved earlier or later, a shot added after it, or the
+ * shot removed, and one control opens or closes them all. Below them the exact prompt it would be
+ * sent as, in full view with a button that copies the whole of it and its length in characters,
+ * since the card is where the person reads the prompt. Undo walks back through every edit.
  *
  * The roles the references play are not edited here: the answer carries each as the card received
  * it, so what the control plane reads (`takes.read_answer`) is the same as when the card edited
- * them. A text that does not read as shots, or a timeline with a gap, says why in place of the
- * price, and Generate waits for it.
+ * them. A text that does not read as shots, a shot that says nothing of what happens, or a timeline
+ * with a gap says why in place of the price, and Generate waits for it.
  *
  * A film take that is long to make comes with a fast first version the person can see their film
  * move in before they wait for it (`takes.fast_first`), in one line with one button, folded as
@@ -67,6 +72,8 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   ChevronDown,
   Lock,
@@ -74,6 +81,7 @@ import {
   Plus,
   Redo2,
   RotateCcw,
+  Trash2,
   Undo2,
   Zap,
 } from "lucide-react";
@@ -82,6 +90,7 @@ import {
   type Asset,
   type Media,
   type ShownTake,
+  type TakeBeat,
   type TakeFields,
   type TakeModel,
   type TakePreview,
@@ -111,7 +120,10 @@ import type { Locked } from "../transcript";
 import { useTakeServices } from "./context";
 import {
   addReference,
+  addShot,
   askFastWords,
+  BEAT_PARTS,
+  canAddShot,
   entryTagged,
   fastFirst,
   fastWords,
@@ -120,15 +132,20 @@ import {
   isTakeFields,
   madeFrom,
   madeLine,
+  moveShot,
   namedTags,
+  paragraphOf,
   pickable,
   pushed,
   readAnswer,
   readShots,
   redone,
+  removeShot,
   secondsSaid,
+  setCut,
   setDuration,
   setModel,
+  setPart,
   shotsText,
   timelineProblem,
   undone,
@@ -156,7 +173,7 @@ interface Pictured {
 
 /**
  * A take's text as the person last typed it, which stands while the take's beats are the ones it
- * read as: an undo or a new length writes the beats anew, and the text follows them.
+ * read as: an undo, a new length, or an edit in the list writes the beats anew, and the text follows.
  */
 interface Draft {
   /** The words, as typed. */
@@ -166,6 +183,15 @@ interface Draft {
   /** Why it does not read as shots, or `null`. */
   problem: string | null;
 }
+
+/** What an empty standing paragraph with no house default asks for, by its key. */
+const PARAGRAPH_HINTS: Readonly<Record<string, string>> = {
+  staging:
+    "The place as a map: who is left and right, what stands where, and where the light comes from.",
+  lighting:
+    "Every light: where it is, how warm, how hard or soft, what it falls on, and how it changes.",
+  music: "The score, second by second. Left empty, there is no music.",
+};
 
 /** Props of {@link TakeCard}. */
 export interface TakeCardProps {
@@ -257,7 +283,7 @@ export function TakeCard({
   const opened = useMemo(() => shown.map(fieldsOf), [shown]);
   const kept = `card.${remember}`;
   const [history, setHistory] = useState<History<TakeFields[]>>(() =>
-    historyOf(readPreference(kept, isTakes) ?? opened),
+    historyOf(readPreference(kept, isTakes)?.map(fieldsOf) ?? opened),
   );
   const frozen = locked !== null;
   const takes = frozen
@@ -570,6 +596,7 @@ export function TakeCard({
                 preview={previews[index] ?? {}}
                 problem={problems[index] ?? null}
                 shots={draftOf(take)?.text ?? shotsText(take.beats)}
+                onShots={(text, first) => typeShots(index, take, text, first)}
                 standing={ui.standing ?? []}
                 aspects={ui.aspects ?? [take.aspect_ratio]}
                 frozen={frozen}
@@ -590,7 +617,6 @@ export function TakeCard({
                 onEdit={(change, replace) => {
                   edit(index, change, replace);
                 }}
-                onShots={(text, first) => typeShots(index, take, text, first)}
                 onAdd={(asset, role) => {
                   const cover = entryCover(asset);
                   setAdded((current) =>
@@ -719,7 +745,7 @@ export function TakeCard({
                   <Check className="size-4" aria-hidden="true" />
                 )}
                 {ui.submit ?? "Generate"}
-                {unfolded ? (
+                {unfolded && total > 0 ? (
                   <span className="take-price">{chargeText(total)}</span>
                 ) : null}
               </button>
@@ -870,8 +896,16 @@ interface TakeViewProps {
   preview: TakePreview;
   /** What keeps it from being made, or `null`. */
   problem: string | null;
-  /** Its shots as the one text the person edits. */
+  /** Its shots as one text. */
   shots: string;
+  /**
+   * Takes its shots' text as typed.
+   *
+   * @param text The words.
+   * @param first Whether no edit has reached the take since the text was entered.
+   * @returns Whether the take changed.
+   */
+  onShots: (text: string, first: boolean) => boolean;
   /** The standing paragraphs, with their defaults. */
   standing: readonly TakeStanding[];
   /** The frames it may be made in. */
@@ -888,14 +922,6 @@ interface TakeViewProps {
   pictures: ReadonlyMap<string, Pictured>;
   /** Changes it; with `replace`, as the same edit as the last, so Undo takes both back at once. */
   onEdit: (change: (take: TakeFields) => TakeFields, replace?: boolean) => void;
-  /**
-   * Takes its shots' text as typed.
-   *
-   * @param text The words.
-   * @param first Whether no edit has reached the take since the text was entered.
-   * @returns Whether the take changed.
-   */
-  onShots: (text: string, first: boolean) => boolean;
   /** Adds a library entry to what it names. */
   onAdd: (asset: Asset, role: string) => void;
   /** Opens a reference in the studio's viewer, or `null` where there is none. */
@@ -903,8 +929,7 @@ interface TakeViewProps {
 }
 
 /**
- * Renders one take unfolded: what it makes, its references, its timeline, its shots as one text,
- * its standing paragraphs, and the prompt it would be sent as.
+ * Renders one take unfolded: what it makes, its references, its timeline, its shots, its standing paragraphs, and the prompt it would be sent as.
  *
  * @param props The component's props.
  * @returns The take.
@@ -915,6 +940,7 @@ function TakeView({
   preview,
   problem,
   shots,
+  onShots,
   standing,
   aspects,
   frozen,
@@ -923,7 +949,6 @@ function TakeView({
   onApprove,
   pictures,
   onEdit,
-  onShots,
   onAdd,
   onView,
 }: TakeViewProps) {
@@ -950,7 +975,6 @@ function TakeView({
   const resolutions = [
     ...new Set([take.resolution, ...(model?.resolutions ?? [])]),
   ].filter((each) => each !== "");
-  const shotsId = useId();
 
   return (
     <article className="take" data-take={take.take_id} data-approved={approved}>
@@ -1047,95 +1071,531 @@ function TakeView({
         onView={onView}
       />
       <Timeline take={take} />
-      <div className="take-shots">
-        <label className="take-shots-label" htmlFor={shotsId}>
-          Shots
-        </label>
-        {frozen ? null : (
-          <p className="ui-hint">
-            Each shot starts with its time, like 0–3s. Camera and Sound lines
-            are optional.
-          </p>
-        )}
-        <Words
-          id={shotsId}
-          className="take-shots-text"
-          value={shots}
-          readOnly={frozen}
-          rows={6}
-          onChange={onShots}
+      <div className="take-general">
+        <h4 className="take-half">The general part</h4>
+        <People
+          take={take}
+          frozen={frozen}
+          pictures={pictures}
+          onEdit={onEdit}
         />
-      </div>
-      <details className="take-standing">
-        <summary>
-          <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
-          How every second is made: look, camera, acting, continuity, and what
-          to avoid
-        </summary>
-        {standing.map((paragraph) => {
-          const value = take.standing[paragraph.key] ?? paragraph.default;
-          return (
-            <section key={paragraph.key} className="take-paragraph">
-              <header>
-                <h4>{paragraph.label}</h4>
-                {frozen || value === paragraph.default ? null : (
-                  <button
-                    type="button"
-                    className="ui-default"
-                    onClick={() => {
-                      onEdit((each) => ({
+        <details className="take-standing">
+          <summary>
+            <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
+            How every second is made, and what to avoid
+          </summary>
+          {standing.map((paragraph) => {
+            const { value, house } = paragraphOf(take, paragraph);
+            return (
+              <section key={paragraph.key} className="take-paragraph">
+                <header>
+                  <h4>{paragraph.label}</h4>
+                  {frozen || value === house || house === "" ? null : (
+                    <button
+                      type="button"
+                      className="ui-default"
+                      onClick={() => {
+                        onEdit((each) => ({
+                          ...each,
+                          standing: {
+                            ...each.standing,
+                            [paragraph.key]: house,
+                          },
+                        }));
+                      }}
+                    >
+                      <RotateCcw className="size-3" aria-hidden="true" />
+                      Reset this section
+                    </button>
+                  )}
+                </header>
+                <Words
+                  label={paragraph.label}
+                  className="take-paragraph-text"
+                  value={value}
+                  placeholder={PARAGRAPH_HINTS[paragraph.key]}
+                  readOnly={frozen}
+                  rows={3}
+                  onChange={(next, first) => {
+                    onEdit(
+                      (each) => ({
                         ...each,
-                        standing: {
-                          ...each.standing,
-                          [paragraph.key]: paragraph.default,
-                        },
-                      }));
-                    }}
-                  >
-                    <RotateCcw className="size-3" aria-hidden="true" />
-                    Reset this section
-                  </button>
-                )}
-              </header>
-              <Words
-                label={paragraph.label}
-                className="take-paragraph-text"
-                value={value}
-                readOnly={frozen}
-                rows={3}
-                onChange={(next, first) => {
-                  onEdit(
-                    (each) => ({
-                      ...each,
-                      standing: { ...each.standing, [paragraph.key]: next },
-                    }),
-                    !first,
-                  );
-                  return true;
-                }}
-              />
-            </section>
-          );
-        })}
-      </details>
+                        standing: { ...each.standing, [paragraph.key]: next },
+                      }),
+                      !first,
+                    );
+                    return true;
+                  }}
+                />
+              </section>
+            );
+          })}
+        </details>
+      </div>
+      <Shots
+        take={take}
+        frozen={frozen}
+        onEdit={onEdit}
+        text={shots}
+        onType={onShots}
+      />
       {problem === null ? null : (
         <p className="take-problem" role="status">
           {problem}
         </p>
       )}
-      <details className="take-prompt" open>
-        <summary>
-          <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
-          The full prompt
-        </summary>
-        {preview.prompt === undefined ? null : (
-          <span className="take-prompt-copy">
-            <CopyButton text={preview.prompt} label="Copy the prompt" />
+      {/* A take that is refused has no prompt to show, and none is being put together. */}
+      {preview.prompt === undefined && problem !== null ? null : (
+        <details className="take-prompt" open>
+          <summary>
+            <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
+            The full prompt
+            {preview.prompt === undefined ? null : (
+              <span className="take-prompt-length">
+                {Array.from(preview.prompt).length.toLocaleString("en-US")}{" "}
+                characters
+              </span>
+            )}
+          </summary>
+          {preview.prompt === undefined ? null : (
+            <span className="take-prompt-copy">
+              <CopyButton text={preview.prompt} label="Copy the prompt" />
+            </span>
+          )}
+          <pre className="mono">{preview.prompt ?? "Putting it together…"}</pre>
+        </details>
+      )}
+    </article>
+  );
+}
+
+/** Props of {@link People}. */
+interface PeopleProps {
+  /** The take. */
+  take: TakeFields;
+  /** Whether the card is locked in. */
+  frozen: boolean;
+  /** Each reference's square, by its tag, which has its entry's name. */
+  pictures: ReadonlyMap<string, Pictured>;
+  /** Changes the take, as {@link TakeViewProps.onEdit} does. */
+  onEdit: TakeViewProps["onEdit"];
+}
+
+/**
+ * Renders who each reference picture is, folded: its tag, name, and role over its note, which the
+ * prompt says after them and the person edits in place.
+ *
+ * @param props The component's props.
+ * @returns The fold, or nothing for a take that names no reference.
+ */
+function People({ take, frozen, pictures, onEdit }: PeopleProps) {
+  const id = useId();
+  if (take.references.length === 0) {
+    return null;
+  }
+  return (
+    <details className="take-standing take-people">
+      <summary>
+        <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
+        Who and what the reference pictures are
+      </summary>
+      {take.references.map((reference) => (
+        <div key={reference.tag} className="take-paragraph">
+          <label className="take-person" htmlFor={`${id}-${reference.tag}`}>
+            <span className="mono take-ref-tag">{reference.tag}</span>
+            <span>
+              {pictures.get(reference.tag.toLowerCase())?.name}, {reference.role}
+            </span>
+          </label>
+          <Words
+            id={`${id}-${reference.tag}`}
+            className="take-paragraph-text"
+            value={reference.note ?? ""}
+            placeholder="Who or what this is, for someone who cannot see it, and what to take from the picture."
+            readOnly={frozen}
+            rows={3}
+            onChange={(note, first) => {
+              onEdit(
+                (each) => ({
+                  ...each,
+                  references: each.references.map((other) =>
+                    other.tag === reference.tag ? { ...other, note } : other,
+                  ),
+                }),
+                !first,
+              );
+              return true;
+            }}
+          />
+        </div>
+      ))}
+    </details>
+  );
+}
+
+/** Props of {@link Shots}. */
+interface ShotsProps {
+  /** The take. */
+  take: TakeFields;
+  /** Whether the card is locked in. */
+  frozen: boolean;
+  /** Changes the take, as {@link TakeViewProps.onEdit} does. */
+  onEdit: TakeViewProps["onEdit"];
+}
+
+/** Props of {@link Shots}. */
+interface ShotsViewProps extends ShotsProps {
+  /** The shots as one text. */
+  text: string;
+  /** Takes the text as typed, as {@link TakeViewProps.onShots} does. */
+  onType: TakeViewProps["onShots"];
+}
+
+/**
+ * Renders a take's shots as a list, each closed on its summary until it is pressed, under one
+ * control that opens or closes them all. Which shots are open is the page's alone, kept by their
+ * places and moved with them as one is added or removed. "As text" shows them as one text instead.
+ *
+ * @param props The component's props.
+ * @returns The shots.
+ */
+function Shots({ take, frozen, onEdit, text, onType }: ShotsViewProps) {
+  const [asText, setAsText] = useState(false);
+  const textId = useId();
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
+  const all = take.beats.every((_, index) => open.has(index));
+  /** The open places after a shot is put in (`by` 1) or taken out (`by` -1) at a place. */
+  const shifted = (at: number, by: 1 | -1): Set<number> =>
+    new Set(
+      [...open].flatMap((each) =>
+        each < at ? [each] : by === -1 && each === at ? [] : [each + by],
+      ),
+    );
+  return (
+    <div className="take-shots">
+      <div className="take-shots-head">
+        <h4 className="take-half">Shot by shot</h4>
+        <div className="take-views" role="group" aria-label="How shots show">
+          {([false, true] as const).map((view) => (
+            <button
+              key={String(view)}
+              type="button"
+              className="take-view"
+              aria-pressed={asText === view}
+              onClick={() => {
+                setAsText(view);
+              }}
+            >
+              {view ? "As text" : "Shots"}
+            </button>
+          ))}
+        </div>
+        {asText ? null : (
+          <button
+            type="button"
+            className="ui-default"
+            onClick={() => {
+              setOpen(new Set(all ? [] : take.beats.map((_, index) => index)));
+            }}
+          >
+            {all ? "Close all shots" : "Open all shots"}
+          </button>
+        )}
+      </div>
+      {asText ? (
+        <>
+          {frozen ? null : (
+            <p className="ui-hint" id={`${textId}-hint`}>
+              Each shot starts with its time, like 0–3s, then its parts, each
+              after its name. Any part may be left out.
+            </p>
+          )}
+          <Words
+            id={textId}
+            label="Shots as text"
+            className="take-shots-text"
+            value={text}
+            readOnly={frozen}
+            rows={8}
+            onChange={onType}
+          />
+        </>
+      ) : (
+        <ol className="take-shot-list">
+          {take.beats.map((beat, index) => (
+            <Shot
+              key={index}
+              take={take}
+              index={index}
+              beat={beat}
+              open={open.has(index)}
+              frozen={frozen}
+              onEdit={onEdit}
+              onToggle={() => {
+                const next = new Set(open);
+                if (!next.delete(index)) {
+                  next.add(index);
+                }
+                setOpen(next);
+              }}
+              onAdd={() => {
+                onEdit((each) => addShot(each, index));
+                setOpen(shifted(index + 1, 1).add(index + 1));
+              }}
+              onMove={(by) => {
+                onEdit((each) => moveShot(each, index, by));
+                const next = new Set(open);
+                next.delete(index);
+                if (open.has(index + by)) {
+                  next.add(index);
+                }
+                setOpen(next.add(index + by));
+              }}
+              onRemove={() => {
+                onEdit((each) => removeShot(each, index));
+                setOpen(shifted(index, -1));
+              }}
+            />
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/** Props of {@link Shot}. */
+interface ShotProps extends ShotsProps {
+  /** Its place among the shots, from 0. */
+  index: number;
+  /** The shot. */
+  beat: TakeBeat;
+  /** Whether it is opened. */
+  open: boolean;
+  /** Opens or closes it. */
+  onToggle: () => void;
+  /** Adds a shot after it. */
+  onAdd: () => void;
+  /** Removes it. */
+  onRemove: () => void;
+  /**
+   * Moves it one place.
+   *
+   * @param by -1 for earlier, 1 for later.
+   */
+  onMove: (by: -1 | 1) => void;
+}
+
+/**
+ * Renders one shot: closed, its number, time, what happens in two lines, and a line each of its
+ * camera and sound; opened, the times it runs between and its five parts, a card locked in leaving
+ * out those with no words.
+ *
+ * @param props The component's props.
+ * @returns The shot.
+ */
+function Shot({
+  take,
+  index,
+  beat,
+  open,
+  frozen,
+  onEdit,
+  onToggle,
+  onAdd,
+  onRemove,
+  onMove,
+}: ShotProps) {
+  const body = useId();
+  const number = String(index + 1);
+  const last = index === take.beats.length - 1;
+  return (
+    <li className="take-shot" data-open={open}>
+      <button
+        type="button"
+        className="take-shot-head"
+        aria-expanded={open}
+        aria-controls={open ? body : undefined}
+        onClick={onToggle}
+      >
+        <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
+        <span className="take-shot-number">Shot {number}</span>
+        <span className="take-shot-time">
+          {secondsSaid(beat.start)}–{secondsSaid(beat.end)}s
+        </span>
+        {open ? null : (
+          <span className="take-shot-summary">
+            <span className="take-shot-action">
+              {beat.action.trim() === ""
+                ? "Nothing happens yet."
+                : beat.action}
+            </span>
+            {BEAT_PARTS.filter(
+              (part) => part.key === "camera" || part.key === "sound",
+            ).map((part) =>
+              (beat[part.key] ?? "") === "" ? null : (
+                <span key={part.key} className="take-shot-note">
+                  <span className="take-shot-note-label">{part.label}</span>{" "}
+                  {beat[part.key]}
+                </span>
+              ),
+            )}
           </span>
         )}
-        <pre className="mono">{preview.prompt ?? "Putting it together…"}</pre>
-      </details>
-    </article>
+      </button>
+      {open ? (
+        <div className="take-shot-body" id={body}>
+          <div className="take-shot-times">
+            <Time
+              label="From"
+              shot={number}
+              value={beat.start}
+              readOnly={frozen || index === 0}
+              onCommit={(seconds) => {
+                onEdit((each) => setCut(each, index - 1, seconds));
+              }}
+            />
+            <Time
+              label="To"
+              shot={number}
+              value={beat.end}
+              readOnly={frozen || last}
+              onCommit={(seconds) => {
+                onEdit((each) => setCut(each, index, seconds));
+              }}
+            />
+          </div>
+          {BEAT_PARTS.filter(
+            (part) => !frozen || (beat[part.key] ?? "") !== "",
+          ).map((part) => (
+            <div key={part.key} className="take-part">
+              <label
+                className="take-part-label"
+                htmlFor={`${body}-${part.key}`}
+              >
+                {part.label}
+              </label>
+              <Words
+                id={`${body}-${part.key}`}
+                className="take-part-text"
+                value={beat[part.key] ?? ""}
+                readOnly={frozen}
+                rows={2}
+                onChange={(words, first) => {
+                  onEdit(
+                    (each) => setPart(each, index, part.key, words),
+                    !first,
+                  );
+                  return true;
+                }}
+              />
+            </div>
+          ))}
+          {frozen ? null : (
+            <div className="take-shot-actions">
+              <button
+                type="button"
+                className="ui-default"
+                disabled={index === 0}
+                onClick={() => {
+                  onMove(-1);
+                }}
+              >
+                <ArrowUp className="size-3.5" aria-hidden="true" />
+                Move earlier
+              </button>
+              <button
+                type="button"
+                className="ui-default"
+                disabled={last}
+                onClick={() => {
+                  onMove(1);
+                }}
+              >
+                <ArrowDown className="size-3.5" aria-hidden="true" />
+                Move later
+              </button>
+              <button
+                type="button"
+                className="ui-default"
+                disabled={!canAddShot(take, index)}
+                onClick={onAdd}
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+                Add a shot after
+              </button>
+              <button
+                type="button"
+                className="ui-default"
+                disabled={take.beats.length < 2}
+                onClick={onRemove}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                Remove shot
+              </button>
+            </div>
+          )}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/** Props of {@link Time}. */
+interface TimeProps {
+  /** Which end of the shot it is. */
+  label: "From" | "To";
+  /** The shot's number, for the field's accessible name. */
+  shot: string;
+  /** The time, in seconds. */
+  value: number;
+  /** Whether it is only read: the take's first and last times are its start and its length. */
+  readOnly: boolean;
+  /**
+   * Called with the time typed, as the field is left or Enter is pressed.
+   *
+   * @param seconds The time.
+   */
+  onCommit: (seconds: number) => void;
+}
+
+/**
+ * Renders one end of a shot's time, taken when the person is done with it rather than at each
+ * keystroke, since the first digit of `12` is a time of its own.
+ *
+ * @param props The component's props.
+ * @returns The field.
+ */
+function Time({ label, shot, value, readOnly, onCommit }: TimeProps) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const commit = (): void => {
+    if (typed !== null && typed.trim() !== "") {
+      onCommit(Number(typed));
+    }
+    setTyped(null);
+  };
+  return (
+    <label className="take-time">
+      <span className="take-part-label">{label}</span>
+      <input
+        type="number"
+        inputMode="decimal"
+        step="0.5"
+        min="0"
+        aria-label={`Shot ${shot} ${label.toLowerCase()}, in seconds`}
+        value={typed ?? secondsSaid(value)}
+        readOnly={readOnly}
+        onChange={(event) => {
+          setTyped(event.target.value);
+        }}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            commit();
+          }
+        }}
+      />
+      <span aria-hidden="true">s</span>
+    </label>
   );
 }
 
@@ -1149,6 +1609,8 @@ interface WordsProps {
   className: string;
   /** The words. */
   value: string;
+  /** What stands in the field while it is empty. */
+  placeholder?: string | undefined;
   /** Whether they are only read. */
   readOnly: boolean;
   /** How many lines it shows. */
@@ -1176,6 +1638,7 @@ function Words({
   label,
   className,
   value,
+  placeholder,
   readOnly,
   rows,
   onChange,
@@ -1184,11 +1647,22 @@ function Words({
   const element = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const area = element.current;
-    // A text area in a closed fold measures nothing, and keeps its rows until it does.
-    if (area !== null && area.scrollHeight > 0) {
-      area.style.height = "auto";
-      area.style.height = `${String(area.scrollHeight + area.offsetHeight - area.clientHeight)}px`;
+    if (area === null) {
+      return;
     }
+    const fit = (): void => {
+      // A text area in a closed fold measures nothing, and keeps its rows until it does.
+      if (area.scrollHeight > 0) {
+        area.style.height = "auto";
+        area.style.height = `${String(area.scrollHeight + area.offsetHeight - area.clientHeight)}px`;
+      }
+    };
+    fit();
+    const fold = area.closest("details");
+    fold?.addEventListener("toggle", fit);
+    return () => {
+      fold?.removeEventListener("toggle", fit);
+    };
   }, [value]);
   return (
     <textarea
@@ -1197,6 +1671,7 @@ function Words({
       aria-label={label}
       className={`field take-words ${className}`}
       value={value}
+      placeholder={readOnly ? undefined : placeholder}
       readOnly={readOnly}
       rows={rows}
       spellCheck
@@ -1479,7 +1954,8 @@ interface TimelineProps {
 }
 
 /**
- * Renders a take's time as a bar drawn to scale, a stretch per beat.
+ * Renders a take's time as a bar drawn to scale, a stretch per beat, each with its times, or its
+ * shot's number where it is too narrow for them, as most are with many shots on a phone.
  *
  * @param props The component's props.
  * @returns The bar.
@@ -1494,7 +1970,10 @@ function Timeline({ take }: TimelineProps) {
           className="take-stretch"
           style={{ flexGrow: Math.max(beat.end - beat.start, 0) / total }}
         >
-          {secondsSaid(beat.start)}–{secondsSaid(beat.end)}s
+          <span className="take-stretch-time">
+            {secondsSaid(beat.start)}–{secondsSaid(beat.end)}s
+          </span>
+          <span className="take-stretch-number">{index + 1}</span>
         </span>
       ))}
     </div>

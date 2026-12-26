@@ -17,13 +17,22 @@ with `take`). A take is plain data the agent writes and the person edits:
   (`approved_first`), so the faces, place, and style the project is built
   from lead what the model is given;
 - its beats (`Beat`): a timeline from 0 to the length with no gap and no
-  overlap, each saying who does what where (tags written in the text), the
-  camera (size, angle, lens, move, speed), and what is heard;
+  overlap, each one shot in five written parts (`BEAT_FIELDS`): the camera
+  (size, angle, lens, move, speed), the frame (the composition as a map of
+  foreground, middle, and background), the action (who does what where, tags
+  written in the text), the world (the light and what moves by itself), and
+  what is heard;
 - its standing paragraphs (`STANDING`): what holds for the whole clip (look,
-  camera discipline, acting, continuity, and what to avoid), whose house
-  defaults are kept here, once, and filled in where the agent leaves one out.
-  The agent is taught them through the tool's description, which is built
-  from the same table, so the card and the agent read one source.
+  staging, lighting, camera discipline, acting, continuity, music, and what
+  to avoid), whose house defaults are kept here, once, and filled in where the
+  agent leaves one out. Staging, lighting, and music have no default, and an empty one is not
+  in the prompt. The agent is taught them through the tool's description,
+  which is built from the same table, so the card and the agent read one
+  source.
+
+A take's text runs long, so one the agent shows again, or the next one of a
+film, need say only what is new: what it leaves out comes from the take it is
+like (`filled`).
 
 The prompt a take is sent as is assembled here alone (`assemble`), from the
 same take the card shows, so the words the person approves are the words
@@ -42,8 +51,12 @@ takes what that cannot (`media_models.settle`, which `Agent.tool_show_take`
 asks before a take is read). A take read with the model `cinematic` is a film
 on Happy Wan, which is what a card holding that name was made with, so an
 approval given for one still holds. A take is held to its model's lengths,
-frames, and resolutions (`offer_of`): a preset's own, else what the card
-lists for that endpoint.
+frames, resolutions, and longest prompt (`offer_of`): a preset's own, else
+what the card lists for that endpoint.
+
+A take the agent writes thin makes a thin video, so one it shows for a model
+that follows a shot list is held to being written in full, its shots and the
+general part around them (`thin`).
 
 A film take is held to the cinematic route's rules here
 (`cinematic_refusal`), since steps written only in a skill get skipped and a
@@ -87,8 +100,8 @@ of an hour by its length and its resolution, and the person choosing both is
 the one who waits. Two things follow from it where a take is long to make
 (`LONG_WAIT`): a resolution over `USUAL_RESOLUTION` that nobody asked for
 comes down to it as the card is written (`long_for_sharpness`), and a film's
-take is offered as a fast first version (`fast_first`), so the person sees
-their film move before they wait for it.
+take that is not already a draft is offered as a fast first version
+(`fast_first`), so the person sees their film move before they wait for it.
 """
 
 from __future__ import annotations
@@ -105,10 +118,12 @@ from typing import Any, Callable, Protocol
 import board
 import looks
 import media_models
+from guide_spec import WRITTEN_CAMERA
 from approval import STATUS, STATUSES, normal_status, settled_metadata
 from generation import (
     KLING,
     KLING_FRAME,
+    KLING_PROMPT_CHARACTERS,
     KLING_WORDS,
     VIDEO_ASPECT_RATIOS,
     VIDEO_FRAME,
@@ -121,7 +136,7 @@ from generation import (
     video_kilotokens,
     video_preset,
 )
-from media_models import Need, Offer
+from media_models import PROMPT_CHARACTERS, Need, Offer
 
 # A take's id, which the agent chooses so a revised take keeps it: lowercase letters, digits, and dashes
 TAKE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
@@ -155,10 +170,7 @@ CINEMATIC_NOTES = {
 MOST_TAKES = 12
 MOST_BEATS = 16
 SHORTEST_BEAT = 0.5
-# The most characters of the prompt a take is sent as, which is what Happy Wan's endpoints take (the `maxLength` of
-# `prompt` in its schema; Seedance 2.5's states none), so a long text a person wrote fits whole in one beat
-PROMPT_CHARACTERS = 25_000
-# The part of it kept for each reference's name and label, which the prompt gains as it is sent (`Agent.labeled`)
+# The part of the longest prompt (`PROMPT_CHARACTERS`) kept for each reference's name and label, which the prompt gains as it is sent (`Agent.labeled`)
 REFERENCE_CHARACTERS = 200
 # The most characters the takes of one card come to, which leaves an answer carrying them all, with its note, under the
 # most a message may lock in for a take card (`service.MESSAGE_LIMIT`)
@@ -173,11 +185,19 @@ LONG = "long"
 LONG_WAIT = 600
 # The resolution a take is made at unless the person asks for a sharper one
 USUAL_RESOLUTION = "720p"
-# A beat's fields the person edits, in the order the card shows them
-BEAT_FIELDS = ("action", "camera", "sound")
+# A beat's written parts, in the order the card shows them and the prompt says them
+BEAT_FIELDS = ("camera", "frame", "action", "world", "sound")
 
-# The standing paragraphs: each one's key, its label on the card, and the house default where the agent writes none.
-# The defaults are what the cinematic skill's chunk prompt and motion guide teach a good video prompt holds.
+# The Avoid paragraph's house default for a take with no music paragraph, and for one that has it (`read_take`)
+AVOID_SCORED = (
+    "No text, subtitles, logos, or watermarks. No morphing, melting, extra limbs or fingers, flicker, or warping. No one "
+    "speaks but the characters named."
+)
+AVOID_QUIET = f"No music. {AVOID_SCORED}"
+
+# The standing paragraphs: each one's key, its label on the card, and the house default where the agent writes none,
+# empty for one that has none. The defaults are what the cinematic skill's chunk prompt and motion guide teach a good
+# video prompt holds.
 STANDING: tuple[tuple[str, str, str], ...] = (
     (
         "look",
@@ -185,32 +205,30 @@ STANDING: tuple[tuple[str, str, str], ...] = (
         "The same style in every shot, as the references show it: the medium first, then the palette, the light, the "
         "lens, and the texture. Clean, detailed frames with steady exposure and color from the first second to the last.",
     ),
+    ("staging", "Staging", ""),
+    ("lighting", "Lighting", ""),
     (
         "camera",
         "Camera discipline",
-        "One camera move a shot, named after its size and lens and done once, smoothly, at the speed written; a shot "
-        "with no move is locked off. Cut only where a beat begins, as a hard cut with no dissolve, and keep the camera "
-        "on one side of the line between the characters.",
+        "The camera moves in most shots, as each shot writes it: smoothly, at its speed, from its start to its end, and a "
+        "move in two phases plays them in order. A locked-off shot is alive inside. Cut only where a beat begins, as a "
+        "hard cut with no dissolve, and keep the camera on one side of the line between the characters.",
     ),
     (
         "acting",
         "Acting and motion",
-        "Natural, motivated movement with weight and follow-through: the eyes lead each turn, eyelines match across "
-        "cuts, and each beat is one clear action with its start and its end. Lips move only on a spoken line, in sync "
-        "with it.",
+        "Natural, motivated movement with weight and follow-through: the eyes lead each turn, then the head, then the "
+        "hands, and eyelines match across cuts. Each shot plays one or two large actions and the reaction they cause, "
+        "before a living backdrop whose parts move by themselves, each with its own direction, speed, and rhythm. Lips move only on a spoken line, in sync with it.",
     ),
     (
         "continuity",
         "Continuity",
         "The same faces, bodies, costumes, props, and place as the references in every shot. Each character keeps "
-        "their side of the frame, and the light stays the place's.",
+        "their side of the frame, what stands where stays there, and the light keeps the place's direction.",
     ),
-    (
-        "avoid",
-        "Avoid",
-        "No music. No text, subtitles, logos, or watermarks. No morphing, melting, extra limbs or fingers, flicker, or "
-        "warping. No one speaks but the characters named, and nothing happens that the beats do not say.",
-    ),
+    ("music", "Music", ""),
+    ("avoid", "Avoid", AVOID_QUIET),
 )
 STANDING_KEYS = tuple(key for key, _, _ in STANDING)
 STANDING_DEFAULTS = {key: default for key, _, default in STANDING}
@@ -226,15 +244,30 @@ class Invalid(ValueError):
         self.message = message
 
 
+class WrongLength(Invalid):
+    """A take whose length its model does not make, with the take's id and the nearest length the model does make."""
+
+    def __init__(self, message: str, take_id: str, seconds: int) -> None:
+        super().__init__(message)
+        self.take_id = take_id
+        self.seconds = seconds
+
+
 @dataclass(frozen=True)
 class Beat:
-    """One stretch of a take, from `start` to `end` seconds: what happens, the camera, and what is heard."""
+    """One shot of a take, from `start` to `end` seconds, in its five written parts (`BEAT_FIELDS`).
+
+    `frame` is the composition and `world` what moves by itself; either may be
+    empty, as in a take whose action says everything.
+    """
 
     start: float
     end: float
     action: str
     camera: str
     sound: str
+    frame: str = ""
+    world: str = ""
 
 
 @dataclass(frozen=True)
@@ -279,8 +312,8 @@ class Take:
         return [reference.tag for reference in self.references]
 
     def says_sound(self) -> bool:
-        """Whether any beat says what is heard."""
-        return any(beat.sound for beat in self.beats)
+        """Whether the take says what is heard: in any beat, or in its music paragraph."""
+        return any(beat.sound for beat in self.beats) or bool(self.standing_text("music"))
 
     def as_data(self) -> dict[str, Any]:
         """The take as JSON, as the card shows it and the person's answer sends it back."""
@@ -294,7 +327,7 @@ class Take:
             "audio": self.audio,
             "references": [{"tag": reference.tag, "role": reference.role, "note": reference.note} for reference in self.references],
             "beats": [
-                {"start": beat.start, "end": beat.end, "action": beat.action, "camera": beat.camera, "sound": beat.sound}
+                {"start": beat.start, "end": beat.end, **{field: getattr(beat, field) for field in BEAT_FIELDS}}
                 for beat in self.beats
             ],
             "standing": dict(self.standing),
@@ -354,6 +387,30 @@ def offer_of(model: str, offers: Sequence[Mapping[str, Any]] = ()) -> Offer:
     return offer if offer.seconds[1] else replace(offer, seconds=ENDPOINT_SECONDS)
 
 
+# Words saying there is no music, alone or ending a short list ("no speech, effects, or music"), and not ones that only
+# say where or how it plays ("no music until the door opens"). The list is bounded, so a long text is read in linear time
+NO_MUSIC = re.compile(
+    r"\b(?:no|without)\s+(?:[\w-]+(?:\s[\w-]+)?(?:,\s(?:or\s|no\s)?|\s(?:or|nor)\s)){0,4}?"
+    r"(?:(?:background|any|added|extra)\s){0,2}(?:music|soundtrack|musical score)\b"
+    r"(?!\s+(?:with|that|which|until|before|after|under|over|in|on|during|while)\b)",
+    re.IGNORECASE,
+)
+# A spoken line quoted in a text, whose words are a character's and no instruction
+QUOTED = re.compile(r'"[^"]*"|“[^”]*”')
+
+
+def _check_scored(avoid: str, beats: Sequence[Beat]) -> None:
+    """Hold a take with a music paragraph to not saying elsewhere that it has none.
+
+    Raises:
+        Invalid: naming the paragraph or the beat that says so.
+    """
+    said = [("its Avoid paragraph", avoid), *((f"beat {number}'s sound", beat.sound) for number, beat in enumerate(beats, 1))]
+    for where, text in said:
+        if NO_MUSIC.search(QUOTED.sub(" ", text)):
+            raise Invalid(f"The take has a music paragraph, and {where} says no music: take those words out, or empty Music.")
+
+
 def seconds_for(model: str) -> tuple[int, int]:
     """The shortest and longest take a model makes (`offer_of`)."""
     return offer_of(model).seconds
@@ -396,11 +453,16 @@ def read_take(raw: Any, where: str = "The take", offers: Sequence[Mapping[str, A
     `offers`), a length to one the model makes (`Offer.length`); a frame or
     resolution left out is the model's own. The model `cinematic` is read as a
     film on Happy Wan (module docblock). Standing paragraphs left out or empty
-    take their house default (`STANDING_DEFAULTS`). Every tag written in a beat
-    is one of the take's references, so nothing is sent that the card did not
-    show. The text is bounded as a whole, by the prompt it assembles to
-    (`PROMPT_CHARACTERS`), since that is what the model bounds: how it is
-    divided among the beats is the writer's.
+    take their house default (`STANDING_DEFAULTS`). The Avoid paragraph's
+    default says "No music." only where the take has no music paragraph, and
+    either form of it given back, as a card does, is read as the default, so
+    music written on a card is not contradicted by the default it was shown
+    with. A take with music whose own Avoid paragraph or a beat's sound says
+    there is none is refused. Every tag written in a beat is one of the take's
+    references, so nothing is sent that the card did not show. The text is
+    bounded as a whole, by the prompt it assembles to, since that is what a
+    model bounds (`_check_prompt`): how it is divided among the beats is the
+    writer's.
 
     Raises:
         Invalid: with what to fix.
@@ -422,10 +484,16 @@ def read_take(raw: Any, where: str = "The take", offers: Sequence[Mapping[str, A
     duration = raw.get("duration_seconds")
     if isinstance(duration, float) and duration.is_integer():
         duration = int(duration)
-    if isinstance(duration, bool) or not isinstance(duration, int) or not shortest <= duration <= longest:
-        raise Invalid(f"{where} runs a whole number of seconds, {shortest} to {longest} on {offer.label}.")
-    if offer.length(duration) != duration:
-        raise Invalid(f"{where} runs {duration} seconds, and {offer.label} makes {either([str(one) for one in offer.lengths])}.")
+    bounds = f"{where} runs a whole number of seconds, {shortest} to {longest} on {offer.label}."
+    if isinstance(duration, bool) or not isinstance(duration, int):
+        raise Invalid(bounds)
+    if not shortest <= duration <= longest:
+        raise WrongLength(bounds, take_id, min(max(duration, shortest), longest))
+    if (made := offer.length(duration)) != duration:
+        raise WrongLength(
+            f"{where} runs {duration} seconds, and {offer.label} makes {either([str(one) for one in offer.lengths])}.", take_id,
+            made or longest,
+        )
     aspect = raw.get("aspect_ratio") or (
         VIDEO_FRAME if not offer.shapes or VIDEO_FRAME in offer.shapes else offer.shapes[0]
     )
@@ -467,6 +535,8 @@ def read_take(raw: Any, where: str = "The take", offers: Sequence[Mapping[str, A
             _text(item.get("action"), f"Beat {number}'s action", PROMPT_CHARACTERS, required=True),
             _text(item.get("camera"), f"Beat {number}'s camera", PROMPT_CHARACTERS),
             _text(item.get("sound"), f"Beat {number}'s sound", PROMPT_CHARACTERS),
+            _text(item.get("frame"), f"Beat {number}'s frame", PROMPT_CHARACTERS),
+            _text(item.get("world"), f"Beat {number}'s world", PROMPT_CHARACTERS),
         ))
     check_timeline(beats, duration)
     standing_given = raw.get("standing") or {}
@@ -475,10 +545,15 @@ def read_take(raw: Any, where: str = "The take", offers: Sequence[Mapping[str, A
     unknown = sorted(set(standing_given) - set(STANDING_KEYS))
     if unknown:
         raise Invalid(f"There is no standing paragraph {unknown[0]}; they are {', '.join(STANDING_KEYS)}.")
-    standing = tuple(
-        (key, _text(standing_given.get(key), f"The {label.lower()} paragraph", PROMPT_CHARACTERS) or STANDING_DEFAULTS[key])
-        for key, label, _ in STANDING
-    )
+    written_standing = {
+        key: _text(standing_given.get(key), f"The {label.lower()} paragraph", PROMPT_CHARACTERS) for key, label, _ in STANDING
+    }
+    scored = bool(written_standing["music"])
+    if written_standing["avoid"] in ("", AVOID_QUIET, AVOID_SCORED):
+        written_standing["avoid"] = AVOID_SCORED if scored else AVOID_QUIET
+    if scored:
+        _check_scored(written_standing["avoid"], beats)
+    standing = tuple((key, written_standing[key] or STANDING_DEFAULTS[key]) for key in STANDING_KEYS)
     named = {reference.tag for reference in references}
     for number, beat in enumerate(beats, 1):
         for field in BEAT_FIELDS:
@@ -488,14 +563,138 @@ def read_take(raw: Any, where: str = "The take", offers: Sequence[Mapping[str, A
     scene = _text(raw.get("scene"), f"{where}'s scene", TITLE_CHARACTERS)
     look_key = _text(raw.get("look_key"), f"{where}'s look", TITLE_CHARACTERS)
     take = Take(take_id, title, model, duration, aspect, resolution, audio, tuple(references), tuple(beats), standing, scene, look_key, film)
-    room = PROMPT_CHARACTERS - REFERENCE_CHARACTERS * len(references)
-    written = len(assemble(take, {}))
-    if written > room:
-        raise Invalid(
-            f"{where}'s prompt comes to {written} characters with its references, beats, and standing paragraphs, and may be "
-            f"at most {room}."
-        )
+    _check_prompt(take, where, offer)
     return take
+
+
+def _check_prompt(take: Take, where: str, offer: Offer) -> None:
+    """Hold a take's assembled prompt to what may be sent (`PROMPT_CHARACTERS`) and to what its model takes.
+
+    Both keep room for the name each reference gains as it is sent
+    (`REFERENCE_CHARACTERS`).
+
+    Raises:
+        Invalid: with how long it is, what may be sent, and what to shorten.
+    """
+    kept = REFERENCE_CHARACTERS * len(take.references)
+    prompt = assemble(take, {})
+    comes_to = f"{where}'s prompt comes to {len(prompt)} characters with its references, beats, and standing paragraphs"
+    shorten = (
+        "Shorten the general part first (the staging, lighting, camera, and acting paragraphs and the references' notes), "
+        "then the shots."
+    )
+    if len(prompt) > PROMPT_CHARACTERS - kept:
+        raise Invalid(f"{comes_to}, and may be at most {PROMPT_CHARACTERS - kept}. {shorten}")
+    limit = offer.prompt_characters
+    counted = media_models.counted_characters(take.model, prompt)
+    if not limit or counted <= limit - kept:
+        return
+    if counted > len(prompt):
+        english, others = KLING_PROMPT_CHARACTERS
+        held = (
+            f"{offer.label} counts letters outside English heavier: it takes {english:,} English characters or "
+            f"{others:,} others"
+        )
+    else:
+        held = f"{offer.label} takes at most {limit:,}, {kept:,} of them kept for the references' names"
+    raise Invalid(f"{comes_to}, and {held}. {shorten}")
+
+
+# The keys of a take that one like it need not say again. Its beats, standing paragraphs, and references are filled in
+# by their own rules (`filled`), and its model is settled, not copied (`agent.settled_takes`)
+INHERITED = ("title", "duration_seconds", "aspect_ratio", "resolution", "audio", "scene", "film")
+
+
+def filled(raw: Any, earlier: Mapping[str, Any] | None) -> Any:
+    """A take as the agent gives it, with what it leaves out taken from `earlier`, the take it is like.
+
+    A key left out, or null, is left out; one given empty is emptied on
+    purpose. That goes for each standing paragraph and each reference's note
+    too, and references given as none at all are the earlier take's. The model
+    is not copied: a take that names none is settled on the earlier one's,
+    where that takes what it gives (`agent.settled_takes`). The resolution does
+    not follow to another model the take names.
+
+    Beats left out are the earlier take's. Where `earlier` has the same
+    take_id, this is a revision: a beat given takes the place of the one at
+    its start, with what it leaves out kept from that one, and the others
+    stay, unless the beats given run from 0 to the length by themselves, when
+    they are all the take has. Earlier beats that begin at or after the take's
+    length go, so a take made shorter needs only the beats that change. The
+    beats of any other take are its own.
+
+    `earlier` is a take as data (`Take.as_data`, with its `scene` and `film`,
+    or as an agent wrote one). What is not shaped as a take is left as it is
+    for `read_take` to refuse.
+    """
+    if not isinstance(raw, dict) or earlier is None:
+        return raw
+    take = {key: value for key, value in raw.items() if value is not None}
+    before = {**earlier, "film": True} if earlier.get("model") == CINEMATIC else earlier
+    for key in INHERITED:
+        if key in take or before.get(key) is None:
+            continue
+        if key == "resolution" and take.get("model") not in (None, "", CINEMATIC, before.get("model")):
+            continue
+        take[key] = before[key]
+    standing = take.get("standing", {})
+    if isinstance(standing, dict):
+        paragraphs = before.get("standing")
+        given = {key: value for key, value in standing.items() if value is not None}
+        take["standing"] = {**(paragraphs if isinstance(paragraphs, Mapping) else {}), **given}
+    listed = before.get("references")
+    listed = listed if isinstance(listed, list) else []
+    references = take.get("references")
+    if not references:
+        take["references"] = listed
+    elif isinstance(references, list):
+        take["references"] = [_like_reference(item, listed) for item in references]
+    beats = before.get("beats")
+    duration = take.get("duration_seconds")
+    if isinstance(beats, list) and isinstance(duration, (int, float)):
+        beats = [beat for beat in beats if (start := _start(beat)) is None or start < duration]
+    if "beats" not in take:
+        take["beats"] = beats
+    elif before.get("take_id") == take.get("take_id") and isinstance(take["beats"], list):
+        take["beats"] = _revised(take["beats"], beats if isinstance(beats, list) else [], duration)
+    return take
+
+
+def _like_reference(item: Any, earlier: Sequence[Any]) -> Any:
+    """A reference as given, with the role and the note it leaves out taken from the earlier reference of its tag."""
+    given = {"tag": item} if isinstance(item, str) else item
+    if not isinstance(given, dict) or _tag(given.get("tag")) is None:
+        return item
+    before = next((one for one in earlier if isinstance(one, dict) and _tag(one.get("tag")) == _tag(given["tag"])), None)
+    return item if before is None else {**before, **{key: value for key, value in given.items() if value is not None}}
+
+
+def _start(beat: Any) -> float | None:
+    """Where a beat as given starts, to a tenth, or nothing where it does not say."""
+    start = beat.get("start") if isinstance(beat, dict) else None
+    return round(float(start), 1) if isinstance(start, (int, float)) and math.isfinite(start) else None
+
+
+def _revised(given: list[Any], earlier: Sequence[Any], duration: Any) -> list[Any]:
+    """The beats of a revision (`filled`): those given, over the earlier ones at the same starts."""
+    before = {start: beat for beat in earlier if (start := _start(beat)) is not None}
+    starts = [_start(beat) for beat in given]
+    if None in starts:
+        return given
+    beats = [
+        {**before.get(start, {}), **{key: value for key, value in beat.items() if value is not None}}
+        for start, beat in zip(starts, given, strict=True)
+    ]
+    ordered = sorted(beats, key=lambda beat: _start(beat) or 0)
+    reached: Any = 0
+    for beat in ordered:
+        if _start(beat) != reached or not isinstance(beat.get("end"), (int, float)):
+            break
+        reached = round(float(beat["end"]), 1)
+    else:
+        if reached == duration:
+            return ordered
+    return sorted([*(beat for start, beat in before.items() if start not in starts), *beats], key=lambda beat: _start(beat) or 0)
 
 
 def read_takes(raw: Any, offers: Sequence[Mapping[str, Any]] = ()) -> list[Take]:
@@ -535,7 +734,9 @@ def in_look(take: Take, held: Mapping[str, looks.Look], rows: Sequence[Mapping[s
 
     A take revised from one shown before holds the sentences and the pictures
     of the look that one was shown in. They give way to these, or go with
-    nothing in their place where the take is now outside every look.
+    nothing in their place where the take is now outside every look. The
+    lighting paragraph loses any copy of a look's sentences, so the fixed light
+    and colors are said once, in the look paragraph.
 
     Raises:
         looks.NotFixed: as `looks.resolved` does.
@@ -543,6 +744,7 @@ def in_look(take: Take, held: Mapping[str, looks.Look], rows: Sequence[Mapping[s
     look = looks.resolved(held, take.scene)
     sentences = look.sentences() if look is not None else ""
     paragraph = looks.unsaid(take.standing_text("look"), looks.words_of(held)) or STANDING_DEFAULTS["look"]
+    lighting = looks.unsaid(take.standing_text("lighting"), looks.words_of(held))
     if sentences:
         paragraph = f"{_sentence(paragraph)} {sentences}"
     references = tuple(one for one in take.references if one.note not in looks.LINES and not one.tag.startswith(looks.TAG))
@@ -553,7 +755,7 @@ def in_look(take: Take, held: Mapping[str, looks.Look], rows: Sequence[Mapping[s
             references = (*references, Reference(tag, "other", picture.line))
     return replace(
         take, scene=look.scene if look is not None else "", look_key=look.key() if look is not None else "", references=references,
-        standing=tuple((key, paragraph if key == "look" else said) for key, said in take.standing),
+        standing=tuple((key, {"look": paragraph, "lighting": lighting}.get(key, said)) for key, said in take.standing),
     )
 
 
@@ -782,6 +984,11 @@ def _reference_lines(take: Take, names: dict[str, str]) -> list[str]:
     return lines
 
 
+def _described(*parts: str) -> str:
+    """The parts of a shot that are written, as sentences of one paragraph."""
+    return " ".join(_sentence(part) for part in parts if part)
+
+
 def _sentence(text: str) -> str:
     """A text ending as a sentence does, so parts joined in a paragraph read apart."""
     text = text.strip()
@@ -791,8 +998,10 @@ def _sentence(text: str) -> str:
 class TimedFamily:
     """The models that follow a timestamped shot list: sections in a fixed order, one numbered line a beat.
 
-    It is the cinematic skill's chunk prompt (header, REFERENCES, LOOK, the
-    standing paragraphs, SHOTS, SOUND, CONSTRAINTS), so a take made on Happy
+    It is the cinematic skill's chunk prompt (header, REFERENCES, LOOK,
+    STAGING, LIGHTING, CAMERA, ACTING, SHOTS, SOUND, MUSIC, CONSTRAINTS, an empty one
+    left out), a shot being its camera, frame, action, and world as one
+    paragraph of prose with no labels, so a take made on Happy
     Wan reads as a chunk the skill teaches, and Seedance, which follows
     timestamps too, reads the same.
     """
@@ -806,16 +1015,22 @@ class TimedFamily:
         if take.references:
             parts.append("REFERENCES\n" + "\n".join(_reference_lines(take, names)))
         parts.append("LOOK\n" + take.standing_text("look"))
+        if take.standing_text("staging"):
+            parts.append("STAGING\n" + take.standing_text("staging"))
+        if take.standing_text("lighting"):
+            parts.append("LIGHTING\n" + take.standing_text("lighting"))
         parts.append("CAMERA\n" + take.standing_text("camera"))
         parts.append("ACTING\n" + take.standing_text("acting"))
         shots = []
         for number, beat in enumerate(take.beats, 1):
-            camera = f"{_sentence(beat.camera)} " if beat.camera else ""
-            shots.append(f"{number}. [{seconds_said(beat.start)}-{seconds_said(beat.end)}s] {camera}{_sentence(beat.action)}")
+            described = _described(beat.camera, beat.frame, beat.action, beat.world)
+            shots.append(f"{number}. [{seconds_said(beat.start)}-{seconds_said(beat.end)}s] {described}")
         parts.append("SHOTS\n" + "\n".join(shots))
         heard = [f"[{seconds_said(beat.start)}-{seconds_said(beat.end)}s] {_sentence(beat.sound)}" for beat in take.beats if beat.sound]
         if heard:
             parts.append("SOUND\n" + "\n".join(heard))
+        if take.standing_text("music"):
+            parts.append("MUSIC\n" + take.standing_text("music"))
         parts.append("CONSTRAINTS\n" + " ".join(filter(None, (_sentence(take.standing_text("continuity")), _sentence(take.standing_text("avoid"))))))
         return "\n\n".join(parts)
 
@@ -827,12 +1042,15 @@ class ParagraphFamily:
 
     def assemble(self, take: Take, names: dict[str, str]) -> str:
         """The take as one paragraph, with a line naming the references after it."""
-        sentences = [_sentence(take.standing_text("look")), _sentence(take.standing_text("camera")), _sentence(take.standing_text("acting"))]
+        sentences = [_sentence(take.standing_text(key)) for key in ("look", "staging", "lighting", "camera", "acting")]
         for number, beat in enumerate(take.beats):
             lead = "From" if number == 0 else "Then, from"
             span = f"{lead} {seconds_said(beat.start)} to {seconds_said(beat.end)} seconds"
             said = f"{span} ({beat.camera.rstrip('.')}): " if beat.camera else f"{span}: "
-            sentences.append(said + _sentence(beat.action) + (f" Sound: {_sentence(beat.sound)}" if beat.sound else ""))
+            said += _described(beat.frame, beat.action, beat.world)
+            sentences.append(said + (f" Sound: {_sentence(beat.sound)}" if beat.sound else ""))
+        if take.standing_text("music"):
+            sentences.append("Music: " + _sentence(take.standing_text("music")))
         sentences.append(_sentence(take.standing_text("continuity")))
         sentences.append("Avoid: " + _sentence(take.standing_text("avoid")))
         paragraph = " ".join(filter(None, sentences))
@@ -859,6 +1077,142 @@ def family_for(model: str) -> PromptFamily:
 def assemble(take: Take, names: dict[str, str]) -> str:
     """The prompt a take is sent as, in its model's family (`family_for`): the one place a take becomes text."""
     return family_for(take.model).assemble(take, names)
+
+
+# The detail check
+
+# The words a shot is at least written in over its camera, frame, action, and world: so many a second of it, never
+# under the least and never needing more than the most. A full shot comes to 140 to 220 words
+SHOT_WORDS_A_SECOND, LEAST_SHOT_WORDS, MOST_SHOT_WORDS = 24, 60, 160
+# The words the whole prompt of a staged take is at least written in: so many besides so many a second, which at 43
+# seconds is about 12,000 characters of English, where a full one comes to 18,000 to 22,000
+PROMPT_WORDS, PROMPT_WORDS_A_SECOND = 400, 37
+# The words a character's or a place's note takes at least to say who or what it is
+NOTE_WORDS = 20
+# How many times that floor a shot's camera and action alone come to where they say its frame and world too
+SPELLED_OUT = 2
+# The longest a shot lasts on average in a take cut into shots
+LONGEST_AVERAGE_SHOT = 6
+# The length, in seconds, from which a take of any model is staged; a film's, or one on the long preset, is from above
+# `SHORT_TAKE`
+STAGED_SECONDS, SHORT_TAKE = 15, 3
+# The fewest shots from which the share of locked-off ones is judged
+JUDGED_SHOTS = 4
+# A camera that does not move, and the words of a move, which a shot locked off for only a part of it also has
+LOCKED = re.compile(
+    r"\block(?:ed)?[- ]off\b|\blocked\b(?!\s+(?:on|onto)\b)|\bstatic\b|\btripod\b|\bstill camera\b|"
+    r"\bcamera\s+(?:is\s+|stays\s+|holds\s+|remains\s+)?(?:completely\s+|perfectly\s+)?still\b|\bfixed (?:camera|frame)\b|"
+    r"\bno (?:camera )?(?:move|movement)\b",
+    re.IGNORECASE,
+)
+MOVES = re.compile(
+    r"\b(?:push(?:es|ing)?|pull(?:s|ing)?|pans?|panning|tilts?|tilting|dolly|dollies|track(?:s|ing)?|cranes?|craning|orbit\w*|"
+    r"slid(?:es?|ing)|zoom\w*|handheld|arcs?|arcing|drift\w*|follow\w*|rises?|rising|descend\w*|booms?|glides?|gliding|whips?)\b",
+    re.IGNORECASE,
+)
+NEGATED = re.compile(r"\b(?:no|without)\s+[\w-]+", re.IGNORECASE)
+# Chinese and Japanese characters, written with no spaces between words, two of which count as a word
+UNSPACED = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
+# The fewest words of the beats found in the person's messages for the take to be theirs, and the fewest a part needs to
+# count as quoted
+OWN_WORDS, QUOTE_WORDS = 40, 5
+
+
+def _words(text: str) -> int:
+    """How many words a text comes to, in a language written with spaces or without."""
+    return len(UNSPACED.sub(" ", text).split()) + len(UNSPACED.findall(text)) // 2
+
+
+def _theirs(take: Take, said: Sequence[str]) -> bool:
+    """Whether the take's shots are mostly the person's own words: at least half of them, and `OWN_WORDS`, quoted from a message."""
+    messages = [" ".join(text.split()).casefold() for text in said]
+    total = quoted = 0
+    for beat in take.beats:
+        for part in (beat.camera, beat.frame, beat.action, beat.world):
+            words = _words(part)
+            total += words
+            plain = " ".join(part.split()).casefold().strip(" .!?\"'")
+            if words >= QUOTE_WORDS and any(plain in message for message in messages):
+                quoted += words
+    return quoted >= OWN_WORDS and 2 * quoted >= total
+
+
+def _locked_off(camera: str) -> bool:
+    """Whether a shot's camera never moves, by its words."""
+    return LOCKED.search(camera) is not None and MOVES.search(NEGATED.sub(" ", camera)) is None
+
+
+def _general_lacking(take: Take) -> list[str]:
+    """What the general part of a staged take lacks: its paragraphs, its references' notes, and words in the whole prompt."""
+    lacking = [f"the {key} paragraph is missing" for key in ("staging", "lighting") if not take.standing_text(key)]
+    cast = [reference for reference in take.references if reference.role == "character"]
+    if cast and take.standing_text("acting") == STANDING_DEFAULTS["acting"]:
+        lacking.append("the acting paragraph is the house's, not written for these characters")
+    brief = [
+        reference.tag for reference in take.references
+        if reference.role in ("character", "place") and _words(reference.note) < NOTE_WORDS
+    ]
+    if brief:
+        lacking.append(f"the note of {', '.join(brief)} does not say who or what it is in full (at least {NOTE_WORDS} words)")
+    written, needed = _words(assemble(take, {})), PROMPT_WORDS + PROMPT_WORDS_A_SECOND * take.duration_seconds
+    if written < needed:
+        lacking.append(f"the whole prompt is {written} words, {needed - written} short of the {needed} it needs at least")
+    return lacking
+
+
+def thin(take: Take, said: Sequence[str] = ()) -> str | None:
+    """What a take lacks to be written in full, every shot and the take itself in one message, or nothing where it lacks nothing.
+
+    It holds what the agent writes (`Agent.tool_show_take`), never what the
+    person edits or approves, and not a visit to someone away (`away.py`),
+    whose workers answer once: a take refused there would be lost rather than
+    rewritten.
+
+    Only a model that follows a shot list (`TIMED`) is judged. A shot needs
+    its camera, frame, action, and world, and words for its seconds
+    (`SHOT_WORDS_A_SECOND`); one whose camera and action alone come to
+    `SPELLED_OUT` times that says its frame and world in them. The take needs
+    shots no longer than `LONGEST_AVERAGE_SHOT` on average unless it is one
+    continuous shot, and at most a third of them locked off. A staged take (a
+    long one, or a film's or a long preset's past `SHORT_TAKE`, not one shot
+    animating a frame) needs its general
+    part too: staging and lighting, acting of its own where it has characters,
+    each character's and place's note saying what it is (`NOTE_WORDS`), and a
+    whole prompt of so many words for its length (`PROMPT_WORDS`).
+
+    Two kinds of take pass as they are: one whose camera paragraph carries the
+    written camera's words (`guide_spec.WRITTEN_CAMERA`), which is laid out
+    from a 3D draft's numbers and still where the draft is, and one made of
+    the person's own words, `said` being their messages.
+    """
+    if family_for(take.model) is not TIMED or WRITTEN_CAMERA.casefold() in take.standing_text("camera").casefold() or _theirs(take, said):
+        return None
+    shots = len(take.beats)
+    lacking = []
+    animates = shots == 1 and any(reference.role == "frame" for reference in take.references)
+    staged = take.duration_seconds >= STAGED_SECONDS or (take.film or take.model == LONG) and take.duration_seconds > SHORT_TAKE
+    if staged and not animates:
+        lacking += _general_lacking(take)
+    fewest = math.ceil(take.duration_seconds / LONGEST_AVERAGE_SHOT)
+    if 1 < shots < fewest:
+        lacking.append(
+            f"{shots} shots are too few for {take.duration_seconds} seconds: write at least {fewest} (43 seconds is 10 to 15 shots, "
+            "30 is 7 to 10, 15 is 4 to 6)"
+        )
+    locked = sum(_locked_off(beat.camera) for beat in take.beats)
+    if shots >= JUDGED_SHOTS and 3 * locked > shots:
+        lacking.append(f"{locked} of {shots} shots are locked off, and at most {shots // 3} may be; give the others a move")
+    for number, beat in enumerate(take.beats, 1):
+        floor = min(MOST_SHOT_WORDS, max(LEAST_SHOT_WORDS, math.ceil(SHOT_WORDS_A_SECOND * (beat.end - beat.start))))
+        if _words(beat.camera) + _words(beat.action) >= SPELLED_OUT * floor:
+            continue
+        short = [f"no {field}" for field in ("camera", "frame", "action", "world") if not getattr(beat, field)]
+        written = sum(_words(getattr(beat, field)) for field in ("camera", "frame", "action", "world"))
+        if written < floor:
+            short.append(f"{written} words over camera, frame, action, and world where it needs at least {floor}")
+        if short:
+            lacking.append(f"shot {number} ({seconds_said(beat.start)}-{seconds_said(beat.end)}s) has {', '.join(short)}")
+    return f"Take {take.take_id}: {'; '.join(lacking)}." if lacking else None
 
 
 def content_hash(take: Take, names: dict[str, str]) -> str:
@@ -1023,10 +1377,11 @@ def fast_first(take: Take, sent: Sequence[Mapping[str, Any]]) -> dict[str, Any] 
     without squeezing the beats, and the card holds the takes it was shown with
     and no new ones, so a longer piece, or one with something Muse Video 2 is
     not sent, is the agent's to write: the page sends the request as the
-    person's answer.
+    person's answer. A take on `kling-draft` gets none, however long, since the
+    draft is itself the quick first look.
     """
     pictures = reference_counts(sent)[0]
-    if not take.film or take.model == LONG or not long_to_make(take, pictures):
+    if not take.film or take.model in (LONG, "kling-draft") or not long_to_make(take, pictures):
         return None
     shortest, longest = offer_of(LONG).seconds
     parts = math.ceil(take.duration_seconds / longest)
@@ -1171,8 +1526,8 @@ def answer_line(title: str, answer: Answer) -> str:
         )
     return (
         f"[The person asks for changes to the takes on the card {title}: {json.dumps(answer.note)}. Revise them from how "
-        f"they left them and show them again with show_take, the same take_ids, and a new one for a take you add. The takes as "
-        f"they left them: {edited}]"
+        f"they left them and show them again with show_take, the same take_ids, giving only what changes, and a new one for a take you "
+        f"add. The takes as they left them: {edited}]"
     )
 
 

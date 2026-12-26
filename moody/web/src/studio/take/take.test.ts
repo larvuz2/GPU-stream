@@ -7,9 +7,10 @@
 /**
  * Checks of a take card's editing model (`take.ts`), which run under Node with no page.
  *
- * They hold what the card depends on and a plausible change could break unseen: the one text the
- * shots are edited in reads back as the beats the control plane takes, the folded card's sentence
- * counts what is about to be made, and every edit of the time leaves a timeline the control plane
+ * They hold what the card depends on and a plausible change could break unseen: a take with no
+ * frame or world still reads, each part of a shot is written where it is typed, the demo's stand-in
+ * assembles the new parts in their places and an old take's prompt unchanged, the folded card's
+ * sentence counts what is about to be made, and every edit of the time leaves a timeline the control plane
  * takes (from 0 to the take's length, no gap, no overlap, no beat under half a second). The package
  * has no test runner, so the file runs as a bundle:
  *
@@ -22,24 +23,35 @@
  * @module
  */
 import type { Asset, TakeBeat, TakeFields } from "../../lib/api";
+import { demoTakePreview } from "../demoTake";
 import {
   addReference,
+  addShot,
   answerWords,
   askFastWords,
+  BEAT_PARTS,
+  canAddShot,
   entryTagged,
   fastFirst,
   fastWords,
+  fieldsOf,
   historyOf,
+  isTakeFields,
   lengthFor,
   madeFrom,
   madeLine,
   MOST_BEATS,
+  moveShot,
+  paragraphOf,
   pickable,
   pushed,
   readShots,
   redone,
+  removeShot,
+  setCut,
   setDuration,
   setModel,
+  setPart,
   shotsText,
   timelineProblem,
   undone,
@@ -110,45 +122,141 @@ const TAKE: TakeFields = {
 const times = (beats: readonly TakeBeat[]): number[][] =>
   beats.map(({ start, end }) => [start, end]);
 
-check("a take's text reads back as the beats it was written from", () => {
-  const beats: TakeBeat[] = [
-    { ...beat(0, 2.5, "@mara waits in @kitchen"), camera: "Wide, held." },
-    { ...beat(2.5, 7, "A knock"), sound: "Three knocks." },
-    beat(7, 10, "@mara opens the door"),
+/** A take as it was stored before a shot had a frame and a world, which {@link TAKE} is. */
+const stored: unknown = JSON.parse(JSON.stringify(TAKE));
+
+check("a take with no frame and no world is a take, and reads them as empty", () => {
+  same(isTakeFields(stored), true);
+  if (!isTakeFields(stored)) {
+    return;
+  }
+  same(fieldsOf(stored).beats[0], {
+    start: 0,
+    end: 3,
+    camera: "",
+    frame: "",
+    action: "@mara waits in @kitchen",
+    world: "",
+    sound: "",
+  });
+  same(timelineProblem(stored.beats, 10), null);
+});
+
+check("a shot's five parts are written where they are typed and nowhere else", () => {
+  const edited = BEAT_PARTS.reduce(
+    (take, part) => setPart(take, 1, part.key, `${part.label} words`),
+    TAKE,
+  );
+  same(
+    fieldsOf(edited).beats[1],
+    {
+      start: 3,
+      end: 7,
+      camera: "Camera words",
+      frame: "In the frame words",
+      action: "What happens words",
+      world: "The world around it words",
+      sound: "Sound words",
+    },
+  );
+  same(edited.beats[0], TAKE.beats[0]);
+  same(isTakeFields(edited), true);
+});
+
+check("moving a cut moves both shots and leaves neither under half a second", () => {
+  same(times(setCut(TAKE, 0, 4).beats), [[0, 4], [4, 7], [7, 10]]);
+  same(times(setCut(TAKE, 0, 9).beats), [[0, 6.5], [6.5, 7], [7, 10]]);
+  same(times(setCut(TAKE, 1, 0).beats), [[0, 3], [3, 3.5], [3.5, 10]]);
+  same(setCut(TAKE, 2, 8), TAKE);
+  same(setCut(TAKE, 0, Number.NaN), TAKE);
+});
+
+check("adding and removing a shot keep the timeline whole", () => {
+  const added = addShot(TAKE, 1);
+  same(times(added.beats), [[0, 3], [3, 5], [5, 7], [7, 10]]);
+  same(added.beats[2]?.action, "");
+  same(timelineProblem(added.beats, 10), "Beat 3 says nothing of what happens.");
+  same(times(removeShot(TAKE, 0).beats), [[0, 7], [7, 10]]);
+  same(times(removeShot(TAKE, 2).beats), [[0, 3], [3, 10]]);
+  same(removeShot(TAKE, 1).beats.map((each) => each.action), ["@mara waits in @kitchen", "@mara opens the door"]);
+  const one = removeShot(removeShot(TAKE, 0), 0);
+  same(removeShot(one, 0), one);
+});
+
+check("a moved shot keeps its words and its length, and the timeline stays whole", () => {
+  const moved = moveShot(TAKE, 0, 1);
+  same(times(moved.beats), [[0, 4], [4, 7], [7, 10]]);
+  same(moved.beats.map((each) => each.action), ["A knock", "@mara waits in @kitchen", "@mara opens the door"]);
+  same(moveShot(moved, 1, -1), TAKE);
+  same(moveShot(TAKE, 0, -1), TAKE);
+  same(moveShot(TAKE, 2, 1), TAKE);
+});
+
+check("a shot too short to halve, or a full take, takes no shot more", () => {
+  const short = { ...TAKE, duration_seconds: 0.9, beats: [beat(0, 0.9, "x")] };
+  same(canAddShot(short, 0), false);
+  same(addShot(short, 0), short);
+  const full = { ...TAKE, beats: Array.from({ length: MOST_BEATS }, (_, at) => beat(at, at + 1, "x")) };
+  same(canAddShot(full, 0), false);
+});
+
+check("a take assembles with each new part in its place, and an old take's prompt as before", () => {
+  const library = [entry("@mara", null), entry("@kitchen", null)];
+  const old = demoTakePreview(TAKE, library).prompt ?? "";
+  same(old.includes("STAGING") || old.includes("MUSIC"), false);
+  same(old.includes("1. [0-3s] @mara waits in @kitchen.\n2. [3-7s] A knock.\n3."), true);
+  same(demoTakePreview(fieldsOf(TAKE), library).prompt, old);
+  const full = setPart(
+    setPart(setPart(setPart(TAKE, 0, "camera", "Wide"), 0, "frame", "A table left"), 0, "world", "Steam drifts up"),
+    0,
+    "sound",
+    "A kettle",
+  );
+  const prompt = demoTakePreview(
+    { ...full, standing: { staging: "The door is frame right.", lighting: "One lamp, high left.", music: "A low cello." } },
+    library,
+  ).prompt ?? "";
+  same(prompt.includes("1. [0-3s] Wide. A table left. @mara waits in @kitchen. Steam drifts up.\n"), true);
+  const order = ["REFERENCES", "LOOK", "STAGING", "LIGHTING", "CAMERA", "ACTING", "SHOTS", "SOUND", "MUSIC", "CONSTRAINTS"].map(
+    (heading) => prompt.indexOf(`\n\n${heading}\n`),
+  );
+  same(order.every((at, index) => at > (order[index - 1] ?? -1)), true);
+});
+
+check("the house's Avoid words say there is no music only while the take has none", () => {
+  const avoid = { key: "avoid", label: "Avoid", default: "No music. No logos." };
+  const scored = { ...TAKE, standing: { music: "A low cello.", avoid: avoid.default } };
+  same(paragraphOf(TAKE, avoid).value, "No music. No logos.");
+  same(paragraphOf(scored, avoid), { value: "No logos.", house: "No logos." });
+  same(paragraphOf({ ...scored, standing: { avoid: "No logos." } }, avoid).value, "No music. No logos.");
+  same(paragraphOf({ ...TAKE, standing: { avoid: "No rain." } }, avoid).value, "No rain.");
+  same(paragraphOf(TAKE, { key: "music", label: "Music", default: "" }).value, "");
+});
+
+check("a take's text reads back as the shots it was written from, part by part", () => {
+  const beats = [
+    { start: 0, end: 2.5, camera: "Wide, held.", frame: "A table left.", action: "0 to 1 s: @mara waits.", world: "Steam: rising.", sound: "A kettle." },
+    { start: 2.5, end: 10, camera: "", frame: "", action: "A knock", world: "", sound: "" },
   ];
   same(readShots(shotsText(beats)), { beats, problem: null });
 });
 
-check(
-  "a line that opens on a time starts a shot, and its Camera and Sound lines set what the camera does and what is heard",
-  () => {
-    const read = readShots(
-      [
-        "0-3s: @mara waits",
-        "by the door.",
-        "camera: Wide.",
-        "",
-        "3 to 10 s",
-        "She knocks.",
-        "Sound: Three knocks.",
-      ].join("\n"),
-    );
-    same(read, {
+check("a typed text reads by its labels, a line with none going on with the part above, and a part left out as empty", () => {
+  same(
+    readShots(["0-3s: @mara waits", "by the door.", "frame: A door,", "frame right.", "", "3 to 10 s", "WHAT HAPPENS: She knocks.", "Sound: Three knocks."].join("\n")),
+    {
       beats: [
-        { start: 0, end: 3, action: "@mara waits by the door.", camera: "Wide.", sound: "" },
-        { start: 3, end: 10, action: "She knocks.", camera: "", sound: "Three knocks." },
+        { start: 0, end: 3, camera: "", frame: "A door, frame right.", action: "@mara waits by the door.", world: "", sound: "" },
+        { start: 3, end: 10, camera: "", frame: "", action: "She knocks.", world: "", sound: "Three knocks." },
       ],
       problem: null,
-    });
-  },
-);
-
-check("words before the first time do not read as a shot", () => {
-  same(readShots("She knocks.\n0–3s\nShe waits.").problem, "Start each shot with its time, like 0–3s.");
-  same(readShots("  \n").problem, "Write at least one shot, starting with its time, like 0–3s.");
+    },
+  );
 });
 
-check("a text of more shots than a take holds is refused", () => {
+check("words before the first time, no words, or too many shots do not read", () => {
+  same(readShots("She knocks.\n0–3s\nShe waits.").problem, "Start each shot with its time, like 0–3s.");
+  same(readShots("  \n").problem, "Write at least one shot, starting with its time, like 0–3s.");
   const many = Array.from({ length: MOST_BEATS + 1 }, (_, at) => beat(at, at + 1, "x"));
   same(readShots(shotsText(many)).problem, `A take has at most ${String(MOST_BEATS)} shots; make it two takes.`);
 });
@@ -249,6 +357,20 @@ check(
     );
   },
 );
+
+check("a switch to a shorter model keeps every part of a take written in full", () => {
+  const full: TakeFields = {
+    ...TAKE,
+    beats: TAKE.beats.map((each) => ({ ...each, camera: "c", frame: "f", world: "w", sound: "s" })),
+    standing: { staging: "st", lighting: "li", music: "mu" },
+  };
+  const short = setModel(full, { id: "short", label: "Short", seconds: [4, 8], resolutions: ["480p"] });
+  same(short.duration_seconds, 8);
+  same(timelineProblem(short.beats, 8), null);
+  const words = (take: TakeFields) => take.beats.map(({ camera, frame, action, world, sound }) => [camera, frame, action, world, sound]);
+  same(words(short), words(full));
+  same([short.standing, short.references], [full.standing, full.references]);
+});
 
 check("undo and redo walk the states an edit pushed", () => {
   const longer = setDuration(TAKE, 12);
