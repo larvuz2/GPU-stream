@@ -215,11 +215,11 @@ window.frame = (t, T) => {
     out.fillStyle = '#10131c'; out.fillRect(0, 0, W, H);
     const k = ramp(t, T.app, T.swap), s = lerp(.97, 1, k);
     // The whole window above, and its three layers large below.
-    out.save(); out.translate(520, 590); out.scale(s, s); out.drawImage(shot, -430, -269, 860, 538); out.restore();
-    out.drawImage(shot, 2319, 990, 546, 192, 90, 915, 860, 302);
+    out.save(); out.translate(540, 575); out.scale(s, s); out.drawImage(shot, -505, -316, 1010, 631); out.restore();
+    out.drawImage(shot, 2319, 990, 546, 192, 35, 930, 1010, 355);
     out.strokeStyle = '#f0503a'; out.lineWidth = 6;
     const row = t < T.app + .9 ? 0 : t < T.app + 1.6 ? 1 : 2;
-    out.strokeRect(96, 919 + row * 99, 848, 97);
+    out.strokeRect(42, 935 + row * 116.5, 996, 114);
   } else {
     out.drawImage(sky.canvas, 0, 0); out.drawImage(ranges.canvas, 0, 0);
     const before = t < T.shut;
@@ -228,7 +228,7 @@ window.frame = (t, T) => {
     const [said, drop] = t < T.swap + .5 ? ['SNOW', sink(T.swap + .1)]
       : t < T.swap + 1.7 ? ['HOME', t < T.swap + 1.3 ? rise(T.swap + .5) : sink(T.swap + 1.3)]
       : t < T.cta + 1.4 ? ['SKY', t < T.cta + .9 ? rise(T.swap + 1.7) : sink(T.cta + .9)]
-      : ['MAYA', rise(T.cta + 1.45, 1)];
+      : ['ANNA', rise(T.cta + 1.45, 1)];
     if (!before) word(out, said, 890 + drop);
     front(tmp, t, look); out.drawImage(tmp.canvas, 0, 0);
     if (before) word(out, 'SNOW', 890 - 420 * (1 - clamp(t / .4) ** 2) - 34 * pulse(t, .4, .26) + Math.sin(t * 2.2) * 8 * (1 - ramp(t, T.open - .4, T.open)));

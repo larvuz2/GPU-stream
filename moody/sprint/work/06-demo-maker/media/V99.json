@@ -6,9 +6,9 @@
  "claims": [
   {"text": "Here it is in PhotoCraft: the window shows three layers, the drawing, the word SNOW as type, and a masked copy of the drawing on top. A script of the sprint made them in the real PhotoCraft 0.23.1: its sky selection took the front copy's sky, two plain selections took the dark top and the far ranges it left, and the mask came from that. The sheets and the later words are drawn by the sprint's code from that mask and drawing.", "source": "src/ridge/cut.py; https://moody.tools/ai-photo-editor/ (moody/web/src/site/content/generate.ts: cut-outs, composites, and type are PhotoCraft's work, on a layered master)"},
   {"text": "The picture is a drawing by code, not a photo.", "source": "src/ridge/stage.html"},
-  {"text": "Send a chat your photo, and type: my name behind the hill. Not tried with a real account or a real photo.", "source": "moody/catalog.json: photocraft is available; https://moody.tools/ai-photo-editor/"}
+  {"text": "Send a chat your photo, get a video: your name behind the hill. Not tried with a real account or a real photo.", "source": "moody/catalog.json: photocraft is available; https://moody.tools/ai-photo-editor/"}
  ],
- "cta": {"angle": "first-line", "words": "Send a chat your photo, and type: my name behind the hill.", "at": 19.0},
+ "cta": {"angle": "first-line", "words": "Send a chat your photo, get a video: your name behind the hill.", "at": 19.0},
  "takeaway": "After this, you can put a word behind a mountain.",
  "credits": [],
  "seconds": 26.2,

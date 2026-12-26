@@ -29,8 +29,8 @@ LINES = [
     (11.7, "Shut it, and the goat is in front.", "shut it, and the goat|is *in front*"),
     (13.5, "Here it is in PhotoCraft.", "here it is|in *PhotoCraft*"),
     (16.0, "New word, same mountain.", "new word,|*same mountain*"),
-    (19.0, "Send a chat your photo, and type: my name behind the hill.",
-     "send a chat your photo,|and type: *my name*|*behind the hill*"),
+    (19.0, "Send a chat your photo, get a video: your name behind the hill.",
+     "send a chat your photo,|get a *video*: your name|*behind the hill*"),
     (23.8, "moody dot tools.", "*moody.tools*"),
 ]
 """Each line's second, what is said, and what is shown."""
