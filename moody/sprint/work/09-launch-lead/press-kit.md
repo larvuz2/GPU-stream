@@ -18,7 +18,7 @@ such as Blender and a video editor, on cloud machines or inside the browser tab.
 **Contact.** hello@moody.tools
 **Founder.** [Gus: name, role, one true sentence, and whether to include a photo. Recommendation: name, no photo.]
 
-**Pictures** (in `moody/marketing`)
+**Pictures.** The gallery slides (`gallery/make.py`), and in `moody/marketing`:
 - `mascots/assets/` and `mascots/sheets/p01-cover.png`: mascot art.
 - `shots/moody-shots/v3/ui/03-character-pick.png`: casting the lead.
 Still needed: a live capture of the video editor beside the chat (`shots/live/live-filmcraft.png` has menu words printed

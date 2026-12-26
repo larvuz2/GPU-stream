@@ -31,17 +31,9 @@ Video and cloud machines need a plan, from $20 a month. One video clip is under 
 
 I'd like to know: what did you try to make, and where did it get stuck?
 
-## Gallery, in order (1270x760 recommended by third-party guides)
-1. New capture needed: a prompt, then the finished thing, on one frame. (Demo maker.)
-2. New capture needed: the video editor open beside the chat. `moody/marketing/shots/live/live-filmcraft.png` shows
-   FilmCraft's menu words printed over each other under a Discord button, so do not use it as it is.
-3. `moody/marketing/shots/moody-shots/v3/ui/03-character-pick.png`: you cast the lead. Demo-mode content, with
-   generated faces; recapture on the live studio if possible.
-4. A 30 to 60 s screen recording of one real project (Demo maker).
-
-Do not use `1-hero.png` (an old 60-credit offer) or `v8/send/arch-2-building-three-directions.png` (a DEMO badge, and a
-"Budget for pictures" question the agent no longer asks). Never show the plan or billing dialog of demo mode: it has a
-made-up offer (New-user tester).
+## Gallery
+See `L10-gallery.md`: the order, captions, and the slides. Never show the plan or billing dialog of demo mode: it has
+a made-up offer (New-user tester).
 
 ## Ten hard questions
 1. **Is this a wrapper around other models?** The models are other companies'; moody.tools/models lists them. Moody's
