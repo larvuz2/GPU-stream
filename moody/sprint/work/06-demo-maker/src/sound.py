@@ -52,13 +52,11 @@ LINES = {
     ],
     "v38": [
         (0.1, "See the price before it's made."),
-        (2.6, "I open the card."),
-        (4.7, "There it is."),
-        (7.5, "Not yet. I close it."),
-        (9.8, "I change the time of day."),
-        (13.0, "I leave, and come back."),
-        (15.4, "The change is still there."),
-        (18.0, "Go make yours."),
+        (2.5, "It's ten seconds long."),
+        (4.6, "I cut it to five."),
+        (7.5, "Now it's nine credits."),
+        (9.8, "Nothing's made until I press Generate."),
+        (13.4, "Open moody dot tools."),
     ],
     "v41": [
         (0.1, "I described my flat."),
@@ -95,12 +93,12 @@ LINES = {
 def voice(folder: Path, card: str) -> None:
     """Speaks each line and lays it at its time, with the words' times beside it.
 
-    V42's words are timed by the voice model, through the Scout's `read_aloud.py`, which `render.sh`
+    V38's and V42's words are timed by the voice model, through the Scout's `read_aloud.py`, which `render.sh`
     puts beside the audio folder; the other cards' times are `say.py`'s guesses.
     """
     scout = folder.parents[1] / "scout"
     timed = None
-    if card == "v42":
+    if card in ("v38", "v42"):
         sys.path.insert(0, str(scout))
         import read_aloud
 
@@ -226,7 +224,7 @@ def effects() -> dict[str, np.ndarray]:
 
 
 def mix(folder: Path, seconds: float) -> None:
-    """V38's soundtrack: the voice, the music under it, and an effect at each press, keystroke, and arrival."""
+    """V38's soundtrack: the voice, the music under it, and an effect at each press and arrival."""
     out = np.zeros(int(seconds * RATE))
 
     def put(path: Path, at: float, gain: float) -> None:
@@ -238,11 +236,9 @@ def mix(folder: Path, seconds: float) -> None:
 
     put(folder / "voice" / "voice.wav", 0, 0)
     put(folder / "music" / "bed.wav", 0, -17)
-    for at in (2.8, 8.35, 9.85, 15.15, 19.1):
+    for at in (4.9, 5.6):
         put(folder / "sfx" / "click.wav", at, -9)
-    for n in range(7):
-        put(folder / "sfx" / "hover_tick.wav", 11.3 + 0.16 * (n + 1), -16)
-    for name, at, gain in (("card_up", 2.85, -12), ("send", 4.7, -13), ("flip", 13.2, -10), ("card_up", 14.2, -12), ("boom_logo", 18.0, -11)):
+    for name, at, gain in (("boom_logo", 0.0, -15), ("flip", 6.9, -10), ("card_up", 7.75, -10), ("send", 5.65, -13), ("boom_logo", 13.1, -11)):
         put(folder / "sfx" / f"{name}.wav", at, gain)
     out *= np.minimum(1, (seconds - span(seconds)) / 1.0)
     soundfile.write(folder / "mix.wav", (out / max(1.0, np.abs(out).max())).astype(np.float32), RATE)
@@ -260,7 +256,7 @@ def main() -> None:
     bed = played() if card == "v39" else music(21)
     soundfile.write(folder / "music" / "bed.wav", (bed / np.abs(bed).max() * 0.9).astype(np.float32), RATE)
     if card == "v38":
-        mix(folder, 20.5)
+        mix(folder, 16.0)
 
 
 if __name__ == "__main__":

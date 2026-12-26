@@ -20,6 +20,8 @@ if [ "$card" = v38 ]; then
   # render.sh v38 <scratch folder> --out <mp4>
   [ "${1:-}" = --out ] || { echo 'usage: render.sh v38 <scratch folder> --out <mp4>' >&2; exit 1; }
   export NODE_PATH="$(npm root -g)"
+  mkdir -p "$work/scout"
+  git -C "$here" show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py >"$work/scout/read_aloud.py"
   /opt/moody-tools/bin/python -I "$here/sound.py" "$work/audio" v38
   # Vite runs as this shell's own child, so that it, and nothing else, is stopped by its id.
   out=$(realpath -m "$2")
