@@ -66,9 +66,10 @@
  * work. The starter nobody changed is that only until the first message: what the project makes
  * after it is, whatever it is. What the agent asks of the game arrives as it does for an app in the
  * tab, and puts it on screen for as long as the turn goes on without newer work. The person can put
- * it there too, until newer work arrives. The welcome of a project with no conversation yet
- * leads to it with one button, which on a narrow screen opens the Screen's view and on a wide one
- * enters focus mode with the keys in the game.
+ * it there too, until newer work arrives. A project that became an Unreal one keeps its browser
+ * game on screen until an engine runs or newer work arrives. The welcome of a project with no
+ * conversation yet leads to it with one button, which on a narrow screen opens the Screen's view and
+ * on a wide one enters focus mode with the keys in the game.
  *
  * While subagents work, the tag over the composer that counts them leads to the Subagents panel the
  * same way, unfolding it and showing the right column (on a narrow screen, its view).
@@ -94,7 +95,8 @@ import {
   type Session,
   type TurnLimit,
 } from '../lib/api';
-import { AUTO_REGION, asksKind, brand, findDiscipline, projectGame } from '../lib/catalog';
+import { AUTO_REGION, asksKind, brand, catalog, findDiscipline, projectGame, startsFor } from '../lib/catalog';
+import { askFor, firstSend, unfinished } from '../lib/starts';
 import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
 import { adWaysFor } from './adConnect';
 import { AdsPanel } from './ads/AdsPanel';
@@ -181,6 +183,8 @@ export interface FirstMessage {
   send: boolean;
   /** The files attached there, which the composer attaches. */
   files: readonly File[];
+  /** Whether the words are sent only where no turn runs, and dropped where one does. */
+  idleOnly?: boolean;
 }
 
 /** Props of {@link Workspace}. */
@@ -243,6 +247,8 @@ interface WorkspaceProps {
   onConnections: () => void;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
   onLimits: ((reached: TurnLimit) => void) | null;
+  /** Opens a session left unfinished and goes on with it. */
+  onContinue: (project: Project) => void;
   /** Opens Settings on the Memory tab. */
   onMemory: () => void;
   /** Opens Settings on the Agent tab, where work done while the person is away is turned off, or `null`. */
@@ -470,7 +476,7 @@ export function Workspace(props: WorkspaceProps) {
   const now = useNow(true, 60_000);
   const screen =
     (gameHeld ? game?.session : undefined) ??
-    pickScreen(machines, screenId, screenAt, agentShown?.engineId ?? null, now, gameWorked ? (game?.session ?? null) : null);
+    pickScreen(machines, screenId, screenAt, agentShown?.engineId ?? null, now, gameWorked ? game : null);
   // The work has the screen while no engine is at work on it, and over the one engine the person
   // chose it over, so another engine put on screen shows itself.
   const [workOver, setWorkOver] = useState<string | null>(null);
@@ -549,19 +555,23 @@ export function Workspace(props: WorkspaceProps) {
     if (firstMessage === null || firstTaken.current || blocked !== null || data.eventsStatus !== 'ready') {
       return;
     }
+    const sending = firstSend(firstMessage, data.runningRead ? data.running : null);
+    if (sending === 'wait') {
+      return;
+    }
     firstTaken.current = true;
     onFirstMessageTaken();
     if (firstMessage.files.length > 0) {
       attach(firstMessage.files);
     }
-    if (asking || !firstMessage.send) {
+    if (asking || sending === 'keep') {
       return;
     }
     send(firstMessage.text).catch(() => {
       // Refused (a turn already running, say): the message waits in the composer instead.
       setDraft(firstMessage.text);
     });
-  }, [firstMessage, onFirstMessageTaken, send, attach, blocked, data.eventsStatus, asking]);
+  }, [firstMessage, onFirstMessageTaken, send, attach, blocked, data.eventsStatus, data.running, data.runningRead, asking]);
 
   useNaming(
     client,
@@ -800,7 +810,11 @@ export function Workspace(props: WorkspaceProps) {
             }}
             onDrop={(event) => {
               if (takesFiles(event)) {
-                attaching.add(Array.from(event.dataTransfer.files));
+                const files = Array.from(event.dataTransfer.files);
+                attaching.add(files);
+                if (items.length === 0 && draft === '') {
+                  setDraft(askFor(files, startsFor(project.discipline, project.format)));
+                }
               }
               setDropping(false);
             }}
@@ -917,7 +931,19 @@ export function Workspace(props: WorkspaceProps) {
               }}
               onUpload={upload}
               attachments={attaching}
-              onSuggest={setDraft}
+              onStart={(ask) => {
+                data.send(ask).catch(() => {
+                  // Refused (a turn already running, say): the words wait in the composer instead.
+                  setDraft(ask);
+                });
+              }}
+              onStartFiles={(files, ask) => {
+                attaching.add(files);
+                setDraft(ask);
+              }}
+              left={unfinished(projects.list, project.id, catalog.untitled)}
+              onContinue={props.onContinue}
+              me={account.me}
               onPlay={game === null ? null : playGame}
               agent={props.agent}
               typed={typed}
@@ -1260,7 +1286,8 @@ const RECENT_END_MS = 10 * 60 * 1000;
  * The engine the screen shows: the one chosen while it is active, else the project's game where
  * that is what the project works on, else the newest running one, else the newest coming up. The
  * game is shown whatever its status, so a game that could not start says why where it would have
- * played.
+ * played. The browser game of a project that became a cloud kind gives way to an engine that runs,
+ * and is there to play until one does.
  *
  * With none active, an ended engine shows for `RECENT_END_MS` after it ended, or after the person
  * put it on screen in this page where that was later, and only where they or the agent chose it.
@@ -1282,16 +1309,18 @@ function pickScreen(
   pickedAt: number,
   asked: string | null,
   now: number,
-  game: Session | null,
+  game: GameView | null,
 ): Session | null {
   const active = engines.filter(isActive).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const chosen = picked ?? asked;
   const lingers = (engine: Session, since = 0): boolean =>
     engine.ended_at !== null && now - Math.max(Date.parse(engine.ended_at), since) < RECENT_END_MS;
+  const running = active.find((engine) => engine.status === 'running');
   return (
-    active.find((engine) => engine.id === chosen) ??
-    game ??
-    active.find((engine) => engine.status === 'running') ??
+    active.find((engine) => engine.id === chosen && (game?.former !== true || engine.status === 'running' || engine.id === picked)) ??
+    (game?.former === true ? running : undefined) ??
+    game?.session ??
+    running ??
     active[0] ??
     engines.find((engine) => engine.id === picked && lingers(engine, pickedAt)) ??
     engines.find((engine) => engine.id === asked && lingers(engine)) ??

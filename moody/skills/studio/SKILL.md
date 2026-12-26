@@ -83,9 +83,10 @@ Every skill that makes video holds to these, whatever its own steps say.
 
 A new cinematic production starts with the `cinematic` skill's
 [opening](../cinematic/references/development.md), which holds all it needs, so nothing else is read
-for it: the brief and the look card, then the story, its key picture, and a face for each lead on one
-card the person locks, in under five minutes; then the references, the storyboard, and the take on
-its card, with nothing to approve in between. A camera rehearsal is made only when the person asks
+for it: the brief, the key picture, and the look card, then the story, its key picture, and a face for each lead on one
+card the person locks, in under five minutes; then the references,
+the storyboard, and the take on its card, with nothing to approve in between (where one video with sound is held for
+them, its clip from the key picture comes first). A camera rehearsal is made only when the person asks
 for one, after the storyboard.
 
 - **Sound is part of the work from the first plan.** Anything that moves (a film, an explainer, an
@@ -102,8 +103,8 @@ for one, after the storyboard.
   waiting to start work. A line changed later is shown again before it is voiced.
 - **A video of about a minute or less is made whole from the ask.** On the direct route, at most
   one question comes before it is made: its look, where no style is chosen yet and the person did not say to just
-  go. It is asked on the look card, in any project and for a single clip too, before a
-  library entry, a picture, or a take: a `look_picker` of art styles, lights, and colors for filmed or
+  go. It is asked on the look card, in any project and for a single clip too, with one picture of their strongest moment
+  shown beside it (in the card's first style; a drawn video has none), before a library entry or a take: a `look_picker` of art styles, lights, and colors for filmed or
   animated scenes, hyper-realistic and 3D animated first, or a `style_picker` of drawn styles for an
   explainer (the `video` skill's "Which looks the card offers"). Length, frame, and audience are decided from the ask and stated in a line, not
   asked. One voice and one score, chosen by you and said in a line: no candidates made only to
@@ -579,6 +580,13 @@ a build wrote on your workspace is published by its `path` and changed in its fi
 out as `html`. Then say in a line what it is: the person already sees its
 card, so never paste the page's code into the reply.
 
+**Look at a page before the person does.** `cutroom look FILE.html --click "#menu"` on your workspace
+opens it as a published page opens, on a laptop and on a phone, before and after each press, and puts
+them in one picture (`preview` it with `look: true`). It names errors, what was refused, and what runs off the
+phone's side. Fix what is cut off, tiny, or empty on either, then publish. A page over a few
+screens of code is written there as a first small version, published, and grown by changing its
+lines.
+
 ### Sound in a page
 
 A page with a timeline, or one asked to be heard, plays its music, voice, and effects
@@ -733,7 +741,7 @@ made from a render or a drawing of what they are designing. In short:
   generating anything. Distinguish the editable source, identity, product, first and last
   frame, motion guide, voice and soundtrack. Use `media_edit` for supported specialist edits.
   One requested result needs only the smallest faithful operation. A route that
-  returns `development` starts the `cinematic` skill's opening: the brief and the look card. A route
+  returns `development` starts the `cinematic` skill's opening: the brief, the key picture, and the look card. A route
   that returns `cinematic_guide`, which comes only when the person asked for a camera
   rehearsal, starts it; its handoff after approval prepares the inputs of the takes.
 - A literal `approve @tag` or `reject @tag take 2` about a saved generation is a

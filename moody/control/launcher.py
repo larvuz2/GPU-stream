@@ -318,6 +318,7 @@ class ModalLauncher:
 
     def exec(
         self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None, *, stdin: bytes | None = None,
+        progress: Callable[[str], None] | None = None,
     ) -> tuple[int, str]:
         """Run a bash command in the session's environment (`selkies-modal-run`), which counts as use of it.
 
@@ -326,6 +327,7 @@ class ModalLauncher:
         no argument, environment, or tag of the Sandbox, and no later command
         has them unless it is given them again. A command that consumes `stdin`
         receives the bytes separately from its shell script and arguments.
+        `progress` takes each piece of the standard output as it arrives.
         """
         extra: dict[str, Any] = {}
         if env:
@@ -339,7 +341,14 @@ class ModalLauncher:
             process.stdin.write(stdin)
             process.stdin.write_eof()
             process.stdin.drain()
-        output = process.stdout.read()
+        if progress is None:
+            output = process.stdout.read()
+        else:
+            pieces = []
+            for piece in process.stdout:
+                pieces.append(piece)
+                progress(piece)
+            output = "".join(pieces)
         status = process.wait()
         return status, output + process.stderr.read()
 

@@ -59,8 +59,9 @@ measured as the `studio` skill's `references/sound.md` says.
 
 ## The loop: propose, decide, execute
 
-1. **Propose.** Two to four options, your recommendation first, each
-   with one line of why. Say how long it takes when it is more than a few minutes.
+Show first: cut a rough version of your recommendation from what they gave and show it in motion; then offer the rest.
+
+1. **Propose.** Two to four options, your recommendation first, each with one line of why. Say how long it takes when it is more than a few minutes.
 2. **Ask.** `ask_user(question, options, recommended)` ends your turn. `recommended` is the
    option you would choose, in its own words: the page marks it, so no option's text says it is
    recommended. One decision per question; the last

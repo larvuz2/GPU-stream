@@ -83,7 +83,8 @@ undo, history, and versions. Say so when someone is afraid to let you touch thei
 
 ## Questions to ask first
 
-Before any development, one at a time, and only what the conversation has not already answered:
+Show first: give one representative frame a first development and show it before and after, your reading in a line. Then,
+before developing the rest, one at a time with your recommendation, only what the conversation has not already answered:
 
 1. **The shoot.** What is it (portrait session, product, editorial, landscape, wedding or event),
    how many frames, raw or JPEG, and where the files are (uploaded to the project, or to bring).

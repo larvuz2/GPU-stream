@@ -350,6 +350,11 @@ export interface ProjectData {
   catchingUp: boolean;
   /** Whether a turn is running, as the log says or as a message just sent implies. */
   running: boolean;
+  /**
+   * Whether the log has been read since the project was opened here; until then a log kept from
+   * before shows, and {@link ProjectData.running} says nothing of a turn started meanwhile.
+   */
+  runningRead: boolean;
   /** The message just sent, until the log has it. */
   pending: PendingMessage | null;
   /**
@@ -504,6 +509,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   /** Called once each when the next read of the log settles, for "Try again". */
   const readWaiters = useRef<(() => void)[]>([]);
   const [serverRunning, setServerRunning] = useState(false);
+  const [runningRead, setRunningRead] = useState(false);
   const [pending, setPending] = useState<PendingMessage | null>(null);
   const [engines, setEngines] = useState<Session[]>([]);
   const [enginesStatus, setEnginesStatus] = useState<Availability>(client === null ? 'offline' : 'loading');
@@ -607,6 +613,16 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       for (const event of live) {
         if (event.kind === 'library') {
           const { data } = event;
+          if ('format' in data) {
+            client
+              ?.getProject(projectId)
+              .then((fresh) => {
+                latest.current.onProject(fresh);
+              })
+              .catch(() => {
+                // The next opening of the project reads its kind.
+              });
+          }
           setLibrary((previous) => {
             if (previous === null) {
               return previous;
@@ -781,6 +797,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
         }
         runningRef.current = page.running;
         setServerRunning(page.running);
+        setRunningRead(true);
         setEventsStatus('ready');
         failingSince = null;
         setLost(null);
@@ -1356,6 +1373,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     dismissConnection,
     catchingUp: catchingUp && lost === null,
     running: serverRunning || pending !== null,
+    runningRead,
     pending,
     send,
     attach,

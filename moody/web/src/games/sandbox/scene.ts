@@ -28,6 +28,9 @@
  * over, which costs one quad and reads more clearly while jumping than a cast shadow would; on a
  * floor that is not the default's it is black, since the light one would vanish on a dark floor.
  *
+ * A look whose `ground` is not `grid` lays the floor with a mottled surface in the floor's color
+ * instead (grass, dirt, sand, snow, stone), which is what makes an outdoor world read as one.
+ *
  * A grid brighter than its floor, as on a night floor, glows: its lines are drawn again into an
  * emissive map, so they shine in the dark rather than only where the light falls. A metal thing
  * needs something to mirror, and a world has no surroundings but its sky, so {@link reflectSky}
@@ -59,7 +62,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import { defaultLook, type Look } from './things';
+import { defaultLook, seeded, type Look } from './things';
 import { supportHeight, type Rise, type World } from './world';
 
 /** How deep the floor's slab reaches below the ground, so its edge reads as a cliff. */
@@ -426,6 +429,97 @@ export function gridMaterial(stage: Pick<Stage, 'materials' | 'grid' | 'lines'>,
   return found;
 }
 
+/** How each ground is mottled: how many patches and blades, how far their shade strays, and how long a blade is. */
+const GROUNDS: Readonly<Record<string, { patches: number; blades: number; stray: number; blade: number }>> = {
+  grass: { patches: 140, blades: 2600, stray: 0.2, blade: 7 },
+  dirt: { patches: 180, blades: 1400, stray: 0.22, blade: 2 },
+  sand: { patches: 90, blades: 2200, stray: 0.09, blade: 2 },
+  snow: { patches: 80, blades: 500, stray: 0.07, blade: 2 },
+  stone: { patches: 200, blades: 700, stray: 0.18, blade: 3 },
+};
+
+/**
+ * Draws a ground's surface in a color, tiling.
+ *
+ * @param ground Which ground.
+ * @param color Its color, `#rrggbb`.
+ * @param anisotropy Texture filtering.
+ * @returns The texture, repeating.
+ */
+function groundTexture(ground: string, color: string, anisotropy: number): CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext('2d');
+  const kind = GROUNDS[ground] ?? { patches: 140, blades: 1000, stray: 0.15, blade: 3 };
+  if (context !== null) {
+    context.fillStyle = color;
+    context.fillRect(0, 0, size, size);
+    const next = seeded(ground);
+    const shaded = (amount: number, alpha: number): string => {
+      const channel = (at: number): number => Number.parseInt(color.slice(at, at + 2), 16);
+      const mixed = (at: number): number => Math.round(amount > 0 ? channel(at) + (255 - channel(at)) * amount : channel(at) * (1 + amount));
+      return `rgba(${mixed(1)}, ${mixed(3)}, ${mixed(5)}, ${alpha})`;
+    };
+    // Each mark is drawn again across the edges it crosses, so the tile repeats without a seam.
+    const wrapped = (x: number, y: number, draw: (x: number, y: number) => void): void => {
+      for (const dx of x < 48 ? [0, size] : x > size - 48 ? [0, -size] : [0]) {
+        for (const dy of y < 48 ? [0, size] : y > size - 48 ? [0, -size] : [0]) {
+          draw(x + dx, y + dy);
+        }
+      }
+    };
+    for (let i = 0; i < kind.patches; i += 1) {
+      const radius = 10 + next() * 36;
+      context.fillStyle = shaded((next() - 0.5) * 2 * kind.stray, 0.35);
+      wrapped(next() * size, next() * size, (x, y) => {
+        context.beginPath();
+        context.ellipse(x, y, radius, radius * 0.7, i, 0, Math.PI * 2);
+        context.fill();
+      });
+    }
+    for (let i = 0; i < kind.blades; i += 1) {
+      const lean = (next() - 0.5) * 3;
+      context.strokeStyle = shaded((next() - 0.45) * 2.4 * kind.stray, 0.8);
+      context.lineWidth = 2;
+      wrapped(next() * size, next() * size, (x, y) => {
+        context.beginPath();
+        context.moveTo(x, y);
+        context.lineTo(x + lean, y - kind.blade);
+        context.stroke();
+      });
+    }
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  // Two repeats of the grid's coordinates, 4 m each, make one tile of 8 m.
+  texture.repeat.set(0.5, 0.5);
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.anisotropy = anisotropy;
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+/**
+ * Frees a floor, and its surface where the floor alone used it.
+ *
+ * @param stage The stage.
+ */
+function dropFloor(stage: Stage): void {
+  const floor = stage.floor;
+  if (floor !== null) {
+    floor.geometry.dispose();
+    floor.removeFromParent();
+    if (![...stage.materials.values()].includes(floor.material)) {
+      floor.material.map?.dispose();
+      floor.material.dispose();
+    }
+    stage.floor = null;
+  }
+}
+
 /**
  * Builds the floor: a slab of the look's size, its top at the ground's height.
  *
@@ -433,14 +527,16 @@ export function gridMaterial(stage: Pick<Stage, 'materials' | 'grid' | 'lines'>,
  * @param look The look.
  * @returns The floor, or `null` for a size of nothing.
  */
-function buildFloor(stage: Pick<Stage, 'materials' | 'grid' | 'lines'>, look: Look): Mesh<BufferGeometry, MeshLambertMaterial> | null {
+function buildFloor(stage: Pick<Stage, 'materials' | 'grid' | 'lines' | 'anisotropy'>, look: Look): Mesh<BufferGeometry, MeshLambertMaterial> | null {
   const [width = 0, depth = 0] = look.floorSize;
   if (!(width > 0 && depth > 0)) {
     return null;
   }
   const x = width / 2;
   const z = depth / 2;
-  const floor = new Mesh(columnGeometry(-x, x, -z, z, [0, 0, 0, 0], -FLOOR_DEPTH), gridMaterial(stage, look.floor));
+  const material =
+    look.ground === 'grid' ? gridMaterial(stage, look.floor) : new MeshLambertMaterial({ map: groundTexture(look.ground, look.floor, stage.anisotropy) });
+  const floor = new Mesh(columnGeometry(-x, x, -z, z, [0, 0, 0, 0], -FLOOR_DEPTH), material);
   floor.receiveShadow = true;
   floor.matrixAutoUpdate = false;
   return floor;
@@ -499,7 +595,7 @@ export function buildStage(look: Look, lite: boolean, anisotropy: number): Stage
 
   const grid = gridTexture(look, anisotropy);
   const materials = new Map<string, MeshLambertMaterial>();
-  const floor = buildFloor({ grid, materials, lines: null }, look);
+  const floor = buildFloor({ grid, materials, lines: null, anisotropy }, look);
   if (floor !== null) {
     scene.add(floor);
   }
@@ -628,11 +724,8 @@ export function applyLook(stage: Stage, look: Look): void {
   // The blob's gray suits the light base floor; on any other it darkens what it lies on instead.
   stage.blob.material.color.set(look.floor === DEFAULT_FLOOR ? 0xffffff : 0x000000);
   const sizeChanged = was.floorSize.some((value, index) => value !== look.floorSize[index]);
-  if (sizeChanged || was.floor !== look.floor) {
-    if (stage.floor !== null) {
-      stage.floor.geometry.dispose();
-      stage.floor.removeFromParent();
-    }
+  if (sizeChanged || was.floor !== look.floor || was.ground !== look.ground) {
+    dropFloor(stage);
     stage.floor = buildFloor(stage, look);
     if (stage.floor !== null) {
       // The floor stays first among the solids, as it is drawn in the base world.

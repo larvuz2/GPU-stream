@@ -84,7 +84,7 @@ skill's. A shader can still be a part of their work: render it, and hand on the 
    the picture it hands you, then show the file in a card (`show_ui` with an `image` or a `video`
    and its tag in `media`; the `cards` skill has the shape).
 
-Checkpoints, always asked first: a look the person has not chosen between, and the size and length
+Checkpoints, asked once a first version is running: a look the person has not chosen between, and the size and length
 of a clip for a place it plays (a post, a stage, a site). Everything else, decide and say.
 
 ## The calls

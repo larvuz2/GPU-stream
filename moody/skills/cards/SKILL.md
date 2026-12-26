@@ -28,7 +28,7 @@ Use the lightest thing that settles the matter:
 | A decision of theirs that steers substantial work, among a few answers that need no picture | `ask_user` |
 | Work in progress to look at, nothing to decide | `preview` |
 | One choice that sets where the work goes next: a kind, a way in, a platform | `show_ui` with `instant` |
-| How a video looks, while no look is chosen yet: the first thing you ask, before any take or picture | `show_ui` with a `look_picker`; a `style_picker` for a video drawn in code |
+| How a video looks, while no look is chosen yet: asked before any take, with one picture of their moment beside it | `show_ui` with a `look_picker`; a `style_picker` for a video drawn in code |
 | Light, color, or cinematography is talked about | `show_ui` with a `look_picker` of that tab alone |
 | Options judged by eye: pictures or clips, of any shape, or the camera moves | `show_ui` with a `showcase` |
 | A decision made by looking, hearing, comparing, ordering, or tuning | `show_ui` with `submit` |
@@ -98,6 +98,9 @@ person may also answer in words instead of locking in; then their words are the 
 nothing they left on the card counts. Never act on a value they did not send.
 
 ## Recipes
+
+What every component and list item does, in full: [the components](references/components.md). Read it
+before a card built from ones the recipes below do not show.
 
 The tool's own definition lists every component and property, so this section is how to combine
 them. A card is one component, usually a `stack`, with the rest in `children`. Inputs have an

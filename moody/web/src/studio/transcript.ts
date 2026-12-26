@@ -18,6 +18,9 @@
  *   prose around a tool call reads in order. An event that names a `block` replaces the earlier
  *   event of that block where it stands, which is how an answer grows while it is written, and an
  *   entry is `streaming` while one of its blocks is `partial`.
+ * - A `thinking` event with `now` of `writing` says how far a call being written has come: a
+ *   `writing` entry of its own, which its last, empty event drops. One with `now` of `running` is no
+ *   entry: it is the `progress` line of the call it names.
  * - A `tool_start` opens a card and the `tool_end` naming its `call_id` closes it with its outcome
  *   and media; a call the person's Stop ended is stopped, never failed. A picture among its media
  *   that a `ui` card of the same turn shows, the same file in storage, is marked as the card's
@@ -112,6 +115,7 @@ import type {
   StudioEvent,
   TurnId,
   StopLimit,
+  StopProgress,
   UiData,
   UsageData,
   VersionEdit,
@@ -183,6 +187,8 @@ export type TranscriptItem =
       first: boolean;
       /** When it began, as an ISO 8601 timestamp. */
       at: string;
+      /** Whether it is no reasoning but how far a call being written has come. */
+      writing: boolean;
     }
   | {
       type: 'tool';
@@ -195,6 +201,8 @@ export type TranscriptItem =
       activity: string;
       /** How long the call usually takes, in seconds, where the control plane can say; else `null`. */
       expectedSeconds: number | null;
+      /** The last line its command put out, while it runs. */
+      progress?: string;
       state: ToolState;
       summary: string | null;
       media: Media[];
@@ -334,6 +342,8 @@ export type TranscriptItem =
        * its time, or their ChatGPT plan's usage limit), or `null` for any other error.
        */
       limit: StopLimit | null;
+      /** What the stopped turn leaves, where the control plane told it. */
+      progress: StopProgress | null;
     };
 
 /** A tool call, as the conversation and a subagent's card hold it. */
@@ -571,6 +581,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     const known = name === null ? undefined : blocks.get(name);
     const lastIndex = items.length - 1;
     const last = items[lastIndex];
+    const writing = event.data.now === 'writing';
     let index: number;
     if (known !== undefined) {
       index = known;
@@ -578,12 +589,16 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       if (kept !== undefined) {
         kept.parts = kept.parts.map((other) => (other.block === name ? part : other));
       }
-    } else if (last?.type === type && prose.get(lastIndex)?.turn === event.turn_id) {
+    } else if (
+      last?.type === type &&
+      prose.get(lastIndex)?.turn === event.turn_id &&
+      (last.type !== 'thinking' || last.writing === writing)
+    ) {
       index = lastIndex;
       prose.get(index)?.parts.push(part);
     } else {
       index = items.length;
-      items.push({ type, key: String(event.id), text: '', streaming: false, first: false, at: event.created_at });
+      items.push({ type, key: String(event.id), text: '', streaming: false, first: false, at: event.created_at, writing });
       prose.set(index, { parts: [part], turn: event.turn_id });
     }
     if (name !== null) {
@@ -674,9 +689,18 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       case 'text':
         write('agent', event);
         break;
-      case 'thinking':
-        write('thinking', event);
+      case 'thinking': {
+        if (event.data.now !== 'running') {
+          write('thinking', event);
+          break;
+        }
+        const index = event.data.call_id === undefined ? undefined : tools.get(event.data.call_id);
+        const card = index === undefined ? undefined : items[index];
+        if (index !== undefined && card?.type === 'tool') {
+          items[index] = { ...card, progress: event.data.text };
+        }
         break;
+      }
       case 'tool_start': {
         tools.set(event.data.call_id, items.length);
         toolTurns.set(items.length, event.turn_id);
@@ -856,7 +880,13 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         }
         break;
       case 'error':
-        items.push({ type: 'error', key, message: event.data.message, limit: event.data.limit ?? null });
+        items.push({
+          type: 'error',
+          key,
+          message: event.data.message,
+          limit: event.data.limit ?? null,
+          progress: event.data.progress ?? null,
+        });
         break;
       case 'turn_end': {
         for (const [index, turn] of toolTurns) {

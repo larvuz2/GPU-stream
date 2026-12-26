@@ -131,7 +131,7 @@ steps from the scroll to the share, each rule with its source, the concept form
 every pitch takes, and the story check the `story` agent writes to and `review`
 scores; a story the person brings stays theirs.
 `moody/skills/movie` is the production
-before the edit: the opening (the look, then the story, its key picture, and the main
+before the edit: the opening (the key picture beside the look, then the story, that picture, and the main
 characters on one card), the library, prompting with references, animation tests, and the shots,
 all of it generated with no engine running, for work over about a minute.
 `moody/skills/seeing` is how a posted picture is read, which the control plane
@@ -222,7 +222,11 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   most `MOODY_WORKSPACE_PER_ACCOUNT` open per account (`moody_request_session`,
   migration `20261204100000_agent_workspace.sql`). A link the person pastes,
   a Google Drive share link among them, is downloaded there with
-  `selkies-modal-download` (`addons/modal/download.py`), which every engine has too.
+  `selkies-modal-download` (`addons/modal/download.py`), which every engine has too. Its image has Blender and
+  Moody's Blender tools (`with_blender_tools`), so making, converting, checking,
+  and glimpsing 3D work, and running a Blender script, need no engine and no
+  GPU: the live Blender app is for work in its window, GPU renders, and long
+  animation.
   Its image also holds the skills taken from other repositories at
   `/opt/moody-skills/<name>`, read-only and checked against their lock as it is
   built, with what their recipes call: LibreOffice, Poppler, qpdf, Tesseract,
@@ -1257,8 +1261,8 @@ GET /v1/admin/approaches       {groups: [name], approaches: [{id, name, group, s
                                 models: {video, image, audio}}: every way Moody makes video, film, animation,
                                 and music (`moody/control/approaches.json`), drafts among them, and the models
                                 the generation tools offer; nothing of a user
-PUT /v1/admin/models/{role}    {model} -> the answer above; role `default` or `balanced`, an empty model
-                                clears the pick: 404 for another role, 400 for a model that is not a Claude
+PUT /v1/admin/models/{role}    {model} -> the answer above; role `default`, `balanced`, or `free`, an
+                                empty model clears the pick: 404 for another role, 400 for a model that is not a Claude
                                 model on offer, 503 before the migration `20270104000000_agent_models.sql`
 GET /v1/admin/agent?days=      {controls, version: {id, note, created_at} | null, ready, dials, rules, bounds,
                                 disciplines, tools, skills, agents, approaches, used: {days, turns}}: everything
@@ -1275,7 +1279,10 @@ POST /v1/admin/agent/ask       the same body -> {model, calls: [{tool, arguments
                                 model's own first step, none of it run, at the deployment's cost
 GET /v1/admin/users?days=      {days, users: [{id, email, name, signed_up, last_active, credits, invited,
                                 projects, turns, input_tokens, output_tokens, model_usd, generation_usd,
-                                tool_calls, engine_sessions, engine_minutes, engine_credits, loop, model}]}
+                                tool_calls, engine_sessions, engine_minutes, engine_credits, loop, model,
+                                first: {made, minutes, ended} | null}]}
+                                first: what an account new in the period got from its first visit (its first
+                                turn and those begun within an hour of the one before)
 GET /v1/admin/turns?days=&user=&limit=
                                {days, total, limit, turns: [{id, started_at, user: {id, email, name},
                                 project: {id, name, discipline, format} | null, message, loop, model, seconds,
@@ -1456,14 +1463,27 @@ What the settings cannot do: the tools a person always approves
 (`http_request`, `github_pr`, `github_merge`, `social_post`, `schedule`, and
 `ads`) keep their approval, and an account's own limits and credits stand.
 
-**Tools on demand.** Every request carries all 85 tools as shipped, about 45,000
-tokens. With `tool_loading` at `on_demand` a request carries the core ones
-(`controls.CORE_TOOLS`) and `ToolSearch`, which names the rest and brings a
-tool's definition when the agent asks for it. Claude's loop uses its own tool
-search; Moody's uses `tool_search.py`, which matches words, not meaning, and
-keeps the tools a conversation has already used. Each search is one more
-request, and on Moody's loop a tool brought in changes the start of the next
-request, which the provider then reads without its cache once.
+**Tools on demand.** A conversation starts with the tools its kind of project
+uses, and the rest wait on a shelf, so a greeting does not carry the shaders or
+Unreal. `control/toolbox.py` holds the one table: what every project starts
+with (`CORE`), what a discipline or format adds (`KINDS`, `FORMATS`), the few
+words the system prompt lists each shelved tool with (`LINES`), and what a
+skill or an app loads as it is opened (`SKILLS`, `APPS`). A tool on the shelf
+is loaded by `ToolSearch`, by opening what uses it, or by calling it, which
+runs where its arguments hold against its schema. Loading writes nothing on the
+person's page. The start is the same bytes for every project of a kind and at
+every turn.
+
+How a definition arrives depends on the loop and the provider. On Claude's loop
+the program names the shelved tools and keeps their definitions, its
+`ToolSearch` loads them, and a skill's are handed over by hooks, in pieces the
+program passes on whole; a subagent has no search, so the program sends it
+every tool of its role. On Moody's loop with Anthropic's API a request names
+every tool and defers the shelved ones, so nothing a later step loads changes
+the start of a request; on other providers a loaded tool goes after those the
+conversation had, and the step after it reads the conversation without its
+cache once. `tool_loading` at `up_front` ("All at once") puts every tool back
+in every request.
 
 ## Contract: the agent on Anthropic's loop
 
@@ -1955,8 +1975,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
   build wrote in the project's folder on the workspace, bounded to that folder
   and to the size limit before it is read and published as it is, so a bundle
   is never typed out again and is changed by changing the file
-  (`Agent.page_on_workspace`). An artifact is a library entry of the section Artifacts tagged `@` and
-  its name (lowercase letters, digits, and hyphens; made from the title when
+  (`Agent.page_on_workspace`), once `cutroom look` has shown it there on a
+  laptop and a phone. An artifact is a library entry of the section Artifacts
+  tagged `@` and its name (lowercase letters, digits, and hyphens; made from the title when
   none is given, with `-2`, `-3`, and so on added where an entry has that
   tag, so leaving the name out always publishes a new artifact), marked `artifact` in its metadata, whose newest file is the
   page as `<name>.html`: `library_list` lists it, `library_read` reads it
@@ -2010,7 +2031,19 @@ every step re-reads the whole session; the next turn resumes from the summary.
   first told what was said before.
 - **Spending.** The loop enforces the person's two limits. A turn that
   reaches one ends with an `error` event that names it (`limit`), and the
-  calls of the answer that reached the budget still run. The SDK's loop is
+  calls of the answer that reached the budget still run. The event of a turn
+  that stopped at a limit carries `progress` (`last_step`, `files`, and the
+  plan items `done` and `left`), read from what the log and the project hold,
+  and every limit but the one of credits repeats what is saved and next in its
+  message. A reply is held to the cap while it streams too: its cost so far is
+  estimated from what its request read and what it has written, the reply is
+  ended at the cap with what it wrote kept, and a request is asked for no more
+  output than the cap still pays for (the SDK's program is started with that
+  bound). A reply that only thinks past `agent_think_seconds` or
+  `agent_think_tokens` (longer at the two highest efforts, by a
+  dial of the Agent view) is ended and the agent told to act, at most
+  twice in a turn, after which its requests ask for low effort. The SDK's loop can only do this for the agent's own replies, not a
+  subagent's. The SDK's loop is
   handed no dollar cap, since the program would tell the model the budget
   every step: in the hooks the program waits on (after each call, whether
   it ran or failed, at each refusal, and as each of its turns ends) the
@@ -2274,8 +2307,13 @@ text             {text, block?, partial?, reply_to?}
                                             message, it is no part of the answer: the line that tells
                                             the person that message arrived, written while the agent
                                             is still at its step
-thinking         {text, block?, partial?}   the model's reasoning, summarized; folded the same way,
-                                            written at most once a second while it grows
+thinking         {text, block?, partial?,   the model's reasoning, summarized; folded the same way,
+                  now?, call_id?}           written at most once a second while it grows. With
+                                            `now`, it is a passing line that the log drops once it is
+                                            over: `writing`, the size so far of a call's input the model
+                                            is still writing (every five seconds at most), or `running`,
+                                            the last line of output of the command `call_id` runs
+                                            (every five seconds at most)
 tool_start       {call_id, tool, title, activity, expected_seconds?}
                                             written as the call is about to run, after the words the
                                             model wrote before it. `expected_seconds` is how long the
@@ -2506,11 +2544,23 @@ project's `Game`) is shown and named as it is, and only plays no game.
   the next message tries again. The page re-reads the project for a short
   while after the first message until its name changes, and the sidebar and
   header follow in place. Naming is not charged to the account.
-- **An empty project offers words to start from.** A project made with its
-  kind already chosen opens on no card, and until its first message the page
-  offers a few lines to put in the composer: the discipline's `starters` in
-  the catalog (a script for a film, a plan for a building), else the
-  catalog's own.
+- **An empty project offers ready starts.** A project made with its kind
+  already chosen opens on no card, and until its first message the page offers
+  three things to press: the `starts` of its format in the catalog, else of its
+  discipline, else the catalog's own, which a new account's first conversation
+  offers too. Each sends its message at once, or, where it works on a file
+  (`accept`), takes the file first (chosen or dropped on the page) and leaves
+  the message to send beside it. Each asks for something a free account can
+  make.
+- **A stopped conversation ends on one card.** After a stop at credits, a plan,
+  or a turn's budget, steps, or time, and until the person says something, the
+  page shows why, what was made and kept (with all of it as one download), the
+  plan's next step, and one button: "Continue" where the account can go on, and
+  the way to a plan or a top-up where it cannot. Nothing resumes by itself.
+- **A person who left work unfinished is offered it back.** A new conversation
+  and an empty project offer "Continue: <name>" for the session last worked in
+  that has a plan step not done or a question waiting; one press opens it and,
+  where no question waits, asks the agent to go on.
 - **A person who already has something starts from it.** Each kind's opening offers that way
   in (a plan for a building or a room, a drawing for a product, a script, a track, footage),
   the card that asks takes the file, and the agent starts from the file instead of proposing
@@ -2531,9 +2581,9 @@ project's `Game`) is shown and named as it is, and only plays no game.
   card" (`references/<kind>.md` in the opening skill, the kind's name in
   lowercase words joined by hyphens: one to four kilobytes), so the agent
   answers with a line and that card in its first request to the model. Where
-  the kind asks how a generated video looks, the look card's whole `show_ui`
-  call and every art style by its group follow the section
-  (`video_look.question`), so naming them takes no lookup. It
+  the kind asks how a generated video looks, the look card's whole `show_ui` call and every art style by its group
+  follow the section (`video_look.question`), so naming them takes no lookup. A message that is only a greeting is
+  answered with one line and three things to see, not with the card. It
   opens the opening skill, and the rest of the reference, when the work goes
   past the card; no skill is opened before a turn's first words, which the
   agent writes in the step that opens it.
@@ -2641,11 +2691,12 @@ project's `Game`) is shown and named as it is, and only plays no game.
   granted (the address lowercased, without a `+tag`, and for Gmail without
   dots, kept only as a keyed hash) and its network has had fewer than
   `MOODY_SIGNUP_GRANTS_PER_NETWORK` (3) grants that day, else none, with no word
-  of it. Accounts from before keep what they have. `invites` stays as data: an
+  of it. An address at a disposable mail domain, or under one, is granted none
+  (`free.throwaway`), and the page says so; the account can still buy. Accounts from before keep what they have. `invites` stays as data: an
   invite that names credits still sets what its account starts with, and the
   admin page still shows who was invited.
 - **Credits open things; the free sign-up credits open all but cloud engines
-  and video.** The agent's own workspace (a machine without a GPU, charged by
+  and video, beyond what `catalog.json`'s `free` names.** The agent's own workspace (a machine without a GPU, charged by
   the minute at its tier's price plus the machines' margin) opens on any
   balance that pays a minute of it, so a PDF, a document, or any file the agent
   builds with code is open to every account. Cloud engines and video open with
@@ -2664,6 +2715,27 @@ project's `Game`) is shown and named as it is, and only plays no game.
   browser tab and the in-browser game need nothing; pictures, writing, and the
   conversation need credits alone. `GET /v1/me` says `has_plan` and
   `engines_open` (`paid_for`).
+- **What an account that is not paid for gets** (`control/free.py`; the
+  catalog's `free`, each part off at 0). It runs on the free model
+  (`agent.free_model`, or the admin's `free` role) whatever it picked, on both
+  loops, its helpers and fallback no dearer, and work done while away too; a
+  turn on the person's own Anthropic key or ChatGPT plan is left as chosen.
+  The model picker lists every other model as `locked`, with `locked_note`. It
+  gets one video with sound (`clips`, at most `clip_seconds` at
+  `clip_resolution` on `clip_model`), by `generate_video` and takes alone,
+  claimed in `free_clips` before anything is submitted, given back where
+  nothing was made, and marked `pending` where the provider may still finish
+  it, for the next call to collect. Until it is made, what it would cost is
+  held from every other spend in a project of a kind that makes videos, and
+  nowhere else; a turn that stops there says so (`VIDEO_KEPT`), and the page
+  offers to make it. Where less is left the video is as long as that pays
+  for. `finish_draft` makes that clip in full quality where the credits
+  left cover it. It gets `engine_minutes` of each app named on `engine_tier`,
+  one machine at a time, stopped by the reconciler with the work kept. An API
+  key starts no machine for it and runs its agent only on the person's own
+  provider. Away work waits until the free video is made. `GET /v1/me` says
+  `free`: `{clips_left, engine_minutes, throwaway_mail}`, or `null` for an
+  account that is paid for.
 - **A game made with Unreal Engine leaves Moody only after the person agrees
   to Epic's license.** A person uses the hosted engine under Moody's own
   Terms, so starting Unreal asks nothing of the license; exporting what
@@ -3162,20 +3234,24 @@ route until the brief says `developed`. Its answer names the cinematic skill's
 opening with its calls and cards, so the agent reads that page and no other until the cast is
 locked. The person has their say three times:
 
-1. The look: the brief on a card to read and the look card in one message, with no picture
-   ("Contract: a generated video's look comes before its take"). `media_route` hands the look
+1. The look: the brief on a card to read, one picture of the story's strongest moment, and the look card in one
+   message ("Contract: a generated video's look comes before its take"). `media_route` hands the look
    card for a production as for a clip. The light and the colors picked are the film's from then
    on ("Contract: a scene's look is fixed once").
 2. The film on one card: the story in numbered lines, one picture of its telling moment, and one
    face for each lead, all made in one message at `resolution: "1K"` (about ten seconds a picture
    from words and twelve from a reference, however many go at once), and locked together. The
-   picture is kept under the tag `@style` (`media_route.STYLE_TAG`) with a one-sentence line of its
-   look, and each face in its character's own entry. A change remakes only what was named. More than
+   picture is the first reply's, kept under the tag `@style` (`media_route.STYLE_TAG`) with a one-sentence line of its
+   look and made again only where another look was picked; each face is in its character's own entry. A change remakes only what was named. More than
    one candidate of anything, and their own story in several styles, are made only when the person
    asks; the option they pick is given to its entry with `library_upsert(tag="@style",
    description=..., media_from="@style-c")`, copied inside Storage, with no machine, no generation,
    and no charge.
 3. The take, on its card.
+
+Where one video with sound is held for an account, the agent first animates the key picture into that one clip (a take
+with no `film`, sheet, or place), then carries the film on with the video made. Otherwise no shot comes before the
+film's own.
 
 Between the second and the third nothing is asked. With the card locked the agent plans again
 with `developed=true` and the tags by role, the style picture as `style`, and makes at 2K, in
@@ -3308,7 +3384,7 @@ The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
 A kind may play an app in the project's own page (`kinds.<format>.app` in the
 catalog, naming an app with `tab: "game"`): a Three.js game plays the
 `threejs` app, a prebuilt program (`moody/web/src/games`) that runs from the
-moment the project exists, with a stand-in figure, and costs nothing. Such an
+moment the project exists, with a stand-in figure (a person made by code), and costs nothing. Such an
 app is no engine: `POST /v1/projects/{pid}/engines` refuses it with a 400, it
 has no operator subagent, and it is no `browser` app (those are fetched,
 hash-pinned releases). The page shows the game wherever the project's kind
@@ -3332,8 +3408,9 @@ names such an app; no kind's name is written in the page's code.
                  world: World | null, scripts: [Script], files: [File]}
   Character     {name, stage: "image" | "model", image: File | null, model: File | null,
                  facing, started, finished: number | null, failed: string | null}
-  World         {look: {setting: value}, things: [Thing]}: null is the base world
-                (`game.json`'s `world.base`) with the default look
+  World         {look: {setting: value}, things: [Thing], play?: {setting: value}}: null
+                is the base world (`game.json`'s `world.base`, a playground of blocks, which
+                go with the first `play` action or own ground) with the default look
   Thing         {id, shape, ...fields of `world.thing`}; a built model's thing also has
                 `image`, `started`, `finished`, `failed`, and once built `model`
   Script        {name, file, files?: [name]}: `file` and `files` name entries of `files`
@@ -3385,7 +3462,39 @@ names such an app; no kind's name is written in the page's code.
   stopped, by the route and by the next turn alike, while the log keeps what
   was written. The result tells the agent how long it took and whether the
   model came rigged, and a result with no model says what it was charged.
-- **`game_world {look?, add?, change?, remove?, reset?}`** changes the
+- **Playing.** `world.play` (`game.json`'s `world.play`, each action's own
+  settings in `world.weapons`) gives the player something to aim and fire: a
+  gun, bow, water gun, wand, camera, or ball in first person or over the
+  shoulder, by mouse, key, pad, or touch buttons, with ammo, a goal, ambient
+  sound, and particles, stains, and sounds made by the program. Things may be
+  `animal`s (low-poly creatures that walk, run, and fall) and `scenery`
+  (trees, rocks, and the like, `count` of them scattered over `spread`).
+  `world.limits` bounds scattered pieces, particles, stains, and shots.
+  A `zombie` and a `person` are people made by code; a `person` wears an
+  `outfit` of `world.outfits`. The player is one too until a character is
+  built: the `outfit` the action brings, or `explorer`, with `top`,
+  `trousers`, `boots`, `hat`, `hair`, their colors, `skin`, and `build`
+  changing parts of it, both hands on what is held. `play.gore` (`none`,
+  `little`, `moderate`, `much`; `world.gore` says what each throws) sets how
+  much a hit sprays, splashes, and pools. The words on screen are `play`'s
+  (`downText`, `scoreText`, `winText`, `fireText`, and the rest), and name a
+  target by its `label`, else its species or kind, never its id.
+- **`game_play {steps?}`** calls the page's `game.play {steps}` (each
+  `{seconds, move?, turn?, aim?, fire?, jump?, zoom?}`): the program restarts
+  the game, plays the steps at once without waiting for frames, so a paused or
+  hidden game is played too, restarts it again, and answers shots, hits,
+  targets down and left, ammo, whether it was won, the player's place, the
+  scripts' lines, problems, and a frame's time, with a picture. With no steps
+  it aims at the nearest target and fires. A project no page has open is
+  refused as untried.
+- **`project_kind {kind}`** makes the project another of its discipline's
+  kinds (`Sessions.set_kind`), keeping its library, chat, plan, and the game's
+  manifest in the log, and sends a `library` event `{sections, format}`, on
+  which the page reads the project again. A kind with a browser game becomes
+  one without only where cloud engines are open to the account
+  (`Sessions.paid_needed`). A shared link plays the browser game until the
+  project's Unreal build is live.
+- **`game_world {look?, add?, change?, remove?, reset?, play?}`** changes the
   world in one call: `reset` first, then `remove` (ids), `change` (each
   `{id: id | [ids] | "all", field: value | null}`; with `"all"` a field is
   set only on things whose shape takes it), `add` (things; one with no `id`
@@ -3532,7 +3641,8 @@ names such an app; no kind's name is written in the page's code.
   It refuses every other request with what to use instead: it takes no
   files; its world changes through `game_world`, a model through
   `game_prop`, its rules through `game_script`, its character through
-  `game_character`, and its tuning through `game_set`.
+  `game_character`, and its tuning through `game_set`. `call` also takes
+  `game.play`, as above.
 - **The agent's state** at each turn of such a project says the game plays
   in the person's page and is the game, changed in place and never as an
   artifact, a page, or a file; which tool changes what; whether it is
@@ -3589,8 +3699,8 @@ they play.
   from_message}}`: `from_message` is the seconds from the turn's
   `user_message` event to the answer. The project's log keeps it, where the
   operator reads it.
-- **The template card.** Only where the person asks for an Unreal game and
-  says nothing of its kind, the agent calls `unreal_templates`, which writes
+- **The template card.** Only where the person asks to see the templates, the
+  agent calls `unreal_templates`, which writes
   one `ui` event and ends the turn. Its data is
 
   ```json
@@ -3619,6 +3729,9 @@ the person to approve a video whose look was guessed. The rule is in
 `control/video_look.py` and is held by the tools, in every discipline and
 where none is known yet:
 
+- **The picture beside it.** The agent shows their idea before it asks: one quick picture of their strongest moment in
+  the card's first style goes out ahead of the card (`media_route.LOOK_PICTURE`; a video drawn in code has none). Only a
+  video waits on the pick, and another pick redraws the picture.
 - **The card.** `video_look.card` is one `show_ui` call: a `look_picker`
   titled "How should it look?", its `scene` a person where the video has one,
   its styles the first of each group with hyper-realistic and 3D animated
@@ -4428,8 +4541,9 @@ sessions_list  {query?, page?}              the other sessions, the last worked 
                                             its words in their name, their line, what was said, or their
                                             library (`moody_search_sessions`), at most 12, with up to 3
                                             passages each
-session_read   {session, before?}           what a session is (plan, brand, look, library, workspace folder)
-                                            and a page of at most 12,000 characters of what was said there
+session_read   {session, before?}           what a session is (whether its last turn stopped, plan, brand,
+                                            look, library, workspace folder) and a page of at most 12,000
+                                            characters of what was said there
 session_look   {session, tags, each?, page?}  `library_look` over that session's library
 session_bring  {session, tags}              copies entries and their files into this session's library,
                                             at most 12 entries and 60 files a call
@@ -4626,7 +4740,7 @@ Each change writes an event of kind `schedule`: `{"action": "created" | "changed
 "started" | "finished", "task": {"id", "title", "status", "next_run_at", "repeats_text", "timezone"}, "run": {"id",
 "status"} | null}`, by which an open page reads its list again. `created` shows as a small card in the conversation.
 
-The deployment: `MOODY_SCHEDULE` switches the running off. Without the migration `20270109000000_scheduled_tasks.sql`
+The deployment: `MOODY_SCHEDULE` switches the running off. Without the migration `20270109120000_scheduled_tasks.sql`
 the routes above answer 503, nothing is run, and the rest of the API works as before.
 
 The agent has one tool, `schedule`, with an `action`: `create`, `update`, `pause`, `resume`, `run_now`, `remove`, and

@@ -114,10 +114,11 @@ from typing import Any, Callable
 
 import httpx
 
+import free
 import offers
 import signup_source
 from models import ANTHROPIC, ROLES, Models
-from service import Catalog, Refused, Sessions, Store, is_id
+from service import FUNDED, Catalog, Refused, Sessions, Store, is_id
 from turn import STOPPED
 
 # The periods a report covers, in whole UTC days, today's included
@@ -136,7 +137,9 @@ LOCKOUT_SECONDS = 60
 # The most clients whose failures are remembered; past it the count starts over
 CLIENTS_REMEMBERED = 10_000
 # The events a turn's figures are read from beyond its message and usage
-TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine")
+TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine", "preview", "artifact", "library")
+# How long after one turn another still belongs to an account's first visit
+FIRST_VISIT_GAP = timedelta(hours=1)
 # The tools that generate, whose results report what fal estimates they cost
 GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue", "finish_draft")
 # The tools that spend: the generators, and a treg call or a call to a connected service, whose result reports what
@@ -358,6 +361,8 @@ class TurnFacts:
     errors: list[dict[str, Any]] = field(default_factory=list)
     stopped_call: bool = False
     ended: datetime | None = None
+    # When the turn first showed or kept something it made: a preview, a page, or a library entry
+    seen: datetime | None = None
 
     def take(self, row: dict[str, Any]) -> None:
         """Count one event of the turn, after its message, in the order the log wrote them."""
@@ -394,6 +399,8 @@ class TurnFacts:
             self.errors.append({"message": str(data.get("message") or ""), "limit": limit if isinstance(limit, str) else None})
         elif kind == "turn_end":
             self.ended = parse_time(row["created_at"])
+        elif kind in ("preview", "artifact") or (kind == "library" and "asset" in data):
+            self.seen = self.seen or parse_time(row["created_at"])
 
     @property
     def cost_usd(self) -> float:
@@ -428,6 +435,34 @@ class TurnFacts:
         if self.ended is None:
             return None
         return round((self.ended - self.started).total_seconds(), 1)
+
+
+def first_visits(period: Period, rows: dict[str, dict[str, Any]]) -> None:
+    """What each account new in the period got from its first visit, into its row's `first`.
+
+    A first visit is the account's first turn and those begun within
+    `FIRST_VISIT_GAP` of the one before. `made` is whether it showed or kept
+    anything (`TurnFacts.seen`), `minutes` from its first message to the first
+    such thing, and `ended` how its last turn ended (`TurnFacts.outcome`).
+    `None` for an account older than the period, whose first turns are not
+    read, and for one that never sent a message.
+    """
+    visits: dict[str, list[TurnFacts]] = {}
+    for turn in period.turns:
+        user_id = period.user_of(turn)
+        row = rows.get(user_id)
+        if row is None or not period.within(parse_time(row["signed_up"])):
+            continue
+        visit = visits.setdefault(user_id, [])
+        if not visit or turn.started - visit[-1].started <= FIRST_VISIT_GAP:
+            visit.append(turn)
+    for user_id, visit in visits.items():
+        seen = next((turn.seen for turn in visit if turn.seen is not None), None)
+        rows[user_id]["first"] = {
+            "made": seen is not None,
+            "minutes": None if seen is None else round((seen - visit[0].started).total_seconds() / 60, 1),
+            "ended": visit[-1].outcome,
+        }
 
 
 class Period:
@@ -803,7 +838,7 @@ class Reports:
             "daily": daily,
         }
 
-    def users(self, days: int = DEFAULT_PERIOD) -> dict[str, Any]:
+    def users(self, days: int = DEFAULT_PERIOD, sessions: Sessions | None = None) -> dict[str, Any]:
         """One row per account, most recently active first.
 
         Who it is and since when, when it was last active (the latest of a
@@ -815,9 +850,15 @@ class Reports:
         (`signup_source.view`, `None` where nothing is kept), and, for the
         period: its turns, their tokens and costs, its tool calls, its engines
         and their minutes and credits. The loop and the model are those of its
-        latest turn of the last 30 days that reported them. `sources` is how
+        latest turn of the last 30 days that reported them. `first` is what an
+        account new in the period got from its first visit (`first_visits`).
+        `sources` is how
         many of these accounts gave each answer, skipped it, or were not asked
-        yet, most frequent first (`signup_source.tally`).
+        yet, most frequent first (`signup_source.tally`). With `sessions`, each
+        row's `free` is `None` for an account that is paid for and whether its
+        free video was made for one that is not, and `testers` sums those
+        accounts: how many, their videos, and what their models and generations
+        cost in the period.
         """
         period = self.period(days)
         rows: dict[str, dict[str, Any]] = {}
@@ -841,6 +882,7 @@ class Reports:
                 "engine_credits": period.credits_spent.get(user_id, 0),
                 "loop": None,
                 "model": None,
+                "first": None,
             }
         latest: dict[str, datetime] = {}
 
@@ -877,9 +919,36 @@ class Reports:
             row["last_active"] = stamp(latest.get(user_id))
             row["model_usd"], row["generation_usd"] = money(row["model_usd"]), money(row["generation_usd"])
             row["engine_minutes"] = round(row["engine_minutes"], 1)
+        first_visits(period, rows)
         ordered = sorted(rows.values(), key=lambda row: (row["last_active"] or "", row["signed_up"] or ""), reverse=True)
         sources = signup_source.tally(period.signup_sources, rows, self.catalog.signup_sources)
-        return {"days": period.days, "users": ordered, "sources": sources}
+        report = {"days": period.days, "users": ordered, "sources": sources}
+        if sessions is not None:
+            report["testers"] = self.testers(sessions, period, ordered)
+        return report
+
+    def testers(self, sessions: Sessions, period: Period, rows: list[dict[str, Any]]) -> dict[str, Any]:
+        """Mark each row of the users report free or paid (`Sessions.paid_for`), and sum the free ones."""
+        funded: dict[str, float] = {}
+        for entry in self.store.every("credit_ledger", reason=f"in.({','.join(FUNDED)})", select="user_id,delta", order="id.asc"):
+            funded[entry["user_id"]] = funded.get(entry["user_id"], 0.0) + float(entry["delta"])
+        try:
+            made = {row["user_id"] for row in self.store.every(free.TABLE, order="user_id.asc") if row.get("made_at")}
+        except httpx.HTTPStatusError as error:
+            if not sessions.unmigrated(error):
+                raise
+            made = set()
+        found = []
+        for row in rows:
+            paid = sessions.has_plan(period.profiles[row["id"]]) or funded.get(row["id"], 0.0) > 0
+            row["free"] = None if paid else {"video_made": row["id"] in made}
+            if not paid:
+                found.append(row)
+        return {
+            "accounts": len(found),
+            "videos_made": sum(row["free"]["video_made"] for row in found),
+            "cost_usd": money(sum(row["model_usd"] + row["generation_usd"] for row in found)),
+        }
 
     def turns(self, days: int = DEFAULT_PERIOD, user: str | None = None, limit: int = TURN_ROWS) -> dict[str, Any]:
         """One row per turn of the agent in the period, newest first, up to `limit`, of one user's where `user` names one.
@@ -1097,8 +1166,9 @@ class Reports:
         choices = models.choices()
 
         def role(name: str) -> dict[str, str]:
-            if name == "default":
-                now, automatic = models.default(), models.default(chosen=False)
+            if name in ("default", "free"):
+                pick = models.default if name == "default" else models.free
+                now, automatic = pick(), pick(chosen=False)
                 running, unchosen = now.id if now else "", automatic.id if automatic else ""
             else:
                 running, unchosen = models.tier_id(name), models.tier_id(name, chosen=False)

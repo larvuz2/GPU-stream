@@ -66,7 +66,7 @@ Each is one turn. Skip what they already said.
    goes straight to its dimensions.
 2. **What it must fit**, in one question where it applies: the thing it holds or mounts to, with
    its measured size (a 28 mm tube, a 13-inch laptop, a wall stud). A part that has to fit
-   another is designed from that dimension, so ask for it before any picture.
+   another is designed from that dimension: show the concepts at the likeliest size, say it, and ask for theirs beside them.
 3. **The concept**, shown. Three concepts that differ in idea (how it stands, how it joins, what
    it is made of), in the skill's "Pictures before engines": the same three-quarter view on a
    plain backdrop, with something familiar for scale where size matters. Then:

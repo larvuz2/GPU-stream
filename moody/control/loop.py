@@ -142,6 +142,17 @@ all of them and interrupts the one that would take more than its limit.
 Once a turn's last result arrives nothing more is handed over, and what is
 left starts the next turn (`agent.Agent.run`).
 
+A reply is held to the cap and to its thinking limits while it streams
+(`BaseTurn.police`), priced from the usage its stream reports as it goes
+(`TurnLoop.meter`). At the cap the turn is interrupted, as the person's stop
+interrupts it, and what was written stays. A reply of the agent's that only
+thinks too long is interrupted and the program is sent `turn.ACT_NOTE` as the
+next message of the session (`TurnLoop.redirect`), at a lower effort the
+second time (`ProgramClient.lower_effort`, the `apply_flag_settings` control
+request); a subagent's cannot be interrupted alone, so it is not. The
+program is also started with the most output one request may write under the
+cap (`CLAUDE_CODE_MAX_OUTPUT_TOKENS`).
+
 What a turn may spend on the model (`Settings.budget_usd`) is held here, not
 by the program: given a dollar cap (`max_budget_usd`), the program writes
 what is spent and what is left into the model's context on every step, and a
@@ -192,6 +203,7 @@ import secrets
 import shlex
 import shutil
 import tempfile
+import time
 import uuid
 import warnings
 from collections import deque
@@ -240,14 +252,18 @@ from looking import RESULT_PICTURE_BYTES
 from models import CLAUDE_SDK, Model
 from provider_anthropic import WEB_SEARCH_USD
 from providers import Usage, priced
+import toolbox
 from turn import (
+    ACT_NOTE,
     BUILT_IN_NAMES,
     BUILT_INS,
     CALLS_AT_ONCE,
+    LOWERED_EFFORT,
     RESULT_CHARACTERS,
     WATCH_SECONDS,
     BaseTurn,
     Call,
+    Flight,
     Host,
     Job,
     Queued,
@@ -269,6 +285,8 @@ PREFIX = f"mcp__{SERVER}__"
 ALWAYS_LOAD = "anthropic/alwaysLoad"
 # The loop's tool that hands a job to a subagent
 SUBAGENT_TOOL = "Agent"
+# The most a reply writes where nothing else bounds it
+REPLY_TOKENS = 64_000
 # How long a call's start waits for the block that makes the call to be reported before it is written anyway
 SEEN_SECONDS = 5.0
 # The variables the SDK itself sets for its child, which the launcher lets through
@@ -395,6 +413,9 @@ class LoopClient(Protocol):
     async def withdraw(self, sent: str) -> bool:
         """Take back a message handed to the loop, by its `uuid`; whether it was taken back before the loop read it."""
 
+    async def lower_effort(self, effort: str) -> None:
+        """Have the requests from the next on ask for this effort."""
+
     async def disconnect(self) -> None:
         """End the loop's process."""
 
@@ -442,6 +463,15 @@ class ProgramClient(ClaudeSDKClient):
         answer = await self.ask({"subtype": "get_usage", "skip_behaviors": True})
         session = answer["session"]
         return float(session["total_cost_usd"]), session.get("model_usage") or {}
+
+    async def lower_effort(self, effort: str) -> None:
+        """Set the effort of the session's requests from the next on (the `apply_flag_settings` control request).
+
+        Raises:
+            CLIConnectionError: The client is not connected.
+            Exception: The program did not say (`ask`).
+        """
+        await self.ask({"subtype": "apply_flag_settings", "settings": {"effortLevel": effort}})
 
     async def withdraw(self, sent: str) -> bool:
         """Take back a message handed to the program, by its `uuid`: whether it was dropped before any turn read it.
@@ -717,6 +747,12 @@ class TurnLoop(BaseTurn):
         self.hooked: set[str] = set()
         # The tasks of the running turn, beside the reading of the program's messages
         self.tasks: TaskGroup | None = None
+        # What the finished and cut requests the stream showed cost, what the program last said it spent, whether a
+        # reply was cut short, and, while one that only thought is interrupted, what says the interrupt was taken
+        self.streamed = 0.0
+        self.said_spent = 0.0
+        self.cut = False
+        self.redirecting: anyio.Event | None = None
 
     # What the loop is given
 
@@ -726,15 +762,22 @@ class TurnLoop(BaseTurn):
         The program takes one effort for a session as it starts, so the turn
         keeps the one its project called for then (`agent.Agent.developing`).
         A subagent would inherit it, so each is told its own. Where some tools
-        are found by search, the program lists those by name alone, and gives
-        the model its own search tool, a subagent's among them.
+        wait on the shelf (`toolbox`), the program lists those by name alone,
+        gives the agent its own search tool, and is handed the definitions a
+        skill or an app uses as it is opened (`toolbox.Openings`). A subagent
+        is given no search tool, so the program carries every tool of its role.
         """
         brief, settings, workspace = self.brief, self.settings, self.brief.workspace
         workspace.offer(brief.skills)
         searching = any(tool.searched for tool in brief.tools)
         variables = child_environment(settings, workspace, searching)
+        model = settings.known(settings.model)
+        allowed = self.affordable_tokens(0.0, model.price.output / 1_000_000) if model is not None else None
+        if allowed is not None and allowed < min(model.max_output or REPLY_TOKENS, REPLY_TOKENS):
+            variables["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(allowed)
         kept = [built_in.name for name, built_in in BUILT_INS.items() if searching or name != "tool_search"]
         found = [BUILT_INS["tool_search"].name] if searching else []
+        openings = toolbox.Openings(brief.tools, PREFIX)
         return ClaudeAgentOptions(
             tools=[SUBAGENT_TOOL, *kept],
             allowed_tools=[
@@ -757,7 +800,8 @@ class TurnLoop(BaseTurn):
             can_use_tool=self.permit,
             hooks={
                 "PreToolUse": [HookMatcher(hooks=[self.before], timeout=HOOK_SECONDS, on_failure="block")],
-                "PostToolUse": [HookMatcher(hooks=[self.after], timeout=HOOK_SECONDS)],
+                "PostToolUse": [HookMatcher(hooks=[self.after], timeout=HOOK_SECONDS)]
+                + ([HookMatcher(matcher=openings.matcher, hooks=openings.hooks())] if searching else []),
                 "PostToolUseFailure": [HookMatcher(hooks=[self.after_failure])],
                 "Stop": [HookMatcher(hooks=[self.stopping], timeout=HOOK_SECONDS)],
             },
@@ -766,8 +810,7 @@ class TurnLoop(BaseTurn):
                     description=subagent.description,
                     prompt=subagent.prompt,
                     tools=[loop_name(tool) for tool in subagent.tools]
-                    + ([BUILT_INS["read"].name] if subagent.skills else [])
-                    + found,
+                    + ([BUILT_INS["read"].name] if subagent.skills else []),
                     skills=list(subagent.skills) or None,
                     model=subagent.model,
                     effort=settings.helper_effort,
@@ -841,6 +884,9 @@ class TurnLoop(BaseTurn):
                             await self.consume(message)
                             if isinstance(message, ResultMessage):
                                 result = message
+                    if result is not None and self.redirecting is not None and await self.redirect_read(client):
+                        deadline = anyio.current_time() + FOLLOW_UP_SECONDS
+                        continue
                     if result is None or not self.goes_on(result):
                         break
                     deadline = anyio.current_time() + FOLLOW_UP_SECONDS
@@ -856,6 +902,118 @@ class TurnLoop(BaseTurn):
                 while self.running:
                     await anyio.sleep(WATCH_SECONDS)
                 await self.finish()
+
+    async def redirect_read(self, client: LoopClient) -> bool:
+        """Once a reply that only thought is interrupted and its turn over: send the program the note to act on.
+
+        Nothing is sent where the turn was stopped or has spent what it may.
+        Returns whether the note was sent, and so whether an answer comes.
+        """
+        interrupted, self.redirecting = self.redirecting, None
+        assert interrupted is not None
+        await interrupted.wait()
+        await self.blocks.settle()
+        if self.turn.stopped.is_set() or self.overspent or self.uncounted:
+            return False
+        if self.lowered:
+            try:
+                await client.lower_effort(LOWERED_EFFORT)
+            except Exception as error:  # the turn goes on at the effort it had
+                print(f"loop: the effort could not be lowered: {error!r}")
+        self.answering = True
+        await client.query(self.note(ACT_NOTE))
+        return True
+
+    async def note(self, text: str) -> AsyncIterator[dict[str, Any]]:
+        """A note of the system's as the loop takes a message."""
+        yield {
+            "type": "user",
+            "message": {"role": "user", "content": [{"type": "text", "text": text}]},
+            "parent_tool_use_id": None,
+            "uuid": str(uuid.uuid4()),
+        }
+
+    # What a reply costs while it streams (`BaseTurn.police`)
+
+    def meter(self, message: StreamEvent) -> None:
+        """Follow the cost and the thinking of the replies the program streams, the agent's and a subagent's apart."""
+        who, event = message.parent_tool_use_id, message.event
+        kind = event.get("type")
+        now, rate = time.monotonic(), self.turn.config.agent_output_rate
+        if kind == "message_start":
+            self.landed(who)
+            started = event.get("message") or {}
+            model = self.settings.known(started.get("model") or self.settings.model)
+            used = started.get("usage") or {}
+            reading = Usage(
+                input_tokens=used.get("input_tokens") or 0,
+                cache_read_tokens=used.get("cache_read_input_tokens") or 0,
+                cache_write_tokens=used.get("cache_creation_input_tokens") or 0,
+            )
+            self.flights[who] = Flight(
+                priced(model, reading) if model else 0.0,
+                model.price.output / 1_000_000 if model else 0.0,
+                lambda: self.end_reply(who),
+                self.settings.effort,
+                now,
+            )
+            return
+        flight = self.flights.get(who)
+        if flight is None:
+            return
+        if kind == "content_block_start" and (event.get("content_block") or {}).get("type") != "thinking":
+            flight.acts("", now, rate)
+        elif kind == "content_block_delta":
+            delta = event.get("delta") or {}
+            if delta.get("type") == "thinking_delta":
+                flight.thinks(delta.get("thinking", ""))
+            elif delta.get("type") in ("text_delta", "input_json_delta"):
+                flight.acts(delta.get("text") or delta.get("partial_json") or "", now, rate)
+        elif kind == "message_delta" and (event.get("usage") or {}).get("output_tokens") is not None:
+            flight.output_tokens = int(event["usage"]["output_tokens"])
+        elif kind == "message_stop":
+            self.landed(who)
+
+    def landed(self, who: str | None) -> None:
+        """Count a reply that is over, at the output its stream reported or else at the estimate it was watched by."""
+        flight = self.flights.pop(who, None)
+        if flight is None:
+            return
+        if flight.output_tokens is not None:
+            self.streamed += flight.input_usd + flight.output_tokens * flight.output_usd
+        else:
+            self.streamed += flight.cost(time.monotonic(), self.turn.config.agent_output_rate)
+
+    def spent_usd(self) -> float:
+        return max(self.said_spent, self.streamed)
+
+    def can_redirect(self, agent_id: str | None) -> bool:
+        return agent_id is None
+
+    def end_reply(self, who: str | None) -> None:
+        """Interrupt the program to end a reply: at the cap for good, and for one that only thought to send it on."""
+        flight = self.flights.get(who)
+        if flight is None or self.tasks is None:
+            return
+        self.cut = True
+        if flight.why == "cap":
+            self.overspent = True
+            self.landed(who)
+            self.tasks.start_soon(self.interrupted_at_cap)
+            return
+        self.landed(who)
+        self.redirecting = anyio.Event()
+        self.tasks.start_soon(self.redirect, self.redirecting)
+
+    async def redirect(self, taken: anyio.Event) -> None:
+        """Interrupt the reply that only thought, and say so once the program took it (`redirect_read`)."""
+        try:
+            if self.client is not None:
+                await self.client.interrupt()
+        except Exception as error:  # a reply that could not be interrupted runs on under the cap
+            print(f"loop: a reply could not be interrupted: {error!r}")
+        finally:
+            taken.set()
 
     async def message(self) -> AsyncIterator[dict[str, Any]]:
         """The turn's message as the loop takes one: the person's words and the project's state, as blocks.
@@ -947,6 +1105,9 @@ class TurnLoop(BaseTurn):
 
     async def finish(self) -> None:
         """Close what the turn left open, say why it ended where that is not the answer itself, and write its cost."""
+        await self.blocks.settle()
+        for who in list(self.flights):
+            self.landed(who)
         stopped = await self.close()
         result = self.result
         problem = None if stopped or self.crashed else self.problem(result)
@@ -962,7 +1123,11 @@ class TurnLoop(BaseTurn):
             cache_read_tokens=sum(model.get("cacheReadInputTokens", 0) for model in used),
             cache_write_tokens=sum(model.get("cacheCreationInputTokens", 0) for model in used),
             output_tokens=sum(model.get("outputTokens", 0) for model in used),
-            cost_usd=billed((result.total_cost_usd if result else None) or 0.0, by_model, self.settings.known),
+            # The program may not count a reply that was cut short, which the stream's own count holds
+            cost_usd=max(
+                billed((result.total_cost_usd if result else None) or 0.0, by_model, self.settings.known),
+                self.streamed if self.cut else 0.0,
+            ),
             model=self.answered_by or self.settings.model,
         )
 
@@ -1013,6 +1178,7 @@ class TurnLoop(BaseTurn):
         if taken:
             await self.took(taken)
         if isinstance(message, StreamEvent):
+            self.meter(message)
             if message.parent_tool_use_id is None and message.event.get("type") == "message_start":
                 await self.stepped()
             await self.blocks.stream(message.event)
@@ -1073,6 +1239,7 @@ class TurnLoop(BaseTurn):
             print(f"loop: the program did not say what the turn has spent, so the turn stops: {error!r}")
             self.uncounted = True
         else:
+            self.said_spent = spent
             if spent < self.budget_usd:
                 return False
             self.overspent = True
@@ -1115,7 +1282,10 @@ class TurnLoop(BaseTurn):
 
     async def interrupted_at_cap(self) -> None:
         """Interrupt the turn where it has spent what it may."""
-        if await self.reached_cap():
+        if self.overspent:
+            await self.take_back()
+            await self.interrupt()
+        elif await self.reached_cap():
             await self.interrupt()
 
     async def said(self, message: AssistantMessage) -> None:
