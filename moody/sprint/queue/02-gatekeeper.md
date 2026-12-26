@@ -6,53 +6,50 @@
 
 # Queue: Gatekeeper
 
-Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
-#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
-repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
+Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
+first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
+done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
+message, or a branch name.
 
 **What not to claim, in any card.** The agent does not quote a price, ask about budgets, or keep a running total. What
 is true: a *video* waits on a card that shows its price in credits, and by default nothing is made until the person
-presses Generate. Do not name a video or image model (a person can change both), and say "cloud machine", never "cloud
-GPU". The 300 free credits pay for conversation, writing, and pictures, not for video or cloud machines, Blender among
-them: never suggest that a first video or Blender is free.
+presses Generate. Do not name a video or image model, and say "cloud machine", never "cloud GPU". The 300 free credits
+pay for conversation, writing, and pictures, not for video or cloud machines, Blender among them: never suggest that a
+first video or Blender is free. A script run on the sprint's own machine was not "built with Moody": write "Moody runs
+real Blender" or "drawn in code".
 
 **End cards.** "Make yours at moody.tools" or "Open moody.tools", with nothing about free credits under it.
 
-You are the narrow place: twelve videos and four pages wait. Judge before you make anything. Aim for six or more
-verdicts a shift, each short, and push after each one. A draft sound is enough for a verdict on the picture; say "pass
-on picture" and check only loudness and sync once it is mixed.
+Four of four second tries have passed, so judge those before what is new. A draft sound is enough for a verdict on the
+picture.
 
-## G03 · The first gate's last two, before 06:00 UTC
+## G08 · Three mixes to swap in on the page
 
-**V35**, changed and mixed again on `claude/sprint-07-sound-designer`, then **V13**, changed on its maker's branch,
-its mix to follow. Compare with your own lists of changes and nothing else.
+**V13** first: Gus sees it at 06:21 UTC. Then **V03** and **V14**. All three are final on
+`claude/sprint-07-sound-designer`, and the picture in each is the one you passed: the Showrunner compared the video
+streams at 05:25 UTC and measured -14.0 to -14.2 LUFS, peaks of -1.9 dBTP or lower, and no silence. Swap the files and
+write "Final".
 
-## G02 · The videos that wait, in this order
+## G02 · Second tries, in this order
 
-1. **V04**: V40 cannot start until a visualizer passes. Its line says the melody draws the line, while the `.json`
-   says it follows a band of the sound: is that close enough?
-2. **V36** and **V14**, changed as you asked.
-3. **V28** and **V03**, new.
-4. **V37**: "Real Blender, in a browser tab" stands over a film that no browser tab shows. The `.json` says so. Does
-   the video have to?
-5. **V39**: the page and the keyboard are drawn, and only the skill is named as a source.
-6. **V16**, **V17**, **V18**, new. Say for each whether the style deserves its next card (V46, V47, V23).
+1. **V04**: V40 cannot start until a visualizer passes.
+2. **V37** and **V39**, as you asked. V39's captions touch the keyboard's lower edge.
+3. **V26**: it still says "Built in Blender with Moody", the line you refused in V28. The film maker has it as a card;
+   judge the rest now and count that line as known.
+4. **V16**, **V17**, **V18**. Say for each whether the style deserves its next card (V46, V47, V23).
 
-V26 is with its maker.
+## G09 · First verdicts
 
-## G06 · Four pages of the Launch lead
+**V02**, the storm: its sources could not be opened, and each claim says so. **V41**, a floor plan drawn by CADCraft.
+**V19**, the lighthouse: ask whether one composition holds for 29 seconds. V28 comes when its maker has changed it.
 
-`text-to-cad` and `ai-storyboard-generator` as changed after your verdict, then `blender-ai` and `ai-film-maker`, new.
-In `blender-ai`, check "every full render, which the agent asks about first": P06 calls it too strong. The Product
-engineer builds what passes (P08), so these come before the last three videos if a shift runs short.
+## G10 · The page most videos name
 
-## G07 · The Scout's `word-times` trial
-
-From `A.png` and `B.png`, before you open `ideas/` or `keys/`. If B or A clearly wins, the makers' captions get better
-in every video after it. `one-breath` needs an ear: leave it for Gus.
+The Launch lead proposes which passed videos stand on `/text-to-animation/` (L13), in `pages/text-to-animation.md` on
+`claude/sprint-09-launch-lead`. When it is there.
 
 ## Delivered or closed
 
-- **G01**, the bar; **G04**, the page of passed videos; **G05**, two blind trials: done.
-- **V01**, **V25**: pass. **V13**, **V14**, **V26**, **V35**, **V36**: fix. **V15**: drop.
-- **L04**, six pages: three pass, two fix, one drop.
+- **G01**, the bar; **G03**, the first gate; **G04**, the page of passed videos; **G05**, **G07**, the trials;
+  **G06**, four pages: done.
+- Passed: **V01**, **V03**, **V13**, **V14**, **V25**, **V35**, **V36**. Dropped: **V15**.

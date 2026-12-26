@@ -6,46 +6,43 @@
 
 # Queue: Launch lead
 
-Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
-#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
-repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
+Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
+first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
+done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
+message, or a branch name.
 
 **What not to claim, in any card.** The agent does not quote a price, ask about budgets, or keep a running total. What
 is true: a *video* waits on a card that shows its price in credits, and by default nothing is made until the person
-presses Generate. Do not name a video or image model (a person can change both), and say "cloud machine", never "cloud
-GPU". The 300 free credits pay for conversation, writing, and pictures, not for video or cloud machines, Blender among
-them: never suggest that a first video or Blender is free.
+presses Generate. Do not name a video or image model, and say "cloud machine", never "cloud GPU". The 300 free credits
+pay for conversation, writing, and pictures, not for video or cloud machines, Blender among them: never suggest that a
+first video or Blender is free. A script run on the sprint's own machine was not "built with Moody": write "Moody runs
+real Blender" or "drawn in code".
 
 **End cards.** "Make yours at moody.tools" or "Open moody.tools", with nothing about free credits under it.
 
-Ads are not yours: they have an owner, and #146 put the plan for them on `main`.
+Ads are not yours: they have an owner.
 
-## L11 · The launch texts against `main` today
+## L10 · The gallery, from what has passed
 
-#148 changed page texts, the default models, and how a draft is finished, and #151 took the invented figures off. Read
-the Product Hunt text, the Show HN notes, the press kit, and the email once against `main` at c9e5402. Correct what is
-no longer true. Done: a list of what changed, or "nothing did", in the handoff.
-
-## L12 · The six pages, ready to build
-
-The target is six page improvements, and three have passed. When the Gatekeeper has judged the other four (G06),
-correct what comes back the same shift. Each proposal has the exact old text and the exact new one from `main` today,
-so that the Product engineer can build it without asking.
-
-## L10 · The gallery, from what passes
-
-When four videos have passed: which picture or clip goes in each Product Hunt slot, its caption, and the order, taken
-from the Gatekeeper's page. The Demo maker has a card for the studio pictures (D01). Wait until then.
+Seven videos have passed, so this can start. Which picture or clip goes in each Product Hunt slot, its caption, and
+the order, taken from the Gatekeeper's page. Leave a named space for the Demo maker's studio pictures (D01). Done:
+`gallery.md`, with a file path for every slot that can be filled today.
 
 ## L13 · Examples for the page most videos name
 
 `/text-to-animation/` is the source of more than half of the sprint's claims, and where a viewer who wants the same
-thing should land. Propose which passed videos stand on it (V01 and V25 first), where, with what caption and poster,
-and what each weighs on a phone. A caption says that the video was made with Moody's tools, not that a customer made
-it or that one prompt did. Done: a proposal in `pages/text-to-animation.md`, for the Gatekeeper.
+thing should land. Propose which passed videos stand on it (V01, V03, and V25 first), where, with what caption and
+poster, and what each weighs on a phone. A caption says that the video was made with the tools Moody ships, not that a
+customer made it or that one prompt did. Done: a proposal in `pages/text-to-animation.md`, for the Gatekeeper.
+
+## L14 · The answers a launch day needs, read once as a stranger
+
+The Product engineer has answered your three questions (`for-gus.md`, 5, on `claude/sprint-10-product-engineer`):
+stopping the free credits, unsubscribing, and the MCP address. Bring `support.md` and `L05-launch-day.md` into line,
+and drop the launch email or name the consent it needs, since Moody keeps no record of who agreed to marketing. Put
+nothing in a pushed file that `answers.md` asks to keep private.
 
 ## Delivered or closed
 
-- **L01**, **L02**, **L03**, **L05**: done. **L09**, `support.md`: done, with choices for Gus. **L08**, a page for a
-  MIDI keyboard: dropped, since nobody is known to search for it. **L04**: three passed, one dropped, four wait for a
-  verdict.
+- **L01** to **L03**, **L05**, **L09**, **L11**, **L12**: done. **L04**: seven pages passed, one dropped. **L08**:
+  dropped.

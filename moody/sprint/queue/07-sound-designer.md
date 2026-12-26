@@ -6,32 +6,37 @@
 
 # Queue: Sound designer
 
-Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
-#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
-repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
+Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
+first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
+done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
+message, or a branch name.
 
-## S06 · V13 for the first gate, before 06:00 UTC
+**What to mix first, from now on.** A picture that has passed; then a second try, since all four so far have passed;
+then what is new. A video with a `fix` its maker has not answered waits. Before you mix, compare the video stream with
+your last one.
 
-It is changed and has a new voice line: mix from the new render, and keep the file under 12 MB. Gus watches it at
-06:21 UTC.
+## S03 · What the makers changed or delivered
 
-## S03 · Whatever the makers delivered, in this order
+1. **V04**, changed picture and words, the same track: check that the camera's moves still meet the hits near 4 and 10
+   s.
+2. **V37** (new times, 16.3 s) and **V39** (voice unchanged; the music is the instrument itself, so keep it).
+3. **V16**, **V17** (new script and voice), **V18**, now 19.2, 23.6, and 25.8 s: carry the sound through the last
+   second, and through V17's gaps near 8 and 12 s.
+4. **V02**, **V19** (a sea, and a soft bell on each blink), **V41**.
+5. **V26** and **V28** last: both still change a line and some pictures. V26's new times are in its maker's handoff.
 
-1. **V14**, changed; its words are the same.
-2. **V04**, unless the last shift closed it: check that picture and track start together.
-3. **V28**: 57 impacts from the simulation, whose times have to stay. **V03**: it loops exactly, and so must its mix.
-4. **V16**, **V17** (silent near 7.8 s), **V18**: none has music.
+## S09 · Two pieces of music the film maker needs
 
-A video sent back by the Gatekeeper is not mixed until its maker has changed it: look at `verdicts/` first.
+A tune for **V29**, the paper-cut festival: 20 to 25 seconds, bright, made for paper that moves in wind, no borrowed
+melody. A bed of rain and a distant city for **V27**. Each with beats and levels in a `.json`, as for the visualizers.
+When the pile is done. Done: `media/V29-track.flac`, `media/V27-bed.flac`, and their `.json`.
 
-## S07 · A bed that every quiet story can use
+## S10 · The bed called tense, on a phone
 
-V13, V16, V17, and V18 are four voices without music of their own. Three short beds, one warm, one curious, one tense,
-each looping and leaving the voice's range free, so that a story is mixed in minutes. After the pile. Done:
-`media/bed-<name>.flac` and `.json`.
+You say it is mostly bass and may be faint on a phone. Give it a middle, as you did for V07, and measure what is left
+above 200 Hz. Done: the new `bed-tense.flac`, with both figures in the handoff.
 
 ## Delivered or closed
 
-- **S01**, the chain; **S02**, four tracks; **S04**, the first gate's first mixes; **S05**, V07 on a phone: done.
-- **V35** and **V36** again, **V37**, and **V39**: mixed.
-- **V15** was dropped: its last thud needs no more work.
+- **S01**, **S02**, **S04**, **S05**, **S06**, **S07**: done. Final: **V01**, **V03**, **V13**, **V14**, **V25**,
+  **V35**, **V36**.

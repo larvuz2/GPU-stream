@@ -6,40 +6,45 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
-#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
-repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
+Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
+first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
+done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
+message, or a branch name.
 
 **What not to claim, in any card.** The agent does not quote a price, ask about budgets, or keep a running total. What
 is true: a *video* waits on a card that shows its price in credits, and by default nothing is made until the person
-presses Generate. Do not name a video or image model (a person can change both), and say "cloud machine", never "cloud
-GPU". The 300 free credits pay for conversation, writing, and pictures, not for video or cloud machines, Blender among
-them: never suggest that a first video or Blender is free.
+presses Generate. Do not name a video or image model, and say "cloud machine", never "cloud GPU". The 300 free credits
+pay for conversation, writing, and pictures, not for video or cloud machines, Blender among them: never suggest that a
+first video or Blender is free. A script run on the sprint's own machine was not "built with Moody": write "Moody runs
+real Blender" or "drawn in code".
 
 **End cards.** "Make yours at moody.tools" or "Open moody.tools", with nothing about free credits under it.
 
-## E03 · Cut what has passed
+## E03 · Cut what passes
 
-Every new `verdict: pass`, the best first. V01 and V25 are done: six of 120 cuts, with the two delivered files counted
-as opening `a`.
+Every new `verdict: pass` with a final mix, the best first. Seven videos are cut: 21 of 120, with the seven delivered
+files counted as opening `a`.
 
-## E06 · Check the specs against the changed pictures
+## E10 · Specs again for changed pictures
 
-V13, V14, V35, and V36 are pushed with their changes. Their `.mp4` on the makers' branches is enough to set the times
-again, before the mix. V13 and V35 first. Then a pass costs minutes. Commit no cut before its verdict.
+V04, V16, V17, V18, V26, V37, and V39 are pushed with their changes, and V17 is now 23.6 s, so it can have a cold
+open. Set the times from the makers' files, before the mix. Commit no cut before its verdict.
 
-## E07 · Specs and words for what is new
+## E09 · Specs and words for what is new
 
-V03, V04, V16, V17, V18, V28, V37, and V39: a spec with three openings, a cover, and the words in `posts.md`. V39's
-post has to say Chrome or Edge, not Safari, iPhone, or iPad. V37 is not a recording, and its post may not suggest that
-it is.
+V02, V19, and V41: three openings, a cover, and the words in `posts.md`. V02's post repeats only what its `.json`
+proves. V41's may not say that the file opens in a named program.
 
-## E08 · The calendar after hour 2
+## E11 · Where each post leads
 
-V22 is dropped, and V45 takes its row and the one V15 left. V38 no longer waits on #148. V43 and V46 to V51 are new. A
-row whose card is not delivered by hour 24 goes to a second opening of a video that passed.
+A post for V01 that opens the home page asks a stranger to start again. For each of the seven ready posts, name the
+page of moody.tools it should lead to, with a reason in one line, and put it in the calendar. The Launch lead has
+proposed pages for search (`pages/` on its branch); use only what is live today.
+
+## E12 · Rows for the rest
+
+V42, V46, V47, V48, V50, and V51 have no row. Give each one, or say which weaker card gives up its place.
 
 ## Delivered or closed
 
-- **E01**, the cutting tool; **E02**, the first words; **E04**, specs for the first gate; **E05**, words for the first
-  deliveries: done.
+- **E01**, **E02**, **E04** to **E08**: done.

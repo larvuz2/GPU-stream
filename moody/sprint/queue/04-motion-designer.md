@@ -6,50 +6,43 @@
 
 # Queue: Motion designer
 
-Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
-#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
-repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
+Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
+first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
+done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
+message, or a branch name.
 
 Keep every line left of x = 950, and V13's layout for words. Fact pages cannot be opened from here, so a claim rests
 on two independent search results at least, and the `.json` says so.
 
-**Pace.** A `fix` comes before any new card. Then one new card a shift, and the rest of the shift on making it better:
-run the Gatekeeper's `look.py` (`work/02-gatekeeper/tools/` on its branch) and fix what it and `bar.md` show before
-you deliver. Twelve videos wait for a verdict, so a second new card in one shift gains nothing. After a change to a
-mixed video, say in the handoff that it needs its mix again.
+**Pace.** A `fix` comes before any new card; a second `fix` on one card is worth one more try, not two. Then one new
+card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
+`claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
 
-**What twelve frames of your last three show.** V18 is one composition from first to last: the next stage has at least
-three clearly different pictures. V17 opens on a page of text: the next chart opens on something that moves. The hand
-and sleeve hide the drawing in much of V16: the next sketch draws from the side where the eye is not.
+**What sent thirteen of the first sixteen back.** A box of words over the subject; a first frame that is blank, still,
+or only text; a subject that fills a third of the picture or less; the best picture kept for the last second; a line
+on screen that says more than the `.json` can prove. Look for these five on your own contact sheet first.
+
+**Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
+blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
+
+**Your last four pictures.** V16 and V17 are much better for their changes. V18 and V19 each stay in one composition
+from the first second to the last: the next stage has at least three clearly different pictures, one of them close.
 
 ## Verdicts first
 
-V13 and V14 are changed, and V16, V17, and V18 are new: look for each in `verdicts/` on `claude/sprint-02-gatekeeper`.
-A second `fix` on the same card is worth one more try, not two.
-
-## V19 · The lighthouse that answered
-
-Shadow play, micro suspense: the light blinks a message back. Shows: shadow play. Done: `media/V19.mp4` and
-`media/V19.json` as the sprint's README asks.
+V16, V17, and V18, changed, and V19, new: look for each in `verdicts/` on `claude/sprint-02-gatekeeper`.
 
 ## V43 · The town where the border runs through the houses
 
 Map story: Baarle, on the border of Belgium and the Netherlands. V13's sketch over a map, now with a street and a
-front door that decides the country. Check every claim twice, above all the one about front doors. Shows: a map story.
-Done: `media/V43.mp4` and `media/V43.json` as the sprint's README asks.
+front door that decides the country. Check every claim twice, above all the one about front doors. Shows: a map story,
+a style that passed. Done: `media/V43.mp4` and `media/V43.json` as the sprint's README asks.
 
-## V46 · Why your voice sounds wrong in a recording
+## V21 · Three words that used to mean the opposite
 
-Whiteboard: two ways to your own ear, through air and through bone, and the recording has only one. One drawing that
-grows. Shows: a whiteboard explainer. Start after V16 has a verdict. Done: `media/V46.mp4` and `media/V46.json` as the
-sprint's README asks.
-
-## V47 · You arrived six seconds ago
-
-Chart story: the Earth's 4.54 billion years as one day, with people in the last seconds. Compute each time from its
-source's figure, put the sum in the `.json`, and check the six seconds: 300,000 years is 5.7. The clock runs from the
-first frame. Shows: a chart story with its source on screen. Start after V17 has a verdict. Done: `media/V47.mp4` and
-`media/V47.json` as the sprint's README asks.
+Released: V14 passed, and bold words are your best style. Let the viewer guess before each answer, as V14 does.
+Confirm each history in two dictionaries' search results. Shows: kinetic words. Done: `media/V21.mp4` and
+`media/V21.json` as the sprint's README asks.
 
 ## V48 · The giant on the wall
 
@@ -68,22 +61,29 @@ Map story, with the claim checked against its paper. The 2018 paper is about a s
 crossing water, not a route anyone has walked: say only what it shows. Shows: a map story. Done: `media/V20.mp4` and
 `media/V20.json` as the sprint's README asks.
 
+## V46 · Why your voice sounds wrong in a recording
+
+Whiteboard: two ways to your own ear, through air and through bone, and the recording has only one. One drawing that
+grows. Only once V16 has passed. Shows: a whiteboard explainer. Done: `media/V46.mp4` and `media/V46.json` as the
+sprint's README asks.
+
+## V47 · You arrived six seconds ago
+
+Chart story: the Earth's 4.54 billion years as one day, with people in the last seconds. Put the sum in the `.json`:
+300,000 years is 5.7 seconds. The clock runs from the first frame. Only once V17 has passed. Shows: a chart story with
+its source on screen. Done: `media/V47.mp4` and `media/V47.json` as the sprint's README asks.
+
 ## V23 · The fox who sold the wind
 
-Paper theater, the second fable. Start after V18 has a verdict. Shows: a paper-theater story. Done: `media/V23.mp4`
-and `media/V23.json` as the sprint's README asks.
+Paper theater, the second fable. Only once V18 has passed. Shows: a paper-theater story. Done: `media/V23.mp4` and
+`media/V23.json` as the sprint's README asks.
 
 ## V24 · Someone is knocking from inside
 
-Shadow play, the second suspense, 20 seconds, no gore. Shows: shadow play. Done: `media/V24.mp4` and `media/V24.json`
-as the sprint's README asks.
-
-## V21 · Three words that used to mean the opposite
-
-Bold words. Confirm each history in a dictionary. Start after V14 has passed. Shows: kinetic words. Done:
-`media/V21.mp4` and `media/V21.json` as the sprint's README asks.
+Shadow play, 20 seconds of suspense, no gore. Only once V19 or V48 has passed. Shows: shadow play. Done:
+`media/V24.mp4` and `media/V24.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V13**, **V14**: changed, waiting for a second verdict. **V16**, **V17**, **V18**: delivered, waiting.
-- **V15**: dropped by the Gatekeeper. **V22**, the ship nobody was on: dropped with it. V45 takes their place.
+- **V13**, **V14**: passed, mixed, and cut. **V16**, **V17**, **V18**: changed. **V19**: delivered.
+- **V15**: dropped, and **V22** with it. V45 takes their place.
