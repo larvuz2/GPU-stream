@@ -352,13 +352,15 @@ static void lady(float t) {
     spot(0, -86, 74, 26, hair);
     float puff = p.chew * std::fabs(std::sin(t * 14));
     for (float s : {-1.f, 1.f}) spot(s * 52, 42, 24 + 12 * p.chew, 17 + 9 * puff, hex(0xe0807c), .5f);
+    // The fork on its nail surprises her, and once it is in her hand she is pleased: it is a gift, not a charge.
+    float rise = smooth(17.25f, 17.55f, t), soft = smooth(19.35f, 19.75f, t);
     for (float s : {-1.f, 1.f}) {
         spot(s * 36, -18, 24, 17, hex(0xfbf6ee));
         spot(s * 36 + 11 * p.look, -16 + 3 * p.look, 10, 11, ink);
         spot(s * 36 + 11 * p.look - 3, -20, 3, 3, hex(0xffffff));
         float lid = -33 + 30 * p.lid;
         mark(s * 36 - 25, lid, s * 36 + 25, lid, 6, shade);
-        mark(s * 62, -58, s * 16, -44, 7, ink);   // the stern brows
+        mark(s * 62, -58 - 10 * rise, s * 16, -44 - 28 * rise, 7, ink);   // the brows, stern until then
     }
     mark(-2, -14, 8, 34, 8, shade);
     spot(4, 38, 15, 10, shade);
@@ -367,8 +369,10 @@ static void lady(float t) {
         spot(0, 88 + 22 * p.open, 18 * p.open, 10 * p.open, hex(0xc0505c));
     } else {
         float w = p.chew * 6 * std::sin(t * 14);
-        mark(-22, 80 + w, 0, 72 - w, 6, hex(0xa8404e));
-        mark(0, 72 - w, 22, 80 + w, 6, hex(0xa8404e));
+        float corner = 80 + w - 4 * soft, middle = 72 - w + 30 * soft, wide = 22 + 20 * soft;   // below the cream
+        // A frown is two straight strokes, and the smile rounds them out.
+        auto lip = [&](float u) { return corner + (middle - corner) * mixf(1 - std::fabs(u), 1 - u * u, soft); };
+        for (int i = -4; i < 4; ++i) mark(wide * i / 4.f, lip(i / 4.f), wide * (i + 1) / 4.f, lip((i + 1) / 4.f), 6, hex(0xa8404e));
     }
     if (p.cream > .01f) {
         spot(0, 60, 40 * p.cream, 15 * p.cream, hex(0xffffff));

@@ -8,45 +8,47 @@
 
 ## Next shift, in this order
 
-1. Any new `fix` verdict (V71 has none yet; V67 passed, V66 passed).
-2. The next card in the Showrunner's queue: **V74**, the goldfish and the paw. Then V68, the paper boat and the drain.
+1. Any new `fix` verdict (V74 has none yet; V71 passed, place 3).
+2. The next card in the Showrunner's queue: **V68**, the paper boat and the drain. Then V75, everybody moves up.
    V34 and V50 are dropped.
+3. `git fetch origin claude/sprint-05-film-maker` and check out the branch at it before committing: this shift's
+   checkout started 32 commits behind it, and needed a merge.
 
 ## Done
 
-- **V25 to V30, V32, V33, V49, V55, V60, V66, V67**: passed.
-- **V71** (shift 14): new. "The portrait that wanted the cake": opens close on a painted arm reaching out of its frame
-  for the cake next door; the guard's light comes back at 1.6 s; a finger in the icing, then the whole cake; cream on
-  her lip and crumbs in the frame; the guard hangs his fork beside her, and she takes it. 21 s, no words until the end.
-  `v71/portrait.cpp` and `v71/make.py`, under a minute to render on 4 cores. Draft sound, -13.7 LUFS, -1.9 dBTP, 5.2 MB.
+- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V71**: passed.
+- **V74** (shift 15): new. "The goldfish and the paw": a paw comes up over the bowl, the fish hides, the paw pushes the
+  bowl one push toward the window and leaves a claw mark; a day passes, the paw is back, and the fish swims to meet it;
+  at the window the sea is in its eye and the cat sits beside it, eyes closed, tail round the bowl. 20 s, no words
+  until the end. `v74/bowl.cpp` and `v74/make.py`, about a minute to render on 4 cores. Sound is the V74 bed as it is,
+  -13.4 LUFS, -1.4 dBTP; 9.3 MB.
+- **V71**: the queue's one face. From 17.25 s her brows rise at the fork, and from 19.35 s she smiles. Times and length
+  are unchanged, and the audio stream is identical, so a mix made for the old picture fits.
 
-## For the Sound designer (V71, times in seconds; `v71/make.py` has a draft)
+## For the Sound designer (V74, seconds; the picture follows your bed)
 
-Reach 0 to 1.4. Light on its way 1.3, snap back 1.6 to 1.85. Creeping 3.75 to 5.6, finger in the icing 5.1, lick 5.6.
-Caught 6.05; he looks to 8.35. Lunge 8.75, bites 10.0, 10.55, 11.1. Caught 11.6. Chews 12.0, 14.7. To the crumbs 13.2
-to 13.8, back 14.8 to 15.4. Fork out of the box 15.55, up 16.0, hung 16.97. Sits 17.5 to 18.3. Her hand 18.75, takes
-the fork 19.3. He looks up and sees 20.1 to 20.45.
+Paw up over the bowl 0 to 1.4, push 3.0, day 5.9 to 7.1, paw back 6.6 to 7.4, pushes 9.4, 11.4, 12.7, 14.0 (the last is
+the long one, to 15.1), cat climbs up 14.85 to 16.0, sits 16.35, tail 16.0 to 17.6, its eyes close 16.7 to 17.1.
 
 ## Weakest parts
 
-- V71: from 2.3 to 3.7 only eyes and the light move (she holds still under his stare). In the third sneak her body lies
-  stretched across both frames and could read as a fall. The cake frame's right edge and the foot of the guard are in
-  the areas apps cover. The figures are flat paint with no shading; the look is plainer than V67's clay.
-- V67 (from its verdict, not for this alone): the head hangs over the left edge from 7 to 9 s.
+- V74: from 4.5 to 6 s only the fish swims. The cat arrives in one swoop from the lower left and is not walking. The
+  lowest claw marks are in the area apps cover. The bowl's right edge comes close to the right unsafe strip at the end.
 
 ## Checks
 
-- V71: `look.py` flags nothing. One-a-second, safe-zone, and stills sheets looked at, and frame strips of the opening,
-  the snaps, the three sneaks, and the fork. The strips were made before the camera was added, except the opening's.
-- `pre-commit run --all-files`, before the camera change: all hooks pass but `clippy` and the pixelflux Python one,
-  which cannot build here (`libudev` is not installed). No Rust or Python was changed after it.
-- The claim is the one V55, V60, V66, and V67 make; the live page was not opened.
+- V74: `look.py` flags nothing. One-a-second and safe-zone sheets looked at, and strips of the first push, the day, the
+  return, and the cat's entrance (`make.py --strip first,last,step`). The last retiming was checked in a strip of the
+  day and the return and in the one-a-second sheet of the final file.
+- V71: `look.py` flags nothing; stills of the face looked at.
+- `codespell` passes on V74's text files. `pre-commit` is not installed here; no code outside `moody/sprint/` changed.
+- The claim in V74 is V71's; the live page was not opened.
 - Not checked: playback at speed or on a phone, and the sound by ear (only measured).
 
 ## From other seats
 
-- Sound designer: mix V71.
-- Gatekeeper: judge V71.
+- Gatekeeper: judge V74; compare V71's ending.
+- Sound designer: V74 is cut to your bed; mix it if it needs more.
 
 ## For Gus
 
