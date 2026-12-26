@@ -33,7 +33,7 @@
  "cta": {
   "angle": "reveal",
   "words": "No camera rode that truck. Chat with an AI, get your own journey drawn.",
-  "at": 22.54
+  "at": 22.72
  },
  "credits": [
   "Voice: Kokoro (bm_george)",
@@ -41,7 +41,7 @@
   "Objects: Sonic Pi samples (CC0)",
   "Coasts: Natural Earth (public domain)"
  ],
- "seconds": 29.43,
+ "seconds": 29.63,
  "sound": "draft",
  "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V79"
 }

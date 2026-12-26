@@ -12,7 +12,7 @@ CUES = {name: (name, 0) for name in ("shut", "look", "now", "gone", "the", "exce
 CUES["the"] = ("the", 1)
 LINES = [
     (None, "This mouse can vanish inside your own eye."),
-    (("shut", 0), "Shut your left eye. Look at the cat."),
+    (("shut", 0), "Shut your left eye. Look at the cat's nose."),
     (("now", 0), "Now slowly bring it almost to your nose."),
     (("gone", 0), "Gone? She is standing in your blind spot."),
     (("the", 1), "The back of your eye catches light,"),

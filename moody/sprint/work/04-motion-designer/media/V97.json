@@ -17,14 +17,14 @@
  "cta": {
   "angle": "question",
   "words": "What would you hide? Ask a chat for a film where it vanishes.",
-  "at": 21.54
+  "at": 22.43
  },
  "credits": [
   "Voice: Kokoro (bm_george)",
   "Instruments: MuseScore General (MIT)",
   "Objects: Sonic Pi samples (CC0)"
  ],
- "seconds": 27.9,
+ "seconds": 28.23,
  "sound": "draft",
  "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V97"
 }

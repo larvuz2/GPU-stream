@@ -4,7 +4,7 @@
 """V97's one kind, `blindspot`: a cat and a mouse on a mantel, and an eye cut open, in cut paper.
 
 The viewer is asked to shut the left eye and look at the cat, so the layout is the experiment: the cat's face sits at
-the left, the mouse about 665 px to the right of its nose, which on a phone about 7 cm wide is 12 to 17 degrees
+the left, the mouse, small and on a thread spool, about 665 px to the right of its nose, which on a phone about 7 cm wide is 12 to 17 degrees
 from the gaze at about 14 to 20 cm, where the right eye's blind spot is. She sits level with the cat's nose or a little
 below it, as the spot does, and is small enough to fit inside it. While the viewer tries, nothing moves but the tail.
 The paper shapes and their shadows are `dragon.py`'s `Stage`. The eye is drawn from above: the right eye's optic
@@ -38,7 +38,7 @@ PINK = (232, 140, 158)
 INK = (40, 26, 40)
 NIGHT = (40, 30, 56)
 MANTEL = 885
-MOUSE = (900.0, 800.0)
+MOUSE = (900.0, 780.0)
 LEVEL = 820.0
 
 
@@ -87,6 +87,11 @@ def room(stage: Stage, t: float) -> None:
     stage.sheet([(380, 1670), (705, 1700), (700, 1745), (375, 1715)], WOOD_DARK)
     stage.sheet([(0, MANTEL), (W, MANTEL), (W, MANTEL + 46), (0, MANTEL + 46)], WOOD, drop=18, shadow=0.45)
     stage.sheet([(0, MANTEL + 46), (W, MANTEL + 46), (W, MANTEL + 72), (0, MANTEL + 72)], WOOD_DARK)
+    # A thread spool lifts the mouse to the height of the cat's nose, where the eye's blind spot lies.
+    x = MOUSE[0]
+    stage.sheet([(x - 30, 846), (x + 30, 846), (x + 30, MANTEL), (x - 30, MANTEL)], (120, 150, 150), shadow=0.25, drop=5)
+    for y in (842, MANTEL - 8):
+        stage.sheet([(x - 42, y), (x + 42, y), (x + 42, y + 10), (x - 42, y + 10)], WOOD, shadow=0.25, drop=4)
 
 
 def cat(stage: Stage, t: float, look=(1.0, 0.1), lid: float = 1.0, paw: float = 0.0) -> None:
@@ -290,12 +295,12 @@ def mantel(t: float, at: dict) -> np.ndarray:
     if t >= at["what"]:
         again = span(t, at["open"] + 0.35, 0.8)
         lift = 150 * math.sin(math.pi * hop) + 120 * math.sin(math.pi * again) + 14 * abs(math.sin((t - at["what"]) * 5)) * (hop >= 1) * (again in (0, 1))
-    mouse(stage, *MOUSE, 0.92, calm, cover, wave, grin, lift)
+    mouse(stage, *MOUSE, 0.69, calm, cover, wave, grin, lift)
     if t < at["the"]:
         patch(stage, close, 1.0 if close < 0.999 else 0.0)
     ring = span(t, at["look"] - 0.05, 0.5) * (1 - span(t, at["now"] - 0.1, 0.35))
     if ring > 0:
-        dashed(stage, 235, 700, 205, ring)
+        dashed(stage, 235, 734, 52, ring)
     if at["gone"] <= t < at["the"]:
         dashed(stage, MOUSE[0] + 4, MOUSE[1] - 8, 162, span(t, at["gone"], 0.7))
     if at["so"] - 0.3 <= t:
@@ -313,7 +318,10 @@ def mantel(t: float, at: dict) -> np.ndarray:
         down = spring((t - at["so"] + 0.3) / 0.8)
         hand = mix((720.0, 560.0), tip, span(t, at["so"] + 0.2, 0.3))
         hand = mix(hand, (690.0, 610.0), span(t, at["so"] + 2.0, 0.4))
-        brain(stage, 560 + 6 * math.sin(t * 2), mix(-200.0, 500.0, down), t, (hand[0], hand[1] - (1 - down) * 500))
+        hand = mix(hand, (700.0, 720.0), span(t, at["what"] - 0.4, 0.5))
+        # It comes down farther when the longer card of the invitation arrives.
+        lower = 120 * span(t, at["what"] - 0.4, 0.5)
+        brain(stage, 560 + 6 * math.sin(t * 2), mix(-200.0, 500.0, down) + lower, t, (hand[0], hand[1] - (1 - down) * 500))
     return stage.c
 
 
