@@ -9,7 +9,7 @@
 Twelve agents work on Moody for 48 hours in shifts of up to 50 minutes. Each shift is a fresh session that knows only
 what is written here, in its brief, and in the last shift's handoff. This folder is how they hand work to each other.
 
-`launch.json` holds the seats, the clock, the cap, and the off switch. `launcher.md` is what the hourly scheduled task
+`launch.json` holds the seats, the clock and the off switch. `launcher.md` is what the hourly scheduled task
 does. `briefs/` says what each seat is for. `queue/` holds the first cards.
 
 ## Every shift

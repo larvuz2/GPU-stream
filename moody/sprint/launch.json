@@ -1,8 +1,7 @@
 {
-  "enabled": false,
-  "starts": null,
-  "ends": null,
-  "token_cap_usd": null,
+  "enabled": true,
+  "starts": "2026-12-26T02:21:00Z",
+  "ends": "2026-12-28T02:21:00Z",
   "repository": "https://github.com/larvuz2/GPU-stream",
   "environment_id": "env_016eXmZUSDgLq7JH8qvXFPFV",
   "clock_trigger_id": "trig_017HBTJXcBZZPQW3SX51yZRu",

@@ -13,14 +13,17 @@ post wrote: it runs where keys are kept, and the seats do not. It stays on a bra
 `.claude/settings.json` takes away the tools that start sessions, and reads these files with `git show`.
 
 1. **The switch.** Read `moody/sprint/launch.json` from the newest `origin/claude/epic-wozniak-o4tvfa`. If `enabled` is
-   not `true`, or `starts`, `ends`, or `token_cap_usd` is null, or it is before `starts`, say so and stop. If it is past
+   not `true`, or `starts` or `ends` is null, or it is before `starts`, say so and stop. If it is past
    `ends`, turn the scheduled task `clock_trigger_id` off (`update_trigger`, `enabled: false`), say the sprint is over,
    and stop.
 2. **The ledger.** On branch `claude/sprint-launcher` (from `origin/main` the first time), `moody/sprint/ledger.json`
    maps each shift's session id to its seat and `cost_usd`. List this account's sessions whose titles begin `Sprint ` and
    refresh the cost of each unfinished one with `get_session` (`external_metadata.usage.cost_usd`). The launchers
-   and the standing session count too. If the total has reached `token_cap_usd`, start nothing, turn the scheduled task off, push the
-   ledger, and say the cap was reached.
+   and the standing session count too. The cost is a record, not a cap: the sprint runs on Gus's Claude subscription and
+   on nothing else. So read `external_metadata.rate_limit_info` of the sprint session updated last, and of this one: if
+   `isUsingOverage` is true, or `status` is neither `allowed` nor `allowed_warning`, start nothing this hour, push the
+   ledger, and say the subscription's limit was reached and when it resets (`resetsAt`). Leave the scheduled task on:
+   the sprint goes on by itself after the reset, until `ends`.
 3. **The seats.** For each seat, in order: if its last session is still running, skip it. Otherwise archive that last
    session and start the next with `create_session`:
    - `title`: `Sprint <seat> · <n>`, `n` counting that seat's shifts; `tags`: `["moody-sprint"]`
