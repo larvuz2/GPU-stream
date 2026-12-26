@@ -28,10 +28,9 @@
   "credits": [
     "Voice: Kokoro (Apache-2.0), af_heart",
     "Fonts: Caveat, Caveat Brush (OFL)",
-    "Icons: the Cut Room's line icon library",
-    "Music and effects: synthesized in code by the Sound designer"
+    "Icons: the Cut Room's line icon library"
   ],
-  "seconds": 20.3,
+  "seconds": 21.3,
   "sound": "final",
   "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/07-sound-designer/tools/narrated.sh V46"
 }
