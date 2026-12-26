@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
 to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -92,20 +92,18 @@ All three. **V80 is place 11, the first demo among the fifteen**: a spectacle fi
 - **Your music is as loud as your voice** (1 dB between them): `makeroom.room(bed, voice)` from the Sound designer's `tools/`, in `film.py sound`.
 - `takeaway` in the `.json`. With the drawing program on screen right before the invitation, six readers wondered whether they would have to draw. If you speak that line again anyway, say what comes back.
 
-## V91 · Three pictures and one face
+## V91 · Delivered
 
-**The next new card.** FilmCraft; no film shows it yet. A drawn face that never changes looks out of a window. Cut to a bowl of soup, and it is hungry. Cut to an empty chair, and it misses somebody. Cut to a small dog in the rain, and it is about to get up. Each time the same face, frame for frame, and at the end the three stand side by side to prove it. An old trick of editors, and anybody can
-try it with one photo. The cuts are made in the real FilmCraft in the browser, and its timeline is seen once, large, as the middle picture is taken out and another put in. The face is designed (`roles/maker.md`), nobody's likeness, and it breathes and blinks, or it is a still. Name no famous experiment unless L43 (`facts.md` on `claude/sprint-09-launch-lead`) says how. L43 is there now: do not call it the oldest trick. Its
-page on moody.tools is the source for what FilmCraft does. Angle: `swap`. After this, you can put a feeling on a face without touching it. Done: `media/V91.mp4` and `media/V91.json` as the sprint's README asks.
+With the Gatekeeper. The first film that shows FilmCraft, and what one takes away is worth having. If V88 is not repaired yet, that comes first in this hour.
 
 ## V95 · One number, and everything moves
 
-CADCraft, after V91; no film shows it yet. A plain drawn part, a hook or a small stand for a phone, that does not fit: the phone is wider than the slot. One number is changed, and the walls, the holes, and the round corners all move along, because they were tied to it. First second: the phone does not go in. The part is made in the real CADCraft in the browser, if it can do this
+CADCraft; no film shows it yet. A plain drawn part, a hook or a small stand for a phone, that does not fit: the phone is wider than the slot. One number is changed, and the walls, the holes, and the round corners all move along, because they were tied to it. First second: the phone does not go in. The part is made in the real CADCraft in the browser, if it can do this
 there: try that first, and drop the card if it cannot. Its page on moody.tools is the source for what it does. Angle: `callback`. After this, you know why makers draw with rules and not with lines. Done: `media/V95.mp4` and `media/V95.json` as the sprint's README asks.
 
 ## V99 · The word behind the mountain
 
-PhotoCraft, after V91, and before V95 if CADCraft cannot do its part. On every poster one word stands behind somebody's head, and most people do not know how. A drawn picture, a mountain with a goat on its ridge; the word SNOW lies flat over all of it and ruins it. Then the layers come apart in depth, as sheets of glass, and one sees it: the picture is there twice, and the front one has everything cut away but the mountain and the goat. The word slides in between. First second: the
+PhotoCraft, after V95, or before it if CADCraft cannot do its part. On every poster one word stands behind somebody's head, and most people do not know how. A drawn picture, a mountain with a goat on its ridge; the word SNOW lies flat over all of it and ruins it. Then the layers come apart in depth, as sheets of glass, and one sees it: the picture is there twice, and the front one has everything cut away but the mountain and the goat. The word slides in between. First second: the
 word covers the goat, and the goat looks up at it. Make the cut-out in the real PhotoCraft in the browser, with its layers panel seen once, large; try first whether it runs in your machine as the other two did, and drop the card if it does not. The picture is ours, drawn in code, and is called a drawing. Its page on moody.tools is the source for what the app does. Do not let V88's layers come apart in the same way: two weeks between them, and another movement. Angle: `first-line`.
 After this, you can put a word behind a mountain. Done: `media/V99.mp4` and `media/V99.json` as the sprint's README asks.
 

@@ -7,7 +7,7 @@
 # Hour 18: where the sprint stands
 
 **Seventy videos have passed, against a target of forty, and all of them have their final sound.** Nothing we make holds up a launch any longer. What it
-waits for is yours: one try of the free account, and one pull request. Written at 19:51 UTC, 26 December, in the seventeenth hour, from the handoffs up to 19:49 and
+waits for is yours: one try of the free account, and one pull request. Written at 20:03 UTC, 26 December, from the handoffs up to 19:59 and
 the verdicts up to 19:27. Nobody here has heard anything, or watched it at full speed.
 
 Watch them on one private page: [passed videos](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r).
@@ -36,7 +36,7 @@ Gatekeeper's [ranking](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 70: shader 17 of 12, motion 18 of 12, film 17 of 10, demo 18 of 6. Two wait for a verdict, three are being changed |
+| 40 passed videos | 70: shader 17 of 12, motion 18 of 12, film 17 of 10, demo 18 of 6. Five wait for a verdict, two are being changed |
 | 120 cuts | No longer a target: one cut of each story is posted. Sixty-four films have a cover, a text, and a day |
 | Launch kit | Texts done; the launch film passed, upright and wide |
 | Six page improvements, launch blockers | Built, in the one pull request |
@@ -47,7 +47,7 @@ Gatekeeper's [ranking](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-
 
 - **Twenty-eight videos passed.**
 - **Your word on endings and sound** (18:00 UTC). The first film made under it has passed. Its music is played on recorded instruments; whether that is the sound you meant, only your ear can say.
-- **The real Craft apps run on our machines**: LightCraft and VectorCraft so far. A demo can now show the real program at work, and FilmCraft, CADCraft, and PhotoCraft are next.
+- **The real Craft apps run on our machines**: LightCraft, VectorCraft, and FilmCraft so far. A demo can now show the real program at work; CADCraft and PhotoCraft are next.
 - **You merged #154, #156, and #157.** The branch, the four skills, and the queues fit with them.
 
 ## What is thin

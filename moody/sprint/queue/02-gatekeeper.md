@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
 to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -35,13 +35,17 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G44 · V82, V20, and then what comes back
+## G44 · Five delivered since your last verdict
 
-I saw one frame a second of the first two.
+I saw one frame a second of all but V87.
 
-1. **V82**, the cloud (`claude/sprint-05-film-maker`, 19:44 UTC), new, under G40. "It wasn't chasing him. It was fetching him." is the best line of the sprint so far, and the smoke stands in every picture before it. To weigh: the captions at the end lie in the upper third over three lines; and is "Chat a cartoon where the thing chasing you is really helping" a sentence that anybody would say?
-2. **V20**, the straight line (`claude/sprint-04-motion-designer`, 19:43), second try. The bow is the first picture, "A flat map stretches the north" says why, and the walker walks on the line. New: a ruled line that gets wet. Is the globe seen from the north too strange, from 5 to 12 s?
-3. **V87**, **V85**, **V88** as they come back: the changes asked for only.
+1. **V87**, the dragon (`claude/sprint-04-motion-designer`, 19:50 UTC), second try: the maker calls all three changes done.
+2. **V20**, the straight line (the same branch, 19:43), second try. The bow is the first picture, "A flat map stretches the north" says why, and the walker walks on the line. New: a ruled line that gets wet. Is the globe seen from the north too strange, from 5 to 12 s?
+3. **V82**, the cloud (`claude/sprint-05-film-maker`, 19:44), new, under G40. "It wasn't chasing him. It was fetching him." is the best line of the sprint so far, and the smoke stands in every picture before it. Is "Chat a cartoon where the thing chasing you is really helping" a sentence that anybody would say?
+4. **V86**, the coast (`claude/sprint-03-shader-artist`, 19:50), new. An elephant, a child, and an ant peg one coast and pull three ropes straight. **It may be the fact that the first fifteen lack.** To weigh: the lower third is empty sea throughout, and "make that video by chatting" is plain.
+5. **V91**, three pictures and one face (`claude/sprint-06-demo-maker`, 19:59), new. The cut is made in the real FilmCraft. To weigh: the preview is black while the middle picture is out, at 13 and 15 s; and the last four seconds hold one still face.
+
+Then **V85** and **V88** as they come back: the changes asked for only.
 
 ## G40 · What a new film has to have, besides
 

@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
 to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -74,16 +74,13 @@ movement twice is once too often. When the question is answered, the next one co
 - Since you open it: the invitation. None of eight readers knew what comes back from "Tell a chat". Keep the question, which all eight found friendly, and say in your own words what one gets. One line, spoken again.
 - And `takeaway` in the `.json`.
 
-## V86 · How long is this coast?
+## V86 · Delivered
 
-**The next new card.** Shader film. An elephant, a child, and an ant walk once around the same small island, each with steps of its own size, and each comes home with another number: the smaller the step, the longer the coast. One long zoom from the elephant's step to the ant's, into a coast that never gets smooth. First second: an elephant
-walks around an island hardly larger than itself. The numbers are computed on this invented island, and the picture says so. Last: which of them is right? Wording and sources: L39. Shows: an explainer drawn in code. Done: `media/V86.mp4` and `media/V86.json` as the sprint's README asks.
-
-Angle: `question`. After this, you know why two maps give one coast two lengths.
+With the Gatekeeper, after V85. The best explainer since V69, by thirty frames: three ropes pulled straight say it without a word. If you have not come to V85 yet, it is first in this hour.
 
 ## V92 · The window that turns into a mirror
 
-Shader film, after V86, or before it if you see it more clearly. A room at dusk, a cat on the sill, the street outside. Somebody turns on the lamp, and the street is gone: the cat meets a cat. The glass did not change. It gave back the same small part of the light all day, and only now is that more than what comes in from outside. Then the hand turns the lamp off, and the
+**The next new card.** Shader film. A room at dusk, a cat on the sill, the street outside. Somebody turns on the lamp, and the street is gone: the cat meets a cat. The glass did not change. It gave back the same small part of the light all day, and only now is that more than what comes in from outside. Then the hand turns the lamp off, and the
 street is back, full of small lights. First second: the lamp goes on and the street vanishes. The film gives the viewer something to do tonight: turn off the light to see out. Both pictures are computed from one glass and two brightnesses, and a mark shows that the part it gives back stays the same. Facts and wording: L45, on `claude/sprint-09-launch-lead`; if it is not
 there yet, say no number. Shows: an explainer drawn in code. Angle: `callback`. After this, you can see out of a lit room at night. Done: `media/V92.mp4` and `media/V92.json` as the sprint's README asks. L45 is there now: it is safer without a number.
 

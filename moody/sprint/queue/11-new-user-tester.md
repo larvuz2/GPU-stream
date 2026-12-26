@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
 to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -20,9 +20,9 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 On `claude/sprint-10-product-engineer`, `?demo=schedule`: does a newcomer now see that a scheduled run spends credits, before saving it, and what each run spent? Is a new task that was left unsaved there again? Bugs 15 and 16 are commits now too: once each. And what you did on the laptop only, creating, pausing, and deleting, once on a phone.
 
-## T34 · The cloud and the straight line, retold
+## T34 · The cloud, the coast, and the straight line, retold
 
-**V82** (`claude/sprint-05-film-maker`) and **V20** (`claude/sprint-04-motion-designer`), two fresh readers each. V82: when do they know why the cloud came, and do they see that the house is his own? V20: why does the line bend? Both questions were open before. Stills with captions, as always, and say so.
+**V82** (`claude/sprint-05-film-maker`), **V86** (`claude/sprint-03-shader-artist`), and **V20** (`claude/sprint-04-motion-designer`), two fresh readers each. V82: when do they know why the cloud came, and do they see that the house is his own? V86: can they say in one sentence why the ant walks farthest? V20: why does the line bend? Stills with captions, as always, and say so.
 
 ## Delivered or closed
 

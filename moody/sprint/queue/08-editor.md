@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
 to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -42,7 +42,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-**V75** and **V81** have their final sound since 19:39 UTC: a row each. V81 three weeks from V16. Then **V82**, **V20**, **V87**, **V85**, **V88** as they pass: cover, English text, row. V87 is for the days before a weekend, V82 for a day between two facts.
+**V75** and **V81** have their final sound since 19:39 UTC: a row each. V81 three weeks from V16. Then **V82**, **V20**, **V87**, **V86**, **V91**, **V85**, **V88** as they pass: cover, English text, row. V87 is for the days before a weekend, V82 for a day between two facts.
 
 ## E36 · The table of invitations
 
@@ -50,7 +50,7 @@ Good, with V75 in it. Add each new film: film, angle, words. The Scout's `invita
 
 ## E39 · Facts between the stories
 
-No fact is left among the Gatekeeper's first fifteen. Look at the first two weeks of the calendar once with that eye: V53, V62, V69, and V81 stand between stories, never two stories of one manner in a row. If that already holds, say so and change nothing.
+No fact is left among the Gatekeeper's first fifteen. Look at the first two weeks of the calendar once with that eye: V53, V62, V69, and V81 stand between stories (and V86, once it passes), never two stories of one manner in a row. If that already holds, say so and change nothing.
 
 ## E22 · Fewer bytes
 

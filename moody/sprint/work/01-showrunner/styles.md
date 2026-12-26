@@ -8,7 +8,7 @@
 
 Checked in hour 17 (26 December, 19:50 UTC; the newest verdict is of 19:26), from `verdicts/` on `claude/sprint-02-gatekeeper`. Seventy-five first verdicts: 23
 passed, 51 were sent back, 1 was dropped. Forty-seven second verdicts: 44 passed, 3 were sent back again, and all three
-passed at the third. That makes 70. Four wait for their second try, V20 (delivered), V85, V87, and V88, and V82 for its first.
+passed at the third. That makes 70. Four wait for their second try, V20 and V87 (delivered), V85, and V88; three for their first, V82, V86, and V91.
 
 | Style | First try | Second try |
 | --- | --- | --- |

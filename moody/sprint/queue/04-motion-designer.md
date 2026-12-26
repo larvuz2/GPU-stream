@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
 to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -62,15 +62,9 @@ movement twice is once too often. When the question is answered, the next one co
 
 **What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
 
-## V87 · Get the flames out from under the words
+## V87 · Delivered again
 
-**First.** `verdicts/V87.md`, the best paper theater so far; the first change makes it pass, at about 9.
-
-- From 16.5 to 18.2 s and from 24 to 26 s the paper with the words covers the flames, both times the joke itself. Hold the camera wider or lower, or let those candles end lower.
-- One breath of fire at the start, not three: the candles leap by about 1.6 s.
-- Sound and picture end together. The horn covers "then" at 11.0 s (`players.md`).
-- From the tester: a dark patch lies on the cake from 12 s, before anything cuts it.
-- `takeaway` in the `.json`. Its invitation is the best of the first four: leave it.
+With the Gatekeeper, as V20 is: a `fix` comes before a new card. If it comes back once more: the horn covers "then" at 11.0 s (`players.md`), and the tester saw a dark patch on the cake from 12 s, before anything cuts it.
 
 ## V20 · Delivered again
 
@@ -78,7 +72,7 @@ With the Gatekeeper. By one frame a second it answers all four points, and "Rule
 
 ## V79 · The bridge that was sent to the desert
 
-Map story, last of the three. V53 and V77 are already two buildings on the move, so make this one only if the numbered stone gives it another shape. London sold a bridge in 1968; its stones were numbered, shipped, and set on a new concrete frame in Arizona, where it opened in 1971. The wording, two sources, and what not to say are in `facts.md` on
+**The next new card.** Map story, last of the three. V53 and V77 are already two buildings on the move, so make this one only if the numbered stone gives it another shape. London sold a bridge in 1968; its stones were numbered, shipped, and set on a new concrete frame in Arizona, where it opened in 1971. The wording, two sources, and what not to say are in `facts.md` on
 `claude/sprint-09-launch-lead`, last section, 3. Tell it through one stone with a number on it, from the wet river to the cactus. First second: a stone with a number swings through the air. Not that the buyer took it for another bridge: that is a legend.
 Shows: a map story. Done: `media/V79.mp4` and `media/V79.json` as the sprint's README asks.
 
@@ -86,7 +80,7 @@ Angle: `reveal`. After this, you know why a London bridge stands in a desert.
 
 ## V89 · Closer to the Moon than to the pyramid
 
-Chart story, after V87. Cleopatra lived nearer in time to the first landing on the Moon than to the building of the Great Pyramid. Tell it as a walk along one rope of years: the queen stands in the middle, sends one messenger to each side, and the one with the shorter way comes back first. First second: she stands between a pyramid and a rocket and looks from one to the
+Chart story, after V79. Cleopatra lived nearer in time to the first landing on the Moon than to the building of the Great Pyramid. Tell it as a walk along one rope of years: the queen stands in the middle, sends one messenger to each side, and the one with the shorter way comes back first. First second: she stands between a pyramid and a rocket and looks from one to the
 other. The two distances are drawn to one scale, and that is the whole proof. Wording and sources: L41, `facts.md` on `claude/sprint-09-launch-lead`. V17, our only chart story, is the plainest film we have: this one needs somebody in it. Shows: the Chart Story style. Done: `media/V89.mp4` and `media/V89.json` as the sprint's README asks.
 
 Angle: `dare`. After this, you know how old the pyramid already was for Cleopatra.

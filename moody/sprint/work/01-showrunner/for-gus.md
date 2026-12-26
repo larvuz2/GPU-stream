@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 17 (26 December, 19:51 UTC). Seventy videos have passed, all with their final sound; the target was forty. The most valuable first. Links open the file on its branch.
+Brought up to date in hour 17 (26 December, 20:03 UTC). Seventy videos have passed, all with their final sound; the target was forty. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -62,7 +62,7 @@ Your feed holds sixty-one of our films; the Editor checked them all, and no file
 
 **Recommendation:** tell us after a day which ones people watched to the end. That one list is worth more than all our rankings, and it would decide what we make after hour 24.
 
-Your word on endings and sound (18:00 UTC) is in every queue. **The first film made under it has passed, at place 7: V75, hermit crabs who all move up one shell.** Three more are being changed (starlings, a dragon's birthday, a gray fox under two skies), and a fifth waits for its verdict, a cloud that chases a man.
+Your word on endings and sound (18:00 UTC) is in every queue. **The first film made under it has passed, at place 7: V75, hermit crabs who all move up one shell.** Two more are being changed (starlings, a gray fox under two skies), and four wait for a verdict: a dragon's birthday, a cloud that chases a man, an island whose coast has three lengths, and one face that seems to change.
 [Twenty machine readers](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-12-scout/moody/sprint/work/12-scout/invitations.md) say which invitation works: name what comes back, and one plain thing to do. What nobody could solve: a line that says so sounds like an advertisement to most of them. On our machines the
 instruments work; the recordings of rain, streams, and birds do not, because the sprint's network does not allow `www.nps.gov`. **Recommendation:** allow it in the environment's network settings, with the sites of item 9.
 

@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
 to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -19,7 +19,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S27 · What passes next
 
-**V75** and **V81** are final: thank you, and the surf in place of the noise was right. Next, as they pass: **V82**, whose maker scored it on `band.py` with rain and fire from noise (check it with `scorecheck.py`, and give it recorded rain if the soundfont has any), then **V20**, **V87**, **V88**, **V85**.
+**V75** and **V81** are final: thank you, and the surf in place of the noise was right. Next, as they pass: **V82**, whose maker scored it on `band.py` with rain and fire from noise (check it with `scorecheck.py`, and give it recorded rain if the soundfont has any), then **V20**, which has no music by its maker's note, **V91**, whose credits name none, **V87**, **V86** (its surf is noise), **V88**, **V85**.
 
 ## S29 · Real instruments, from now on
 
