@@ -498,13 +498,19 @@ def scene_sea(stage: Stage, t: float, at: dict) -> None:
         stage.line(spline([(x + k * 90 - 40, y + 62), (x + k * 90, y + 74), (x + k * 90 + 40, y + 62)], closed=False), (232, 242, 244), 8)
 
 
-def truck(stage: Stage, x: float, y: float, t: float, speed: float, loaded: bool = True) -> None:
-    """A flatbed truck, carrying the stone when `loaded`, wheels on `y`."""
+def truck(stage: Stage, x: float, y: float, t: float, speed: float, loaded: bool = True, boxes: bool = False) -> None:
+    """A flatbed truck, wheels on `y`, carrying the stone when `loaded` or three numbered moving boxes when `boxes`."""
     bounce = 7 * abs(math.sin(t * 8)) * speed
     stage.flat(oval(x, y + 4, 370, 26), (150, 96, 76), 0.55)
     rect(stage, x - 330, y - 130 - bounce, x + 130, y - 72 - bounce, (110, 84, 96))
     if loaded:
         stone(stage, x - 110, y - 262 - bounce * 1.8, 1.05, t, mood="happy", look=(1, 0.1))
+    if boxes:
+        for i, (dx, size) in enumerate(((-300, 128), (-160, 150), (2, 116))):
+            top = y - 130 - size - bounce * (1.6 + 0.3 * i)
+            rect(stage, x + dx, top, x + dx + size, y - 128 - bounce, (196, 146, 96), drop=8)
+            rect(stage, x + dx + size * 0.4, top, x + dx + size * 0.6, top + size * 0.24, CREAM, shadow=0, drop=1)
+            write(stage, x + dx + size / 2, top + size * 0.62, str(i + 1), size * 0.52, RED)
     stage.sheet([(x + 140, y - 330 - bounce), (x + 268, y - 330 - bounce), (x + 320, y - 220 - bounce), (x + 372, y - 205 - bounce), (x + 376, y - 70 - bounce), (x + 140, y - 70 - bounce)], (68, 126, 132), drop=14)
     stage.sheet([(x + 170, y - 300 - bounce), (x + 256, y - 300 - bounce), (x + 292, y - 222 - bounce), (x + 170, y - 222 - bounce)], (206, 232, 236), drop=3)
     for dx in (-250, -110, 260):
@@ -568,11 +574,10 @@ def scene_home(stage: Stage, t: float, at: dict) -> None:
         stage.sheet(oval(bx, by, 72, 86), RED, drop=14)
         stage.sheet(oval(bx, by, 28, 86), (248, 196, 70), shadow=0.1, drop=2)
         rect(stage, bx - 22, by + 126, bx + 22, by + 160, (150, 92, 60))
-    drive = span(t, at["no"] + 0.2, 3.5)
-    x = mix(-500, 1560, drive)
-    if 0 < drive < 1:
+    drive = span(t, at["no"] - 0.1, 2.4)
+    if drive > 0:
         rect(stage, -400, 1640, W + 400, 1690, (108, 92, 100), drop=4)
-        truck(stage, x, 1668, t, 1.0, loaded=False)
+        truck(stage, mix(-500, 540, drive), 1668, t, max(0.3, 1.0 - drive), loaded=False, boxes=True)
 
 
 def draw(t: float, at: dict) -> np.ndarray:

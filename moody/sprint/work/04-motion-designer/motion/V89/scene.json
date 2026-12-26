@@ -1,0 +1,270 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.2,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "cleo",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "Closer to the Moon than to the pyramid"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "show",
+   "kind": "ropeofyears",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "moon": {
+     "word": "moon",
+     "nth": 0,
+     "off": 0
+    },
+    "pyramid": {
+     "word": "pyramid",
+     "nth": 0,
+     "off": 0
+    },
+    "no": {
+     "word": "no",
+     "nth": 0,
+     "off": 0
+    },
+    "up": {
+     "word": "one",
+     "nth": 0,
+     "off": 0
+    },
+    "down": {
+     "word": "one",
+     "nth": 1,
+     "off": 0
+    },
+    "same": {
+     "word": "same",
+     "nth": 0,
+     "off": 0
+    },
+    "home": {
+     "word": "home",
+     "nth": 0,
+     "off": 0
+    },
+    "four": {
+     "word": "four",
+     "nth": 0,
+     "off": 0
+    },
+    "five": {
+     "word": "five",
+     "nth": 1,
+     "off": 0
+    },
+    "to": {
+     "word": "to",
+     "nth": 6,
+     "off": 0
+    },
+    "half": {
+     "word": "half",
+     "nth": 0,
+     "off": 0
+    },
+    "know": {
+     "word": "know",
+     "nth": 0,
+     "off": 0
+    },
+    "race": {
+     "word": "race",
+     "nth": 0,
+     "off": 0
+    },
+    "open": {
+     "word": "open",
+     "nth": 0,
+     "off": 0
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "than",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Cleopatra lived closer in time to the Moon landing"
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "than",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "no",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "than to the building of the Great Pyramid."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "no",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "one",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "No? She sends two beetles along the years."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "one",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "one",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "One climbs up, to the first steps on the Moon."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "one",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "same",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "One climbs down, to the pyramid being built."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "same",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "the",
+    "nth": 7,
+    "off": -5
+   },
+   "text": "Same speed. Each knot is 500 years."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "the",
+    "nth": 7,
+    "off": -2
+   },
+   "until": {
+    "word": "four",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "The Moon beetle is home first!"
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "four",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "to",
+    "nth": 6,
+    "off": -5
+   },
+   "text": "Four knots to the Moon. Five to the pyramid."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "to",
+    "nth": 6,
+    "off": -2
+   },
+   "until": {
+    "word": "know",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "To her, that pyramid was already about 2,500 years old."
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "at": {
+    "word": "know",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Know two dates that feel wrong? Chat, and race them in a cartoon."
+  },
+  {
+   "id": "c10",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}

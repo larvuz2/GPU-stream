@@ -9,7 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 
 CUES = {"it": ("it", 0), "which": ("which", 0), "so": ("so", 0), "an": ("an", 0), "every": ("every", 0),
-        "sailed": ("sailed", 0), "panama": ("panama", 0), "and": ("and", 0), "in": ("in", 1), "no": ("no", 0), "open": ("open", 0)}
+        "sailed": ("sailed", 0), "panama": ("panama", 0), "and": ("and", 0), "in": ("in", 1), "no": ("numbered", 0), "open": ("open", 0)}
 TEXTS = [
     (None, "This stone is leaving London for the desert."),
     ("it", "It was part of London Bridge,"),
@@ -20,7 +20,7 @@ TEXTS = [
     ("sailed", "sailed through the Panama Canal,"),
     ("and", "and rode a truck into Arizona."),
     ("in", "In 1971 it opened again, by a lake."),
-    ("no", "No camera rode that truck. Chat with an AI, get your own journey drawn."),
+    ("no", "Numbered boxes on moving day? Tell a chat, get that cartoon."),
     ("open", "Open moody.tools"),
 ]
 

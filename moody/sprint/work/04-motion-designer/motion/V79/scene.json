@@ -83,7 +83,7 @@
      "off": 0
     },
     "no": {
-     "word": "no",
+     "word": "numbered",
      "nth": 0,
      "off": 0
     },
@@ -219,7 +219,7 @@
     "off": -2
    },
    "until": {
-    "word": "no",
+    "word": "numbered",
     "nth": 0,
     "off": -5
    },
@@ -229,7 +229,7 @@
    "id": "c9",
    "kind": "caption",
    "at": {
-    "word": "no",
+    "word": "numbered",
     "nth": 0,
     "off": -2
    },
@@ -238,7 +238,7 @@
     "nth": 0,
     "off": -5
    },
-   "text": "No camera rode that truck. Chat with an AI, get your own journey drawn."
+   "text": "Numbered boxes on moving day? Tell a chat, get that cartoon."
   },
   {
    "id": "c10",
