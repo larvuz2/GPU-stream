@@ -6,15 +6,10 @@
     },
     {
       "id": "b",
-      "headline": "Three looks.\nWhich one?",
-      "until": 2.0,
-      "box": [
-        76,
-        270,
-        990,
-        420
-      ],
-      "y": 300
+      "cold_open": {
+        "from": 11.27,
+        "seconds": 1.32
+      }
     },
     {
       "id": "c",

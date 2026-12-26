@@ -6,15 +6,10 @@
     },
     {
       "id": "b",
-      "headline": "Two countries.\nOne tiny island.",
-      "until": 2.0,
-      "box": [
-        90,
-        180,
-        990,
-        800
-      ],
-      "y": 420
+      "cold_open": {
+        "from": 9.85,
+        "seconds": 3.33
+      }
     },
     {
       "id": "c",

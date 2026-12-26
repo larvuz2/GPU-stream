@@ -6,15 +6,10 @@
     },
     {
       "id": "b",
-      "headline": "I asked for a table",
-      "until": 2.0,
-      "y": 285,
-      "box": [
-        230,
-        270,
-        850,
-        440
-      ]
+      "cold_open": {
+        "from": 5.55,
+        "seconds": 2.8
+      }
     },
     {
       "id": "c",
