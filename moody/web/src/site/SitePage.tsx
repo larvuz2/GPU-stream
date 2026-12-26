@@ -10,8 +10,9 @@
  * It reads top to bottom as a visitor who searched the page's term needs it: the breadcrumb
  * (Home, the cluster's group on the landing page, the page), the eyebrow, the heading, and the
  * lede that answers the query, beside a prompt box that starts a project in the page's discipline
- * and format, with the page's example prompts as chips that fill it. The pricing page has the plan
- * cards next, the landing page's own section with the buttons that buy. Then the apps the job runs in
+ * and format, with the page's example prompts as chips that fill it. A page with example videos
+ * shows them there, since a visitor who followed a video here looks for one first. The pricing page
+ * has the plan cards next, the landing page's own section with the buttons that buy. Then the apps the job runs in
  * that anyone can open today, each with what the catalog says of it (an app the public cannot open
  * yet is left out, however central to the job); the body's sections, with a list of them on a wide
  * screen; the steps; the questions, each a native disclosure that opens without a script; the
@@ -116,6 +117,7 @@ export function SitePage({ site, view }: SitePageProps) {
           </div>
         </div>
       </section>
+      {page.films === undefined ? null : <Films films={page.films} />}
       {plans ? <Plans /> : null}
       {apps.length === 0 ? null : <Apps apps={apps} />}
       {page.sections.length === 0 ? null : <Body page={page} />}
@@ -248,30 +250,33 @@ interface FilmsProps {
 }
 
 /**
- * Renders a section's example videos, side by side from tablet width. Only their posters load until
- * a visitor presses play, since each has a voice and weighs more than the page.
+ * Renders the page's example videos, side by side at every width, so that both show within one
+ * phone screen. Only their posters load until a visitor presses play, since each has a voice and
+ * weighs more than the page.
  *
  * @param props The component's props.
- * @returns The videos with their captions.
+ * @returns The section.
  */
 function Films({ films }: FilmsProps) {
   return (
-    <div className="mt-8 grid gap-8 sm:grid-cols-2">
-      {films.map((film) => (
-        <figure key={film.src} className="max-w-80">
-          <video
-            src={film.src}
-            poster={film.poster}
-            aria-label={film.caption}
-            className="aspect-[9/16] w-full rounded-xl border border-line object-cover"
-            controls
-            playsInline
-            preload="none"
-          />
-          <figcaption className="mt-3 text-sm text-muted">{film.caption}</figcaption>
-        </figure>
-      ))}
-    </div>
+    <section className="pb-16" aria-label={PART_HEADINGS.films}>
+      <div className="shell grid grid-cols-2 gap-4 sm:gap-8 lg:justify-center lg:grid-cols-[repeat(2,20rem)]">
+        {films.map((film) => (
+          <figure key={film.src} className="max-w-80">
+            <video
+              src={film.src}
+              poster={film.poster}
+              aria-label={film.caption}
+              className="aspect-[9/16] w-full rounded-xl border border-line object-cover"
+              controls
+              playsInline
+              preload="none"
+            />
+            <figcaption className="mt-3 text-sm text-muted">{film.caption}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -311,7 +316,6 @@ function Body({ page }: PartProps) {
                     ))}
                   </ul>
                 )}
-                {section.films === undefined ? null : <Films films={section.films} />}
               </section>
             );
           })}

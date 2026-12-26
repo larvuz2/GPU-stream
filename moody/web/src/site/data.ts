@@ -235,7 +235,7 @@ function isPageStart(value: unknown): value is PageStart {
 }
 
 /**
- * Whether a value is an example video of a section.
+ * Whether a value is an example video of a page.
  *
  * @param value The value to check.
  * @returns `true` for a {@link PageFilm}.
@@ -244,7 +244,7 @@ function isPageFilm(value: unknown): value is PageFilm {
   return isRecord(value) && isString(value.src) && isString(value.poster) && isString(value.caption);
 }
 
-/** Whether a value is a section's example videos. */
+/** Whether a value is a page's example videos. */
 const isPageFilms = arrayOf(isPageFilm);
 
 /**
@@ -258,8 +258,7 @@ function isPageSection(value: unknown): value is PageSection {
     isRecord(value) &&
     isString(value.heading) &&
     isStrings(value.paragraphs) &&
-    (value.bullets === undefined || isStrings(value.bullets)) &&
-    (value.films === undefined || isPageFilms(value.films))
+    (value.bullets === undefined || isStrings(value.bullets))
   );
 }
 
@@ -296,6 +295,7 @@ function isContentPage(value: unknown): value is ContentPage {
     isCluster(value.cluster) &&
     [value.keyword, value.title, value.description, value.eyebrow, value.h1, value.lede, value.updated].every(isString) &&
     isPageStart(value.start) &&
+    (value.films === undefined || isPageFilms(value.films)) &&
     isStrings(value.apps) &&
     arrayOf(isPageSection)(value.sections) &&
     arrayOf(isPageStep)(value.steps) &&

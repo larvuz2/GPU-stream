@@ -59,6 +59,18 @@ export const filmPages: readonly ContentPage[] = [
         'Pitch me three short horror films set in a ski lodge, then let’s make the best one',
       ],
     },
+    films: [
+      {
+        src: '/media/minifilm/the-brass-token.mp4',
+        poster: '/media/minifilm/the-brass-token-poster.webp',
+        caption: 'Photoreal: “The brass token”. Made with Moody’s tools.',
+      },
+      {
+        src: '/media/motion/theater-cat-mayor.mp4',
+        poster: '/media/motion/theater-cat-mayor-poster.webp',
+        caption: 'Paper Theater: “The cat who was mayor”. Made with Moody’s tools.',
+      },
+    ],
     apps: ['filmcraft', 'cutroom', 'soundcraft', 'photocraft', 'blender'],
     sections: [
       {
@@ -562,6 +574,18 @@ export const filmPages: readonly ContentPage[] = [
         'Kinetic type for a 30-second quote from my podcast, vertical',
       ],
     },
+    films: [
+      {
+        src: '/media/motion/map-front-door.mp4',
+        poster: '/media/motion/map-front-door-poster.webp',
+        caption: 'Map Story: “The town where your front door picks your country”. Made with Moody’s tools.',
+      },
+      {
+        src: '/media/motion/words-read-before.mp4',
+        poster: '/media/motion/words-read-before-poster.webp',
+        caption: 'Bold Words: “You read this word before you knew it”. Made with Moody’s tools.',
+      },
+    ],
     apps: ['blender', 'cutroom', 'hyperframes', 'filmcraft'],
     sections: [
       {
@@ -584,18 +608,6 @@ export const filmPages: readonly ContentPage[] = [
           'Whiteboard Sketch: a hand drawing icons, arrows, and words, for how-tos and processes.',
           'Chart Story: bars, lines, and counting numbers that build on their words, each with its source.',
           'Paper Theater and Shadow Play: a cut-paper stage with jointed puppets, in color or in silhouette, for fables, histories, and myths.',
-        ],
-        films: [
-          {
-            src: '/media/motion/map-front-door.mp4',
-            poster: '/media/motion/map-front-door-poster.webp',
-            caption: 'Map Story: “The town where your front door picks your country”. Made with Moody’s tools.',
-          },
-          {
-            src: '/media/motion/words-read-before.mp4',
-            poster: '/media/motion/words-read-before-poster.webp',
-            caption: 'Bold Words: “You read this word before you knew it”. Made with Moody’s tools.',
-          },
         ],
       },
       {

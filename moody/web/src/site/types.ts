@@ -34,7 +34,7 @@ export interface FaqEntry {
   answer: string;
 }
 
-/** An upright video a section shows as an example, with its own sound, played only when a visitor presses play. */
+/** An upright video a page shows as an example under its prompt box, with its own sound, played only when a visitor presses play. */
 export interface PageFilm {
   /** The video's address, an MP4 of 9:16. */
   src: string;
@@ -52,8 +52,6 @@ export interface PageSection {
   paragraphs: readonly string[];
   /** A list after the paragraphs, each item a sentence or a short phrase, inline links allowed. */
   bullets?: readonly string[];
-  /** Examples after the list. */
-  films?: readonly PageFilm[];
 }
 
 /** One step of how the job gets done in Moody, in order. */
@@ -98,6 +96,8 @@ export interface ContentPage {
   start: PageStart;
   /** The line under the prompt box, where the page's job needs a plain one of its own instead of `START_FREE`. */
   startLine?: string;
+  /** Two example videos of what the page's job makes, shown right after the prompt box. */
+  films?: readonly PageFilm[];
   /** The catalog apps the page's job runs in (`catalog.json`, `apps[].id`), the most central first; none on the pricing page. */
   apps: readonly string[];
   /** The body, in reading order: four to seven sections. */

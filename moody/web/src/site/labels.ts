@@ -12,6 +12,8 @@
 
 /** The heading of each shared part of a content page. */
 export const PART_HEADINGS = {
+  /** The example videos, a name only a screen reader says. */
+  films: 'Examples',
   /** The catalog apps the page's job runs in. */
   apps: 'Where the work happens',
   /** The page's steps. */
