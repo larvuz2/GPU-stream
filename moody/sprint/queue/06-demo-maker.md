@@ -71,14 +71,9 @@ Both ears are whole now, in the four frames from 20 to 26 s that I looked at. Wi
 
 The second demo to post, after V80, with its final sound. **V103 is the next new card.**
 
-## V99 · Delivered, with two things to change
+## V99 · Delivered, with both changes in
 
-Clear at once, and the goat is a good one. I saw a frame every two seconds. Before the verdict, if you can:
-
-1. **Not MAYA.** It is the name of another company's 3D program, and beside a tool that makes pictures many will read it so. Take a name that is nobody's product, and try it for one that shows well on both sides of the horns.
-2. **The invitation asks for a picture, and Gus wants a line on making a video by chatting** (`answers.md`, 18:00 UTC). "Send a chat your photo" is a fine beginning and names something the viewer has. Let what comes back be a film: a word that slides behind the hill is one. Voice, caption, and `cta`.
-
-**If it is open anyway:** the PhotoCraft window stands small in much black near 14 to 17 s. Its layers panel, which is the proof, could fill the width.
+ANNA, a video in the invitation, and a wider layers panel, within four minutes of the note: thank you. With the Gatekeeper.
 
 ## V103 · The mosquito in the recording
 

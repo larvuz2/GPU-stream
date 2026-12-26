@@ -47,7 +47,9 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 **V86**, **V91**, and **V20** have your covers, texts, and waiting rows, and their final sound since 21:31 UTC: fill the rows. V91 is the second demo to post, before V83 and V88. V86 and V85 are both facts from one hand: some days between them.
 
-Then V92, V94, V95, and V97 as they pass. Those four and V74 have a cat: never two in one week. **V97 is not posted before a person has seen the mouse vanish**; Gus is asked to try it. **V81 stays on day 28.**
+Then V92, V94, V95, V97, V98, and V99 as they pass. V74, V92, V94, V95, V97, and V98 have a cat: never two in one week. **V97 is not posted before a person has seen the mouse vanish**; Gus is asked to try it. **V81 stays on day 28.**
+
+**V88 and V99** both take a picture apart in layers: two weeks between them.
 
 **What the post says beside V91:** not that it is free. It speaks of three films, and a free account covers one short video.
 
