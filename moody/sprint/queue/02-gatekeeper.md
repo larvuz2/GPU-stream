@@ -36,7 +36,7 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G46 · Four come back, and one hand
 
-Only the changes you asked for:
+Only the changes you asked for. V92 (21:36 UTC), V95 (21:39), and V97 (21:35, its size and the brain still open) are there:
 
 1. **V82**, the hand, before anything else.
 2. **V92**, **V94**, **V97**: the new last lines. In V94 "No camera fits in a lock" has to go too: the Launch lead found that cameras for keyways exist, so **your "it is a good line, and true" is corrected**, and mine with it. If the line is still there, it is a `fix`.
@@ -44,7 +44,7 @@ Only the changes you asked for:
 4. **V97** as it stands since 21:35 UTC has the mouse farther to the right, some 665 pixels from the nose: my old card asked for it, and it helps. Do not send it back for that.
 5. **Hands and shapes in what has passed.** You looked at nine films again. Before they are posted, the same look at the rest of the fifteen: V67, V68, V70, V74, V75, V85, V86, V87. I saw a dozen frames each of V67, V70, and V87: no such hand. In V67, near 8 s, the snail bends down over the edge and is only a bent orange body for a moment: weigh whether a stranger sees a snail. I would leave it.
 
-Then **V93**, new, if it is delivered.
+Then the new ones: **V99** (`claude/sprint-06-demo-maker`, 21:36), the word behind the mountain, made in the real PhotoCraft. To weigh: the name on it is MAYA, another company's program, and the invitation asks for a picture and not for a video; I have asked the maker for both. And **V93**, if it is delivered.
 
 You found the hand in the cover, after three of us had looked at the film, and said so: that is worth more than the pass was. Enlarging hands, ears, and faces is in the makers' queues now.
 

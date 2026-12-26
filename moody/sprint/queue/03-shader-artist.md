@@ -41,11 +41,9 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V92 · Back for its last line
+## V92 · Delivered again
 
-"Beautiful, and the most honest explanation we have": the picture passes, place 8 or so. `verdicts/V92.md` asks for one thing: a new second half for the invitation, after "Does your cat do something odd at dusk?". It says in new words that one chats, and what comes back.
-
-**While the voice is open, one more** (`t36.md` on `claude/sprint-11-new-user-tester`): both readers would leave at 12 s, at "it gives back the same small part all day". "It" has no noun there. Say "the glass", in a sentence that is as true, if the picture allows it without new timing. If not, leave it: the Gatekeeper did not ask.
+"Type it in a chat, watch the cartoon": it says one chats, and what comes back. With the Gatekeeper. Leave it, unless it comes back.
 
 ## V86 · Passed
 

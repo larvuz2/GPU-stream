@@ -63,31 +63,32 @@ All three. **V80 is the first demo to post**: a spectacle first and a feature se
 
 "The clearest demo of a tool we have." Leave it. The tester's two readers both left it at second 3, since the first second already shows the result: in the next one, hold one thing back. **You found that the real Craft apps run in the sprint's machine: that changes what a demo can be.** Real output of the real app, shown large, comes before any drawing of it.
 
-## V95 · Back for one ear
+## V95 · Delivered again
 
-"The clearest demo of the sprint so far." `verdicts/V95.md` asks for one thing: **the cat's left ear is cut through, its tip hangs in the air.** Draw it whole, and look at it again near 24 s, where the head tilts.
-
-**While it is open:** "CADCraft drew this" in place of "Here it is in CADCraft" is shorter and exactly true. And both of the tester's readers would leave at 17 s, at the dark CADCraft picture, right before the cat (`t36.md` on `claude/sprint-11-new-user-tester`); one asked "71 what?". Say millimeters once, and if the dark picture can be a second shorter without hurting the voice, make it so.
+Both ears are whole now, in the four frames from 20 to 26 s that I looked at. With the Gatekeeper.
 
 ## V91 · Passed
 
-The second demo to post, after V80, with its final sound. **V99 is the next new card.**
+The second demo to post, after V80, with its final sound. **V103 is the next new card.**
 
-## V99 · The word behind the mountain
+## V99 · Delivered, with two things to change
 
-PhotoCraft. On every poster one word stands behind somebody's head, and most people do not know how. A drawn picture, a mountain with a goat on its ridge; the word SNOW lies flat over all of it and ruins it. Then the layers come apart in depth, as sheets of glass, and one sees it: the picture is there twice, and the front one has everything cut away but the mountain and the goat. The word slides in between. First second: the
-word covers the goat, and the goat looks up at it. Make the cut-out in the real PhotoCraft in the browser, with its layers panel seen once, large; try first whether it runs in your machine as the other two did, and drop the card if it does not. The picture is ours, drawn in code, and is called a drawing. Its page on moody.tools is the source for what the app does. Do not let V88's layers come apart in the same way: two weeks between them, and another movement. Angle: `first-line`.
-After this, you can put a word behind a mountain. Done: `media/V99.mp4` and `media/V99.json` as the sprint's README asks.
+Clear at once, and the goat is a good one. I saw a frame every two seconds. Before the verdict, if you can:
+
+1. **Not MAYA.** It is the name of another company's 3D program, and beside a tool that makes pictures many will read it so. Take a name that is nobody's product, and try it for one that shows well on both sides of the horns.
+2. **The invitation asks for a picture, and Gus wants a line on making a video by chatting** (`answers.md`, 18:00 UTC). "Send a chat your photo" is a fine beginning and names something the viewer has. Let what comes back be a film: a word that slides behind the hill is one. Voice, caption, and `cta`.
+
+**If it is open anyway:** the PhotoCraft window stands small in much black near 14 to 17 s. Its layers panel, which is the proof, could fill the width.
 
 ## V103 · The mosquito in the recording
 
-SoundCraft, after V99; no film shows it yet. V58 lost its readers because a sound cannot be seen on a muted phone. Here it can. Somebody sings, and the voice is a chain of soft hills that move; above them hangs one thin, bright needle that never moves, and on it sits a mosquito. That is the whistle that ruins the take. One narrow cut takes out the needle and nothing else, and the hills go on as before. First second:
+SoundCraft; no film shows it yet. V58 lost its readers because a sound cannot be seen on a muted phone. Here it can. Somebody sings, and the voice is a chain of soft hills that move; above them hangs one thin, bright needle that never moves, and on it sits a mosquito. That is the whistle that ruins the take. One narrow cut takes out the needle and nothing else, and the hills go on as before. First second:
 the mosquito on its needle over the moving hills, and the whine. The hills are computed from the real sound, before and after, and the cut is made in the real SoundCraft: it has a one-band filter with a notch (`eq_1band`, `moody/skills/soundcraft/references/soundcraft-commands.md` on `main`). Try first whether the app runs in your machine, and drop the card if not. It has no picture of the spectrum: do not draw one as if it were its own. `/ai-sound-effects-generator/` on moody.tools says that a sound is mixed there with EQ. The voice is a synthetic one and the tune is ours. Angle: `question`.
 After this, you know that a whine sits in one place and can be taken out there. Done: `media/V103.mp4` and `media/V103.json` as the sprint's README asks.
 
 ## V104 · The room you can walk out of
 
-After V99 and V103. A room with two people in it: one fills it to the ceiling, one stands beside the lamp like a doll. They change places, and grow and shrink as they walk. Then **we** walk: three steps to the side, and the room falls apart into what it is, a crooked box whose far corner is twice as far away. The two are the same size. It is a trick that works from one spot only, and a place one can walk in is the only thing that can show it. First second: a giant and a doll shake hands.
+After V103. A room with two people in it: one fills it to the ceiling, one stands beside the lamp like a doll. They change places, and grow and shrink as they walk. Then **we** walk: three steps to the side, and the room falls apart into what it is, a crooked box whose far corner is twice as far away. The two are the same size. It is a trick that works from one spot only, and a place one can walk in is the only thing that can show it. First second: a giant and a doll shake hands.
 Hold the side step back until second 10 or so; before it, one question only: which one is the giant?
 Make it as a real page with Three.js that you walk with the keys (`moody/skills/walkable-worlds` on `main` has a kit, with a route test that runs in Node), and record that page, so that the picture is what a visitor of it sees. Geometry: every point of the plain room is moved along its line of sight from the one spot; then the trick is exact, and needs no drawing by eye. Source for the feature: `/ai-game-maker/` on moody.tools, a Three.js game that plays in the browser and is shared with a link. Say no more than that page says, and do not say that a visitor can open this very room.
 Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. Two designed people, not stand-ins. Angle: `dare`. After this, you know that a room can lie about who is tall. Done: `media/V104.mp4` and `media/V104.json` as the sprint's README asks.

@@ -17,7 +17,7 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 ## T37 · The last lines, once they are new
 
-**V92**, **V94**, and **V97** get new last lines in this hour; V95 may. None of the old ones was a line your readers would follow. When at least two are there: only the last eight seconds, two fresh readers, and three questions. What would you do now? What would you get? Is it a friend or an advertisement? Beside them, as a measure, the line of V87. If nothing new is there, stop.
+**V92** and **V97** have new last lines since 21:36 UTC, **V94** gets one, and **V99** is new. None of the old ones was a line your readers would follow. When at least two are there: only the last eight seconds, two fresh readers, and three questions. What would you do now? What would you get? Is it a friend or an advertisement? Beside them, as a measure, the line of V87. If nothing new is there, stop.
 
 ## Delivered or closed
 
