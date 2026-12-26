@@ -1,0 +1,16 @@
+{
+  "card": "V49",
+  "title": "Storm in a bottle",
+  "seconds": 20.0,
+  "turns": {
+    "calm": 0.0,
+    "storm_builds": 4.5,
+    "storm": 6.0,
+    "peak": 11.6,
+    "calm_again": 14.6
+  },
+  "lufs": -14.1,
+  "true_peak_dbtp": -2.0,
+  "credits": [],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/nextfilms.py"
+}

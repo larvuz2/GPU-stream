@@ -1,0 +1,16 @@
+{
+  "card": "V33",
+  "title": "Ink line",
+  "seconds": 20.0,
+  "turns": {
+    "line": 0.0,
+    "climb": 4.8,
+    "summit": 11.89,
+    "settles": 13.4,
+    "last_note": 18.5
+  },
+  "lufs": -14.2,
+  "true_peak_dbtp": -2.0,
+  "credits": [],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/nextfilms.py"
+}
