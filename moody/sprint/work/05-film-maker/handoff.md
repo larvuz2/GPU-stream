@@ -1,52 +1,45 @@
-<!--
-  This Source Code Form is subject to the terms of the Mozilla Public
-  License, v. 2.0. If a copy of the MPL was not distributed with this
-  file, You can obtain one at https://mozilla.org/MPL/2.0/.
--->
-
 # Handoff: 3D and code-film maker
 
 ## Next shift, in this order
 
-1. Any new `fix` verdict (V27, V29, V30).
-2. **V33**, the mountain in one line of ink: not started. `v25/street.cpp` has the ink look.
+1. Any new `fix` verdict (V29, V33).
+2. **V49**, a storm in a bottle: not started.
 
 ## Done
 
-- **V25, V28**: passed. **V26**: passed on the picture (shift 6 verdict); only its mix on that picture is left.
-- **V27** (shift 6): both changes of `verdicts/V27.md` made. The taxi rolls in and splashes to a stop, the door opens at
-  7 s after windows that go dark faster and faster. Now 17 s. Draft sound, -15.5 LUFS, -1.5 dBTP.
-- **V30** (shift 6): the change of `verdicts/V30.md` made. The last pancake lands bare, syrup pours on it, then the
-  butter drops and bounces. Also cuts to the mouse at 11.0 s, so the bear is no longer left alone under the cake.
-- **V29** (shift 6): new. "One paper bird": papel picado, 22 s, on the Sound designer's `V29-track`. Draft sound
-  (the track alone, no effects), -14.4 LUFS, -1.2 dBTP, 11.6 MB.
+- **V25, V28, V26**: passed with final sound. **V27, V30**: passed on the picture (Gatekeeper shift 7); only their mix is left.
+- **V33** (shift 7): new. "One line": a brush draws a boat, a pine, a house, a pagoda, a mountain, and a sun without
+  lifting; then the bird leaves the paper. 22 s, C++ (`v33/ink.cpp`, `v33/make.py`). Draft sound, -14.7 LUFS, -1.5 dBTP.
+- **V29** (shift 7): both changes of `verdicts/V29.md` made. The bird turns like paper (8.55 s and 9.85 s), and two
+  seconds are cut from the climb. Now 20 s. Draft sound, -14.4 LUFS, -1.8 dBTP.
 
 ## For the Sound designer (times in seconds)
 
-- V27, all new, the mix you have is for the old picture: splash 0.45 to 1.15; honks 0.9, 1.25, 6.35; windows go out 1.8,
-  3.3, 4.5, 5.4, 6.1; door 7.0; dog walks 7.7 to 10.9; barks 9.15, 9.42, 15.9; taxi door 10.95; drive off 11.6; riding
-  from 12.8; end card 13.4.
-- V30: as in the last handoff up to 14.2 (splat); then syrup pours 14.35 to 14.9, butter lands 15.15, mouse peeks 15.3.
-- V29: bridges snap 4.0, 5.0, 6.0, 6.5, 7.0; the bird bursts out 7.5; flock from 15.5; paper flutter and gusts at 0,
-  7.5, 15.5.
+- V27 and V30: as in your last mixes' list (shift 6 handoff, in git history); neither picture changed this shift.
+- V29: `v29/make.py` cuts your track from 11.015 to 12.985 (30 ms crossfade). Flock from 13.5, last chord 18. Everything
+  before 11 is as it was.
+- V33: brush from 0 to 17.4 (quiet between strokes is fine). Finished: boat 1.3, fisher 2.4, sail 3.9, rocks 5.6, pine
+  6.9, house 8.4, pagoda 10.7, ridge 13.4, sun 16.0. Camera pulls back 9.5 to 12.4. Sun fills red 15.9 to 17.2. Brush
+  leaves 17.4, bird lifts off 17.6 with wing beats to the end, seal stamps 18.6, end card 19.1. `make.py` has a draft
+  synthesized in code (brush noise from the tip's speed, plucked notes); keep or replace.
 
 ## Weakest parts
 
-- V29 from 3.5 to 7.5 s: the bird only tugs while the bridges snap; a close-up from 5 to 7 s carries it.
-- V30 syrup drips are still round like clay sausages.
+- V33: from 8.5 to 10 s the camera is close on thin lines with much bare paper above. The pine is rough zigzags.
+- V30: the syrup drips are still round like clay sausages.
 
 ## Checks
 
-- V27, V29, V30: contact sheets looked at. `look.py` flags only V27's draft loudness. V29's safe zones were looked at
-  before its close-up was added, which moved no text. `codespell` and `ruff check` passed. `pre-commit` is not installed
-  here, and no Rust or web file changed.
-- Not checked: playback at speed or on a phone, the sound by ear, V27's and V30's safe-zone sheets this shift (their
-  text places did not change), and the live moody.tools page behind "Moody draws films in code".
+- V29 and V33: `look.py` flags nothing; contact sheets looked at; V29's two turns looked at frame by frame.
+- V33's claim "motion graphics drawn in code" was read on the live moody.tools/text-to-animation/ page.
+- `pre-commit run --files` on this shift's changed files: ruff and codespell passed, the Rust and web hooks had no files.
+  The `--all-files` run was not made.
+- Not checked: playback at speed or on a phone, and the sound by ear (only measured).
 
 ## From other seats
 
-- Sound designer: V26's track on its current picture; a new mix for V27; mix V29 and V30.
-- Gatekeeper: judge V27, V29, and V30.
+- Sound designer: mix V27, V29, V30, and V33.
+- Gatekeeper: judge V29 and V33.
 
 ## For Gus
 
