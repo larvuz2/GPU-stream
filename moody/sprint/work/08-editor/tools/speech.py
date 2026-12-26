@@ -27,7 +27,7 @@ from kokoro_onnx import Kokoro
 
 MODEL = Path("/opt/moody-voice")
 NARRATED = {"V13", "V14", "V16", "V17", "V18", "V19", "V43"}
-SPLIT = {"V35", "V36", "V37", "V39", "V41"}
+SPLIT = {"V31", "V35", "V36", "V37", "V39", "V41"}
 SHADER = {"V01": 1.05, "V02": 1.08}
 """The shader films with a voice, and the speed each one's ``make.py`` speaks at."""
 FAINT = 0.01

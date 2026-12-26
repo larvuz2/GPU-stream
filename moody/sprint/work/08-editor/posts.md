@@ -797,3 +797,75 @@ Headline: It has an umbrella. / Él tiene paraguas.
 > Una película dibujada con código. moody.tools  
 
 Check: Read against the final mix and its `.json`.
+
+## V06 · Three colors of ink, one loop
+
+Headline: Your colors, one loop / Tus colores, un solo loop
+
+**English** (Shorts title: Three colors of ink, one loop)
+
+> Ink falls into water, curls, and turns into a clean page for your title.  
+> Three colors, eighteen seconds, then it starts again. The title and date are examples.  
+> Drawn in code. moody.tools  
+
+**Español** (título de Shorts: Tres tintas, un solo loop)
+
+> La tinta cae en el agua, se enrosca y se vuelve una página limpia para tu título.  
+> Tres colores, dieciocho segundos, y vuelve a empezar. El título y la fecha son de ejemplo.  
+> Dibujado con código. moody.tools  
+
+Check: Read against the final mix and its `.json`.
+
+## V08 · How deep does the ocean go?
+
+Headline: How deep does the ocean go? / ¿Qué tan hondo es el mar?
+
+**English** (Shorts title: How deep does the ocean go?)
+
+> Sunlight gives up long before the ocean does.  
+> Stand Mount Everest on the deepest floor and its peak is still 2 km under water.  
+> Depths to scale, drawings not. Drawn in code. moody.tools  
+
+**Español** (título de Shorts: ¿Qué tan hondo es el mar?)
+
+> La luz del sol se rinde mucho antes que el mar.  
+> Pon el Everest en el punto más hondo y la cima sigue 2 km bajo el agua.  
+> Las profundidades van a escala; los dibujos no. Hecho con código. moody.tools  
+
+Check: Read against the final mix and its `.json`.
+
+## V31 · From a cube to a chair
+
+Headline: One cube. One chair. / Un cubo. Una silla.
+
+**English** (Shorts title: From one cube to a chair)
+
+> It starts as a cube. Watch where the legs come from.  
+> Cut, pull, push, walnut. Rendered in Blender, with a scripted chat.  
+> Moody runs real Blender. moody.tools  
+
+**Español** (título de Shorts: De un cubo a una silla)
+
+> Empieza como un cubo. Fíjate de dónde salen las patas.  
+> Cortar, jalar, empujar, nogal. Renderizado en Blender, con un chat actuado por guion.  
+> Moody corre Blender de verdad. moody.tools  
+
+Check: Read against the final mix and its `.json`.
+
+## V56 · The logo that never blurs
+
+Headline: This half never blurs / Esta mitad nunca se ve borrosa
+
+**English** (Shorts title: The logo that never blurs)
+
+> Same logo, two halves. Zoom in and only one of them holds.  
+> Curves stay sharp at any size: SVG and PDF. You get a PNG too.  
+> The bakery is invented. moody.tools  
+
+**Español** (título de Shorts: El logo que no se pixelea)
+
+> El mismo logo en dos mitades. Acércate y solo una aguanta.  
+> Las curvas se ven nítidas a cualquier tamaño: SVG y PDF. Y también un PNG.  
+> La panadería es inventada. moody.tools  
+
+Check: Read against the final mix and its `.json`.
