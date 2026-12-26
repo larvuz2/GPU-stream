@@ -1,0 +1,215 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 0.6,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "mouse",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The mouse your eye cannot see"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "show",
+   "kind": "blindspot",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "shut": {
+     "word": "shut",
+     "nth": 0,
+     "off": 0
+    },
+    "look": {
+     "word": "look",
+     "nth": 0,
+     "off": 0
+    },
+    "now": {
+     "word": "now",
+     "nth": 0,
+     "off": 0
+    },
+    "gone": {
+     "word": "gone",
+     "nth": 0,
+     "off": 0
+    },
+    "the": {
+     "word": "the",
+     "nth": 1,
+     "off": 0
+    },
+    "except": {
+     "word": "except",
+     "nth": 0,
+     "off": 0
+    },
+    "so": {
+     "word": "so",
+     "nth": 0,
+     "off": 0
+    },
+    "what": {
+     "word": "what",
+     "nth": 0,
+     "off": 0
+    },
+    "open": {
+     "word": "open",
+     "nth": 0,
+     "off": 0
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "shut",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "This mouse can vanish inside your own eye."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "shut",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "now",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Shut your left eye. Look at the cat."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "now",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "gone",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Now bring your phone slowly closer."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "gone",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "the",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "Gone? She is standing in your blind spot."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "the",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "except",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "The back of your eye catches light,"
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "except",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "so",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "except where the nerve gets out."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "what",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "So your brain fills the hole with paper."
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "what",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "What would you hide from your eyes? Describe it, get a film like this."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}

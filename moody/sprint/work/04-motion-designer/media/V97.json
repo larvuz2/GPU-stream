@@ -1,0 +1,16 @@
+{
+ "card": "V97",
+ "title": "The mouse your eye cannot see",
+ "style": "paper theater",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you can make a mouse disappear with one eye.",
+ "claims": [
+  {"text": "Each eye has a blind spot, where the optic nerve leaves and there are no light receptors; with the left eye shut and a mark watched, a second mark to its right vanishes at the right distance.", "source": "search results for https://www.yorku.ca/eye/blndspot.htm and https://psych.athabascau.ca/html/Psych289/Biotutorials/14/disk.shtml (pages not opened from here); the side for the right eye follows from its blind spot lying temporally"},
+  {"text": "The brain fills the gap from what surrounds it.", "source": "search results for https://www.scientificamerican.com/article/mind-the-gap/ and https://www.wikipedia.org/wiki/Blind_spot_(vision) (pages not opened from here)"}
+ ],
+ "cta": {"angle": "question", "words": "What would you hide from your eyes? Describe it, get a film like this.", "at": 21.54},
+ "credits": ["Voice: Kokoro (bm_george)", "Instruments: MuseScore General (MIT)", "Objects: Sonic Pi samples (CC0)"],
+ "seconds": 27.83,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V97"
+}
