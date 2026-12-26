@@ -6,6 +6,8 @@
 
 # Skills ready for Gus
 
+**Gus: read `for-gus.md`**, half a page with pictures and the commands. This page has the detail for an engineer.
+
 Two recipes for `shaders` won their blind trials (`work/02-gatekeeper/verdicts/trials-fast-motion-and-ink-loop.md` on
 `claude/sprint-02-gatekeeper`; B is the version with the idea in both keys). They are one addition to an existing skill.
 
@@ -62,7 +64,8 @@ over 510 sounds, which `say.py` splits. Moody's product speaks through another s
 
 ## Waiting for a choice
 
-`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `line-pictures` waits for the Gatekeeper.
+`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `acting-word` and `way-in` wait for the Gatekeeper. `line-pictures` showed no
+difference, and nothing comes of it.
 
 ## For `addons/`: faults of `cutroom motion`, described and not changed
 

@@ -1,0 +1,1609 @@
+{
+ "style": "stone-soup",
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "tail": 2.4,
+ "sounds": "synth",
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": [
+     722,
+     1080
+    ],
+    "zoom": 1.48
+   }
+  },
+  {
+   "at": {
+    "word": "old",
+    "off": 0
+   },
+   "view": {
+    "at": [
+     716,
+     1086
+    ],
+    "zoom": 1.56
+   },
+   "dur": 56
+  },
+  {
+   "at": {
+    "word": "then",
+    "off": -2
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.0
+   },
+   "dur": 24
+  },
+  {
+   "at": {
+    "word": "fox",
+    "off": 2
+   },
+   "view": {
+    "at": [
+     500,
+     1010
+    ],
+    "zoom": 1.09
+   },
+   "dur": 40
+  },
+  {
+   "at": {
+    "word": "carrot",
+    "off": 28
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.0
+   },
+   "dur": 20
+  },
+  {
+   "at": {
+    "word": "with",
+    "off": -1,
+    "nth": 1
+   },
+   "view": {
+    "at": [
+     510,
+     1000
+    ],
+    "zoom": 1.07
+   },
+   "dur": 34
+  },
+  {
+   "at": {
+    "word": "onion",
+    "off": 28
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.0
+   },
+   "dur": 16
+  },
+  {
+   "at": {
+    "word": "chair",
+    "off": 0
+   },
+   "shake": 16
+  },
+  {
+   "at": {
+    "word": "chair",
+    "off": 15
+   },
+   "shake": 24
+  },
+  {
+   "at": {
+    "word": "the",
+    "off": -3
+   },
+   "view": {
+    "at": [
+     545,
+     1010
+    ],
+    "zoom": 1.06
+   },
+   "dur": 26
+  },
+  {
+   "at": {
+    "word": "pot",
+    "off": 4
+   },
+   "shake": 14
+  },
+  {
+   "at": {
+    "word": "pot",
+    "off": 39
+   },
+   "view": {
+    "at": [
+     540,
+     1040
+    ],
+    "zoom": 1.09
+   },
+   "dur": 46
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "name": "one"
+  },
+  {
+   "at": {
+    "word": "then",
+    "off": 0
+   },
+   "name": "knock"
+  },
+  {
+   "at": {
+    "word": "fox",
+    "off": -3
+   },
+   "name": "fox"
+  },
+  {
+   "at": {
+    "word": "a",
+    "off": -3,
+    "nth": 3
+   },
+   "name": "goose"
+  },
+  {
+   "at": {
+    "word": "a",
+    "off": -2,
+    "nth": 4
+   },
+   "name": "bear"
+  },
+  {
+   "at": {
+    "word": "the",
+    "off": -4
+   },
+   "name": "bigger pot"
+  }
+ ],
+ "elements": [
+  {
+   "id": "room",
+   "kind": "cottage",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "door",
+   "kind": "door",
+   "at": "start",
+   "until": "end",
+   "knocks": [
+    {
+     "word": "knock",
+     "off": -4
+    },
+    {
+     "word": "knock",
+     "off": 0
+    },
+    {
+     "word": "knock",
+     "off": 5
+    }
+   ],
+   "keys": [
+    {
+     "at": {
+      "word": "knock",
+      "off": 12
+     },
+     "dur": 14,
+     "open": 104
+    }
+   ],
+   "hits": [
+    {
+     "at": {
+      "word": "knock",
+      "off": -4
+     },
+     "sound": "slap",
+     "gain": 1
+    },
+    {
+     "at": {
+      "word": "knock",
+      "off": 0
+     },
+     "sound": "slap",
+     "gain": 1
+    },
+    {
+     "at": {
+      "word": "knock",
+      "off": 5
+     },
+     "sound": "slap",
+     "gain": 1
+    },
+    {
+     "at": {
+      "word": "knock",
+      "off": 12
+     },
+     "sound": "slide",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "fire",
+   "kind": "fire",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "chair",
+   "kind": "carried",
+   "at": {
+    "word": "onion",
+    "off": 26
+   },
+   "until": "end",
+   "thing": "chair",
+   "by": "bear",
+   "hold": "hand",
+   "grip": [
+    40,
+    200
+   ],
+   "angle": 3,
+   "end_angle": 0,
+   "size": 1.15,
+   "release": {
+    "word": "own",
+    "off": -3
+   },
+   "land": {
+    "word": "chair",
+    "off": 0
+   },
+   "rise": 70,
+   "to": [
+    182,
+    1428
+   ],
+   "hits": [
+    {
+     "at": {
+      "word": "chair",
+      "off": 0
+     },
+     "sound": "slap",
+     "gain": 1
+    }
+   ]
+  },
+  {
+   "id": "bear",
+   "kind": "puppet",
+   "at": {
+    "word": "onion",
+    "off": 26
+   },
+   "until": "end",
+   "who": "bear",
+   "indoors": {
+    "word": "only",
+    "off": -3
+   },
+   "from": {
+    "x": -300,
+    "y": 1396,
+    "size": 1.1,
+    "hx": -96,
+    "hy": 318,
+    "hx2": 96,
+    "hy2": 190,
+    "bend": 1,
+    "nod": -16
+   },
+   "keys": [
+    {
+     "at": {
+      "word": "onion",
+      "off": 26
+     },
+     "dur": 24,
+     "x": 225
+    },
+    {
+     "at": {
+      "word": "bear",
+      "off": 8
+     },
+     "dur": 17,
+     "x": 338,
+     "y": 1424
+    },
+    {
+     "at": {
+      "word": "bear",
+      "off": 11
+     },
+     "dur": 12,
+     "nod": 0
+    },
+    {
+     "at": {
+      "word": "only",
+      "off": -3
+     },
+     "dur": 8,
+     "hx2": 196,
+     "hy2": 300,
+     "smile": 0.4,
+     "nod": 6
+    },
+    {
+     "at": {
+      "word": "own",
+      "off": -3
+     },
+     "dur": 11,
+     "hx": -120,
+     "hy": 190,
+     "hx2": 130,
+     "hy2": 170
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 0
+     },
+     "dur": 5,
+     "nod": 0,
+     "hx": 40,
+     "hy": 170
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 8
+     },
+     "dur": 7,
+     "sit": 1,
+     "x": 296,
+     "hx": 70,
+     "hy": 190,
+     "hx2": 130,
+     "hy2": 190
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 16
+     },
+     "dur": 6,
+     "smile": 1
+    },
+    {
+     "at": {
+      "word": "the",
+      "off": -1
+     },
+     "dur": 8,
+     "smile": 0.2,
+     "nod": -6
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 3
+     },
+     "dur": 8,
+     "wide": 1,
+     "nod": 8
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 17
+     },
+     "dur": 10,
+     "wide": 0,
+     "smile": 1,
+     "hx": 120,
+     "hy": 330,
+     "hx2": 170,
+     "hy2": 330,
+     "nod": 8
+    }
+   ],
+   "hits": [
+    {
+     "at": {
+      "word": "chair",
+      "off": 15
+     },
+     "sound": "slap",
+     "gain": 1
+    }
+   ]
+  },
+  {
+   "id": "bigpot",
+   "kind": "pot",
+   "at": "start",
+   "until": "end",
+   "which": "big",
+   "from": {
+    "x": 862,
+    "y": 1311,
+    "ang": 180,
+    "soup": 0
+   },
+   "keys": [
+    {
+     "at": {
+      "word": "found",
+      "off": -1
+     },
+     "dur": 9,
+     "x": 830,
+     "y": 1130,
+     "ang": 250
+    },
+    {
+     "at": {
+      "word": "bigger",
+      "off": 0
+     },
+     "dur": 10,
+     "x": 590,
+     "y": 1200,
+     "ang": 360
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 2
+     },
+     "dur": 3,
+     "y": 1261
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 19
+     },
+     "dur": 20,
+     "soup": 1
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 23
+     },
+     "dur": 1,
+     "carrot": 1
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 29
+     },
+     "dur": 1,
+     "onion": 1
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 27
+     },
+     "dur": 20,
+     "steam": 1
+    }
+   ],
+   "hits": [
+    {
+     "at": {
+      "word": "found",
+      "off": -1
+     },
+     "sound": "whoosh",
+     "gain": 0.7
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 4
+     },
+     "sound": "slap",
+     "gain": 1
+    }
+   ]
+  },
+  {
+   "id": "oldman",
+   "kind": "puppet",
+   "at": "start",
+   "until": "end",
+   "who": "oldman",
+   "from": {
+    "x": 862,
+    "y": 1402,
+    "face": -1,
+    "sit": 1,
+    "hx": 172,
+    "hy": 385,
+    "hx2": 95,
+    "hy2": 230,
+    "ladle": 1,
+    "la": -42,
+    "stir": 1,
+    "lean": 4,
+    "nod": -6
+   },
+   "keys": [
+    {
+     "at": {
+      "word": "made",
+      "off": 2
+     },
+     "dur": 7,
+     "stir": 0,
+     "hy": 440
+    },
+    {
+     "at": {
+      "word": "soup",
+      "off": 0
+     },
+     "dur": 8,
+     "hx": 172,
+     "hy": 372,
+     "la": 172,
+     "nod": 4
+    },
+    {
+     "at": {
+      "word": "one",
+      "off": -1
+     },
+     "dur": 8,
+     "smile": 1,
+     "nod": 10
+    },
+    {
+     "at": {
+      "word": "one",
+      "off": 15
+     },
+     "dur": 10,
+     "hx": 172,
+     "hy": 385,
+     "la": -42,
+     "stir": 1,
+     "nod": -6,
+     "smile": 0
+    },
+    {
+     "at": {
+      "word": "knock",
+      "off": -3
+     },
+     "dur": 5,
+     "stir": 0,
+     "wide": 1,
+     "nod": 8
+    },
+    {
+     "at": {
+      "word": "fox",
+      "off": -4
+     },
+     "dur": 8,
+     "wide": 0,
+     "smile": 0.5
+    },
+    {
+     "at": {
+      "word": "a",
+      "off": -4,
+      "nth": 2
+     },
+     "dur": 8,
+     "nod": 0
+    },
+    {
+     "at": {
+      "word": "carrot",
+      "off": 16
+     },
+     "dur": 8,
+     "smile": 1,
+     "nod": -8
+    },
+    {
+     "at": {
+      "word": "goose",
+      "off": -2
+     },
+     "dur": 8,
+     "nod": 4,
+     "smile": 0.4
+    },
+    {
+     "at": {
+      "word": "onion",
+      "off": 16
+     },
+     "dur": 8,
+     "nod": -8,
+     "smile": 1
+    },
+    {
+     "at": {
+      "word": "bear",
+      "off": -3
+     },
+     "dur": 7,
+     "nod": 14,
+     "wide": 1,
+     "smile": 0
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 5
+     },
+     "dur": 10,
+     "nod": 4
+    },
+    {
+     "at": {
+      "word": "so",
+      "off": -3
+     },
+     "dur": 9,
+     "wide": 0,
+     "nod": -14
+    },
+    {
+     "at": {
+      "word": "old",
+      "off": -2,
+      "nth": 1
+     },
+     "dur": 7,
+     "nod": 8,
+     "head": -1
+    },
+    {
+     "at": {
+      "word": "man",
+      "off": -2,
+      "nth": 1
+     },
+     "dur": 6,
+     "head": 1,
+     "nod": -24
+    },
+    {
+     "at": {
+      "word": "man",
+      "off": 0,
+      "nth": 1
+     },
+     "dur": 9,
+     "sit": 0,
+     "x": 958,
+     "lean": 10
+    },
+    {
+     "at": {
+      "word": "man",
+      "off": 0,
+      "nth": 1
+     },
+     "dur": 6,
+     "ladle": 0,
+     "hx": 96,
+     "hy": 110,
+     "hx2": 130,
+     "hy2": 90,
+     "wide": 1
+    },
+    {
+     "at": {
+      "word": "found",
+      "off": -2
+     },
+     "dur": 9,
+     "hx": 128,
+     "hy": 270,
+     "hx2": 150,
+     "hy2": 250,
+     "lean": 0,
+     "nod": 6,
+     "wide": 0,
+     "smile": 1
+    },
+    {
+     "at": {
+      "word": "bigger",
+      "off": -1
+     },
+     "dur": 11,
+     "x": 862,
+     "hx": 140,
+     "hy": 190,
+     "hx2": 130,
+     "hy2": 170,
+     "lean": 14
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 6
+     },
+     "dur": 7,
+     "hx": 176,
+     "hy": 420,
+     "hx2": 80,
+     "hy2": 200,
+     "lean": 4,
+     "nod": 6
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 41
+     },
+     "dur": 10,
+     "hx": 90,
+     "hy": 200,
+     "hx2": 110,
+     "hy2": 230,
+     "nod": 2
+    }
+   ]
+  },
+  {
+   "id": "smallpot",
+   "kind": "pot",
+   "at": "start",
+   "until": "end",
+   "which": "small",
+   "into": 1176,
+   "from": {
+    "x": 590,
+    "y": 1097,
+    "soup": 1,
+    "steam": 0.6
+   },
+   "keys": [
+    {
+     "at": {
+      "word": "carrot",
+      "off": 22
+     },
+     "dur": 2,
+     "y": 1110,
+     "carrot": 1
+    },
+    {
+     "at": {
+      "word": "carrot",
+      "off": 24
+     },
+     "dur": 9,
+     "y": 1097
+    },
+    {
+     "at": {
+      "word": "onion",
+      "off": 21
+     },
+     "dur": 2,
+     "y": 1110,
+     "onion": 1
+    },
+    {
+     "at": {
+      "word": "onion",
+      "off": 23
+     },
+     "dur": 9,
+     "y": 1097
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 0
+     },
+     "dur": 2,
+     "ang": 9
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 2
+     },
+     "dur": 7,
+     "ang": -6
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 9
+     },
+     "dur": 6,
+     "ang": 0
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 15
+     },
+     "dur": 2,
+     "ang": -10
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 17
+     },
+     "dur": 7,
+     "ang": 6
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 24
+     },
+     "dur": 8,
+     "ang": 0
+    },
+    {
+     "at": {
+      "word": "bigger",
+      "off": 3
+     },
+     "dur": 9,
+     "y": 955
+    },
+    {
+     "at": {
+      "word": "found",
+      "off": -3
+     },
+     "dur": 10,
+     "steam": 0
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 10
+     },
+     "dur": 10,
+     "ang": 112
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 18
+     },
+     "dur": 4,
+     "pour": 1
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 22
+     },
+     "dur": 1,
+     "carrot": 0
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 28
+     },
+     "dur": 1,
+     "onion": 0
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 17
+     },
+     "dur": 16,
+     "soup": 0
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 37
+     },
+     "dur": 6,
+     "pour": 0
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 44
+     },
+     "dur": 14,
+     "ang": 0
+    }
+   ],
+   "hits": [
+    {
+     "at": {
+      "word": "carrot",
+      "off": 22
+     },
+     "sound": "pop",
+     "gain": 0.9
+    },
+    {
+     "at": {
+      "word": "onion",
+      "off": 21
+     },
+     "sound": "pop",
+     "gain": 0.9
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 18
+     },
+     "sound": "whoosh",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "plop1",
+   "kind": "splash",
+   "at": {
+    "word": "carrot",
+    "off": 22
+   },
+   "until": {
+    "word": "goose",
+    "off": 4
+   },
+   "place": [
+    575,
+    1030
+   ]
+  },
+  {
+   "id": "plop2",
+   "kind": "splash",
+   "at": {
+    "word": "onion",
+    "off": 21
+   },
+   "until": {
+    "word": "bear",
+    "off": 4
+   },
+   "place": [
+    605,
+    1030
+   ]
+  },
+  {
+   "id": "slosh",
+   "kind": "splash",
+   "at": {
+    "word": "chair",
+    "off": 0
+   },
+   "until": {
+    "word": "chair",
+    "off": 23
+   },
+   "place": [
+    590,
+    1030
+   ],
+   "power": 420,
+   "n": 6
+  },
+  {
+   "id": "slosh2",
+   "kind": "splash",
+   "at": {
+    "word": "chair",
+    "off": 15
+   },
+   "until": {
+    "word": "old",
+    "off": 1,
+    "nth": 1
+   },
+   "place": [
+    590,
+    1030
+   ],
+   "power": 480,
+   "n": 8
+  },
+  {
+   "id": "plop3",
+   "kind": "splash",
+   "at": {
+    "word": "pot",
+    "off": 23
+   },
+   "until": {
+    "word": "pot",
+    "off": 47
+   },
+   "place": [
+    600,
+    1180
+   ],
+   "n": 9
+  },
+  {
+   "id": "fox",
+   "kind": "puppet",
+   "at": {
+    "word": "knock",
+    "off": 10
+   },
+   "until": "end",
+   "who": "fox",
+   "indoors": {
+    "word": "carrot",
+    "off": 16
+   },
+   "from": {
+    "x": -230,
+    "y": 1397,
+    "nod": 4,
+    "size": 0.94
+   },
+   "keys": [
+    {
+     "at": {
+      "word": "knock",
+      "off": 12
+     },
+     "dur": 18,
+     "x": 225
+    },
+    {
+     "at": {
+      "word": "fox",
+      "off": 7
+     },
+     "dur": 14,
+     "x": 325,
+     "y": 1468
+    },
+    {
+     "at": {
+      "word": "a",
+      "off": -4,
+      "nth": 2
+     },
+     "dur": 7,
+     "nod": 20,
+     "smile": 1
+    },
+    {
+     "at": {
+      "word": "carrot",
+      "off": 5
+     },
+     "dur": 5,
+     "nod": -6
+    },
+    {
+     "at": {
+      "word": "carrot",
+      "off": 10
+     },
+     "dur": 5,
+     "nod": 30
+    },
+    {
+     "at": {
+      "word": "carrot",
+      "off": 22
+     },
+     "dur": 8,
+     "nod": 0
+    },
+    {
+     "at": {
+      "word": "carrot",
+      "off": 26
+     },
+     "dur": 26,
+     "x": 775,
+     "y": 1572
+    },
+    {
+     "at": {
+      "word": "goose",
+      "off": 10
+     },
+     "dur": 9,
+     "face": -1
+    },
+    {
+     "at": {
+      "word": "with",
+      "off": -1,
+      "nth": 1
+     },
+     "dur": 10,
+     "sit": 1
+    },
+    {
+     "at": {
+      "word": "an",
+      "off": -3,
+      "nth": 1
+     },
+     "dur": 8,
+     "nod": 0
+    },
+    {
+     "at": {
+      "word": "onion",
+      "off": 16
+     },
+     "dur": 7,
+     "nod": 8
+    },
+    {
+     "at": {
+      "word": "bear",
+      "off": -1
+     },
+     "dur": 6,
+     "wide": 1,
+     "smile": 0,
+     "nod": 4
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 0
+     },
+     "dur": 3,
+     "hop": 34
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 3
+     },
+     "dur": 5,
+     "hop": 0
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 15
+     },
+     "dur": 3,
+     "hop": 46
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 18
+     },
+     "dur": 5,
+     "hop": 0
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 23
+     },
+     "dur": 7,
+     "head": -1,
+     "nod": -4,
+     "wide": 0
+    },
+    {
+     "at": {
+      "word": "old",
+      "off": 3,
+      "nth": 1
+     },
+     "dur": 7,
+     "head": 1,
+     "nod": 8
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 5
+     },
+     "dur": 6,
+     "smile": 1,
+     "nod": 14
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 41
+     },
+     "dur": 8,
+     "nod": 6
+    }
+   ]
+  },
+  {
+   "id": "goose",
+   "kind": "puppet",
+   "at": {
+    "word": "carrot",
+    "off": 26
+   },
+   "until": "end",
+   "who": "goose",
+   "indoors": {
+    "word": "onion",
+    "off": 18
+   },
+   "from": {
+    "x": -160,
+    "y": 1397
+   },
+   "keys": [
+    {
+     "at": {
+      "word": "carrot",
+      "off": 28
+     },
+     "dur": 19,
+     "x": 205
+    },
+    {
+     "at": {
+      "word": "goose",
+      "off": 8
+     },
+     "dur": 14,
+     "x": 345,
+     "y": 1470
+    },
+    {
+     "at": {
+      "word": "onion",
+      "off": -4
+     },
+     "dur": 6,
+     "nod": 16
+    },
+    {
+     "at": {
+      "word": "onion",
+      "off": 5
+     },
+     "dur": 5,
+     "nod": -10,
+     "reach": -20
+    },
+    {
+     "at": {
+      "word": "onion",
+      "off": 10
+     },
+     "dur": 5,
+     "nod": 24,
+     "reach": 20
+    },
+    {
+     "at": {
+      "word": "onion",
+      "off": 21
+     },
+     "dur": 8,
+     "nod": 0,
+     "reach": 0,
+     "smile": 1
+    },
+    {
+     "at": {
+      "word": "onion",
+      "off": 26
+     },
+     "dur": 16,
+     "x": 318,
+     "y": 1592
+    },
+    {
+     "at": {
+      "word": "bear",
+      "off": 3
+     },
+     "dur": 7,
+     "head": -1,
+     "smile": 0,
+     "wide": 1,
+     "nod": -6
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 0
+     },
+     "dur": 3,
+     "hop": 44
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 3
+     },
+     "dur": 5,
+     "hop": 0
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 15
+     },
+     "dur": 3,
+     "hop": 60
+    },
+    {
+     "at": {
+      "word": "chair",
+      "off": 18
+     },
+     "dur": 5,
+     "hop": 0
+    },
+    {
+     "at": {
+      "word": "so",
+      "off": -3
+     },
+     "dur": 7,
+     "head": 1,
+     "nod": 0,
+     "wide": 0
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 5
+     },
+     "dur": 6,
+     "smile": 1,
+     "nod": 12
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 27
+     },
+     "dur": 6,
+     "reach": 16,
+     "nod": 4
+    },
+    {
+     "at": {
+      "word": "pot",
+      "off": 39
+     },
+     "dur": 8,
+     "reach": 0,
+     "nod": 10
+    }
+   ]
+  },
+  {
+   "id": "carrot",
+   "kind": "carried",
+   "at": {
+    "word": "knock",
+    "off": 10
+   },
+   "until": {
+    "word": "carrot",
+    "off": 23
+   },
+   "thing": "carrot",
+   "by": "fox",
+   "angle": 12,
+   "end_angle": -420,
+   "release": {
+    "word": "carrot",
+    "off": 13
+   },
+   "land": {
+    "word": "carrot",
+    "off": 23
+   },
+   "rise": 200,
+   "to": [
+    575,
+    1040
+   ]
+  },
+  {
+   "id": "onion",
+   "kind": "carried",
+   "at": {
+    "word": "carrot",
+    "off": 26
+   },
+   "until": {
+    "word": "onion",
+    "off": 22
+   },
+   "thing": "onion",
+   "by": "goose",
+   "angle": 0,
+   "end_angle": -300,
+   "release": {
+    "word": "onion",
+    "off": 12
+   },
+   "land": {
+    "word": "onion",
+    "off": 22
+   },
+   "rise": 180,
+   "to": [
+    605,
+    1040
+   ],
+   "grip": [
+    0,
+    40
+   ]
+  },
+  {
+   "id": "light",
+   "kind": "firelight",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "line1",
+   "kind": "line",
+   "at": {
+    "word": "an",
+    "off": -2
+   },
+   "until": {
+    "word": "one",
+    "off": 21
+   },
+   "text": "An old man\nmade soup for one.",
+   "italic": false
+  },
+  {
+   "id": "line2",
+   "kind": "line",
+   "at": {
+    "word": "then",
+    "off": -1
+   },
+   "until": {
+    "word": "a",
+    "off": -4,
+    "nth": 1
+   },
+   "text": "Then came a knock.",
+   "italic": false
+  },
+  {
+   "id": "line3",
+   "kind": "line",
+   "at": {
+    "word": "fox",
+    "off": -4
+   },
+   "until": {
+    "word": "carrot",
+    "off": 26
+   },
+   "text": "A fox, with a carrot.",
+   "italic": false
+  },
+  {
+   "id": "line4",
+   "kind": "line",
+   "at": {
+    "word": "a",
+    "off": -4,
+    "nth": 3
+   },
+   "until": {
+    "word": "onion",
+    "off": 27
+   },
+   "text": "Then a goose,\nwith an onion.",
+   "italic": false
+  },
+  {
+   "id": "line5",
+   "kind": "line",
+   "at": {
+    "word": "a",
+    "off": -3,
+    "nth": 4
+   },
+   "until": {
+    "word": "bear",
+    "off": 11
+   },
+   "text": "Then a bear.",
+   "italic": false
+  },
+  {
+   "id": "line6",
+   "kind": "line",
+   "at": {
+    "word": "he",
+    "off": -4
+   },
+   "until": {
+    "word": "chair",
+    "off": 23
+   },
+   "text": "He brought only\nhis own chair.",
+   "italic": false
+  },
+  {
+   "id": "line7",
+   "kind": "line",
+   "at": {
+    "word": "so",
+    "off": -1
+   },
+   "until": "end",
+   "text": "So the old man\nfound a bigger pot.",
+   "italic": true
+  }
+ ]
+}

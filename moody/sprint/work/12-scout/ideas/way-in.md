@@ -36,3 +36,5 @@ thing in a story needs a cause for arriving, and step 8's twelve stills are spre
 ## Can a script find such moments?
 
 No: `K15.md`.
+
+Tried in `trials/way-in/`.
