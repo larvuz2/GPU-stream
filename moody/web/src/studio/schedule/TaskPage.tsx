@@ -11,6 +11,8 @@
  *
  * The library tags in the instructions of a task of the open project are links to their entries.
  * The history is read 30 runs at a time, and again when the task's newest run changes.
+ * A run's credits are those of its calls and its model alone, so the history says that a cloud
+ * machine's time comes on top.
  * @module
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -331,6 +333,9 @@ export function TaskPage(props: TaskPageProps) {
       )}
 
       <h4 className="sched-section">History</h4>
+      {history.runs?.some((run) => run.credits !== null) ? (
+        <p className="sched-meta">Time on a cloud machine is charged on top of the credits shown.</p>
+      ) : null}
       {history.error === null ? null : (
         <p className="text-sm text-bad" role="alert">
           {describeError(history.error)}
