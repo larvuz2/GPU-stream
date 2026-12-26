@@ -1380,3 +1380,54 @@ Headline: the video's own words; no plate
 > Mira cómo se abre el cartel para comprobarlo. Dibujado por capas en VectorCraft, una de las apps de Moody.  
 > (El video está en inglés.)  
 > moody.tools  
+
+## V20 · The longest straight line over land
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Why does this straight line look bent?)
+
+> This line is straight. So why does it look like a bow?  
+> Watch the flat map turn into a globe: from Portugal to China without meeting the sea.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué esta línea recta se ve curva?)
+
+> Esta línea es recta. ¿Entonces por qué se ve como un arco?  
+> Mira cómo el mapa plano se vuelve globo: de Portugal a China sin tocar el mar.  
+> (El video está en inglés.)  
+> moody.tools  
+
+## V86 · How long is this coast?
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: An elephant and an ant measure an island)
+
+> How long is the coast of this island? Ask an elephant, a child, and an ant.  
+> They get three different answers. An invented island, drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Cuánto mide esta costa?)
+
+> ¿Cuánto mide la costa de esta isla? Pregúntale a un elefante, a un niño y a una hormiga.  
+> Les salen tres respuestas distintas. Una isla inventada, dibujada con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+## V91 · Three pictures and one face
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: What is this face feeling?)
+
+> What is this face feeling? Answer, then watch it two more times.  
+> The trick is in the edit, shown in FilmCraft, the video editor in Moody.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Qué siente esta cara?)
+
+> ¿Qué siente esta cara? Contesta y luego mírala otras dos veces.  
+> El truco está en la edición, que aquí se ve en FilmCraft, el editor de video de Moody.  
+> (El video está en inglés.)  
+> moody.tools  

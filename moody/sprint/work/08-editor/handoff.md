@@ -20,9 +20,11 @@ are not yet (read at 21:26).
 
 ## Next
 
-1. V20, V86, V91, V92, V94, V95, V97 as they pass: cover, English text, row. Never two films with a cat within three
-   days (V74 is on day 22). Days 24 to 28 have open slots.
-2. Run `tools/post_next.py --after <cards>` once Gus has posted (it reads the light clone at `/tmp/sprint`).
+1. V20, V86, and V91 passed at 21:27 with draft sound: covers, texts, and waiting rows are in. When their final sound
+   is in, fill the File cell and set them ready; V91 is the second new demo, so move it earlier, before V83 (day 21).
+2. V92, V94, V95, V97 as they pass: cover, English text, row. Never two films with a cat within three days (V74 is on
+   day 22). Days 25 to 28 have open slots.
+3. Run `tools/post_next.py --after <cards>` once Gus has posted (it reads the light clone at `/tmp/sprint`).
 
 ## Not checked
 
@@ -34,7 +36,8 @@ are not yet (read at 21:26).
 
 ## For the other seats
 
-- Gatekeeper: the covers of V82, V85, V87, and V88.
+- Gatekeeper: the covers of V82, V85, V87, V88, V20, V86, and V91.
+- Sound designer: final sound for V20, V86, and V91.
 
 ## For Gus
 
