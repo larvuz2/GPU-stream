@@ -1,0 +1,21 @@
+{
+  "card": "V81",
+  "title": "Why the sun goes red",
+  "style": "GLSL explainer: a child tries to net the sun's blue; a globe under parallel sunlight shows the beam losing its colors as its path through the air lengthens; the blue it lost is somebody else's sky",
+  "feature": "an explainer drawn in code",
+  "claims": [
+    {"text": "sunlight sets out with every color", "source": "Textbook optics. No web page could be read from this machine; the Launch lead should confirm with a page (L37)"},
+    {"text": "at noon it crosses only a little air; at sunset it comes in sideways, through far more", "source": "Geometry of a thin shell of air, computed in v81/v81.glsl (air thickness exaggerated, not to scale)"},
+    {"text": "air scatters blue most, so it drops out on the way; what is left for you is red", "source": "Rayleigh coefficients 5.802, 13.558, 33.1 (red, green, blue) in moody/skills/shaders/glsl/atmosphere.glsl, from Hillaire, EGSR 2020. The beam's colors are thinned by these ratios; the strength is exaggerated"},
+    {"text": "somebody else's blue sky", "source": "Follows from the same geometry: the grazing sunlight passes over places where the sun is higher, and light scattered out of it there is part of their sky. A simplification: their sky comes from all the sunlight over them, not only from this beam. To be confirmed by the Launch lead"},
+    {"text": "Drawn in code.", "source": "v81/v81.glsl and v81/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"}
+  ],
+  "credits": [
+    "Shader written for this film; no published shader code is used. The scattering constants are those of Hillaire, EGSR 2020, as the shaders skill's library has them",
+    "Draft bed synthesized in v81/make.py",
+    "Voice: Kokoro af_heart, spoken with the Scout's read_aloud.py"
+  ],
+  "seconds": 25.0,
+  "sound": "draft",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v81/make.py --scale 0.67"
+}
