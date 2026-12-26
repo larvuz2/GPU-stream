@@ -1,12 +1,15 @@
 # Bugs, ranked by how many people each would lose
 
-Shifts 1 to 4, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
+Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 1, 2, 3, 4, 8, 10, 7, 5, 6, 9.
+the ranking: 1, 2, 3, 4, 11, 12, 8, 10, 7, 5, 6, 9.
 
 **Fixed, waiting for Gus to merge** means seen working on `claude/sprint-10-product-engineer` (c01a288) merged locally
 with `main` (d0bf100), at about 06:28 UTC on 26 December. It merges cleanly and builds (58 pages). The web tests were
 not run. Bugs 1 and 5 were not looked at again in shift 5; they were seen fixed in shift 2.
+
+Shift 6 (about 07:35 UTC) looked again at the branch at afd0ed3: bugs 5, 8, and 10 are fixed there (notes under each).
+Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
 
 ## 1. The home page invites a film, and a free account cannot make one
 
@@ -67,9 +70,45 @@ not run. Bugs 1 and 5 were not looked at again in shift 5; they were seen fixed 
   `planChoiceIn`); whether it survives sign-up was not checked, since no account may be made.
 - Shot: `shots/6-get-lite-dialog.jpg`.
 
+## 11. The fixed line tells a game maker that the free game needs a plan
+
+**Open. Only on the fix branch (afd0ed3), so fix it before the merge.** New in shift 6.
+
+- Did: on the branch, opened `/ai-game-maker/`, `/make-a-game-with-ai/`, `/three-js-editor/`, and the home page with
+  "Three.js game" picked, at 390 wide.
+- Happens: under the box, "Start with 300 free credits for your first pictures, no card needed. Video and engines come
+  with a plan.", next to "The agent opens Three.js, Blender, and Unreal Engine". A stranger reads that their game needs
+  a plan. It does not: the same pages' FAQ says the Three.js game plays with no cloud machine on the free credits, and
+  in `control/` only video (and tools that make video) asks for a plan, not `game_character` or `game_prop`.
+- Expected: "300 free credits, no card, to start your first Three.js game. Unreal Engine games need a plan."
+- Who: everyone who came to make a game for free. They leave before trying the one thing that is free.
+- Code: give the three pages a `startLine`, as the music page now has (`web/src/site/content/games.ts`, and the
+  `three-js-editor` entry of `engines.ts`). The home page's line does not change with the picker (`web/src/landing/Hero.tsx`).
+- Live today: the line is "Start free with 300 credits. No card needed.", and above it the agent works "on a cloud
+  GPU", on a page that says the game needs "no cloud machine". The branch removes those words.
+- Shot: `shots/11-games-free-line.jpg`.
+- Not checked: whether 300 credits covers a character's 3D build. The price is the provider's and is not in the code.
+
+## 12. A person without a plan can lock a project to Unreal, with no word of a plan
+
+**Open.** New in shift 6. Demo studio (`?demo=no-plan`) on the fix branch, phone.
+
+- Did: New project, Games. "Unreal Engine game", then the template "Racing".
+- Happens: Unreal and World sit beside Three.js as equals: "Bigger worlds, on a cloud machine." Nothing says plan.
+  "Choose one and it is locked in." The demo goes on to "Racing it is. I start Unreal Engine with it next." By the
+  code the start is refused without a plan (`Sessions.start`, `paid_for`), and the site says a project's kind does
+  not change afterwards.
+- Expected: "Needs a plan" on the Unreal and World cards of an account without one, before the lock.
+- Who: every free account that picks the bigger-sounding card. Their first project is a dead end.
+- Code: no file under `web/src` reads `engines_open` or `has_plan`. The kinds are in `moody/catalog.json`,
+  `disciplines[games].kinds`.
+- Shots: `shots/12-game-kinds-no-plan.jpg`, `shots/12-unreal-locked.jpg`.
+- Not checked: a real account. The real agent is told that machines are closed and may say so before it starts.
+
 ## 8. The pages say a video's card shows its price; the card hides it
 
-**Open.** New in shift 4. Seen in the demo studio from `main` (c9e5402); the pages' words are live.
+**Fixed, waiting for Gus to merge** (shift 6: "Generate, 18 credits" on the closed card at 390 and 1366). Still live.
+Below as first found. New in shift 4. Seen in the demo studio from `main` (c9e5402); the pages' words are live.
 
 - Did: `?demo=take` at 1366x768 and 390x664: a video card waiting on Generate.
 - Happens: the card shows the length, the model, the wait, the pictures, Generate, and View details. No price. One
@@ -87,7 +126,8 @@ not run. Bugs 1 and 5 were not looked at again in shift 5; they were seen fixed 
 
 ## 10. The music page says the agent opens SoundCraft, which a free account cannot
 
-**Open.** New in shift 5. On the fix branch's wording (`main`'s line is bug 1's). From the page and the code; no real
+**Fixed, waiting for Gus to merge** (shift 6, 390 and 1366: "for your first songs. Mixing in SoundCraft needs a plan.").
+Below as first found. New in shift 5. On the fix branch's wording (`main`'s line is bug 1's). From the page and the code; no real
 account.
 
 - Did: `/ai-music-generator/` at 390x844, the song journey.
@@ -121,7 +161,7 @@ account.
 
 ## 5. On a phone, a running cloud machine is out of sight
 
-**Fixed, waiting for Gus to merge.** The header says "1 machine on" at 320 and 390. At 320 the project's name shrinks to about one letter. "Show on screen" is still 16 px tall (not measured again).
+**Fixed, waiting for Gus to merge.** The header says "1 machine on" at 320 and 390. At 320 the project's name shrinks to about one letter. "Show on screen" is now 44 px tall on a phone (shift 6).
 
 - Did: `?demo=movie` at 390x844, approved "Start FilmCraft" (171 credits an hour).
 - Happens: the header shows only the project's name. "Agent working" is hidden under 640 px, and the running
@@ -155,6 +195,22 @@ account.
 - Expected: the demo shows what the product does.
 - Who: people who try the demo and then expect to be asked before machine time is spent.
 - Code: `web/src/studio/demoMovie.ts` (the approval at the fourth turn).
+
+# From a video to the site (card T09)
+
+Sound designer's mixes of V01, V14, V25, V35, seen as eight frames each (not heard). moody.tools live at 390x664,
+about 07:32 UTC. A screen is 664 px.
+
+| Video, and what it promises | First screen of moody.tools | Where the person should land | What is missing there |
+| --- | --- | --- | --- |
+| V01, black hole: "This film was drawn in code." | No. "Film, game, song, or 3D world" | `/text-to-animation/`, "drawn in code" at screen 5 | Live does not say there that it needs a plan; the branch does |
+| V14, word test: "Make your own word video" | No | `/text-to-animation/`, "Bold Words" at screen 6 | The same. A free account cannot make this video |
+| V25, one street in six looks: "Drawn in code with Moody" | No | No page. "3D" on `/text-to-animation/` means Blender | Nothing found that says Moody draws 3D films in code |
+| V35, pick a look: "Make yours at moody.tools" | Partly: "film" | `/ai-filmmaking/`, "The look is chosen from pictures" at screen 6 | The clip is code-drawn art; the plan a film's video needs is not by that line |
+
+For the Editor's links (E11) and the Launch lead: link V01 and V14 to `/text-to-animation/` and V35 to
+`/ai-filmmaking/`, not to the home page. V25 has nowhere to go. A link in a profile reaches only the home page, which
+shows none of the four things above in words.
 
 # The song journey (card T06, first half)
 
@@ -224,3 +280,11 @@ through "Choose Lite" to "Welcome to Lite" all worked. Not checked: the library'
 - Show a dollar figure near the first prompt box ("plans from $20 a month").
 - The style card's button says "Go with this style" and the line beside it "until you lock it in"
   (`web/src/studio/ui/LockBar.tsx:132`): use one wording.
+
+# The game journey (card T06, second half)
+
+- **Site:** no live game page says that anything needs a plan beside its prompt box. The branch says it, too broadly
+  (bug 11).
+- **Studio:** the first place a plan matters is the choice of kind, and nothing there says so (bug 12). In demo mode
+  the Unreal path ends at "I start Unreal Engine with it next", so the refusal itself was not seen.
+- **By the code**, a free account can build and share a Three.js game.
