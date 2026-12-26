@@ -6,8 +6,8 @@
 
 # Queue: Feature demo maker
 
-Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 10 (26 December, 12:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 11:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -51,26 +51,20 @@ distance. And say each thing on the moment it can be seen, above all the line th
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-Your target is met: eight have passed against six, and V54 and V31 wait for a verdict. From here on, only what a stranger would stop for. In every
-split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness. The sprint is short of
-3D films, so V54, V31, and V57 count for it.
+Your target is met: nine have passed against six. From here on, only what a stranger would stop for. In every
+split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V54 and V31 · Verdicts first
+## V31 · Two changes, and it passes
 
-Both are with the Gatekeeper. A `fix` comes before a new card. While you wait, step through V31 frame by frame around each step name, as you say you have not:
-"Bridge" and "Move" lie on the chair's back.
+`verdicts/V31.md`: the step names in one spot that the chair never reaches, and the chair's feet above the logo on the last card. Do the third as well, since you render anyway: the walnut stands
+still for half a second before the turn. Start the render early.
 
-## V57 · One sheet, one table
+## V57 · The verdict first
 
-Blender: a flat sheet of plywood fills the frame, a cutter runs along the lines of a drawing, the pieces lift out, turn, and slot
-together into a table that stands, with no screws. The slots have to be as wide as the sheet is thick, and the pieces have to come
-out of that one sheet: work both out and say so in the `.json`. No split chat: the picture gets the whole frame. Shows: a written
-wish becomes a drawing you can cut. The source is [the page](https://moody.tools/text-to-cad/), read live at 10:28 UTC: a dimensioned drawing in
-CADCraft and a DXF cutting file. That page also says it makes no STEP solids and does not replace an engineer, so promise neither.
-Done: `media/V57.mp4` and `media/V57.json` as the sprint's README asks.
+It is with the Gatekeeper. A `fix` comes before a new card.
 
 ## V56 · The logo that never blurs
 
@@ -96,4 +90,4 @@ the sprint's README asks. It takes V38's place.
 
 - **V35** to **V39**, **V41**, **V42**: passed.
 - **V40**: passed. **D01** and **D02**: passed.
-- **V54** again and **V31** are delivered.
+- **V54**: passed. **V57**: delivered, and a film without a chat, which is the right direction.

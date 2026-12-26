@@ -6,8 +6,8 @@
 
 # Queue: Product engineer
 
-Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 10 (26 December, 12:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 11:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,29 +17,29 @@ of the last hour were not seen.
 **#155 is merged; #154 is open** and changes `Conversation.tsx`, `Studio.tsx`, `Workspace.tsx`, `demo.ts`, and the README.
 It now conflicts with `main` in `Studio.tsx`, which is its own session's to settle. Commit nothing new to those files.
 
-**Everything you were asked for is built, and waits for Gus.** From here a change has to be small, measured, and worth making him
+**Everything else you were asked for is built, and waits for Gus.** After P39 and P40 a change has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.
 
-## P36 · Two pull requests that touch the same files
+## P39 · A film beside the box
 
-T13 found nothing that holds yours back: `t13.md` on `claude/sprint-11-new-user-tester`. But the Scout's additions change two files that yours changes too,
-`moody/skills/code-film/SKILL.md` and `moody/skills/motion/references/words.md`, and the first conflicts (tried at 11:28 UTC on both branches). The Scout makes a version of its
-additions that goes on top of yours (K20). Your part: if you touch a file under `moody/skills/` again, say so in the handoff.
+Bug 17, and the most useful thing left to build: seven of the first ten posts lead to `/text-to-animation/` or `/ai-film-maker/`, where somebody who comes from a moving picture finds none
+(`t14.md` on `claude/sprint-11-new-user-tester`). Put one film or still above or right under the prompt box of these two pages, seen on the first screen of a phone at 390x664, with the box still there or just below.
+Use what your branch has (`PageFilm`) and one passed video for each: a film drawn in code for the first, V35 or V25 for the second. The still loads first and the video only when it plays or comes into view:
+these pages weigh 0.22 MB today, so say what they weigh after. A small commit of its own, with a picture of before and after, so that Gus can leave it out. It meets P31, which waits for his answer: build
+it so that both work.
 
-## P37 · Four tests that fail on `main`
+## P40 · Two small lines
 
-The tester ran the control plane's tests: 3,541 passed and four failed, the same four on unchanged `main`: an invite list, an ads audience setting, and two domains of the
-play site. `AGENTS.md` does not let a failure of unknown reason pass. Is it this machine, a date, a missing variable, or a real fault? Settle each. A repair of the
-tests or the code is its own small commit; if the cause is only the environment, one line in `ready.md` says which. If one turns out to be a weakness, `answers.md` says how to tell Gus.
-
-## P38 · The sign-up button when GitHub sign-in is on
-
-The end of bug 3: with GitHub sign-in turned on, the plain sign-up button is again below the dialog's edge at 375x548 and 320x568 (`t13.md`). It is off on the live site, so this is worth
-half a shift at most, and only if the repair is a few lines.
+Bug 18: the Builder tier says its hardware twice on `/pricing/`. Bug 19: captions on the pale film cards of the home page reach 3.8 to 4.4 where 4.5 is asked (`t16.md`). Half an hour together. Then run
+the commands of `pull-request.md` again and correct its number of files: Gus reads it as it stands.
 
 ## P35 · The page for someone who follows a video
 
-L20, once the Launch lead has written it and the Gatekeeper has passed it. Not before.
+L20 came back with three changes. Not before it has passed.
+
+## P41 · The answers before paying
+
+`faq.md` of the Launch lead (L25), once it is there. Paste what needs no word from Gus; leave the rest in the file.
 
 ## P23 · The demo asks where the product does not
 
@@ -52,3 +52,4 @@ it up to date, with "Needs a plan." on the demo's game card.
   **P31** waits for Gus: it is in `for-gus.md`, 6. The safe area at the right, the Scout's fault 3, stays closed until someone has
   read a platform's page.
 - **P33** and **P34**: done. **P36**'s first part, what T13 finds: nothing to repair.
+- **P36**, **P37**, **P38**: done. The four failing tests were the test command, not the code; `test-command.patch` waits for #154.

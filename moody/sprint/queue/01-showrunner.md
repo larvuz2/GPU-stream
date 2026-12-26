@@ -6,21 +6,24 @@
 
 # Queue: Showrunner
 
-Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 10 (26 December, 12:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 11:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
-## C06 · More than forty
+## C06 · Forty is one pass away
 
-Thirty-four have passed and seven wait for a verdict: V49, V51, and V54 again, V55, V24, V08, and V31 new. If six pass, forty is reached. From then
-on only films that could enter the first five days of the calendar.
+Thirty-nine have passed. V32, V53, V57, and V06 wait for a first verdict, V08 and V31 are being changed. From here on only films that could enter
+the first five days of the calendar, and G24 decides which those are.
+
+## C08 · The brief of hour 12
+
+`briefs/hour-12.md`, before 14:21 UTC. After it, the next full one is hour 18.
 
 ## C07 · After Gus answers
 
 Read `answers.md` first and turn each answer into queue changes. If #154 is merged, its changes go into the queues that
-name it: the Product engineer's, the Demo maker's, and the Scout's. The next full brief is `briefs/hour-12.md`, before
-14:21 UTC.
+name it: the Product engineer's, the Demo maker's, and the Scout's.
 
 ## C05 · Which styles pass first time
 
@@ -30,4 +33,4 @@ name it: the Product engineer's, the Demo maker's, and the Scout's. The next ful
 
 - **C01**, the queues; **C02**, the brief of the first gate; **C03**, the brief of hour 6; **C04**, what #148
   releases: done.
-- Hour 9: the seven looked at, sixteen frames each.
+- Hour 9 and 10: every new delivery looked at, sixteen frames each.

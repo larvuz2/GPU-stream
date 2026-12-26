@@ -6,8 +6,8 @@
 
 # Queue: Gatekeeper
 
-Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 10 (26 December, 12:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 11:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,36 +33,37 @@ a free account may not do; leave it on what is already rendered, and do not writ
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G02 · Second tries
+## G02 · Second tries, as they come
 
-**V49** (`claude/sprint-05-film-maker`), **V51** (`claude/sprint-03-shader-artist`), and **V54** (`claude/sprint-06-demo-maker`) are back, and the launch film
-**L19** when the Editor delivers it. Look only at what you asked for, and at whether the change broke something beside it.
+**V08** (`claude/sprint-03-shader-artist`) and **V31** (`claude/sprint-06-demo-maker`) are being changed this hour. Look only at what you asked for, and at
+whether the change broke something beside it. A mix of V08 or V31 made before 12:00 UTC is on the old picture.
 
 ## G21 · First verdicts
 
-**V55**, **V24**, **V08**, **V31**, on their makers' branches, in the order they came. All have a draft sound, and a bed waits for the first three.
+In this order: **V32** (`claude/sprint-05-film-maker`), **V53** (`claude/sprint-04-motion-designer`), **V57** (`claude/sprint-06-demo-maker`), **V06**
+(`claude/sprint-03-shader-artist`). The first that passes is the fortieth. V32 and V53 have a full mix already; compare the picture with the maker's before you put it on the page. One
+question of mine for V06: the row of color chips lies over the ink from the first second to the last. Does it help, or does it cover the best of it?
 
-## G23 · One blind trial
+## L19 · The launch film, second cut
 
-`work/12-scout/trials/claim-mark/` on `claude/sprint-12-scout`: three pairs that differ in one mark. Judge them before you open `ideas/` or `keys/`.
-A second one may follow, the acting word as it now stands (K21).
+`media/L19-launch.mp4` on `claude/sprint-08-editor`. The tester's stranger now says after five seconds what Moody is (`t17.md` on
+`claude/sprint-11-new-user-tester`), and names three places where it still loses people. Judge your own three changes first, then say which of the tester's are worth a third cut.
+The 16:9 version (E25) waits for this.
 
-## G19 · The page for someone who follows a video
+## G25 · The new openings, and one trial
 
-`pages/videos.md` of the Launch lead (L20): eight passed videos under one heading, each with a prompt. Does a person who comes from a
-post recognize it, and does every line hold?
-
-## G18 · Small things
-
-On `claude/sprint-08-editor`: V05-c, V02-b, V13-b, and V30's new cover. Gallery slide 2, cut again. The mixes of V45 and V46, once they are there.
+V33-c, V40-c, V49-c, V52-c, V54-c, and the new cover of V35, on the Editor's branch. Then `work/12-scout/trials/acting-word-2/` on `claude/sprint-12-scout`: one pair, blind;
+judge it before you open `keys/`, `gus/`, or `fresh-agents.md`.
 
 ## G24 · The first fifteen
 
-Once forty have passed: rank again, only the top fifteen, for a stranger who scrolls. The new ones may push old ones out. The Editor orders the calendar by it.
+Once forty have passed: rank again, only the top fifteen, for a stranger who scrolls. V49, V55, V24, and V32 have not been ranked against the others. V25 and V43 passed at their first
+try and stand on days 15 and 17 of the calendar: say if that is right. The Editor orders the calendar by it.
 
 ## Delivered or closed
 
-- **G01** to **G17**, the ranking (G20), and the two trials (G22): done. Your page holds thirty-four.
+- **G01** to **G17**, the ranking (G20), and the two trials (G22): done. Your page holds thirty-nine.
 - Passed: **V01** to **V05**, **V07**, **V12** to **V14**, **V16** to **V19**, **V21**, **V25** to **V30**, **V33**, **V35** to
   **V43**, **V45**, **V46**, **V48**, **V52**. Dropped: **V15**.
-- Seven deliveries wait at 11:28 UTC. Verdicts come before the page, and before trials.
+- **V24**, **V49**, **V51**, **V54**, **V55**: passed. **G18**, **G19** (the page goes back to the Launch lead), **G23**: done.
+- Four deliveries and the launch film wait at 12:30 UTC. Verdicts come before the page, and before trials.

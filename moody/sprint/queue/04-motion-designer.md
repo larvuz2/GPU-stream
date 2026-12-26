@@ -6,8 +6,8 @@
 
 # Queue: Motion designer
 
-Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 10 (26 December, 12:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 11:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,22 +44,21 @@ Each film needs at least three clearly different pictures, one of them close.
 **What the strongest films are.** The Gatekeeper ranked the first twenty-nine that passed (`verdicts/ranking.md`): V27, V48, V29, V30, V01. Four of the five
 are small stories: someone wants something, waits, and gets a surprise. Put that into whatever you make next.
 
-## V24 · The verdict first
+## V53 · The verdict first
 
 It is with the Gatekeeper. A `fix` comes before a new card.
+
+## V46 · Give the address its two seconds
+
+It passed, and one thing costs more than it looked: "Open moody.tools" is whole for about half a second, then the hand draws a red box over it, and only the last quarter of a second
+shows it free. It is the only line that asks for anything. Leave the box out, or draw it first, so that the address stands whole for the last two seconds. Nothing else changes. Look at the end
+of V16, which two readers marked for the same thing. Tell the Sound designer and the Editor if the length moves. Half an hour at most.
 
 ## V61 · The shadow that missed the bus
 
 Shadow play, 20 to 25 seconds. The last bus leaves and the owner with it, but the shadow stays behind on the bench. It waits all night under the lamp:
 someone sits down, and it does not fit. In the morning the bus comes back, the owner sits, and it fits. Few words; the shadow acts it all. The bench, the lamp,
 and the bus stop are there from the first frame. An own story, so nothing to prove. Shows: shadow play. Done: `media/V61.mp4` and `media/V61.json` as the
-sprint's README asks.
-
-## V53 · The church that moved across town
-
-Map story, the style that passed at its first try (V43): Kiruna in Sweden is being moved because of the mine under it, and
-its wooden church went whole, on wheels. Check the distance, the dates, and the reason in two independent sources before
-you write; if they do not agree, choose another true move. Shows: a map story. Done: `media/V53.mp4` and `media/V53.json` as the
 sprint's README asks.
 
 ## V23 · The fox who sold the wind
@@ -82,10 +81,10 @@ crossing water, not a route anyone has walked: say only what it shows. Shows: a 
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V43**, **V45**, **V46**, **V48**: passed. Eleven of twelve.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V43**, **V45**, **V46**, **V48**: passed.
 - **V47**, the second chart story, **V15**, and **V22**: dropped.
 - The order is new: shadow play and map stories have passed best, so they come first. V20 is last because its claim is the
   hardest to check from here.
-- The Scout's trial shows that the crow and the jar would make a card, with B's first second. It waits until one here is done.
-- V24 is delivered. Stories first from here on: V61 and V23 beside V53.
+- **V24**: passed, which makes twelve of twelve. **V53**: delivered. Your target is met: from here on only what could enter the first five days, and stories first: V61, then V23.
+- Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.

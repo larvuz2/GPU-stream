@@ -6,8 +6,8 @@
 
 # Queue: Shader artist
 
-Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 10 (26 December, 12:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 11:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -46,10 +46,10 @@ dissolve, for a loop.
 **What the strongest films are.** The Gatekeeper ranked the first twenty-nine that passed (`verdicts/ranking.md`): V27, V48, V29, V30, V01. Four of the five
 are small stories: someone wants something, waits, and gets a surprise. Put that into whatever you make next.
 
-## V51 and V08 · Verdicts first
+## V08 · Three changes, and it passes
 
-Both are with the Gatekeeper. Look for the verdicts when you start and again before you hand off; a `fix` comes before a new card. One thing to look at in V08
-if it comes back: the line about 200 meters still stands when the counter reads 700 and the anglerfish is in the picture.
+`verdicts/V08.md`: the light has to go when the voice says so, the top of the last chart untangled, "the depths; not the drawings" up on the sky. Start the render early. Move
+its `make.py` to V06's `encode()` in the same render. While you are in it: the 200 m line still stands when the counter reads 700.
 
 ## V63 · Thinner than paper
 
@@ -65,30 +65,24 @@ Two people stand side by side and look at a rainbow. Each sees light from other 
 step, and that person's bow steps along. Tell it as a small story: one wants to show the other where it touches the ground. The angle and the drops that
 light up have to be computed, not painted. Shows: an explainer. Done: `media/V64.mp4` and `media/V64.json` as the sprint's README asks.
 
+## V65 · One firefly out of time
+
+A dark wood, and thousands of fireflies that blink as they like. One of them blinks at the wrong moment, looks at its neighbor, and shifts a little; then the next, until the
+whole wood goes dark and lights up as one. Some species really do this, the synchronous fireflies of the Great Smoky Mountains among them: check that in two sources, say "some fireflies", and
+name the place. The blinking has to be computed, each one nudged by the ones it can see, never painted. Tell it from the one that is out of time. It loops if the end is the scattered dark
+again. Shows: an explainer. Done: `media/V65.mp4` and `media/V65.json` as the sprint's README asks.
+
 ## V11 · The sound of light
 
 A visualizer for one voice and one instrument, minimal. Shows: a music visualizer that follows a voice. Done:
 `media/V11.mp4` and `media/V11.json` as the sprint's README asks.
 
-## V06 · Ink in water, in the colors of your brand
-
-Ink unfolds and settles into a clean field for a title. Shows: a loop to put a title on. Done: `media/V06.mp4` and
-`media/V06.json` as the sprint's README asks.
-
-## V10 · A flower that opens forever
-
-A loop that keeps opening inward and joins exactly. Shows: a seamless loop. Done: `media/V10.mp4` and `media/V10.json`
-as the sprint's README asks.
-
-## V09 · Sand that remembers
-
-Dunes shaped by sound in slow motion, calm. Shows: a music visualizer in another mood. Done: `media/V09.mp4` and
-`media/V09.json` as the sprint's README asks.
-
 ## Delivered or closed
 
 - **V01** to **V05**, **V07**, **V12**, **V52**: passed. Eight of twelve.
-- V08 now comes first, as you proposed: explainers are your strongest style.
 - V52's title says what is inside one plucked note instead of what a chord is. Agreed: it is the truer film.
-- V08 and the second V51 are delivered. V63 and V64 come before the visualizers and loops: the ranking puts V04 and V07 among the five weakest, and V01 among
-  the strongest. V09 is last for the same reason. If V11 is made, its form fills the width from the first second.
+- V63 to V65 come before V11: the ranking puts V04 and V07 among the five weakest, and V01 among the strongest. If V11 is made, its form fills the
+  width from the first second.
+- **V51**: passed, nine of twelve. **V06**: delivered, with the Gatekeeper.
+- **V09** and **V10**: dropped. Both are loops with nobody in them, V06 is the loop we need, and the ranking puts that kind last. Their hours go to V63 to V65.
+- Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

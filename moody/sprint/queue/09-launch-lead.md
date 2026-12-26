@@ -6,8 +6,8 @@
 
 # Queue: Launch lead
 
-Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 10 (26 December, 12:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 11:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,27 +32,23 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L24 · Send-backs
+## L20 · Three changes, and the page passes
 
-`pages/videos.md` and slide 2 are with the Gatekeeper (G19, G18). What comes back comes first.
+`verdicts/L20.md`: show the first day's videos, name `FREE_VIDEO` or say that the page waits for the branch, and no numbers. The calendar has moved since that verdict: its first three
+posts are now **V27, V01, and V48**, and the next three V29, V52, and V13. Take them from `calendar.md` on `claude/sprint-08-editor` as it is when you read it.
+
+## L25 · The answers nobody finds
+
+The table is there: `t15.md` on `claude/sprint-11-new-user-tester`. Write the missing answers for the FAQ of the home page and `/pricing/`, each in two sentences, each with
+the place in the code or on the site that proves it: a phone, a watermark, refunds, who owns what is made, and what ten seconds of video cost. The site has no figure for the last one, and only a
+real account can give it: write the sentence that is true without a number, and leave CHOOSE for the number. For refunds and ownership quote the terms and add nothing. Done:
+`faq.md`, ready for the Product engineer to paste, with what Gus has to agree to at the top.
 
 ## L26 · The Spanish, read by someone who was not there
 
 The Editor says that no native speaker has read the Spanish posts. Neither are you one, but you did not write them. Read each of `posts.md` on
 `claude/sprint-08-editor` as a person in Mexico City would, without the English beside it. Mark what sounds translated, too formal, or from Spain, and write the
 better line. Done: `spanish.md`, a table of old and new for the Editor, with the ten a person should check at the top.
-
-## L27 · Two sentences of the terms
-
-The live terms still say that video generation needs a paid plan and that plans are billed monthly or annually; the pricing page says otherwise about the first and
-names no yearly price. It is a legal text: write a proposal and change nothing. For each sentence the text of today, the smallest true replacement in two versions (yearly billing on
-sale, and not), and what it depends on. Done: `terms.md`, half a page for Gus.
-
-## L25 · The answers nobody finds
-
-The New-user tester is asking the live site ten questions a careful person has before paying (T15). When the table is in
-`work/11-new-user-tester/`, write the missing answers, each in two sentences, each with the place in the code or on the site that proves it, and leave
-CHOOSE where only Gus knows. Until then pass over this card; with nothing else open, an empty shift is the right one.
 
 ## L22 · The home page and the rest, once the patch is live
 
@@ -65,4 +61,4 @@ against it. Until then pass over this card.
 - **L10**: slide 2 cut again from the cropped still at 10:27, now with the Gatekeeper (G18). Keep a copy of that still beside `make.py`.
 - **L01** to **L03**, **L05**, **L09**, **L11** to **L19**: done; `/text-to-animation/` passed. **L04**: seven pages
   passed, one dropped. **L08**: dropped. L19 is with the Editor (E20).
-- An empty shift was right at 11:27. L26 and L27 need nobody else, so take them now.
+- **L24**: slide 2 passed; the page came back (L20). **L27**: closed. The Product engineer has written the smallest correction as `terms.patch`, and one proposal is enough.
