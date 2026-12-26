@@ -34,6 +34,8 @@ TEXT_X = 515
 WHITE, LIME, PALE = (255, 255, 255), (198, 255, 61), (170, 205, 235)
 # The shader's chart: screen y of the surface and of the floor, and when the pull back starts.
 CHART_TOP, CHART_FLOOR, PULL = 420, 1310, 22.7
+# Screen y of the depth the counter reads (`v08.glsl`), and when the surface is about to leave the picture.
+MARK_Y, RISE = 880, 4.75
 # When each line starts, what is said, and the caption, with `|` between its rows.
 LINES = (
     (0.1, "How deep does the ocean go?", "how deep does|the ocean go?"),
@@ -87,7 +89,15 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         picture.alpha_composite(sheet)
 
     descending = ramp(t, -1.0, PULL + 0.3, 0.3)
-    word(TEXT_X, 320, f"{reading(t):,.0f} m", NUMBER, WHITE, descending)
+    # While the surface is in view the number stands on a line at the depth it means, then rises to the top.
+    rise = min(max((t - RISE) / 0.5, 0.0), 1.0)
+    rise = rise * rise * (3 - 2 * rise)
+    if rise < 1:
+        draw = ImageDraw.Draw(picture)
+        alpha = int(255 * (1 - rise))
+        draw.line((60, MARK_Y, 270, MARK_Y), fill=(*LIME, alpha), width=7)
+        draw.polygon(((300, MARK_Y), (266, MARK_Y - 17), (266, MARK_Y + 17)), fill=(*LIME, alpha))
+    word(205 + (TEXT_X - 205) * rise, MARK_Y - 72 + (320 - MARK_Y + 72) * rise, f"{reading(t):,.0f} m", NUMBER, WHITE, descending)
     for on, off, name in NAMES:
         word(TEXT_X, 405, name, SMALL, PALE, ramp(t, on, off))
 
