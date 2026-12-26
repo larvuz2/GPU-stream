@@ -1,0 +1,29 @@
+{
+  "card": "V83",
+  "title": "This came out flat",
+  "style": "full-screen photo development: one LightCraft setting at a time, then the window it happened in",
+  "feature": "LightCraft: photo development in a browser tab, the original left as it was",
+  "claims": [
+    {
+      "text": "LightCraft develops the picture: exposure, contrast, blacks, dehaze, white balance, and color",
+      "source": "moody.tools/ai-photo-editor/"
+    },
+    {
+      "text": "The original never changes",
+      "source": "moody.tools/ai-photo-editor/: 'Nothing done in LightCraft changes a photograph's file'"
+    },
+    {
+      "text": "It runs in a browser tab",
+      "source": "moody.tools/ai-photo-editor/: LightCraft can run in your own browser tab, for JPEG and PNG photos"
+    }
+  ],
+  "credits": [
+    "The picture is a shader written by a sprint agent, and the sprint's script made it flat and cold; no camera took it",
+    "Every look is the JPEG export of LightCraft 0.21.1's browser build, run by the sprint's script; the push-in, the wipes, the pull-back, and the words are the sprint's",
+    "A sprint agent chose the settings, not Moody's agent. The other pictures in the window's filmstrip are LightCraft's own samples",
+    "Music: played from code on the MuseScore General soundfont (MIT); wipes: a Sonic Pi sample (CC0); voice: Kokoro af_heart"
+  ],
+  "seconds": 15.3,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v83.sh"
+}

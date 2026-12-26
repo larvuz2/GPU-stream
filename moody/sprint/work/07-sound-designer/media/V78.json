@@ -1,0 +1,20 @@
+{
+  "card": "V78",
+  "title": "The race on the window",
+  "style": "GLSL film: two raindrops race down a car window; a child behind the misted glass points along the road of the small one, and the drops show the child upside down",
+  "feature": "a film drawn by a shader",
+  "claims": [
+    {
+      "text": "Drawn in code.",
+      "source": "v78/v78.glsl, v78/sim.py and v78/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"
+    }
+  ],
+  "credits": [
+    "Voice: Kokoro af_heart, spoken with the Scout's read_aloud.py",
+    "The shader is written for this film; no published shader code is used. Seeing the scene inverted through a drop is the usual lens effect",
+    "Music and effects: synthesized in code by the Sound designer (media/V78-bed and tools/v78.py)"
+  ],
+  "seconds": 18.0,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v78.sh"
+}

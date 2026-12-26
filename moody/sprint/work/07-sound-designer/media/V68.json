@@ -1,0 +1,23 @@
+{
+  "card": "V68",
+  "title": "The paper boat and the drain",
+  "style": "C++ wet street: style 503 of C++ 3D Styles, at dusk, with a gutter, a whirlpool, a boat, and a story of its own",
+  "feature": "Films drawn in code",
+  "claims": [
+    {
+      "text": "Moody draws films in code",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat. This film itself is v68/boat.cpp."
+    },
+    {
+      "text": "Open moody.tools",
+      "source": "The sprint's one line at the end."
+    }
+  ],
+  "credits": [
+    "C++ 3D Styles by petergpt and contributors (MIT); the eight-second sample of the boat by another agent for the Scout; Archivo Black (OFL); no outside models, textures, or sounds.",
+    "Music: played from code on the MuseScore General soundfont (MIT); knocks, snap, bell, and splash: Sonic Pi samples (CC0); rain, water, and creaks: noise made in code (tools/v68.py)"
+  ],
+  "seconds": 16.0,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v68.sh"
+}
