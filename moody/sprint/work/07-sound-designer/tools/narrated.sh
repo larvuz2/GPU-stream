@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# `sh narrated.sh V13`, or V14 to V19: mix a narrated card again from the Motion designer's draft, whose picture is kept and whose
+# `sh narrated.sh V13`, V14 to V19, or V43: mix a narrated card again from the Motion designer's draft, whose picture is kept and whose
 # sound is replaced by the rebuilt voice, the bed, and the cues that `<card>.py`, or else `story.py`, writes from the voice's
 # word times.
 # Needs `python3 moody/sprint/tools/setup.py` and a fetched origin/claude/sprint-04-motion-designer.
