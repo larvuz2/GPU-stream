@@ -101,7 +101,7 @@ export default function v40(timings: Timings): AdConfig {
       ],
       music: [{ at: 0, file: '../audio/song.flac', in: FROM, until: SECONDS, gain: -2, fadeOut: 0.3 }],
     },
-    hook: { text: 'One project: song, cover, video', until: 2.7 },
+    hook: { text: '', until: 0 },
     note: 'Sequence shortened',
     shots: [
       { at: 0, clip: 'song' },

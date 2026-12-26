@@ -28,3 +28,6 @@ Again: serve `moody/web` with `npm run dev`, then `node ../../src/stills/shoot.t
 
 A new photograph from `shoot.ts` or `filmcraft.sh` is whole, and needs the same crop: 520 pixels off the left of the
 three demo pictures, 76 off the top of FilmCraft's.
+
+Since the second crop no "Connect socials" shows: `editor.png` is 2680 by 1750, cut above the composer (another 250 pixels
+off the bottom), and `directions.png` is 1842 by 2000, without the column on the right.

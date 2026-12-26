@@ -63,7 +63,7 @@ LINES = {
         (2.8, "All in one project."),
         (5.4, "A cover for it."),
         (9.0, "Then a video that moves to it."),
-        (12.9, "Watch it follow the drums."),
+        (11.3, "Watch it follow the drums."),
         (16.3, "Open moody dot tools."),
     ],
     "v41": [
