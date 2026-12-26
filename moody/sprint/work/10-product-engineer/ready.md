@@ -6,23 +6,24 @@
 
 # Ready for Gus to decide
 
-Six commits on `claude/sprint-10-product-engineer`, each its own pull request, best first. None touches a file that #146
-or #148 changes. Then write-ups that change no file. Pictures are in `shots/`.
+Twelve commits on `claude/sprint-10-product-engineer`, best first in the table. `main` with #146, #148, #149, and #151 is
+merged in, and nothing here conflicts with it. Then write-ups that change no file. Pictures are in `shots/`.
 
-## 1. P07: the invented numbers are off the site
+| Pull request | Commits | Needs first |
+| --- | --- | --- |
+| A. The free credits' line (4) | `bef3117` | |
+| B. The pricing page sells the plans (7) | `d08cd24`, `a96fb21` | A |
+| C. Pages say what is true (9) | `22dc078`, `2d09588` | |
+| D. The paused-account message (2) | `6fa0d13`, `0085989` | |
+| E. The iPad, Chromebook, and MCP pages (10) | `fc6babf` | A |
+| F. "Create account" in view (3) | `dc63667` | |
+| G. The demo's real prices (6) | `8e7123d` | |
+| H. Sign-up names the plan (8) | `e3c3fc1` | A and G |
+| I. The running machine in the header (5) | `217d149` | |
+| J. The documentation (11) | `5b04b7c` | |
 
-Commit `Moody site: take the invented numbers off the home and video pages`. "48,000+", "6,500+", and "12,000+" were
-placeholders. The list in `moody/web/src/landing/proof.ts` is empty now, and neither page draws a band while it is.
-**To bring it back:** put measured figures in that one list. The layout is made for four.
-
-1. **Reproduced before?** Yes: the built home page and `/ai-video-maker/` both contain and show "48,000+".
-2. **Gone now?** Yes: neither built page contains it. Both were looked at before and after in Chromium at 1440 and 390
-   wide: no script error, no sideways scroll, and the sections around the gap keep their spacing.
-3. **What else could it affect?** Only those two pages read the list. Ran: the full site build (types, 58 pages
-   prerendered) and lint. Not looked at: Firefox and Safari.
-4. **Stripped?** The band's component and styles stay, so that it returns in one edit.
-
-Risk: very low. The true "3 leading AI models" went with the band; "Powered by" beside it names the same three.
+Each was put on `main` by itself, after what it needs, and compiled there. The tests and pictures are of all of them
+together. The simplest choice is one pull request of the whole branch without `moody/sprint/`.
 
 ## 2. P02: when the fal account is out of money
 
@@ -44,6 +45,9 @@ The cause: a locked account is reported to answer 403, as a bad key does, and on
    problem, now logged as well. Ran: all of `moody/control`, 3,220 passed and 196 skipped. One test first failed because
    `modal` was not installed here, and passed once it was.
 4. **Stripped?** Yes.
+
+**Shift 3:** #148 takes the provider's name out of what a person reads, so on the merged tree the message said "the model
+service" to them and "fal" to the agent, and this change's own test failed. The second commit names no provider at all.
 
 Risks. The wording it looks for ("User is locked") comes from third-party reports, not fal's documentation, whose pages
 could not be opened from here; if fal words it otherwise, the old message shows, but the ERROR is still logged. And the
@@ -93,9 +97,7 @@ I recommend the longer one: the box above it invites a film, and the refusal com
 3. **What else could it affect?** Text only: it wraps to two lines at 390 and three at 320, with no sideways scroll.
 4. **Stripped?** Yes.
 
-**A line of its own per page (P11) is not built.** The words would live in `site/content/`, which #148 changes. The new
-sentence already stops the contradiction on the Blender pages. After #148: an optional line on a page, shown instead of
-`START_FREE` in `SitePage.tsx`, with the Launch lead's "300 free credits, no card. Starting Blender needs a plan."
+A line of its own for a page is part of 10.
 
 ## 5. P09: a running machine is named in the header
 
@@ -127,6 +129,83 @@ prices. #148 does not touch that file.
 
 The recording rule can stay as it is until this is deployed.
 
+## 7. P14: the pricing page sells the plans
+
+Commits `Moody site: the pricing page has the plan cards and their buttons` and `... says nothing of yearly billing`. The
+home page's own section stands under the page's opening, and every "Pricing" and "See pricing" there leads to it. Before
+and after: `shots/p14-pricing.jpg`.
+
+1. **Reproduced before?** Yes: no plan button in a page 17,076 pixels tall at 390 wide, and four links to itself.
+2. **Gone now?** Yes, on the built page: the first button ends at 1,882 pixels at 390 wide and at 1,338 at 1366. It opens
+   the home page's sign-up with the plan in the address.
+3. **What else could it affect?** All content pages share one script, so each loads about 8 KB more (124 to 132 KB
+   compressed). The home page's buttons go to `/?plan=...#signup`, the same place as before. Live offers were not read here:
+   without a server the cards show the build's list prices, as the home page does.
+4. **Stripped?** Yes. The three bullets of plans further down stay, for search engines and readers without a script.
+
+**If yearly billing is on sale**, the cards show it by themselves. Then put back, in `hubs.ts`, the `pricing` entry: "a
+monthly or annual plan" in `description`, "billed monthly or yearly" in `lede`, and "billed monthly or once a year for
+less" in "Moody plans and prices"; or revert `a96fb21`. The terms still describe annual billing; I left them, since they
+are a legal text.
+
+## 8. P15: the sign-up form names the plan
+
+Commit `Moody site: the sign-up form names the plan that was picked`. It says "You picked Lite, billed monthly. Create your
+account first, then pay in the studio." Pictures: `shots/p15-dialog.jpg`.
+
+**Not as the card put it:** it names no price. A promotion can change the price, the dialog does not read the offers, and
+a wrong price at that step is worse than none; the card just pressed and the checkout both show it.
+
+1. **Reproduced before?** From the tester's report and the code, which had one sentence for everyone.
+2. **Gone now?** Yes, at 390x664 and 1366x650 with a stand-in sign-in service, with "Create account" in view.
+   The choice survives: the confirmation mail is asked to return to `/app/?plan=plus&interval=month`, and the demo studio
+   opened at that address shows "Choose a plan". Not tried with a real account or Google.
+3. **What else could it affect?** Only that line. Without a plan, or with one that no longer exists, it is as before.
+4. **Stripped?** Yes, with three checks added to `offers.test.ts`.
+
+## 9. P12: what the pages promised and the code does not do
+
+Commits `Moody site: take back promises the product does not keep` and `... the rest of the promises ...`. Text only: every
+row of the P06 table below. "On a cloud GPU" became "on a cloud machine" wherever a page says that an app runs on one.
+It stays where a GPU is really meant: rendering on a GPU size, the Unreal Editor, and the names of those pages.
+
+1. **Reproduced before?** Yes: each sentence was read on `main` after #148, against the code named in the table.
+2. **Gone now?** Yes, in the built pages.
+3. **What else could it affect?** Search engines read some of these lines, among them one page description and two
+   headings. The prompt box's line now ends "and works in it with you", with no place named.
+4. **Stripped?** Yes. This was again a search for known phrases, not a reading of all 58 pages.
+
+## 10. P08 and P11: the iPad, Chromebook, and Blender MCP pages
+
+Commit `Moody site: the iPad, Chromebook, and Blender MCP pages say what a machine needs`. One commit, not three: they share
+the new line under the prompt box, "300 free credits, no card. Starting Blender needs a plan." Pictures:
+`shots/p08-pages.jpg`.
+
+Changed from the proposals:
+
+- **iPad:** "Is there a Blender app for iPad?" is left out whole, not only its link: nobody here could open a source for
+  its claims about Blender's plans. The shelf example is left out because the page already has it.
+- **Chromebook:** the table is two bullets; the page's template has no tables.
+- **MCP:** the `claude mcp add` line is not printed, since it needs the live address; the page says where to copy it. The
+  tools listed match `control/api.py`.
+
+1. **Reproduced before?** Yes: the three pages offered free credits beside Blender and did not say it needs a plan first.
+2. **Gone now?** Yes: looked at 390 and 1366 wide, no sideways scroll and no script error.
+3. **What else could it affect?** Those three pages. Any page can now carry a line of its own under the box.
+4. **Stripped?** Yes.
+
+## 11. P01: the documentation
+
+Commit `Moody docs: what is still not checked, brought up to date`. `p01-docs.patch` without its second item in PENDING,
+which does not belong in a public repository. The table under P01 below is the reason for each line.
+
+## Checks on the merged tree, shift 3
+
+All 34 of the web's tests, types, lint, and the build of 58 pages passed. All of `moody/control`: 3,374 passed, 196
+skipped. Every `pre-commit` hook for Python, web, and text files passed. The Rust hooks were left to CI: this machine
+lacks `libudev`, and no Rust changed. Firefox and Safari were not tried. Commits A to C, F, and H to J reached this branch
+before this last run of the hooks.
+
 ## Checks for 3 to 6
 
 All 33 of the web tests, types, lint, and the build of 58 pages passed. `main` with #149 is merged in, and all of
@@ -142,8 +221,7 @@ in, so the fix belongs there.
 
 ## P01: which blockers are still true
 
-The corrected text is `p01-docs.patch` beside this file, held until #148 and #149 merge. It applies to this branch's base
-with `git apply`. "Reported" means a merged pull request says so; nothing live was checked from here.
+The corrected text is commit 11. "Reported" means a merged pull request says so; nothing live was checked from here.
 
 | What the files say | Today | From |
 | --- | --- | --- |
@@ -168,7 +246,7 @@ with `git apply`. "Reported" means a merged pull request says so; nothing live w
 
 ## P06: what the pages promise and the code does not do
 
-Read on `claude/peaceful-franklin-wol1mm` (#148), under `moody/web/src/`. For #148's author; no page was changed here.
+Read on #148 before it was merged, under `moody/web/src/`. #148 fixed some of it and commit 9 the rest.
 The rule most of them break is in `control/agent.py`'s prompt: "Never ask about credits, quote a price, or talk budgets."
 A price does appear, on a video's card and on the page's line under a finished step, so the fix is who says it.
 

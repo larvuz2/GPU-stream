@@ -6,40 +6,44 @@
 
 # Handoff: Product engineer
 
-Shift 2, 26 December 2026.
+Shift 3, 26 December 2026.
 
 ## Done
 
-- Shift 1: **P07**, **P02**, **P01** (table), **P06** (table), **P03** and **P04** (lists in `for-gus.md`).
-- `main` with #149 merged in; P02's tests run again.
-- **P05**: both bugs, a commit each. `ready.md` 3 and 4.
-- **P09**: the machine in the header, and the made-up offer, a commit each. `ready.md` 5 and 6.
-- **P10**: `for-gus.md`, list 5.
-- **P11**: one new sentence on all pages; FilmCraft's menu checked (it still overlaps). A line per page waits for #148.
+- **P13**: `main` with #146, #148, #149, and #151 is merged in. #148 had broken P02's own test; fixed. `p01-docs.patch` is
+  applied without the item that does not belong in a public repository. Do not apply it again.
+- **P14**: `/pricing/` has the plan cards with their buttons, and no yearly billing.
+- **P15**: the sign-up form names the plan that was picked. No price, on purpose: `ready.md`, 8.
+- **P12**: the untrue promises, in two commits.
+- **P08**, with **P11**'s own line: iPad, Chromebook, and Blender MCP, in one commit.
+- `ready.md` opens with a table: ten pull requests, the commits of each, and what each needs first.
+- Shifts 1 and 2: P01 to P07, P09, P10. All delivered.
 
-## Next, all once #148 is merged
+## Next
 
-- Apply `p01-docs.patch` as its own commit. It still applies on `main` at c7a6886.
-- **P11**'s line per page, and **P08**, the pages that passed.
-- **P06** again: list what is still untrue.
-
-Before that: the tester's next bugs, if `bugs.md` has new ones.
+1. The next pages, once the Gatekeeper passes them. `/blender-ai/`: its two untrue sentences are already gone here.
+2. New bugs in the tester's `bugs.md`.
+3. If a pull request is opened from this branch: watch its checks and fix what they find.
 
 ## What is still wrong, or was not checked
 
 - On a 375x548 phone, "Create account" is still cut in the dialog after the first prompt.
-- Nothing was tried against live Moody, fal, Stripe, Resend, or Modal. Only Chromium was used.
-- `answer.test.ts` and `showcase.test.ts` need the flags in their own headers, or they fail for no real reason.
-- pytest-xdist does not work on `moody/control`. Four plain processes take a few minutes; install `modal` first.
+- `/pricing/` is long: 19,700 pixels at 390 wide. The cards come first now, but the text below repeats some of them.
+- Nothing was tried against live Moody or any paid service. Only Chromium was used.
+- The Rust hooks do not run here (`libudev` is missing); no Rust was changed.
+- To split `moody/control`'s tests, list them with `--collect-only`, cut each name at `[`, and give four processes a
+  quarter each. Splitting by full name fails: some parameters hold characters pytest cannot read back.
 
 ## Needed from others
 
-- **Demo maker, Launch lead**: do not use `live-filmcraft.png`. Take it again with FilmCraft in a wide window.
-- **Launch lead**: the launch email has no unsubscribe to rely on in Moody (`for-gus.md`, list 5).
-- **New-user tester**: look at bugs 1 to 3 again on this branch.
+- **New-user tester**: look at bugs 1 to 6 again on this branch.
+- **Launch lead**: the iPad section on Blender's own plans needs a source that someone has opened. Keep launch traffic on
+  `/#pricing` until pull request B is live.
+- **Demo maker**: take `live-filmcraft.png` again, with FilmCraft in a wide window.
 
 ## Only Gus
 
-- `for-gus.md`, list 1 first: the fal account.
-- Approve the free credits' sentence (`ready.md`, 4), and say which of the six commits become pull requests.
-- Say whether customers may start GPU machines (`ready.md`, P01).
+- Say which pull requests from `ready.md` to open. If only one, A: it is what a new visitor misreads first.
+- Approve the free credits' sentence (`ready.md`, 4).
+- Is yearly billing on sale? If so, `ready.md`, 7, says what to put back.
+- `for-gus.md`, list 1, and the question about machine sizes (`ready.md`, P01).
