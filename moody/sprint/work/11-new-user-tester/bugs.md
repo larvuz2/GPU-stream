@@ -2,10 +2,10 @@
 
 Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 2, 3, 4, 1, 8, 12, 10, 7, 5, 6, 9, 11.
+the ranking: 13, 14, 2, 3, 4, 1, 8, 12, 10, 7, 5, 6, 9, 11.
 
 Shift 7 (26 December, about 08:25 to 09:10 UTC): #155 is merged and its site pages are live; the fix branch is not merged.
-See `first-visit-155.md`. Bug 11 counts only on the fix branch.
+See `first-visit.md`. Bug 11 counts only on the fix branch.
 
 **Fixed, waiting for Gus to merge** means seen working on `claude/sprint-10-product-engineer` (c01a288) merged locally
 with `main` (d0bf100), at about 06:28 UTC on 26 December. It merges cleanly and builds (58 pages). The web tests were
@@ -27,7 +27,18 @@ Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
 - Code: `web/src/landing/Pricing.tsx:82,181`, `landing/Faq.tsx:74`, `video-landing/page.ts:41,325`,
   `VideoLanding.tsx:184`, `studio/GuestStudio.tsx:566`. Take the sentences from `site/content/free.ts`.
 - Shot: `shots/13-home-first-pictures.jpg`.
-- Check first that the free video works (`first-visit-155.md`).
+- Check first that the free video works (`first-visit.md`).
+
+## 14. Pages offer a cloud machine beside "300 free credits" and never say it needs a plan
+
+**Open, live.** New in shift 7. A free account gets 15 minutes of live Blender and no other machine.
+
+- Did: read every sitemap page (`promises.md`, table B).
+- Happens: `/unreal-engine-online/`, `/ai-video-editor/`, `/cloud-blender/`, `/blender-render-farm/`, and others name a
+  machine and the free credits, with no word of a plan.
+- Expected: `FREE_MACHINE` or `BEYOND_FREE` from `site/content/free.ts` on each.
+- Who: people who came for Unreal or a render and are refused after signing up.
+- From the pages and the code; no real account.
 
 ## 1. The home page invites a film, and a free account cannot make one
 

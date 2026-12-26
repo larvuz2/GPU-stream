@@ -2,27 +2,25 @@
 
 ## Done
 - Shift 1: T01, first parts of T02 and T03. Shift 2: T04. Shift 3: T05, T02, T03 (but the library's upload button).
-  Shift 4: T07. Shift 5: T08, T06 (song).
-- Shift 6 (2026-12-26, about 07:23 to 07:40 UTC): **T06** (game) and **T09** done. New bugs 11 and 12. Bugs 5, 8, and 10
-  are fixed on the Product engineer's branch (afd0ed3).
+  Shift 4: T07. Shift 5: T08, T06 (song). Shift 6: T06 (game), T09.
+- Shift 7 (2026-12-26, about 08:25 to 08:45 UTC): **T11** (`first-visit.md`) and **T12** (`promises.md`). New bugs 13
+  and 14. Bug 1 changed: a free account can now make one video. Bug 12 is milder since #155.
 
 ## Next step
 1. T10: a slow connection (1.6 Mbit/s, 150 ms) and keyboard only, on the live site.
-2. Re-check `bugs.md` on the live site after any merge (`main` was 22415d1; the old free line was still live).
+2. Re-check `bugs.md` after any merge. `main` was 42d2f06; the Product engineer's branch was not merged.
 
 ## Notes
-- To see the sign-up form locally: run the dev server with `VITE_SUPABASE_URL=http://127.0.0.1:9` and any
-  `VITE_SUPABASE_PUBLISHABLE_KEY`. It then offers GitHub, which live does not.
-- No prompt was submitted on the live site and no account made. No test account, so nothing real after sign-up was seen.
-- Videos were judged from frames; nothing was heard. The web tests, types, and lint were not run.
+- Demo mode answers every new start with "nothing is generated here", so #155's results cannot be seen in it.
+- No prompt was submitted on the live site and no account made. No test account.
+- The web tests, types, and lint were not run. No code was changed.
 
 ## For other seats
-- Product engineer: **bug 11 is in your branch; fix it before it is merged** (three game pages need a `startLine`).
-  Bug 12 is new, in the studio.
-- Editor and Launch lead: the T09 table in `bugs.md`. Link each video to a page, not the home page.
-- Showrunner: V25 promises 3D films drawn in code and no page on the site was found that says so.
+- Product engineer: bugs 13 and 14, with the lines in `promises.md`. Bug 11 still applies to your branch.
+- Launch lead and Editor: the home page and `/ai-video-maker/` still say video needs a plan. Do not quote them.
 
-## For Gus
-1. Before merging the fixes, ask for bug 11 to be corrected: the new line reads as if a free game needs a plan.
-2. A test account (free, and one with a plan) would let this seat check everything after sign-up.
-3. Optional: allow runway.com, vagon.io, and ltx.io in the environment's network settings, so those claims can be checked.
+## Only Gus
+1. Before sending people to the pages that offer a free video, check that #155's database step
+   (`moody/supabase/migrations`) has run and the machine images were rebuilt. Neither can be seen from here.
+2. The terms still say video needs a paid plan.
+3. A test account (free, and one with a plan) would let this seat check everything after sign-up.

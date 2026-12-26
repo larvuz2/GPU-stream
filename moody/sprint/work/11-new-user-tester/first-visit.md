@@ -20,7 +20,7 @@ decision still open. Demo studio from `main`, live pages signed out, 1366x768 an
    its database step (`moody/supabase/migrations`) has run. **Check that before sending people to those pages.**
 2. The same for Blender without a machine, which needs rebuilt machine images, by the same description.
 
-**Does it bring back one of bugs 1 to 10?** No. None of them was fixed on `main`, and 2 and 3 were seen again today (7
+**Does it bring back one of bugs 1 to 12?** No. None of them was fixed on `main`, and 2 and 3 were seen again today (7
 and 8 by code: their files did not change). Bug 1 is smaller now: a free account can make one short film. #155 does make some texts on the
 Product engineer's branch untrue (their `ready.md`, "If #155 is merged").
 
