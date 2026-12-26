@@ -117,7 +117,7 @@ def race() -> tuple[np.ndarray, dict[str, object]]:
         gap *= 1.08 if at > 7.5 else 0.98
     synth.place(out, swept(800, 300, 3.0, -0.4), 4.0, 0.04)
     synth.place(out, synth.pluck(hz("C#3"), 2.0, -0.45, 880), 10.5, 0.4)
-    for i, at in enumerate((5.0, 6.6, 8.4, 11.4)):
+    for at in (5.0, 6.6, 8.4, 11.4):
         synth.place(out, synth.bell(hz("E6"), 0.4, 0.45), at, 0.14)
     for i, note in enumerate(("D5", "E5", "F#5", "A5", "B5", "D6", "E6", "F#6")):
         synth.place(out, synth.pluck(hz(note), 0.6, -0.45 + 0.12 * i, 890 + i), 12.2 + 0.22 * i, 0.34)

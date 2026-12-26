@@ -1,0 +1,30 @@
+{
+  "card": "V77",
+  "title": "The building that turned around with everybody inside",
+  "seconds": 19.0,
+  "turns": {
+    "turning_from": 0.0,
+    "rings": [
+      0.0,
+      2.6,
+      6.2,
+      9.7,
+      12.4
+    ],
+    "creaks": [
+      0.3,
+      3.3,
+      5.6,
+      8.1,
+      10.8,
+      13.2
+    ],
+    "set_down": 15.0
+  },
+  "lufs": -14.0,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/threebeds.py"
+}

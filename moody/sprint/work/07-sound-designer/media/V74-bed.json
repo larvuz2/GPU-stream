@@ -1,0 +1,23 @@
+{
+  "card": "V74",
+  "title": "The goldfish and the paw",
+  "seconds": 20.0,
+  "turns": {
+    "paw": 0.3,
+    "pushes": [
+      3.0,
+      9.4,
+      11.4,
+      12.7,
+      14.0
+    ],
+    "second_night": 7.0,
+    "at_the_window": 15.5
+  },
+  "lufs": -14.2,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/threebeds.py"
+}

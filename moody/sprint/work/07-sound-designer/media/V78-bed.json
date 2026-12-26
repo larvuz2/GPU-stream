@@ -1,0 +1,19 @@
+{
+  "card": "V78",
+  "title": "The race on the window",
+  "seconds": 18.0,
+  "turns": {
+    "small_one": 0.0,
+    "swallow": 2.5,
+    "fat_one_away": 4.0,
+    "fat_one_stops": 10.5,
+    "small_one_in_the_track": 12.2,
+    "passes": 14.0
+  },
+  "lufs": -14.2,
+  "true_peak_dbtp": -2.0,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/threebeds.py"
+}
