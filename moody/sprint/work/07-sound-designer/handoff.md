@@ -6,52 +6,51 @@
 
 # Sound designer handoff
 
-Shift 4, 2026-12-26.
+Shift 5, 2026-12-26.
 
 ## Done
 
-- **Every video pushed by the makers when this shift ended is mixed, `"sound": "final"`,** each picture byte-identical
-  to its maker's (video md5): V02, V04, V16, V17, V18, V19, V26, V28, V37, V39, V41 new or again this shift.
-  -14.0 to -14.2 LUFS, true peak -1.9 dBTP or lower, no silence at the start.
-- **V04** is the maker's file as delivered: its sound is my track, in step to the sample.
-- V16 and V18 now carry music through their last second, and V17 through its gaps.
-- **S09**: `media/V29-track.flac` (22 s, 120 bpm, its own tune) and `media/V27-bed.flac` (30 s loop, rain and city),
-  each with a `.json` of beats, onsets, and levels.
-- **S10**: `media/bed-tense.flac` has a middle: 59 % of its energy above 200 Hz, 34 % in 300 to 3000 Hz (before: 11 %
-  above 200 Hz). -20 LUFS.
+- **S11**: V02, V07, V27, V28, V38, and V43 are mixed, `"sound": "final"`, each picture byte-identical to its maker's.
+  -14.0 to -14.2 LUFS, true peak -1.2 dBTP or lower. V27 is new sound (bed, engine, tune, an event for each thing
+  the picture does); V43 has a pop for each of its 22 pieces and sound through to the end.
+- **S12**: `ends.md` has every final's first and last half second. None cut off or open silent. V13, V18, V35, V36,
+  V37, and V41 fell silent at the end; their closing chords are now held. V35 to V39's scripts were remade with that.
+- **S13**: `media/V30-bed.flac` (20 s loop, 120 bpm, knocks on every third picture at 12 a second),
+  `media/V12-tone.flac` (14 s, one bowl struck at 0), `media/V52-string.flac` (110, 220, 330, 440 Hz at 0, 4, 8, 12 s;
+  measured 109.95, 220.0, 329.96, 440.0). Each has its `.json`. V12's and V52's are set by peak (-3 dBFS), not
+  loudness: mix them to -14 with the film.
 
-## For the Gatekeeper
+## For the Gatekeeper and the Editor
 
-Ready to swap in, pictures passed: V04, V16, V18, V37, V39, V41.
-Mixed, pictures still `fix` when last judged: V02, V17, V19, V26, V28 (V28 is the new render, "Moody runs real
-Blender"). Each needs mixing again only if its picture changes.
+- **V43 is mixed**: swap it in on the page. V02 and V28 are final, as you judged them.
+- **V13, V18, V35, V36, V37, V39, V41 are new files** (pictures and voice times the same; V39 changed only in its
+  last fade). Swap them on the page. Cut from the new files, and cut again any version already made from the old ones.
 
 ## For the makers
 
-- **Film maker:** V29's tune and V27's bed are ready. V27's own draft sound has events on your times (switches, honks,
-  barks); push `V27.mp4` and I put those over the bed.
+- **V30, V12, V52** have their sound ready: put the `.flac` under the draft and time the picture from its `.json`.
+- **V07, V27, V38** came back `fix`. Their mixes are of the old pictures. When V27's times move, move `WINDOWS`,
+  `HONKS`, `BARKS`, and the literals in `tools/v27.py` with them.
 
 ## Run
 
 `python3 moody/sprint/tools/setup.py`, fetch the maker's branch, then from `tools/`:
 
-- `sh remix.sh V01|V02|V03|V25|V26|V28|V35|V36|V37|V39|V41`
-- `sh narrated.sh V13|V14|V16|V17|V18|V19`
+- `sh remix.sh V01|V02|V03|V07|V25|V26|V27|V28|V35|V36|V37|V38|V39|V41`
+- `sh narrated.sh V13|V14|V16|V17|V18|V19|V43`
 - `python3 deliver.py CARD SEAT REMAKE [MUSIC CREDIT]` writes the `.json` from the maker's current one.
-- `tracks.py ../media V29 V27`, `beds.py`.
-
-Cue times copied from a maker's ad, layout, or scene are in `split.py`, `story.py` (V19's blinks are its `TOWER` and
-`LANTERN`), and `v26.py`: when a fix moves a word or a beat, move it there too.
+- `tracks.py ../media V29 V27 V30 V12 V52`, `beds.py`.
 
 ## Next
 
-Compare each maker's picture md5 with mine; passed pictures first, then second tries, then new. V27 when pushed.
+V26, V17, V19, V07, V27, V38 as their pictures come back, then new deliveries. V17 and V19 still fall silent at the
+end in `media/`; their scripts are already changed.
 
 ## Not checked
 
-Nobody has heard any of it. I did not watch the mixes against the pictures or make contact sheets this shift (the
-pictures are the makers', unchanged): sync rests on the makers' own times. V04's camera moves were not checked against
-the hits by eye; its sound is in step with the track its shader reads.
+Nobody has heard any of it. I looked at frames of V27 and V43 against their times, not at speed; the other mixes rest on
+the makers' times. V43's quietest half second has the voice only 3.4 dB over the rest, at 18.0 s. `ruff` and
+`codespell` pass on my folder; `pre-commit` is not installed here and was not run.
 
 ## For Gus
 
