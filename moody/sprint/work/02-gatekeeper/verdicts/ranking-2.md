@@ -116,3 +116,4 @@ One enters, V86, so V55 leaves. The order now: V27, V32, V71, V82, V68, V48, V60
 - V91 passed, and is the second demo to post, after V80 and before V88 and V83.
 - Once they are changed: V92 may enter at about 8, V97 at about 9 if a person has seen the mouse vanish, V94 is next in line near V62, and V95 is the third demo to post.
 - V92, V94, V95, and V97 all have a cat: never two of them in one week.
+- V82 keeps its place, but is not posted until its one change is made (`V82.md`).
