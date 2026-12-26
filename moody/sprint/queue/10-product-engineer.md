@@ -11,6 +11,13 @@ Showrunner's, and a card keeps its id when it moves.
 
 #148 (default models, page texts, the take card) and #149 (the admin's Agent view) are open and belong to others.
 
+## P07 · The invented numbers on the home page
+
+`moody/web/src/landing/proof.ts` holds three invented figures that the live home page and `/ai-video-maker/` show. Take
+the band off both pages, in a way that brings it back in one edit once Gus has measured figures. No open pull request
+touches `moody/web/src/landing`. Done: one small commit series of its own in `ready.md`, first in the list, with both
+pages looked at on a laptop and a phone.
+
 ## P02 · What a customer sees when the image or video account runs out of money
 
 The fal account was reported negative on 25 December. Follow the refusal through `control/` to the chat. Done: a test

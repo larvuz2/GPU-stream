@@ -15,6 +15,10 @@ money"), and #148 corrects the pages. What is true: a *video* waits on a card th
 nothing is made until the person presses Generate. Also avoid "cloud GPU" (GPU machines may be switched off) and any
 video or image model's name (#148 changes both defaults).
 
+The site's figures ("48,000+ images", "6,500+ projects", "12,000+ hours") are invented: never repeat them. The 300 free
+credits pay for conversation, writing, and pictures, but not for video or cloud machines, Blender among them
+(`paid_for` in `moody/control/service.py`): never suggest that a first video or Blender is free.
+
 ## G01 · Set the bar
 
 Watch what exists: render short parts of the split-chat ads and look at the first drafts. Write

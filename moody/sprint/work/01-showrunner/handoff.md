@@ -11,14 +11,16 @@
 - C01: all twelve queues are on this branch, checked against `main` (944046e) and #146, #148, #149, and reordered. Card
   ids kept their meaning, because seats had already started from the first copy.
 - New cards: G03 and S04 (the gate's four videos first), G04 (the page of passed videos), P06 (what the pages promise and
-  the code does not do), K04 (ideas without posts), C03 (the hour-6 brief).
-- `for-gus.md`: seven decisions.
+  the code does not do), P07 (the invented numbers), K04 (ideas without posts), C03 (the hour-6 brief).
+- `for-gus.md`: eight decisions.
 - No seat had a handoff, a verdict, or a video yet, only the first draft of L01, so nothing was compared with the targets.
 
 ## Found, with how it was checked
 
 - The live `/ai-film-maker/` page says the agent quotes prices; `moody/STUDIO.md` says it never does. Read on both.
   The rule is written at the top of the queues that write claims.
+- The Launch lead's L01 found invented usage figures on the live home page and that free credits do not open video or
+  cloud machines. Both checked here, in the code and, for the figures, on the live pages. P07 and the claim rules follow.
 - #148 conflicts with `main` (`git merge-tree`); #149 does not. #148 changes the take card, `generation.py`, and most page
   texts, so V38 is held, L04 works from #148's text, and P02 and P01 keep some changes in `ready.md`.
 - The `fal` balance and whether GPU machines are on are not known here. Both are named as unknown.
@@ -40,4 +42,4 @@ Nothing yet.
 
 ## Only Gus
 
-See `for-gus.md`; the first two matter most.
+See `for-gus.md`; the first three matter most.

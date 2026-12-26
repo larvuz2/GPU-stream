@@ -15,6 +15,10 @@ money"), and #148 corrects the pages. What is true: a *video* waits on a card th
 nothing is made until the person presses Generate. Also avoid "cloud GPU" (GPU machines may be switched off) and any
 video or image model's name (#148 changes both defaults).
 
+The site's figures ("48,000+ images", "6,500+ projects", "12,000+ hours") are invented: never repeat them. The 300 free
+credits pay for conversation, writing, and pictures, but not for video or cloud machines, Blender among them
+(`paid_for` in `moody/control/service.py`): never suggest that a first video or Blender is free.
+
 Ads are not yours: the Growth agent and #146 have an owner.
 
 ## L01 · One true page about Moody
