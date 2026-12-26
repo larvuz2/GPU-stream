@@ -12,7 +12,7 @@
 - Always moving: the trembling star, chimney smoke, the other stars, the child's breath and blink.
 - Child: three and a half heads, sits with knees up, head tipped back, the arm points and settles.
 - One rule draws the proof: a thread's landing is noise; the eye is lit by the share of threads on it.
-- Beats: two lights, tilt up into the air, one thread, a bundle, long and short path, find it, ask.
+- Beats: two lights, tilt up into the air, one thread, a bundle, long and short path, find it, type, get it back.
 - Trace under each eye: the brightness of the last two seconds, jagged for the star, nearly flat for the planet.
 
 Takeaway: after this, you can tell a planet from a star.

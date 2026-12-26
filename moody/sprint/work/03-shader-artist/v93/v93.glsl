@@ -81,6 +81,28 @@ void limb(inout vec3 c, vec2 p, vec2 a, vec2 b, float ra, float rb, vec3 k) {
     c += col(0xffc890) * 0.22 * cover(d) * (1.0 - cover(e));
 }
 
+// The phone in the child's hand: it lights the face, is typed on, and then shows the two lights as a film.
+void phone(inout vec3 c, vec2 p, vec2 at, float size, vec2 face) {
+    vec2 q = mat2(0.97, -0.24, 0.24, 0.97) * (p - at) / size;
+    c += col(0x8fc8ff) * 0.16 * size * exp(-length(p - mix(at, face, 0.6) - vec2(30, 10)) / 60.0);
+    paint(c, col(0x10101c), box(q, vec2(0), vec2(48, 80), 12.0) * size);
+    float film = ease(26.4, 26.9);
+    vec3 screen = col(0x9fd0ff);
+    // lines of a message, typed one after another
+    for (int i = 0; i < 3; i++) {
+        float typed = ease(25.0 + 0.4 * float(i), 25.4 + 0.4 * float(i));
+        paint(screen, col(0x27406a), box(q, vec2(-32.0 + 30.0 * typed, -44.0 + 22.0 * float(i)), vec2(30.0 * typed, 5.0), 4.0) + 100.0 * (1.0 - step(0.01, typed)));
+    }
+    vec3 movie = mix(col(0x0b1236), col(0x3a2c6a), clamp((q.y + 70.0) / 140.0, 0.0, 1.0));
+    movie += col(0xbcd6ff) * (1.0 + n1(T * 9.0, 60.0)) * exp(-dot(q - vec2(-13, -34), q - vec2(-13, -34)) / 30.0);
+    movie += col(0xffd9a0) * 1.4 * exp(-dot(q - vec2(17, -48), q - vec2(17, -48)) / 36.0);
+    paint(movie, col(0x6a4a7a), 30.0 - q.y);
+    paint(movie, col(0xc98a22), cap(q, vec2(-10, 30), vec2(-6, 14), 9.0, 7.0));
+    paint(movie, col(0xc22f34), disc(q, vec2(-4, 4), 9.0));
+    screen = mix(screen, movie, film);
+    paint(c, screen, box(q, vec2(0), vec2(41, 72), 7.0) * size);
+}
+
 // The child on the ridge: `point` lifts the arm, `at` is where it points.
 void child(inout vec3 c, vec2 p, vec2 at, float point) {
     float breathe = 3.0 * sin(T * 1.7);
@@ -110,9 +132,12 @@ void child(inout vec3 c, vec2 p, vec2 at, float point) {
     c = mix(c, col(0xd06a60), 0.35 * cover(face) * exp(-dot(p - head - vec2(40, 30), p - head - vec2(40, 30)) / 380.0));
     float blink = 1.0 - 0.9 * smoothstep(0.06, 0.0, abs(fract(T / 3.1 + 0.3) - 0.5));
     vec2 eye = head + vec2(42, -6);
+    // the eye drops to the phone when it comes out
+    float hold = ease(24.3, 25.1);
+    vec2 look = mix(vec2(5, -4), vec2(6, 4), hold);
     paint(c, col(0xfff4ea), oval(p, eye, vec2(14, 14.0 * blink)));
-    paint(c, col(0x23131a), disc(p, eye + vec2(5, -4), 8.0) + 100.0 * (1.0 - cover(oval(p, eye, vec2(14, 14.0 * blink)))));
-    paint(c, vec3(1.0), disc(p, eye + vec2(8, -7), 2.8) + 100.0 * (1.0 - blink));
+    paint(c, col(0x23131a), disc(p, eye + look, 8.0) + 100.0 * (1.0 - cover(oval(p, eye, vec2(14, 14.0 * blink)))));
+    paint(c, vec3(1.0), disc(p, eye + look + vec2(3, -3), 2.8) + 100.0 * (1.0 - blink));
     paint(c, col(0x3a1c20), cap(p, eye + vec2(-14, -20), eye + vec2(14, -28), 3.5, 2.5));
     paint(c, col(0x7a2c34), cap(p, head + vec2(46, 40), head + vec2(66, 33), 4.0, 3.0));
     paint(c, skin * 0.9, oval(p, head + vec2(-12, 10), vec2(15, 20)));
@@ -130,12 +155,15 @@ void child(inout vec3 c, vec2 p, vec2 at, float point) {
     vec2 up = normalize(at - sh);
     vec2 dir = normalize(mix(vec2(0.55, 0.83), up + vec2(0.3, 0.0), point));
     vec2 elbow = sh + normalize(mix(vec2(0.35, 0.94), up + vec2(1.1, 0.75), point)) * 96.0;
+    elbow = sh + normalize(mix(elbow - sh, vec2(0.35, 0.94), hold)) * 96.0;
+    dir = normalize(mix(dir, vec2(0.95, -0.42), hold));
     vec2 wrist = elbow + dir * 98.0;
     limb(c, p, sh, elbow, 30.0, 23.0, jumper);
     limb(c, p, elbow, wrist, 23.0, 16.0, jumper);
     limb(c, p, wrist, wrist + dir * 22.0, 17.0, 16.0, skin);
     limb(c, p, wrist + dir * 24.0, wrist + dir * (34.0 + 30.0 * point), 8.0, 6.0, skin);
     limb(c, p, wrist + dir * 10.0, wrist + dir * 18.0 + vec2(-dir.y, dir.x) * -24.0, 8.0, 6.0, skin);
+    if (hold > 0.0) phone(c, p, wrist + vec2(34, -40), smoothstep(0.0, 0.6, hold), head);
 }
 
 const vec2 STAR = vec2(490, 570);
@@ -280,7 +308,9 @@ vec3 cutaway(vec2 p) {
     c = mix(c, lime(), point * cover(abs(disc(p, vec2(starAt, SRC), 46.0 + 5.0 * sin(T * 6.0))) - 5.0));
     thread(c, p, starAt, starAt, 21.0, 170.0, blue, 6.0, grown);
     eye(c, p, vec2(starAt, EYE + 46.0), lit, blue);
-    if (grown > 0.999) trace(c, p, starAt, true, blue);
+    vec3 before = c;
+    trace(c, p, starAt, true, blue);
+    c = mix(before, c, ease(9.0, 9.5));
     if (both > 0.0) {
         vec3 d = c;
         float show = ease(PLANET_AT + 0.4, PLANET_AT + 2.0);
@@ -297,7 +327,9 @@ vec3 cutaway(vec2 p) {
             thread(d, p, from, 790.0, seed, 130.0, mix(warm * 0.33, lime() * 1.3, mine), mix(2.2, 6.0, mine), show);
         }
         eye(d, p, vec2(790, EYE + 46.0), planetLit(T) * step(0.999, show), warm);
-        if (show > 0.999) trace(d, p, 790.0, false, warm);
+        vec3 under = d;
+        trace(d, p, 790.0, false, warm);
+        d = mix(under, d, ease(PLANET_AT + 2.0, PLANET_AT + 2.5));
         c = mix(c, d, both);
     }
     return c;

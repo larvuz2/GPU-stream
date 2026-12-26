@@ -136,7 +136,7 @@ def sound(voice: np.ndarray) -> np.ndarray:
 def master(raw: Path, out: Path) -> None:
     """Gain to -14 LUFS from a measuring pass, with a limiter that keeps peaks under -1 dBTP."""
     heard = subprocess.run(["ffmpeg", "-hide_banner", "-i", raw, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, check=True).stderr
-    gain = -13.6 - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", heard)[-1])
+    gain = -12.6 - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", heard)[-1])
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af", f"volume={gain:.2f}dB,alimiter=limit=0.74:attack=3:release=60:level=false", "-ar", str(RATE), out], check=True)
 
 
