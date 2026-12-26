@@ -47,6 +47,50 @@ def test_status_errors_report_the_recovery_action_without_canceling(status, cate
     assert seen == ["POST", "GET"] and "secret" not in str(failed.value)
 
 
+LOCKED = {"detail": "User is locked. Reason: Exhausted balance. Top up your balance at fal.ai/dashboard/billing."}
+
+
+@pytest.mark.parametrize(("status", "body"), [
+    (403, LOCKED), (403, {"detail": "User is locked. Reason: Admin lock."}), (402, {"detail": "Payment required"}),
+])
+def test_a_refusal_of_moodys_own_fal_account_is_billing_and_logged_for_the_operator(caplog, status, body):
+    fal = Fal("elt", transport=httpx.MockTransport(lambda request: httpx.Response(status, json=body)))
+    with pytest.raises(fal_queue.QueueError) as failed:
+        fal.run(MODEL, {"prompt": "hello"}, lambda: True, 0)
+    assert failed.value.recovery == {
+        "category": "billing", "job_state": "rejected", "next_action": "restore_billing", "http_status": status,
+    }
+    assert "fal.ai/dashboard" not in str(failed.value) and not failed.value.can_fallback
+    assert [record.levelname for record in caplog.records if record.name == "fal_queue"] == ["ERROR"]
+
+
+def test_a_plain_denial_is_still_about_access_and_is_logged_for_the_operator(caplog):
+    denied = httpx.MockTransport(lambda request: httpx.Response(403, json={"detail": "Not allowed to use this application"}))
+    with pytest.raises(fal_queue.QueueError) as failed:
+        Fal("elt", transport=denied).run(MODEL, {}, lambda: True, 0)
+    assert failed.value.category == "authorization"
+    assert [record.levelname for record in caplog.records if record.name == "fal_queue"] == ["ERROR"]
+
+
+def test_the_chat_says_an_exhausted_fal_account_is_moodys_and_the_same_call_runs_once_it_is_paid(studio, fal_catalog):
+    film, queue = new_project(studio.client), fal_catalog.queue
+    fal_catalog.queue = lambda request: httpx.Response(403, json=LOCKED)
+    lamp = {"prompt": "A lamp"}
+    call = use("generate_image", **lamp)
+    studio.model.script(reply(call), reply(say("Pictures are paused.")))
+    before = studio.store.profiles[ALICE.id]["credits"]
+    message(studio.client, film["id"], "A lamp")
+    refused = ended(studio.client, film["id"])[-1]
+    assert not refused["ok"] and refused["summary"] == fal_queue.ACCOUNT_REFUSED
+    told = tool_results(studio.model.requests[-1])[call["id"]]["content"]
+    assert fal_queue.ACCOUNT_REFUSED in told and "dashboard" not in told
+    assert tool_charges(studio) == [] and before - studio.store.profiles[ALICE.id]["credits"] < 1, "only the agent's own turn"
+    fal_catalog.queue = queue
+    studio.model.script(reply(use("generate_image", **lamp)), reply(say("Made.")))
+    message(studio.client, film["id"], "Try again")
+    assert ended(studio.client, film["id"])[-1]["ok"] and len(fal_catalog.runs) == 1 and len(tool_charges(studio)) == 1
+
+
 def test_a_transient_status_and_result_read_respect_retry_after_on_the_same_job(monkeypatch):
     seen, now = [], [0.0]
     monkeypatch.setattr(fal_queue, "time", SimpleNamespace(monotonic=lambda: now[0]))

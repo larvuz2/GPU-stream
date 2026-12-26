@@ -7,10 +7,18 @@ A submission is sent once. A read or result-fetch failure can be retried
 against its existing request. A local deadline ends the wait, and only an
 explicit stop asks the queue to cancel. Provider URLs and response bodies
 stay out of the recovery messages exposed to the model and the project log.
+
+A refusal of the deployment's own fal account is the operator's to settle.
+fal locks an account whose balance is spent and answers 403, the status of
+a bad key too, so the two are told apart by the lock its answer names
+(`account_locked`). The person is told that the pause is Moody's and not
+about their credits (`ACCOUNT_REFUSED`), and either refusal is an ERROR in
+the operator's log.
 """
 
 from __future__ import annotations
 
+import logging
 import re
 import time
 from dataclasses import asdict, dataclass
@@ -21,11 +29,18 @@ from urllib.parse import urlsplit
 
 import httpx
 
+log = logging.getLogger(__name__)
 QUEUE_URL = "https://queue.fal.run"
 POLL_SECONDS = 3.0
 QUEUE_HTTP_SECONDS = 30.0
 MAX_BACKOFF_SECONDS = 15.0
 QUEUE_ID = re.compile(r"[a-zA-Z0-9_-]{1,200}\Z")
+# What the person and the model read when fal refuses the deployment's own account
+ACCOUNT_REFUSED = (
+    "Moody's own account with fal, which makes this, is paused until Moody's team restores it. "
+    "This has nothing to do with the credits in Moody, and this request was not charged. "
+    "Other models on fal are paused too, so try again later with the same settings."
+)
 
 
 class GenerationStopped(Exception):
@@ -141,6 +156,11 @@ def retry_after(response: httpx.Response) -> float:
         return 0.0
 
 
+def account_locked(status: int, detail: Any) -> bool:
+    """Whether fal refused the deployment's account for its money or by a lock, rather than its key or its access to a model."""
+    return status == 402 or (status == 403 and isinstance(detail, str) and "user is locked" in detail.lower())
+
+
 def rejected(status: int, body: dict[str, Any] | None, stage: str) -> QueueError:
     """Classify a provider response without relaying its text or any private addresses."""
     body = body or {}
@@ -151,13 +171,15 @@ def rejected(status: int, body: dict[str, Any] | None, stage: str) -> QueueError
         for code in codes if isinstance(code, (dict, str))
     ).lower()
     state = "rejected" if stage == "submit" else "acknowledged"
+    if account_locked(status, detail):
+        log.error("fal refused Moody's account at %s (HTTP %d): check its balance and any lock in fal's billing dashboard", stage, status)
+        return QueueError("billing", state, "restore_billing", ACCOUNT_REFUSED, status)
     if status in (401, 403):
+        log.error("fal denied Moody's key at %s (HTTP %d): check FAL_KEY and its access to the model", stage, status)
         message = "fal denied access to the queue. Restore provider access."
         if stage != "submit":
             message += " Resume the existing request with the same settings."
         return QueueError("authorization", state, "restore_access", message, status)
-    if status == 402:
-        return QueueError("billing", state, "restore_billing", "fal refused the request because of provider billing.", status)
     if any(word in types for word in ("moderation", "content_policy", "content policy", "nsfw", "safety")):
         return QueueError("moderation", "failed", "revise_content", "fal refused the content under its moderation rules.", status)
     if stage != "status" and status in (400, 422):
