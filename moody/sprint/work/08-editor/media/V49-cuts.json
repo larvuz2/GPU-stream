@@ -1,0 +1,20 @@
+[
+  {
+    "opening": "a",
+    "file": "V49-a.mp4",
+    "seconds": 20.0,
+    "bytes": 10551475,
+    "lufs": -14.1,
+    "peak_dbtp": -1.6,
+    "misses": []
+  },
+  {
+    "opening": "c",
+    "file": "V49-c.mp4",
+    "seconds": 21.51,
+    "bytes": 11338459,
+    "lufs": -14.0,
+    "peak_dbtp": -1.6,
+    "misses": []
+  }
+]

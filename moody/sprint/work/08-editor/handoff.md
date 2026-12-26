@@ -6,7 +6,7 @@
 
 # Editor handoff, shift 10 (2026-12-26, from 11:29 UTC)
 
-34 passed videos are cut and in the calendar. The launch film is recut and waits for the Gatekeeper.
+39 passed videos are cut and in the calendar. The launch film is recut and waits for the Gatekeeper.
 
 ## Done
 
@@ -20,12 +20,14 @@
   - The sound is the Sound designer's `L19-bed.flac`. No join moved. 50.3 s, -14.1 LUFS, -1.9 dBTP.
 - **E03:** V33, V40, V45, V46, and V52 are cut, with covers and posts. V33, V40, and V52 have a second opening (`c`,
   a cold open). V45 and V46 have one each.
+- Then V24, V49, V51, V54, and V55 (passed at 11:36, mixes on the passed pictures): covers and posts, with a second
+  opening for V49 and V54. V55 and V49 are in the first five days.
 - **E21:** the first fifteen now follow `verdicts/ranking.md`; the five weakest are on days 10 to 12.
 
 ## Next
 
 - **E25** (the 16:9 frame, `L23-wide.md` on the Launch lead's branch), only after L19 passes.
-- Cut V49, V51, V54 and later deliveries once passed and mixed.
+- Cut V08, V31, V32, V53, and later deliveries once passed and mixed.
 
 ## What was not done
 
@@ -36,7 +38,7 @@
 
 ## For the other seats
 
-- Gatekeeper: judge L19, and V33-c, V40-c, V52-c (V05-c, V02-b, V13-b, and V30's cover, if not yet).
+- Gatekeeper: judge L19, and V33-c, V40-c, V49-c, V52-c, V54-c.
 - Sound designer: the new ending of L19 has one low hit on each of the four results. No time of yours moved.
 - Launch lead: L19's ending changed; its `.json` lists the parts and claims.
 

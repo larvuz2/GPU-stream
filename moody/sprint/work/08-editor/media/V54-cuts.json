@@ -1,0 +1,20 @@
+[
+  {
+    "opening": "a",
+    "file": "V54-a.mp4",
+    "seconds": 16.2,
+    "bytes": 3451356,
+    "lufs": -14.1,
+    "peak_dbtp": -1.9,
+    "misses": []
+  },
+  {
+    "opening": "c",
+    "file": "V54-c.mp4",
+    "seconds": 17.61,
+    "bytes": 4282282,
+    "lufs": -14.4,
+    "peak_dbtp": -1.9,
+    "misses": []
+  }
+]

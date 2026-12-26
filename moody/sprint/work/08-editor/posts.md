@@ -634,3 +634,96 @@ Headline: the video's own words; no plate
 > moody.tools  
 
 Check: Read against the passed video.
+
+## V24 · Someone is knocking from inside
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Someone is knocking from inside)
+
+> Ada found an egg in the snow. At midnight it knocked.  
+> Listen for the second knock. A made-up tale, drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Alguien toca desde adentro)
+
+> Ada encontró un huevo en la nieve. A medianoche, tocó.  
+> Pon atención al segundo toquido. Un cuento inventado, dibujado con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video.
+
+## V49 · A storm in a bottle
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: A storm in a bottle)
+
+> It's only a model. Then the lamp goes out.  
+> Keep an eye on the teacup. Drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Tormenta en una botella)
+
+> Es solo una maqueta. Hasta que se apaga la lámpara.  
+> No pierdas de vista la taza. Dibujado con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video.
+
+## V51 · A soap bubble's last three seconds
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: A soap bubble's last three seconds)
+
+> This soap bubble has three seconds left.  
+> Every color in it was computed from how thick its skin is.  
+> moody.tools  
+
+**Español** (título de Shorts: Los últimos tres segundos de una burbuja)
+
+> A esta burbuja de jabón le quedan tres segundos.  
+> Cada color se calculó a partir del grosor de su pared.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video.
+
+## V54 · Ask for a lamp, keep the file
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Ask for a lamp. Keep the file.)
+
+> Ask for a lamp that bends, change its color, and keep the Blender file.  
+> The chat in this video is an illustration.  
+> moody.tools  
+
+**Español** (título de Shorts: Pide una lámpara y quédate con el archivo)
+
+> Pide una lámpara que se doble, cámbiale el color y quédate con el archivo de Blender.   <!-- codespell:ignore doble -->
+> El chat de este video es una ilustración. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video. It is not a recording.
+
+## V55 · The robot at the red light
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Would you wait at this red light?)
+
+> No car. No one watching. The light is red.  
+> Would you wait? Drawn in code. moody.tools  
+
+**Español** (título de Shorts: El robot y el semáforo en rojo)
+
+> Ni un coche. Nadie mirando. El semáforo en rojo.  
+> ¿Tú esperarías? Dibujado con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video.

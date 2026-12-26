@@ -6,8 +6,8 @@
 
 # Calendar: two weeks, three posts a day
 
-34 videos are ready for Gus to watch and post (checked 2026-12-26, about 11:45 UTC): every passed card up to V52, with V45 and V46. Rows marked waiting have no passed video yet. Nobody in the sprint can hear, so listen before posting. The
-Gatekeeper has not yet judged the new openings of V33, V40, and V52.
+39 videos are ready for Gus to watch and post (checked 2026-12-26, about 11:50 UTC): every card that has passed and has final sound. Rows marked waiting have no passed video yet. Nobody in the sprint can hear, so listen before posting. The
+Gatekeeper has not yet judged the new openings of V33, V40, V49, V52, and V54.
 
 - A post is one video with one opening, sent to all four networks. Day 1 is the first day Gus posts. No hour of day is
   set: there are no results to choose one from.
@@ -36,17 +36,17 @@ Gatekeeper has not yet judged the new openings of V33, V40, and V52.
 | 3 | 2 | shader | V05 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V05.mp4` | V05 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 3 | 3 | demo | V35 | c | `V35-c.mp4` | V35 | TikTok, Reels, Shorts, X | ready | `/ai-film-maker/` |
 | 4 | 1 | story | V14 | b | `V14-b.mp4` | V14 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 4 | 2 | film or 3D | V25 | c | `V25-c.mp4` | V25 | TikTok, Reels, Shorts, X | ready | `/ai-film-maker/` |
+| 4 | 2 | film or 3D | V55 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V55.mp4` | V55 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 4 | 3 | demo | V37 | c | `V37-c.mp4` | V37 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 5 | 1 | story | V18 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V18.mp4` | V18 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
-| 5 | 2 | shader | V03 | c | `V03-c.mp4` | V03 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 5 | 2 | film or 3D | V49 | c | `V49-c.mp4` | V49 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 5 | 3 | demo | V41 | c | `V41-c.mp4` | V41 | TikTok, Reels, Shorts, X | ready | `/ai-floor-plan-generator/` |
 | 6 | 1 | story | V16 | c | `V16-c.mp4` | V16 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 6 | 2 | film or 3D | V28 | b | `V28-b.mp4` | V28 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 6 | 3 | shader | V12 | c | `V12-c.mp4` | V12 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 7 | 1 | demo | V36 | c | `V36-c.mp4` | V36 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 7 | 2 | film or 3D | V26 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V26.mp4` | V26 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
-| 7 | 3 | story | V43 | c | `V43-c.mp4` | V43 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 7 | 3 | story | V24 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V24.mp4` | V24 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 8 | 1 | shader | V02 | c | `V02-c.mp4` | V02 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 8 | 2 | story | V19 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V19.mp4` | V19 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 8 | 3 | film or 3D | V33 | c | `V33-c.mp4` | V33 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -60,9 +60,9 @@ Gatekeeper has not yet judged the new openings of V33, V40, and V52.
 | 11 | 2 | story | V17 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V17.mp4` | V17 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 11 | 3 | shader | V07 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V07.mp4` | V07 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 12 | 1 | demo | V39 | c | `V39-c.mp4` | V39 | TikTok, Reels, Shorts, X | ready | `/` |
-| 12 | 2 | shader | V51 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
-| 12 | 3 | demo | V54 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
-| 13 | 1 | film or 3D | V49 | c | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 12 | 2 | shader | V51 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V51.mp4` | V51 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 12 | 3 | demo | V54 | c | `V54-c.mp4` | V54 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
+| 13 | 1 | shader | V03 | c | `V03-c.mp4` | V03 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 13 | 2 | shader | V06 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 13 | 3 | story | V53 | c | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 14 | 1 | demo | V56 | c | — | — | TikTok, Reels, Shorts, X | waiting | — |
@@ -70,11 +70,11 @@ Gatekeeper has not yet judged the new openings of V33, V40, and V52.
 | 14 | 3 | film or 3D | V31 | c | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 15 | 1 | story | V20 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 15 | 2 | shader | V09 | c | — | — | TikTok, Reels, Shorts, X | waiting | — |
-| 15 | 3 | film or 3D | V55 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 15 | 3 | film or 3D | V25 | c | `V25-c.mp4` | V25 | TikTok, Reels, Shorts, X | ready | `/ai-film-maker/` |
 | 16 | 1 | story | V23 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 16 | 2 | demo | V57 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 16 | 3 | film or 3D | V32 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
-| 17 | 1 | story | V24 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 17 | 1 | story | V43 | c | `V43-c.mp4` | V43 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 17 | 2 | shader | V10 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 17 | 3 | film or 3D | V34 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 18 | 1 | shader | V11 | c | — | — | TikTok, Reels, Shorts, X | waiting | — |
@@ -97,10 +97,10 @@ Styles take turns, so a few days hold two films or stories. The five weakest (V3
 | V05 | A city rises under its equation in the first second |
 | V35 | One harbor changes look three times |
 | V14 | The viewer loses a game within two seconds |
-| V25 | Three of its looks would each make a film |
+| V55 | A small story with no voice; the most lovable character so far |
 | V37 | A table stands up within two seconds |
 | V18 | The best written story, with pictures that act it |
-| V03 | The glass crown is a fine single still |
+| V49 | The Gatekeeper puts it among the five best |
 | V41 | The most convincing demo, because the plan shown is real |
 
 ## The linked pages
@@ -109,10 +109,10 @@ Each was read on 2026-12-26, from its HTML; none was looked at in a browser.
 
 | Page | Videos | Does it show or name what the video shows? |
 |---|---|---|
-| `/text-to-animation/` | V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V33, V43, V45, V46, V52 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
+| `/text-to-animation/` | V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
 | `/ai-video-maker/` | V13, V16, V18, V19, V48 | Yes: Map Story, Whiteboard Sketch, Paper Theater, and Shadow Play, with the sky question. It says videos need a plan |
 | `/ai-film-maker/` | V25, V35, V38 | Yes for V35 (two or three style frames) and V38 (a price on each video's card). V25 shows six looks, more than it says |
 | `/ai-creative-agent/` | V36, V42 | Yes for V42 (a game in the browser you jump in). No for V36: it does not mention memory |
 | `/ai-floor-plan-generator/` | V41 | Yes, exactly |
-| `/blender-online/` | V26, V28, V37 | Yes: Blender in a browser tab, with a table among its examples |
+| `/blender-online/` | V26, V28, V37, V54 | Yes: Blender in a browser tab, with a table among its examples |
 | `/` | V39, V40 | V40: the FAQ says a project keeps its files. V39: no: no page read here names MIDI |
