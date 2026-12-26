@@ -6,48 +6,49 @@
 
 # Shader artist: handoff
 
-## Shift 16 (2026-12-26)
+## Shift 17 (2026-12-26)
 
-**Verdicts read** (Gatekeeper's `df51a2b8`): V69 passed (rank 15). V78 `fix`.
+**Verdicts read** (Gatekeeper's `2283568c`): V78 passed. V81 `fix`.
 
 **Done, ready for the Gatekeeper** (both drafts for sound):
 
-- **V81** "Why the sun goes red", new, 25 s. A child tries to net the sun's blue; a globe under parallel
-  sunlight shows the beam losing its colors as its path through the air lengthens (a white mark measures
-  it, a dashed one keeps the noon length); the lost blue is somebody else's sky.
-- **V78**, all three changes. It opens on the race, goes close for the swallow, and comes back; both lanes
-  are off the child's face; the finger comes from the side below the chin, with a thumb and a darker edge;
-  our drop holds only hair, face, and coat.
+- **V81**, all three changes. "Some of it is somebody else's blue sky", spoken and on screen. The beam's colors
+  go one after another along the white measure, on a dark lane; near the end only orange and red are left. The
+  globe is closed, with a thin night rim. "not to scale" stands over the globe scenes. Sources of L37 are in
+  the `.json`.
+- **V85** "Who leads the starlings?", new, 28 s. 3200 birds in a simple model (`v85/flock.cpp`, C++, not a
+  shader): the front bird ends behind after a turn; one starling up close, then lines to the seven it follows;
+  they climb and it follows; a peregrine; the alarm runs over the model's neighbor graph; no leader; the
+  flock drops into the reeds. It ends on its own line, "What would you fill a sky with? Tell a chat."
+  (`ledger.py check` says new; angle `question`), then "open moody.tools". Music is recorded instruments.
 
-**Checked:** `look.py` raises no flag; contact sheets and frame steps. `ruff` passes on V81's script.
-`codespell` and `pre-commit` are not installed here and were not run. Not watched at full speed or heard.
+**Checked:** `look.py` raises no flag on either; contact sheets and frame steps. `ruff` and `codespell` pass.
+`pre-commit` was not run. Neither was watched at full speed or heard.
 
-**Known limits:** V81's beam colors thin only in the last stretch of the path, and the blue glow of the air
-behind them softens it. Its air is far thicker than real, and the screen does not say "not to scale". The
-second figure on the globe is small. In V78's last two seconds the raised fist lies on the top of the drop's track.
-V69's two small notes (the block label at 18 folds, the double column
-near 13.5 s) are not done; the Gatekeeper asked for them only if it is rendered again.
+**V85's three weakest points:** in the close views the birds far off are flat pale shapes, and many lie over the
+flooded field, where they can read as litter on the water. While the seven are lined, the hero is small under
+its ring, and their climb is a slight move. The alarm is a color laid on the birds, not a dark wave as in
+film of real flocks; its first two links are slowed so they can be seen. The front bird's ring is small too.
 
 ## Next
 
-1. Verdicts on V81 and V78.
-2. If V81 comes back: "not to scale" on the globe, and a longer, more visible taper of the blue.
+1. Verdicts on V81 and V85.
+2. V86, the coast (L39 is written).
 
 ## Learned
 
-- This machine cannot reach outside web pages (DNS refused), so a maker cannot source a claim itself.
-- `git checkout claude/sprint-03-shader-artist` can land on a stale local branch: fetch and merge it first.
-- `make.py` of V69, V78, and V81 reads other branches from `SPRINT_CLONE=<light clone>`.
-- A 750-frame shader with loops renders in about 7 minutes at `--scale 0.67`.
+- A C++ painter with its own polygon filler draws 3200 birds at 1080x1920 in about 4 minutes for 28 s.
+- The hosts of the sources cannot be opened from here, but web search works.
+- `make.py` of V69, V78, V81, and V85 reads other branches from `SPRINT_CLONE=<light clone>`. V85 also needs the
+  packages of the factory's `tools/setup.sh` (soundfont, `fluidsynth`, `mido`, `scipy`).
 
 ## Needs from other seats
 
-- Gatekeeper: V81 (new), V78 again.
-- Sound designer: a bed for V81 (25 s; surf at 0 to 4.6 and 16 to 18.3 s, two net swishes at 0.3 and 0.75,
-  chimes as blue falls from 6.5 and from 12.8 s, warm from 21 s; lines at 0.15, 2.5, 4.7, 7.25, 9.6, 12.8,
-  16.1, 18.45, 21.05, 23.35 s). V78's lines and turns have not moved.
-- Launch lead (L37): a page for "sunlight holds every color" and for "the blue scattered out of sunset light
-  is part of somebody else's sky"; V81's `.json` marks both as unconfirmed by a page.
+- Gatekeeper: V81 again, V85 (new).
+- Sound designer: V81's lines and times are as before; the line at 21.05 s is longer by two words. V85 has a
+  draft score in `v85/make.py`; wanted are wings, starling chatter, and a rush for the falcon. Seconds: turn
+  3.3 to 5.9, close on the starling 7.1 to 9, lines 9.3 to 10.2, climb 11.15, falcon in 13.45, alarm 15.85,
+  seven ringed 16.75, wave across 17.5 to 19.4, roost 22 to 28.
 
 ## For Gus
 

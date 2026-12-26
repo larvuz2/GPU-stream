@@ -1,0 +1,41 @@
+{
+  "card": "V85",
+  "title": "Who leads the starlings?",
+  "style": "computed murmuration: a C++ flock model and painter; a starling up close with its seven neighbors named by lines; a peregrine; the flock going to roost in a reed bed at dusk",
+  "feature": "an explainer drawn in code",
+  "claims": [
+    {
+      "text": "this one watches only about seven neighbors",
+      "source": "Ballerini et al., PNAS 2008, on average six to seven: https://pmc.ncbi.nlm.nih.gov/articles/PMC2234121 (read as a search summary)"
+    },
+    {
+      "text": "when they turn, it turns; one bird swerves, its neighbors follow, then theirs",
+      "source": "Attanasi et al., Nature Physics 2014, a turn starts in one place and passes bird to bird: https://pmc.ncbi.nlm.nih.gov/articles/PMC4173114 (read as a search summary). The picture is a simple model, and says so on screen; the colored wave is the model's neighbor graph, slowed at its first two links to be seen"
+    },
+    {
+      "text": "no leader; just neighbors",
+      "source": "The Launch lead's facts.md (L38), search summaries, no page opened: https://www.nationalgeographic.com/photography/article/starling-birds-flock-cloud and https://arxiv.org/pdf/0911.4393. Meant as: no bird is in charge"
+    },
+    {
+      "text": "the flock turns, and now the front bird trails behind",
+      "source": "Computed in this model (v85/flock.cpp prints how many birds are ahead of it: 2858 of 3200)"
+    },
+    {
+      "text": "Drawn in code.",
+      "source": "v85/flock.cpp and v85/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"
+    }
+  ],
+  "cta": {
+    "angle": "question",
+    "words": "What would you fill a sky with? Tell a chat.",
+    "at": 22.8
+  },
+  "credits": [
+    "Flock in the manner of Reynolds, Flocks, Herds and Schools (SIGGRAPH 1987), with the seven-neighbor rule of Ballerini et al.; code written for this film",
+    "Draft music: MuseScore General soundfont (MIT) played by the factory's band.py",
+    "Voice: Kokoro af_heart, spoken with the Scout's read_aloud.py"
+  ],
+  "seconds": 28.0,
+  "sound": "draft",
+  "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v85/make.py"
+}
