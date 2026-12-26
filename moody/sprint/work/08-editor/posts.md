@@ -542,3 +542,95 @@ Headline: the video's own words; no plate
 > moody.tools  
 
 Check: Read against the passed video. Never quote a number of credits. Not in the first week.
+
+## V33 · One line
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: The brush never lifts)
+
+> One brush, one line, and it never lifts.  
+> Watch where the line goes at the very end.  
+> Drawn in code. moody.tools  
+
+**Español** (título de Shorts: El pincel nunca se levanta)
+
+> Un pincel, una sola línea, y nunca se levanta.  
+> Fíjate a dónde va la línea al final.  
+> Dibujado con código. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video.
+
+## V40 · A song, a cover, and a video
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: A song, a cover, and a video in one project)
+
+> Ask for a track, then a cover, then a video that moves to it.  
+> All of it stays in one project. The chat in this video is an illustration.  
+> moody.tools  
+
+**Español** (título de Shorts: Canción, portada y video en un mismo proyecto)
+
+> Pide una canción, luego la portada, luego un video que se mueva con ella.  
+> Todo se queda en un mismo proyecto. El chat de este video es una ilustración. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video. Do not say Moody made this song, cover, or video.
+
+## V45 · Three things in a coat pocket
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Three things in a coat pocket)
+
+> A secondhand coat, and three things nobody drops by accident.  
+> Would you have taken the train? The story is made up.  
+> moody.tools  
+
+**Español** (título de Shorts: Tres cosas en el bolsillo de un abrigo)
+
+> Un abrigo de segunda mano y tres cosas que nadie deja caer por accidente.  
+> ¿Tú habrías tomado el tren? La historia es inventada. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video.
+
+## V46 · Why your recorded voice sounds strange
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Why does your recorded voice sound strange?)
+
+> You hear yourself two ways. A recording only gets one.  
+> So the voice you dislike can be close to the one your friends know.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué tu voz grabada suena rara?)
+
+> Te oyes de dos maneras. La grabación solo capta una.   <!-- codespell:ignore te -->
+> Por eso la voz que no te gusta puede parecerse a la que conocen tus amigos. (El video está en inglés.)   <!-- codespell:ignore te -->
+> moody.tools  
+
+Check: Read against the passed video. Keep "can" and "close to".
+
+## V52 · Four notes, one string
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Four notes from one string)
+
+> Touch one string in the middle, then a third, then a quarter.  
+> Then pluck it and hear them all at once.  
+> Drawn in code. moody.tools  
+
+**Español** (título de Shorts: Cuatro notas de una sola cuerda)
+
+> Toca una cuerda a la mitad, luego a un tercio, luego a un cuarto.  
+> Después púlsala y óyelas todas juntas.  
+> Dibujado con código. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video.
