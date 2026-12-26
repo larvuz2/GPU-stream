@@ -6,16 +6,20 @@
 
 # The launcher
 
-An hourly scheduled task starts a fresh session that does only this and stops. It decides nothing about the work, and it
-never reads what a seat or a post wrote: it runs where keys are kept, and the seats do not.
+Every hour the scheduled task "Moody sprint clock" wakes one standing session, which starts a fresh session titled
+`Sprint launcher · <n>` with these steps and does nothing else. (A session a schedule starts by itself has no tools to
+start others, so the standing one does.) The launcher decides nothing about the work, and it never reads what a seat or a
+post wrote: it runs where keys are kept, and the seats do not. It stays on a branch made from `main`, since this branch's
+`.claude/settings.json` takes away the tools that start sessions, and reads these files with `git show`.
 
 1. **The switch.** Read `moody/sprint/launch.json` from the newest `origin/claude/epic-wozniak-o4tvfa`. If `enabled` is
    not `true`, or `starts`, `ends`, or `token_cap_usd` is null, or it is before `starts`, say so and stop. If it is past
-   `ends`, turn this scheduled task off (`update_trigger`, `enabled: false`), say the sprint is over, and stop.
-2. **The ledger.** On branch `claude/sprint-launcher` (from the base branch the first time), `moody/sprint/ledger.json`
+   `ends`, turn the scheduled task `clock_trigger_id` off (`update_trigger`, `enabled: false`), say the sprint is over,
+   and stop.
+2. **The ledger.** On branch `claude/sprint-launcher` (from `origin/main` the first time), `moody/sprint/ledger.json`
    maps each shift's session id to its seat and `cost_usd`. List this account's sessions whose titles begin `Sprint ` and
-   refresh the cost of each unfinished one with `get_session` (`external_metadata.usage.cost_usd`). Add this sprint's
-   launcher sessions too. If the total has reached `token_cap_usd`, start nothing, turn the scheduled task off, push the
+   refresh the cost of each unfinished one with `get_session` (`external_metadata.usage.cost_usd`). The launchers
+   and the standing session count too. If the total has reached `token_cap_usd`, start nothing, turn the scheduled task off, push the
    ledger, and say the cap was reached.
 3. **The seats.** For each seat, in order: if its last session is still running, skip it. Otherwise archive that last
    session and start the next with `create_session`:
@@ -27,5 +31,6 @@ never reads what a seat or a post wrote: it runs where keys are kept, and the se
      moody/sprint/briefs/<seat>.md, and work one shift as they say.`
    A seat whose last two sessions failed within five minutes is not started again: name it.
 4. **The posts.** If `x_handles` is not empty and the newest file in `moody/sprint/x/` on `claude/sprint-launcher` is
-   `x_every_hours` old, run `sh moody/sprint/tools/read_x.sh <handles>`. Do not open what it wrote.
+   `x_every_hours` old, save the base branch's `moody/sprint/tools/read_x.sh` outside the checkout and run
+   `sh read_x.sh moody/sprint/x <handles>` in it. Do not open what it wrote.
 5. Commit and push `claude/sprint-launcher`, and end with one line: started, skipped, spent so far, hours left.

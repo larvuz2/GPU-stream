@@ -17,4 +17,4 @@ Each shift: first the makers' waiting drafts, oldest first, then tracks they ask
 within a frame or two. The voice stays clear over the music. Mix to about -14 LUFS with peaks under -1 dBTP, no silence
 at the start, and a clean end or a loop.
 
-Deliver the mixed `out/<card>.mp4` and its `.json` with `"sound": "final"` on your own branch.
+Deliver the mixed `media/<card>.mp4` and its `.json` with `"sound": "final"` on your own branch.

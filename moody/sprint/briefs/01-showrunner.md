@@ -23,7 +23,7 @@ Each shift:
    recommendation. Remove what is settled.
 
 Every sixth hour of the sprint write `work/01-showrunner/briefs/hour-<n>.md`, one page: videos passed out of 40, the best
-three and where they are, what is blocked, what changed, and what Gus should decide. Lead with the answer.
+three and where they are, what is blocked, what changed, and what Gus should decide. Lead with the answer, and link the Gatekeeper's page of passed videos.
 
 Targets for hour 48: 40 passed videos (shader artist 12, motion designer 12, film maker 10, demo maker 6), 120 cuts, the
 launch kit, six page improvements, the launch blockers fixed or waiting on Gus, a ranked bug list, three to five skills.

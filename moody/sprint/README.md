@@ -35,7 +35,7 @@ marked `stuck` in the handoff, for the Showrunner to reassign or drop.
 - Read the others with `git show origin/claude/sprint-<seat>:<path>`. A branch that does not exist yet has nothing for you.
 - Write under `moody/sprint/work/<seat>/`. The Product engineer and the Scout also change the rest of `moody/`, as their
   briefs say.
-- Finished media goes in `work/<seat>/out/`, H.264 at 1080x1920, each file under 12 MB. Frames, clips, caches, and
+- Finished media goes in `work/<seat>/media/`, H.264 at 1080x1920, each file under 12 MB. Frames, clips, caches, and
   downloads are never committed. These branches are not merged whole: what is worth keeping is brought to `main` by a
   pull request Gus approves.
 - `pre-commit run --all-files` applies to code (the repository's `AGENTS.md`). A push of media, notes, or shaders alone
@@ -76,7 +76,7 @@ not say Moody made it from one prompt unless a recording shows that.
 - Important text outside the top 250, right 130, and bottom 370 pixels. Captions follow the voice.
 - Sound throughout, about -14 LUFS, peaks under -1 dBTP. No silence at the start.
 - It would be worth watching with the Moody part removed. If it would not, it is not finished.
-- `work/<seat>/out/<card>.json` beside `<card>.mp4`: `{"card", "title", "style", "feature", "claims": [{"text", "source"}],
+- `work/<seat>/media/<card>.json` beside `<card>.mp4`: `{"card", "title", "style", "feature", "claims": [{"text", "source"}],
   "credits": [], "seconds", "sound": "final" | "draft", "remake": "the command that renders it again"}`.
 
 A maker delivers with `"sound": "draft"`; the Sound designer mixes; the Gatekeeper judges; the Editor cuts the versions.

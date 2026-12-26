@@ -5,18 +5,19 @@
 #
 # Saves the newest posts of X accounts for the Scout, about 20 an account:
 #
-#     sh moody/sprint/tools/read_x.sh HANDLE...
+#     sh read_x.sh FOLDER HANDLE...
 #
 # Run by the launcher, the one place that reaches treg, at $0.00033 an
-# account. Writes moody/sprint/x/<UTC time>.json, one post to a line of a JSON
+# account. Writes FOLDER/<UTC time>.json, one post to a line of a JSON
 # array with only what the Scout reads (who, when, the text, its counts, the
 # link), and prints counts alone, never a post: strangers wrote them, and the
 # session that runs this holds keys. An account that fails is named and skipped.
 set -eu
 
-cd "$(dirname "$0")/.."
-mkdir -p x
-out="x/$(date -u +%Y%m%dT%H%M).json"
+folder="$1"
+shift
+mkdir -p "$folder"
+out="$folder/$(date -u +%Y%m%dT%H%M).json"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 for handle in "$@"; do
