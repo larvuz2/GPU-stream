@@ -37,5 +37,5 @@
   ],
   "seconds": 22.1,
   "sound": "final",
-  "remake": "python3 moody/sprint/tools/setup.py && git fetch origin claude/sprint-04-motion-designer && sh moody/sprint/work/07-sound-designer/tools/v13.sh"
+  "remake": "python3 moody/sprint/tools/setup.py && git fetch origin claude/sprint-04-motion-designer && sh moody/sprint/work/07-sound-designer/tools/narrated.sh V13"
 }
