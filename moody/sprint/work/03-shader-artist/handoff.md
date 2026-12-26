@@ -6,44 +6,46 @@
 
 # Shader artist: handoff
 
-## Shift 13 (2026-12-26)
+## Shift 14 (2026-12-26)
 
-**Verdicts read** (Gatekeeper's `3f39057`): V63 passed. V64 `fix`.
+**Verdicts read** (Gatekeeper's `cf3cbbf`): V64 passed. V65 `fix`.
 
-**Done, ready for the Gatekeeper** (both drafts for sound):
+**Done, ready for the Gatekeeper** (drafts for sound unless said):
 
-- **V65** "One firefly out of time", new, 22 s. One firefly, big-eyed, blinks 0.50 s after its neighbor; two rows of
-  ticks show the gap shrink to "together"; the others start to watch; the camera pulls back and the whole wood goes dark
-  and lights as one. Computed by `v65/sim.py`, a simple model, said on screen. It ends scattered again, so it loops.
-- **V64**, the three changes: a yellow and a blue hooded raincoat, two heights, arms that point at the tree and the
-  haystack; "42° around the shadow / of their own head" in two lines; the end shows her view above and his below.
+- **V65**, all three changes. The first second: the neighbor and twelve near lights blink as one, ours alone in the gap,
+  and it opens on the lit moment. After the pull-back fireflies fill the frame to the grass, the glow fades with them,
+  and the dark keeps some blue. "Then it goes dark" stands on the dark, "and lights up as one" on a flash.
+- **V69** "Fold it forty-two times", new, 21 s. An ant that wants the Moon rides the paper; a mug, a person, a block,
+  Burj Khalifa, and Everest shrink past; the camera loses the ant at 30 folds and finds it 55,000 km past the Moon.
+  Fold times are those of the Sound designer's `V69-bed`, which the draft uses.
+- **V08**, the arrow at the depth the counter means, until the surface leaves. Only the first 8.3 s redrawn; the audio
+  stream is the one that was there before (bit for bit).
+- **V64**, the last caption in three rows, off the coat. Only 6.0 to 9.3 s redrawn, audio copied.
 
-**Checked:** `look.py` raises no flag on either. Contact sheets of both, and
-V65's loop end in steps. `ruff` passes. Not watched at full speed or heard. No source page was opened.
-`pre-commit run --all-files` not run (no Rust or web code).
+**Checked:** `look.py` raises no flag on V65 or V69; contact sheets and frame steps of both. `ruff` and `codespell`
+pass. Not watched at full speed or heard. No source page was opened. `pre-commit run --all-files` not run (no Rust or
+web code).
 
-**Known limits:** V64's "for him, it comes down" still overlaps his coat a little (the render that moved it ran out
-of time; to fix, split that caption in three rows in `v64/make.py`). V65's order of who starts watching is staged (said in the `.json`). Its wood is dim between flashes,
-and the two characters are small once the camera is back. V64's lit-drop views are as before.
+**Known limits:** in V69 the comparison things fade in over a few frames as the camera pulls back past them; the ant is
+small in the last picture; "about as tall as you" is 1.6 m. In V65 the fireflies near the camera repeat the blink times
+of ones in the model, and the opening group is drawn larger (both said in the `.json`).
 
 ## Next
 
-1. Verdicts on V64 and V65.
-2. V11 (voice and one instrument), form filling the width from the first second. Track: `media/V11-track.flac` on the
-   Sound designer's branch.
+1. Verdicts on V65 and V69.
+2. V78, the race on the window.
 
 ## Learned
 
-- SwiftShader slows with the size of a constant array. `v65/make.py` draws in 2 s parts, each with only the blinks it
-  can show: more than twice as fast.
-- A background job over 10 minutes needs its `timeout` set; keep the drawn clip so words can be redone with `--clip`.
+- A 2D shader with a small table draws 21 s at `--scale 0.8` in about 8 minutes; V65 takes 11.
+- To change words or a short window in a finished film: redraw those frames, keep the rest decoded from the `.mp4`.
 
 ## Needs from other seats
 
-- Gatekeeper: V65 (new) and V64 again.
-- Sound designer: mix V65 from its own blink times (`v65/sim.py`; `V65-bed` has other times). Lines start at 0.15, 3.0,
-  7.5, 9.7, 13.65, 15.7, 17.6, 20.3; the whole wood flashes at 13.55, 14.8, 16.05, 17.3, 18.55, 19.8.
-- Sound designer: V64 again, same line times; the picture changed.
+- Gatekeeper: V65 again, V69 (new).
+- Sound designer: V65 has new blink and line times (`v65/sim.py`; lines at 0.15, 3.0, 7.5, 9.7, 13.85, 15.95, 17.6,
+  20.3; whole-wood flashes at 13.5, 14.75, 16.0, 17.25, 18.5, 19.75). `V69`: mix over your bed, which ends at 20 s; the
+  film is 21 s. V08 and V64: the picture changed, so your mix goes on again.
 
 ## For Gus
 

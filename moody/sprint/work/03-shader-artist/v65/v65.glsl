@@ -20,7 +20,7 @@ float shine(int i, float t)
     for (int k = 0; k < BLINKS; k++) {
         float d = t - BLINK[i * BLINKS + k];
         if (d < -0.12) break;
-        b += d < 0.0 ? exp(-d * d / 0.0016) : exp(-d / 0.16);
+        b += d < 0.0 ? exp(-d * d / 0.0016) : exp(-d / 0.18);
     }
     return min(b, 1.0);
 }
@@ -138,10 +138,10 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     vec2 w = CAM + (uv - CAM) / z;
     float px = 1.5 / (iResolution.x * z);
     float g = GLOW[clamp(int(t * 30.0 + 0.5) - GLOW_FIRST, 0, GLOW.length() - 1)];
-    float flash = smoothstep(0.08, 0.55, g);
+    float flash = smoothstep(0.06, 0.60, g);
 
     // Night air, and what the wood's own light does to it.
-    vec3 col = mix(vec3(0.010, 0.030, 0.045), vec3(0.030, 0.070, 0.135), smoothstep(0.2, 1.7, uv.y));
+    vec3 col = mix(vec3(0.022, 0.060, 0.098), vec3(0.055, 0.125, 0.235), smoothstep(0.2, 1.7, uv.y));
     col += vec3(0.11, 0.20, 0.05) * flash * (0.7 + 0.5 * valueNoise(w * 3.0));
     float moon = length(uv - vec2(0.80, 1.55));
     col += vec3(0.05, 0.09, 0.14) * exp(-3.0 * moon);
@@ -149,7 +149,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
         float depth = 1.0 - 0.27 * float(2 - layer);
         vec2 q = CAM + (uv - CAM) / mix(1.0, z, depth);
         float cover = wood(q + vec2(float(layer) * 0.37, 0.0), 0.34 + 0.13 * float(layer), 0.012 + 0.012 * float(layer), 5.0 + float(layer) * 20.0, px * 2.0);
-        vec3 bark = mix(vec3(0.014, 0.036, 0.058), vec3(0.004, 0.010, 0.018), float(layer) / 2.0);
+        vec3 bark = mix(vec3(0.020, 0.050, 0.082), vec3(0.005, 0.014, 0.028), float(layer) / 2.0);
         bark += vec3(0.05, 0.09, 0.02) * flash * (1.0 - 0.3 * float(layer));
         col = mix(col, bark, cover);
         float leaves = smoothstep(0.52, 0.60, valueNoise(q * 9.0 + float(layer) * 7.0) * 0.6 + valueNoise(q * 23.0) * 0.25 + 0.35 * smoothstep(1.35, 1.95, q.y) - 0.05);
@@ -157,7 +157,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     }
     // Ground and grass.
     float blade = 0.20 + 0.09 * valueNoise(vec2(w.x * 38.0, 2.0)) + 0.07 * valueNoise(vec2(w.x * 7.0, 5.0)) + 0.012 * sin(t * 1.428 + w.x * 9.0);
-    col = mix(col, vec3(0.004, 0.012, 0.012) + vec3(0.03, 0.06, 0.01) * flash, 1.0 - smoothstep(-px, px, w.y - blade));
+    float tuft = valueNoise(vec2(w.x * 26.0 + sin(w.y * 9.0), w.y * 7.0));
+    vec3 soil = mix(vec3(0.006, 0.020, 0.028), vec3(0.012, 0.040, 0.050), tuft) + vec3(0.07, 0.13, 0.02) * flash * (0.3 + tuft);
+    col = mix(col, soil, 1.0 - smoothstep(-px, px, w.y - blade));
 
     for (int i = 2; i < COUNT; i++) {
         float n = float(i);
@@ -167,10 +169,34 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
         if (r > 0.14) continue;
         float b = shine(i, t);
         float fade = 1.0 - smoothstep(0.08, 0.14, r);
-        col += vec3(0.72, 1.00, 0.24) * b * fade * (0.95 * exp(-r * r / 0.00012) + 0.30 * exp(-r / 0.022));
-        col += vec3(1.0, 1.0, 0.7) * b * exp(-r * r / 0.000025);
+        // At the start the group that is already in step shines larger and the rest fainter, so it reads as one.
+        float open_ = 1.0 - smoothstep(2.6, 3.4, t);
+        float big = 1.0, loud = 1.0;
+        if (distance(SPOT[i], SPOT[0]) < GROUP) big += 1.3 * open_;
+        else loud -= 0.6 * open_;
+        col += vec3(0.72, 1.00, 0.24) * b * fade * loud * (0.95 * exp(-r * r / (0.00012 * big * big)) + 0.30 * exp(-r / (0.022 * big)));
+        col += vec3(1.0, 1.0, 0.7) * b * loud * exp(-r * r / (0.000025 * big * big));
         float body = ellipse(turn(sin(n) * 0.5) * d, vec2(0.007, 0.012));
         col = mix(col, vec3(0.16, 0.20, 0.20), 0.8 * (1.0 - b) * (1.0 - smoothstep(-px, px, body)));
+    }
+
+    // Fireflies close to the camera, down in the grass and among the trunks, once it has pulled back. Each
+    // repeats the blinks of one in the model.
+    float wide = smoothstep(0.02, 0.40, 1.0 - z);
+    for (int k = 0; k < 44 && wide > 0.0; k++) {
+        float n = float(k);
+        float row = floor(n / 4.0);
+        vec2 p = vec2((mod(n, 4.0) + 0.15 + 0.7 * hash12(vec2(n, 3.0))) / 4.0, 0.03 + 0.062 * row + 0.05 * hash12(vec2(n, 8.0)));
+        if (p.y > 0.46) p.y += 0.02 + (p.y - 0.46) * 0.6;
+        p += 0.008 * vec2(sin(t * 1.1424 + n), sin(t * 0.8568 + n * 1.7));
+        float near = 1.0 + 1.4 * (1.0 - smoothstep(0.05, 0.55, p.y)) * hash12(vec2(n, 5.0));
+        float r = length(uv - p) / near;
+        if (r > 0.08) continue;
+        float b = shine(2 + (k * 37) % (COUNT - 2), t);
+        float fade = wide * (1.0 - smoothstep(0.05, 0.08, r));
+        col += vec3(0.72, 1.00, 0.24) * b * fade * (0.95 * exp(-r * r / 0.00006) + 0.30 * exp(-r / 0.014));
+        col += vec3(1.0, 1.0, 0.7) * b * wide * exp(-r * r / 0.000014);
+        col = mix(col, vec3(0.16, 0.20, 0.20), 0.7 * wide * (1.0 - b) * (1.0 - smoothstep(0.002, 0.004, r)));
     }
 
     vec2 bob0 = 0.012 * vec2(sin(t * 1.7136), sin(t * 2.2848));

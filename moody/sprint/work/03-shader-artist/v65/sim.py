@@ -50,10 +50,12 @@ def run() -> tuple[np.ndarray, list[list[float]]]:
     from_hero = apart[0] / apart[0].max()
     watches = SPREAD + 3.0 * from_hero + random.uniform(0, 0.3, COUNT)
     watches[0], watches[1] = NOTICE, SPREAD
-    # A phase is the fraction of a period since the last blink. The neighbor blinks at 0.45 s, the hero 0.5 s later.
+    # A phase is the fraction of a period since the last blink. The neighbor blinks at 0.01 s, the hero 0.5 s later.
     phase = random.uniform(0, 1, COUNT)
-    phase[1] = 1 - 0.45 / PERIOD
-    phase[0] = 1 - 0.95 / PERIOD
+    # The neighbor and the dozen lights nearest the hero open already in step, so the hero is seen to be out.
+    phase[np.argsort(apart[0])[1:13]] = 1 - 0.012 / PERIOD
+    phase[1] = 1 - 0.012 / PERIOD
+    phase[0] = 1 - 0.55 / PERIOD
     start = phase.copy()
     blinks: list[list[float]] = [[] for _ in range(COUNT)]
     gusted = False
@@ -79,6 +81,11 @@ def run() -> tuple[np.ndarray, list[list[float]]]:
     return spots, blinks
 
 
+def envelope(since: np.ndarray) -> float:
+    """The light of one firefly `since` seconds after each of its blinks, as `shine` in `v65.glsl` draws it."""
+    return float(min(1.0, np.where(since < 0, np.exp(-(since**2) / 0.0016), np.exp(-np.maximum(since, 0) / 0.18)).sum()))
+
+
 def together(blinks: list[list[float]], at: float) -> float:
     """The share of fireflies whose blink nearest to `at` is within 0.1 s of it."""
     return float(np.mean([min(abs(t - at) for t in own) < 0.1 for own in blinks]))
@@ -95,13 +102,14 @@ def table(spots: np.ndarray, blinks: list[list[float]], start: float, end: float
     rows = [row + [999.0] * (width - len(row)) for row in rows]
     first = round(start * FPS)
     glow = [
-        sum(np.exp(-(((frame / FPS - np.array(own)) / 0.09) ** 2)).sum() for own in blinks) / COUNT
+        sum(envelope(frame / FPS - np.array(own)) for own in blinks) / COUNT
         for frame in range(first, round(end * FPS))
     ]
     text = [
         f"const int COUNT = {COUNT};",
         f"const int BLINKS = {width};",
         f"const int GLOW_FIRST = {first};",
+        f"const float GROUP = {np.sort(np.linalg.norm(spots - spots[0], axis=1))[12] + 1e-3:.4f};",
         "const vec2 SPOT[COUNT] = vec2[](" + ",".join(f"vec2({x:.4f},{y:.4f})" for x, y in spots) + ");",
         "const float BLINK[COUNT * BLINKS] = float[](" + ",".join(f"{t:.3f}" for row in rows for t in row) + ");",
         f"const float GLOW[{len(glow)}] = float[](" + ",".join(f"{v:.4f}" for v in glow) + ");",

@@ -34,14 +34,16 @@ FPS, SECONDS, RATE = sim.FPS, sim.SECONDS, 48000
 TEXT_X = 515
 WHITE, LIME, PALE = (255, 255, 255), (198, 255, 61), (185, 200, 230)
 OWN, OTHER = (255, 214, 64), (120, 220, 255)
+# When the dark after the first whole flash ends.
+DARK_END = 14.68
 # When each line starts, what is said, and the caption, with `|` between its rows.
 LINES = (
     (0.15, "This firefly blinks at the wrong moment.", "this firefly blinks|at the wrong moment"),
     (3.0, "It sees its neighbor, and waits a little less.", "it sees its neighbor,|and waits a little less"),
     (7.5, "Now they blink together.", "now they blink|together"),
     (9.7, "Then the others start to watch.", "then the others|start to watch"),
-    (13.65, "Until the whole wood goes dark,", "until the whole wood|goes dark,"),
-    (15.7, "and lights up as one.", "and lights up|as one"),
+    (13.85, "Then it goes dark,", "then it|goes dark,"),
+    (15.95, "and lights up as one.", "and lights up|as one"),
     (17.6, "No leader. Some fireflies really do this.", "no leader.|some fireflies|really do this"),
     (20.3, "Open moody dot tools.", ""),
 )
@@ -102,7 +104,7 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
             sheet.putalpha(sheet.getchannel("A").point(lambda value: int(value * alpha)))
         picture.alpha_composite(sheet)
 
-    shown = ramp(t, 1.9, 10.4, 0.3)
+    shown = ramp(t, 1.9, 10.28, 0.3)
     if shown > 0:
         picture.alpha_composite(ticks(t, shown))
     model = ramp(t, 10.8, 20.2, 0.3)
@@ -115,6 +117,8 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         rows = caption.split("|")
         following = LINES[index + 1][0] if index + 1 < len(LINES) else SECONDS
         off = min(spoken[index] + 0.5, following - 0.05)
+        if index == 4:
+            off = DARK_END  # The next flash begins here, and "dark" must not stand over it.
         for row, text in enumerate(rows):
             word(TEXT_X, 1485 - 62 * (len(rows) - 1) + 62 * row, text, CAPTION, WHITE, ramp(t, start - 0.1 if index else -1.0, off, 0.1))
     word(TEXT_X, 1415, "Drawn in code.", CAPTION, WHITE, ramp(t, 20.2, 99.0))
