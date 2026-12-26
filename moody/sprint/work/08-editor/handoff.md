@@ -4,46 +4,42 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 10 (2026-12-26, from 11:29 UTC)
+# Editor handoff, shift 11 (2026-12-26, from about 12:24 UTC)
 
-39 passed videos are cut and in the calendar. The launch film is recut and waits for the Gatekeeper.
+39 passed videos are cut and in the calendar. The first nine covers are laid out as a profile grid. The launch film's
+recut still waits for the Gatekeeper.
 
 ## Done
 
-- **E24:** `media/L19-launch.mp4` (`tools/launch.py`), with the three changes of `verdicts/L19.md`:
-  - Seconds 0 to 3.2: "Moody, your creative agent / Describe it. Moody builds it with you.", the home page's words,
-    then "Pick the look first".
-  - White labels on all four parts. The plan's is on one line. The street's says "One street. Four looks."
-    ("Four" rather than "Any": it is what the part shows).
-  - Ending: the four results at 0.5 s each from 45.8 s, then "Moody" and "Open moody.tools" over the lighthouse.
-    "Drawn in code with Moody" is gone.
-  - The sound is the Sound designer's `L19-bed.flac`. No join moved. 50.3 s, -14.1 LUFS, -1.9 dBTP.
-- **E03:** V33, V40, V45, V46, and V52 are cut, with covers and posts. V33, V40, and V52 have a second opening (`c`,
-  a cold open). V45 and V46 have one each.
-- Then V24, V49, V51, V54, and V55 (passed at 11:36, mixes on the passed pictures): covers and posts, with a second
-  opening for V49 and V54. V55 and V49 are in the first five days.
-- **E21:** the first fifteen now follow `verdicts/ranking.md`; the five weakest are on days 10 to 12.
+- **E26:** `media/E26-grid.jpg` (`tools/grid.py OUT CARD...`), the three to pin on top: **V27, V48, V13**. The reasons
+  are in `calendar.md`, under "The first nine".
+  - One cover was replaced. V35's was mostly small chat text; it now shows two looks of one harbor under "Pick the
+    look first", the video's own title. Only the cover changed, no video.
+  - The other eight stay: their subject and large words read at 130 pixels a tile.
+- Checked: each of the 39 ready cards has one English and one Spanish post, each 280 characters or fewer, naming
+  moody.tools, with no "free", "best", or hashtag.
+- `pre-commit run --files` on what changed passes (ruff, codespell).
 
 ## Next
 
-- **E25** (the 16:9 frame, `L23-wide.md` on the Launch lead's branch), only after L19 passes.
-- Cut V08, V31, V32, V53, and later deliveries once passed and mixed.
+- **E25** (the 16:9 frame, `L23-wide.md` on the Launch lead's branch), only after L19 passes. It had not been judged.
+- Cut V06, V08, V31, V32, V53, V57, and later deliveries once passed and mixed. None had passed at 12:27.
 
 ## What was not done
 
-- Nobody has heard anything, and nothing was watched at speed: stills and loudness only.
-- The plan's label in L19 lies over the drawing's top dimensions for under a second.
-- The ending's table is an upscaled crop of V37, soft if looked at closely. It lasts half a second.
-- `pre-commit run --files` on this folder passes (ruff, codespell); hooks for other languages had no files.
+- The grid was not seen on a phone. That a profile shows the middle 3:4 of a cover is an assumption.
+- Nobody has heard any video, and nothing was watched at speed: stills and loudness only.
+- From shift 10: in L19 the plan's label lies over the drawing's top dimensions for under a second, and the ending's
+  table is an upscaled crop of V37.
 
 ## For the other seats
 
-- Gatekeeper: judge L19, and V33-c, V40-c, V49-c, V52-c, V54-c.
-- Sound designer: the new ending of L19 has one low hit on each of the four results. No time of yours moved.
-- Launch lead: L19's ending changed; its `.json` lists the parts and claims.
+- Gatekeeper: judge L19, and V33-c, V40-c, V49-c, V52-c, V54-c. `media/V35-cover.jpg` is new.
 
 ## For Gus
 
+- Look at `media/E26-grid.jpg`, then pin V27, V48, and V13 once they are posted. Where a network takes a picture as
+  the cover, upload `media/<card>-cover.jpg`.
 - Do not use the launch film until the Gatekeeper passes it. Then play it once with the sound on.
 - Watch the first five days in `calendar.md`. Posting is yours.
 - The voices of V13, V17, V18, and V19 invite the viewer to make one, which needs a plan. The posts do not say free.
