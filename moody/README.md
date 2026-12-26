@@ -811,8 +811,8 @@ runs every `*.test.ts` of the site, each as a Node program of its own
 holds one.
 
 GitHub runs all but the run on Modal on a pull request that changes Moody's files
-(`.github/workflows/moody.yaml`), the workspace tools' in the image's own
-Blender and the runner's Chrome.
+(`.github/workflows/moody.yaml`). The tests that need Blender run in one of
+their own (`moody-blender.yaml`), where what they read changed.
 
 ## What is not here yet
 
