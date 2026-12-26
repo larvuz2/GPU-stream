@@ -508,7 +508,7 @@ It was the demo's only scene with an approval, so with the patch the approval ca
 ## Checks for 24 to 28, shift 7
 
 On the merged tree: all of `moody/control`, 3,544 passed, 196 skipped. After the later commits, the tests they touch again: 604 passed. All of
-`addons/modal/cutroom`: still running when this was written. All 37 of the web's tests, types, lint, and the build of 58 pages. `free-lines.patch` on `main` alone: 36 web
+`addons/modal/cutroom`: 665 passed, 16 skipped. All 37 of the web's tests, types, lint, and the build of 58 pages. `free-lines.patch` on `main` alone: 36 web
 tests, types, lint, and the build. `ruff`, `codespell`, and the vendored-skills hook passed on the whole tree; the Rust hooks, the two that build with Rust, and
 `web-lint`, which does not read Moody's web, were left out. Only Chromium was used.
 
