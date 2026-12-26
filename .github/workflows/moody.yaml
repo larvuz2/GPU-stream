@@ -7,8 +7,14 @@
 # jobs read of those files. That workflow, docs.yaml, licenses.yaml, and
 # codspeed.yaml build, test, and measure the streaming engine, and name the same
 # files under `paths-ignore`, so a change to these files alone starts none of
-# them; a path joins or leaves all five lists together. Moody's own suites
-# (moody/README.md, "Checking it") run where the change is made, not here.
+# them; a path joins or leaves all five lists together.
+#
+# A pull request also runs Moody's own suites (moody/README.md, "Checking it"):
+# the control plane's, the workspace tools' with the image's own Blender and
+# Python packages and the runner's Chrome, the database's, and the site's.
+# GitHub gives them the change merged into main as it stands then, so a push to
+# main does not repeat them, and the next pull request finds what two merged
+# apart broke together.
 name: Moody
 
 on:
@@ -61,3 +67,86 @@ jobs:
             | xargs shellcheck -x --source-path="${PWD}" --severity=style
       - name: Check the documents' tables
         run: node tests/tools/docs_tables_audit.ts
+
+  site:
+    name: Site and database
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            moody/web/package-lock.json
+            moody/supabase/package-lock.json
+      - name: Install the packages
+        run: |
+          scripts/ci/retry.sh 5 60 npm ci --prefix moody/supabase --no-audit --no-fund
+          scripts/ci/retry.sh 5 60 npm ci --prefix moody/web --no-audit --no-fund
+      - name: Check the database's functions
+        run: |
+          npm run typecheck --prefix moody/supabase
+          npm test --prefix moody/supabase
+      - name: Check the site
+        # Its build is the deploy preview's
+        run: |
+          npm run typecheck --prefix moody/web
+          npm test --prefix moody/web
+          npm run lint --prefix moody/web
+
+  python:
+    name: ${{ matrix.name }}
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Control plane
+            tests: moody/control moody/catalog
+          - name: Cut Room
+            tests: addons/modal/cutroom
+          - name: Workspace tools
+            tests: addons/modal --ignore=addons/modal/cutroom
+            blender: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            addons/modal/cutroom/python.lock
+            addons/modal/requirements.txt
+            moody/control/requirements.txt
+      - name: Install what the control plane's image and a workspace carry
+        run: |
+          sudo apt-get update -qq
+          scripts/ci/retry.sh 5 60 sudo apt-get install -y -qq --no-install-recommends \
+            ffmpeg git-lfs glslang-tools libegl1 libegl-mesa0 libgl1-mesa-dri libgles2 poppler-utils
+          scripts/ci/retry.sh 5 60 python3 -m pip install -q --require-hashes -r addons/modal/cutroom/python.lock
+          scripts/ci/retry.sh 5 60 python3 -m pip install -q -r moody/control/requirements.txt \
+            -r addons/modal/requirements.txt playwright pytest pytest-xdist
+          # Where a workspace has the browser its page checks drive
+          sudo mkdir -p /opt/hyperframes/chrome
+          sudo ln -s "$(command -v google-chrome)" /opt/hyperframes/chrome/chrome
+      - name: Install the image's Blender
+        if: matrix.blender
+        run: |
+          pin() { sed -n "s/^$1 = \"\(.*\)\"$/\1/p" addons/modal/sandbox.py; }
+          version="$(pin BLENDER_VERSION)"
+          scripts/ci/fetch.sh "https://download.blender.org/release/Blender${version%.*}/blender-${version}-linux-x64.tar.xz" \
+            "${RUNNER_TEMP}/blender.tar.xz" "$(pin BLENDER_SHA256)"
+          mkdir "${RUNNER_TEMP}/blender"
+          tar -xJf "${RUNNER_TEMP}/blender.tar.xz" -C "${RUNNER_TEMP}/blender" --strip-components=1
+          echo "BLENDER=${RUNNER_TEMP}/blender/blender" >> "${GITHUB_ENV}"
+      - name: Run the tests
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          read -ra tests <<< "${TESTS}"
+          python3 -m pytest -q -n auto --dist worksteal -rs --durations=10 "${tests[@]}"
