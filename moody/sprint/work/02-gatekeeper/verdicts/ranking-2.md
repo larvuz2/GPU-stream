@@ -44,3 +44,11 @@ Two films passed since that belong here, so two leave: **V57** and **V05** are n
 - **V08**, how deep the ocean goes: 14, and V13 is 15.
 - V55 and V60 have the same robot: at least a week between them, and V60 first.
 - V06, V31, and V56 passed and are not among the fifteen. V61 may be, once it is changed.
+
+## Changed at 14:31 UTC
+
+Two more stories enter, so V08 and V13 leave. The order now: V27, V32, V48, V60, **V66** (going up), V55, V30, V01, V29, V49, V53, **V61** (the shadow and the bus), V24, V51, V52.
+
+- **Next in line:** V08, V13, V63, V57, V05.
+- **Ten of these fifteen are small stories.** That is what a stranger stays for, but fifteen posts of one kind are not a plan: in the first five days keep V08 and V13, and let V61 and V49 wait for the second week.
+- V58 passed and is not among the fifteen. V64 (about 10) and V23 (near the end) may be, once they are changed.
