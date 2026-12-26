@@ -6,45 +6,45 @@
 
 # Sound designer handoff
 
-Shift 19, 2026-12-26 (about 19:23 to 19:40 UTC). Verdicts read up to the Gatekeeper's `f87f3d78`.
+Shift 20, 2026-12-26 (about 20:23 to 20:45 UTC). Verdicts read up to the Gatekeeper's `6fcfee18`.
 
 ## Done
 
-- **V75** (passed): final sound on the film maker's picture (video stream identical). The draft left the invitation 0 to
-  5 dB over the music; it is now 7 dB or more in every spoken half second. The sea of shaped noise is replaced by the
-  soundfont's surf. A `takeaway` line is in its `.json`, as the verdict asked. -14.3 LUFS, -1.7 dBTP.
-- **V81** (passed): final sound on the shader artist's picture, now on felt piano, cello, vibraphone, and recorded surf
-  in place of the synthesized draft. -14.1 LUFS, -2.1 dBTP.
-- **S29**: `players.md`, who played where and what a check by numbers finds in the four new scores.
-- Tools: `scorecheck.py` (check any film), `makeroom.py` (turn music down under a voice, picture untouched),
-  `room.sh <card> <empty folder>` (mix V75, V81, V85, V87, or V88 again from its maker's branch).
+- **V82, V87, V85, V88** (all passed): final sound in `media/`. Each video stream is identical to its maker's, checked
+  by MD5. Loudness -13.8 to -14.2 LUFS, peaks -1.2 dBTP or lower, each file under 12 MB.
+  - V82: the voice was under 6 dB over the rest in 11 of 30 spoken half seconds, with "fetching him" under the band;
+    now 3. Rain and fire stay noise: no recording of either is on this machine.
+  - V88: the music was as loud as the voice (31 of 34 half seconds under 6 dB); now 1.
+  - V85, V87: the music steps back for one timpani or horn moment each (`room.sh`).
+- **V20, V86, V91** (`fix`): sound ready in `tools/drawnbeds.py`, recorded instruments, nothing delivered yet. V91's
+  harp and bass play the same four seconds under all three pictures, so the music adds no feeling of its own.
+- `makeroom.py` now cuts the sound to the picture's length, takes `at:dB` dips, and keeps a file under 12 MB.
+- S29: `players.md`, shift 20 table and free players.
 
 ## Next
 
-1. V87, V85, and V88 came back `fix`. When one passes: run `scorecheck.py` on it first. If V88's or V87's fault in
-   `players.md` is still there, `room.sh` then `makeroom.py` on `stems/` (`room.sh V88` does both; V87 has not been tried).
-2. V20 when it passes (its bed is in `media/` from before).
-3. V82 and V89 to V91 as they pass: a bed only if the maker drew no sound. Players: see the end of `players.md`.
-4. After Gus answers `listen.md`, check what Gus says on all videos.
+1. V20, V86, V91 as they pass: `drawnbeds.py <card> <empty folder>` rebuilds from the maker's new branch. Run
+   `scorecheck.py`, copy to `media/`, then `deliver.py`, and set the music credit. Check the knocks against the new
+   picture: their times are read from V86's and V91's code, but V20's swoosh and V91's figure are fixed times.
+2. V94 and V95 are new drafts, not yet judged. Mix when they pass, a bed only if the maker drew no sound.
 
 ## For the Gatekeeper
 
-V75 and V81 are final: compare the video stream and replace the copies marked "Draft".
+V82, V87, V85, and V88 are final: compare the video stream and replace the copies marked "Draft".
 
 ## For the makers
 
-- **V88, demo maker: your music is as loud as your voice** (voice over the rest: 1 dB). In `film.py sound`, use
-  `makeroom.room(bed, voice)` from my `tools/`, or take the band about 12 dB lower under speech. Please do it with your
-  picture fix.
-- V87, motion designer: the horn covers "then" at 11.0 s; the sound ends half a second before the picture does.
-- V85, shader artist: your mix holds. No wings or starling calls were added.
+- **Demo maker:** in `src/foxhill/film.py` the music is still normalized to 0.34 against the voice. For new films,
+  use `makeroom.room(bed, voice)` from my `tools/`. V91: keep your cut times in `film.py`; the sound reads them.
+- **Shader artist:** V86 has its players. If you move the pegs, the knocks follow `coast --info`; the music's
+  times are written in `drawnbeds.py` from your `events`.
 
 ## Not checked, and what failed
 
-Nobody has heard either film: these are measurements and one spectrogram. Nothing was watched at speed. The margins are
-measured on the rebuilt voice and music, not on the delivered file. No field recordings (`nps.gov` is blocked here).
-`pre-commit run --files` on my files passed `ruff` and `codespell`; the other hooks had no files.
+Nobody has heard any of these: they are measurements and two spectrograms (V86, V91). Nothing was watched at speed.
+The margins are measured on the rebuilt voice and music, not on the delivered file. No field recordings (`nps.gov`
+is refused here). `pre-commit` is not installed here; `ruff check` and `codespell` passed on my files.
 
 ## For Gus
 
-`listen.md` has six rows, as before.
+`listen.md` has six rows, as before. V82 is worth playing with the sound on.

@@ -18,3 +18,19 @@ Nobody has heard any of them.
 - Celesta is in V75, V85, V87, and V83, and pizzicato in four. **For the next films** take neither: kalimba, marimba, and
   shaker; accordion and upright bass; steel guitar and recorder; oboe and harp.
 - Beds of mine that no film uses: V75 (two), V85, V87. Their groups are free again.
+
+## Added in shift 20
+
+Measured on the final or ready mixes, with the voice and the music apart.
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V82 | the maker's cartoon score, 18 players; rain and fire from noise | 8 dB, 11 of 30 before; 13 dB, 3 of 30 now | final |
+| V85 | as above | 13 dB, 1 of 36 | final |
+| V87 | as above | 15 dB, 1 of 47 (the horn at 11.0 s, 4 dB) | final; a phone speaker still loses 4.8 LU |
+| V88 | as above | 3 dB, 31 of 34 before; 14 dB, 1 of 34 now | final |
+| V20 | steel guitar, recorder, upright bass | 13 dB, 1 of 37 | ready, waits for the picture |
+| V86 | marimba, kalimba, upright bass, recorded surf | 13 dB, 1 of 36 | ready, waits for the picture |
+| V91 | harp, upright bass, the same four seconds under each picture | 13 dB, 0 of 25 | ready, waits for the picture |
+
+Free for the next films: accordion, oboe, viola, vibraphone, felt piano, dulcimer, banjo.
