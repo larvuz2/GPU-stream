@@ -109,7 +109,8 @@ PRODUCTIONS = {"film", "commercial", "series", "music_video"}
 # The library tag of the picture that holds a production's chosen art style
 STYLE_TAG = "@style"
 DEVELOPMENT = ("Read the cinematic skill's references/development.md and nothing else: it holds the opening whole, its "
-               "calls and cards ready to copy. One message has the brief, on a card to read, and the look, on the look card "
+               "calls and cards ready to copy. Where the story is yours to make up, first read what is trending with its two "
+               "calls, for the hook. One message then has the brief, on a card to read, and the look, on the look card "
                "(the art style, the light, and the colors), with no picture. Once the look is locked, or at once where they "
                f"named the style, one message has one picture of their story in it, kept as {STYLE_TAG} with a "
                f"one-sentence look line; the leads' faces, one each, with {STYLE_TAG} attached (each picture at resolution "

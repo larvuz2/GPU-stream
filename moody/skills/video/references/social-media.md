@@ -44,8 +44,9 @@ in the engine the turn's state names for a video edited by code. A post that exp
 a product post, and a motion piece (which the `motion` skill draws by its own rules) keep their
 own roads. A length the person names wins over both defaults.
 
-[first-seconds.md](first-seconds.md) has the evidence for how a clip opens and the rules for its
-hook. Read it before you pick a moment or write a hook.
+[first-seconds.md](first-seconds.md) has the evidence for how a clip opens, what the first three
+seconds pay, and the rules for its hook. Read it before you pick a moment or write a hook. A hook
+comes from what is trending now, read as [radar.md](radar.md) says.
 
 ## The opening card
 
@@ -54,9 +55,10 @@ A post with footage they attached or named is cut from it: no card, and the mome
 A post with no footage and no other form named is a told story of 43 seconds (or the length they
 name), made on the `cinematic` route in a genre you choose and say: `media_route` with
 `intent="film"`, then that skill's opening, with its own brief and look card and nothing added
-to them. Plan the packed story in your head and tell it on the brief in two or three lines: who
-and where with a question already open, the one want, what goes wrong and then goes worse, and
-the twist or cliffhanger at the end.
+to them. Plan the packed story in your head from what is trending, and tell it on the brief:
+what the first three seconds pay, then in two or three lines who and where with a question
+already open, the one want, what goes wrong and then goes worse, and the twist or cliffhanger at
+the end.
 
 A post that explains something is drawn in code, a product post takes the commercial's road, and
 a motion piece the `motion` skill's, each in the `storytelling` skill's concept form: a format
@@ -108,8 +110,8 @@ clip. Only a page that posts every week (`page`) is asked which moments to cut f
 4. **The format and the question** of each clip: which format viewers know the moment already
    is (a reaction, a test, a reveal; the `storytelling` skill's formats), the question its first
    two seconds open, the answer it ends on, and its one-sentence retell.
-5. **The hook** of each clip, the strongest of three you write, shown before it is cut. Never the
-   product.
+5. **The hook** of each clip, the strongest of three you write from what is trending and what the
+   footage truly shows, shown before it is cut. Never the product.
 6. **The voice**: the footage's own sound, friends reacting, or one narrator, chosen by you; its
    lines shown before they are voiced. Another voice is offered with the finished clip.
 
@@ -122,7 +124,8 @@ plainly and in full: the reasoning is theirs to have.
 These came from a person who makes these videos, as corrections to work they were shown. Start
 from them, and replace any of them with the rule your person gives.
 
-- **The hook is in the first three seconds**, on screen and in the picture.
+- **The hook is in the first three seconds**, on screen and in the picture, and something pays off
+  in them.
 - **No swear word is heard or shown**: not in the sound, the captions, the hook, or the words of
   the post. A swear in the footage is silenced, and left out of the captions, not starred.
 - **Reactions, not an advertisement.** A voice added to a clip sounds like friends watching it

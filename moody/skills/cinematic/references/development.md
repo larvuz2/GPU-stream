@@ -25,29 +25,50 @@ sees it; a message that says what the next one will make.
 
 ## Reply 1: the brief and the look
 
-One message with two calls and no picture. `media_route` answers `development` with the look card
+**What is trending comes first**, where the story is yours to make up and `treg_call` is among your tools: two reads in
+one message, with `media_route` where you have not called it yet, answered within about ten seconds.
+
+```text
+treg_call(tool="tikhub.tiktok-web-fetch-trending-searchwords", input={}, max_usd=0.005)
+treg_call(tool="anyapi.tiktok.search.videos", max_usd=0.005,
+          input={"query": "dog rescue", "datePosted": 7, "sortBy": 1, "max_items": 10,
+                 "fields": "caption,views,shares,createdUtc,durationSeconds,url"})
+```
+
+The first is what people search on TikTok today, the second the week's most liked videos on the subject, asked for in
+one or two everyday words. Take the situation, question, format, or feeling people respond to, and open the story on it.
+Leave out real people, tragedies, and any character, game, show, song, or line that is not the person's. Where nothing
+fits or a read fails, open on the strongest hook of your own, and never say that something trends unless you read it.
+
+**The first three seconds pay.** The first part of the story is the event itself with its result seen, not the moment
+before it, and nobody is introduced first. One large question stays open to the closing line.
+
+Then one message with two calls and no picture. `media_route` answers `development` with the look card
 ready in `first`, and every art style, with how to fit the card, beside it.
 
-**The brief card** is a card to read, with no `submit`, in the person's language, short enough for a phone: the story in
-two or three lines (who and where, with a question already open; the one want; what goes wrong and then worse; the twist
-or cliffhanger), each character as a name and a handful of keywords, and the length (43 seconds where they name none, or
-44 or 45: then the message says "43 seconds, the longest one take runs") and the frame over three to five numbered
-parts, each a `text` of its own, the closing line last. It describes the film alone: no tool, model, or limit is named
-on any card of the opening. A limit is met by a choice of the story: a child who does not speak says it with looks.
+**The brief card** is a card to read, with no `submit`, in the person's language, short enough for a phone: what the
+first three seconds show, with the trend it comes from where there is one; the story in two or three lines (who and
+where, with a question already open; the one want; what goes wrong and then worse; the twist or cliffhanger); each
+character as a name and a handful of keywords; and the length (43 seconds where they name none, or 44 or 45: then the
+message says "43 seconds, the longest one take runs") and the frame over three to five numbered parts, each a `text` of
+its own, the closing line last. It describes the film alone: no tool, model, or limit is named on any card of the
+opening. A limit is met by a choice of the story: a child who does not speak says it with looks.
 
 ```json
 {
   "title": "The Keeper's Dog",
   "components": {"type": "stack", "children": [
+    {"type": "stack", "label": "The first three seconds", "children": [
+      {"type": "text", "text": "A wave throws a dog onto the rocks, and a hand catches it by the scruff. Dog rescues are among this week's most watched videos."}]},
     {"type": "stack", "label": "The story", "children": [
-      {"type": "text", "text": "On her last winter at the lighthouse, Edda finds a half-drowned dog after a storm. The supply boat could take it to the mainland; she keeps finding reasons to say no. In the last scene the boat leaves without it."}]},
+      {"type": "text", "text": "On her last winter at the lighthouse, Edda pulls a half-drowned dog out of a storm. The supply boat could take it to the mainland; she keeps finding reasons to say no. In the last scene the boat leaves without it."}]},
     {"type": "stack", "label": "The characters", "children": [
       {"type": "text", "text": "Edda: 61, the keeper; wiry, weathered, short gray hair, a patched navy sweater; few words, dry."},
       {"type": "text", "text": "The dog: young, brown, one white ear, all ribs; wary, then devoted."},
       {"type": "text", "text": "Tomas: about 45, the boatman; broad, yellow oilskins; loud and kind."}]},
     {"type": "stack", "label": "The film: 90 seconds, vertical 9:16", "children": [
-      {"type": "text", "text": "1. The storm, and Edda alone with the lamp."},
-      {"type": "text", "text": "2. The dog on the rocks; she carries it up."},
+      {"type": "text", "text": "1. A wave throws a dog onto the rocks, and Edda catches it."},
+      {"type": "text", "text": "2. The lamp room: she warms it, for one night only, she says."},
       {"type": "text", "text": "3. The boat comes for it, and she finds a reason to wait."},
       {"type": "text", "text": "4. The boat leaves without it. \"You'll want feeding, then.\""}]}]}
 }
@@ -77,7 +98,8 @@ three to six palettes, your recommendation first in each. No style is the defaul
   the look line, and the picture is `@style`: `library_upsert(section="Archive", name="Style",
   tag="@style", media_from="@their-picture", status="approved", description="the look line")`. Then
   reply 2 in the same turn, its key picture saved as `@key` and made from `@style` as the faces are.
-- **A script or a story**: the story and the characters are read from it, never invented over it.
+- **A script or a story**: the story and the characters are read from it, never invented over it, and
+  no trend is read for it; a stronger first shot is offered once, in a line.
   Their lines stay theirs. A gap you fill (an age, a costume) is said as your suggestion.
 - **A real person**: ask whether that person agreed to be shown, once, on a card after the brief
   card that ends the reply (SKILL.md, "The opening"); the look card comes after the answer. With a
@@ -139,8 +161,8 @@ face with a name and a line on who they are. `approves` names what its button lo
   "components": {"type": "stack", "children": [
     {"type": "image", "src": "key", "caption": "Edda lifts the dog into the lamplight."},
     {"type": "stack", "label": "The story: 90 seconds, vertical", "children": [
-      {"type": "text", "text": "1. The storm, and Edda alone with the lamp."},
-      {"type": "text", "text": "2. The dog on the rocks; she carries it up."},
+      {"type": "text", "text": "1. A wave throws a dog onto the rocks, and Edda catches it."},
+      {"type": "text", "text": "2. The lamp room: she warms it, for one night only, she says."},
       {"type": "text", "text": "3. The boat comes for it, and she finds a reason to wait."},
       {"type": "text", "text": "4. The boat leaves without it. \"You'll want feeding, then.\""}]},
     {"type": "gallery", "columns": 3, "items": [
