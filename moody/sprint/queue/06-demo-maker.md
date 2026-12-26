@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written for hour 19 (26 December, 20:40 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 20:34 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -106,7 +106,7 @@ After this, you can put a word behind a mountain. Done: `media/V99.mp4` and `med
 ## V103 · The mosquito in the recording
 
 SoundCraft, after V99; no film shows it yet. V58 lost its readers because a sound cannot be seen on a muted phone. Here it can. Somebody sings, and the voice is a chain of soft hills that move; above them hangs one thin, bright needle that never moves, and on it sits a mosquito. That is the whistle that ruins the take. One narrow cut takes out the needle and nothing else, and the hills go on as before. First second:
-the mosquito on its needle over the moving hills, and the whine. The hills are computed from the real sound, before and after, and the cut is made in the real SoundCraft: try first whether it runs in your machine and has a filter that narrow, and drop the card if not. Its page on moody.tools is the source for what the app does. The voice is a synthetic one and the tune is ours. Angle: `question`.
+the mosquito on its needle over the moving hills, and the whine. The hills are computed from the real sound, before and after, and the cut is made in the real SoundCraft: it has a one-band filter with a notch (`eq_1band`, `moody/skills/soundcraft/references/soundcraft-commands.md` on `main`). Try first whether the app runs in your machine, and drop the card if not. It has no picture of the spectrum: do not draw one as if it were its own. `/ai-sound-effects-generator/` on moody.tools says that a sound is mixed there with EQ. The voice is a synthetic one and the tune is ours. Angle: `question`.
 After this, you know that a whine sits in one place and can be taken out there. Done: `media/V103.mp4` and `media/V103.json` as the sprint's README asks.
 
 ## Delivered or closed

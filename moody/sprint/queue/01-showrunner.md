@@ -6,18 +6,18 @@
 
 # Queue: Showrunner
 
-Written for hour 19 (26 December, 20:40 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 20:34 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 ## C06 · Better, not more
 
-Seventy have passed. From here on only films that could enter the first fifteen, and what makes the sixty-four usable: the calendar, the launch
+Seventy-four have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch
 film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 
-18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. V75 has passed; V85, V87, and V88 are being changed, and V82 waits for its verdict. K27 found what makes an invitation understood; it is in the makers' queues.
+18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Five films made under it have passed: V75, V82, V85, V87, and V88. K27 found what makes an invitation understood; it is in the makers' queues.
 
 ## C10 · Hour 24, 02:21 UTC
 

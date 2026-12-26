@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Written for hour 19 (26 December, 20:40 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 20:34 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -22,6 +22,8 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 The Launch lead opened the page as two phones: nothing says before scrolling what a first try costs, on the live page or on your branch. Our films lead there. `L50-first-screen.md` on `claude/sprint-09-launch-lead` has the sentence (`FREE_VIDEO`, from your branch's `free.ts`), its place between the heading and the lede, and one line in `film.ts` whose "or bought credits" should go. Build it, look at it at 390x664 and 320x568, count the files again,
 and freeze the pull request again. If it pushes the prompt box out of the first screen where it was in it before, say so: then it is Gus's choice.
+
+The tester has tried bugs 15, 16, 26, and 27 on your branch: all four are repaired, on a phone too (`bugs.md`). What is left, that a keyboard needs some hundred presses to reach the message box, waits until after the merge.
 
 ## P48 · Otherwise nothing, unless something breaks
 
