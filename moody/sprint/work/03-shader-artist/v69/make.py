@@ -7,13 +7,15 @@
     /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v69/make.py --still 0,6,19 --still-out s.jpg
 
 The voice is spoken by the Scout's `read_aloud.py`, and the bed under it is the Sound designer's
-`V69-bed.flac`, both taken from those seats' branches. The fold times of `table.py` are the bed's own.
+`V69-bed.flac`, both taken from those seats' branches (of a light
+clone, if `SPRINT_CLONE` names one). The fold times of `table.py` are the bed's own.
 """
 
 from __future__ import annotations
 
 import argparse
 import io
+import os
 import re
 import subprocess
 import tempfile
@@ -28,6 +30,8 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
 MEDIA = HERE.parent / "media"
+# Where the other seats' branches are read: this checkout, or a light clone named by `SPRINT_CLONE`.
+CLONE = os.environ.get("SPRINT_CLONE", str(ROOT))
 SHADE = ROOT / "moody/marketing/ads/split-chat/shade.ts"
 READER = "origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py"
 BED = "origin/claude/sprint-07-sound-designer:moody/sprint/work/07-sound-designer/media/V69-bed.flac"
@@ -49,6 +53,8 @@ LINES = (
 # Label, height in meters, and screen x of each thing that stands beside the paper in `v69.glsl`.
 THINGS = (("a mug, 10 cm", 0.10, 250), ("a person, 1.7 m", 1.7, 820), ("a 16-floor block, 50 m", 50.0, 790), ("Burj Khalifa, 828 m", 828.0, 285), ("Everest, 8.8 km", 8849.0, 760))
 MOON = 3.844e8
+# Which line names which fold.
+HELD = {2: 14, 4: 23, 5: 27}
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
@@ -114,7 +120,7 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         word(x, base - tall - 36, name, SMALL, WHITE, shown)
 
     # The last picture's measure: how far past the Moon the paper ends.
-    end = ramp(t, 17.9, 99.0, 0.3)
+    end = ramp(t, 19.6, 99.0, 0.3)
     if end > 0:
         top, moon = base - 1e-4 * 2**42 * ppm, base - MOON * ppm
         draw = ImageDraw.Draw(picture)
@@ -125,7 +131,7 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         word(790, (top + moon) / 2 + 24, "past it", SMALL, LIME, end)
         word(385, moon + 110, "the Moon, 384,400 km", SMALL, WHITE, end)
     for y, text in ((1010, "not to scale: ant,"), (1062, "paper width, Earth,"), (1114, "and Moon")):
-        word(290, y, text, SMALL, PALE, ramp(t, 17.9, 99.0, 0.3))
+        word(290, y, text, SMALL, PALE, ramp(t, 19.6, 99.0, 0.3))
 
     for index, (start, _, caption) in enumerate(LINES):
         if not caption:
@@ -133,8 +139,8 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         rows = caption.split("|")
         following = LINES[index + 1][0] if index + 1 < len(LINES) else SECONDS
         off = min(spoken[index] + 0.5, following - 0.05)
-        if index == 2:
-            off = min(off, 7.8)  # The counter runs on, and must not stand far from the number under it.
+        if index in HELD:
+            off = min(off, table.FOLDS[HELD[index] + 1] - 0.05)  # Gone before the count is two folds past it.
         for row, text in enumerate(rows):
             word(TEXT_X, 1516 - 64 * (len(rows) - 1) + 64 * row, text, CAPTION, WHITE, ramp(t, start - 0.1 if index else -1.0, off, 0.1))
     word(TEXT_X, 1438, "Drawn in code.", CAPTION, WHITE, ramp(t, 18.8, 99.0))
@@ -144,7 +150,7 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
 
 def speak(work: Path) -> tuple[np.ndarray, list[float]]:
     """The voice track, and when each line of it ends."""
-    reader = subprocess.run(["git", "-C", ROOT, "show", READER], capture_output=True, check=True).stdout
+    reader = subprocess.run(["git", "-C", CLONE, "show", READER], capture_output=True, check=True).stdout
     (work / "read_aloud.py").write_bytes(reader)
     track = np.zeros(int(SECONDS * RATE))
     ends = []
@@ -165,7 +171,7 @@ def speak(work: Path) -> tuple[np.ndarray, list[float]]:
 
 def sound(voice: np.ndarray) -> np.ndarray:
     """The draft sound: the voice over the Sound designer's bed, ducked while a line is spoken."""
-    flac = subprocess.run(["git", "-C", ROOT, "show", BED], capture_output=True, check=True).stdout
+    flac = subprocess.run(["git", "-C", CLONE, "show", BED], capture_output=True, check=True).stdout
     bed, rate = soundfile.read(io.BytesIO(flac), always_2d=True)
     n = len(voice)
     time = np.arange(n) / RATE

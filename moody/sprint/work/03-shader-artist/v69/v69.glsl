@@ -34,7 +34,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 float seen(float h) { return (1.0 - smoothstep(540.0, 680.0, h)) * smoothstep(10.0, 30.0, h); }
 
 // The ant, its feet at the origin, about 200 px long; `up` tips its head, `wave` lifts a front leg.
-void ant(inout vec3 col, vec2 p, float s, float up, float wave, float t, float soft)
+void ant(inout vec3 col, vec2 p, float s, float up, float wave, vec2 look, float t, float soft)
 {
     p /= s; soft /= s;
     if (abs(p.x) > 200.0 || p.y < -240.0 || p.y > 40.0) return;
@@ -68,7 +68,7 @@ void ant(inout vec3 col, vec2 p, float s, float up, float wave, float t, float s
         vec2 eye = head + vec2(-2.0 + 30.0 * side, -6.0);
         float blink = step(0.96, fract(t * 0.37));
         paint(col, vec3(1.0), oval(p - eye, vec2(14.0, mix(17.0, 3.0, blink))), soft);
-        paint(col, vec3(0.04), length(p - eye - vec2(4.0, -5.0 * up)) - 7.5 * (1.0 - blink), soft);
+        paint(col, vec3(0.04), length(p - eye - look) - 7.5 * (1.0 - blink), soft);
     }
 }
 
@@ -220,6 +220,41 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
         paint(col, vec3(1.0, 0.98, 0.93), d, soft);
     }
 
+    // The ride: close beside the ant while it climbs, so that the Moon can be seen to come down past it. The
+    // pull-back carries the near Moon and stack onto the far ones before the near sky lets go.
+    float rideIn = smoothstep(13.45, 14.25, t);
+    float back = smoothstep(18.95, 19.75, t);
+    float ride = rideIn * (1.0 - back);
+    float arrive = smoothstep(16.35, 18.3, t);
+    vec2 lune = vec2(195.0, mix(-260.0, 1285.0, arrive));
+    vec2 below = vec2(COL - 96.0, base - 3.844e8 * ppm);
+    float stackTop = base - max(1e-4 * exp2(folds(t)) * ppm, 3.0);
+    if (rideIn > 0.0 && back < 1.0) {
+        vec3 near = vec3(0.012, 0.018, 0.045);
+        // Stars streaking down, slowing as the climb ends.
+        float fast = 1.0 - smoothstep(16.6, 18.3, t);
+        float fallen = 2600.0 * (min(t, 16.6) - 14.0) + 1500.0 * arrive;
+        float stretch = 46.0 + 240.0 * fast;
+        vec2 c = vec2(p.x / 46.0, (p.y - fallen) / stretch);
+        vec2 i2 = floor(c), f2 = fract(c) - 0.5;
+        float twinkle = step(0.93, hash(i2)) * cover(length(f2 * vec2(46.0, mix(46.0, 14.0, fast))) - 2.4 - 2.0 * hash(i2 + 3.0), soft);
+        near += vec3(0.8, 0.85, 1.0) * twinkle * (0.5 + 0.5 * hash(i2 + 7.0));
+        col = mix(col, near, rideIn * (1.0 - smoothstep(0.75, 1.0, back)));
+        float k = smoothstep(0.0, 0.75, back);
+        float there = rideIn * (1.0 - smoothstep(0.92, 1.0, back));
+        vec3 drawn = col;
+        moon(drawn, p - mix(lune, below, k), mix(140.0, 78.0, k), 1.0, soft);
+        // The top of the stack, going down out of the picture.
+        float head = mix(1150.0, stackTop, k), foot = mix(3150.0, base, k), wide = mix(150.0, 7.0, k);
+        float column = box(p, vec2(mix(640.0, COL, k), 0.5 * (head + foot)), vec2(wide, 0.5 * (foot - head)));
+        drawn += vec3(1.0, 0.95, 0.8) * exp(-max(column, 0.0) / 30.0) * 0.18;
+        vec3 sheet = vec3(0.97, 0.95, 0.90) - 0.10 * smoothstep(-wide, wide, p.x - mix(640.0, COL, k));
+        sheet *= 1.0 - 0.14 * cover(abs(fract((p.y - fallen * step(t, 16.6)) / 90.0) - 0.5) * 90.0 - 2.0, soft) * (1.0 - 0.7 * fast) * (1.0 - back);
+        paint(drawn, sheet, column, soft);
+        paint(drawn, vec3(0.25, 0.22, 0.22), abs(column) - 1.6, soft);
+        col = mix(col, drawn, there);
+    }
+
     // The ant on top of it all, hopping as each fold lands under it.
     float hop = 0.0;
     for (int i = 0; i < 42; i++) {
@@ -228,10 +263,22 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     }
     float far = smoothstep(6.6, 8.2, view);
     float size = mix(1.25, 0.70, far);
-    float wave = smoothstep(17.9, 18.3, t);
-    vec2 seat = vec2(COL - 6.0 * size, top - hop * (1.0 - far));
-    col += vec3(1.0, 0.85, 0.6) * exp(-length(p - seat + vec2(0.0, 55.0)) / 45.0) * 0.35 * far;
-    ant(col, p - seat, size, 1.0 - 0.4 * wave, wave, t, soft);
+    size = mix(size, 1.15, smoothstep(16.0, 17.0, t));
+    vec2 seat = vec2(COL - 6.0 * size, max(top - hop * (1.0 - far), -500.0));
+    // Riding, the ant holds on; the climb shakes it until it is over.
+    float shake = 5.0 * sin(t * 37.0) * (1.0 - smoothstep(16.6, 18.0, t));
+    if (t > 13.4) seat.y = max(seat.y, 600.0);  // Never up through the counter.
+    seat = mix(seat, vec2(628.0, 1155.0 + shake), ride);
+    size = mix(size, 2.55, ride);
+    // It looks up at what it wants, follows the Moon down past itself, and keeps looking down at it.
+    vec2 eyes = seat - vec2(-60.0, 100.0) * size;
+    float seen_moon = smoothstep(16.45, 16.75, t);
+    vec2 target = mix(below, lune, ride);
+    vec2 look = mix(vec2(4.0, -5.0), 7.0 * normalize(target - eyes), seen_moon);
+    float up = clamp(-look.y / 5.0, -0.6, 1.0);
+    float wave = smoothstep(19.8, 20.15, t);
+    col += vec3(1.0, 0.85, 0.6) * exp(-length(p - seat + vec2(0.0, 55.0)) / 45.0) * 0.35 * far * (1.0 - ride);
+    ant(col, p - seat, size, up, wave, look, t, soft);
 
     vec2 v = p / vec2(1080.0, 1920.0) - 0.5;
     col *= 1.0 - 0.30 * dot(v, v) * 2.0;
