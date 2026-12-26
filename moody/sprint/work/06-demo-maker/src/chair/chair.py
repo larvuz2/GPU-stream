@@ -8,8 +8,9 @@
 The chair is one mesh of the boundary faces of the filled cells of an uneven grid, so scaling, loop cuts,
 and extrusions are changes of the grid's lines and of which cells are filled. Wires and orange faces show
 what an edit mode would: every edge, and the faces being moved. Frame numbers follow the ad at 30 fps, and
-the beats are the constants below. Only the part above the chat panel is rendered until `FULL`, from where
-the end card shows the whole frame.
+the beats are the constants below. The chair stands right of the center, so that the step names at the left
+stay clear of it. Only the part above the chat panel is rendered until `FULL`. The end card has frames of
+its own, from `CARD` on, with the chair lifted above the logo.
 """
 
 import math
@@ -21,7 +22,9 @@ from mathutils import Vector
 
 FPS, END = 30, 16.4
 FLAT, CUTS, LEGS, TAPER, BACK, RAIL = (0.45, 1.6), (2.0, 2.8), (3.2, 4.6), (4.9, 5.6), (6.0, 7.3), (7.6, 8.6)
-TALL, WOOD, SPIN, FULL = (9.95, 10.8), (11.5, 12.4), (11.9, 15.4), 13.9
+TALL, WOOD, SPIN, FULL = (9.95, 10.8), (11.35, 11.95), (12.5, 15.4), 13.9
+# The end card's frames are numbered from `CARD` and continue the ad's time from `CUT`.
+CARD, CUT = 9000, 14.6
 SEAT, THICK, LEG, POST = 0.23, 0.07, 0.062, 0.45
 ORANGE = (1.0, 0.2, 0.004)
 
@@ -191,7 +194,7 @@ class Chair:
         self.rim = self.area("rim", (1.5, 0.9, 1.3), 0.5)
 
         camera = bpy.data.cameras.new("camera")
-        camera.lens, camera.shift_y = 55, -0.19
+        camera.lens, camera.shift_x, camera.shift_y = 55, -0.055, -0.19
         self.eye = bpy.data.objects.new("camera", camera)
         scene.collection.objects.link(self.eye)
         scene.camera = self.eye
@@ -297,8 +300,8 @@ class Chair:
                 pieces.append((v, f, [False] * len(f)))
         return pieces
 
-    def pose(self, t: float) -> None:
-        """Sets the scene to time `t`."""
+    def pose(self, t: float, card: bool = False) -> None:
+        """Sets the scene to time `t`, framed for the end card when `card` is set."""
         pieces = self.shape(t)
         self.fill(self.body, pieces)
         self.fill(self.wires, pieces)
@@ -333,6 +336,8 @@ class Chair:
         angle = math.radians(lerp(-40, -30, ease(t / 11)))
         reach = lerp(2.15, 3.35, out) + 0.2 * along(t, TALL)
         aim = Vector((0, 0, lerp(0.29, 0.5, out) + 0.04 * along(t, TALL)))
+        self.eye.data.shift_x, self.eye.data.shift_y = (0.0, -0.275) if card else (-0.055, -0.19)
+        reach *= 1.1 if card else 1.0
         self.eye.location = aim + Vector((math.sin(angle) * reach, -math.cos(angle) * reach, reach * 0.34))
         self.eye.rotation_euler = (aim - self.eye.location).to_track_quat("-Z", "Y").to_euler()
 
@@ -349,8 +354,10 @@ def main() -> None:
         out = folder / f"f{n:04d}.png"
         if out.exists():
             continue
-        chair.pose(n / FPS)
-        chair.scene.render.use_border = n / FPS < FULL
+        card = n >= CARD
+        t = CUT + (n - CARD) / FPS if card else n / FPS
+        chair.pose(t, card)
+        chair.scene.render.use_border = not card and t < FULL
         chair.scene.render.filepath = str(out)
         bpy.ops.render.render(write_still=True)
 

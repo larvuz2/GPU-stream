@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# Renders V31, V35, V36, V37, V38, V39, V40, V41, V42, or V54: sh render.sh <v31|v35|v36|v37|v38|v39|v40|v41|v42|v54> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
+# Renders V31, V35, V36, V37, V38, V39, V40, V41, V42, V54, or V56: sh render.sh <v31|v35|v36|v37|v38|v39|v40|v41|v42|v54|v56> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
 # beside itself with this folder's ad and shaders, since it loads an ad from its own folder; the copy
 # is removed afterwards. Needs `npm ci` in moody/web and moody/sprint/tools/setup.py.
 set -eu
@@ -15,6 +15,18 @@ shift
 ads="$here/../../../../marketing/ads"
 copy="$ads/.sprint06-$card"
 media="$work/media"
+if [ "$card" = v56 ]; then
+  # V56 is not a split-chat ad: one canvas, `logo/stage.html`. render.sh v56 <scratch folder> --out <mp4>
+  [ "${1:-}" = --out ] || { echo 'usage: render.sh v56 <scratch folder> --out <mp4>' >&2; exit 1; }
+  mkdir -p "$work/scout"
+  git -C "$here" show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py >"$work/scout/read_aloud.py"
+  /opt/moody-tools/bin/python -I "$here/sound.py" "$work/audio" v56
+  NODE_PATH="$(npm root -g)" node "$here/logo/render.ts" "$work/audio/voice/voice.words.json" "$work/frames"
+  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -i "$work/audio/mix.wav" \
+    -c:v libx264 -crf 20 -pix_fmt yuv420p -af volume=14dB,alimiter=limit=0.8:level=false -ar 48000 -c:a aac -b:a 192k \
+    -shortest -movflags +faststart "$2"
+  exit 0
+fi
 if [ "$card" = v38 ]; then
   # V38 is not a split-chat ad: it photographs the studio's own take card, served here in demo mode.
   # render.sh v38 <scratch folder> --out <mp4>
@@ -54,6 +66,8 @@ printf '.ad-composer .composer { margin-bottom: 62px; }\n.ad-panel .message-user
 case $card in v35 | v36) printf '.ad-hook { justify-content: flex-start; left: 36px; }\n' >>"$copy/src/ad.css" ;; esac
 # V54's file cards stay above the bottom 370 pixels once the composer has gone.
 [ "$card" != v54 ] || printf '.ad-composer { min-height: 148px; }\n' >>"$copy/src/ad.css"
+# V31's step names sit on dark pills: a soft shadow smears on its beige ground.
+[ "$card" != v31 ] || printf '.ad-label > div::before { display: none; }\n.ad-label p { display: inline-block; padding: 3px 11px; border-radius: 999px; background: rgb(8 8 8 / 0.78); text-shadow: none; }\n' >>"$copy/src/ad.css"
 # V39's panel is short, so its composer sits lower and the asked line stays whole.
 # V40's cover stands small enough to leave the song's card above it.
 [ "$card" != v40 ] || printf '.ad-card .ui-card img { max-height: 150px; width: auto; margin-inline: auto; }\n' >>"$copy/src/ad.css"
@@ -70,11 +84,13 @@ clip() { [ -f "$media/clips/$1.mp4" ] || node shade.ts "shaders/$1.glsl" --secon
 if [ "$card" = v31 ]; then
   # The chair's film, four processes side by side (about 20 minutes).
   for k in 0 1 2 3; do
-    /opt/moody-tools/bin/python -I "$here/chair/chair.py" "$work/frames" $(seq $k 4 491) >"$work/chair$k.log" &
+    /opt/moody-tools/bin/python -I "$here/chair/chair.py" "$work/frames" $(seq $k 4 449) $(seq $((9000 + k)) 4 9062) >"$work/chair$k.log" &
   done
   wait
   ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -vf scale=1080:1920:flags=lanczos \
     -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/chair.mp4"
+  ffmpeg -v error -y -framerate 30 -start_number 9000 -i "$work/frames/f%04d.png" -vf scale=1080:1920:flags=lanczos \
+    -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/card.mp4"
 elif [ "$card" = v35 ]; then
   for look in paper ink neon; do
     node shade.ts "shaders/$look.glsl" --still 1.5 --out "$media/keys/look_$look.jpg" --scale 0.4

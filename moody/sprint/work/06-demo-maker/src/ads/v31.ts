@@ -48,7 +48,7 @@ const STEPS = [
   [6.0, 7.5, 'Extrude'],
   [7.6, 9.2, 'Bridge'],
   [9.9, 11.3, 'Move'],
-  [11.5, 12.9, 'Material'],
+  [11.4, 12.9, 'Material'],
 ] as const;
 
 /** The ad, timed to the voice. */
@@ -77,14 +77,14 @@ export default function v31(timings: Timings): AdConfig {
           sfx('send', ask.sent - 0.05, -14),
         ]),
         sfx('burn', 11.45, -17),
-        sfx('flip', 12.1, -9),
+        sfx('flip', 12.5, -9),
         sfx('boom_logo', end, -11),
       ],
       music: [{ at: 0, file: '../audio/music/bed.wav', until: 16.6, gain: -15, fadeOut: 0.3 }],
     },
     hook: { text: '', until: 0 },
     note: 'Sequence shortened',
-    labels: STEPS.map(([from, until, text]) => ({ from, until, text, x: 82, y: 112 })),
+    labels: STEPS.map(([from, until, text]) => ({ from, until, text, x: 74, y: 112 })),
     shots: [{ at: 0, clip: 'chair' }],
     panel: [{ at: 0, height: 0.42, composer: true }],
     placeholder: 'Describe what to change',
@@ -98,6 +98,8 @@ export default function v31(timings: Timings): AdConfig {
     cursor: [
       { at: 8.0, to: { x: 392, y: 752 }, move: 0.01 },
       ...ASKS.map((ask) => ({ at: ask.sent - 0.1, to: { send: true as const }, move: 0.4, press: 0.16 })),
+      // The hand leaves the frame before the end card.
+      { at: 13.2, to: { x: 500, y: 800 }, move: 0.5 },
     ],
     exit: null,
     shakes: [],
@@ -111,7 +113,7 @@ export default function v31(timings: Timings): AdConfig {
       addressAt: 14.8,
       belowAt: 15.3,
       embers: 0,
-      film: { clip: 'chair', in: 13.9, push: 0.04, transition: { kind: 'fade', duration: 0.25 } },
+      film: { clip: 'card', push: 0.04 },
     },
   } satisfies AdConfig;
 }
