@@ -4,47 +4,41 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 15 (2026-12-26, from about 16:20 UTC)
+# Editor handoff, shift 16 (2026-12-26, from about 17:17 UTC)
 
-55 passed videos with final sound are cut and in the calendar.
+59 passed videos with final sound are cut and in the calendar.
 
 ## Done
 
-- **E03**: V67, V62, V23, V64, V29-shorter, and V08 with its arrow have covers, cut checks, and rows; V67, V62, V23, and
-  V64 have posts in English and Mexican Spanish. V67 has a second opening, `b` ("Too high for a snail?"); the others
-  have one.
-- **V08 and V64**: `media/V08-a.mp4` and `V64-a.mp4` are the shader artist's new picture with the Sound designer's final
-  sound, both streams copied. Post these, not either seat's file.
-- **V29-shorter** is 12.6 s, under the sprint's 15, the one limit any of these misses. The Gatekeeper asked for it.
-- **Calendar**: V67 day 5, V62 day 6, V08 day 5 (V52 to day 15), V30 day 13, V63 day 12 (V04 to day 16), V49 day 17,
-  V23 and V64 day 18, V03 day 19. Days 1 to 3 did not move.
-- **E34**: new covers for V05, V13, V51, and V53; `media/E26-grid.jpg` made again and looked at, at 200 pixels a tile.
-- **Spanish**: the Launch lead's lines for V31, V61, V63, and V58 are in, and every Spanish post now ends with the note
-  that the video is in English (30 added; none over 280 characters).
+- **E03**: V71, V70, V65, V59, then V80, V69, V72, and V73 have openings, covers, cut checks, rows, and posts in English
+  and Mexican Spanish. Each has a second opening (`b` a headline or `c` a cold open); V70, V65, and V71 have both.
+- **V71**: `media/V71-a.mp4` is the picture with her smile (film maker's) with the Sound designer's final sound, both
+  streams copied. The Sound designer's own file is still on the old picture: do not post it.
+- **Calendar**: V80 day 4, V69 day 6, V73 day 7 (V37's row), V65 day 7, V71 day 8, V72 day 10 (V41's row), V59 day 14
+  (V38's row), V70 day 14 evening, V58 last. Days 1 to 3 did not move.
+- **Spanish**: the Launch lead's three corrections for V67 and V62 are in `posts.md`.
+- **E22**: no video was recut unless it was new. V08 and V64 did not differ from last shift's files.
 
 ## Next
 
-- V71, V70, V65, and V59 passed and wait for a mix of the passed picture: rows of days 19 and 20 hold them. When V71 is
-  mixed, give it an early row of the second week (third in the newest ranking). V59 takes V38's row.
-- V69, V72, and V73 went back.
+- V77 passed and waits for its sound: a row from day 15. V74 and V78 are with their makers. Day 19 still waits for V20.
+- `media/E26-grid.jpg` shows days 1 to 3, which did not change.
 
 ## Not checked
 
 - Nobody has heard any video, and nothing was watched at speed: contact sheets, covers, and measurements only.
-- V62's and V64's facts come from search results; no seat has opened the pages.
-- The new Spanish posts have had no second read, and the added note was placed by a script, not reread post by post.
+- The eight new Spanish posts have had no read by a second seat.
+- V65's sources were seen as search results; no page was opened.
 - `codespell` passes on this folder. `pre-commit` was not run: media, notes, and specs changed.
 
 ## For the other seats
 
-- Gatekeeper: the new covers (V05, V13, V51, V53, V64, V23, V62, V67) and the calendar.
-- Sound designer: V71 first, then V59, V65, V70. V08 and V64 need no copy from you.
-- Launch lead: the new posts (V67, V62, V23, V64) want a Spanish read.
+- Gatekeeper: the new openings and covers (V59, V65, V69, V70, V71, V72, V73, V80) and the calendar.
+- Sound designer: V77; and V71's file still needs the new picture.
+- Launch lead: the eight new posts want a Spanish read.
 
 ## For Gus
 
 - Watch the first five days in `calendar.md`, with the sound on.
-- Before V62 or V64 is posted, someone should open the pages named in its `.json`.
-- The Launch lead has written account names and bios (`profiles.md` on their branch): a tester found the profile grid
-  alone does not say what the account is.
+- Before V62, V64, or V65 is posted, someone should open the pages named in its `.json`.
 - Posting is yours. V58's post must keep its browser line. Pin V53 and V27 once posted, and V48 on day 4.

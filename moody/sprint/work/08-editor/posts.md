@@ -967,7 +967,7 @@ Headline (opening `b`): Too high for a snail? / ¿Muy alta para un caracol? (onl
 **Español** (título de Shorts: Un caracol quiere una fresa)
 
 > Un caracol chiquito y una fresa muy alta.  
-> Estirarse no funciona. Mira qué sí. Un corto de plastilina sin plastilina, dibujado con código.  
+> Estirarse no funciona. Mira qué sí funciona. Un corto de plastilina sin plastilina, dibujado con código.  
 > (El video está en inglés.)  
 > moody.tools  
 
@@ -985,8 +985,8 @@ Headline: the video's own words; no plate
 
 **Español** (título de Shorts: El cuervo y la jarra, con aves de verdad)
 
-> Un cuervo echa piedras en una jarra para subir el agua. Es una fábula antigua. ¿Podría hacerlo un ave de verdad?  
-> En 2009, unos grajos en un laboratorio lo hicieron. Dibujado con código. (El video está en inglés.)  
+> Un cuervo echa piedras en una jarra para que suba el nivel del agua. Es una fábula antigua. ¿Podría hacerlo un ave de verdad?  
+> En 2009, en un laboratorio, unos grajos (parientes del cuervo) lo hicieron. Dibujado con código. (El video está en inglés.)  
 > moody.tools  
 
 Check: Read against the final mix, its `.json`, and a contact sheet. No seat has opened the pages the study's facts come
@@ -1028,3 +1028,154 @@ Headline: Your rainbow is not my rainbow / Tu arcoíris no es el mío <!-- codes
 
 Check: Read against the new picture, the final mix's `.json`, and a contact sheet. The sources in the `.json` were seen as
 search results only; no page was opened.
+
+## V71 · The portrait that wanted the cake
+
+Headline (opening `b`): The portrait is hungry / El retrato tiene hambre (only the English plate is cut)
+
+**English** (Shorts title: The portrait wanted the cake)
+
+> A night guard, a painted lady, and a painted cake.  
+> She only moves when the light is off her. A short film drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: El retrato quería pastel)
+
+> Un velador, una señora pintada y un pastel pintado.  
+> Ella solo se mueve cuando no le da la luz. Un corto dibujado con código. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix's `.json` and contact sheets. The film has no voice.
+
+## V70 · The sheep that would not jump
+
+Headline (opening `b`): One sheep will not jump / Una oveja no quiere saltar (only the English plate is cut)
+
+**English** (Shorts title: The sheep that would not jump)
+
+> Counting sheep works until number three.  
+> Number three will not jump. A bedtime story in shadow play.  
+> moody.tools  
+
+**Español** (título de Shorts: La oveja que no quiso saltar)
+
+> Contar ovejas funciona hasta la número tres.  
+> La tres no quiere saltar. Un cuento para dormir, en teatro de sombras. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix's `.json` and contact sheets.
+
+## V65 · One firefly out of time
+
+Headline (opening `b`): Watch it learn the beat / Mira cómo agarra el ritmo (only the English plate is cut)
+
+**English** (Shorts title: One firefly out of time)
+
+> This firefly blinks at the wrong moment.  
+> Watch it fix that, and then the whole wood joins in. A simple model, drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Una luciérnaga a destiempo)
+
+> Esta luciérnaga se prende a destiempo.  
+> Mira cómo lo corrige y luego se le une todo el bosque. Un modelo sencillo, dibujado con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix's `.json` and contact sheets. The blinking is a model, not a species' measured rule. The
+pages that say some fireflies flash in step were seen as search results only; open them before posting.
+
+## V59 · The price, and what it bought
+
+Headline (opening `b`): What will this video cost? / ¿Cuánto costará este video? (only the English plate is cut)
+
+**English** (Shorts title: See the price before the video is made)
+
+> Open the card and you see the price before anything is made.  
+> The price here is an example from a demo, and the five seconds after it are a drawn illustration.  
+> moody.tools  
+
+**Español** (título de Shorts: Mira el precio antes de hacer el video)
+
+> Abres la tarjeta y ves el precio antes de que se haga nada.  
+> El precio es un ejemplo de una demostración, y los cinco segundos que siguen son una ilustración dibujada.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix's `.json` and contact sheets. Never quote a number of credits.
+
+## V80 · This film is a web page
+
+Headline (opening `b`): Is this a video or a web page? / ¿Es un video o una página web? (only the English plate is cut)
+
+**English** (Shorts title: This film is a web page)
+
+> This film is a web page, and one number in it is the hour.  
+> Watch it run from noon to night. A page written in code, rendered by HyperFrames.  
+> moody.tools  
+
+**Español** (título de Shorts: Este video es una página web)
+
+> Este video es una página web, y uno de sus números es la hora.  
+> Míralo pasar del mediodía a la noche. Una página escrita en código y renderizada con HyperFrames.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix's `.json` and contact sheets. Never say that Moody or a prompt made it.
+
+## V69 · Fold it forty-two times
+
+Headline (opening `b`): Can an ant fold its way to the Moon? / ¿Puede una hormiga llegar doblando a la Luna? (only the English plate is cut)
+
+**English** (Shorts title: Fold paper 42 times)
+
+> This ant wants to reach the Moon with one sheet of paper.  
+> If you could keep folding it, it would double every time. Guess how many folds. Drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Dobla un papel 42 veces)
+
+> Esta hormiga quiere llegar a la Luna con una hoja de papel.  
+> Si pudieras seguir doblándola, cada vez mediría el doble. Adivina cuántos dobleces. Dibujado con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix's `.json` and contact sheets. Real paper cannot be folded this often: keep the "if".
+
+## V72 · The sentence that becomes a flat
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: From a sentence to a floor plan)
+
+> Two bedrooms, one bathroom, one big room to live and cook in.  
+> Moody draws the plan once you agree the sizes. This is an illustration of a plan drawn in CADCraft.  
+> moody.tools  
+
+**Español** (título de Shorts: De una frase a un plano)
+
+> Dos recámaras, un baño y un cuarto grande para estar y cocinar.  
+> Moody dibuja el plano cuando acuerdas las medidas. Esto es una ilustración de un plano hecho en CADCraft.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix's `.json`. Never say the sentence in the video produced this drawing: it names no room sizes.
+
+## V73 · The table that puts itself together
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: A table that changes as you ask)
+
+> A walnut side table. Round top. Evening light. A vase. Now spin it.  
+> An animation rendered in Blender. Moody runs real Blender in a browser tab.  
+> moody.tools  
+
+**Español** (título de Shorts: Una mesa que cambia como la pides)
+
+> Una mesita de nogal. Cubierta redonda. Luz de tarde. Un florero. Ahora gírala.  
+> Una animación renderizada en Blender. Moody usa Blender de verdad en una pestaña del navegador.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix's `.json`. It is not a recording of Moody, and Moody did not make this scene.

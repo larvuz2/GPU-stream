@@ -1,0 +1,29 @@
+[
+  {
+    "opening": "a",
+    "file": "V65-a.mp4",
+    "seconds": 22.0,
+    "bytes": 8669576,
+    "lufs": -14.0,
+    "peak_dbtp": -2.0,
+    "misses": []
+  },
+  {
+    "opening": "b",
+    "file": "V65-b.mp4",
+    "seconds": 22.0,
+    "bytes": 10259101,
+    "lufs": -14.0,
+    "peak_dbtp": -2.0,
+    "misses": []
+  },
+  {
+    "opening": "c",
+    "file": "V65-c.mp4",
+    "seconds": 23.22,
+    "bytes": 11016654,
+    "lufs": -14.3,
+    "peak_dbtp": -1.9,
+    "misses": []
+  }
+]

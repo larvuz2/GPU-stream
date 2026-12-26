@@ -1,0 +1,20 @@
+[
+  {
+    "opening": "a",
+    "file": "V72-a.mp4",
+    "seconds": 15.47,
+    "bytes": 3415615,
+    "lufs": -14.1,
+    "peak_dbtp": -2.0,
+    "misses": []
+  },
+  {
+    "opening": "c",
+    "file": "V72-c.mp4",
+    "seconds": 16.67,
+    "bytes": 3955497,
+    "lufs": -14.0,
+    "peak_dbtp": -2.1,
+    "misses": []
+  }
+]

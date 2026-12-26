@@ -1,0 +1,20 @@
+[
+  {
+    "opening": "a",
+    "file": "V80-a.mp4",
+    "seconds": 16.5,
+    "bytes": 10376438,
+    "lufs": -14.2,
+    "peak_dbtp": -1.6,
+    "misses": []
+  },
+  {
+    "opening": "b",
+    "file": "V80-b.mp4",
+    "seconds": 16.5,
+    "bytes": 10889091,
+    "lufs": -14.2,
+    "peak_dbtp": -1.6,
+    "misses": []
+  }
+]

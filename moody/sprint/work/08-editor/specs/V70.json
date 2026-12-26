@@ -1,0 +1,1 @@
+{"card": "V70", "openings": [{"id": "a"}, {"id": "b", "headline": "One sheep will not jump", "until": 1.5, "y": 300, "box": [90, 290, 950, 480]}, {"id": "c", "cold_open": {"from": 9.4, "seconds": 1.2}}], "cover": {"at": 9.5}}
