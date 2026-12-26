@@ -1,0 +1,88 @@
+diff --git a/moody/web/src/site/SitePage.tsx b/moody/web/src/site/SitePage.tsx
+index 9530dbc..1a79ca2 100644
+--- a/moody/web/src/site/SitePage.tsx
++++ b/moody/web/src/site/SitePage.tsx
+@@ -96,10 +96,10 @@ export function SitePage({ site, view }: SitePageProps) {
+   return (
+     <SiteShell site={site} links={links}>
+       <section className="hero" aria-labelledby="page-title">
+-        <div className="shell grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-end">
+-          <div>
++        <div className="shell grid grid-cols-[minmax(0,1fr)] gap-x-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-[1fr_auto]">
++          <div className="lg:self-end">
+             <Breadcrumb cluster={cluster} label={label} />
+-            <p className="eyebrow mt-10 animate-rise text-fg">
++            <p className={`eyebrow ${page.boxFirst === true ? 'mt-5 lg:mt-10' : 'mt-10'} animate-rise text-fg`}>
+               <span className="size-2 bg-fg" aria-hidden="true" />
+               {page.eyebrow}
+             </p>
+@@ -109,11 +109,16 @@ export function SitePage({ site, view }: SitePageProps) {
+             >
+               {page.h1}
+             </h1>
+-            <p className="lede mt-6 max-w-xl animate-rise text-[1.0625rem] [animation-delay:120ms] sm:text-lg">
+-              <Prose text={page.lede} />
+-            </p>
++            {page.costLine === undefined ? null : (
++              <p className="mt-4 max-w-xl animate-rise text-sm text-fg [animation-delay:90ms]">{page.costLine}</p>
++            )}
+           </div>
+-          <div className="animate-rise [animation-delay:180ms]">
++          <p className={`lede mt-6 max-w-xl animate-rise text-[1.0625rem] [animation-delay:120ms] sm:text-lg ${page.boxFirst === true ? 'max-lg:order-last' : ''}`}>
++            <Prose text={page.lede} />
++          </p>
++          <div
++            className={`${page.boxFirst === true ? 'mt-6' : 'mt-10'} animate-rise [animation-delay:180ms] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:self-end`}
++          >
+             <PromptBox start={page.start} />
+             <p className="mt-3 text-sm text-faint">{page.startLine ?? START_FREE}</p>
+           </div>
+diff --git a/moody/web/src/site/content/film.ts b/moody/web/src/site/content/film.ts
+index e5d51bf..57076da 100644
+--- a/moody/web/src/site/content/film.ts
++++ b/moody/web/src/site/content/film.ts
+@@ -40,6 +40,7 @@ const PLANS = listFormat.format(
+ export const filmPages: readonly ContentPage[] = [
+   {
+     slug: 'ai-film-maker',
++    boxFirst: true,
+     cluster: 'film',
+     keyword: 'ai film maker',
+     title: 'AI Film Maker: Write, Shoot, and Cut a Film | Moody AI',
+@@ -555,6 +556,7 @@ export const filmPages: readonly ContentPage[] = [
+   },
+   {
+     slug: 'text-to-animation',
++    boxFirst: true,
+     cluster: 'film',
+     keyword: 'text to animation',
+     title: 'Text to Animation: Clips, Motion Graphics, and 3D | Moody AI',
+@@ -563,6 +565,7 @@ export const filmPages: readonly ContentPage[] = [
+     eyebrow: 'AI animation',
+     h1: 'Text to animation, three ways',
+     lede: 'Moody turns text into animation three ways: animated clips generated in a style you choose, with the same characters in every shot; motion graphics drawn in code and timed to a voice-over; and 3D animation the agent builds in Blender on a cloud machine. You describe it in words, the agent recommends the route that fits, and asks before it makes a video.',
++    costLine: FREE_VIDEO,
+     start: {
+       discipline: 'animation',
+       format: 'Short',
+diff --git a/moody/web/src/site/types.ts b/moody/web/src/site/types.ts
+index 34294c0..fe0f6ef 100644
+--- a/moody/web/src/site/types.ts
++++ b/moody/web/src/site/types.ts
+@@ -92,12 +92,16 @@ export interface ContentPage {
+   h1: string;
+   /** One or two sentences under the heading that answer the query outright. */
+   lede: string;
++  /** What a first try costs, above the lede so that a phone's first screen has it, on a page that posted videos lead to. */
++  costLine?: string;
+   /** What the prompt box opens. */
+   start: PageStart;
+   /** The line under the prompt box, where the page's job needs a plain one of its own instead of `START_FREE`. */
+   startLine?: string;
+   /** Two example videos of what the page's job makes, shown right after the prompt box. */
+   films?: readonly PageFilm[];
++  /** Whether the prompt box stands above the lede on a narrow screen, so a phone's first screen has it. */
++  boxFirst?: boolean;
+   /** The catalog apps the page's job runs in (`catalog.json`, `apps[].id`), the most central first; none on the pricing page. */
+   apps: readonly string[];
+   /** The body, in reading order: four to seven sections. */

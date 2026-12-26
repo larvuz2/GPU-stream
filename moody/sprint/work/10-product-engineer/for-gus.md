@@ -121,3 +121,11 @@ The live pages now offer a free account one short video. By #155's own notes non
 
 It still says that video needs a paid plan. `terms.patch` corrects that one sentence and the page's date; read it, change the date to the day you
 publish, and apply it with `git apply`. Best together with the pull request.
+
+## 7. The first screen of two pages, on a phone
+
+Our films lead to `/text-to-animation/`, and its first screen on a phone does not say what a first try costs. `cost-line-box.patch` adds that sentence, and puts the prompt box right
+under it, above the long paragraph; `/ai-film-maker/` gets the same order. Look at `shots/s20-cost-line.jpg`: left is now, right is with the patch. I recommend yes.
+
+After the pull request is merged: `git apply moody/sprint/work/10-product-engineer/cost-line-box.patch` (from this branch), instead of `p31-box.patch`, never both.
+*You should see*, on a phone at `/text-to-animation/`, the heading, the sentence about the free video, and the box with its button.

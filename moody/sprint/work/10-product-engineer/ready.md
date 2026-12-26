@@ -67,6 +67,7 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | AS. A scheduled task's credits (43) | `9e49927` | |
 | AT. An unsaved scheduled task is kept (44) | `5df31af` | |
 | AU. Machine time comes on top (45) | `fdd0d64` | AS |
+| AV. The Cut Room needs a plan (46) | `930f7fb` | W |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
@@ -740,6 +741,32 @@ before and after on a phone, and after on a laptop.
 3. **What else?** Text alone, in one place. Every task with a charged run shows it, those that never start a machine too, since the server does not say which did. The sum itself (`spent` in
 `control/schedule.py`) is unchanged. 4. **Stripped?** Yes: one line and its condition. Checked: all 40 web test files, lint, the build of 58 pages, `ruff-check`, `codespell`, and the vendored-skills
 hook. Not run: the Rust hooks, `web-lint`, `settings-doc`, and `file-index`, whose files did not change, and the Python tests, since no Python did.
+
+## 46. P51: "a plan or bought credits", once more
+
+Commit `930f7fb`. The cost section of `/text-to-animation/` still named bought credits, which are sold only beside a plan (38 missed this one).
+
+1. **Reproduced before?** Yes: the words were on the built page. 2. **Gone now?** Yes: no built file has them. 3. **What else?** Three words on one page. 4. **Stripped?** Yes.
+Checked: all 40 web test files, lint, types, the build of 58 pages, `ruff-check`, `codespell`, and the vendored-skills hook. Not run: the Rust hooks, `settings-doc`, and
+`file-index`, and the Python tests, since no Rust or Python changed.
+
+## Not a commit: P51, what a first try costs, on a phone's first screen
+
+**Yours to decide**, with P31. The sentence under the heading of `/text-to-animation/` ("A free account makes one short video with sound, up to 10 seconds at 480p; more video
+comes with a plan.") is whole on every phone tried, but alone it pushes the prompt box down by 76 pixels, off the first screen of a 390x664 phone. With P31's order, both fit.
+`shots/s20-cost-line.jpg` shows, left to right, now, the sentence alone, and both; 390x664 above and 320x568 below.
+
+| `/text-to-animation/`: the box starts at, its button ends at | Now | The sentence alone | The sentence, and the box above the paragraph |
+| --- | --- | --- | --- |
+| 390x664 | 594, 810 | 670, 886 | 366, 581 |
+| 360x640 | 621, 855 | 697, 931 | 366, 600 |
+| 320x568 | 689, 959 | 765, 1035 | 406, 676 |
+
+I recommend both: `cost-line-box.patch`. It holds `p31-box.patch` too, so take one of the two, never both. It puts the box first on `/text-to-animation/` and `/ai-film-maker/` alone.
+
+1. **Reproduced before?** Yes, on the built page. 2. **Gone now?** Yes, in Chromium, on emulated phones; no real phone. 3. **What else?** Measured on those two pages at 320, 360, 390, 820, and
+1366 wide. At 1366 the heading of `/text-to-animation/` moves up 56 pixels for the sentence, its box stays, and `/ai-film-maker/` does not move. No other page was measured this time. The
+paragraph moves to below the example prompts on a phone and on a tablet. 4. **Stripped?** Yes. Lint, types, and the build pass with it.
 
 ## Looked at and left: P39's still, and P41
 
