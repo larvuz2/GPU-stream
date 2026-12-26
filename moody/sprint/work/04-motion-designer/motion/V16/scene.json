@@ -1,0 +1,942 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.3,
+ "music": null,
+ "sounds": "synth",
+ "style": "sketch",
+ "cast": {},
+ "world": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "Hook"
+  },
+  {
+   "at": {
+    "word": "sunlight",
+    "off": 0
+   },
+   "title": "Blue"
+  },
+  {
+   "at": {
+    "word": "sunset",
+    "off": 0,
+    "nth": 1
+   },
+   "title": "Sunset"
+  },
+  {
+   "at": {
+    "word": "same",
+    "off": 0
+   },
+   "title": "Why"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "box": [
+     30,
+     60,
+     1070,
+     1250
+    ]
+   }
+  },
+  {
+   "at": {
+    "word": "sunlight",
+    "off": -6
+   },
+   "view": {
+    "box": [
+     0,
+     40,
+     1060,
+     1600
+    ]
+   },
+   "dur": 24,
+   "ease": "smooth"
+  },
+  {
+   "at": {
+    "word": "sunset",
+    "off": 0,
+    "nth": 1
+   },
+   "view": {
+    "box": [
+     -30,
+     80,
+     1070,
+     1600
+    ]
+   },
+   "dur": 50,
+   "ease": "smooth"
+  }
+ ],
+ "elements": [
+  {
+   "id": "t1",
+   "kind": "write",
+   "at": "start",
+   "until": "end",
+   "text": "Why is the sky blue...",
+   "place": [
+    530,
+    210
+   ],
+   "size": 108,
+   "align": "center",
+   "font": "marker",
+   "color": "accent",
+   "per_letter": 0.6
+  },
+  {
+   "id": "t2",
+   "kind": "write",
+   "at": {
+    "word": "but",
+    "off": 0
+   },
+   "until": "end",
+   "text": "...but sunsets red?",
+   "place": [
+    530,
+    340
+   ],
+   "size": 108,
+   "align": "center",
+   "font": "marker",
+   "color": "red",
+   "per_letter": 1.1
+  },
+  {
+   "id": "ground",
+   "kind": "draw",
+   "at": {
+    "word": "sunlight",
+    "off": -6
+   },
+   "until": "end",
+   "shape": "line",
+   "points": [
+    [
+     60,
+     1268
+    ],
+    [
+     130,
+     1218
+    ],
+    [
+     200,
+     1177
+    ],
+    [
+     270,
+     1142
+    ],
+    [
+     340,
+     1114
+    ],
+    [
+     410,
+     1091
+    ],
+    [
+     480,
+     1073
+    ],
+    [
+     550,
+     1061
+    ],
+    [
+     620,
+     1053
+    ],
+    [
+     690,
+     1050
+    ],
+    [
+     760,
+     1052
+    ],
+    [
+     830,
+     1058
+    ],
+    [
+     900,
+     1069
+    ],
+    [
+     970,
+     1085
+    ],
+    [
+     1040,
+     1107
+    ]
+   ],
+   "weight": 12,
+   "dur": 10
+  },
+  {
+   "id": "air",
+   "kind": "draw",
+   "at": {
+    "word": "sunlight",
+    "off": 4
+   },
+   "until": "end",
+   "shape": "line",
+   "points": [
+    [
+     60,
+     1026
+    ],
+    [
+     130,
+     988
+    ],
+    [
+     200,
+     954
+    ],
+    [
+     270,
+     926
+    ],
+    [
+     340,
+     903
+    ],
+    [
+     410,
+     884
+    ],
+    [
+     480,
+     870
+    ],
+    [
+     550,
+     859
+    ],
+    [
+     620,
+     853
+    ],
+    [
+     690,
+     850
+    ],
+    [
+     760,
+     851
+    ],
+    [
+     830,
+     857
+    ],
+    [
+     900,
+     866
+    ],
+    [
+     970,
+     880
+    ],
+    [
+     1040,
+     897
+    ]
+   ],
+   "color": "accent",
+   "weight": 6,
+   "dur": 8
+  },
+  {
+   "id": "you",
+   "kind": "draw",
+   "at": {
+    "word": "sunlight",
+    "off": 12
+   },
+   "until": "end",
+   "icon": "person-standing",
+   "place": [
+    700,
+    995
+   ],
+   "size": 120,
+   "dur": 8
+  },
+  {
+   "id": "sun",
+   "kind": "draw",
+   "at": {
+    "word": "sunlight",
+    "off": 20
+   },
+   "until": "end",
+   "icon": "sun",
+   "place": [
+    700,
+    560
+   ],
+   "size": 190,
+   "dur": 14
+  },
+  {
+   "id": "ray0",
+   "kind": "draw",
+   "at": {
+    "word": "every",
+    "off": -4
+   },
+   "until": "end",
+   "shape": "line",
+   "points": [
+    [
+     650,
+     670
+    ],
+    [
+     650,
+     835
+    ]
+   ],
+   "color": "accent",
+   "weight": 14,
+   "dur": 6
+  },
+  {
+   "id": "ray1",
+   "kind": "draw",
+   "at": {
+    "word": "every",
+    "off": 2
+   },
+   "until": "end",
+   "shape": "line",
+   "points": [
+    [
+     700,
+     670
+    ],
+    [
+     700,
+     835
+    ]
+   ],
+   "color": "green",
+   "weight": 14,
+   "dur": 6
+  },
+  {
+   "id": "ray2",
+   "kind": "draw",
+   "at": {
+    "word": "every",
+    "off": 8
+   },
+   "until": "end",
+   "shape": "line",
+   "points": [
+    [
+     750,
+     670
+    ],
+    [
+     750,
+     835
+    ]
+   ],
+   "color": "red",
+   "weight": 14,
+   "dur": 6
+  },
+  {
+   "id": "airw",
+   "kind": "write",
+   "at": {
+    "word": "air",
+    "off": -2
+   },
+   "until": "end",
+   "text": "air",
+   "place": [
+    190,
+    860
+   ],
+   "size": 84,
+   "align": "center",
+   "color": "accent"
+  },
+  {
+   "id": "s0",
+   "kind": "draw",
+   "at": {
+    "word": "scatters",
+    "off": -2
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     650,
+     860
+    ],
+    [
+     480,
+     900
+    ]
+   ],
+   "color": "accent",
+   "weight": 10,
+   "dur": 6
+  },
+  {
+   "id": "s1",
+   "kind": "draw",
+   "at": {
+    "word": "scatters",
+    "off": 4
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     655,
+     850
+    ],
+    [
+     505,
+     800
+    ]
+   ],
+   "color": "accent",
+   "weight": 10,
+   "dur": 6
+  },
+  {
+   "id": "s2",
+   "kind": "draw",
+   "at": {
+    "word": "scatters",
+    "off": 10
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     665,
+     880
+    ],
+    [
+     570,
+     985
+    ]
+   ],
+   "color": "accent",
+   "weight": 10,
+   "dur": 6
+  },
+  {
+   "id": "s3",
+   "kind": "draw",
+   "at": {
+    "word": "scatters",
+    "off": 16
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     690,
+     865
+    ],
+    [
+     830,
+     920
+    ]
+   ],
+   "color": "accent",
+   "weight": 10,
+   "dur": 6
+  },
+  {
+   "id": "s4",
+   "kind": "draw",
+   "at": {
+    "word": "scatters",
+    "off": 22
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     668,
+     855
+    ],
+    [
+     900,
+     812
+    ]
+   ],
+   "color": "accent",
+   "weight": 10,
+   "dur": 6
+  },
+  {
+   "id": "red1",
+   "kind": "draw",
+   "at": {
+    "word": "red",
+    "off": -4,
+    "nth": 1
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     750,
+     845
+    ],
+    [
+     730,
+     920
+    ]
+   ],
+   "color": "red",
+   "weight": 14,
+   "dur": 8
+  },
+  {
+   "id": "b0",
+   "kind": "draw",
+   "at": {
+    "word": "reaches",
+    "off": -4
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     420,
+     930
+    ],
+    [
+     625,
+     985
+    ]
+   ],
+   "color": "accent",
+   "weight": 12,
+   "dur": 6
+  },
+  {
+   "id": "b1",
+   "kind": "draw",
+   "at": {
+    "word": "reaches",
+    "off": 3
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     990,
+     930
+    ],
+    [
+     780,
+     990
+    ]
+   ],
+   "color": "accent",
+   "weight": 12,
+   "dur": 6
+  },
+  {
+   "id": "b2",
+   "kind": "draw",
+   "at": {
+    "word": "reaches",
+    "off": 10
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     510,
+     830
+    ],
+    [
+     655,
+     940
+    ]
+   ],
+   "color": "accent",
+   "weight": 12,
+   "dur": 6
+  },
+  {
+   "id": "b3",
+   "kind": "draw",
+   "at": {
+    "word": "reaches",
+    "off": 17
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     920,
+     830
+    ],
+    [
+     755,
+     940
+    ]
+   ],
+   "color": "accent",
+   "weight": 12,
+   "dur": 6
+  },
+  {
+   "id": "every",
+   "kind": "write",
+   "at": {
+    "word": "all",
+    "off": -6
+   },
+   "until": "end",
+   "text": "blue from everywhere",
+   "place": [
+    530,
+    1215
+   ],
+   "size": 88,
+   "align": "center",
+   "color": "accent",
+   "per_letter": 1.0
+  },
+  {
+   "id": "wipe",
+   "kind": "erase",
+   "at": {
+    "word": "sunset",
+    "off": -4,
+    "nth": 1
+   },
+   "until": "end",
+   "targets": [
+    "sun",
+    "ray0",
+    "ray1",
+    "ray2",
+    "red1",
+    "every",
+    "s0",
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "b0",
+    "b1",
+    "b2",
+    "b3"
+   ],
+   "dur": 20
+  },
+  {
+   "id": "low",
+   "kind": "draw",
+   "at": {
+    "word": "sunset",
+    "off": 16,
+    "nth": 1
+   },
+   "until": "end",
+   "icon": "sun",
+   "place": [
+    62,
+    1000
+   ],
+   "size": 120,
+   "color": "red",
+   "dur": 10
+  },
+  {
+   "id": "long",
+   "kind": "draw",
+   "at": {
+    "word": "light",
+    "off": 0
+   },
+   "until": "end",
+   "shape": "line",
+   "points": [
+    [
+     130,
+     1000
+    ],
+    [
+     635,
+     1000
+    ]
+   ],
+   "color": "ink",
+   "weight": 8,
+   "dur": 16
+  },
+  {
+   "id": "longw",
+   "kind": "write",
+   "at": {
+    "word": "much",
+    "off": -2
+   },
+   "until": "end",
+   "text": "a long way",
+   "place": [
+    290,
+    760
+   ],
+   "size": 92,
+   "align": "center",
+   "per_letter": 1.3
+  },
+  {
+   "id": "o0",
+   "kind": "draw",
+   "at": {
+    "word": "blue",
+    "off": -4,
+    "nth": 3
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     210,
+     995
+    ],
+    [
+     160,
+     900
+    ]
+   ],
+   "color": "accent",
+   "weight": 10,
+   "dur": 6
+  },
+  {
+   "id": "o1",
+   "kind": "draw",
+   "at": {
+    "word": "blue",
+    "off": 3,
+    "nth": 3
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     290,
+     995
+    ],
+    [
+     320,
+     885
+    ]
+   ],
+   "color": "accent",
+   "weight": 10,
+   "dur": 6
+  },
+  {
+   "id": "o2",
+   "kind": "draw",
+   "at": {
+    "word": "blue",
+    "off": 10,
+    "nth": 3
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     370,
+     995
+    ],
+    [
+     330,
+     1090
+    ]
+   ],
+   "color": "accent",
+   "weight": 10,
+   "dur": 6
+  },
+  {
+   "id": "o3",
+   "kind": "draw",
+   "at": {
+    "word": "blue",
+    "off": 17,
+    "nth": 3
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     450,
+     995
+    ],
+    [
+     500,
+     890
+    ]
+   ],
+   "color": "accent",
+   "weight": 10,
+   "dur": 6
+  },
+  {
+   "id": "o4",
+   "kind": "draw",
+   "at": {
+    "word": "blue",
+    "off": 24,
+    "nth": 3
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     540,
+     995
+    ],
+    [
+     590,
+     1080
+    ]
+   ],
+   "color": "accent",
+   "weight": 10,
+   "dur": 6
+  },
+  {
+   "id": "redin",
+   "kind": "draw",
+   "at": {
+    "word": "red",
+    "off": -4,
+    "nth": 2
+   },
+   "until": "end",
+   "shape": "arrow",
+   "points": [
+    [
+     130,
+     1000
+    ],
+    [
+     635,
+     1000
+    ]
+   ],
+   "color": "red",
+   "weight": 22,
+   "dur": 14
+  },
+  {
+   "id": "same",
+   "kind": "write",
+   "at": {
+    "word": "same",
+    "off": -2
+   },
+   "until": "end",
+   "text": "Same air. Longer trip.",
+   "place": [
+    530,
+    1295
+   ],
+   "size": 100,
+   "align": "center",
+   "per_letter": 1.1
+  },
+  {
+   "id": "cta",
+   "kind": "write",
+   "at": {
+    "word": "draw",
+    "off": -2
+   },
+   "until": "end",
+   "text": "Draw yours at",
+   "place": [
+    530,
+    1405
+   ],
+   "size": 92,
+   "align": "center",
+   "per_letter": 1.0
+  },
+  {
+   "id": "url",
+   "kind": "write",
+   "at": {
+    "word": "moody",
+    "off": -10
+   },
+   "until": "end",
+   "text": "moody.tools",
+   "place": [
+    530,
+    1545
+   ],
+   "size": 128,
+   "align": "center",
+   "font": "marker",
+   "color": "accent",
+   "per_letter": 1.4
+  },
+  {
+   "id": "box",
+   "kind": "draw",
+   "at": {
+    "word": "tools",
+    "off": 4
+   },
+   "until": "end",
+   "shape": "box",
+   "place": [
+    530,
+    1510
+   ],
+   "w": 690,
+   "h": 160,
+   "color": "red",
+   "weight": 11,
+   "dur": 14
+  }
+ ]
+}

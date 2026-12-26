@@ -1,0 +1,32 @@
+{
+ "card": "V16",
+ "title": "Why the sky is blue but sunsets are red",
+ "style": "sketch",
+ "feature": "Motion graphics: the Whiteboard Sketch style",
+ "claims": [
+  {
+   "text": "Sunlight holds every color",
+   "source": "https://spaceplace.nasa.gov/blue-sky/en/ (search summary only)"
+  },
+  {
+   "text": "Air scatters blue far more than red, so blue reaches you from all over the sky",
+   "source": "https://spaceplace.nasa.gov/blue-sky/en/ (search summary only) ; https://www.weather.gov/fgz/SkyBlue (search summary only)"
+  },
+  {
+   "text": "At sunset light crosses much more air, blue is scattered away on the way and red makes it through",
+   "source": "https://spaceplace.nasa.gov/blue-sky/en/ (search summary only) ; https://www.weather.gov/fgz/SkyBlue (search summary only)"
+  },
+  {
+   "text": "Draw your own explainer at moody.tools",
+   "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: the Cut Room's styles)"
+  }
+ ],
+ "credits": [
+  "Voice: Kokoro (Apache-2.0), af_heart",
+  "Fonts: Caveat, Caveat Brush (OFL)",
+  "Icons: the Cut Room's line icon library"
+ ],
+ "seconds": 19.5,
+ "sound": "draft",
+ "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V16"
+}
