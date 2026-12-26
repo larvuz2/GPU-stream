@@ -1,0 +1,22 @@
+{
+  "card": "V67",
+  "title": "The snail and the strawberry",
+  "seconds": 18.0,
+  "turns": {
+    "look": 0.0,
+    "stretch": 2.0,
+    "give_up": 4.0,
+    "climb": 5.5,
+    "stem_bends": 9.0,
+    "berry_down": 11.5,
+    "bites": 12.5,
+    "second_joke": 15.0,
+    "end_line": 16.0
+  },
+  "lufs": -14.2,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v67bed.py"
+}
