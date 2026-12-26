@@ -2,7 +2,10 @@
 
 Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 1, 2, 3, 4, 11, 12, 8, 10, 7, 5, 6, 9.
+the ranking: 13, 2, 3, 4, 1, 8, 12, 10, 7, 5, 6, 9, 11.
+
+Shift 7 (26 December, about 08:25 to 09:10 UTC): #155 is merged and its site pages are live; the fix branch is not merged.
+See `first-visit-155.md`. Bug 11 counts only on the fix branch.
 
 **Fixed, waiting for Gus to merge** means seen working on `claude/sprint-10-product-engineer` (c01a288) merged locally
 with `main` (d0bf100), at about 06:28 UTC on 26 December. It merges cleanly and builds (58 pages). The web tests were
@@ -11,9 +14,27 @@ not run. Bugs 1 and 5 were not looked at again in shift 5; they were seen fixed 
 Shift 6 (about 07:35 UTC) looked again at the branch at afd0ed3: bugs 5, 8, and 10 are fixed there (notes under each).
 Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
 
+## 13. The home page says video needs a plan; other pages offer a free one
+
+**Open, live.** New in shift 7, since #155.
+
+- Did: read the live home page, then `/ai-video-generator/`, `/pricing/`, `/blender-mcp/`, and `/llms.txt`.
+- Happens: home says "300 free credits for its first pictures. Engines and video come with a plan"; its FAQ and
+  `/ai-video-maker/` say the same. The others say "A free account makes one short video with sound, up to 10 seconds at
+  480p" and "15 minutes in a live Blender window". `/llms.txt` says both.
+- Expected: one answer, and the free video named on the home page: it is the best reason to sign up.
+- Who: everyone on the home page who wants video or Blender. They believe they must pay first, and many leave.
+- Code: `web/src/landing/Pricing.tsx:82,181`, `landing/Faq.tsx:74`, `video-landing/page.ts:41,325`,
+  `VideoLanding.tsx:184`, `studio/GuestStudio.tsx:566`. Take the sentences from `site/content/free.ts`.
+- Shot: `shots/13-home-first-pictures.jpg`.
+- Check first that the free video works (`first-visit-155.md`).
+
 ## 1. The home page invites a film, and a free account cannot make one
 
-**Fixed, waiting for Gus to merge.** The home page, `/ai-video-generator/`, and `/ai-video-maker/` now say video comes with a plan, at 320 to 1366 wide. The old line is still on the live home page.
+**Changed by #155** (shift 7): a free account now makes one video of up to 10 seconds, so the invitation is true once.
+The live home line still names no limit; the fix branch's wording is now wrong (bug 13). As found before:
+
+**Fixed on the branch.** The home page, `/ai-video-generator/`, and `/ai-video-maker/` now say video comes with a plan, at 320 to 1366 wide. The old line is still on the live home page.
 
 - Did: opened the home page. It reads "Describe a film, game, song, or 3D world", the picker is on "Film & TV", and
   under the box "Start free with 300 credits. No card needed." The sign-up dialog says the same.
@@ -91,7 +112,9 @@ Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
 
 ## 12. A person without a plan can lock a project to Unreal, with no word of a plan
 
-**Open.** New in shift 6. Demo studio (`?demo=no-plan`) on the fix branch, phone.
+**Open.** Still on `main` in shift 7. Since #155 the agent can change a project's kind in place when asked
+(`project_kind`), and the Unreal kind's ready starts are pictures and documents, so it is no longer a dead end. The
+card still says "locked in" and names no plan. New in shift 6. Demo studio (`?demo=no-plan`) on the fix branch, phone.
 
 - Did: New project, Games. "Unreal Engine game", then the template "Racing".
 - Happens: Unreal and World sit beside Three.js as equals: "Bigger worlds, on a cloud machine." Nothing says plan.
