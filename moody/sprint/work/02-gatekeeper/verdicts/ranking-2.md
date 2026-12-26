@@ -78,3 +78,12 @@ Two enter, V80 and V69, so V65 and V29 leave. The order now: V27, V32, V71, V48,
 - V80 is the first demo here. Post it early, in the place that V57 or V35 had: it is a spectacle first and a feature second.
 - V74 enters at about 6 once the fish stays in its bowl. V78 may be next in line once it opens on the race.
 - V77 and V53 are both about a building that moves: two weeks between them. V72 and V73 passed and are not among the fifteen; they take the places of V41 and V37.
+
+## Changed at 18:30 UTC
+
+Two enter, V68 and V74, so V62 and V69 leave. The order now: V27, V32, V71, **V68** (the boat and the drain), V48, V60, V67, **V74** (the goldfish), V66, V70, V55, V30, V80, V01, V53.
+
+- **Next in line:** V62, V69, V65, V29, V64, V51, V78, V77, V49, V23, V24.
+- V62 and V69 are as good as before, and now only V53 among the fifteen is a fact. Keep both in the first two weeks of the calendar, between the stories.
+- V68 and V27 share a street, V68 and V78 the rain: two weeks between V68 and V27, some days between V68 and V78.
+- V83 is the second demo to post, after V80. V81 may enter at about 13 and V20 may be next in line, once they are changed.
