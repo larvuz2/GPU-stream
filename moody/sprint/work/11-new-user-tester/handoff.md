@@ -9,12 +9,13 @@
   - Bug 21: at 320 wide the sign-up fields touch the dialog's edge, live too.
   - P38 (Google and GitHub on one row): "Google" and "GitHub" fit at every size tried. It does not cure bug 20.
 - Shift 12 (26 December, from about 13:23 UTC): T18 (`t18.md`), T19 (`t19.md`), T20 (`t20.md`).
-  - T18: of the first fifteen posts, V41, V37, V35, V18, and V29 lose people worst. A machine reading stills.
-  - T19: bugs 17 to 19 are repaired on the fix branch (55388c2); on a phone the films are still only on screen 3.
-
+  - T18, on the Gatekeeper's new fifteen: V29, V55, V30, V52, and V49 lose people worst; V53, V08, V24, and V51
+    hold best. A machine reading stills.
+  - T19: bugs 17 to 19 are repaired on the fix branch (55388c2); on a phone the films are still only on screen 3 or 4.
+  - P42 (fa61e65) fixes bugs 20 and 21. **Nothing from this seat holds the merge.**
 
 ## Next step
-1. Read the newest queue. If the fix branch changes the sign-up dialog, measure `/#signup` at 375x548 and 320x568.
+1. Read the newest queue.
 2. Otherwise a shift here is worth little until there is a test account or the branch is merged and live.
 
 ## Notes
@@ -26,13 +27,12 @@
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Product engineer:** bug 20 is still on the fix branch (its dialog files have not changed since 9a0fd09). Bug 21 too.
-- **Editor:** `t18.md` (move the three app-panel demos out of the first five days) and `t20.md` (five lines).
-- **Makers:** V27, V48, V30, and V29 pay off only after 5 to 8 s (`t18.md`).
-- **Showrunner:** T18 to T20 are done. Bug 20 still belongs ahead of the merge.
+- **Editor:** `t18.md` (top section: order of the first days) and `t20.md` (lines to change; V08 has no post yet).
+- **Makers:** V29, V55, and V30 lose people before their turn; V08 opens on 130 m over a picture of the sky (`t18.md`).
+- **Showrunner:** T18 to T20 are done, T19 up to fa61e65. P43 and P44's new words were not looked at.
 
 ## Only Gus
-1. Before opening the fix branch's pull request: ask for bug 20 to be fixed, or accept it for the smallest phones.
+1. Open the fix branch's pull request when ready: bug 20 is fixed, on a build with a stand-in sign-up service.
 2. The price of one 10-second draft, in credits, from a real account. The site gives no figure.
 3. Decide whether the plan cards say something about refunds and ownership, and what (`t15.md`).
 4. The terms page still says video needs a paid plan and that plans can be billed annually.

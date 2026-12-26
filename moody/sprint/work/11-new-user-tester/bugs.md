@@ -2,7 +2,7 @@
 
 Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 17, 20, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11, 19, 18, 21.
+the ranking: 13, 14, 17, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11, 19, 18, 21. Bug 20 is fixed.
 
 Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
 at 42d2f06, plus `p32-studio.patch`) tried against 1 to 16. See `t13.md`. 1 to 8, 10, 11, and 13 to 16 are gone there;
@@ -64,7 +64,7 @@ machine needs a plan). A free account gets 15 minutes of live Blender and no oth
 
 ## 20. On small phones the fix branch pushes "Create account" out of the sign-up dialog
 
-**Open, on the fix branch only (9a0fd09). Fix before the merge.** New in shift 11. Live does not have it.
+**Fixed on the fix branch (fa61e65, `t19.md`).** It was never live. New in shift 11.
 
 - Did: opened `/#signup` with touch at 375x548 and 320x568 (small iPhones with browser bars), branch with a stand-in
   sign-up service (Google and email on, as live), built with `npm run build`, then the live site, signed out, nothing sent.
@@ -83,7 +83,7 @@ machine needs a plan). A free account gets 15 minutes of live Blender and no oth
 
 ## 21. At 320 wide the sign-up fields run into the dialog's right edge
 
-**Open, live and on the fix branch.** New in shift 11. Small and cosmetic.
+**Fixed on the fix branch (fa61e65, `t19.md`); still live.** **Open, live and on the fix branch.** New in shift 11. Small and cosmetic.
 
 - Did: `/#signup` at 320 wide, signed out.
 - Happens: Email, Password, and "Create account" end at the dialog's edge (308), with no margin, while "Continue with
