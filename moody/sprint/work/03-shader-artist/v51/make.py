@@ -71,6 +71,7 @@ def font(name: str, size: int) -> ImageFont.FreeTypeFont:
 
 NUMBER, SMALL = font("IBM Plex Mono:semibold", 100), font("IBM Plex Mono:semibold", 48)
 CAPTION, ADDRESS = font("Archivo Black", 58), font("Archivo Black", 76)
+CUT = font("IBM Plex Mono:semibold", 80)
 
 
 def ramp(t: float, on: float, off: float, fade: float = 0.15) -> float:
@@ -152,9 +153,59 @@ def scale_bar() -> Image.Image:
 BAR = scale_bar()
 
 
+def magnifier(t: float) -> Image.Image:
+    """A cut through the skin at `t`: one ray in, one reflection off each side, and the color the two leave.
+
+    The thickness drawn holds still while the voice names the two sides, then sweeps while it names the color;
+    the swatch is the table's color at that thickness. Drawn at twice the size and shrunk.
+    """
+    sweep = min(max((t - 4.9) / 2.0, 0.0), 1.0)
+    nm = 300.0 + 280.0 * np.sin(np.pi * 1.5 * sweep) * (1.0 - 0.3 * sweep)
+    linear = table.film()[int(1.33 * nm / table.FILM_REACH * (table.FILM_SIZE - 1))]
+    color = tuple(int(v) for v in 255 * np.clip(linear, 0, 1) ** (1 / 2.2))
+    size = 600
+    layer = Image.new("RGBA", (2 * size, 2 * size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+
+    def at(x: float, y: float) -> tuple[float, float]:
+        return 2 * (size / 2 + x), 2 * (size / 2 + y)
+
+    def ray(a: tuple[float, float], b: tuple[float, float], fill: tuple[int, ...], upto: float) -> None:
+        if upto > 0:
+            end = (a[0] + (b[0] - a[0]) * min(upto, 1.0), a[1] + (b[1] - a[1]) * min(upto, 1.0))
+            draw.line((*at(*a), *at(*end)), fill=fill, width=14)
+            x, y = at(*end)
+            draw.ellipse((x - 12, y - 12, x + 12, y + 12), fill=fill)
+
+    draw.ellipse((*at(-285, -285), *at(285, 285)), fill=(6, 8, 24, 244), outline=(*PALE, 255), width=8)
+    top, bottom = 20.0, 20.0 + 0.3 * nm
+    draw.rectangle((*at(-250, top), *at(250, bottom)), fill=(34, 66, 108, 255))
+    draw.line((*at(-250, top), *at(250, top)), fill=(170, 215, 255, 255), width=6)
+    draw.line((*at(-250, bottom), *at(250, bottom)), fill=(170, 215, 255, 255), width=6)
+    step = (bottom - top) * 0.45
+    lands, leaves = (-95.0, top), (-95.0 + 2 * step, top)
+    travel = (t - 2.55) / 0.5
+    ray((-215.0, top - 170), lands, (255, 255, 255, 255), travel)
+    ray(lands, (lands[0] + 120, top - 170), (*color, 255), travel - 1)
+    ray(lands, (lands[0] + step, bottom), (255, 255, 255, 190), travel - 1)
+    ray((lands[0] + step, bottom), leaves, (255, 255, 255, 190), travel - 1.6)
+    ray(leaves, (leaves[0] + 120, top - 170), (*color, 255), travel - 2.2)
+    swatch = min(max(travel - 3.0, 0.0), 1.0)
+    if swatch > 0:
+        draw.ellipse((*at(120, -175), *at(210, -85)), fill=(*color, int(255 * swatch)), outline=(255, 255, 255, int(255 * swatch)), width=5)
+    draw.text(at(0, -212), "the skin, cut open", font=CUT, fill=(*PALE, 255), anchor="mm")
+    draw.text(at(0, bottom + 45), f"{nm:.0f} nm thick", font=CUT, fill=(*WHITE, 255), anchor="mm")
+    return layer.resize((size, size), Image.Resampling.LANCZOS)
+
+
 def overlay(t: float, droplets: Droplets) -> Image.Image:
-    """The droplets, numbers, and words of the frame at `t`, on a clear ground."""
+    """The droplets, the cut through the skin, numbers, and words of the frame at `t`, on a clear ground."""
     picture = droplets.draw(t)
+    cut = ramp(t, 2.4, 6.95, 0.3)
+    if cut > 0:
+        lens = magnifier(t)
+        lens.putalpha(lens.getchannel("A").point(lambda value: int(value * cut)))
+        picture.alpha_composite(lens, (int(CENTER[0]) - 300, 690))
     words = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(words)
 
@@ -166,11 +217,11 @@ def overlay(t: float, droplets: Droplets) -> Image.Image:
     left = 3.0 * max(0.0, 1.0 - t / DRAIN)
     before = ramp(t, -1.0, BURST - 0.02, 0.01)
     word(305, f"{left:.2f} s left", NUMBER, WHITE, before)
-    word(385, f"skin at the top: {round(top_skin(t), -1 if top_skin(t) > 20 else 0):.0f} nm", SMALL, PALE, before)
+    word(378, f"skin at the top: {round(top_skin(t), -1 if top_skin(t) > 20 else 0):.0f} nm", SMALL, PALE, before)
     _, took = table.rim()
     after = ramp(t, BURST, AGAIN, 0.2)
     word(305, f"{1000 * took * min(1.0, (t - BURST) / BURST_LAST):.1f} ms", NUMBER, LIME, after)
-    word(385, f"slowed {round(BURST_LAST / took, -1):.0f} times", SMALL, PALE, after)
+    word(378, f"slowed {round(BURST_LAST / took, -1):.0f} times", SMALL, PALE, after)
 
     chart = ramp(t, AGAIN + 0.2, 99.0, 0.3)
     if chart > 0:
