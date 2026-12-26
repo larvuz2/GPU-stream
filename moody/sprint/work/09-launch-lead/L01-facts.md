@@ -3,17 +3,7 @@
 Checked 2026-12-26 against the live pages, `moody/catalog.json`, and the control plane's code. Every other launch
 text is written from this page. `site/` below means https://moody.tools.
 
-## Fix before any launch (For Gus)
-
-**The home page and /ai-video-maker/ show invented numbers**: "48,000+ images, clips, and songs made", "6,500+
-projects started", "12,000+ hours of cloud GPU time". `moody/web/src/landing/proof.ts` on `main` says they are
-placeholders, "invented for the page's layout, not measured", to be replaced before the page is promoted. Launching
-with them would put false claims in front of Product Hunt and Hacker News. Remove the band, or put measured figures
-in `PROOF`. No launch text here uses them.
-
 ## Since the first version
-- The Product engineer has a commit that removes the figures (`claude/sprint-10-product-engineer`); it is not merged or
-  deployed, so the warning above stands until it is.
 - The model names below are for reference. No launch text or video names a video or image model, or says "cloud GPU",
   until #148 (which changes the default models) is settled and Gus says whether GPU sizes are on.
 

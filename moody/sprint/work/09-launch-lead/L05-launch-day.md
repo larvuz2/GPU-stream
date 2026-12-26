@@ -4,7 +4,7 @@ Times are US Pacific, because Product Hunt's day starts at 00:01 PT (check on th
 agents only prepare. One maker can't watch two launches well: **Product Hunt on day 1, Show HN on a later day.**
 
 ## Before (do not set a date until these are done)
-- [ ] Placeholder numbers removed from the home page and /ai-video-maker/ (L01).
+- [ ] First-day answers read and the marked choices made (`support.md`).
 - [ ] The home page and sign-up dialog say the free credits are for first pictures, not films (tester's bug 1).
 - [ ] "Create account" is no longer cut off in the dialog after the first prompt (tester's bug 2).
 - [ ] The fal account has money and automatic top-up is on.

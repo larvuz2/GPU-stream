@@ -1,0 +1,100 @@
+# L09 · Answers for the first day's mail
+
+Paste, fill `[name]`, send. Read from `main` at `c9e5402` on 2026-12-26. Nothing here was tried on a live account.
+**Do not promise a refund, credits back, or a date** unless you have decided to. Lines marked CHOOSE are yours.
+"Terms" and "Privacy" are moody.tools/terms/ and /privacy/ (`moody/web/src/site/content/legal.ts`).
+
+### 1. I have 300 free credits. Why can't I make a video?
+> The free credits pay for talking with the agent, writing, and pictures. Video, and the apps that run on cloud machines,
+> need a plan (from $20 a month) or credits you have bought. Pricing: https://moody.tools/pricing/
+
+Source: `Sessions.paid_for` in `moody/control/service.py`; `moody/catalog.json`.
+
+### 2. Blender (or another app) will not start.
+> Apps on cloud machines need a plan or bought credits; the free credits do not start them. If you have either, send me
+> the project's name and the message you see.
+
+Source: `paid_for`, as above.
+
+### 3. What do credits pay for?
+> The agent's work, what it generates, and the machines apps run on, charged by the hour. A video shows its price on a
+> card first, and nothing is made until you press Generate.
+
+Source: the home page's "How is it billed?" (`landing/Faq.tsx`); the video card (`moody/STUDIO.md`).
+
+### 4. A generation failed. Did I pay for it?
+> A generation that failed, timed out, or that you stopped before it answered should not be charged. The agent's own
+> work in that turn still uses credits. If your usage looks wrong, send me the project's name and roughly when, and I
+> will check.
+
+Source: `fal_charged` and `release` in `moody/control/agent.py`. Read for the video tools, not every picture path.
+
+### 5. I don't like the result. Can I have the credits back?
+> A generation that finished is charged, because it was made. Tell me what you asked for and what came out: it helps us,
+> and often a changed prompt or a reference picture gets closer.
+
+CHOOSE: whether to ever grant credits as goodwill. The admin page is where that would be done; check it can first.
+
+### 6. I ran out of credits.
+> With a plan, you can buy extra credits under Settings, Billing ($10, $25, or $100), or wait for the next week's
+> credits. Without a plan, choose one there first: top-ups come with a plan.
+
+Source: `settings/Billing.tsx`; `credit_packs` in `moody/catalog.json`.
+
+### 7. Do unused credits carry over?
+> A plan's weekly credits do not: each week starts fresh. The week's credits are used first, then any others you have.
+
+Source: Terms, "Plans, credits, and billing".
+
+### 8. How do I cancel?
+> Settings, Billing, then Manage. Canceling stops the next renewal; your plan and its weekly credits run to the end of
+> what you paid for.
+
+Source: Terms, "Changing or canceling a plan"; `settings/Billing.tsx`.
+
+### 9. Can I get a refund?
+> Under our terms, payments are not refundable except where the law requires it (for example a right of withdrawal in
+> the EU or UK) or where we said otherwise when you bought. Tell me what happened and when you paid, and I will look.
+
+Source: Terms, "Refunds" and "Right of withdrawal". CHOOSE each case. A refund made in Stripe moves no credits
+(`moody/control/billing.py`).
+
+### 10. My payment did not go through.
+> Settings, Billing, then Update payment. Top-ups are paused until the plan's payment succeeds.
+
+Source: `settings/Billing.tsx`.
+
+### 11. Please delete my account.
+> I can do that. Please write from the address on the account. It removes the account and what is tied to it, except what
+> we must keep by law. Download anything you want to keep first, and cancel your plan under Settings, Billing.
+
+Source: Privacy, "How long we keep information". I found no delete button in Settings, so this is by hand. CHOOSE who
+does it, and write down the steps before launch (subscription in Stripe first).
+
+### 12. How do I delete a project, or what Moody remembers about me?
+> A project: its menu in the sidebar, Delete. Its conversation, plan, and library go with it, and this cannot be undone.
+> Memory: Settings, Memory, where you can read, change, delete, download, or turn it off.
+
+Source: `Sidebar.tsx`; Privacy, "AI models and your content".
+
+### 13. Who owns what I make?
+> Under our terms you keep whatever rights you have in what you put in and in what Moody makes for you. AI results may
+> resemble other people's, and may not be protected by copyright where you live. You are responsible for having the
+> rights to what you upload. Full text: https://moody.tools/terms/
+
+Source: Terms, "Your content". Do not add anything about commercial use.
+
+### 14. Do you train on my work? Who sees it?
+> We do not train AI models of our own on your projects, and we do not sell your content. To make what you ask for, your
+> prompts and the files the work needs go to the AI providers that produce it. Details: https://moody.tools/privacy/
+
+Source: Privacy, "AI models and your content".
+
+### 15. Do I need to install anything? Which browser?
+> Nothing to install. Use a current Chrome, Edge, Firefox, or Safari. To play a page from a MIDI keyboard, use Chrome or
+> Edge.
+
+Source: the home page's FAQ (`landing/Faq.tsx`); `moody/skills/studio/SKILL.md`.
+
+### Sign-off
+> [name], Moody
