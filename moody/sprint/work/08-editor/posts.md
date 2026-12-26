@@ -253,7 +253,7 @@ Check: Source: moody.tools/privacy, account memory. Promise no more than the vid
 
 ## V14 · You read this word before you knew it
 
-Headline: Don't read the next word / No leas la siguiente palabra
+Headline: Don't read the next word / No leas la siguiente palabra <!-- codespell:ignore leas -->
 
 **English** (Shorts title: Try not to read this)
 
