@@ -1005,6 +1005,7 @@ export const generatePages: readonly ContentPage[] = [
     eyebrow: 'AI music',
     h1: 'AI music generator for songs, instrumentals, and scores',
     lede: `${brand}’s AI music generator writes with MiniMax Music 3: describe the genre, mood, tempo, instruments, and voice, add your lyrics or ask for an instrumental, and get a piece of up to five minutes, in up to four takes to compare by ear, which the agent can then cut, layer, mix, and master in SoundCraft, a digital audio workstation.`,
+    startLine: `${FREE_CREDITS} free credits, no card, for your first songs. Mixing in SoundCraft needs a plan.`,
     start: {
       discipline: 'music',
       format: 'Song',
@@ -1124,7 +1125,7 @@ export const generatePages: readonly ContentPage[] = [
       'ai-game-maker',
       'creative-ai',
     ],
-    updated: '2026-12-25',
+    updated: '2026-12-26',
   },
   {
     slug: 'ai-voice-generator',
@@ -1136,6 +1137,7 @@ export const generatePages: readonly ContentPage[] = [
     eyebrow: 'AI voice',
     h1: 'AI voice generator and text to speech, directed like a read',
     lede: `${brand}’s AI voice generator speaks your words with Google’s Gemini 3.8 Flash TTS, in any of thirty voices, with a line of direction for the delivery (tone, pace, accent) that shapes the read without being spoken; its agent then lays the takes as voiceover in a film or an explainer, mastered, with the music ducked under it.`,
+    startLine: `${FREE_CREDITS} free credits, no card, for your first readings. Laying them under a video needs a plan.`,
     start: {
       discipline: 'media',
       format: 'Education',
@@ -1242,7 +1244,7 @@ export const generatePages: readonly ContentPage[] = [
       'text-to-animation',
       'creative-ai',
     ],
-    updated: '2026-12-25',
+    updated: '2026-12-26',
   },
   {
     slug: 'ai-sound-effects-generator',
@@ -1254,6 +1256,7 @@ export const generatePages: readonly ContentPage[] = [
     eyebrow: 'AI sound effects',
     h1: 'AI sound effects generator, from a description to a placed sound',
     lede: `${brand}’s AI sound effects generator makes each effect with ElevenLabs Sound Effects v3 from a description of up to 450 characters, half a second to thirty seconds long, in up to four takes to compare by ear, and its agent places the one you choose in a film’s edit, a SoundCraft mix, or a browser game.`,
+    startLine: `${FREE_CREDITS} free credits, no card, for your first sounds. Mixing in SoundCraft needs a plan.`,
     start: {
       discipline: 'music',
       placeholder: 'Footsteps on gravel, a man in heavy boots, slow, 6 seconds',
@@ -1357,6 +1360,6 @@ export const generatePages: readonly ContentPage[] = [
       'ai-film-maker',
       'creative-ai',
     ],
-    updated: '2026-12-25',
+    updated: '2026-12-26',
   },
 ];
