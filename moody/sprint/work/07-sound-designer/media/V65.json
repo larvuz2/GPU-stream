@@ -6,11 +6,11 @@
   "claims": [
     {
       "text": "The blinking follows a simple model: every firefly blinks every 1.25 s, and one that is watching moves its next blink toward the blinks of the ones it can see. Said on screen.",
-      "source": "moody/sprint/work/03-shader-artist/v65/sim.py (a pulse-coupled model; it is not the measured rule of any species)"
+      "source": "moody/sprint/work/03-shader-artist/v65/sim.py (a pulse-coupled model; it is not the measured rule of any species). The film starts from a small group already in step: the neighbor and the 12 nearest to the first one; the rest start scattered"
     },
     {
       "text": "No leader: in the model no firefly is in charge; the wood falls into step from each one following those near it.",
-      "source": "v65/sim.py. The order in which they start to watch is staged, outward from the first one, and its first 3 to 8 s it watches only its neighbor."
+      "source": "v65/sim.py. The order in which they start to watch is staged, outward from the first one, and its first 3 to 8 s it watches only its neighbor. While the hero is close, that group is drawn larger and the rest fainter. The fireflies added near the camera when it pulls back repeat the blink times of ones in the model (v65/v65.glsl)."
     },
     {
       "text": "Some fireflies really do this (flash in step).",

@@ -6,10 +6,11 @@
     /opt/moody-tools/bin/python v59.py FOLDER DRAFT.mp4 OUT.mp4
 
 `FOLDER` holds the maker's `sound.py`, whose `v59` lines and times are read without running it, and the Scout's
-`read_aloud.py`, so the voice is the draft's. The times follow `src/price/stage59.html`: the length is cut at
-5.5 s, the press is at 9.6 s, the film fills the screen from 10, the knocks fall at 11.85, 12.3, and 12.75, the
-lamp lights at 13.8, and the end card arrives at 15. Until the press there is only a held, unresolved tune, a
-pencil, and small steps; the press opens it into sea, wind, and a full chord, as the sketch takes color.
+`read_aloud.py`, so the voice is the draft's. The times follow `src/price/stage59.html`: the first second shows
+what the press buys, the length is cut at 3.8 s, the press is at 6.9 s, the film fills the screen from 7.3, the
+knocks fall at 9.15, 9.6, and 10.05, the lamp lights at 11.1, and the end card arrives at 13.3. The film opens on
+the lamp's warm chord and the sea, which drain away with the color; until the press there is only a held,
+unresolved tune, a pencil, and small steps; the press opens it all again.
 """
 
 from __future__ import annotations
@@ -25,8 +26,8 @@ from synth import RATE, hz
 from v56 import lines
 from v57 import noise, wood
 
-LENGTH = 18.0
-CUT, PRESS, FILM, LAMP, DONE = 5.5, 9.6, 10.0, 13.8, 15.0
+LENGTH = 16.0
+DRAIN, CUT, PRESS, FILM, LAMP, DONE = 1.0, 3.8, 6.9, 7.3, 11.1, 13.3
 
 
 def main() -> None:
@@ -49,10 +50,16 @@ def main() -> None:
 
     # Before the press: a question asked over and over, never answered.
     asking = ("E4", "A4", "B4", "A4", "C4", "A4", "B4", "A4")
-    for i, at in enumerate(np.arange(0.0, PRESS - 0.3, 0.36)):
+    for i, at in enumerate(np.arange(DRAIN + 0.2, PRESS - 0.3, 0.36)):
         synth.place(music, synth.pluck(hz(asking[i % 8]), 0.9, -0.25 + 0.07 * (i % 8), 100 + i % 8), float(at), 0.28)
         if i % 4 == 0:
             synth.place(music, synth.pluck(hz("A2"), 1.4, 0.0, 110), float(at), 0.4)
+    # What it buys, for one second: the lamp's chord, which sags as the color drains.
+    for note in ("C3", "G3", "E4", "B4"):
+        synth.place(music, synth.pad(hz(note), DRAIN + 0.5, 0.02, 0.6, 1600), 0.0, 0.16)
+    synth.place(marks, synth.bell(hz("E5"), 1.4), 0.0, 0.3)
+    synth.place(marks, synth.bell(hz("B5"), 1.4, 0.3), 0.06, 0.2)
+    synth.place(marks, synth.whoosh(0.6, 140), DRAIN - 0.25, 0.35)
     # The press opens it: a full chord, a waltzing figure, warmth at the lamp, and home on the end card.
     for note in ("F2", "C3", "A3", "E4"):
         synth.place(music, synth.pad(hz(note), LAMP - FILM + 0.4, 0.12, 0.6, 1800), FILM, 0.17)
@@ -68,12 +75,12 @@ def main() -> None:
 
     # The card: the pencil, the walk, the two presses of the menu, the price falling, and the button.
     synth.place(marks, synth.boom(90, 0.5, 120), 0.0, 0.4)
-    for i, at in enumerate(np.arange(0.1, 8.5, 0.52)):
+    for i, at in enumerate(np.arange(DRAIN, PRESS - 1.0, 0.52)):
         synth.place(marks, noise(0.06, 150, 900, 130 + i) * np.exp(-synth.seconds(0.06) / 0.018)[:, None], float(at), 0.22)
-    for i, at in enumerate(np.arange(0.25, PRESS - 0.4, 0.9)):
+    for i, at in enumerate(np.arange(DRAIN + 0.1, PRESS - 0.4, 0.9)):
         stroke = noise(0.28, 2500, 6500, 160 + i) * (np.sin(np.pi * synth.seconds(0.28) / 0.28) ** 2)[:, None]
         synth.place(marks, stroke, float(at), 0.07)
-    synth.place(marks, synth.tick(180), 4.8, 1.0)
+    synth.place(marks, synth.tick(180), 3.2, 1.0)
     synth.place(marks, synth.tick(181), CUT, 1.0)
     for i, note in enumerate(("E6", "C6", "A5")):
         synth.place(marks, synth.bell(hz(note), 0.6, 0.2), CUT + 0.05 + 0.08 * i, 0.22)
@@ -83,10 +90,10 @@ def main() -> None:
 
     # The five seconds: the shore, a knock three times, the lamp.
     t = synth.seconds(LENGTH)
-    shore = np.interp(t, [0, PRESS, FILM + 0.4, DONE, LENGTH], [0, 0, 1, 0.8, 0.3]) * (0.55 + 0.45 * np.sin(2 * np.pi * t / 3.4) ** 2)
+    shore = np.interp(t, [0, DRAIN - 0.2, DRAIN + 0.4, PRESS, FILM + 0.4, DONE, LENGTH], [0.8, 0.8, 0, 0, 1, 0.8, 0.3]) * (0.55 + 0.45 * np.sin(2 * np.pi * t / 3.4) ** 2)
     marks += noise(LENGTH, 120, 1400, 184) * shore[:, None] * 0.09
     synth.place(marks, synth.boom(70, 0.8, 185), FILM, 0.5)
-    for i, at in enumerate((11.85, 12.3, 12.75)):
+    for i, at in enumerate((9.15, 9.6, 10.05)):
         synth.place(marks, wood(1.0, 190 + i), at, 1.0)
         synth.place(marks, synth.boom(130, 0.2, 193 + i), at, 0.45)
     synth.place(marks, synth.tick(196), LAMP - 0.05, 1.0)

@@ -34,7 +34,9 @@ def bed(sim: Path) -> np.ndarray:
     spec = importlib.util.spec_from_file_location("sim", sim)
     model = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(model)
-    _, blinks = model.run()
+    spots, blinks = model.run()
+    # The dozen that open in step with the neighbor, so that ours is heard to be the one out.
+    close = set(np.argsort(np.linalg.norm(spots - spots[0], axis=1))[1:13].tolist())
     length = model.SECONDS
     out = np.zeros((round(length * RATE), 2))
     t = synth.seconds(length)
@@ -52,8 +54,10 @@ def bed(sim: Path) -> np.ndarray:
     for i, own in enumerate(blinks[2:]):
         for at in own:
             rise = float(np.interp(at, [0, 8.5, 9.7, 13.5, model.GUST, length], [0, 0.12, 0.35, 1, 1, 0.12]))
+            if i + 2 in close and at < 3.0:
+                rise = 0.45
             synth.place(out, grains[i % len(grains)], at, 0.022 * rise)
-    for at in (13.55, 14.8, 16.05, 17.3, 18.55, 19.8):
+    for at in (13.5, 14.75, 16.0, 17.25, 18.5, 19.75):
         for note in ("A2", "E3", "C#4"):
             synth.place(out, synth.pad(hz(note), 1.0, 0.06, 0.7, 1400), at, 0.12)
         synth.place(out, synth.boom(55, 0.8), at, 0.16)
