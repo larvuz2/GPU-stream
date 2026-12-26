@@ -43,7 +43,8 @@ where there is one; before, a new file would have drawn 4096 samples a pixel); a
 Run again on a small file set to EEVEE and 4096 samples: Cycles, 128, and 1.0 of 255 from whole frames at worst. The GPU branch was never run.
 
 Checked on Blender 5.3.1 as a Python module, on a processor: shadows, motion blur, a glowing mover, a file set to video, a moving camera
-(refused), a second run. Not checked: Moody's own Blender 5.2.4, a GPU, a simulation, or an agent following it.
+(refused), a second run. Not checked: Moody's own Blender 5.2.4, a GPU, or a simulation. Shift 11: an agent that had never seen it followed it, and the
+script now says how far it is (`fresh-agents.md`).
 
 ## `code-film`: a story of your own, and a vertical film
 
@@ -56,6 +57,7 @@ Won its blind trial: "A is better, clearly: about two to one" (`verdicts/trials-
 **What it does not prove**: one film of each kind, the Gatekeeper says the same, and the vote was 1 yes to 2 no. The agent without the page found the vertical way by
 itself. Where the Product engineer's P28 gives `cutroom codefilm` a `--height`, that sentence and `draw.py` get shorter: whoever comes second adjusts them.
 Checked: the skill's tests; `draw.py` compiles as edited, and the trial's film was drawn with it before. Not run on Moody's own workspace.
+Shift 11: an agent that had never seen it made a good film with it (`trials/fresh-agents/c1.mp4`); `key` was rewritten after that, and the page's example compiled and drawn again.
 
 ## `motion`: a word that acts, and an ending that was there all along
 

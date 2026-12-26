@@ -6,7 +6,7 @@
 
 # Can an agent that has never seen a page follow it?
 
-The open question of `for-gus.md`. Four fresh agents (`sonnet`) each got a copy of the skills of this branch and a request in a person's words. None was told that a page was new or being tested.
+The open question of `for-gus.md`. Six fresh agents (`sonnet`; four on shift 10, two on shift 11) each got a copy of the skills of this branch and a request in a person's words. None was told that a page was new or being tested.
 They reported every place where a page was wrong or unclear. I looked at frames and measurements, not at speed, and heard nothing. This is one try of each, not a comparison: there was no agent without the page.
 
 | Request | Found the page? | Result (`trials/fresh-agents/`) | What it taught |
@@ -15,6 +15,8 @@ They reported every place where a page was wrong or unclear. I looked at frames 
 | Words: a promise and trust, with hardly a movement in it | Yes | `w2.jpg`: one word acts ("less"), four lines stand, and it did not shrink "small" at the end. Good judgment | No advice for a word in the middle of a sentence |
 | Four seconds low through a neon city, surging twice | Yes, "the most useful page" | `s1.jpg`: the strongest of the four; near towers smear in the surges | Our example gave the noise raw coordinates, not whole pixels. Thin lines hatch |
 | Violet smoke that loops behind text | Yes, then left the recipe for its own | `s2.jpg`, upper row: joins, but looks like rock | Nothing said which noise is smoke, or that the brightness can swing over a loop |
+| Eight seconds, upright, wet street style: a paper boat gets stuck in the gutter and gets away | Yes, "helped most" | `c1.mp4`, `c1.jpg`: the best of the six. The boat is large, it catches on a twig, a tram's wave frees it. The drain reads poorly | The clock's `key` stopped at every mark. Two traps of a camera that travels |
+| A watch repair bench, only a clock's hand and a gear turning, "as soon as it can be ready" | Yes | `b1.mp4`, `b1.jpg`: a good bench, a flat house outside, little to watch. About 13 minutes where whole frames would have taken about 41 | Nothing said how far the job was; a note on what a glimpse reports |
 
 ## What changed in the pages
 
@@ -23,9 +25,13 @@ They reported every place where a page was wrong or unclear. I looked at frames 
 - `acting-word.md`: a line too short for the half second, the size of the rest of the line, and a word in mid-sentence.
 - `fast-motion-and-loops.md`: whole pixels in the example, thin lines, which noise is smoke, and the brightness over a loop. The lower row of `s2.jpg` is the same request made by me on the
   page's own noise: veils, not rock, and the brightness runs from 30 to 39 of 255 (the agent's from 31 to 37).
+- `code-film`, shift 11: `key` runs through its marks and rests only on a hold or a turn. The boat's agent had written its own for that. The page also names what 503 works out once for
+  a camera that stands still, and why a clear wave came out as a dark blob; I found both in the study's source. A silent film is allowed when it was asked for.
+- `blender`, shift 11: the script says how many frames are done and about how many minutes are left; the new time is in the page's table. Its agent ran the script as printed, and three whole frames
+  were 2.3 of 255 from it at worst.
 
 ## Not done
 
-- `blender` and `code-film` were not given to a fresh agent. The new text was not given to one either.
+- The text changed after each try was not given to another agent. I ran the changed code myself, on a small copy of the bench and on the wet street.
 - The Gatekeeper has not judged the new split: `trials/acting-word-2/`.
 - For the sprint's makers: `cutroom motion new words --from` fails on `voice.motion.json`, which is a bare list. Run `cutroom motion time FOLDER --voice voice.wav --script script.txt --words voice.motion.json` first.

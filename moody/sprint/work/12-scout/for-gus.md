@@ -16,7 +16,7 @@ tunnel, slightly for flying balls, modestly for the ink loop.* Left is today, ri
 ![Two frames of a neon tunnel](gus/shaders.jpg)
 
 **2. Blender: a clip where little moves is ready sooner.** The still part is drawn once and only what moves is drawn again. In the trial that took about a
-sixth of the time. *Trial: no difference a viewer would see*, which is the point. It is for a still camera only, on a full render; a new, simpler
+sixth of the time, and about a third when an agent that had never seen it made a clip with it. *Trial: no difference a viewer would see*, which is the point. It is for a still camera only, on a full render; a new, simpler
 script came out of the trial, tested on small scenes and never on a graphics card.
 
 ![The same frame made both ways](gus/blender.jpg)
@@ -32,10 +32,10 @@ which version acts. The limits the Gatekeeper asked for are in. A word that spli
 
 ![Three words that act](gus/acting-word.jpg)
 
-**Tried by agents that had never seen them (first and fourth)**: four agents got only the skills and a request. All four found the right page by themselves, and three made a good
-clip; the neon city is the best. The smoke looked like rock, because its agent left the recipe. What confused them is repaired. `fresh-agents.md` has it all.
+**Tried by agents that had never seen them, all four additions**: six agents got only the skills and a request. All six found the right page by themselves, and five made a good
+clip; the paper boat below is the best. The smoke looked like rock, because its agent left the recipe. What confused them is repaired. `fresh-agents.md` has it all.
 
-![Six frames in a row at the end of a slow stretch, and six as it surges](trials/fresh-agents/s1.jpg)
+![Ten moments of a paper boat stuck in a gutter at night](trials/fresh-agents/c1.jpg)
 
 **Not known**: whether a person using Moody gets better films from them. Nobody has tried them in the live product.
 

@@ -145,7 +145,7 @@ cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && ffmp
 
 **`cut_off`** (any render) is a sentence such as `the top of the subject is above the picture on 14 of
 15 frames`; the subject is everything but wide flat ground. `--whole` widens the lens just enough, for
-that render only; use it on the glimpse, the good clip, and the full render alike. A file with no light
+that render only (a room seen from inside is cut off on every side as it should be: its walls count as subject); use it on the glimpse, the good clip, and the full render alike. A file with no light
 of its own is lent the same light in all three (`fitted`).
 
 **A full clip** is the same command with `--final`, as a job. Run outside a job, one expected to pass
@@ -166,7 +166,8 @@ clip. Judge one frame as a still first (`render FILE --camera Walk --frame 48`).
 In place of a full clip (`--final`) only, and after the same yes: the glimpse and the good clip stay the toolbox's. The good clip
 makes up frames between the ones it renders; this draws every frame. Where the camera holds still and only small things move
 (marbles on a run, a clock's hands, one figure in a wide room), it draws the still part once and then only what changes. It is
-worth it where `final_render_minutes` is long. Save this as `scripts/moving_parts.py`:
+worth it where `final_render_minutes` is long (`render FILE --animation` reports it; `run --glimpse` of a moving scene does not). Tell the person how it was made
+if they asked for every frame whole: here only what changes is drawn for every frame. Save this as `scripts/moving_parts.py`:
 
 ```python
 # Render a clip whose camera holds still and in which little moves: the still part once (the plate), then for
@@ -319,7 +320,7 @@ def main(out, first, last, prefixes):
         if frame == first:
             bare, plate = still(quarter, "still"), still(draw, f"{out}/plate.png", "plate")
         boxes[frame] = changed(quarter(f"{frame:04d}"), bare, width, height)
-    worst, share = {}, []
+    worst, share, began = {}, [], time.time()
     for frame in range(first, last + 1):
         scene.frame_set(frame)
         picture, places = plate.copy(), boxes[frame]
@@ -333,6 +334,8 @@ def main(out, first, last, prefixes):
             blocks = apart[:rows * 8, :columns * 8].reshape(rows, 8, columns, 8).mean((1, 3))
             row, column = np.unravel_index(blocks.argmax(), blocks.shape)
             worst[frame] = {"mean": round(float(apart.mean()), 2), "worst": round(float(blocks.max()), 1), "at": [int(column * 8 + 4), int(height - row * 8 - 4)]}
+        done = frame - first + 1
+        print(f"{done} of {last - first + 1} frames, about {(time.time() - began) / done * (last - frame) / 60:.1f} minutes left", flush=True)
     print(json.dumps({"device": device, "frames": last - first + 1, "share": round(float(np.mean(share)), 3), "seconds": {k: round(v, 1) for k, v in spent.items()}, "against_whole": worst}))
     if max(w["worst"] for w in worst.values()) > LIMIT:
         sys.exit("A whole frame differs at the place above (from the top left): render whole frames.")
@@ -348,6 +351,8 @@ cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && selk
 ffmpeg -y -loglevel error -framerate 24 -start_number 1 -i renders/run-parts/frame_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p renders/run-parts.mp4   # once the job is done, at the file's rate
 ```
 
+`selkies-modal-job log moving | grep left | tail -1` says how far it is. It first draws every frame at a quarter of its size, and says nothing until then.
+
 The words after the folder are the first frame, the last, and how the names of **everything that moves** begin. Then make the clip
 from `frame_0001.png` and on: it has no sound, and a file with no light of its own is not lent one as the toolbox lends it. The last line is JSON: `share` is how much of the picture was drawn again,
 and `against_whole` is how far three whole frames are from the finished ones, of 255 (`worst` is an 8 by 8 pixel patch, `at` its
@@ -359,6 +364,7 @@ Measured on 4 cores with no GPU, at 12 to 16 samples with the denoiser:
 | Scene | A whole frame | A frame this way | The most a patch differed |
 |---|---|---|---|
 | two balls, 24 frames at 960 × 540, 16% drawn again | 5.2 s | 1.5 s with its share of the plate | 0.8 |
+| a clock's hand and a gear on a bench, 72 frames at 540 × 960, 32 samples, on 2 of the 4 cores, 16% drawn again | 34.5 s | 10.7 s with everything: the quarter-size frames, the plate, the checks | 2.3 |
 | a marble run at 810 × 1440, rectangles placed by hand, 30 frames | 14.1 s | 2.2 s with its share of the plate | not measured |
 
 In a blind comparison of that marble run a reviewer saw no difference at normal size. The script itself was run on Blender 5.3.1 as a Python
