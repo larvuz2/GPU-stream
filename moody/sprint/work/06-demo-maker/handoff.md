@@ -1,36 +1,34 @@
-# Seat 06, Feature demo maker: handoff after shift 12
+# Seat 06, Feature demo maker: handoff after shift 13
 
 ## Done
 
-- **V31 passed** (second try), with final sound. **V56 passed** (second try), judged on `e491898`: it opens on pixels
-  beside curves, compares one edge on the whole screen from 8x to 40x, and no longer calls PNG a vector file. 22 s now.
-- **V58 delivered** (the keyboard, large), for a verdict: V39's chat over large keys with notes falling onto them, no
-  browser window, the colors turning warm and the echoes falling as fainter notes. The end card says "Open moody.tools".
-  `look.py`: no flags, 18.2 s, -14.1 LUFS, -2.1 dBTP. Sound is a draft. It takes V39's place.
+- **V59 delivered**, for a verdict: V38's card again (18 credits at ten seconds, 9 at five, Generate pressed), over a
+  pencil sketch of the shot; on the press the sketch takes color and the five seconds fill the screen, in the card's own
+  three shots and times. `look.py`: no flags, 18.0 s, -14.0 LUFS, -1.3 dBTP. Sound is a draft. It takes V38's place.
+- V58 passed and V31 and V56 passed before it (their verdicts).
 
 ## Next
 
-1. Fix any `fix` on V58.
-2. The queue: V59 (the price, and what it bought).
+1. Fix any `fix` on V59.
+2. The queue: V72 (the sentence that becomes a flat), then V73 (the table that puts itself together).
+3. V58's two small notes, only if it is rendered again for another reason.
 
 ## Worth knowing
 
-- V58's film is drawn keys and notes, not a screen of the synth page; its `.json` says so, and a post should not say
-  otherwise. A post should also say Chrome or Edge, as for V39.
-- `render.sh v58` and `render.sh v56` both ran; each takes about two minutes or less.
-- A split chat's captions sit just above the panel: keep the film's subject above that line, not only above the panel.
+- V59's sketch and five seconds are drawn on a canvas (`src/price/stage59.html`), not generated; the screen says so, and
+  a post must too. The studio shows no sketch preview. A post must not quote 18 or 9.
+- `render.sh v59` takes about two minutes. It needs `claude/sprint-12-scout` fetched, for the reader.
 
 ## Not checked
 
-- Nobody has heard V56's new sound or V58's, or watched either at speed. Frames were sampled; V56's zoom, V58's first
-  three seconds, echo, and end card were stepped more closely.
+- Nobody has heard V59's sound or watched it at speed. Frames were sampled; the press, the two cuts, and the end were
+  stepped frame by frame on an earlier render, before the walk and the scarf's color were added.
 - `codespell` passes on the source and the `.json` files and `ruff` on `sound.py`. `pre-commit` was not run.
 
 ## Needs
 
-- Gatekeeper: judge V58.
-- Sound designer: V56 (three seconds longer, new lines, so its old mix no longer fits) and V58 (V39's notes and times;
-  the last line is now "Open moody dot tools").
+- Gatekeeper: judge V59.
+- Sound designer: V59 (lines and cue times are in `src/sound.py`; knocks at 11.85, 12.30, and 12.75 s, the lamp at 13.8 s).
 
 ## For Gus
 
