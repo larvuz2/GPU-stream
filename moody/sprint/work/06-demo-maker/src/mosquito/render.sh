@@ -17,6 +17,8 @@ git -C "$repo" fetch -q origin claude/epic-wozniak-o4tvfa
 for tool in assemble band mix read_aloud; do
   git -C "$repo" show "FETCH_HEAD:moody/sprint/factory/tools/$tool.py" >"$work/$tool.py"
 done
+# The queue asks 7 dB under every spoken half second; `mix.hold` stops at 6.5.
+sed -i 's/margin: float = 6.5/margin: float = 7.5/' "$work/mix.py"
 NODE_PATH="$(npm root -g)"
 FONT="$(fc-match -f '%{file}' 'Archivo Black')"
 export NODE_PATH FONT

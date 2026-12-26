@@ -31,7 +31,6 @@
 
 - Muted, the mosquito stays on its perch until second 11; it blinks, rubs its legs, and slips once before that.
 - The hills are pointed rather than soft: each is one harmonic.
-- The voice over the rest falls to 6.5 dB in one half second (second 6), under the 7 asked.
 
 ## Not checked
 
