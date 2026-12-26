@@ -1,0 +1,18 @@
+{
+ "card": "V20",
+ "title": "The longest straight line over land",
+ "style": "map",
+ "feature": "Motion graphics: the Map Story style",
+ "claims": [
+  {"text": "Two researchers computed, in 2018, the longest straight (great-circle) line over land that does not meet the sea: from near Sagres in Portugal to near Quanzhou (Jinjiang) in China, about 11,241 km", "source": "https://arxiv.org/abs/1804.07389 ; https://www.weforum.org/stories/emerging-technologies/these-are-the-world-s-longest-straight-lines/ (search summaries only, no page opened). Checked here against Natural Earth 1:10m: the great circle between the two towns' coordinates is 11,219 km and meets no sea. It does cross rivers and inland water (Lake Zaysan among them), so the film says only 'the sea'"},
+  {"text": "It passes over the Alps and through Russia and Kazakhstan", "source": "computed here: the same great circle against Natural Earth country borders (Switzerland and Austria, Russia, Kazakhstan)"},
+  {"text": "On this flat (Mercator) map the line is a curve, and a straight segment ruled between the two ends runs through the sea", "source": "computed here: both drawn from the same coordinates over Natural Earth; the wet stretches are read from its land mask"},
+  {"text": "Nobody is known to have walked it", "source": "https://explorersweb.com/the-longest-straight-line-walk-in-the-world/ (search summary only)"},
+  {"text": "The walker is a drawn figure standing for that sentence, not a person", "source": "none: illustration"},
+  {"text": "Open moody.tools (the card is a Map Story)", "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Map Story among the Cut Room's styles)"}
+ ],
+ "credits": ["Map data: Natural Earth (public domain)", "Voice: Kokoro (Apache-2.0), bm_george", "Fonts: IM Fell English, Archivo Black (OFL)"],
+ "seconds": 25.0,
+ "sound": "draft",
+ "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V20"
+}

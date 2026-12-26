@@ -1,0 +1,655 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 0.3,
+ "music": null,
+ "sounds": "synth",
+ "style": "straight",
+ "cast": {},
+ "world": {
+  "region": [
+   -20,
+   0,
+   130,
+   70
+  ],
+  "places": [],
+  "labels": [],
+  "borders": "countries"
+ },
+ "camera": [
+  {
+   "at": "start",
+   "view": "wide"
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "title": "line"
+  },
+  {
+   "at": {
+    "word": "it",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "where"
+  },
+  {
+   "at": {
+    "word": "over",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "Alps"
+  },
+  {
+   "at": {
+    "word": "about",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "length"
+  },
+  {
+   "at": {
+    "word": "but",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "flat"
+  },
+  {
+   "at": {
+    "word": "two",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "who"
+  },
+  {
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "end"
+  }
+ ],
+ "elements": [
+  {
+   "id": "g1",
+   "kind": "globe",
+   "at": "start",
+   "until": {
+    "word": "but",
+    "off": -3,
+    "nth": 0
+   },
+   "keys": [
+    [
+     "start",
+     0,
+     550,
+     500,
+     2300,
+     1150
+    ],
+    [
+     "start",
+     2.5,
+     1750,
+     1450,
+     2100,
+     1150
+    ],
+    [
+     {
+      "word": "it",
+      "off": 0,
+      "nth": 0
+     },
+     1.1,
+     1700,
+     850,
+     1050,
+     1150
+    ],
+    [
+     {
+      "word": "how",
+      "off": 0,
+      "nth": 0
+     },
+     1.3,
+     1900,
+     1500,
+     760,
+     1100
+    ],
+    [
+     {
+      "word": "over",
+      "off": 0,
+      "nth": 0
+     },
+     1.2,
+     2100,
+     1800,
+     1400,
+     1100
+    ],
+    [
+     {
+      "word": "across",
+      "off": -3,
+      "nth": 0
+     },
+     1.3,
+     4800,
+     4400,
+     1000,
+     1100
+    ],
+    [
+     {
+      "word": "through",
+      "off": 0,
+      "nth": 0
+     },
+     1.4,
+     6900,
+     6500,
+     1000,
+     1100
+    ],
+    [
+     {
+      "word": "to",
+      "off": 0,
+      "nth": 0
+     },
+     1.5,
+     11219,
+     10500,
+     1100,
+     1100
+    ],
+    [
+     {
+      "word": "about",
+      "off": -3,
+      "nth": 0
+     },
+     1.6,
+     11219,
+     5609.5,
+     520,
+     1060
+    ]
+   ],
+   "tags": [
+    [
+     "start",
+     -8.9,
+     39.6,
+     "PORTUGAL",
+     46,
+     {
+      "word": "over",
+      "off": -3,
+      "nth": 0
+     }
+    ],
+    [
+     {
+      "word": "over",
+      "off": 0,
+      "nth": 0
+     },
+     9.0,
+     45.8,
+     "THE ALPS",
+     46,
+     {
+      "word": "through",
+      "off": -3,
+      "nth": 0
+     }
+    ],
+    [
+     {
+      "word": "russia",
+      "off": 0,
+      "nth": 0
+     },
+     45,
+     57,
+     "RUSSIA",
+     52,
+     {
+      "word": "to",
+      "off": -3,
+      "nth": 0
+     }
+    ],
+    [
+     {
+      "word": "kazakhstan",
+      "off": 0,
+      "nth": 0
+     },
+     68,
+     49,
+     "KAZAKHSTAN",
+     44,
+     {
+      "word": "about",
+      "off": -3,
+      "nth": 0
+     }
+    ],
+    [
+     {
+      "word": "china",
+      "off": 0,
+      "nth": 0
+     },
+     114,
+     29,
+     "CHINA",
+     54,
+     {
+      "word": "about",
+      "off": -3,
+      "nth": 0
+     }
+    ],
+    [
+     {
+      "word": "eleven",
+      "off": 0,
+      "nth": 0
+     },
+     62,
+     30,
+     "ABOUT 11,000 KM",
+     48,
+     null
+    ],
+    [
+     {
+      "word": "about",
+      "off": -3,
+      "nth": 0
+     },
+     -8.9,
+     33,
+     "PORTUGAL",
+     34,
+     null
+    ],
+    [
+     {
+      "word": "about",
+      "off": -3,
+      "nth": 0
+     },
+     112,
+     19,
+     "CHINA",
+     34,
+     null
+    ]
+   ]
+  },
+  {
+   "id": "f",
+   "kind": "flat",
+   "at": {
+    "word": "but",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "two",
+    "off": -3,
+    "nth": 0
+   },
+   "rule": {
+    "word": "rule",
+    "off": 0,
+    "nth": 0
+   },
+   "splash": {
+    "word": "wet",
+    "off": -4,
+    "nth": 0
+   }
+  },
+  {
+   "id": "g2",
+   "kind": "globe",
+   "at": {
+    "word": "two",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "keys": [
+    [
+     "start",
+     0,
+     11219,
+     5609.5,
+     540,
+     1060
+    ],
+    [
+     {
+      "word": "two",
+      "off": -3,
+      "nth": 0
+     },
+     3.0,
+     11219,
+     3400,
+     780,
+     1100
+    ]
+   ],
+   "tags": [
+    [
+     "start",
+     -8.9,
+     34,
+     "PORTUGAL",
+     36,
+     null
+    ],
+    [
+     "start",
+     112,
+     19,
+     "CHINA",
+     36,
+     null
+    ],
+    [
+     {
+      "word": "two",
+      "off": -3,
+      "nth": 0
+     },
+     45,
+     40,
+     "A COMPUTER'S FIND, 2018",
+     38,
+     {
+      "word": "nobody",
+      "off": -3,
+      "nth": 0
+     }
+    ]
+   ],
+   "walker": false
+  },
+  {
+   "id": "g3",
+   "kind": "globe",
+   "at": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "walker": true,
+   "keys": [
+    [
+     "start",
+     0,
+     11219,
+     1100,
+     1450,
+     1150
+    ],
+    [
+     "start",
+     2.3,
+     11219,
+     1100,
+     1700,
+     1150
+    ],
+    [
+     {
+      "word": "open",
+      "off": -3,
+      "nth": 0
+     },
+     1.4,
+     11219,
+     5609.5,
+     520,
+     1100
+    ]
+   ],
+   "tags": [
+    [
+     {
+      "word": "open",
+      "off": -3,
+      "nth": 0
+     },
+     -8.9,
+     34,
+     "PORTUGAL",
+     36,
+     null
+    ],
+    [
+     {
+      "word": "open",
+      "off": -3,
+      "nth": 0
+     },
+     112,
+     19,
+     "CHINA",
+     36,
+     null
+    ]
+   ]
+  },
+  {
+   "id": "c0",
+   "kind": "headline",
+   "at": "start",
+   "until": {
+    "word": "it",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "SAGRES TO QUANZHOU",
+   "lines": [
+    "This straight line",
+    "never meets the sea"
+   ]
+  },
+  {
+   "id": "c1",
+   "kind": "headline",
+   "at": {
+    "word": "it",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "over",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THE START",
+   "lines": [
+    "It leaves Portugal.",
+    "How far can it go?"
+   ]
+  },
+  {
+   "id": "c2",
+   "kind": "headline",
+   "at": {
+    "word": "over",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "through",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "STRAIGHT ON",
+   "lines": [
+    "Over the Alps,",
+    "across Russia,"
+   ]
+  },
+  {
+   "id": "c3",
+   "kind": "headline",
+   "at": {
+    "word": "through",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "about",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THE FAR END",
+   "lines": [
+    "through Kazakhstan,",
+    "to the coast of China"
+   ]
+  },
+  {
+   "id": "c4",
+   "kind": "headline",
+   "at": {
+    "word": "about",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "but",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THE LENGTH",
+   "lines": [
+    "About eleven",
+    "thousand kilometers"
+   ]
+  },
+  {
+   "id": "c5",
+   "kind": "headline",
+   "at": {
+    "word": "but",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "rule",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "ON PAPER",
+   "lines": [
+    "But on a flat map,",
+    "it bends"
+   ]
+  },
+  {
+   "id": "c6",
+   "kind": "headline",
+   "at": {
+    "word": "rule",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "two",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "TRY A RULER",
+   "lines": [
+    "Rule it straight there,",
+    "and you get wet"
+   ]
+  },
+  {
+   "id": "c7",
+   "kind": "headline",
+   "at": {
+    "word": "two",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "WHO FOUND IT",
+   "lines": [
+    "Two researchers found",
+    "it by computer"
+   ]
+  },
+  {
+   "id": "c8",
+   "kind": "headline",
+   "at": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "ON FOOT",
+   "lines": [
+    "Nobody is known",
+    "to have walked it"
+   ]
+  },
+  {
+   "id": "c9",
+   "kind": "headline",
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "tag": "MAP STORY",
+   "lines": [
+    "Open",
+    "moody.tools"
+   ]
+  }
+ ]
+}
