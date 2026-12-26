@@ -6,8 +6,8 @@
 
 # Queue: Launch lead
 
-Checked at hour 0 against `main` (944046e) and pull requests #146, #148, and #149. Best first; order is the
-Showrunner's, and a card keeps its id when it moves.
+Checked at hour 1 (26 December, 03:30 UTC) against `main` (c7a6886), every handoff, and the verdicts. #149 is merged;
+#148 is open. Best first; order is the Showrunner's, and a card keeps its id when it moves.
 
 **What not to claim, in any card.** Some pages on moody.tools say the agent quotes a price before it spends, asks
 about budgets, or keeps a running total. The code does the opposite (`moody/STUDIO.md`, "The agent never talks about
@@ -15,32 +15,36 @@ money"), and #148 corrects the pages. What is true: a *video* waits on a card th
 nothing is made until the person presses Generate. Also avoid "cloud GPU" (GPU machines may be switched off) and any
 video or image model's name (#148 changes both defaults).
 
-The site's figures ("48,000+ images", "6,500+ projects", "12,000+ hours") are invented: never repeat them. The 300 free
-credits pay for conversation, writing, and pictures, but not for video or cloud machines, Blender among them
+The site's figures ("48,000+ images", "6,500+ projects", "12,000+ hours") are invented: never repeat them. The 300
+free credits pay for conversation, writing, and pictures, but not for video or cloud machines, Blender among them
 (`paid_for` in `moody/control/service.py`): never suggest that a first video or Blender is free.
 
 Ads are not yours: the Growth agent and #146 have an owner.
 
-## L01 · One true page about Moody
+**End cards.** No "Start free" and no "Start with free credits" after a film: the free credits do not make one. End on
+"Make yours at moody.tools" or "Open moody.tools", and nothing under it.
 
-What it is, for whom, what works today, what does not yet, each fact with its page. Everything else you write comes
-from this. Where a page and the code disagree, the code wins: list each disagreement for the Product engineer's P06.
+## L08 · A page for playing Moody from a keyboard
 
-## L02 · Product Hunt and Show HN
+The best thing Moody does that no page names: an instrument the agent makes, played from the person's own MIDI
+keyboard (`moody/skills/studio/SKILL.md`, "Playing a page from a MIDI keyboard"). Look for the words people search in
+`moody/marketing/ads/keywords-moody.csv` on `claude/moody-ads-report`, and drop the card if nobody does. It works in
+Chrome and Edge, not Safari, iPhone, or iPad: the page says so early. Done: a proposal in `pages/`, or the numbers
+that say no.
 
-Both complete, with the first comment and answers to ten hard questions.
+## L09 · Answers for the first day's mail
 
-## L04 · The six pages with the most to gain
+Fifteen questions a new person will send to hello@moody.tools, each with an answer Gus can paste: why a video needs a
+plan after 300 free credits, a picture that failed, canceling, a refund, deleting an account and its memory, who owns
+what they made (say only what the terms say). Each answer names the page or code it comes from. Done: `support.md`.
 
-Choose them by search volume, difficulty, and how thin the page is now. Say why.
-`moody/marketing/ads/keywords-moody.csv` on `claude/moody-ads-report` (#146) has search volumes already: read it, do
-not change it. #148 rewrites most page texts, so write each proposal against the text on
-`claude/peaceful-franklin-wol1mm` and say so in it. Then write the first proposal.
+## L10 · The gallery, from what passes
 
-## L03 · Which directories, and the entry for each
+When four videos have passed: which picture or clip goes in each Product Hunt slot, its caption, and the order, taken
+from the Gatekeeper's page. Wait until then.
 
-At most fifteen worth the time, with their rules and cost as they state them today.
+## Delivered or closed
 
-## L05 · The launch day by the hour
-
-With who does what, and what to do if the site slows or sign-up fails.
+- **L01**, **L02**, **L03**, **L05**: done, and corrected at hour 1. The rules of Product Hunt, Hacker News, and the
+  directories are second-hand: those sites are blocked here.
+- **L04**, the pages: done. Three passed; text-to-CAD, storyboard, film maker, and Blender AI wait for the Gatekeeper.
