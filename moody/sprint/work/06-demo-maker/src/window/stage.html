@@ -1,0 +1,254 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- The four pictures of V91, drawn on a 1080x1920 canvas: `frame(name, t)` draws one and returns it as a JPEG. -->
+<html lang="en">
+<meta charset="utf-8" />
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const g = document.getElementById('c').getContext('2d');
+const W = 1080, H = 1920, TAU = Math.PI * 2;
+let seed = 1;
+const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const path = (d) => new Path2D(d);
+const fill = (d, style) => { g.fillStyle = style; g.fill(typeof d === 'string' ? path(d) : d); };
+const line = (d, style, w) => { g.strokeStyle = style; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(path(d)); };
+const lin = (x0, y0, x1, y1, stops) => { const l = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c]) => l.addColorStop(o, c)); return l; };
+const rad = (x, y, r0, r1, stops) => { const l = g.createRadialGradient(x, y, r0, x, y, r1); stops.forEach(([o, c]) => l.addColorStop(o, c)); return l; };
+const oval = (x, y, rx, ry, style, rot = 0) => { g.fillStyle = style; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill(); };
+const soft = (px, fn) => { g.save(); g.filter = `blur(${px}px)`; fn(); g.restore(); };
+const inside = (d, fn) => { g.save(); g.clip(path(d)); fn(); g.restore(); };
+const glow = (x, y, r, color) => oval(x, y, r, r, rad(x, y, 0, r, [[0, color], [1, color.slice(0, 7) + '00']]));
+
+// Blurred street lights and a wall, the far depth of every picture.
+function far(top, bottom, t) {
+  fill(path(`M0 0H${W}V${H}H0Z`), lin(0, 0, 0, H, [[0, top], [1, bottom]]));
+  seed = 11;
+  soft(22, () => {
+    for (let i = 0; i < 34; i++) {
+      const x = rnd() * W, y = 80 + rnd() * 900, r = 14 + rnd() * 46;
+      const c = ['#ffb85a', '#ff8a4c', '#8fd6d0', '#ffe2a8'][i % 4];
+      g.globalAlpha = 0.18 + 0.3 * rnd() + 0.05 * Math.sin(t * 2 + i);
+      oval(x, y, r, r, c);
+    }
+  });
+  g.globalAlpha = 1;
+}
+
+// Rain running down the pane in front of everything.
+function glass(t, amount) {
+  seed = 29;
+  for (let i = 0; i < amount; i++) {
+    const x = rnd() * W, speed = 500 + rnd() * 900, len = 30 + rnd() * 90;
+    const y = ((rnd() * 2200 + t * speed) % 2200) - 140;
+    line(`M${x} ${y}l-6 ${len}`, `rgba(190,226,230,${0.05 + rnd() * 0.16})`, 1.5 + rnd() * 2.5);
+  }
+  for (let i = 0; i < 90; i++) {
+    const x = rnd() * W, y = rnd() * H + (i % 9 === 0 ? (t * 40) % 60 : 0), r = 2 + rnd() * 6;
+    oval(x, y, r * 0.8, r, 'rgba(10,30,36,0.35)');
+    oval(x + r * 0.2, y + r * 0.35, r * 0.4, r * 0.35, 'rgba(235,250,255,0.55)');
+  }
+}
+
+function frameOfWindow() {
+  const wood = lin(0, 0, W, 0, [[0, '#7a4a2b'], [0.5, '#3b2a26'], [1, '#1d2529']]);
+  fill(`M0 0H46V${H}H0Z`, wood);
+  fill(`M${W - 46} 0H${W}V${H}H${W - 46}Z`, wood);
+  fill(`M0 0H${W}V56H0Z`, wood);
+  line(`M46 56V${H}`, 'rgba(255,190,110,0.55)', 4);
+  line(`M${W - 46} 56V${H}`, 'rgba(150,220,225,0.4)', 4);
+}
+
+// The window watcher. Neutral from first to last: only breath, lids, and a hair's turn of the head move.
+function face(t) {
+  far('#0b2229', '#27353a', t);
+  glow(-40, 1250, 800, '#e89a3c66');
+  const breath = Math.sin(t * TAU / 3.6) * 7;
+  g.save();
+  g.translate(0, breath);
+  // sweater
+  fill('M60 1960C80 1570 220 1420 400 1370C460 1440 640 1440 690 1365C880 1415 1020 1580 1040 1960Z', lin(100, 1400, 1000, 1800, [[0, '#c98a34'], [0.55, '#8a5a2c'], [1, '#22424a']]));
+  inside('M60 1960C80 1570 220 1420 400 1370C460 1440 640 1440 690 1365C880 1415 1020 1580 1040 1960Z', () => {
+    for (let x = 80; x < 1040; x += 34) line(`M${x} 1380q22 260 -6 580`, 'rgba(40,22,10,0.22)', 9);
+  });
+  // neck
+  fill('M430 1140C440 1260 430 1340 396 1386C450 1466 645 1466 696 1384C660 1330 652 1240 660 1140Z', lin(420, 0, 690, 0, [[0, '#c87f55'], [0.6, '#9c5b45'], [1, '#4d4a4e']]));
+  soft(18, () => oval(548, 1215, 120, 40, 'rgba(60,24,22,0.5)'));
+  // red scarf knot and collar
+  fill('M388 1362C450 1460 640 1462 704 1358C722 1390 720 1420 700 1438C620 1530 470 1530 392 1440C372 1416 374 1388 388 1362Z', lin(390, 1370, 700, 1500, [[0, '#e0502f'], [1, '#7d2524']]));
+  fill('M520 1480C500 1570 498 1640 520 1712L590 1690C566 1620 566 1555 590 1488Z', '#a5301f');
+  // back hair
+  seed = 5;
+  const curl = (x, y, r, c) => { oval(x, y, r, r * 0.92, c); line(`M${x - r * 0.6} ${y}q${r * 0.5} ${-r * 0.8} ${r} ${-r * 0.1}q${r * 0.1} ${r * 0.6} ${-r * 0.4} ${r * 0.45}`, 'rgba(255,240,220,0.35)', 5); };
+  for (let i = 0; i < 46; i++) {
+    const a = Math.PI * 0.82 + (i / 45) * Math.PI * 1.36;
+    curl(542 + Math.cos(a) * (322 + rnd() * 30), 720 + Math.sin(a) * (360 + rnd() * 30), 58 + rnd() * 34, ['#8f8a86', '#a7a099', '#77767a'][i % 3]);
+  }
+  // ears
+  for (const [x, s] of [[268, -1], [822, 1]]) { oval(x, 815, 44, 78, s < 0 ? '#d18a5e' : '#8d5b4c', s * 0.12); oval(x - s * 6, 818, 20, 44, 'rgba(110,40,32,0.45)', s * 0.12); }
+  // head
+  const head = 'M545 372C728 372 830 500 828 700C827 812 812 905 780 990C738 1100 650 1208 548 1212C446 1210 350 1106 308 992C276 905 262 812 262 700C262 500 362 372 545 372Z';
+  fill(head, lin(270, 600, 830, 900, [[0, '#f0b47e'], [0.42, '#d99468'], [0.68, '#a9684f'], [1, '#5f5258']]));
+  inside(head, () => {
+    soft(55, () => { oval(350, 930, 100, 80, 'rgba(214,82,56,0.42)'); oval(735, 930, 90, 75, 'rgba(150,50,50,0.35)'); oval(400, 560, 150, 100, 'rgba(255,214,160,0.55)'); oval(815, 760, 70, 330, 'rgba(30,70,84,0.65)'); });
+    soft(22, () => { oval(420, 748, 96, 52, 'rgba(116,56,44,0.42)'); oval(672, 748, 92, 52, 'rgba(74,38,42,0.5)'); oval(548, 1190, 150, 36, 'rgba(90,40,34,0.35)'); });
+    soft(3, () => line('M826 640C830 800 806 930 760 1030', 'rgba(150,220,226,0.7)', 9));
+  });
+  // forehead lines
+  for (const d of ['M430 565q112 -26 232 -2', 'M452 610q92 -18 188 0']) line(d, 'rgba(120,60,44,0.3)', 6);
+  // eyes, looking a little down and off the frame
+  const blink = [1.05, 3.15, 5.4].reduce((o, at) => Math.min(o, Math.min(1, Math.abs(t - at) / 0.1)), 1);
+  for (const [x, far_] of [[422, 0], [672, 1]]) {
+    const w = far_ ? 70 : 74, y = 752;
+    const eye = `M${x - w} ${y}C${x - w * 0.55} ${y - 40} ${x + w * 0.5} ${y - 42} ${x + w} ${y - 2}C${x + w * 0.5} ${y + 34} ${x - w * 0.55} ${y + 36} ${x - w} ${y}Z`;
+    fill(eye, far_ ? '#b9a9a0' : '#e9ddd0');
+    inside(eye, () => {
+      oval(x + 6, y + 6, 31, 32, rad(x + 6, y + 6, 4, 32, [[0, '#2a1a12'], [0.45, '#6b4a26'], [1, '#2d1c14']]));
+      oval(x + 6, y + 8, 13, 14, '#110a08');
+      oval(x - 5, y - 3, 8, 8, '#fff6e2');
+      oval(x + 17, y + 18, 4, 4, 'rgba(180,235,240,0.8)');
+      // the lid: heavy at rest, shut at a blink
+      const drop = y - 17 + (1 - blink) * 60;
+      fill(`M${x - w - 6} ${y - 60}H${x + w + 6}V${drop + 4}Q${x} ${drop - 16} ${x - w - 6} ${drop + 6}Z`, far_ ? '#9c6450' : '#d08f66');
+      line(`M${x - w - 4} ${drop + 6}Q${x} ${drop - 16} ${x + w + 4} ${drop + 4}`, '#3a1f18', 8);
+    });
+    line(`M${x - w - 6} ${y - 38}Q${x} ${y - 74} ${x + w + 2} ${y - 36}`, 'rgba(110,52,38,0.55)', 6);
+    line(`M${x - w + 14} ${y + 46}Q${x} ${y + 66} ${x + w - 14} ${y + 42}`, 'rgba(120,58,44,0.32)', 6);
+  }
+  // brows
+  fill('M322 690C360 652 440 646 500 676C502 692 494 700 478 696C430 680 378 684 336 708C322 708 316 700 322 690Z', '#8d847d');
+  fill('M592 676C650 646 728 652 772 690C776 702 768 710 756 706C716 684 664 680 614 696C598 700 590 692 592 676Z', '#6f6a6a');
+  // nose
+  fill('M528 740C522 830 488 896 470 935C478 968 505 970 524 962C540 986 578 986 595 962C625 968 640 945 628 920C598 880 580 820 578 740C570 800 540 800 528 740Z', lin(470, 800, 640, 960, [[0, 'rgba(238,166,116,0.9)'], [0.55, 'rgba(196,118,86,0.95)'], [1, 'rgba(120,70,66,0.95)']]));
+  soft(6, () => { oval(522, 912, 20, 30, 'rgba(255,214,168,0.75)'); oval(566, 978, 52, 12, 'rgba(90,36,30,0.45)'); });
+  oval(512, 954, 13, 7, '#57261f', -0.3); oval(590, 954, 13, 7, '#43222a', 0.3);
+  line('M470 990C440 1020 430 1050 432 1075', 'rgba(130,60,44,0.3)', 7); line('M628 990C655 1018 668 1048 666 1075', 'rgba(90,40,40,0.35)', 7);
+  // mouth at rest
+  fill('M462 1066C500 1048 528 1046 548 1058C568 1046 598 1048 636 1066C600 1072 500 1072 462 1066Z', '#9a4a42');
+  fill('M466 1069C505 1110 596 1110 632 1069C590 1076 508 1076 466 1069Z', '#bd685a');
+  line('M460 1067C505 1074 595 1074 638 1067', '#5a2824', 6);
+  soft(4, () => oval(530, 1088, 30, 8, 'rgba(255,200,180,0.6)'));
+  // front curls
+  seed = 17;
+  for (let i = 0; i < 24; i++) {
+    const u = i / 23, x = 285 + u * 520, y = 505 - Math.sin(u * Math.PI) * 120 + rnd() * 34;
+    curl(x, y, 44 + rnd() * 30, ['#b9b0a6', '#9a938f', '#cfc4b4'][i % 3]);
+  }
+  line(`M620 388q60 -52 118 -8`, 'rgba(225,215,200,0.8)', 4); line('M300 470q-60 30 -42 100', 'rgba(225,215,200,0.7)', 4);
+  g.restore();
+  glass(t, 45);
+  frameOfWindow();
+}
+
+function steam(x, y, t, n) {
+  soft(14, () => {
+    for (let i = 0; i < n; i++) {
+      const u = (t * 0.45 + i / n) % 1, sx = x + (i % 3 - 1) * 110;
+      g.globalAlpha = Math.sin(u * Math.PI) * 0.55;
+      line(`M${sx} ${y - u * 300}c${60 * Math.sin(t * 2 + i)} -60 ${-70} -110 ${20 * Math.sin(t + i)} -190`, '#fff1da', 26);
+    }
+  });
+  g.globalAlpha = 1;
+}
+
+function soup(t) {
+  far('#12262b', '#3a2a22', t);
+  glow(60, 760, 900, '#ffae4a77');
+  fill(`M0 1130H${W}V${H}H0Z`, lin(0, 1130, 0, H, [[0, '#8a5a34'], [1, '#2c1c18']]));
+  for (let y = 1190; y < H; y += 130) line(`M0 ${y}C300 ${y - 14} 700 ${y + 18} ${W} ${y}`, 'rgba(40,18,10,0.4)', 5);
+  soft(30, () => oval(600, 1330, 420, 90, 'rgba(10,20,24,0.7)'));
+  fill('M150 900C170 1200 340 1350 540 1350C740 1350 910 1200 930 900Z', lin(150, 950, 930, 1250, [[0, '#f2623a'], [0.45, '#bf3323'], [1, '#3d1c2a']]));
+  soft(10, () => line('M205 990C240 1140 320 1230 420 1275', 'rgba(255,200,160,0.65)', 24));
+  line('M912 950C890 1150 780 1270 650 1315', 'rgba(150,220,226,0.5)', 10);
+  oval(540, 900, 392, 112, '#f4e3c2');
+  oval(540, 906, 352, 92, rad(470, 880, 20, 380, [[0, '#ffc45a'], [0.6, '#e8862c'], [1, '#a74a1e']]));
+  seed = 3;
+  for (let i = 0; i < 26; i++) {
+    const a = rnd() * TAU, r = Math.sqrt(rnd()), x = 540 + Math.cos(a) * r * 300, y = 910 + Math.sin(a) * r * 66 + Math.sin(t * 2 + i) * 3;
+    if (i % 3 === 0) oval(x, y, 30, 17, '#f36b2a'); else if (i % 3 === 1) oval(x, y, 24, 9, '#5f8a3a', rnd() * 3); else line(`M${x - 40} ${y}q20 -18 40 0t40 0`, '#ffe6a6', 11);
+  }
+  line('M830 870C900 760 960 720 1010 640', lin(830, 870, 1010, 640, [[0, '#9aa3a6'], [1, '#e8edee']]), 30);
+  steam(540, 880, t, 9);
+  glass(t, 18);
+  frameOfWindow();
+}
+
+function chair(t) {
+  far('#0a1d25', '#1c2b31', t);
+  fill(`M0 1290H${W}V${H}H0Z`, lin(0, 1290, 0, H, [[0, '#4a3328'], [1, '#17131a']]));
+  for (let y = 1360; y < H; y += 110) line(`M0 ${y}H${W}`, 'rgba(10,6,8,0.45)', 5);
+  fill('M90 1920L380 1290H760L660 1920Z', 'rgba(255,184,90,0.16)');
+  glow(120, 560, 700, '#ffae4a88');
+  soft(28, () => oval(600, 1520, 330, 60, 'rgba(0,0,0,0.65)'));
+  const wood = lin(300, 500, 800, 1400, [[0, '#d68a48'], [0.5, '#8a4f2c'], [1, '#2d2a33']]);
+  g.lineCap = 'round';
+  // back legs and back
+  line('M370 540C360 800 372 1100 350 1430', wood, 46); line('M730 540C745 800 728 1100 752 1430', wood, 40);
+  line('M360 560Q550 470 740 560', wood, 66); line('M372 700Q550 645 732 700', wood, 34);
+  for (const x of [455, 550, 645]) line(`M${x} 690V1060`, wood, 22);
+  // seat, front legs, rails
+  fill('M330 1050H780L850 1170H270Z', wood);
+  fill('M270 1170H850V1222H270Z', '#5c3320');
+  line('M300 1215L282 1560', wood, 50); line('M820 1215L842 1560', wood, 42);
+  line('M300 1420H830', wood, 20);
+  // the cushion still holds the shape of whoever sat there
+  fill('M355 1052C420 1006 680 1004 752 1052C780 1100 760 1138 700 1146C600 1122 500 1122 400 1148C340 1130 330 1094 355 1052Z', lin(340, 1040, 760, 1150, [[0, '#e8542f'], [1, '#6c2030']]));
+  soft(12, () => oval(548, 1078, 120, 26, 'rgba(70,10,20,0.6)'));
+  // a pair of glasses left on it, and a cold cup on the floor
+  g.save(); g.translate(560, 1085); g.rotate(-0.1);
+  for (const x of [-52, 52]) { g.strokeStyle = '#f3dfb4'; g.lineWidth = 8; g.beginPath(); g.ellipse(x, 0, 40, 22, 0, 0, TAU); g.stroke(); }
+  line('M-12 -4Q0 -16 12 -4', '#f3dfb4', 7); g.restore();
+  fill('M906 1462h100v84q-50 26 -100 0z', '#c9d3cc'); oval(956, 1462, 50, 16, '#3b241c'); line('M1004 1482q42 8 0 46', '#c9d3cc', 12);
+  seed = 41;
+  soft(2, () => { for (let i = 0; i < 40; i++) oval(120 + rnd() * 500 + Math.sin(t + i) * 14, 300 + ((rnd() * 900 + t * 18) % 900), 2.5, 2.5, 'rgba(255,224,170,0.5)'); });
+  glass(t, 14);
+  frameOfWindow();
+}
+
+function dog(t) {
+  far('#08202a', '#1f333b', t);
+  glow(1000, 330, 620, '#ffd08a88');
+  line('M930 1330V420q-10 -70 -90 -76', '#121a20', 22); fill('M790 330h110l-18 62h-74z', '#ffdf9e');
+  fill(`M0 1180H${W}V${H}H0Z`, lin(0, 1180, 0, H, [[0, '#35505a'], [1, '#0d171d']]));
+  seed = 53;
+  soft(9, () => { for (let i = 0; i < 40; i++) line(`M${rnd() * W} ${1220 + rnd() * 600}h${60 + rnd() * 180}`, i % 3 ? 'rgba(255,200,120,0.3)' : 'rgba(150,220,226,0.25)', 6); });
+  for (let i = 0; i < 9; i++) {
+    const u = (t * 1.3 + rnd()) % 1, x = rnd() * W, y = 1250 + rnd() * 600;
+    g.strokeStyle = `rgba(200,235,240,${0.5 * (1 - u)})`; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, 70 * u, 20 * u, 0, 0, TAU); g.stroke();
+  }
+  soft(22, () => oval(540, 1420, 330, 56, 'rgba(0,0,0,0.6)'));
+  const coat = lin(300, 700, 800, 1350, [[0, '#e3a062'], [0.5, '#a9663c'], [1, '#43404a']]);
+  const sh = Math.sin(t * 34) * (Math.sin(t * 2.4) > 0.6 ? 3 : 0), wag = Math.sin(t * 7) * 30;
+  g.save(); g.translate(sh, Math.sin(t * 3) * 4);
+  line(`M730 1330C850 1350 ${890 + wag} 1290 ${870 + wag} 1200`, coat, 50);
+  // curled body and tucked paws
+  fill('M300 1390C270 1180 380 1050 540 1050C720 1050 820 1190 790 1390Z', coat);
+  fill('M440 1140C500 1220 580 1220 640 1140C660 1250 620 1370 540 1390C460 1370 420 1250 440 1140Z', '#ead9bd');
+  for (const x of [455, 625]) { oval(x, 1395, 72, 38, '#e6d2b2'); line(`M${x - 18} 1388v24M${x + 18} 1388v24`, '#8a6a52', 5); }
+  // ears: one up, one down, both wet
+  fill(`M400 780C330 700 300 640 ${318 + Math.sin(t * 5) * 8} 570C400 590 460 660 500 750Z`, coat);
+  fill('M660 760C760 720 830 760 836 880C820 930 780 930 760 880C740 830 700 800 650 820Z', '#8a5236');
+  // head
+  fill('M350 900C350 770 440 710 545 710C660 710 740 780 738 905C740 1040 660 1130 545 1130C430 1130 350 1030 350 900Z', coat);
+  fill('M520 720C500 800 505 860 450 960C420 1030 470 1120 548 1122C630 1120 672 1030 642 960C590 860 582 800 572 718Z', '#ead9bd');
+  for (const [x, y] of [[462, 892], [634, 892]]) {
+    oval(x, y, 40, 44, '#2a140e'); oval(x, y + 3, 26, 30, '#12080a'); oval(x - 12, y - 14, 12, 12, '#fff6e2'); oval(x + 13, y + 16, 5, 5, '#bfeef0');
+    line(`M${x - 46} ${y - 56}q40 -${x < 540 ? 42 : 20} 92 ${x < 540 ? -22 : 14}`, '#7c4a30', 12);
+  }
+  oval(548, 990, 54, 38, '#241418'); oval(530, 976, 16, 9, 'rgba(220,240,245,0.7)');
+  line('M548 1028V1056M506 1074q42 -32 84 0', '#4a2a22', 8);
+  // wet tufts and drops off the chin
+  seed = 61;
+  for (let i = 0; i < 40; i++) { const a = rnd() * TAU, x = 545 + Math.cos(a) * 192, y = 915 + Math.sin(a) * 205; line(`M${x} ${y}l${Math.cos(a) * 16} ${24 + rnd() * 12}`, '#8b5638', 8); }
+  const drip = (t * 1.6) % 1; oval(548, 1125 + drip * drip * 260, 7, 11, `rgba(200,240,250,${1 - drip})`);
+  g.restore();
+  glass(t, 150);
+  frameOfWindow();
+}
+
+const SCENES = { face, soup, chair, dog };
+window.frame = (name, t) => { g.filter = 'none'; g.globalAlpha = 1; SCENES[name](t); return document.getElementById('c').toDataURL('image/jpeg', 0.95).slice(23); };
+</script>

@@ -1,0 +1,18 @@
+{
+  "card": "V91",
+  "title": "Three pictures and one face",
+  "style": "A drawn face at a rainy window, cut against soup, an empty chair, and a wet dog, then the cut shown on FilmCraft's timeline",
+  "feature": "FilmCraft, the video editor in Moody: cutting pictures together on a timeline",
+  "claims": [
+    {"text": "This face is hungry, misses someone, wants to help", "source": "what the viewer reads into it; the film then says the face never changed. Not a claim about Moody"},
+    {"text": "Here it is in FilmCraft", "source": "src/window/cut.py: FilmCraft 0.20.1, the release the studio installs, cut and exported the first 12 seconds; the Timeline shot is its own panel, photographed after each step. moody.tools/ai-video-editor/; moody/catalog.json: filmcraft is available"},
+    {"text": "Only the middle picture changes. The face never did", "source": "all three faces are the same stretch of one clip; frames of FilmCraft's export compare as identical"},
+    {"text": "Send your photo in a chat, then pick its three pictures", "source": "moody/skills/filmcraft/SKILL.md: the agent cuts in FilmCraft as the person directs. Not recorded with a real account"}
+  ],
+  "credits": ["Voice: synthetic, read_aloud.py", "Pictures and effects drawn and made in code"],
+  "takeaway": "After this, you can put a feeling on a face without touching it.",
+  "cta": {"angle": "swap", "words": "Send your photo in a chat, then pick its three pictures.", "at": 21.8},
+  "seconds": 27.6,
+  "sound": "draft",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/window/render.sh <work folder holding FilmCraft>"
+}
