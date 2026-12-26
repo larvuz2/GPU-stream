@@ -27,3 +27,17 @@ Anyone can read what is pushed here. Until this section is gone, do not write in
 branch name: an account's balance or status, revenue or customer details, a person's name or address, a security weakness
 that is not fixed yet, or anything Gus should decide in private. In the handoff's "Only Gus" part, say in general words that there is
 something to look at and which part of the code it is in. Do not rewrite or delete what is already pushed.
+
+## From Gus, 2026-12-26, 18:00 UTC: how a new film ends, and how it sounds
+
+This holds for films begun from now on; films that passed stay as they are.
+
+- **Just before "moody.tools", one line of its own invites the viewer to make a video like this by chatting.** Written new
+  for each film, out of its own subject, never a fixed phrase. `moody/sprint/factory/README.md` has the angles and the
+  rules, and `moody/sprint/factory/tools/ledger.py check "<line>"` says whether a line is really new. Put it in the film's `.json` as
+  `cta`: `angle`, `words`, `at`.
+- **The film gives the viewer something**: a thing to do, a wonder to retell, or a story that says something true.
+- **Music must not sound computerized.** Recorded instruments in place of synthesis: `moody/sprint/factory/tools/band.py`, with
+  `setup.sh` beside it for the sounds. Where that setup cannot reach the network, use the soundfonts the system offers, and say so.
+- **People, animals, and places are designed**: `moody/sprint/factory/roles/maker.md` says what that means.
+- The factory in Gus's own session makes two films an hour beside you. Its films are named `moody-factory-`; leave them to it.

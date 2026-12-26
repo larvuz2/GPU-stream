@@ -1,0 +1,8 @@
+# Films, covers, and sound live in the public folder; the code that makes them lives here.
+videos/**/*.mp4
+videos/**/*.jpg
+videos/**/*.png
+videos/**/*.wav
+videos/**/.voice/
+videos/**/work/
+videos/**/__pycache__/
