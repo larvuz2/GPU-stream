@@ -5,6 +5,10 @@
   "feature": "the film at the top of the launch page",
   "claims": [
     {
+      "text": "Moody, your creative agent. Describe it. Moody builds it with you.",
+      "source": "https://moody.tools/ (\"Your creative agent\", \"Describe a film, game, song, or 3D world. Moody builds it with you.\"; moody/web/src/landing/Hero.tsx)"
+    },
+    {
       "text": "Pick the look first / before the film is made",
       "source": "https://moody.tools/ai-filmmaking/ (\"The look is chosen from pictures\"; moody/web/src/site/content/film.ts)"
     },
@@ -33,8 +37,8 @@
       "source": "https://moody.tools/ai-floor-plan-generator/ (named layers; PDF, DXF, or DWG); moody/skills/cadcraft/SKILL.md"
     },
     {
-      "text": "Drawn in code with Moody",
-      "source": "The style library on moody.tools, whose code films are marked '3D drawn in code' (moody/web/src/styles/catalog.json, moody/skills/code-film/SKILL.md). The exact public page was not opened from this machine."
+      "text": "One street. Four looks.",
+      "source": "The film itself: clay, neon rain, ink, and cut paper, drawn by the renderer written for V25."
     }
   ],
   "credits": [
@@ -71,14 +75,9 @@
       "from": 0.0,
       "to": 10.5,
       "hold": 0.0
-    },
-    {
-      "card": "V25",
-      "from": 21.0,
-      "to": 24.0,
-      "hold": 1.5
     }
   ],
+  "ending": "V35, V37, V41, V25 again for 0.5 s each, then the address for 2.5 s",
   "page_note": "The studio chat is an illustration. It is also written in the picture, under the chat.",
   "seconds": 50.3,
   "sound": "final",
