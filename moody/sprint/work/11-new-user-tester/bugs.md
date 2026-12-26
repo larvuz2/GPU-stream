@@ -2,10 +2,13 @@
 
 Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 2, 3, 4, 1, 8, 12, 10, 7, 5, 6, 9, 11.
+the ranking: 13, 14, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11.
 
 Shift 7 (26 December, from about 08:24 UTC): #155 is merged and its site pages are live; the fix branch is not merged.
 See `first-visit.md`. Bug 11 counts only on the fix branch.
+
+Shift 8 (26 December, from about 09:25 UTC): bugs 11 to 14 looked at on the fix branch at 4023ea7, and the demo studio
+of `main` (42d2f06, unchanged since shift 7) walked with the keyboard alone (bugs 15 and 16).
 
 **Fixed, waiting for Gus to merge** means seen working on `claude/sprint-10-product-engineer` (c01a288) merged locally
 with `main` (d0bf100), at about 06:28 UTC on 26 December. It merges cleanly and builds (58 pages). The web tests were
@@ -16,7 +19,8 @@ Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
 
 ## 13. The home page says video needs a plan; other pages offer a free one
 
-**Open, live.** New in shift 7, since #155.
+**Fixed, waiting for Gus to merge** (shift 8, built pages at 390 and 1366: home, its FAQ, `/ai-video-maker/`, and
+`/llms.txt` now name the one free video). Still open on `main`; `free-lines.patch` applies to 42d2f06. Since #155.
 
 - Did: read the live home page, then `/ai-video-generator/`, `/pricing/`, `/blender-mcp/`, and `/llms.txt`.
 - Happens: home says "300 free credits for its first pictures. Engines and video come with a plan"; its FAQ and
@@ -31,7 +35,8 @@ Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
 
 ## 14. Pages offer a cloud machine beside "300 free credits" and never say it needs a plan
 
-**Open, live.** New in shift 7. A free account gets 15 minutes of live Blender and no other machine.
+**Fixed, waiting for Gus to merge** (shift 8: the pages in table B of `promises.md` that I re-read now say which
+machine needs a plan). A free account gets 15 minutes of live Blender and no other machine.
 
 - Did: read every sitemap page (`promises.md`, table B).
 - Happens: `/unreal-engine-online/`, `/ai-video-editor/`, `/cloud-blender/`, `/blender-render-farm/`, and others name a
@@ -104,7 +109,8 @@ The live home line still names no limit; the fix branch's wording is now wrong (
 
 ## 11. The fixed line tells a game maker that the free game needs a plan
 
-**Open. Only on the fix branch (afd0ed3), so fix it before the merge.** New in shift 6.
+**Fixed on the branch** (shift 8: the three game pages read "300 free credits, no card, to start your first Three.js
+game. Unreal Engine games need a plan."). It was never live.
 
 - Did: on the branch, opened `/ai-game-maker/`, `/make-a-game-with-ai/`, `/three-js-editor/`, and the home page with
   "Three.js game" picked, at 390 wide.
@@ -121,9 +127,23 @@ The live home line still names no limit; the fix branch's wording is now wrong (
 - Shot: `shots/11-games-free-line.jpg`.
 - Not checked: whether 300 credits covers a character's 3D build. The price is the provider's and is not in the code.
 
+## 15. After "Video", what a person types goes nowhere
+
+**Open, live demo.** New in shift 8. Demo studio of `main`, 1366x768, `?demo=movie`.
+
+- Did: pressed "Video" under Create, waited 3 s for "What shall we make?", and typed a sentence.
+- Happens: nothing appears. Focus stays on the "Video" button, after a mouse click too. With the keyboard the message
+  box is 29 more Tab presses away.
+- Expected: a new, empty project puts the cursor in the message box, as the screen says "or write your own".
+- Who: everyone who starts a project and types at once; they lose a few seconds, and keyboard users far more.
+- Code: `web/src/studio/Workspace.tsx:896` focuses the box only when `props.arrived` is true.
+- Shot: `shots/15-typed-nowhere.jpg`.
+- Not checked: a real account.
+
 ## 12. A person without a plan can lock a project to Unreal, with no word of a plan
 
-**Open.** Still on `main` in shift 7. Since #155 the agent can change a project's kind in place when asked
+**Fixed, waiting for Gus to merge** (shift 8: the branch's `control/test_free.py` passes, 29 tests, among them the
+card's "Needs a plan." through the project route). The demo's card still says nothing. Still on `main` in shift 7. Since #155 the agent can change a project's kind in place when asked
 (`project_kind`), and the Unreal kind's ready starts are pictures and documents, so it is no longer a dead end. The
 card still says "locked in" and names no plan. New in shift 6. Demo studio (`?demo=no-plan`) on the fix branch, phone.
 
@@ -218,6 +238,20 @@ account.
 - Who: people comparing prices; a small group, but it is a promise about money.
 - Code: `web/src/site/content/hubs.ts:788-807`. Not in the Product engineer's P06 table as of shift 2.
 - Not checked: the Billing tab of a signed-in account.
+
+## 16. The studio has no way past the sidebar by keyboard
+
+**Open.** New in shift 8. Demo studio of `main`, 1366x768, keyboard only.
+
+- Did: tabbed from the top of an open project.
+- Happens: the message box is the 32nd stop, after the logo, seven kinds, and every project with its menu. It grows
+  with each project. After picking an answer, or pressing Generate, focus drops to the page body; the next Tab goes on
+  from nearby, so a sighted person is not lost.
+- Expected: a "Skip to content" link, as the site has (`landing/Landing.tsx`, `site/SiteShell.tsx`).
+- Who: keyboard and screen-reader users only.
+- What works: focus is visible on the buttons, the message box, and the panel divider; the plan dialog and the picture
+  viewer take focus and give it back on Escape; Shift+Tab from the box reaches the answer choices in 4 presses.
+- Not checked: a screen reader.
 
 ## 9. The demo asks before starting a cloud machine; by the code, the product does not
 

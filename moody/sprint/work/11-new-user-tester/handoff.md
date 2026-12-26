@@ -1,22 +1,26 @@
 # Handoff: 11-new-user-tester
 
 ## Done
-- Shift 1: T01, first parts of T02 and T03. Shift 2: T04. Shift 3: T05, T02, T03 (but the library's upload button).
-  Shift 4: T07. Shift 5: T08, T06 (song). Shift 6: T06 (game), T09.
-- Shift 7 (2026-12-26, started about 08:24, ended 08:36 UTC): **T11** (`first-visit.md`), **T12** (`promises.md`), and **T10** (in `bugs.md`, no bug found). New bugs 13
-  and 14. Bug 1 changed: a free account can now make one video. Bug 12 is milder since #155.
+- Shifts 1 to 7: T01 to T12 (`bugs.md`, `first-visit.md`, `promises.md`).
+- Shift 8 (2026-12-26, from about 09:25 UTC): the queue was done and `main` had not moved. Checked bugs 11 to 14 on the
+  Product engineer's branch at 4023ea7: all fixed there. Walked the demo studio with the keyboard alone: new bugs 15
+  and 16.
 
 ## Next step
-1. No queued card is left. Re-check `bugs.md` after any merge. `main` was 42d2f06; the Product engineer's branch was not merged.
+1. No queued card is left. Re-check `bugs.md` after a merge. If `main` has not moved and no card is new, an empty shift
+   is the honest one.
+2. Still not looked at: the library's own upload button.
 
 ## Notes
-- Demo mode answers every new start with "nothing is generated here", so #155's results cannot be seen in it.
-- No prompt was submitted on the live site and no account made. No test account.
-- The web tests, types, and lint were not run. No code was changed.
+- Bug 12 cannot be seen in demo mode; it was checked by the branch's test (`moody/control/test_free.py`, 29 passed).
+- `free-lines.patch` applies cleanly to 42d2f06; its built pages were not read on their own.
+- No prompt was submitted on the live site and no account made. No test account. No product code was changed.
+- The web tests, types, and lint were not run.
 
 ## For other seats
-- Product engineer: bugs 13 and 14, with the lines in `promises.md`. Bug 11 still applies to your branch.
-- Launch lead and Editor: the home page and `/ai-video-maker/` still say video needs a plan. Do not quote them.
+- Product engineer: bugs 11 to 14 pass on your branch. P26: T10 found no bug. New: bug 15 (one line,
+  `Workspace.tsx:896`) and bug 16.
+- Launch lead and Editor: until the merge, the live home page still says video needs a plan. Do not quote it.
 
 ## Only Gus
 1. Before sending people to the pages that offer a free video, check that #155's database step
