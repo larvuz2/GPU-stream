@@ -308,35 +308,54 @@ static void scratches(float t) {
 
 // ---- The goldfish ----------------------------------------------------------------------------------------------
 struct Fish { float x, y, angle, tumble, face, size, wide, gazeX, gazeY, blink, happy, sea, beat; };
+// Its width on screen for a `face` of -1 to 1: it never gets thinner than a three-quarter turn.
+static float breadth(float face) { return std::fabs(face) < .3f ? (face < 0 ? -.3f : .3f) : face; }
+// Move the fish until nose, fins, and tail are inside the glass and under the water line (bowl units). The samples
+// are circles in the fish's own units: x, y, radius. Each pass moves by what sticks out, so the path stays smooth.
+static void keepInside(Fish& f) {
+    static const float body[][3] = {{92, 0, 10}, {45, -52, 30}, {-12, -92, 8}, {-152, -70, 34}, {-152, 70, 34}, {8, 62, 16}};
+    float a = f.angle * f.face + f.tumble, c = std::cos(a), sn = std::sin(a);
+    float sx = breadth(f.face) * f.size * 1.17f, sy = f.size * 1.17f;
+    for (int pass = 0; pass < 12; ++pass)
+        for (const auto& q : body) {
+            float u = q[0] * sx, v = q[1] * sy, r = q[2] * f.size * 1.17f;
+            float x = f.x + u * c - v * sn, y = f.y + u * sn + v * c;
+            float d = std::hypot(x, y), over = d + r - (268 - 12);
+            if (over > 0 && d > 1) f.x -= x / d * over, f.y -= y / d * over;
+            float above = (-148 + 8) - (y - r);
+            if (above > 0) f.y += above;
+        }
+}
 // Its pose at `t`, relative to the middle of the bowl, in the bowl's own units.
 static Fish fish(float t) {
     Fish f{};
     f.x = key(t, {{0, 20}, {.55f, 25}, {1.25f, 105}, {2.6f, 112}, {3.0f, 100}, {3.45f, -40}, {4.0f, 20}, {4.7f, 100}, {7.1f, 95},
                   {7.9f, -40}, {8.6f, -105}, {9.4f, -100}, {9.9f, 40}, {10.6f, 100}, {15.6f, 95}, {16.6f, 40}});
-    f.y = key(t, {{0, -10}, {.55f, -5}, {1.25f, 75}, {2.6f, 82}, {3.0f, 70}, {3.5f, -20}, {4.0f, 25}, {4.7f, 5}, {6.0f, 20}, {6.6f, 60},
+    f.y = key(t, {{0, -10}, {.55f, -5}, {1.25f, 75}, {2.6f, 82}, {3.0f, 70}, {3.5f, -20}, {4.0f, 25}, {4.6f, 30}, {5.1f, 110}, {5.6f, 100}, {6.0f, 0}, {6.6f, 60},
                   {7.1f, 55}, {7.9f, 25}, {9.4f, 40}, {9.9f, -55}, {10.6f, 0}, {15.6f, 5}, {16.6f, 15}});
     f.x += 5 * std::sin(t * 2.3f);
     f.y += 7 * std::sin(t * 3.1f) + 5 * std::sin(t * 41) * pulse(1.2f, 1.4f, 2.4f, 2.7f, t);
     // +1 faces the window side, -1 the paw.
-    f.face = key(t, {{.55f, 1}, {.85f, -1}, {3.9f, -1}, {4.3f, 1}, {7.35f, 1}, {7.75f, -1}, {9.7f, -1}, {10.1f, 1}});
-    f.angle = key(t, {{0, -.14f}, {.6f, -.14f}, {1.2f, .2f}, {3.0f, .1f}, {4.3f, 0}, {4.7f, -.22f}, {6.0f, -.18f}, {6.6f, .08f}, {7.9f, 0},
+    f.face = key(t, {{.55f, 1}, {.85f, -1}, {3.9f, -1}, {4.3f, 1}, {4.5f, 1}, {4.85f, -1}, {5.55f, -1}, {5.95f, 1}, {7.35f, 1}, {7.75f, -1}, {9.7f, -1}, {10.1f, 1}});
+    f.angle = key(t, {{0, -.14f}, {.6f, -.14f}, {1.2f, .2f}, {3.0f, .1f}, {4.3f, 0}, {4.8f, .34f}, {5.5f, .30f}, {6.0f, -.30f}, {6.6f, .08f}, {7.9f, 0},
                       {9.0f, .15f}, {9.9f, -.1f}, {10.6f, -.2f}, {15.6f, -.2f}, {16.6f, -.12f}});
     // The first push tumbles it head over tail.
     f.tumble = 2 * PI * smooth(3.02f, 3.75f, t);
     f.angle += .06f * std::sin(t * 5) - .12f * shake(t);
-    f.size = key(t, {{15.4f, 1}, {16.8f, 1.34f}});
+    f.size = key(t, {{15.4f, 1}, {16.8f, 1.34f}}) * (1 - .18f * pulse(.7f, 1.2f, 2.6f, 3.0f, t));
     f.wide = std::max({pulse(.6f, .85f, 2.6f, 3.0f, t), .6f * pulse(3.6f, 3.9f, 5.5f, 6.0f, t), pulse(15.5f, 16.2f, 30, 31, t)});
-    f.gazeX = key(t, {{0, .7f}, {.5f, .7f}, {.8f, .5f}, {4.4f, .5f}, {4.8f, .7f}});
-    f.gazeY = key(t, {{0, -.5f}, {.6f, -.5f}, {1.0f, -.8f}, {2.7f, -.6f}, {3.0f, 0}, {4.4f, -.3f}, {9.0f, 0}, {10.4f, -.5f}});
+    f.gazeX = key(t, {{0, .7f}, {.5f, .7f}, {.8f, .5f}, {4.4f, .5f}, {4.8f, -.2f}, {5.5f, -.2f}, {6.0f, .7f}});
+    f.gazeY = key(t, {{0, -.5f}, {.6f, -.5f}, {1.0f, -.8f}, {2.7f, -.6f}, {3.0f, 0}, {4.4f, -.3f}, {4.9f, .9f}, {5.5f, .9f}, {6.0f, -.7f}, {9.0f, 0}, {10.4f, -.5f}});
     f.blink = std::max({pulse(4.05f, 4.12f, 4.16f, 4.25f, t), pulse(7.5f, 7.58f, 7.64f, 7.74f, t),
                         pulse(6.2f, 6.4f, 6.9f, 7.1f, t), pulse(17.2f, 17.28f, 17.34f, 17.44f, t), pulse(19.0f, 19.08f, 19.14f, 19.24f, t)});
     f.happy = std::max(pulse(8.1f, 8.4f, 9.3f, 9.5f, t), pulse(10.6f, 10.9f, 15.2f, 15.5f, t));
     f.sea = smooth(15.3f, 16.4f, t);
     f.beat = t * 7 + 9 * pulse(1.0f, 1.4f, 2.6f, 3.2f, t) * t * .25f;
+    keepInside(f);
     return f;
 }
 static void drawFish(const Fish& f, float cx, float cy, float k, float t) {
-    float turn = std::fabs(f.face) < .3f ? (f.face < 0 ? -.3f : .3f) : f.face;
+    float turn = breadth(f.face);
     local(cx + f.x * k, cy + f.y * k, f.angle * f.face + f.tumble, turn * k * f.size * 1.17f, k * f.size * 1.17f);
     float wag = std::sin(f.beat) * (1 + .5f * f.happy);
     C dark = hex(0xc8401c), body = hex(0xff7a22), light = hex(0xffc04a);
