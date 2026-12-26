@@ -52,3 +52,11 @@ Two more stories enter, so V08 and V13 leave. The order now: V27, V32, V48, V60,
 - **Next in line:** V08, V13, V63, V57, V05.
 - **Ten of these fifteen are small stories.** That is what a stranger stays for, but fifteen posts of one kind are not a plan: in the first five days keep V08 and V13, and let V61 and V49 wait for the second week.
 - V58 passed and is not among the fifteen. V64 (about 10) and V23 (near the end) may be, once they are changed.
+
+## Changed at 15:27 UTC
+
+Three enter, V67, V62, and V64, so V24, V61, and V52 leave. The order now: V27, V32, V48, V60, **V67** (the snail), V66, V55, V30, V01, V53, **V62** (the crow and the rooks), V29, **V64** (two rainbows), V49, V51.
+
+- **Next in line:** V23, V24, V61, V08, V13, V52, V63.
+- V61, V24, and V52 are as good as before. Two of the three that enter are facts, and the list was short of those: ten of the fifteen are still small stories.
+- V65 may enter once its great flash is great. V59 will not.
