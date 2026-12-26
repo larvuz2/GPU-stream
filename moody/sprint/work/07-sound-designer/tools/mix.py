@@ -8,8 +8,8 @@
 
 The cue sheet is `[{"effect": "whoosh", "at": 2.5, "gain": -6}]`, `at` being the second the picture shows the
 moment: each effect of `synth.EFFECTS` is shifted so that its own peak lands there, and `"file"` may name a
-sound instead of `"effect"`. With a voice, the music starts 6 dB lower and gives way further under each word by a sidechain compressor,
-the effects less.
+sound instead of `"effect"`. With a voice, a sidechain compressor makes the music give way under each word, the effects less, and each is
+then held 17 dB (the music) and 15 dB (the effects) under the voice; `--music-gain` moves the music from there.
 
 The whole is brought to -14 LUFS integrated through a limiter run at four times the sample rate. The gain is
 found by measuring the finished file, AAC included, since the encoder moves peaks: the ceiling is lowered until
@@ -82,6 +82,18 @@ def duck(music: np.ndarray, key: Path, folder: Path, threshold: float, ratio: fl
     return out
 
 
+def under(sound: np.ndarray, spoken: np.ndarray, margin: float) -> np.ndarray:
+    """The sound turned down, never up, until it sits `margin` dB below the voice while the voice speaks.
+
+    Loudness is taken as RMS over the half seconds that hold speech, which is what masks a word; fixed gains
+    would depend on how peaky the track and the take happen to be.
+    """
+    step = synth.RATE // 2
+    speaking = [a for a in range(0, len(spoken), step) if np.sqrt(np.mean(spoken[a : a + step] ** 2)) > 0.02]
+    voice, other = (np.sqrt(np.mean(np.concatenate([x[a : a + step] for a in speaking]) ** 2)) for x in (spoken, sound))
+    return sound * min(1.0, voice * 10 ** (-margin / 20) / max(other, 1e-9))
+
+
 def main() -> None:
     """Mix the sources named on the command line onto the video and print what the result measures."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -111,15 +123,15 @@ def main() -> None:
             synth.place(spoken, synth.filtered(load(arguments.voice), synth.HighpassFilter(75)), 0)
             spoken /= max(np.max(np.abs(spoken)), 1e-9) / 0.6
             soundfile.write(folder / "voice.wav", spoken, synth.RATE, subtype="FLOAT")
-            music = duck(music * 0.5, folder / "voice.wav", folder, 0.025, 4)
-            effects = duck(effects, folder / "voice.wav", folder, 0.05, 1.8)
+            music = under(duck(music, folder / "voice.wav", folder, 0.025, 4), spoken, 17 - arguments.music_gain)
+            effects = under(duck(effects, folder / "voice.wav", folder, 0.05, 1.8), spoken, 15)
         mixed = spoken + music + effects
         fade = round(arguments.fade_out * synth.RATE)
         if fade:
             mixed[-fade:] *= np.linspace(1, 0, fade)[:, None]
         soundfile.write(folder / "premix.wav", mixed, synth.RATE, subtype="FLOAT")
         arguments.out.parent.mkdir(parents=True, exist_ok=True)
-        lufs, peak = master(folder / "premix.wav", arguments.out, ["-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart"], arguments.video)
+        lufs, peak = master(folder / "premix.wav", arguments.out, ["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"], arguments.video)
     print(f"{arguments.out}: {length:.2f} s, {lufs:.1f} LUFS, {peak:.1f} dBTP")
 
 
