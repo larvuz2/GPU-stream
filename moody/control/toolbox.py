@@ -92,7 +92,7 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
         "generate_video", "show_take", "generate_audio", "finish_draft", "scene_look", "video_frame", "set_library_sections",
         "library_read", "engine_import", "filmcraft",
     ),
-    "animated-short": ("show_take", "generate_audio", "finish_draft", "library_keep", "preview", "video_frame"),
+    "animated-short": ("treg_call", "show_take", "generate_audio", "finish_draft", "library_keep", "preview", "video_frame"),
     "previs-film": ("cinematic_guide", "generate_video", "show_take", "scene_look", "preview"),
     "shaders": ("shader_check", "shader_render", "generate_audio", "social_post"),
     "games": (
@@ -113,7 +113,7 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
         "library_keep",
     ),
     "architecture": (*_STUDIO, "set_library_sections"),
-    "motion": ("brand_kit", "engine_start", "generate_audio", "social_post", "preview", "library_keep"),
+    "motion": ("treg_call", "brand_kit", "engine_start", "generate_audio", "social_post", "preview", "library_keep"),
     "beat-sampling": ("audio_stems", "voice_clone", "preview", "library_keep"),
     "ads": ("ads", "social_post", "preview"),
     "brand": ("brand_kit", "library_keep", "engine_import"),

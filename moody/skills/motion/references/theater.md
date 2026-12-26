@@ -119,13 +119,16 @@ in a forest disappears). A hat, a beard, a cane, or a crown is what a viewer rem
 
 ## The shape of a story
 
-1. **The setting.** The first `scene` at `"start"` and the first caption: where and when
-   ("Once upon a time, in a village by the sea"). The camera starts `wide`.
-2. **Meet the characters.** Each walks in from `offstage-left` or `offstage-right`, or stands
-   in place, on the word that names them; a wave or an expression on their name. Push the
-   camera in on the one being introduced.
+1. **The event** (first 3 seconds). The first `scene` at `"start"` with `"transition": "cut"` (the
+   default turns a blank page first), the lead already on it (`"arrive": "none"`), the
+   camera already on them, and something happens to them on the first words: a boat leaves without
+   them, a stranger runs through, a storm breaks. They react, and the first caption says it ("The
+   boat left without her"), never "Once upon a time".
+2. **Where, and who.** Pull back to `wide`: the place and the time in a few words. Each other
+   character walks in from `offstage-left` or `offstage-right`, or stands in place, on the word
+   that names them; a wave or an expression on their name.
 3. **The want.** What they wait for, look for, or need: a sad expression, sitting down, a
-   point toward the far end of the stage. Pull back to `wide`.
+   point toward the far end of the stage. Come back in to `close`.
 4. **The turn.** Something changes: a new setting turns the page (often a new time of day),
    a new character arrives, someone runs. Truck the camera after the action
    (`far-left`, `far-right`).
