@@ -71,7 +71,7 @@ def font(name: str, size: int) -> ImageFont.FreeTypeFont:
 
 NUMBER, SMALL = font("IBM Plex Mono:semibold", 100), font("IBM Plex Mono:semibold", 48)
 CAPTION, ADDRESS = font("Archivo Black", 58), font("Archivo Black", 76)
-CUT = font("IBM Plex Mono:semibold", 80)
+CUT = font("IBM Plex Mono:semibold", 68)
 
 
 def ramp(t: float, on: float, off: float, fade: float = 0.15) -> float:
@@ -178,10 +178,10 @@ def magnifier(t: float) -> Image.Image:
             draw.ellipse((x - 12, y - 12, x + 12, y + 12), fill=fill)
 
     draw.ellipse((*at(-285, -285), *at(285, 285)), fill=(6, 8, 24, 244), outline=(*PALE, 255), width=8)
-    top, bottom = 20.0, 20.0 + 0.3 * nm
-    draw.rectangle((*at(-250, top), *at(250, bottom)), fill=(34, 66, 108, 255))
-    draw.line((*at(-250, top), *at(250, top)), fill=(170, 215, 255, 255), width=6)
-    draw.line((*at(-250, bottom), *at(250, bottom)), fill=(170, 215, 255, 255), width=6)
+    top, bottom = 20.0, 20.0 + 0.22 * nm
+    draw.rectangle((*at(-200, top), *at(200, bottom)), fill=(34, 66, 108, 255))
+    draw.line((*at(-200, top), *at(200, top)), fill=(170, 215, 255, 255), width=6)
+    draw.line((*at(-200, bottom), *at(200, bottom)), fill=(170, 215, 255, 255), width=6)
     step = (bottom - top) * 0.45
     lands, leaves = (-95.0, top), (-95.0 + 2 * step, top)
     travel = (t - 2.55) / 0.5
@@ -193,8 +193,8 @@ def magnifier(t: float) -> Image.Image:
     swatch = min(max(travel - 3.0, 0.0), 1.0)
     if swatch > 0:
         draw.ellipse((*at(120, -175), *at(210, -85)), fill=(*color, int(255 * swatch)), outline=(255, 255, 255, int(255 * swatch)), width=5)
-    draw.text(at(0, -212), "the skin, cut open", font=CUT, fill=(*PALE, 255), anchor="mm")
-    draw.text(at(0, bottom + 45), f"{nm:.0f} nm thick", font=CUT, fill=(*WHITE, 255), anchor="mm")
+    draw.text(at(0, -205), "cut open", font=CUT, fill=(*PALE, 255), anchor="mm")
+    draw.text(at(0, bottom + 48), f"{nm:.0f} nm thick", font=CUT, fill=(*WHITE, 255), anchor="mm")
     return layer.resize((size, size), Image.Resampling.LANCZOS)
 
 
@@ -217,7 +217,8 @@ def overlay(t: float, droplets: Droplets) -> Image.Image:
     left = 3.0 * max(0.0, 1.0 - t / DRAIN)
     before = ramp(t, -1.0, BURST - 0.02, 0.01)
     word(305, f"{left:.2f} s left", NUMBER, WHITE, before)
-    word(378, f"skin at the top: {round(top_skin(t), -1 if top_skin(t) > 20 else 0):.0f} nm", SMALL, PALE, before)
+    word(378, f"skin at the top: {round(top_skin(t), -1):.0f} nm", SMALL, PALE, ramp(t, -1.0, 6.3, 0.3))
+    word(378, f"slowed {DRAIN / 3.0:.1f} times", SMALL, PALE, min(before, ramp(t, 6.45, 99.0, 0.3)))
     _, took = table.rim()
     after = ramp(t, BURST, AGAIN, 0.2)
     word(305, f"{1000 * took * min(1.0, (t - BURST) / BURST_LAST):.1f} ms", NUMBER, LIME, after)

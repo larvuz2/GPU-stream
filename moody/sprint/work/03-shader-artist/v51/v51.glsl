@@ -75,7 +75,7 @@ vec3 toObject(vec3 p) {
     return vec3(p.x, cos(TILT) * p.y + sin(TILT) * p.z, -sin(TILT) * p.y + cos(TILT) * p.z);
 }
 
-// Light that one side of the bubble sends to the eye, and in w how much of a skin is there.
+// Light that one side of the bubble sends to the eye, and in w its thickness in nm, 0 where it is torn away.
 vec4 skin(vec3 p, float x, float t, float hole) {
     vec3 q = toObject(p);
     float angle = acos(clamp(q.y, -1.0, 1.0));
@@ -95,7 +95,7 @@ vec4 skin(vec3 p, float x, float t, float hole) {
         float bead = exp(-edge * edge / 0.0005) * min(hole * 5.0, 1.0);
         light += bead * vec3(0.55, 0.72, 0.9) * (0.55 + 0.45 * gradientNoise(q * 40.0));
     }
-    return vec4(light, 1.0);
+    return vec4(light, h);
 }
 
 vec3 picture(vec2 at, float t) {
@@ -120,7 +120,9 @@ vec3 picture(vec2 at, float t) {
         float cover = smoothstep(1.0, 1.0 - 2.5 / RADIUS, r);
         vec4 back = skin(vec3(u, -z), x, t, hole);
         vec4 front = skin(vec3(u, z), x, t, hole);
-        color += (front.rgb + 0.38 * back.rgb) * cover;
+        // Where the near skin turns black the far side is dimmed with it, so the patch reads black.
+        float veil = front.w > 0.0 ? smoothstep(25.0, 120.0, front.w) : 1.0;
+        color = mix(color, color * veil, cover) + (front.rgb + 0.38 * veil * back.rgb) * cover;
     }
     return color;
 }
