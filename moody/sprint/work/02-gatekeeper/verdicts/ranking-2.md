@@ -69,3 +69,12 @@ Three enter, V71, V70, and V65, so V64, V49, and V51 leave. The order now: V27, 
 - Ten of these fifteen are small stories again. For the first two weeks keep V64, V51, and V08 in the calendar all the same: one fact or spectacle between any two stories.
 - V70 is quiet and is about falling asleep: post it in the evening.
 - V69 may enter once we see the ant arrive. V59, V72, and V73 will not: they are demos, and V57 or V35 is the one to post early.
+
+## Changed at 17:30 UTC
+
+Two enter, V80 and V69, so V65 and V29 leave. The order now: V27, V32, V71, V48, V60, V67, V66, V70, V55, V30, **V80** (the town and the lanterns), V01, V53, V62, **V69** (the ant and the Moon).
+
+- **Next in line:** V65, V29, V64, V51, V77, V49, V23, V24.
+- V80 is the first demo here. Post it early, in the place that V57 or V35 had: it is a spectacle first and a feature second.
+- V74 enters at about 6 once the fish stays in its bowl. V78 may be next in line once it opens on the race.
+- V77 and V53 are both about a building that moves: two weeks between them. V72 and V73 passed and are not among the fifteen; they take the places of V41 and V37.
