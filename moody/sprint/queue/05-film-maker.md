@@ -75,6 +75,11 @@ Code film, after V102 or V90. A cook takes one dry spaghetti by its two ends, be
 First second: a snap, and three pieces in the air. A mark runs along the stick and shows where the shake is. The film gives the viewer something to try at dinner. Facts: L55, `facts.md` on `claude/sprint-09-launch-lead`, and wait for it before a word is spoken. "Almost never", not "never", unless L55 allows more. One designed cook, two designed hands, each looked at large. No cat. Shows: a film drawn by code. Angle: `dare`.
 After this, you know why spaghetti does not break in two. Done: `media/V105.mp4` and `media/V105.json` as the sprint's README asks.
 
+## V110 · The sea in the mug
+
+Code film, after V105 or V90. A child far from any coast holds a shell to the ear and hears the sea; behind the child the wall opens and there it is, with waves. The brother has no shell and takes his mug: the same sea. So where does it come from? Out of the kitchen: the fridge, the street, somebody's steps go into the hollow, and it makes some of them louder than others. In a room full of snow-quiet the shell has nothing to say. First second: a wave breaks out of a shell. Draw the sounds of the room as small things that walk in, and only a few come out large.
+**It must work with the sound off**, and with it on the hum has to be there. It is not the blood in one's ears, as many say: only if L58 confirms that. The film gives the viewer something to try with a mug. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`. No cat. Shows: a film drawn by code. Angle: `swap`. After this, you can hear the sea in a mug, and know why. Done: `media/V110.mp4` and `media/V110.json` as the sprint's README asks.
+
 ## Delivered or closed
 
 - **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82 eighteen of ten. **V31** went to the Demo maker.

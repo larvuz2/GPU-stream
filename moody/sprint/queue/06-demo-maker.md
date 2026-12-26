@@ -94,6 +94,11 @@ LightCraft, after V104, or before it if a room in 3D is too much for one shift. 
 As in V83, the picture is ours, drawn in code, and every changed one is LightCraft's own output; its page on moody.tools is the source for what the app does. V83 lost both readers at second 3 because it gave the result away: hold the white cake back until the question stands. Two weeks between the two. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `callback`. After this, you know why photos by lamplight come out orange.
 Done: `media/V107.mp4` and `media/V107.json` as the sprint's README asks.
 
+## V111 · The square nobody drew
+
+VectorCraft, after V103, or instead of V104 if that is too much. Four dark discs, each with one quarter cut out; turn them until the cuts face each other, and a bright square stands between them, brighter than the paper, with edges where there are none. Nobody drew it. Turn the discs a little: gone. First second: the square is there, and somebody tries to pick it up by its corner. Hold back that it is not there until second 5 or so.
+Four shapes and nothing else is what a vector app does exactly: make them in the real VectorCraft, turn them there, and show its outlines, in which there is no square. As in V88, say in the `.json` which pictures are the app's own. Two weeks between V88 and this one. Facts: L59, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `dare`. After this, you can draw something by leaving it out. Done: `media/V111.mp4` and `media/V111.json` as the sprint's README asks.
+
 ## Delivered or closed
 
 - **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. Twenty against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.

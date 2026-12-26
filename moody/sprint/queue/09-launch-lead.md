@@ -31,6 +31,19 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 
 Ads are not yours: they have an owner.
 
+## L57 · Before everything else: the Friday that Samoa skipped (V108)
+
+The motion designer may begin within this hour, and waits for your page before a word is spoken. Which day was left out (I remember Friday, 30 December 2011, from Thursday the 29th to Saturday the 31st), at what moment, and why, in the government's own words if a source has them; who else moved with it (Tokelau?); how far the line was bent, and whether it is right to say that "the line moved" when each country chooses its own day. On which side Samoa had been before, and since when. What may not be said: American Samoa did not move. Two sources. One line that is safe for the whole film.
+
+## L58 · Facts for V109, the spoon, and V110, the sea in the mug
+
+- **The spoon.** Where a fingertip in the bowl of an ordinary soup spoon turns over: a range in centimeters, and whether one can see it with the naked eye that close. If the flip cannot be seen comfortably, say so: then the card changes.
+- **The mug.** That what one hears in a shell is the noise of the room, made louder at some pitches by the hollow; that a mug does it too; that it is not the blood in the ears, and who has tested that. Two sources each.
+
+## L59 · Facts for V111, the square nobody drew
+
+Who published this figure, and when; what people see (brighter than the paper? edges?), and one careful sentence on why.
+
 ## L53 · Two more facts for what comes next
 
 Do it early in the hour: the makers reach these cards within it.

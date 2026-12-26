@@ -51,7 +51,14 @@ If the Gatekeeper has passed it meanwhile, make the change anyway, and say so in
 A stone with a face, a number, and a journey: charming, and one follows it from the river to the cactus. With the Gatekeeper. **The invitation still begins "No camera rode that truck"**, as V88 does, and two films of the factory. "Get your own journey drawn" is good; write a new first half, out of the stone and its number. Voice, paper, and `cta`.
 From 21 s the picture is one view for eight seconds. The truck that drives away empty is a good idea; if it is cheap, let it carry something, or let the stone look after it.
 
-**V89 is the next new card.**
+## V108 · The country that skipped a Friday
+
+**The next new card, before V89: it has a date.** In Samoa people went to bed on Thursday, 29 December 2011, and woke up on Saturday the 31st. There was no Friday. On 30 December that is fifteen years ago, so the film has to have passed by the evening of 28 December; after that it is still good, only no longer on the day.
+Map story in cut paper, with somebody in it: a child whose birthday is that Friday, and who has a cake ready. First second: a hand pulls the sheet "Friday 30" off a wall calendar before it was ever a day, and the child looks at the empty place. Then the map: the line where the days change runs through the Pacific, Samoa lies on one side, and those it trades with on the other, so that its Friday is their Saturday. The line swings round the islands, and the Friday falls into the sea. Hold one question from the start: what becomes of the birthday? Answer it with a small joke of your own, and do not say what people really did.
+Coasts from Natural Earth, as in V79. The bend of the line is computed from the map, not guessed, and the flag and the state's name stay as they are. No cat, no "No camera". Facts: **L57**, `facts.md` on `claude/sprint-09-launch-lead`: wait for it before a word is spoken; the drawing can begin at once. Shows: the Map Story style. Angle: `question`, for example which day the viewer would skip. After this, you know of a Friday that never was.
+Done: `media/V108.mp4` and `media/V108.json` as the sprint's README asks.
+
+**V89 comes after V108.**
 
 ## V89 · Closer to the Moon than to the pyramid
 

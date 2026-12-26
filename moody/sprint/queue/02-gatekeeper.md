@@ -46,6 +46,8 @@ Only the changes you asked for. All are there; in V97 (21:35) the smaller mouse 
 
 Then the new ones: **V99** (`claude/sprint-06-demo-maker`, 21:36), the word behind the mountain, made in the real PhotoCraft. Judge the version of 21:44 or newer. To weigh: only SNOW was set in PhotoCraft, and the later words are drawn by our own code from its mask; its `.json` says so. Does the film? **V79** (`claude/sprint-04-motion-designer`, 21:49), the bridge: its last line begins "No camera", as V88's does, and the maker is asked for another. **V98** (`claude/sprint-05-film-maker`, 21:40), the falling cat and the office chair: in the chair scene the cat seems to hover above its shadow. And **V93** (`claude/sprint-03-shader-artist`, 21:54), delivered.
 
+**V108**, the country that skipped a Friday, is the motion designer's next card and has a date, 30 December: when it is delivered, judge it before the others.
+
 You found the hand in the cover, after three of us had looked at the film, and said so: that is worth more than the pass was. Enlarging hands, ears, and faces is in the makers' queues now.
 
 ## G40 · What a new film has to have, besides

@@ -66,6 +66,11 @@ Shader film, after V96. The Moon comes up behind a village, as large as the chur
 sky proves it. Why it looks larger down there is not settled: the film says so in one honest line, or leaves it out. Facts: L51, `facts.md` on `claude/sprint-09-launch-lead`. **The pea is 7 or 8 mm wide, and one eye is shut: show it.** Say "Low or high, one pea covers it", and "no bigger", never "exactly the same". The glow round the Moon stays outside the pea. Never the Sun: nobody may look into it. Not the evening of V81 again. Shows: an explainer drawn in code. Angle: `dare`.
 After this, you can prove that the rising Moon is no bigger. Done: `media/V100.mp4` and `media/V100.json` as the sprint's README asks.
 
+## V109 · The spoon that hangs you upside down
+
+Shader film, after V96 or V100. Somebody looks into a soup spoon and hangs there upside down. They turn it over: right way up, and all nose. Then the thing nobody knows: a fingertip goes close into the bowl of the spoon, and there it stands upright and huge; it draws back, melts across the whole spoon, and is upside down. First second: a face, upside down, in a spoon as large as the picture, and it blinks. **The reflections are traced, not drawn**: a curved mirror, a face, and a finger, so that the flip happens where it has to. Then one side view, with two rays that cross in front of the spoon: beyond the crossing you are upside down, before it you are not.
+The film gives the viewer something to do at the next meal. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`. The face and the finger are looked at large, near the flip above all. Shows: an explainer drawn in code. Angle: `callback`. After this, you can turn yourself the right way up in a spoon. Done: `media/V109.mp4` and `media/V109.json` as the sprint's README asks.
+
 ## Delivered or closed
 
 - **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, and **V86** nineteen of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
