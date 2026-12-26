@@ -1912,7 +1912,7 @@ function EngineLine({ engine, onShowEngine }: EngineLineProps) {
         {engine.status === 'running' ? (
           <button
             type="button"
-            className="link text-xs"
+            className="link text-xs pointer-coarse:-my-3.5 pointer-coarse:py-3.5"
             onClick={() => {
               onShowEngine(engine.id);
             }}
