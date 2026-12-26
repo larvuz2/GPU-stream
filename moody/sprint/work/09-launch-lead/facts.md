@@ -331,3 +331,53 @@ Read from each film's `.json` on 26 December, 19:20 UTC. `ledger.py check` says 
   clip, up to 10 seconds. No line says "free", which is right.
 - **Sameness:** V75, V87, and V88 all say "chat ... into". In one feed that reads as a slogan. The next films could ask
   in another shape.
+
+# L47 · V97, the blind spot
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| Each eye has a spot without light sensors, where the nerve leaves. | Good. | https://en.wikipedia.org/wiki/Blind_spot_(vision) and https://ilearn.med.monash.edu/physiology/vision/blind-spot |
+| It lies 12 to 15 degrees to the outer side of what the eye looks at, 1.5 degrees below level, about 5.5 wide and 7.5 high. | Fair: the figures come from one article. | The Wikipedia page above |
+| The brain fills the hole from what is around it, and from the other eye. | Good. | The Wikipedia page above, and https://isle.hanover.edu/Ch03Eye/Ch03BlindSpot_evt.html |
+
+- **Which eye:** cat at the left, mouse at the right, look at the cat: **close the left eye**. The queue has it right.
+- **Why there, without a number:** "Where the nerve leaves your eye, there is no room for anything that sees."
+- **Distance:** about 3.7 times the space between the middles of cat and mouse. With 5.5 cm it is about 20 cm (between
+  17 and 26). This is arithmetic, not tried on a phone.
+- **The layout gives less than 5.5 cm.** The room x 60 to 950 is for the whole drawings. With middles at about x 150
+  and 860, the space is 710 of 1080 pixels: 4.6 cm on a 7 cm phone, so about **17 cm**. So name no distance: "start at
+  arm's length and bring it slowly nearer".
+- **Size of the mouse:** at 17 cm the spot is about 1.6 cm wide, about 250 pixels on such a phone. Keep the mouse at
+  **180 pixels or less**, on plain or evenly patterned paper. The same height as the cat is fine.
+- Do not say: that the mouse vanishes for everybody at one distance, or that it works with both eyes open.
+
+# L48 · V96, thunder
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| Count the seconds from flash to thunder and divide by 5 for miles. | Good. | https://www.weather.gov/shv/awarenessweek_severe_lightning |
+| Divide by 3 for kilometers. | Good: arithmetic from a speed of sound near 340 m/s (2.9 s a kilometer). | |
+| Thunder is usually heard up to about 10 miles (16 km), less with wind, rain, or traffic. | Good. | https://www.weather.gov/safety/lightning-sports |
+| Who hears thunder is within reach of lightning. | Good. | https://www.noaa.gov/jetstream/lightning-safety |
+
+- **How exact:** it is a rule of thumb. The counting is rougher than the sum: say "about".
+- **The count in the film:** 9 seconds is about 3 km, or a little under 2 miles. Flash and thunder must be that far
+  apart on the sound track, to the second.
+- **The careful sentence:** "If you can hear thunder, you are close enough to be struck: go indoors."
+- Do not say: that a long count is safe, or that 30 seconds marks safety. The keeper stays inside.
+
+# L49 · V98, the falling cat
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| In 1894 Étienne-Jules Marey's pictures showed a cat, dropped with no turn, turning itself over with nothing to push on. | Good. | https://en.wikipedia.org/wiki/Falling_cat_problem and https://publicdomainreview.org/collection/photographs-of-a-falling-cat-1894 |
+| The classic account: it bends in the middle; the front pulls its paws in and turns far, while the back, legs out, turns a little **the other way**. Then they swap. | Good as a simple picture; newer work says bending and twisting matter too. | https://en.wikipedia.org/wiki/Cat_righting_reflex |
+| Someone on a chair that turns freely can turn it, feet up, by moving the arms in a loop that does not retrace itself. | Physics is sound; **nobody here tried it**. | https://lecdem.physics.umd.edu/d/d3/820-d3-03.html and the falling cat page above |
+
+- **The sentence:** "A cat can turn over in the air with nothing to push on: it turns one half at a time."
+- **The queue's chair trick fails as written.** Arms out, then arms in, turns nothing that is at rest. It takes four
+  moves: **arms out to one side; swing them across to the other (the chair turns the opposite way); pull them in to the
+  chest; carry them back, close to the body; repeat.** Each round gains a little. A book in each hand helps.
+- **In the picture:** the back half must visibly turn the opposite way, a little, not the same way.
+- Do not say: that the chair turns far in one round; that this is all a cat does. Nothing on heights, and nothing that
+  sends anybody to drop a cat.

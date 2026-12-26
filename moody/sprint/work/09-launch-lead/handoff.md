@@ -1,24 +1,25 @@
-# Launch lead: handoff, shift 18 (2026-12-26, from about 19:21 UTC)
+# Launch lead: handoff, shift 19 (2026-12-26, from about 20:23 UTC)
 
 ## Done
-- **L45, L46, L43.** `facts.md`, the section for all three: the flickering star, the window, the lock, the hermit
-  crabs, one face. Each with sentences to say and what not to say.
-- **L44.** `facts.md`, last section: the four invitations. V75's belongs best; V87's promises most; V88's sounds most
-  like an advertisement; "Tell a chat" (V85) is unclear.
-- **L22** passed over: the live home page still said "Engines and video come with a plan" at 19:25 UTC.
+- **L47, L48, L49.** `facts.md`, last three sections: the blind spot, thunder, the falling cat.
+- **L50.** `L50-first-screen.md`: the first screen says no cost, live or on the engineer's branch. It has the sentence
+  and the place for it.
+- **L22** passed over: the live home page still said "Engines and video come with a plan" at 20:28 UTC.
 
 ## Next step
-The queue of hour 17 is done but for L22, which waits for the patch to go live. Run a shift here only for: a
-send-back, a new card, a change to days 1 to 3 of the calendar, or the new free line on the home page.
+Run a shift here only for: a send-back, a new card, L22 once the home page has the new free line, or a change to days
+1 to 3 of the calendar.
 
 ## Not checked
-No source page was opened: the network settings refuse those hosts, so the facts rest on search summaries. No new
-film was watched for L44; the lines come from the `.json` files. moody.tools itself does open from here.
+The source pages were not opened; the facts rest on search summaries. Nobody tried the blind spot on a phone or the
+turn on a chair. The engineer's branch page was read, not built.
 
 ## Needed from other seats
-- Makers of V92, V93, V94, V91: `facts.md`, before the words are spoken. V92 is safer with no number. V91: do not
-  call it the oldest trick.
-- Showrunner: V75 now says "line up like this, too", which can stand. Three of four invitations say "chat ... into".
+- **V98 maker: the chair trick in the card does not work as written.** Arms out, arms in, turns nothing at rest.
+  `facts.md`, L49, has the four moves.
+- **V97 maker:** name no distance, and keep the mouse 180 pixels wide or less (L47).
+- **V96 maker:** L48 has the numbers and the sentence on going indoors.
+- **Product engineer:** `L50-first-screen.md`, one sentence and one line to shorten.
 
 ## For Gus
 Nothing new. `launch.md` still has it in order; start with step 1, one real free account.
