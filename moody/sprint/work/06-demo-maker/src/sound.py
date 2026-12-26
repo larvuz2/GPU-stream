@@ -101,7 +101,7 @@ LINES = {
         (4.5, "Then I made it red."),
         (7.7, "Now turn it around."),
         (9.8, "The Blender file is mine to keep."),
-        (12.7, "Open moody dot tools."),
+        (13.4, "Open moody dot tools."),
     ],
     "v39": [
         (0.6, "I play this one."),

@@ -20,7 +20,8 @@ import bpy
 from mathutils import Vector
 
 FPS = 30
-RED, TURN, TURNED, END = 4.9, 8.0, 11.2, 12.4
+RED, TURN, TURNED, END = 4.9, 8.0, 11.2, 16.2
+CLAY, PAINTED = 11.45, 12.75
 ARM = 0.4
 YAW = 0.55
 MIDDLE = 0.2
@@ -112,6 +113,7 @@ class Lamp:
         solid("shade", outer, self.paint, self.neck, (True, False))
         solid("shade lining", [(r - 0.004, z - 0.003) for r, z in outer], inside, self.neck, (True, False))
         solid("shade rim", [(0.147, -0.147), (0.148, -0.154), (0.14, -0.154)], brass, self.neck, (False, False))
+        self.brass = brass
         solid("bulb", [(0.012, -0.045), (0.05, -0.075), (0.055, -0.105), (0.038, -0.135), (0.01, -0.145)], glow, self.neck)
 
     def pose(self, shoulder: float, elbow: float, shade: float) -> None:
@@ -173,6 +175,8 @@ class Set:
         eye.location = (0.05, -2.6, 1.3)
         eye.rotation_euler = (Vector((0.02, 0, 0.36)) - eye.location).to_track_quat("-Z", "Y").to_euler()
         scene.camera = eye
+        self.eye, self.near = eye, eye.location.copy()
+        self.wires = self.cage()
         render = scene.render
         render.engine = "CYCLES"
         render.resolution_x, render.resolution_y = 540, 960
@@ -194,12 +198,50 @@ class Set:
         obj.location = at
         obj.rotation_euler = (Vector((0, 0, 0.35)) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
+    def cage(self) -> list:
+        """A wire copy of each part of the lamp, shown while the file is opened up."""
+        mat = material("wire", (1.0, 0.5, 0.15, 1), 0.5)
+        shader = mat.node_tree.nodes["Principled BSDF"]
+        shader.inputs["Emission Color"].default_value = (1.0, 0.5, 0.15, 1)
+        shader.inputs["Emission Strength"].default_value = 0.6
+        wires = []
+        for part in [o for o in self.scene.collection.all_objects if o.type == "MESH" and o.name in ("base", "shade")]:
+            copy = part.copy()
+            copy.data = part.data.copy()
+            copy.data.materials[0] = mat
+            bpy.context.collection.objects.link(copy)
+            mod = copy.modifiers.new("wire", "WIREFRAME")
+            mod.thickness, mod.use_even_offset = 0.0014, False
+            wires.append(copy)
+        return wires
+
     def show(self, t: float) -> None:
         """Sets the scene to time `t`."""
-        self.lamp.pose(*bend(t))
+        # While it turns the arm stands up out of its bow, and the camera steps back and tilts down, so that
+        # the foot and the shade stay above the chat.
+        away = ease((t - TURN + 0.4) / 1.0)
+        pose = bend(t)
+        upright = (-18.0, 62.0, -18.0)
+        hold = away * (1 - ease((t - TURNED) / 0.3))
+        pose = tuple(a + (b - a) * hold for a, b in zip(pose, upright))
+        # Opened up as gray clay it bows once and comes back.
+        dip = math.sin(math.pi * min(1.0, max(0.0, (t - CLAY - 0.1) / (PAINTED - CLAY - 0.2)))) ** 2
+        low, after = (-42.0, 108.0, 6.0), away * ease((t - TURNED) / 0.3)
+        calm = tuple(a + (b - a) * ease((t - TURNED) / 0.3) * (1 - ease((t - PAINTED) / 0.8)) for a, b in zip(pose, upright))
+        self.lamp.pose(*(a + (b - a) * dip * after for a, b in zip(calm, low)))
+        self.eye.location = self.near + (self.near - Vector((0.02, 0, 0.36))) * (0.17 * away)
+        self.eye.data.shift_y = -0.15 - 0.07 * away
+        clay = ease((t - CLAY) / 0.2) * (1 - ease((t - PAINTED) / 0.25))
         red = ease((t - RED) / 0.3)
         color = tuple(a + (b - a) * red for a, b in zip(CREAM, PAINT))
+        color = tuple(a + (b - a) * clay for a, b in zip(color, (0.2, 0.21, 0.23, 1)))
         self.lamp.paint.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = color
+        shader = self.lamp.brass.node_tree.nodes["Principled BSDF"]
+        shader.inputs["Base Color"].default_value = tuple(a + (b - a) * clay for a, b in zip((0.62, 0.4, 0.13, 1), (0.2, 0.21, 0.23, 1)))
+        shader.inputs["Metallic"].default_value = 1 - clay
+        for wire in self.wires:
+            wire.hide_render = clay <= 0.02
+            wire.modifiers["wire"].thickness = 0.0014 * clay
         # It turns about a line through its middle, not its base, so that the shade stays in the frame.
         turn = -YAW - 2 * math.pi * ease((t - TURN) / (TURNED - TURN))
         self.lamp.root.rotation_euler.z = turn

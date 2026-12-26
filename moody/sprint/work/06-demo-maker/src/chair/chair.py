@@ -202,7 +202,7 @@ class Chair:
         render.use_crop_to_border = False
         render.border_min_x, render.border_max_x, render.border_min_y, render.border_max_y = 0, 1, 0.4, 1
         render.use_persistent_data = True
-        scene.cycles.samples = 10
+        scene.cycles.samples = 8
         scene.cycles.use_denoising = True
         scene.cycles.max_bounces = 4
         scene.view_settings.view_transform = "AgX"
@@ -343,6 +343,8 @@ def main() -> None:
     folder.mkdir(parents=True, exist_ok=True)
     frames = [int(f) for f in sys.argv[2:]] or range(round(END * FPS))
     chair = Chair()
+    # One thread a process, so that several run side by side.
+    chair.scene.render.threads_mode, chair.scene.render.threads = "FIXED", 1
     for n in frames:
         out = folder / f"f{n:04d}.png"
         if out.exists():

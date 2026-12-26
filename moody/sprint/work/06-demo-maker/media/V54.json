@@ -27,7 +27,8 @@
     "Voice: Kokoro (Apache-2.0), voice af_heart",
     "Music and effects: synthesized by src/sound.py"
   ],
-  "seconds": 15.6,
+  "seconds": 16.2,
   "sound": "draft",
-  "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v54 <scratch folder> --out V54.mp4"
+  "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v54 <scratch folder> --out V54.mp4",
+  "remade": "Second try: the lamp stays whole while it turns; at the press on Download the picture shows the same model as gray clay with wires, drawn by src/lamp/lamp.py, not a recorded Blender window. The delivered file keeps its first 8 s and splices a new render from there."
 }

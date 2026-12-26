@@ -8,6 +8,9 @@
  * V54, "From a sentence to a file you can open": a desk lamp is asked for, turned red, turned around,
  * and handed over as a `.blend` and a `.glb`.
  *
+ * At the press on Download the film shows the same lamp as gray clay with its wires: it bows once and
+ * turns red again.
+ *
  * The film is `lamp/lamp.py`, rendered by Blender, and the two files are the ones the same script saves,
  * at their real sizes. Its beats (`RED`, `TURN`) follow each message's send here. The file cards are
  * the studio's `FileCards`, which `v54.patch` adds to the renderer's copy.
@@ -42,7 +45,7 @@ const ASKS = [
 /** The ad, timed to the voice. */
 export default function v54(timings: Timings): AdConfig {
   const captions = align(timings, SCRIPT);
-  const end = 12.5;
+  const end = 13.2;
   const press = 11.4;
   const follow = ASKS.flatMap((ask): ChatItem[] => [
     { kind: 'user', at: ask.sent, text: ask.text, typing: [ask.from, ask.sent - 0.1] },
@@ -50,7 +53,7 @@ export default function v54(timings: Timings): AdConfig {
   ]);
   return {
     name: 'v54',
-    duration: 15.6,
+    duration: 16.2,
     media: { clips: 'clips', keys: 'keys' },
     captions,
     sound: {
@@ -65,9 +68,11 @@ export default function v54(timings: Timings): AdConfig {
         sfx('card_up', 8.0, -10),
         sfx('card_up', 8.7, -12),
         sfx('click', press, -8),
+        sfx('flip', press + 0.05, -9),
+        sfx('card_up', 12.7, -11),
         sfx('boom_logo', end, -11),
       ],
-      music: [{ at: 0, file: '../audio/music/bed.wav', until: 15.6, gain: -15, fadeOut: 0.3 }],
+      music: [{ at: 0, file: '../audio/music/bed.wav', until: 16.2, gain: -15, fadeOut: 0.3 }],
     },
     hook: { text: 'Ask for a lamp. Keep the file.', until: 1.9 },
     note: 'Sequence shortened',
@@ -98,10 +103,10 @@ export default function v54(timings: Timings): AdConfig {
       above: 'Open',
       address: 'moody.tools',
       below: '',
-      addressAt: 12.7,
-      belowAt: 13.2,
+      addressAt: 13.4,
+      belowAt: 13.9,
       embers: 0,
-      film: { clip: 'lamp', in: 5.2, push: 0.05, transition: { kind: 'fade', duration: 0.25 } },
+      film: { clip: 'lamp', in: 13, push: 0.05, transition: { kind: 'fade', duration: 0.25 } },
     },
   } satisfies AdConfig;
 }

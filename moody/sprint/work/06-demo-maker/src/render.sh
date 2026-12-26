@@ -68,9 +68,9 @@ cd "$copy"
 # clip <name> <seconds>: renders a shader's clip once.
 clip() { [ -f "$media/clips/$1.mp4" ] || node shade.ts "shaders/$1.glsl" --seconds "$2" --out "$media/clips/$1.mp4" --scale 1; }
 if [ "$card" = v31 ]; then
-  # The chair's film, two processes side by side (about 20 minutes).
-  for k in 0 1; do
-    /opt/moody-tools/bin/python -I "$here/chair/chair.py" "$work/frames" $(seq $k 2 491) >"$work/chair$k.log" &
+  # The chair's film, four processes side by side (about 20 minutes).
+  for k in 0 1 2 3; do
+    /opt/moody-tools/bin/python -I "$here/chair/chair.py" "$work/frames" $(seq $k 4 491) >"$work/chair$k.log" &
   done
   wait
   ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -vf scale=1080:1920:flags=lanczos \
@@ -124,9 +124,9 @@ elif [ "$card" = v41 ]; then
   ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/plan.mp4"
   ffmpeg -v error -y -loop 1 -framerate 30 -i "$work/frames/still.png" -t 4 -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/hero.mp4"
 elif [ "$card" = v54 ]; then
-  # The lamp's film, four processes side by side (about 20 minutes), and the two files the chat hands over.
+  # The lamp's film, four processes side by side (about 26 minutes), and the two files the chat hands over.
   for k in 0 1 2 3; do
-    /opt/moody-tools/bin/python -I "$here/lamp/lamp.py" frames "$work/frames" $(seq $k 4 371) >"$work/lamp$k.log" &
+    /opt/moody-tools/bin/python -I "$here/lamp/lamp.py" frames "$work/frames" $(seq $k 4 485) >"$work/lamp$k.log" &
   done
   wait
   /opt/moody-tools/bin/python -I "$here/lamp/lamp.py" files "$media/keys"
@@ -139,7 +139,7 @@ for y in range(1920):
     alpha.putpixel((0, y), round(255 * min(1, max(0, (y - 800) / 255))))
 shade.putalpha(alpha.resize((1080, 1920)))
 shade.save(sys.argv[1])' "$work/fade.png"
-  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -i "$work/fade.png" -frames:v 372 -filter_complex \
+  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -i "$work/fade.png" -frames:v 486 -filter_complex \
     '[0]scale=1080:1920:flags=lanczos,crop=1080:1830:0:90,pad=1080:1920:0:0:color=0x080808[film];[film][1]overlay' \
     -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/lamp.mp4"
 else
