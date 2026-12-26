@@ -697,6 +697,11 @@ a machine that nobody started. Seen, then gone with the patch. Apply it with `gi
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
 
+## Checks for 34 to 36, shift 11
+
+All 37 of the web's tests, types, lint, and the build. All of `moody/control` and `moody/catalog`, with `modal`, `numpy`, and `pillow` installed: 3,596 passed,
+196 skipped. Every `pre-commit` hook but the Rust ones, which cannot build here; no Rust changed. Chromium only, on the built pages.
+
 ## Checks for 33, P37, and the terms, shift 10
 
 All 37 of the web's tests, types, lint, and the build of 58 pages, on the branch. The control plane's whole suite without `modal`: 3,541 passed, 196 skipped, and the four of
