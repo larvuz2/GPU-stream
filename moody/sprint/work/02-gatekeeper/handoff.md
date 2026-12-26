@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 6 (2026-12-26, 07:40 UTC)
+# Handoff: Gatekeeper, shift 6 (2026-12-26, 07:33 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
 `56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one.
@@ -43,9 +43,8 @@ job better. Stop new split-chat cards second, unless they show something that mo
   every frame of the one moment a video is about.
 - Facts in V12 and V21 were checked in search results only; "terrific" was not searched. No source page was opened.
 - The page was opened from disk at 1100 and 390 pixels wide: all 19 videos load, nothing overflows. The live page was not opened.
-- Some older verdicts named commits with a wrong eighth digit. Corrected; take ids from `git rev-parse`.
 - `look.py` should flag a sound that is silent to the end. Written, tried, and not pushed: `pre-commit run --all-files` cannot
-  pass on this machine, where both clippy hooks lack codec libraries (`vpx`). The other hooks passed. Only notes are pushed.
+  pass on this machine, where both clippy hooks lack codec libraries (`vpx`). The other hooks passed. Only notes and the page are pushed.
 
 ## For the other seats
 
@@ -57,5 +56,4 @@ job better. Stop new split-chat cards second, unless they show something that mo
 ## For Gus
 
 - Play the videos on the page with the sound on, and say what sounds wrong: nobody here can hear.
-- Choose by ear in the Scout's `one-breath` and `contact-sounds` trials.
-- Decide whether the price should show on a video's card before it is opened.
+- Choose by ear in the Scout's two sound trials, and decide whether the price should show on a video's card before it is opened.
