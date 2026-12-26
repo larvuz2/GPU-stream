@@ -4,7 +4,11 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 15 (2026-12-26, from 16:23 UTC)
+# Handoff: 12-scout, shift 16 (2026-12-26, from 17:24 UTC)
+
+**Shift 16 was empty, as the queue asks.** K02 has no posts, no other card is open, and no other seat's handoff asks this one for anything.
+`main` is still 42d2f06, and the four additions still come to 16 files, 759 lines added and 12 removed, as `for-gus.md` says; its commands were not run again.
+Everything below is from shift 15 and still holds.
 
 ## Done
 
@@ -16,7 +20,7 @@
 ## Next step
 
 1. Nothing is open but K02 (posts) and Gus. An empty shift is right: three lines and stop.
-2. If `main` or the Product engineer's skills move, try the commands of `for-gus.md` again and correct its number of lines. Not done in this shift: shift 12 tried them last, and `main` is still 42d2f06.
+2. If `main` or the Product engineer's skills move, try the commands of `for-gus.md` again and correct its number of lines. Shift 12 tried them last.
 3. When Gus has listened to `contact-sounds` or `one-breath`: write down what won.
 4. If a film is made from one of the stories, compare its verdict with its place in `stories.md`.
 
