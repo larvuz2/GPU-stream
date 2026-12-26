@@ -1,0 +1,36 @@
+{
+ "card": "V98",
+ "title": "A cat with nothing to hold",
+ "style": "Film drawn in code, our own C++ painter: balls and capsules placed in three dimensions, sorted by depth and painted with lit rims; a falling cat whose halves roll on their own, with a dial for each, then a person on an office chair seen from above",
+ "feature": "Films drawn in code",
+ "takeaway": "After this, you can turn an office chair without touching the floor.",
+ "claims": [
+  {
+   "text": "A cat turns over with nothing to push on, one half at a time: paws pulled in, the front turns far while the back, legs out, turns a little the other way; then they swap.",
+   "source": "https://en.wikipedia.org/wiki/Falling_cat_problem and https://en.wikipedia.org/wiki/Cat_righting_reflex, as L49 in the Launch lead's facts.md records them; this seat opened neither page. It is the simple classic account: bending and twisting matter too. The angles on the dials are the drawing's, not measurements."
+  },
+  {
+   "text": "On a free office chair with feet up: arms out to one side, swing them across and the chair turns the other way, pull them in, carry them back, and each round gains a little.",
+   "source": "https://lecdem.physics.umd.edu/d/d3/820-d3-03.html and the falling cat page, as L49 records them. The physics is sound; nobody here tried it on a chair. How far a round gains is the drawing's."
+  },
+  {
+   "text": "Chat them into a cartoon.",
+   "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat."
+  },
+  {
+   "text": "Open moody.tools",
+   "source": "The sprint's one line at the end."
+  }
+ ],
+ "cta": {
+  "angle": "swap",
+  "words": "Who would you put in that chair? Chat them into a cartoon.",
+  "at": 24.5
+ },
+ "credits": [
+  "MuseScore General soundfont (MIT, parts CC0 and public domain); Sonic Pi samples (CC0); Kokoro voice (Apache-2.0); Archivo Black (OFL)."
+ ],
+ "seconds": 29.6,
+ "sound": "draft",
+ "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v98/make.py --factory <moody/sprint/factory/tools of claude/epic-wozniak-o4tvfa>"
+}
