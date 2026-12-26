@@ -1,0 +1,53 @@
+{
+  "card": "V53",
+  "title": "The church that drove across town",
+  "style": "map",
+  "feature": "Motion graphics: the Map Story style",
+  "claims": [
+    {
+      "text": "A church in Kiruna, Sweden, was driven across town on wheeled trailers, on 19 and 20 August 2025",
+      "source": "https://lkab.com/en/events/the-moving-of-kiruna-church/ ; https://www.dezeen.com/2025/08/20/kiruna-church-relocation-sweden/ (search summaries only)"
+    },
+    {
+      "text": "Kiruna is in the far north of Sweden, north of the Arctic Circle",
+      "source": "https://www.rnz.co.nz/news/world/570468/historic-swedish-church-on-the-move-in-logistical-feat ; Natural Earth for the outline, 67.86 N against 66.56 N"
+    },
+    {
+      "text": "An iron mine below kept digging deeper and cracks began to open above it",
+      "source": "https://www.rnz.co.nz/news/world/570468/historic-swedish-church-on-the-move-in-logistical-feat ; https://www.euronews.com/2025/08/19/historic-swedish-church-transported-on-trailers-to-avoid-being-swallowed-by-mine (search summaries only)"
+    },
+    {
+      "text": "The old wooden church, built in 1912, was moved in one piece",
+      "source": "https://www.rnz.co.nz/news/world/570468/historic-swedish-church-on-the-move-in-logistical-feat ; https://www.dezeen.com/2025/08/20/kiruna-church-relocation-sweden/ (search summaries only)"
+    },
+    {
+      "text": "The road was widened from 9 m to 24 m",
+      "source": "https://www.euronews.com/2025/08/19/historic-swedish-church-transported-on-trailers-to-avoid-being-swallowed-by-mine ; https://www.archdaily.com/1033435/sweden-transports-century-old-church-across-town-to-escape-mine-expansion (search summaries only)"
+    },
+    {
+      "text": "It moved at about half a kilometer an hour, slower than a person walks",
+      "source": "https://www.dezeen.com/2025/08/20/kiruna-church-relocation-sweden/ ; https://www.scmp.com/news/world/europe/article/3322379/sweden-moves-historic-wooden-church-5km-save-it-collapsing-mine (search summaries only)"
+    },
+    {
+      "text": "Five kilometers took two days",
+      "source": "https://lkab.com/en/events/the-moving-of-kiruna-church/ ; https://www.euronews.com/video/2025/08/19/historic-kiruna-church-in-sweden-begins-five-kilometre-relocation (search summaries only)"
+    },
+    {
+      "text": "A week later the bell tower came after it (26 August 2025)",
+      "source": "https://kiruna.se/konst-och-kulturhistoria/startsida/kulturmiljoer/kulturstigar/kiruna-stadsvandring/kiruna-kyrka.html ; https://swedenherald.com/article/kiruna-church-bell-tower-relocated-to-new-city-center (search summaries only)"
+    },
+    {
+      "text": "Open moody.tools (the card is a Map Story)",
+      "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Map Story among the Cut Room's styles)"
+    }
+  ],
+  "credits": [
+    "Map data: Natural Earth (public domain)",
+    "Voice: Kokoro (Apache-2.0), bm_george",
+    "Fonts: IM Fell English, Archivo Black (OFL)",
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "seconds": 28.0,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v53.sh"
+}

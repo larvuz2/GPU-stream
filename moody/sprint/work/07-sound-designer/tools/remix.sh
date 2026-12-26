@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# `sh remix.sh V01`, `V02`, `V03`, `V05`, `V29`, `V33`, `V49`, `V51`, `V52`, `V07`, `V12`, `V25`, `V26`, `V27`, `V28`, `V30`, `V35`, `V36`, `V37`, `V38`, `V39`, `V40`, `V41`, `V42`, `V31`, `V54`, `V55`, `V08`: mix the card again from its maker's branch, laid out as in their tree so that
+# `sh remix.sh V01`, `V02`, `V03`, `V05`, `V29`, `V33`, `V49`, `V51`, `V52`, `V07`, `V12`, `V25`, `V26`, `V27`, `V28`, `V30`, `V35`, `V36`, `V37`, `V38`, `V39`, `V40`, `V41`, `V42`, `V31`, `V54`, `V55`, `V32`, `V08`: mix the card again from its maker's branch, laid out as in their tree so that
 # their script finds `say.py`. The draft's picture is copied. Needs setup.py run and the maker's branch fetched (the Scout's too for V12 and V51).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -11,6 +11,7 @@ work=$(mktemp -d)
 python=/opt/moody-tools/bin/python
 case "$1" in
     V55) seat=05-film-maker; source=v55/make.py ;;
+    V32) seat=05-film-maker; source=v32/make.py ;;
     V08) seat=03-shader-artist; source=v08/make.py ;;
     V01) seat=03-shader-artist; source=v01/make.py ;;
     V05) seat=03-shader-artist; source=v05/make.py ;;
@@ -54,6 +55,7 @@ fi
 out="$here/../media/$1.mp4"
 case "$1" in
     V55) "$python" "$here/v55.py" "$work/draft.mp4" "$out" ;;
+    V32) "$python" "$here/v32.py" "$work/draft.mp4" "$out" ;;
     V08) "$python" "$here/v08.py" "$work/$dir/v08" "$work/draft.mp4" "$out" ;;
     V01) "$python" "$here/v01.py" "$repo" "$work/$dir/$source" "$work/draft.mp4" "$out" ;;
     V02) "$python" "$here/v02.py" "$work/$dir/$source" "$work/draft.mp4" "$out" ;;
