@@ -1,0 +1,119 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  V58's picture: a large drawn MIDI keyboard and the notes of notes.json falling onto it, each
+  touching its key at the moment `../sound.py` plays it. `draw(t, notes)` paints the ad's time `t`:
+  the colors turn warm from 7 s, and from 10 s each note is followed down by its two echoes. The top
+  two thirds of the frame hold the picture; the studio's chat covers the rest.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#07060c}canvas{display:block;width:540px;height:960px}</style>
+<canvas width="1080" height="1920"></canvas>
+<script>
+const c = document.querySelector('canvas').getContext('2d');
+c.scale(2, 2);
+const WARM = 7, ECHO = 10, END = 14.6, LOW = 41, HIGH = 76;
+const TOP = 310, DEEP = 134, SPEED = 180;
+const black = (n) => [1, 3, 6, 8, 10].includes(n % 12);
+const whites = [];
+for (let n = LOW; n <= HIGH; n++) if (!black(n)) whites.push(n);
+const EACH = 540 / whites.length;
+const left = (n) => (black(n) ? EACH * whites.indexOf(n - 1) + EACH * 0.66 : EACH * whites.indexOf(n));
+const wide = (n) => (black(n) ? EACH * 0.68 : EACH);
+const box = (x, y, w, h, r, fill) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill(); };
+const clamp = (x) => Math.min(1, Math.max(0, x));
+window.draw = (t, notes) => {
+  const warm = clamp((t - WARM) * 2);
+  // Blues through violet to amber, so the change of color passes through no green.
+  const hue = (n) => (188 + (n - LOW) * 3 + warm * (180 + (n - LOW) * -1.7)) % 360;
+  const bg = c.createLinearGradient(0, 0, 0, TOP);
+  bg.addColorStop(0, '#08070f');
+  bg.addColorStop(1, warm > 0.5 ? '#26100e' : '#0f1330');
+  c.fillStyle = bg;
+  c.fillRect(0, 0, 540, 960);
+  c.save();
+  // Under the end card the keyboard sits smaller and higher, clear of the logo.
+  if (t >= END) {
+    c.translate(270, 0);
+    c.scale(0.7, 0.7);
+    c.translate(-270, -40);
+  }
+  c.fillStyle = 'rgba(255,255,255,.06)';
+  for (let n = LOW; n <= HIGH; n++) if (n % 12 === 0 || n % 12 === 5) c.fillRect(left(n), 0, 1, TOP);
+  const lit = new Map();
+  const falling = [];
+  for (const [at, n, len] of notes) {
+    if (t >= at && t < at + len) lit.set(n, Math.max(lit.get(n) ?? 0, 1));
+    // The echoes are the sound's own: of notes from 9 s, heard 0.45 s and 0.9 s later, from 10 s.
+    for (let e = 0; e < (at >= 9 ? 3 : 1); e++) {
+      const start = at + e * 0.45;
+      const shown = e === 0 ? 1 : clamp((t - 9.6) * 2.5) * (start >= ECHO ? 1 : 0) * (e === 1 ? 0.55 : 0.3);
+      if (shown > 0) falling.push({ start, n, len, e, shown });
+    }
+  }
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, 540, TOP);
+  c.clip();
+  for (const { start, n, len, e, shown } of falling.sort((a, b) => b.e - a.e)) {
+    // The lower end reaches the keys at `start`; what has passed them is gone.
+    const foot = TOP - (start - t) * SPEED;
+    const tall = Math.max(16, len * SPEED - 8);
+    if (foot < 0 || foot - tall > TOP) continue;
+    const w = wide(n) - 3;
+    c.globalAlpha = shown;
+    c.shadowBlur = 36;
+    c.shadowColor = `hsl(${hue(n)} 100% 60%)`;
+    const fill = c.createLinearGradient(0, foot - tall, 0, foot);
+    fill.addColorStop(0, `hsl(${hue(n)} 95% ${black(n) ? 48 : 58}%)`);
+    fill.addColorStop(1, `hsl(${hue(n)} 100% ${black(n) ? 66 : 78}%)`);
+    box(left(n) + 1.5, foot - tall, w, tall, 8, fill);
+    c.shadowBlur = 0;
+    if (e === 0) box(left(n) + 4, foot - tall + 3, w * 0.22, Math.max(0, tall - 6), 3, 'rgba(255,255,255,.35)');
+    c.globalAlpha = 1;
+  }
+  c.restore();
+  // The keys.
+  box(-4, TOP - 8, 548, DEEP + 20, 6, '#1d1c27');
+  c.fillStyle = `hsl(${warm > 0.5 ? 20 : 220} 100% 65%)`;
+  c.fillRect(0, TOP - 4, 540, 3);
+  for (const n of whites) {
+    const on = lit.has(n);
+    c.shadowBlur = on ? 34 : 0;
+    c.shadowColor = `hsl(${hue(n)} 100% 60%)`;
+    box(left(n) + 0.8, TOP + (on ? 4 : 0), EACH - 1.6, DEEP, 4, on ? `hsl(${hue(n)} 100% 64%)` : '#f1eee7');
+    c.shadowBlur = 0;
+  }
+  for (let n = LOW; n <= HIGH; n++) {
+    if (!black(n)) continue;
+    const on = lit.has(n);
+    box(left(n), TOP, wide(n), DEEP * 0.62 + (on ? 3 : 0), 3, on ? `hsl(${hue(n)} 100% 55%)` : '#14131a');
+  }
+  // A flash where each note lands.
+  c.globalCompositeOperation = 'lighter';
+  for (const { start, n, shown } of falling) {
+    const age = t - start;
+    if (age < 0 || age > 0.35) continue;
+    const x = left(n) + wide(n) / 2;
+    const r = 26 + age * 110;
+    const glow = c.createRadialGradient(x, TOP, 0, x, TOP, r);
+    const a = (1 - age / 0.35) * shown;
+    glow.addColorStop(0, `hsla(${hue(n)},100%,82%,${a})`);
+    glow.addColorStop(1, `hsla(${hue(n)},100%,60%,0)`);
+    c.fillStyle = glow;
+    c.fillRect(x - r, TOP - r, 2 * r, 2 * r);
+  }
+  c.globalCompositeOperation = 'source-over';
+  box(186, TOP + DEEP + 16, 8, 8, 4, '#28c840');
+  c.fillStyle = '#a9a7ba';
+  c.font = '600 14px Inter, sans-serif';
+  c.textAlign = 'left';
+  c.textBaseline = 'middle';
+  c.fillText('MIDI keyboard connected', 202, TOP + DEEP + 20);
+  c.restore();
+};
+</script>

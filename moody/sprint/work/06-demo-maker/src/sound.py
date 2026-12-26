@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Draft sound of V31, V35, V36, V37, V38, V39, V41, V42, and V54, synthesized here: the voice lines at their times, the effects, and the music.
 
-    /opt/moody-tools/bin/python sound.py <audio folder> [v31|v35|v36|v37|v38|v39|v40|v41|v42|v54|v56]
+    /opt/moody-tools/bin/python sound.py <audio folder> [v31|v35|v36|v37|v38|v39|v40|v41|v42|v54|v56|v58]
 
 V38 and V56 have no split-chat ad to mix it, so their soundtracks are also written whole, as `mix.wav`.
 """
@@ -125,6 +125,15 @@ LINES = {
         (14.7, "It's on Moody."),
         (16.2, "Go make yours."),
     ],
+    "v58": [
+        (0.6, "I play this one."),
+        (3.0, "On my own keyboard."),
+        (5.5, "I asked for it warmer."),
+        (8.6, "Then, an echo."),
+        (11.6, "Made in a chat."),
+        (14.7, "It's on Moody."),
+        (16.2, "Open moody dot tools."),
+    ],
 }
 
 
@@ -136,7 +145,7 @@ def voice(folder: Path, card: str) -> None:
     """
     scout = folder.parents[1] / "scout"
     timed = None
-    if card in ("v31", "v38", "v40", "v42", "v54", "v56"):
+    if card in ("v31", "v38", "v40", "v42", "v54", "v56", "v58"):
         sys.path.insert(0, str(scout))
         import read_aloud
 
@@ -302,7 +311,7 @@ def main() -> None:
     voice(folder / "voice", card)
     for name, sound in effects().items():
         soundfile.write(folder / "sfx" / f"{name}.wav", (sound / np.abs(sound).max() * 0.9).astype(np.float32), RATE)
-    bed = played() if card == "v39" else music(23 if card == "v56" else 21)
+    bed = played() if card in ("v39", "v58") else music(23 if card == "v56" else 21)
     soundfile.write(folder / "music" / "bed.wav", (bed / np.abs(bed).max() * 0.9).astype(np.float32), RATE)
     if card in ("v38", "v56"):
         mix(folder, {"v38": 15.0, "v56": 22.0}[card], card)

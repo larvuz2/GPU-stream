@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# Renders V31, V35, V36, V37, V38, V39, V40, V41, V42, V54, or V56: sh render.sh <v31|v35|v36|v37|v38|v39|v40|v41|v42|v54|v56> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
+# Renders V31, V35, V36, V37, V38, V39, V40, V41, V42, V54, V56, or V58: sh render.sh <v31|v35|v36|v37|v38|v39|v40|v41|v42|v54|v56|v58> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
 # beside itself with this folder's ad and shaders, since it loads an ad from its own folder; the copy
 # is removed afterwards. Needs `npm ci` in moody/web and moody/sprint/tools/setup.py.
 set -eu
@@ -72,7 +72,7 @@ case $card in v35 | v36) printf '.ad-hook { justify-content: flex-start; left: 3
 # V40's cover stands small enough to leave the song's card above it.
 [ "$card" != v40 ] || printf '.ad-card .ui-card img { max-height: 150px; width: auto; margin-inline: auto; }\n' >>"$copy/src/ad.css"
 [ "$card" != v39 ] || printf '.ad-composer .composer { margin-bottom: 0; }\n' >>"$copy/src/ad.css"
-if [ "$card" = v40 ] || [ "$card" = v42 ] || [ "$card" = v54 ] || [ "$card" = v31 ]; then
+if [ "$card" = v40 ] || [ "$card" = v42 ] || [ "$card" = v54 ] || [ "$card" = v31 ] || [ "$card" = v58 ]; then
   # Word times come from the Scout's reader, which lives on that seat's branch.
   mkdir -p "$work/scout"
   git -C "$here" show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py >"$work/scout/read_aloud.py"
@@ -116,6 +116,9 @@ elif [ "$card" = v36 ]; then
 elif [ "$card" = v39 ]; then
   NODE_PATH=$(npm root -g) node "$here/scenes/shoot.ts" "$work/frames" 18.4
   ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/synth.mp4"
+elif [ "$card" = v58 ]; then
+  NODE_PATH=$(npm root -g) node "$here/scenes/shoot.ts" "$work/frames" 18.4 keys
+  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/keys.mp4"
 elif [ "$card" = v42 ]; then
   # The studio's own game program, played on a stopped clock; needs `npm ci` in moody/web. The film is
   # recorded once per scratch folder.

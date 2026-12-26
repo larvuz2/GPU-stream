@@ -1,0 +1,26 @@
+{
+  "card": "V58",
+  "title": "The keyboard, large",
+  "style": "split chat over large drawn keys and falling notes",
+  "feature": "a page made in the chat plays from the person's own MIDI keyboard",
+  "claims": [
+    {
+      "text": "Play it on your MIDI keyboard. / A synth for my MIDI keyboard. / Ready. Press Connect keyboard.",
+      "source": "moody/skills/studio/SKILL.md, \"Playing a page from a MIDI keyboard\"; moody/STUDIO.md. No page on moody.tools names it yet"
+    },
+    {
+      "text": "Make it warmer. / Add an echo. / Made in a chat.",
+      "source": "moody/STUDIO.md: the agent edits the page it made as it is asked"
+    }
+  ],
+  "drawn_and_recorded": "Nothing is a recording of a studio session or of a real keyboard. The keys, the falling notes, and their colors are drawn for this video (src/scenes/keys.html) and are not a screen of the synth page; the same scripted phrase makes the sound. The chat is drawn with the studio's components and scripted. V58 takes V39's place.",
+  "credits": [
+    "Picture: src/scenes/keys.html, written for this sprint",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music and effects: synthesized by src/sound.py"
+  ],
+  "seconds": 18.2,
+  "sound": "draft",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v58 <scratch folder> --out V58.mp4",
+  "browsers": "The keyboard works in Chrome and Edge, not in Safari or on iPhone or iPad (moody/skills/studio/SKILL.md). The video says nothing about browsers: a post about it should."
+}
