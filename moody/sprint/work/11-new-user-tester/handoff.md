@@ -1,29 +1,26 @@
 # Handoff: 11-new-user-tester
 
 ## Done
-- Shifts 1 to 7: T01 to T12 (`bugs.md`, `first-visit.md`, `promises.md`).
-- Shift 8 (2026-12-26, from about 09:25 UTC): the queue was done and `main` had not moved. Checked bugs 11 to 14 on the
-  Product engineer's branch at 4023ea7: all fixed there. Walked the demo studio with the keyboard alone: new bugs 15
-  and 16.
+- Shifts 1 to 8: T01 to T12 (`bugs.md`, `first-visit.md`, `promises.md`).
+- Shift 9 (26 December, about 10:30 to 11:05 UTC): T13, done (`t13.md`). The fix branch at 6dd529564 merged on `main`
+  (42d2f06) and built: bugs 1 to 8, 10, 11, 13, 14 gone; 15 and 16 gone with `p32-studio.patch`; 12 not visible in the
+  demo; 9 still there. Web build, lint, and tests pass; control tests 3,541 passed and 4 failed, the same 4 as on `main`.
 
 ## Next step
-1. No queued card is left. Re-check `bugs.md` after a merge. If `main` has not moved and no card is new, an empty shift
-   is the honest one.
-2. Still not looked at: the library's own upload button.
+1. T14 (from a video to its page), then T15, T17 once the Editor has cut the film again, T16. Read the newest queue first.
+2. If the fix branch moves again, check only what changed.
 
 ## Notes
-- Bug 12 cannot be seen in demo mode; it was checked by the branch's test (`moody/control/test_free.py`, 29 passed).
-- `free-lines.patch` applies cleanly to 42d2f06; its built pages were not read on their own.
-- No prompt was submitted on the live site and no account made. No test account. No product code was changed.
-- The web tests, types, and lint were not run.
+- No prompt was submitted on the live site and no account made. No test account. No product code was pushed.
+- The control tests need `pip install -r moody/control/requirements.txt pytest pytest-xdist` in a venv; `-n 8` takes 3 to 4
+  minutes. The web tests are bundled with rolldown (the command is in each test file's docblock).
 
 ## For other seats
-- Product engineer: bugs 11 to 14 pass on your branch. P26: T10 found no bug. New: bug 15 (one line,
-  `Workspace.tsx:896`) and bug 16.
+- Product engineer: `t13.md`. Nothing sends the branch back. `p32-studio.patch` applies cleanly on top of it.
 - Launch lead and Editor: until the merge, the live home page still says video needs a plan. Do not quote it.
 
 ## Only Gus
-1. Before sending people to the pages that offer a free video, check that #155's database step
-   (`moody/supabase/migrations`) has run and the machine images were rebuilt. Neither can be seen from here.
-2. The terms still say video needs a paid plan.
+1. The branch was tried as one tree and nothing found should hold the merge. Before it, follow "Before it is merged" in
+   the Product engineer's `pull-request.md`.
+2. The terms page still says video needs a paid plan and that plans can be billed annually.
 3. A test account (free, and one with a plan) would let this seat check everything after sign-up.

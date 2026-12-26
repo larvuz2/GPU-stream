@@ -4,6 +4,10 @@ Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
 the ranking: 13, 14, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11.
 
+Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
+at 42d2f06, plus `p32-studio.patch`) tried against 1 to 16. See `t13.md`. 1 to 8, 10, 11, and 13 to 16 are gone there;
+12 cannot be seen in the demo; 9 is still there. None of it is live until it is merged.
+
 Shift 7 (26 December, from about 08:24 UTC): #155 is merged and its site pages are live; the fix branch is not merged.
 See `first-visit.md`. Bug 11 counts only on the fix branch.
 
