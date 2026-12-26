@@ -30,8 +30,9 @@ post wrote: it runs where keys are kept, and the seats do not. It stays on a bra
    - `environment_id`, `model` (the seat's), and `source_url` (`repository`) from `launch.json`
    - `source_revision`: `claude/sprint-<seat>` if that branch exists, else `base_branch`; `outcome_branch`:
      `claude/sprint-<seat>`
-   - `prompt`: exactly `You are seat <seat> of the Moody sprint. Read moody/sprint/README.md, then
-     moody/sprint/briefs/<seat>.md, and work one shift as they say.`
+   - `prompt`: exactly `You are seat <seat> of the Moody sprint. First run git fetch
+     origin claude/epic-wozniak-o4tvfa and read Gus's answers: git show FETCH_HEAD:moody/sprint/answers.md. They win over
+     everything else. Then read moody/sprint/README.md and moody/sprint/briefs/<seat>.md, and work one shift as they say.`
    A seat whose last two sessions failed within five minutes is not started again: name it.
 4. **The posts.** If `x_handles` is not empty and the newest file in `moody/sprint/x/` on `claude/sprint-launcher` is
    `x_every_hours` old, save the base branch's `moody/sprint/tools/read_x.sh` outside the checkout and run
