@@ -1,0 +1,33 @@
+{
+  "card": "V54",
+  "title": "From a sentence to a file you can open",
+  "style": "split chat over a Blender render",
+  "feature": "Blender: ask in the chat for an object, change it, take the file",
+  "claims": [
+    {
+      "text": "Ask for a lamp. Keep the file.",
+      "source": "moody/skills/blender/SKILL.md on main (\"Asked for a 3D model, always deliver the .blend with the export\"); https://moody.tools/blender-online/ (\"use the download icon beside any file the agent shows you\")"
+    },
+    {
+      "text": "I asked for a lamp that bends. Blender built it.",
+      "source": "https://moody.tools/blender-online/ (moody/web/src/site/content/engines.ts); moody/skills/blender/SKILL.md, \"Start on your workspace\""
+    },
+    {
+      "text": "Then I made it red. Now turn it around.",
+      "source": "moody/skills/blender/SKILL.md (run a script again for a change; the turntable tool)"
+    },
+    {
+      "text": "The Blender file is mine to keep, with a GLB copy.",
+      "source": "moody/skills/blender/SKILL.md (\"deliver a file with library_keep\", .blend and GLB); https://moody.tools/blender-online/"
+    }
+  ],
+  "drawn_and_recorded": "Nothing is a recording of a studio session. The chat is scripted and drawn with the studio's own components, the two file cards included. The lamp was made by a Blender script run on the sprint's machine (src/lamp/lamp.py, bpy 5.3.1, Cycles; the studio runs Blender 5.2), which renders the film and saves the two files in media/V54-files, shown at their real sizes.",
+  "credits": [
+    "Object and picture: Blender script written for this sprint (src/lamp/lamp.py)",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music: synthesized in code by the Sound designer"
+  ],
+  "seconds": 15.6,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V54"
+}
