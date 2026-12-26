@@ -24,10 +24,16 @@ BLACK = "/usr/share/fonts/truetype/archivo-black/ArchivoBlack-Regular.ttf"
 SOURCE = "origin/claude/sprint-07-sound-designer:moody/sprint/work/07-sound-designer/media"
 SIZE = (1270, 760)
 
+# Part of a 1080x1920 frame, as (left, top, right, bottom), taken from every frame of a card on the slide.
+# V25 is cut to the walker and keeps its title whole; V03 is brought closer to its crown, its disclaimer kept.
+CROPS = {"V25": (180, 0, 875, 1920), "V03": (180, 510, 900, 1790)}
+# Slides whose frames touch, cut to the full height of the row.
+STRIPS = {"3-six-looks"}
+
 # File name, headline, note under the frames, and the frames as (card, seconds).
 SLIDES: list[tuple[str, str, str, list[tuple[str, float]]]] = [
     ("1-look", "Choose the look before the film is made", "The studio chat is an illustration, shortened.",
-     [("V35", 3.9), ("V35", 7.9), ("V35", 13.5)]),
+     [("V35", 6.25), ("V35", 7.9), ("V35", 13.5)]),
     ("3-six-looks", "3D films drawn in code: one street, six looks", "Frames from one film made with Moody's tools.",
      [("V25", 2.0), ("V25", 5.0), ("V25", 8.0), ("V25", 11.0), ("V25", 14.0), ("V25", 17.5)]),
     ("4-memory", "Tell it your style once", "The studio chat is an illustration, shortened.",
@@ -52,15 +58,21 @@ def frame(video: Path, seconds: float) -> Image.Image:
     return Image.open(io.BytesIO(png)).convert("RGB")
 
 
-def slide(headline: str, note: str, frames: list[Image.Image]) -> Image.Image:
-    """A dark slide with the headline on top, the frames in a row, and the note under them."""
+def slide(headline: str, note: str, frames: list[Image.Image], strips: bool = False) -> Image.Image:
+    """A dark slide with the headline on top, the frames in a row, and the note under them.
+
+    With `strips` the frames touch and share the slide's width at the row's full height; each must already be cut
+    to about that shape.
+    """
     canvas = Image.new("RGB", SIZE, "#15100d")
     draw = ImageDraw.Draw(canvas)
     draw.text((SIZE[0] // 2, 56), headline, "#fbf3ea", ImageFont.truetype(BLACK, 40), anchor="mm")
-    gap = 16
-    height = 580
-    width = min(height * 9 // 16, (SIZE[0] - 60 - gap * (len(frames) - 1)) // len(frames))
-    height = width * 16 // 9
+    gap = 0 if strips else 16
+    if strips:
+        width, height = (SIZE[0] - 10) // len(frames), 580
+    else:
+        width = min(580 * 9 // 16, (SIZE[0] - 60 - gap * (len(frames) - 1)) // len(frames))
+        height = width * 16 // 9
     left = (SIZE[0] - width * len(frames) - gap * (len(frames) - 1)) // 2
     top = 110 + (580 - height) // 2
     for index, picture in enumerate(frames):
@@ -80,7 +92,9 @@ def main(out: Path) -> None:
                     videos[card] = Path(folder) / f"{card}.mp4"
                     blob = subprocess.run(["git", "show", f"{SOURCE}/{card}.mp4"], check=True, capture_output=True)
                     videos[card].write_bytes(blob.stdout)
-            slide(headline, note, [frame(videos[card], at) for card, at in shots]).save(out / f"{name}.png")
+            pictures = [frame(videos[card], at) for card, at in shots]
+            pictures = [p.crop(CROPS[card]) if card in CROPS else p for p, (card, _) in zip(pictures, shots)]
+            slide(headline, note, pictures, name in STRIPS).save(out / f"{name}.png")
 
 
 if __name__ == "__main__":
