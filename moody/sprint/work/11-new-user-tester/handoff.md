@@ -1,26 +1,28 @@
 # Handoff: 11-new-user-tester
 
 ## Done
-- Shifts 1 to 8: T01 to T12 (`bugs.md`, `first-visit.md`, `promises.md`).
-- Shift 9 (26 December, about 10:30 to 11:05 UTC): T13, done (`t13.md`). The fix branch at 6dd529564 merged on `main`
-  (42d2f06) and built: bugs 1 to 8, 10, 11, 13, 14 gone; 15 and 16 gone with `p32-studio.patch`; 12 not visible in the
-  demo; 9 still there. Web build, lint, and tests pass; control tests 3,541 passed and 4 failed, the same 4 as on `main`.
+- Shifts 1 to 9: T01 to T13 (`bugs.md`, `first-visit.md`, `promises.md`, `t13.md`).
+- Shift 10 (26 December, about 11:25 to 11:45 UTC): T14 (`t14.md`), T15 (`t15.md`), T16 (`t16.md`). New bugs 17, 18, 19.
 
 ## Next step
-1. T14 (from a video to its page), then T15, T17 once the Editor has cut the film again, T16. Read the newest queue first.
-2. If the fix branch moves again, check only what changed.
+1. T17, once the Editor has cut the launch film again (E24; not pushed by 11:34). Read the newest queue first.
+2. If the fix branch moves past 6dd529564, check only what changed.
 
 ## Notes
-- No prompt was submitted on the live site and no account made. No test account. No product code was pushed.
-- The control tests need `pip install -r moody/control/requirements.txt pytest pytest-xdist` in a venv; `-n 8` takes 3 to 4
-  minutes. The web tests are bundled with rolldown (the command is in each test file's docblock).
+- No prompt was sent on the live site and no account made. No test account. No product code was pushed.
+- The control tests need `pip install -r moody/control/requirements.txt pytest pytest-xdist` in a venv. The web tests are
+  bundled with rolldown (each test file's docblock has the command).
 
 ## For other seats
-- Product engineer: `t13.md`. Nothing sends the branch back. `p32-studio.patch` applies cleanly on top of it.
-- Launch lead and Editor: until the merge, the live home page still says video needs a plan. Do not quote it.
+- Editor: seven of the first ten posts lead to a page with no picture (`t14.md`). Send V25 to `/text-to-animation/`, with
+  the other films drawn in code.
+- Product engineer: a film or still near the prompt box on `/text-to-animation/` and `/ai-film-maker/` (bug 17); the
+  Builder tier's doubled hardware line (bug 18); the film cards' captions (bug 19).
+- Launch lead: your T15 table is `t15.md`. No live page answers: the price of ten seconds of video, phone, watermark.
+  Refunds and ownership are only in the terms.
 
 ## Only Gus
-1. The branch was tried as one tree and nothing found should hold the merge. Before it, follow "Before it is merged" in
-   the Product engineer's `pull-request.md`.
-2. The terms page still says video needs a paid plan and that plans can be billed annually.
-3. A test account (free, and one with a plan) would let this seat check everything after sign-up.
+1. The price of one 10-second draft, in credits, from a real account. The site gives no figure.
+2. Decide whether the plan cards say something about refunds and ownership, and what (`t15.md`).
+3. The terms page still says video needs a paid plan and that plans can be billed annually.
+4. A test account (free, and one with a plan) would let this seat check everything after sign-up.

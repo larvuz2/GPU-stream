@@ -2,7 +2,7 @@
 
 Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 17, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11, 18.
+the ranking: 13, 14, 17, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11, 19, 18.
 
 Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
 at 42d2f06, plus `p32-studio.patch`) tried against 1 to 16. See `t13.md`. 1 to 8, 10, 11, and 13 to 16 are gone there;
@@ -280,6 +280,17 @@ account.
 - Expected: the demo shows what the product does.
 - Who: people who try the demo and then expect to be asked before machine time is spent.
 - Code: `web/src/studio/demoMovie.ts` (the approval at the fourth turn).
+
+## 19. Captions on the pale film cards are hard to read
+
+**Open, live.** New in shift 10 (`t16.md`). Home page, "Short films, made by the agent", 390x664.
+
+- Happens: white titles and style names over pale posters (the whiteboard, the chart, the old map). Measured 3.8 to 4.4
+  to 1, and about 3 where the poster is palest; "3 YEARS" in the map poster shows through its title.
+- Expected: 4.5 to 1.
+- Who: everyone who looks at the examples on a phone, more in sunlight.
+- Code: `.film-caption` in `web/src/landing/landing.css:1211`: a darker or taller shade behind it.
+- Shot: `shots/19-caption-on-poster.jpg`.
 
 ## 18. The Builder tier says its hardware twice
 
