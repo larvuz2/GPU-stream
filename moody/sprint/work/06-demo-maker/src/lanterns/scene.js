@@ -245,8 +245,9 @@ function paintJetty(t, hour, clock) {
   canvas.lineTo(960, H);
   canvas.fill();
   for (const x of [305, 780]) canvas.fillRect(x, 1650, 26, 130);
-  const lit = clock > -0.5 ? 1 : smooth(9.2, 9.6, t);
-  const lift = smooth(9.3, 9.95, t) * (t > 3 ? 1 : 0);
+  // While the hour runs back, the flame and the arms follow the lantern down, so that neither jumps.
+  const lit = t < 5 ? smooth(-1.2, -0.3, clock) : smooth(9.2, 9.6, t);
+  const lift = t < 5 ? smooth(-1.4, 0, clock) : smooth(9.3, 9.95, t);
   const figure = (x, foot, scale, color) => {
     canvas.fillStyle = color;
     canvas.beginPath();
