@@ -21,3 +21,15 @@ and Camera. New here: a row for every line, what is different at its end, what d
 stills with the captions covered.
 
 **License.** Our own words, no outside source.
+
+## Votes: 1 yes, 2 no; none on license or safety. It did not pass.
+
+Tried all the same, because the Showrunner's card asks for the trial.
+
+- **Maker, yes.** Needs no code. To repair if it wins: say how to get a line's frames (`timing.json` has words with seconds); keep the columns
+  Lands on and Camera, which the next steps need; leave Bold Words out of "words do not count"; a still in the middle of each line, since two ends
+  cannot show a tumble; and a reader who does not know the story for the check, since the maker knows the answer.
+- **Growth, no.** The evidence is about the Gatekeeper, not about viewers. Would change with matched films posted.
+- **Skeptic, no.** Allowed; partly new. `motion/references/pipeline.md` step 6 and `storytelling/references/packed-stories.md` ("a stranger with
+  the sound off can tell") say much of it. New: what is different when the line ends, and the stills with captions covered. By the notes in
+  `faults.csv` it counts about five of 15 films, not eight: the eight are my reading of the verdicts, and the column is not in the file.
