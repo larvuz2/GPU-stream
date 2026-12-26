@@ -46,7 +46,7 @@ and keep it current: every later step reads it.
   ],
   "music": {"file": "music/score.wav", "align": "end", "gain_db": -14},
   "shots": [
-    {"id": "s01", "image": "Wide, through a rain-streaked diner window at night: the girl alone at the counter over a textbook", "motion": "Rain runs down the glass; she turns a page", "cast": ["girl"], "secs": 3.0, "amb": "rain"},
+    {"id": "s01", "image": "Close on the girl's hand over a few coins next to an empty plate on a diner counter at night, a rain-streaked window behind", "motion": "She slides the last coin across and her fingers stop; rain runs down the glass", "cast": ["girl"], "secs": 3.0, "amb": "rain"},
     {"id": "s03", "image": "Close on the cook setting a slice of pie on the counter, his scarred wrist toward the camera", "motion": "He slides the plate across and lifts his eyes", "cast": ["cook"], "secs": 3.0, "line": {"who": "cook", "text": "Kitchen made too much."}, "amb": "room"},
     {"id": "s07", "image": "The same wall, the drawings yellowed, half the stools stacked on the counter", "motion": "Dust turns in the lamplight", "cast": [], "secs": 3.0, "card": "twenty years later", "amb": "room"},
     {"id": "s14", "image": "Wide, through the rainy window: the cook and the girl at the counter in warm light", "motion": "", "cast": ["cook", "girl"], "secs": 5.0, "still": true, "move": "pull", "title": true, "amb": "rain"}
@@ -84,8 +84,8 @@ and keep it current: every later step reads it.
 
 | What | Tool | Model | Settings |
 |---|---|---|---|
-| A still | `generate_image` | `best`, the default (Nano Banana Pro, its edit endpoint with references) | `aspect_ratio: "9:16"`, `resolution: "2K"`, the shot's people and `@style` as `references` (14 at most), `count: 1` |
-| A clip | `generate_video` | `"bytedance/seedance-2.5/image-to-video"` (its still as the first frame) | the still's tag as the one reference, `duration_seconds` 4 to 30, `resolution: "720p"`, `audio: false` with `silent_because` the tag of the voice or score it is cut to, no `aspect_ratio` |
+| A still | `generate_image` | left out: their image model, Nano Banana 2 unless they chose another | `aspect_ratio: "9:16"`, `resolution: "2K"`, the shot's people and `@style` as `references` (14 at most), `count: 1` |
+| A clip | `generate_video` | `"bytedance/seedance-2.5/image-to-video"` (its still as the first frame, and it can be silent, which Kling 4.5 cannot) | the still's tag as the one reference, `duration_seconds` 4 to 30, `resolution: "720p"`, `audio: false` with `silent_because` the tag of the voice or score it is cut to, no `aspect_ratio` |
 | A line | `generate_audio` | `kind: "speech"` | the chosen `voice`, its `style` (casting.md) |
 | The score | `generate_audio` | `kind: "music"` | `lyrics` a sheet of structure tags and no `instrumental` (below), `seconds` a little over the film's length, up to 300 |
 | An effect | `generate_audio` | `kind: "sound"` | the source, the action, and the room, `seconds` as long as it is heard |

@@ -164,7 +164,7 @@ three voices.
 |---|---|---|
 | The song: versions to compare | `sound` | None |
 | The idea, the lyrics, the shot plan | You | None |
-| The look, the key picture, and the faces | You, on `quick`, in one message | None |
+| The look, the key picture, and the faces | You, at `resolution="1K"`, in one message | None |
 | The performer's and the characters' sheets, the places | You, in one message; `character-design` and `production-design` for more than about six entries at once | None |
 | Tests and shots | `animation`, a part of the song each | None |
 | The cut to the track | You with the `cutroom` skill, or the Cut Room agent: the track laid as the edit's music, the shots' own sound muted, cuts on the music | The Cut Room, when the first part's takes are selected |

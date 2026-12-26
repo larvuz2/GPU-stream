@@ -38,12 +38,30 @@
  * and music (`moody/control/approaches.py`), with where each comes from, and the models on offer. It has
  * no period and holds nothing of a user.
  *
+ * `GET /v1/admin/agent` ({@link AdminClient.agent}) is everything the agent has and the operator's settings
+ * for it (`workings.ts` holds their shapes); `PUT` puts a changed document in use as a new version, refused with 409
+ * where another was saved since; `agent/history` lists the versions; and `agent/preview` and `agent/ask` try a
+ * request on settings that need not be saved, the first with no model and the second with one paid request.
+ *
  * {@link AdminClient} is what the page is written against; {@link createAdminClient} is its HTTP
  * implementation and the demo (`demo.ts`) its in-memory one.
  * @module
  */
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from '../lib/narrow';
 import { isPromotionMoney } from '../lib/offers';
+import {
+  isFirstStep,
+  isHistory,
+  isPreview,
+  isStoredControls,
+  isWorkings,
+  type Controls,
+  type FirstStep,
+  type PastVersion,
+  type Preview,
+  type StoredControls,
+  type Workings,
+} from './workings';
 
 /** The periods a report covers, in whole UTC days, today's included. */
 export const PERIODS = [1, 7, 30, 90] as const;
@@ -990,6 +1008,36 @@ export interface AdminClient {
    */
   approaches(): Promise<ApproachList>;
   /**
+   * Reads everything the agent has, with its uses over a period, and the settings in use.
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  agent(days: Period): Promise<Workings>;
+  /**
+   * Puts settings in use, from the next turn on, as a new version made from version `after`.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason: 409 where another was saved since.
+   */
+  saveAgent(controls: Controls, note: string, after: number | null): Promise<StoredControls>;
+  /**
+   * Reads the saved versions, newest first.
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  agentHistory(): Promise<PastVersion[]>;
+  /**
+   * Works out what code decides for a request under some settings, asking no model.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  previewAgent(tried: TriedRequest): Promise<Preview>;
+  /**
+   * Asks the model for its first step on a request under some settings, which costs one request and runs nothing.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  askAgent(tried: TriedRequest): Promise<FirstStep>;
+  /**
    * Reads the pricing strategy: plans, promotions, perks, settings, the period's report, and the
    * public answer as it stands.
    *
@@ -1159,6 +1207,16 @@ export interface ApproachList {
   approaches: Approach[];
   /** The models on offer by what they make. */
   models: Record<(typeof MEDIA_KINDS)[number], MediaModel[]>;
+}
+
+/** A request tried on the agent: a person's words, the kind of project, and the settings to try them on. */
+export interface TriedRequest {
+  /** What a person would write. */
+  text: string;
+  /** The kind of project. */
+  discipline: string;
+  /** The settings, saved or not. */
+  controls: Controls;
 }
 
 /** A refused or failed admin request. */
@@ -1786,6 +1844,11 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
         )
       ).grants,
     approaches: () => ask('approaches', {}, isApproachList, undefined, NO_APPROACHES),
+    agent: (days) => ask('agent', { days: String(days) }, isWorkings, undefined, NO_AGENT),
+    saveAgent: (controls, note, after) => ask('agent', {}, isStoredControls, write('PUT', { controls, note, after }, NO_AGENT)),
+    agentHistory: async () => (await ask('agent/history', {}, isHistory, undefined, NO_AGENT)).versions,
+    previewAgent: (tried) => ask('agent/preview', {}, isPreview, write('POST', tried, NO_AGENT)),
+    askAgent: (tried) => ask('agent/ask', {}, isFirstStep, write('POST', tried, NO_AGENT)),
     offers: (days) => ask('offers', { days: String(days) }, isAdminOffers, undefined, NO_OFFER_ROUTES),
     createPlan: (body) => ask('plans', {}, isAdminPlan, write('POST', body, NO_OFFER_ROUTES)),
     updatePlan: (id, body) => ask(`plans/${encodeURIComponent(id)}`, {}, isAdminPlan, write('PATCH', body, NO_PLAN)),
@@ -1834,6 +1897,8 @@ const NO_OFFER_ROUTES =
   'This control plane has no pricing strategy routes yet. Deploy the control plane with the pricing change.';
 /** What a 404 of the approaches' route means: a control plane deployed before it. */
 const NO_APPROACHES = 'This control plane has no list of ways yet. Deploy the control plane with that change.';
+/** What a 404 of the agent's routes means: a control plane deployed before them. */
+const NO_AGENT = 'This control plane has no agent settings yet. Deploy the control plane with that change.';
 /** What a 404 of a plan's route means. */
 const NO_PLAN = 'The control plane has no such plan.';
 /** What a 404 of a version's route means. */

@@ -30,6 +30,31 @@
     color: var(--color-fg);
   }
 
+  /* The folded card's pictures of what the video is made from. */
+  .take-shown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+  }
+
+  .take-shown .viewer-opener {
+    display: block;
+  }
+
+  .take-shown .take-shown-square {
+    width: 3rem;
+    height: 3rem;
+    aspect-ratio: 1;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.45rem;
+  }
+
+  .take-shown .viewer-opener:hover .take-shown-square,
+  .take-shown .viewer-opener:focus-visible .take-shown-square {
+    border-color: var(--color-lavender);
+  }
+
   .take-fast {
     display: flex;
     flex-wrap: wrap;

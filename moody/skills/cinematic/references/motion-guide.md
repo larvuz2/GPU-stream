@@ -90,14 +90,13 @@ the brief, the timing, and the role descriptions. Media goes only to the generat
 - **Exclusions and consistency checks** specify the likely failures, such as
   early reveals, an extra cut, duplicate subjects, guide geometry, or watermarks.
 
-Route the actual tags and constraints through the existing generation tools.
-Preserve any exact model the person specified. When an endpoint cannot combine
-the guide and stills, use the compatible inputs it supports and say in a line
-what that changes. The Happy Wan draft path uses the `cinematic` video preset when available.
-The preset accepts a supported native ratio and provider durations of 2–45
-whole seconds. Follow the handoff's segment ranges for a longer guide and
-its hold and trim instructions for a fractional duration. Check audio,
-geometry, duration, and each repaired join in the export.
+Route the actual tags and constraints through the existing generation tools. Preserve any exact
+model the person specified. When an endpoint cannot combine the guide and stills, use the
+compatible inputs it supports and say in a line what that changes. The rehearsal's video is a
+reference clip, so its takes are made on Happy Wan (`happy-wan`; `model="cinematic"` with the
+clip goes there by itself), which takes a supported native ratio and 2–45 whole seconds. Follow
+the handoff's segment ranges for a longer guide and its hold and trim instructions for a
+fractional duration. Check audio, geometry, duration, and each repaired join in the export.
 
 ## Draft, repair, and deliver
 

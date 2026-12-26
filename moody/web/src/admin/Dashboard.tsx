@@ -8,8 +8,8 @@
  * The admin page once the password opened it: the period picker, the overview's tiles, the series
  * by day, how the period divides, the pricing, and the users, turns, and engine sessions tables as
  * tabs. A switch in the header turns it to the Video and cinema view (`ApproachesSection.tsx`), which
- * has no period and reads its own route when first opened; the view is kept in the address
- * (`approaches.ts`).
+ * has no period and reads its own route when first opened, and to the Agent view (`AgentSection.tsx`), which does
+ * the same; the view is kept in the address (`approaches.ts`).
  *
  * The period scopes everything below it, so changing it reads all five routes again; showing one
  * user's turns reads the turns again for that user alone (`?user=`), which is what clicking a user
@@ -57,6 +57,7 @@ import { OffersSection } from './OffersSection';
 import { OverviewBreakdowns, OverviewTiles } from './OverviewTiles';
 import { dayText, PERIOD_NAMES, personName } from './present';
 import { AgentModelsSection } from './AgentModelsSection';
+import { AgentSection } from './AgentSection';
 import { PricingSection } from './PricingSection';
 import { SessionsTable } from './SessionsTable';
 import { TurnsTable } from './TurnsTable';
@@ -116,8 +117,8 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
   const [filter, setFilter] = useState<Person | null>(null);
   const [tab, setTab] = useState<Tab>('users');
   const [view, setView] = useState<View>(() => viewOf(window.location.search));
-  // Whether the Video and cinema view was ever opened: it stays mounted after, so it reads once
-  const [seenVideo, setSeenVideo] = useState(view === 'video');
+  // The views ever opened: one stays mounted after, so it reads once and keeps what was changed in it
+  const [seen, setSeen] = useState<readonly View[]>([view]);
   const [query, setQuery] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [refreshed, setRefreshed] = useState(0);
@@ -155,7 +156,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
     const follow = (): void => {
       const next = viewOf(window.location.search);
       setView(next);
-      setSeenVideo((was) => was || next === 'video');
+      setSeen((was) => (was.includes(next) ? was : [...was, next]));
     };
     window.addEventListener('popstate', follow);
     return () => {
@@ -173,7 +174,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
       const { pathname, search, hash } = window.location;
       window.history.pushState(null, '', `${pathname}${searchFor(search, next)}${hash}`);
       setView(next);
-      setSeenVideo((was) => was || next === 'video');
+      setSeen((was) => (was.includes(next) ? was : [...was, next]));
     }
   };
 
@@ -464,9 +465,14 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
         </div>
       </header>
 
-      {seenVideo && (
+      {seen.includes('video') && (
         <main className="admin-shell admin-main" hidden={view !== 'video'}>
           <ApproachesSection client={client} onPasswordRefused={failed} />
+        </main>
+      )}
+      {seen.includes('agent') && (
+        <main className="admin-shell admin-main" hidden={view !== 'agent'}>
+          <AgentSection client={client} onPasswordRefused={failed} />
         </main>
       )}
       <main

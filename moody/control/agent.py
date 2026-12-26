@@ -392,7 +392,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Collection, Iterator, Protocol, Sequence, get_args
+from typing import Any, Callable, Collection, Iterator, Mapping, Protocol, Sequence, get_args
 from urllib.parse import quote, urlsplit
 
 import anyio
@@ -400,6 +400,7 @@ import anyio.from_thread
 import httpx
 from claude_agent_sdk import EffortLevel, SessionKey, get_session_messages_from_store, project_key_for_directory
 
+from controls import AS_SHIPPED, SAME_EFFORT, Controls
 from definitions import (
     AgentSpec,
     Skill,
@@ -421,6 +422,10 @@ from generation import (
     AUDIO_KINDS,
     AUDIO_MODELS,
     AUDIO_SECONDS,
+    DEFAULT_VIDEO_MODEL,
+    ENLARGE_PACE,
+    KLING_FINISH,
+    KLING_FINISH_PACE,
     MADE_CATEGORIES,
     MODEL_NAMES,
     REFERENCE_NAMES,
@@ -432,6 +437,7 @@ from generation import (
     asked_units,
     audio_arguments,
     audio_units,
+    boarded,
     call_cost,
     counted_cost,
     IMAGE_ASPECT_RATIOS,
@@ -485,6 +491,7 @@ import chatgpt_plan
 import browser
 import catalog
 import edits
+import board
 import frames
 import game
 import genui
@@ -492,6 +499,7 @@ import guide_plan
 import looks
 import made_with
 import media_edit
+import media_models
 import media_route
 import media_outcomes
 import memory
@@ -698,6 +706,13 @@ TAKE_MADE = (
     "in one line with an offer to fix it, and then repair, trim, or make again only what they ask for. What is left of the work they "
     "approved goes on: the other takes, the edit that joins them, and the sound it lacks."
 )
+# What follows `TAKE_MADE` for a Kling draft, `named` being what `finish_draft` is given: said in the same message, and
+# held back by no flaw, since the provider holds a draft for an hour
+DRAFT_MADE = (
+    "It is a 480p draft: in that same short message, say once that it can be made in full quality for the next hour. Once "
+    'they like it, call finish_draft(draft="{named}") at once, waiting on no flaw: within the hour that makes this very film '
+    "in 1080p, and after it the draft can only be enlarged."
+)
 # The Unreal Editor's tool that renders its active camera offscreen, and its input: the lit view, at the stream's shape
 EDITOR_VIEW_TOOL = "SceneCaptureToolset.SceneCaptureToolset.CaptureActiveEditorView"
 EDITOR_VIEW = {"mode": "Lit", "options": {"width": 1280, "height": 720}}
@@ -747,7 +762,7 @@ CHARGES_READ = 200
 CATEGORY_TOOLS = {category: f"generate_{made}" for made, categories in MADE_CATEGORIES.items() for category in categories}
 # What a refusal says when fal's catalog cannot be read: the presets need none of it
 PRESETS_STILL_WORK = (
-    "The presets still work: generate_image with model best or quick, generate_video with standard, fast, or draft, "
+    "The presets still work: generate_image with model nano-banana-2, best, or quick, generate_video with standard, fast, or draft, "
     "and generate_audio by its kind."
 )
 # The library media a reference of each kind of file field is taken from, the first kind its entry has
@@ -801,15 +816,15 @@ TREG_DEFAULT_USD = 0.2
 # balance of nothing (`Turn.spent_out`); `connector_call` is refused where the relay counts it (`Sessions.connector_admit`)
 SPENDING_TOOLS = frozenset({
     "generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue", "game_character", "game_prop",
-    "treg_call", "brand_kit",
+    "treg_call", "brand_kit", "finish_draft",
 })
 # The spending tools a perk can make free, which go past a balance of nothing while any perk is in reach
 # (`Sessions.perks_in_reach`), to be held to their own endpoint's room where they reserve (`Agent.reserve`)
-PERK_TOOLS = frozenset({"generate_image", "generate_video", "fal_run", "media_edit"})
+PERK_TOOLS = frozenset({"generate_image", "generate_video", "fal_run", "media_edit", "finish_draft"})
 # The tools that need a plan, or credits bought or granted, whatever they are asked for (`Sessions.paid_for`);
 # `fal_run`, `media_edit`, and `treg_call` need it for a video model alone, and `engine_start` for a cloud machine,
 # which each refuses where it knows. The agent's `workspace` needs none: any balance that pays its minutes opens it
-PLAN_TOOLS = frozenset({"generate_video", "shot_redo", "shot_dialogue"})
+PLAN_TOOLS = frozenset({"generate_video", "shot_redo", "shot_dialogue", "finish_draft"})
 # What a song is separated into by its players, and the endpoint and model that do it
 INSTRUMENT_STEMS = ("vocals", "drums", "bass", "other")
 INSTRUMENTS_ENDPOINT = "fal-ai/demucs"
@@ -855,6 +870,8 @@ SENT = "sent"
 # The shots of an edit being made again in this process, by project, edit, and shot (`Agent.tool_shot_redo`)
 REDOING: set[tuple[str, str, str]] = set()
 REDOING_LOCK = threading.Lock()
+# The drafts being made in full quality in this process, by project and the call that drafted each (`Agent.tool_finish_draft`)
+FINISHING: set[tuple[str, str]] = set()
 # The line a probe prints in place of ffprobe's answer where the engine has no ffmpeg
 NO_FFMPEG = "NO-FFMPEG"
 # What ffprobe is asked of a file: enough to say what it is, how long, and how large
@@ -1011,6 +1028,25 @@ def fal_refusals() -> Iterator[None]:
         raise Refused(503, f"fal's catalog could not be reached ({error}). {PRESETS_STILL_WORK}") from error
 
 
+def draft_named(draft: Any) -> str:
+    """A `finish_draft` call's draft as its page line says it: the tag or take, or "the draft" where it names none."""
+    named = str(draft or "").strip()
+    return "the draft" if named in ("", "last") else named
+
+
+def past_its_hour(note: Mapping[str, Any]) -> bool:
+    """Whether a draft can no longer be made in full quality: the provider holds it an hour, so under a minute left is past."""
+    expires = note.get("expires_at")
+    return isinstance(expires, (int, float)) and expires < (time.time() + 60) * 1000
+
+
+def without_draft(output: Any) -> Any:
+    """A provider's answer less the private id of the draft it can be finished from, as the model may read it."""
+    if not isinstance(output, dict):
+        return output
+    return {key: value for key, value in output.items() if key not in ("draft_id", "draft_expires_at")}
+
+
 def take_card(
     sessions: Sessions,
     generator: Generator,
@@ -1018,18 +1054,22 @@ def take_card(
     title: str,
     proposed: list[takes_module.Take],
     save_to: dict[str, Any],
+    offers: Sequence[Mapping[str, Any]] = (),
 ) -> tuple[dict[str, Any], list[takes_module.Take], list[str]]:
     """The `ui` event of a take card, as `Agent.tool_show_take` and a visit to someone away (`away.py`) write it.
 
-    Takes on the cinematic preset are held to that route's rules, each take's
-    references are put in the library's order of standing, each take is priced
-    and timed (`Sessions.take_said`), and every reference's picture is in the
-    card's `media`, a scene's look by the frame that is sent for it
+    Film takes are held to the cinematic route's rules, every take to what its
+    model takes (`takes.model_refusal`), each take's references are put in the
+    library's order of standing, each take is priced and timed
+    (`Sessions.take_said`), and every reference's picture is in the card's
+    `media`, a scene's look by the frame that is sent for it
     (`looks.sent_as`). Returns the event's data, the takes as ordered, and the
-    tags of rejected references.
+    tags of rejected references. `offers` are what the takes' models take where
+    they are no presets (`settled_takes`), listed on the card with the presets
+    each take may be switched to.
 
     Raises:
-        Refused: 409 for a cinematic take or card the route refuses, or a take the long preset cannot make; as
+        Refused: 409 for a film take or card the route refuses and for a take its model does not take; as
             `Sessions.assets_by_tags` and `file_of` do for a reference.
     """
     catalog = genui.catalog()
@@ -1037,20 +1077,25 @@ def take_card(
     rows = {row["tag"]: row for row in sessions.assets_by_tags(project, tags)}
     statuses = {tag: approval.settled_metadata(row.get("metadata") or {}).get(approval.STATUS) for tag, row in rows.items()}
     proposed = [takes_module.approved_first(take, statuses) for take in proposed]
-    refused = takes_module.card_refusal(proposed)
+    refused = takes_module.card_refusal(proposed, offers)
     looked = any(tag.startswith(looks.TAG) for tag in tags)
-    library = sessions.project_assets(project) if looked or any(take.model == takes_module.CINEMATIC for take in proposed) else []
+    library = sessions.project_assets(project) if looked or any(take.film for take in proposed) else []
     for take in proposed:
-        refused = refused or takes_module.cinematic_refusal(take, library) or takes_module.long_refusal(take, rows)
+        refused = refused or takes_module.cinematic_refusal(take, library)
     if refused:
         raise Refused(409, refused)
-    sheets = takes_module.stand_ins(tags, library)
     rejected = [tag for tag in tags if approval.normal_status(statuses.get(tag)) == approval.STATUSES[2]]
     entries = {**rows, **(looks.sent_as(library) if looked else {})}
     files = [file_of(entries[tag], catalog, genui.MediaRequest(name=tag, tag=tag)) for tag in tags]
     names = {tag: str(row.get("name") or tag) for tag, row in rows.items()}
     shown = []
     for take in proposed:
+        sheets = takes_module.film_stand_ins(take.film, take.model, take.tags(), library)
+        sent = [sheets.get(tag) or rows[tag] for tag in take.tags()]
+        pictures, clips, sounds = takes_module.reference_counts(sent)
+        unfit = takes_module.model_refusal(take, sent, offers)
+        if unfit:
+            raise Refused(409, f"Take {take.take_id} cannot be shown as it is. {unfit}")
         shown.append({
             **take.as_data(),
             "references": [
@@ -1059,15 +1104,15 @@ def take_card(
                     "name": names[reference_data["tag"]],
                     "section": rows[reference_data["tag"]].get("section"),
                     "status": approval.normal_status(statuses.get(reference_data["tag"])),
-                    **({"sends": sheets[reference_data["tag"]]["tag"]}
-                       if take.model == takes_module.CINEMATIC and reference_data["tag"] in sheets else {}),
+                    **({"sends": sheets[reference_data["tag"]]["tag"]} if reference_data["tag"] in sheets else {}),
                 }
                 for reference_data in take.as_data()["references"]
             ],
-            "models": takes_module.models_offered(take.model),
-            **sessions.take_said(generator, take, rows),
+            "models": takes_module.models_offered(take.model, pictures, clips, sounds, offers),
+            **sessions.take_said(generator, take, rows, sent),
             **({"save_to": save_to[take.take_id]} if take.take_id in save_to else {}),
             **({"scene": take.scene, "look_key": take.look_key} if take.scene else {}),
+            **({"film": True} if take.film else {}),
         })
     data = {
         "ui_id": uuid.uuid4().hex[:12],
@@ -1082,6 +1127,126 @@ def take_card(
         "media": files,
     }
     return data, proposed, rejected
+
+
+def settled_takes(
+    sessions: Sessions, generator: Generator, project: dict[str, Any], own: str, raw: Any,
+    liked: Mapping[str, tuple[str, bool]] | None = None, models: Mapping[str, str] | None = None,
+    kept: dict[str, dict[str, Any]] | None = None,
+) -> tuple[Any, list[dict[str, Any]], list[str]]:
+    """Takes as written, each with its model settled, what those models take, and the lines the agent must tell.
+
+    A take that names no model, or names the film route (`cinematic`), is given
+    the model that makes it (`media_models.settle`): that of the take it is like
+    (`liked`, by its id, with whether its resolution came from that take too;
+    `models`, of the takes not on this card), else the person's (`own`), else
+    what takes what it gives. A resolution that came from another take holds
+    only on that take's model. A take is a film's where it says so (`film`) or
+    names the route. Its frame left out is `VIDEO_FRAME` or the first its model
+    makes, and a resolution its model lacks is the model's own. A take that
+    names a model keeps it. What is not a list of takes is returned as given,
+    for `takes.read_takes` to refuse.
+
+    A length its model does not make is not changed here, since only who wrote
+    the beats can retime them. Nor does a film of up to 45 seconds leave Kling
+    for its length alone: it is retimed to Kling's 43 (`KLING_SECONDS`). Each
+    settled take is put in `kept`, by its id, before that refusal.
+
+    Raises:
+        Refused: 400 for a take no model can make, 409 for one whose length its model does not make, 503 where the
+            catalog of models cannot be read.
+    """
+    if not isinstance(raw, list):
+        return raw, [], []
+    liked, models = liked or {}, dict(models or {})
+    library: list[dict[str, Any]] | None = None
+    settled_items: list[Any] = []
+    offers: list[dict[str, Any]] = []
+    lines: list[str] = []
+    mistimed: list[str] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            settled_items.append(item)
+            continue
+        take_id = str(item.get("take_id"))
+        model = item.get("model")
+        film = item.get("film") is True or model == takes_module.CINEMATIC
+        if model not in (None, "", takes_module.CINEMATIC):
+            settled_items.append({**item, "film": film})
+            if isinstance(model, str):
+                models[take_id] = model
+                if media_models.preset_offer(model) is None:
+                    described = media_models.described(generator, "video", model)
+                    if described is not None:
+                        offers.append(described.as_data())
+        else:
+            if library is None:
+                library = sessions.project_assets(project)
+            tags = [normal_tag(reference.get("tag")) for reference in item.get("references") or [] if isinstance(reference, dict)]
+            pictures, clips, sounds = takes_module.reference_counts(sent_rows(library, tags, film))
+            seconds, shape, resolution = item.get("duration_seconds"), item.get("aspect_ratio"), item.get("resolution")
+            need = media_models.Need(
+                "video", film=film,
+                seconds=int(seconds) if isinstance(seconds, (int, float)) and not isinstance(seconds, bool) else None,
+                shape=shape if isinstance(shape, str) and shape else None,
+                pictures=pictures, clips=clips, sounds=sounds, silent=item.get("audio") is False,
+            )
+            like, carried = liked.get(take_id, (take_id, False))
+            before = models.get(like)
+            preferred = before or own
+            with fal_refusals():
+                # The model first, without the length, so that a few seconds too many do not take a film off Kling
+                found = media_models.settle(generator, preferred, replace(need, seconds=None))
+                longer = takes_module.seconds_for("happy-wan")[1]
+                over_kling = (
+                    film and found.offer.id in KLING_PRESETS and need.seconds is not None
+                    and found.offer.seconds[1] < need.seconds <= longer
+                )
+                if over_kling:
+                    need = replace(need, seconds=None)
+                # A resolution never changes the model, and one carried over from another model is left behind
+                if isinstance(resolution, str) and resolution and (not carried or found.offer.id == before):
+                    need = replace(need, resolution=resolution)
+                settled = media_models.settle(generator, preferred, need)
+            offer = settled.offer
+            frame = VIDEO_FRAME if not offer.shapes or VIDEO_FRAME in offer.shapes else offer.shapes[0]
+            settled_items.append({
+                **item, "model": offer.id, "resolution": settled.resolution or "", "aspect_ratio": shape or frame, "film": film,
+            })
+            models[take_id] = offer.id
+            offers.append(offer.as_data())
+            if over_kling:
+                longest = offer.seconds[1]
+                mistimed.append(
+                    f"{offer.label} makes at most {longest} seconds. {TAKE_RETIMED.format(take=take_id, seconds=longest)} Tell "
+                    f"the person in one line that it is {longest} seconds. Only where they need every one of the {seconds} "
+                    "seconds, name model happy-wan and film true instead, and give only that."
+                )
+            elif need.seconds is not None and settled.seconds not in (None, need.seconds):
+                mistimed.append(f"{settled.line} {TAKE_RETIMED.format(take=take_id, seconds=settled.seconds)}")
+            elif settled.line:
+                lines.append(settled.line)
+        if kept is not None and isinstance(item.get("take_id"), str):
+            kept[take_id] = settled_items[-1]
+    if mistimed:
+        raise Refused(409, " ".join(mistimed))
+    return settled_items, offers, list(dict.fromkeys(lines))
+
+
+def saved_in(take: Mapping[str, Any] | None) -> dict[str, Any]:
+    """The `save_to` of a take as data, as a field to carry into its revision, or nothing where it names none."""
+    target = (take or {}).get("save_to")
+    return {"save_to": target} if target else {}
+
+
+def sent_rows(library: list[dict[str, Any]], tags: list[str], film: bool, model: str = "") -> list[dict[str, Any]]:
+    """The entries a call with these reference tags sends, each once: in a film a character's sheet in its place.
+
+    A tag the library has no entry for is left out; reading the references refuses it.
+    """
+    rows = {row["tag"]: row for row in library}
+    sheets = takes_module.film_stand_ins(film, model, tags, library)
+    return list({row["id"]: row for tag in tags if (row := sheets.get(tag) or rows.get(tag)) is not None}.values())
 
 
 def library_file_of(
@@ -1135,7 +1300,7 @@ def priced_first(generator: Generator, endpoint: str) -> None:
     if generator.price(endpoint) is None:
         raise Refused(
             503,
-            f"fal gave no price for {endpoint} just now, so it was not run and nothing was spent. "
+            f"fal gave no price for {media_models.name_of(endpoint)} just now, so it was not run and nothing was spent. "
             "Try again in a minute, or use another endpoint.",
         )
 
@@ -1187,6 +1352,7 @@ def system_prompt(
     loop: str = CLAUDE_SDK,
     remembers: bool = False,
     memory_off: bool = False,
+    guidance: str = "",
 ) -> str:
     """The project's system prompt: what does not change with the work.
 
@@ -1409,7 +1575,7 @@ steps, subagents, or minutes of work) they pick it up from that message alone: s
 bold lead-ins, headings only when it is long. A delivery (a video, pictures, a
 document) ends on: at most a card of it, nothing on it to choose; a brief paragraph of what you did; then the
 changes offered in a line, or for long work the next steps in `ask_user`, no `recommended`. A revision, a fix,
-or an answer is no delivery: it ends on its result."""
+or an answer is no delivery: it ends on its result.""" + (f"\n\n{guidance}" if guidance else "")
 
 
 # What each turn's state says of what can be generated (`Agent.state`). Sound has a line of its own, beside the person's
@@ -1424,6 +1590,7 @@ GENERATION_STATE = (
     "length, mood, instruments, and where it turns); the model composes and plays it, so you never have to write a note. Effects "
     f"and ambience: kind sound ({MODEL_NAMES[AUDIO_MODELS['sound']]}). Voices: kind speech "
     f"({MODEL_NAMES[AUDIO_MODELS['speech']]}). There is no sound plug-in here, and none is needed",
+    'Names: call models by their names; never write "fal" or an endpoint id to the person',
 )
 
 
@@ -2099,7 +2266,7 @@ TOOLS = [
         "revision before asking for handoff. Handoff keeps the approved guide and prepares a prompt and reference "
         "tags for a separate generation decision; with motion written it asks the person nothing, since the take card "
         "that follows is their yes. motion chooses how the camera reaches the video model: clip sends "
-        "the gray video as a motion reference to Happy Wan (cinematic), right where the take should trace the draft's "
+        "the gray video as a motion reference to Happy Wan, right where the take should trace the draft's "
         "composition and timing closely; written sends no gray video, which a model can hand back, and writes each "
         "shot's lens, height, distance, moves, and who stands where into the prompt in numbers for Muse Video 2 "
         "(long, up to 30 seconds with sound a part), the previs-film skill's way.",
@@ -2179,18 +2346,20 @@ TOOLS = [
             "aspect_ratio": {"type": "string", "enum": list(IMAGE_ASPECT_RATIOS)},
             "resolution": {
                 "type": "string",
-                "description": f"best: {', '.join(IMAGE_RESOLUTIONS)}. storyboard: 1K, 2K, 4K, or 8K. Left out: "
-                f"{IMAGE_RESOLUTION} on best and storyboard, the endpoint's own default otherwise. quick takes none.",
+                "description": f"nano-banana-2 and best: {', '.join(IMAGE_RESOLUTIONS)}. storyboard: 1K, 2K, 4K, or 8K. "
+                f"Left out: {IMAGE_RESOLUTION} on those, the endpoint's own default otherwise. quick takes none.",
             },
             "count": {"type": "integer", "minimum": 1, "maximum": 4, "description": "How many images, 1 to 4."},
             "model": {
                 "type": "string",
-                "description": "Left out: quick until a film's story and cast are approved, else best. best: Nano Banana Pro "
-                f"({IMAGE_MODELS['best'][0]}, its /edit with references). quick: Muse Image 2 ({IMAGE_MODELS['quick'][0]}, its "
-                f"/edit), ten seconds a picture, for drafts. storyboard: Nano Banana 3 ({IMAGE_PRESETS['storyboard'].referenced} "
-                f"with references, {IMAGE_PRESETS['storyboard'].plain} without), for a grid of a scene's shots made from its "
-                "cast's and places' pictures. Or any fal endpoint id of an image model, like "
-                "openai/gpt-image-2.5/flare/edit: the prompt, references, aspect ratio, resolution, and count go to its fields.",
+                "description": "Leave it out for the person's own image model, which your state names with its limits. "
+                f"nano-banana-2: Nano Banana 2 ({IMAGE_MODELS['nano-banana-2'][0]}, its /edit with references). best: Nano "
+                f"Banana Pro ({IMAGE_MODELS['best'][0]}, its /edit with references). quick: Muse Image 2 ({IMAGE_MODELS['quick'][0]}, "
+                f"its /edit), about ten seconds a picture, for many variations. storyboard: Nano Banana 3 "
+                f"({IMAGE_PRESETS['storyboard'].referenced} with references, {IMAGE_PRESETS['storyboard'].plain} without), for a "
+                "storyboard grid of a scene's shots made from its cast's and places' pictures. Or any fal endpoint id of an image "
+                "model, like openai/gpt-image-2.5/flare/edit: the prompt, references, aspect ratio, resolution, and count go to "
+                "its fields for each.",
             },
             "input": ENDPOINT_INPUT,
             "save_to": SAVE_TO,
@@ -2203,58 +2372,59 @@ TOOLS = [
     tool(
         "generate_video",
         "For exact opening or closing frames and motion guides use media_edit with explicit roles. "
-        "Generate a video shot on fal, with Seedance 2.5 or Happy Wan reference-to-video, or any fal endpoint that "
-        "makes video. Each reference tag's image (or else its video, or else its sound, such as a character's voice) "
+        "Generate a video shot, with the person's own video model, a preset, or any endpoint that makes video. Each reference tag's image (or else its video, or else its sound, such as a character's voice) "
         "is the reference for that character, place, thing, or voice: write the tags in the prompt, and they reach "
         "the model named by their place among their kind, @Image1, @Video1, @Audio1 (Image 1, Video 1, Audio 1 on "
-        "cinematic), in the order of `references`; never write those names yourself. On cinematic a character with a "
-        "character sheet is sent the sheet, named by the character's tag. An endpoint that takes no "
+        "Happy Wan and Kling), in the order of `references`; never write those names yourself. In a film a character "
+        "with a character sheet is sent the sheet, named by the character's tag. An endpoint that takes no "
         "references is swapped for its sibling that does (its image-to-video), and the answer says so. Returns the "
         "model used and the seed.",
         {
             "prompt": STRING,
             "references": {
                 **STRINGS,
-                "description": f"Library tags to use as references, first first: at most {VIDEO_REFERENCES} on Seedance. "
-                "cinematic: up to 50 pictures, 10 clips of 2 to 45 seconds and 45 in all, "
-                f"and 10 sounds (voices, wav or mp3) of 2 to 45 seconds and 45 in all. {SAME_STEP}",
+                "description": "Library tags to use as references, first first. What a model takes is its own: your state "
+                "names the person's model's limits. kling-draft and kling: up to 9 pictures, no clips or sounds. "
+                f"standard, fast, and draft: at most {VIDEO_REFERENCES}. happy-wan: up to 50 pictures, 10 clips of 2 to 45 "
+                f"seconds and 45 in all, and 10 sounds (voices, wav or mp3) of 2 to 45 seconds and 45 in all. {SAME_STEP}",
             },
             "duration_seconds": {
                 "type": "integer",
                 "minimum": 2,
                 "maximum": 45,
-                "description": f"standard, fast, and draft: {VIDEO_SHORTEST} to {VIDEO_LONGEST['standard']}; "
-                f"cinematic: 2 to 45, 5 when left out; long: {takes_module.LONG_SECONDS[0]} to {takes_module.LONG_SECONDS[1]}. "
-                "Left out on another: chosen by the model.",
+                "description": f"kling-draft and kling: 3 to 43; happy-wan: 2 to 45; standard, fast, and draft: {VIDEO_SHORTEST} "
+                f"to {VIDEO_LONGEST['standard']}; long: {takes_module.seconds_for('long')[0]} to "
+                f"{takes_module.seconds_for('long')[1]}. Some models make only a few lengths, and one between two is made at "
+                "the next up. Left out: the model's own.",
             },
             "aspect_ratio": {
                 "type": "string",
                 "enum": list(VIDEO_ASPECT_RATIOS),
-                "description": f"The frame. Left out: {VIDEO_FRAME}, vertical, on cinematic and long, and on standard, fast, and "
-                "draft without a picture or clip among the references, which they otherwise follow (auto); another "
-                "endpoint's own. 16:9 or 21:9 only where the person asks for it or the material is plainly made for a "
-                "wide screen. auto: the model's choice, on cinematic the shape of its reference media.",
+                "description": f"The frame. Left out: {VIDEO_FRAME}, vertical, in a film and without a picture or clip among "
+                "the references, which a clip otherwise follows (auto) where its model can; an endpoint you name keeps "
+                "its own. 16:9 or 21:9 only where the person asks for it or the material is plainly made for a wide "
+                "screen. auto: the model's choice, the shape of its reference media.",
             },
             "resolution": {
                 "type": "string",
-                "enum": list(VIDEO_RESOLUTIONS["standard"]),
-                "description": "Left out: 720p on a preset, the endpoint's own default otherwise.",
+                "description": "480p, 720p, 1080p, or 4k, as the model makes. Left out: the model's own (480p on "
+                "kling-draft, 1080p on kling, 720p on the others).",
             },
             "audio": {
                 "type": "boolean",
                 "description": "Whether the video has sound of its own (speech, effects, ambience). Left out: the model's own "
-                f"choice, on in cinematic; long always has it. False only with {soundtrack.REASON}.",
+                f"choice; Kling and long always have it. False only with {soundtrack.REASON}.",
             },
             soundtrack.REASON: soundtrack.REASON_SCHEMA,
             "model": {
                 "type": "string",
-                "description": f"standard, the default: Seedance 2.5 ({VIDEO_MODELS['standard'][1]} with references, "
-                f"{VIDEO_MODELS['standard'][0]} without). fast: Seedance 2.5 Flash ({VIDEO_MODELS['fast'][1]}, its "
-                "text-to-video without), quicker, 480p or 720p. draft: a 480p preview from Seedance "
-                f"2.5. cinematic: Happy Wan ({VIDEO_PRESETS['cinematic'].referenced}), acted takes of up to 45 seconds "
-                f"from pictures, clips, and voices of the cast. long: Muse Video 2 ({VIDEO_PRESETS['long'].referenced}), one scene "
-                "with its sound from pictures, its camera and its moves written in numbers (skill previs-film). "
-                "Or any fal endpoint id of a video model, like kling/v4/text-to-video: the prompt, references by kind, "
+                "description": "Leave it out for the person's own video model, which your state names with its limits. "
+                "cinematic: the film route on that model (load the cinematic skill). kling: Kling 4.5 straight in 1080p "
+                "(kling-draft is its 480p draft). happy-wan: 2 to 45 seconds, the one that takes reference clips and "
+                f"recorded sounds. standard, fast, draft: Seedance 2.5 ({VIDEO_MODELS['standard'][1]} with references, "
+                f"{VIDEO_MODELS['standard'][0]} without), its Flash, and its 480p preview. long: Muse Video 2 "
+                f"({VIDEO_PRESETS['long'].referenced}), one scene with its sound from pictures, its camera and its moves "
+                "written in numbers (skill previs-film). Or an id from fal_models: the prompt, references by kind, "
                 "duration, aspect ratio, resolution, and audio go to its fields for each.",
             },
             "input": ENDPOINT_INPUT,
@@ -2270,6 +2440,19 @@ TOOLS = [
             },
         },
         [],
+        activity="creating", alongside=True,
+    ),
+    tool(
+        "finish_draft",
+        "Make a Kling 4.5 draft (480p) the person likes in 1080p: the same film, not a new one. Call it as soon as they "
+        "say they like it: within an hour of the draft it is made in full quality, and after that the draft is enlarged "
+        "instead, a little softer. The result is saved as the newest media of the draft's library entry, the draft "
+        "staying as an earlier version. It needs no card.",
+        {
+            "draft": {"type": "string", "description": "The draft: the tag it was saved under, the take_id it was made from, or last for the newest one."},
+            "look": LOOK,
+        },
+        ["draft"],
         activity="creating", alongside=True,
     ),
     tool(
@@ -2290,7 +2473,7 @@ TOOLS = [
         "needs is its own close shot. world: two or three things large enough to read on a phone that move by themselves "
         "(water, smoke, rain, cloth, a crowd, a sweeping light), each with its direction, speed, and what it does to the "
         "people or the light; never dust, single hairs, clock hands, or glints. sound: the place, effects tied to what is seen, and each line in full with its speaker, "
-        "voice, and delivery, 15 to 30 words. A shot is 140 to 220 words over camera, frame, action, and world (80 or "
+        "their voice in words (or the tag of a recording the person gave), and delivery, 15 to 30 words. A shot is 140 to 220 words over camera, frame, action, and world (80 or "
         "more for an insert of 2 seconds or less), and at most a third of the shots are locked off.\n"
         "The general part is as full as the shots, about 1,000 to 1,300 words, written once a film, on its first "
         "take, and given to the others by `like`. Each reference's note (30 to 60 words): who or what it is in full, for someone "
@@ -2307,16 +2490,16 @@ TOOLS = [
         "builds and stops; only a one-take piece, since a film of several takes has one score laid in the edit. "
         "continuity and avoid (60 to 100 together): what stays where and is worn and held from which shot, then two "
         "sentences to avoid.\n"
-        "45 seconds is 10 to 15 shots and 18,000 to 22,000 characters in all, 30 is 7 to 10 and 13,000 to 17,000, 15 is 4 "
-        "to 6 and 8,000 to 11,000; 25,000 is the most. A one-shot take is one beat told in phases. A thin take is sent "
+        "43 seconds is 10 to 15 shots and 18,000 to 22,000 characters in all, 30 is 7 to 10 and 13,000 to 17,000, 15 is 4 "
+        "to 6 and 8,000 to 11,000; 25,000 is the most, and a model whose prompt limit is shorter gets what fits, the shots first. A one-shot take is one beat told in phases. A thin take is sent "
         "back.\n"
         "A paragraph left out takes the house default:\n"
         + "\n".join(f"- {key} ({label}): {default}" for key, label, default in takes_module.STANDING if default)
-        + "\nOn model cinematic: name each character by their own tag with role character, and their character sheet "
+        + "\nOn a film (model cinematic, or film true beside a model the person named): name each character by their own tag with role character, and their character sheet "
         "is what is sent (a character with no sheet is refused); always name the place, role place; never send a "
         "storyboard panel or style picture, but write what it shows into the beats; the one frame allowed is the last frame of the take before, kept with "
-        "video_frame, role frame. A prop that matters is a library entry with role prop. A piece up to 45 seconds is one take, its shots as beats; a longer one is the "
-        "fewest takes, cut where a scene changes."
+        "video_frame, role frame. A prop that matters is a library entry with role prop. A piece one take of the model holds (43 seconds on Kling, 45 on Happy "
+        "Wan) is one take, its shots as beats; a longer one is the fewest takes, cut where a scene changes."
         + "\nSeveral takes of one sequence go on one card. This ends your turn: the person edits the card and presses "
         "Generate, naming the takes approved, or asks for changes. Never write the prompt yourself afterwards: "
         "generate_video with take sends the approved one.\nTo change a take, or to make the next take or episode of the "
@@ -2342,12 +2525,14 @@ TOOLS = [
                             "description": "The take_id of a take shown before, or earlier on this card, which gives whatever this one leaves out.",
                         },
                         "title": {"type": "string", "description": "What the take is, in a few words."},
-                        "model": {"type": "string", "description": "As generate_video's model: standard, fast, draft, cinematic, long, or a fal endpoint id."},
+                        "model": {"type": "string", "description": "As generate_video's model: leave it out for the person's own video model; cinematic for a film take."},
+                        "film": {"type": "boolean", "description": "True on a film take whose model the person named, so the film's rules still hold; cinematic says it alone."},
                         "duration_seconds": {"type": "integer", "minimum": 2, "maximum": 45},
                         "aspect_ratio": {"type": "string", "enum": list(VIDEO_ASPECT_RATIOS)},
                         "resolution": {
-                            "type": "string", "enum": list(VIDEO_RESOLUTIONS["standard"]),
-                            "description": f"{takes_module.USUAL_RESOLUTION} unless the person asked for a sharper one, which takes longer to make.",
+                            "type": "string",
+                            "description": "Leave out for the model's own. A sharper one only where the person asked for it: it "
+                            "takes longer to make.",
                         },
                         "audio": {
                             "type": "boolean",
@@ -2397,7 +2582,7 @@ TOOLS = [
                                     "sound": {
                                         "type": "string",
                                         "description": "What is heard: the place, the effects, a line in full with its speaker "
-                                        "and their voice reference. Empty only for a beat that is quiet beside others.",
+                                        "and their voice in words. Empty only for a beat that is quiet beside others.",
                                     },
                                 },
                                 "required": ["start"],
@@ -3958,16 +4143,13 @@ TITLED = frozenset(name for name, spec in SPECS.items() if spec["input_schema"][
 TAKEN = {
     "generate_image": "references", "generate_video": "references", "shot_redo": "references", "fal_run": "references",
     "media_edit": "media", "audio_stems": "tag", "video_frame": "tag", "shot_dialogue": "audio", "library_look": "tags",
+    "finish_draft": "draft",
 }
 # The tools of a step on a machine or of code: the steps above, the engine they start with, and what is written with none
 BUILDING = TITLED | {"engine_start", "artifact", "game_script", "shader_check", "shader_render", "github_save"}
 # What a tool's `approval` says where the person approves each call of it, and what a project's permissions say
 # where they no longer want to be asked
 APPROVAL_ASK = "ask"
-# How long after a question or card that the page could answer as it stands (a recommended option, a card whose
-# untouched lock-in is valid and approves nothing) the page answers it that way on the person's behalf (`decide_seconds`
-# on `ask` and `ui`), unless they touch it first
-DECIDE_SECONDS = 60
 # How an option of a question would say that it is the recommended one, in lowercase, which the page says itself
 RECOMMENDED_MARK = "(recommended"
 ALWAYS = "always"
@@ -4034,6 +4216,15 @@ TAKE_THIN = (
     "with the same take_ids, giving only what changes: the rest is kept from these."
 )
 DETAIL_HELD = "Every shot is written in full"
+# The presets a film of a few seconds too many stays on, to be retimed (`settled_takes`)
+KLING_PRESETS = ("kling-draft", "kling")
+# What a refusal of a take as written ends with: how to mend it in a small call, since what was given is kept for this turn
+TAKE_MENDED = "Show it again with the same take_id, giving only what changes: the rest is kept."
+# The same for a take whose length its model does not make, with the length it does
+TAKE_RETIMED = (
+    "Time the beats of take {take} to {seconds} seconds and show it again with the same take_id, duration_seconds {seconds}, and "
+    "only the beats that change: the rest is kept, and the beats that begin at or after {seconds} seconds are dropped."
+)
 # The summary a video held for having no sound leaves in the log (`Agent.silence_refused`)
 SILENCE_HELD = "A video is made with its sound"
 # What a picture held for an unshown story is told when it is made again with nothing shown in between
@@ -4059,8 +4250,6 @@ CINEMATIC_SKILL = "cinematic"
 VIDEO_SKILL = "video"
 # The tools whose calls pay a provider for pictures, video, or sound, which `words_first` looks at
 GENERATING = frozenset({"generate_image", "generate_video", "generate_audio"})
-# What the answer of a picture that named no model says where it was drawn on `quick` (`Agent.image_model`)
-DRAWN_QUICK = "Drawn on quick, the default until the film's story and cast are approved; model best draws it for good."
 # The inputs of a card that start empty on the page whatever the card says (`STARTS` in `moody/web/src/studio/ui/values.ts`),
 # so one that holds anything was touched (`touched`)
 STARTS_EMPTY = frozenset({"upload", genui.STYLE_PICKER})
@@ -4133,6 +4322,11 @@ def opening_effort(config: Config) -> str:
     return max(checked_effort(config), known_effort("MOODY_OPENING_EFFORT", config.opening_effort), key=EFFORTS.index)
 
 
+def helper_effort(config: Config, helper: str) -> str:
+    """The effort the turn's subagents work at: the operator's for them, or the agent's own (`controls.SAME_EFFORT`)."""
+    return checked_effort(config) if helper == SAME_EFFORT else helper
+
+
 def loop_settings(
     config: Config,
     limits: dict[str, Any],
@@ -4140,6 +4334,7 @@ def loop_settings(
     cap: tuple[float, bool],
     own_key: str | None = None,
     known: Callable[[str], Model | None] = lambda model_id: None,
+    helper: str = SAME_EFFORT,
 ) -> Settings:
     """What the deployment configures of the SDK's loop, the turn's model, and its person's limits (`Sessions.limits`).
 
@@ -4148,7 +4343,8 @@ def loop_settings(
     `cap` is what the turn's model may cost and whether the balance sets it
     (`Sessions.turn_cap`). A discovered model is asked for the effort it takes
     that is nearest each configured one. `known` prices what the program cannot
-    (`loop.billed`).
+    (`loop.billed`), and `helper` is the effort of its subagents
+    (`helper_effort`).
 
     Raises:
         ValueError: The configured effort is none the loop knows.
@@ -4161,6 +4357,7 @@ def loop_settings(
         model=model.id,
         effort=taken(checked_effort(config)),
         opening_effort=taken(opening_effort(config)),
+        helper_effort=taken(helper_effort(config, helper)),
         thinking=config.agent_thinking,
         fallback_model=config.agent_fallback_model,
         budget_usd=cap[0],
@@ -4183,6 +4380,7 @@ def own_settings(
     fallback: Model | None,
     cap: tuple[float, bool],
     own_key: bool = False,
+    helper: str = SAME_EFFORT,
 ) -> OwnSettings:
     """What the deployment configures of the Moody loop, the turn's model and fallback, and its person's limits.
 
@@ -4193,7 +4391,8 @@ def own_settings(
     a model on Moody's key. `cap` is what the turn's model may cost and
     whether the balance sets it (`Sessions.turn_cap`). `own_key` is whether
     that provider asks on what the person is billed for elsewhere: their own
-    Anthropic key, or their own ChatGPT plan.
+    Anthropic key, or their own ChatGPT plan. `helper` is the effort of its
+    subagents (`helper_effort`).
 
     Raises:
         ValueError: The configured effort is none the loop knows.
@@ -4203,6 +4402,7 @@ def own_settings(
         fallback=fallback if fallback is not None and fallback.provider == model.provider and fallback.id != model.id else None,
         effort=checked_effort(config),
         opening_effort=opening_effort(config),
+        helper_effort=helper_effort(config, helper),
         thinking=config.agent_thinking,
         budget_usd=cap[0],
         turn_limit=int(limits["turn_limit"]),
@@ -5194,6 +5394,9 @@ class Turn:
         # limits and settings as the turn began
         self.limits: dict[str, Any] = profile["limits"]
         self.settings: dict[str, Any] = profile["settings"]
+        # What the operator sets of the agent, as it was when the turn began, and the configuration with it applied
+        self.controls = sessions.controls()
+        self.config = self.controls.applied(sessions.config)
         # Whether ads are for its person (`Sessions.ads_open`), which each call that reaches a platform asks again
         self.ads_open: bool = profile["ads_open"]
         # What the ad platforms answered this turn, which a figure kept has to be in (`Agent.ads_recorded`)
@@ -5317,6 +5520,10 @@ class Turn:
         self.memory_block: str | None = None
         self.memory_block_at: int | None = None
         self.forgotten = False
+
+    def dial(self, key: str) -> Any:
+        """The value of one of the operator's dials for this turn (`controls.DIALS`)."""
+        return self.controls.dial(key, self.sessions.config)
 
     def took_in(self, source: str) -> None:
         """Note that outside content is about to reach the model, through a tool, a picture's reading, or attached files.
@@ -5935,10 +6142,69 @@ class Agent:
             raise ValueError(f"no model on offer here runs on the {loop} loop, which is the loop this turn is on")
         return loop, model
 
+    def job(
+        self,
+        prompt: list[dict[str, Any]],
+        project: dict[str, Any],
+        loop: str,
+        controls: Controls,
+        ads_open: bool = False,
+        own: Sequence[Skill] = (),
+        remembers: bool = False,
+        memory_off: bool = False,
+    ) -> Job:
+        """What a turn of a project is given, whichever loop runs it, with the operator's settings applied.
+
+        Code decides all of this and the model the rest: which skills, tools,
+        and subagents there are, in what order, and which of the tools a
+        request leaves to be searched for (`controls.py`). `own` are the
+        account's skills, and `remembers` whether its memory is on.
+        """
+        config = controls.applied(self.sessions.config)
+        offered = skills_for(controls.skills(self.skills), self.sessions.catalog, project["discipline"])
+        names = [skill.name for skill in offered]
+        withheld = withheld_tools(config, ads_open) | (frozenset() if remembers else MEMORY_TOOLS) | controls.off("tools")
+        on_demand = controls.on_demand(config)
+        served = {name: definition for name, definition in SPECS.items() if name not in withheld}
+        return Job(
+            system=system_prompt(
+                self.sessions.catalog,
+                project,
+                config.tiers,
+                names,
+                loop,
+                remembers=remembers,
+                memory_off=memory_off,
+                guidance=controls.guidance(names, config),
+            ),
+            prompt=prompt,
+            tools=[
+                ToolSpec(
+                    name,
+                    controls.described(name, definition["description"]),
+                    definition["input_schema"],
+                    definition["activity"],
+                    definition["read_only"],
+                    definition["alongside"],
+                    definition["ends_turn"],
+                    searched=on_demand and not controls.carried(name),
+                )
+                for name, definition in served.items()
+            ],
+            unasked=[
+                name
+                for name, definition in served.items()
+                if (definition["approval"] != APPROVAL_ASK and not controls.asks(name))
+                or (definition["always"] and project["permissions"].get(name) == ALWAYS)
+            ],
+            subagents=self.subagents(project, offered, loop, withheld, controls),
+            skills=[*offered, *own],
+        )
+
     async def work(self, turn: Turn, said: dict[str, Any]) -> None:
         """One turn: the loop and model it runs on, its session, what it is told, and the run itself.
 
-        What a turn is given is one `turn.Job`, whichever loop runs it; the
+        What a turn is given is one `turn.Job` (`job`), whichever loop runs it; the
         loops part in where they keep their sessions and how they run. The
         SDK's works in a directory of the project's own (`Workspace`) and
         keeps its session under that directory's key; Moody's keeps its own
@@ -5956,7 +6222,7 @@ class Agent:
             ValueError: The deployment's configuration leaves the turn no model or no effort to run with.
             RuntimeError: The turn is on the Moody loop and this agent was made without providers.
         """
-        config, catalog, project = self.sessions.config, self.sessions.catalog, turn.project
+        config, project, controls = turn.config, turn.project, turn.controls
         loop, model = self.chosen(turn)
         own_key = turn.own_key if model.provider == ANTHROPIC else None
         turn.on_own_key = own_key is not None or model.provider == CHATGPT
@@ -5968,46 +6234,12 @@ class Agent:
             await anyio.to_thread.run_sync(turn.event, "error", dict(CREDITS_STOPPED))
             return
         turn.developing = await anyio.to_thread.run_sync(self.developing, turn)
-        offered = skills_for(self.skills, catalog, project["discipline"])
         own = account_skills(turn.memory.skills, self.skills) if turn.memory is not None else []
         store = Transcript(self.store, turn.project_id)
-        withheld = withheld_tools(config, turn.ads_open) | (MEMORY_TOOLS if turn.memory is None else frozenset())
-        served = {name: definition for name, definition in SPECS.items() if name not in withheld}
-        unasked = [
-            name
-            for name, definition in served.items()
-            if definition["approval"] != APPROVAL_ASK or (definition["always"] and project["permissions"].get(name) == ALWAYS)
-        ]
         activities = {name: definition["activity"] for name, definition in SPECS.items()}
 
         def job(prompt: list[dict[str, Any]]) -> Job:
-            return Job(
-                system=system_prompt(
-                    catalog,
-                    project,
-                    config.tiers,
-                    [skill.name for skill in offered],
-                    loop,
-                    remembers=turn.memory is not None,
-                    memory_off=turn.memory_off,
-                ),
-                prompt=prompt,
-                tools=[
-                    ToolSpec(
-                        name,
-                        definition["description"],
-                        definition["input_schema"],
-                        definition["activity"],
-                        definition["read_only"],
-                        definition["alongside"],
-                        definition["ends_turn"],
-                    )
-                    for name, definition in served.items()
-                ],
-                unasked=unasked,
-                subagents=self.subagents(project, offered, loop, withheld),
-                skills=[*offered, *own],
-            )
+            return self.job(prompt, project, loop, controls, turn.ads_open, own, turn.memory is not None, turn.memory_off)
 
         if loop == CLAUDE_SDK:
             with Workspace(config.loop_root, turn.project_id) as workspace:
@@ -6023,8 +6255,11 @@ class Agent:
                     ]
 
                 prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, resume, history)
+                settings = loop_settings(
+                    config, turn.limits, model, cap, own_key, self.sessions.models.seen, turn.dial("helper_effort"),
+                )
                 brief = Brief(**vars(job(prompt)), session=session, resume=resume, store=store, workspace=workspace)
-                await TurnLoop(self, turn, brief, loop_settings(config, turn.limits, model, cap, own_key, self.sessions.models.seen), activities).run(self.loop)
+                await TurnLoop(self, turn, brief, settings, activities).run(self.loop)
             return
         if self.providers is None:
             raise RuntimeError("this agent was made without providers, so no turn can run on the Moody loop")
@@ -6033,7 +6268,7 @@ class Agent:
         messages = await conversation.load() if resume else []
         prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, resume, lambda: shaped(messages))
         models = self.sessions.models
-        settings = own_settings(config, turn.limits, model, models.get(config.agent_fallback_model), cap, turn.on_own_key)
+        settings = own_settings(config, turn.limits, model, models.get(config.agent_fallback_model), cap, turn.on_own_key, turn.dial("helper_effort"))
         provider = self.providers(model, own_key, turn.user.id)
         try:
             await OwnTurn(
@@ -6224,8 +6459,8 @@ class Agent:
         project = turn.project
         named = self.sessions.catalog.disciplines.get(project["discipline"], {}).get("opening_skill")
         skill = next((skill for skill in self.skills if skill.name == named), None)
-        offered = skills_for(self.skills, self.sessions.catalog, project["discipline"])
-        if not project.get("format") or skill is None or skill not in offered:
+        offered = skills_for(turn.controls.skills(self.skills), self.sessions.catalog, project["discipline"])
+        if not project.get("format") or skill is None or skill.name not in {one.name for one in offered}:
             return ""
         card = opening_card(skill, project["format"])
         if not card:
@@ -6608,7 +6843,8 @@ class Agent:
             log.warning("the reading of %s could not be kept", item["path"], exc_info=True)
 
     def subagents(
-        self, project: dict[str, Any], offered: list[Skill], loop: str = CLAUDE_SDK, withheld: frozenset[str] = frozenset()
+        self, project: dict[str, Any], offered: list[Skill], loop: str = CLAUDE_SDK, withheld: frozenset[str] = frozenset(),
+        controls: Controls = AS_SHIPPED,
     ) -> list[Subagent]:
         """The subagents a project is offered, as the loop the turn runs on takes them.
 
@@ -6622,7 +6858,8 @@ class Agent:
         model is the tier its definition names: as the deployment maps it for
         the SDK's loop, and by name for Moody's, which maps it on the agent's
         own provider (`Models.tier`). On the SDK's loop it is also told how
-        its tools are named there.
+        its tools are named there. What the operator switched off is left out:
+        a subagent, and of the others the tools (`controls.py`).
 
         Raises:
             ValueError: A definition names a tool there is none of.
@@ -6631,6 +6868,7 @@ class Agent:
         models = {"inherit": "inherit", **{tier: registry.tier_id(tier) for tier in ("balanced", "light")}}
         own = [name for name, definition in SPECS.items() if not definition["main_only"] and not definition["by_name"]]
         named_only = frozenset(name for name in withheld if SPECS.get(name, {}).get("by_name"))
+        off = controls.off("tools")
         named = [*own, *(name for name in BUILT_INS if name in ("web_search", "web_fetch"))]
         return [
             Subagent(
@@ -6638,13 +6876,18 @@ class Agent:
                 title=agent.title,
                 description=agent.description,
                 prompt=f"{agent.prompt}\n\n{SUBAGENT_NAMES if loop == CLAUDE_SDK else ''}{SUBAGENT_NOTE}",
-                tools=tuple(matching(agent.tools, [*named, *(name for name in agent.tools if SPECS.get(name, {}).get("by_name"))]))
+                tools=tuple(
+                    name for name in matching(agent.tools, [*named, *(name for name in agent.tools if SPECS.get(name, {}).get("by_name"))])
+                    if name not in off
+                )
                 if agent.tools else (),
                 skills=agent.skills,
                 model=models[agent.model],
                 tier=agent.model,
             )
-            for agent in agents_for(self.agents, self.derived, offered, self.sessions.catalog, project["discipline"], named_only)
+            for agent in controls.agents(
+                agents_for(self.agents, self.derived, offered, self.sessions.catalog, project["discipline"], named_only)
+            )
         ]
 
     def subagent_name(self, turn: Turn, agent_id: str | None) -> str:
@@ -6731,7 +6974,8 @@ class Agent:
                 self.socials_state(turn),
                 *self.ads_state(turn),
                 self.secrets_state(turn),
-                *(GENERATION_STATE if self.generator else ["Generation: not configured on this deployment"]),
+                *([*GENERATION_STATE, *media_models.chosen_lines(self.generator, turn.settings)] if self.generator
+                  else ["Generation: not configured on this deployment"]),
                 f"Outside tools (treg): {'available' if self.treg else 'not configured on this deployment'}",
                 *voices.state_lines(self, project["user_id"]),
                 *self.ready_state(project),
@@ -6815,7 +7059,7 @@ class Agent:
         setting about video says nothing to a project that is not one.
         """
         catalog = self.sessions.catalog
-        offered = {skill.name for skill in skills_for(self.skills, catalog, discipline)}
+        offered = {skill.name for skill in skills_for(self.sessions.controls().skills(self.skills), catalog, discipline)}
         asked = []
         for setting in catalog.settings.values():
             skill = setting_skill(setting, settings.get(setting["id"], setting["default"]))
@@ -7104,6 +7348,8 @@ class Agent:
                     turn.release()
             result.content = redacted(within_reach(result.content), turn.redact)
             result.summary = turn.redact(result.summary)
+            if name in media_models.MODEL_TOOLS:
+                result.summary = media_models.shown(result.summary)
             ended = {"call_id": call_id, "ok": result.ok, "summary": result.summary, **(turn.actor.charge or {})}
             if turn.actor.media_attempt is not None:
                 try:
@@ -7214,11 +7460,16 @@ class Agent:
         `reason`, and a plan with a field that cannot stand, are refused
         before the person is asked anything. A change the person declined, or
         did not answer, is logged as that (`ads_outcome`).
+
+        The operator may have any other tool that changes something ask as
+        well (`controls.Controls.asks`); none that asks here can be made not to.
         """
         definition = SPECS.get(name)
         if definition is None:
             return False, f"There is no tool {name}."
-        if definition["approval"] != APPROVAL_ASK or (name == "http_request" and str(arguments.get("method") or "GET").upper() in relay.READS):
+        if definition["approval"] != APPROVAL_ASK and not turn.controls.asks(name):
+            return True, ""
+        if name == "http_request" and str(arguments.get("method") or "GET").upper() in relay.READS:
             return True, ""
         if name == "ads":
             if self.held(turn, name, agent_id):
@@ -7287,7 +7538,7 @@ class Agent:
             if privacy in ("unlisted", "private"):
                 return f"{'An' if privacy == 'unlisted' else 'A'} {privacy} post{carried}, in your name."
             return f"A post{carried} everyone there sees, in your name."
-        return ""
+        return "This studio asks you before this step."
 
     def treg_item(self, tool: str) -> str:
         """The margin item a treg tool's calls are charged under, by what its catalog entry says it makes (`spending_item`).
@@ -7333,9 +7584,18 @@ class Agent:
         the endpoint was named), and the figure is the one its wait is a
         multiple of (`CatalogPreset.expected_seconds`). A call that makes an
         approved take names the take alone, so its length, resolution, and
-        model are read from the take as it stands (`Sessions.take_history`).
-        A length that cannot be read gives nothing rather than a guess.
+        model are read from the take as it stands (`Sessions.take_history`). A
+        call that names no model, or the film route, is expected as the
+        person's own model or Moody's, and `finish_draft` by its draft's
+        length (`KLING_FINISH_PACE`, or `ENLARGE_PACE` past its hour). A length that cannot be read gives nothing
+        rather than a guess.
         """
+        if name == "finish_draft":
+            drafted = self.found_draft(turn, str(arguments.get("draft") or ""))
+            if drafted is None:
+                return None
+            start, each = ENLARGE_PACE if past_its_hour(drafted["draft"]) else KLING_FINISH_PACE
+            return round(start + each * float(drafted["draft"].get("seconds") or 0))
         if name != "generate_video":
             return None
         if isinstance(take_id := arguments.get("take"), str):
@@ -7347,6 +7607,8 @@ class Agent:
             expected = takes_module.expected_seconds(history.take) if history is not None else None
             return None if expected is None else round(expected)
         model = str(arguments.get("model") or "")
+        if model in ("", takes_module.CINEMATIC):
+            model = str(turn.settings.get(media_models.SETTINGS["video"]) or DEFAULT_VIDEO_MODEL)
         preset = video_preset(model)
         if preset is None or preset.pace is None:
             return None
@@ -7394,7 +7656,8 @@ class Agent:
         engine's command channel, or a look at its screen, is titled with the engine's app, read
         from the engine the call names (one that names no engine of the project is "Engine"), a
         channel's call with the command it runs (`channel_command`), wherever the engine runs. A
-        generation on a fal endpoint, not a preset, names the endpoint. A GitHub call names its
+        generation on an endpoint, not a preset, names its model, and a line of
+        `media_models.MODEL_TOOLS` passes `media_models.shown`. A GitHub call names its
         repository wherever the project links more than one, so an approval to open or merge a
         pull request says which. No title names the agent's workspace or its machine: the person
         sees what was done, never where. Nor does one name fal or treg, which the person meets as
@@ -7418,12 +7681,13 @@ class Agent:
         sound = INSTRUMENTAL_NOUN if arguments.get("instrumental") else AUDIO_NOUNS.get(arguments.get("model", ""), AUDIO_NOUNS.get(arguments.get("kind", ""), "sound"))
         command = self.channel_command(arguments.get("method", ""), arguments.get("params"))
         model = arguments.get("model")
-        on = f" on {model}" if isinstance(model, str) and preset_named(model) not in (*IMAGE_MODELS, *VIDEO_MODELS, *IMAGE_PRESETS, *VIDEO_PRESETS) else ""
+        presets = (takes_module.CINEMATIC, *IMAGE_MODELS, *VIDEO_MODELS, *IMAGE_PRESETS, *VIDEO_PRESETS)
+        on = f" on {media_models.name_of(model)}" if isinstance(model, str) and model and preset_named(model) not in presets else ""
         linked = turn.project["github_repos"]
         posted_to = self.social_title(turn, str(arguments.get("social") or "")) if name == "social_post" else ""
         repo = str(arguments.get("repo") or (linked[0] if len(linked) > 1 else ""))
         hub = f"in {repo}" if repo else "on GitHub"
-        return {
+        line = {
             "ask_user": "Asking you",
             "update_plan": "Updating the plan",
             "set_library_sections": "Arranging the library",
@@ -7436,9 +7700,10 @@ class Agent:
             f"{arguments.get('tag') or PurePosixPath(str(arguments.get('path') or '')).name or 'a video'}",
             "fal_models": f"Searching the models for {arguments['query']}" if arguments.get("query")
             else f"Listing the {arguments['category']} models" if arguments.get("category") else "Listing the models",
-            "fal_model": f"Reading {arguments.get('endpoint', '')}",
+            "fal_model": f"Reading about {media_models.name_of(str(arguments.get('endpoint') or ''))}",
             "generate_image": f"Generating {count} image{'s' if count != 1 else ''}{on}",
             "generate_video": f"Generating a video{on}",
+            "finish_draft": f"Making {draft_named(arguments.get('draft'))} in 1080p",
             "generate_audio": f"Generating {count} {sound}{'s' if count != 1 else ''}{on}",
             "voice_clone": "Learning your voice",
             "voice_delete": "Deleting your voice",
@@ -7451,7 +7716,7 @@ class Agent:
             "media_edit": ("Checking" if arguments.get("preflight") else "Applying") + " a media edit",
             "media_feedback": "Recording your choice",
             "shot_dialogue": "Replacing a line of dialogue",
-            "fal_run": f"Running {arguments.get('endpoint', '')}",
+            "fal_run": f"Running {media_models.name_of(str(arguments.get('endpoint') or ''))}",
             "audio_stems": f"Separating the sound of {arguments.get('tag') or PurePosixPath(str(arguments.get('path') or '')).name or 'a file'}",
             "shot_redo": f"Making {redo_title(arguments)} of {arguments.get('edit') or 'the edit'} again",
             "game_character": f"Building {arguments.get('name') or arguments.get('image', 'the character')} in 3D",
@@ -7528,6 +7793,7 @@ class Agent:
                 else "Looking through the Unreal Editor's tools"
             ),
         }.get(name, name)
+        return media_models.shown(line) if name in media_models.MODEL_TOOLS else line
 
     # The account's memory (`memory.py`)
 
@@ -7650,7 +7916,7 @@ class Agent:
         no preference on carries none.
 
         A question with a recommendation carries `decide_seconds`
-        (`DECIDE_SECONDS`): the page sends the recommendation as the answer
+        (the operator's dial `decide_seconds`): the page sends the recommendation as the answer
         once that long has passed with the person not touching it, so a
         production does not stall on a choice the agent could make. A
         `public` question, about something others will see done in the
@@ -7694,9 +7960,9 @@ class Agent:
         """
         if turn.asked:
             raise Refused(409, "Ask one question at a time; ask this one after the person answers.")
-        if turn.questioned and not turn.wrote:
+        if turn.questioned and not turn.wrote and turn.controls.holds("answer_first"):
             raise Refused(409, UNANSWERED)
-        if REFERRING.search(question) and not turn.shown:
+        if REFERRING.search(question) and not turn.shown and turn.controls.holds("show_before_asking"):
             raise Refused(409, UNSHOWN_REFERENT)
         chosen = None if recommended is None else next((option for option in options if option.strip() == recommended.strip()), None)
         if recommended is not None and chosen is None:
@@ -7711,14 +7977,15 @@ class Agent:
                 "An option's text is only the option: take the words that say it is recommended out of it, and name "
                 "that option in recommended. Ask again.",
             )
-        if recommended is None and turn.delivery is not None and not self.told_before(turn, turn.delivery[1]):
+        ends_in_a_line = recommended is None and turn.delivery is not None and turn.controls.holds("short_endings")
+        if ends_in_a_line and not self.told_before(turn, turn.delivery[1]):
             raise Refused(409, *turn.delivery)
         turn.asked = True
         asked: dict[str, Any] = {"question": question, "options": options}
         if chosen is not None:
             asked["recommended"] = chosen
-            if not public:
-                asked["decide_seconds"] = DECIDE_SECONDS
+            if not public and (seconds := turn.dial("decide_seconds")):
+                asked["decide_seconds"] = seconds
         turn.event("ask", asked)
         return Result(
             "The question is with the person now, and this turn is over. Their answer is the next message you get.",
@@ -7759,7 +8026,7 @@ class Agent:
         (`soundtrack.wishes`), which is read here, on the call's own thread,
         since the end of a turn may not wait on the database.
         """
-        if kind == "video" and sound:
+        if kind == "video" and sound and turn.controls.holds("sound_always"):
             turn.mute = sound in reading.MUTE and not soundtrack.wishes(self.persons_words(turn))
 
     def silence_refused(self, turn: Turn, because: str | None) -> str | None:
@@ -7769,6 +8036,8 @@ class Agent:
         files, and it is no voice to speak in; words, where the person sent
         them as a wish for silence that still stands (`soundtrack.unasked`).
         """
+        if not turn.controls.holds("sound_always"):
+            return None
         given = (because or "").strip()
         if not given:
             return soundtrack.refusal()
@@ -7808,9 +8077,11 @@ class Agent:
           is held until the conversation shows a numbered story:
           `STORY_LINES` lines that open on a number (`NUMBERED_LINE`), in a
           message or card of the agent's or a story the person wrote. A
-          picture on the `quick` model (`image_model`) never is: it is part
-          of showing the story, on the card after it in the same message,
-          and costs seconds.
+          picture never is on the `quick` model, nor, while the operator
+          keeps quick pictures on (`draft_pictures`), while the production's
+          ideas are being found (`Turn.developing`) or at resolution `1K`:
+          such a picture is part of showing the story, on the card after it
+          in the same message.
 
         A spoken line held back of a project whose discipline opens with
         the `video` skill, whose look nothing has settled
@@ -7857,16 +8128,17 @@ class Agent:
             turn.words_done = True
             return
         speech = (
-            name == "generate_audio"
+            turn.controls.holds("words_first")
+            and name == "generate_audio"
             and arguments.get("kind") == "speech"
             and (arguments.get("save_to") or {}).get("section") != voices.SECTION
             and voices.is_stock(arguments.get("voice"))
         )
         road = self.cinematic(turn)
-        story = road and not turn.story_shown and not (
+        drafts = turn.controls.holds("draft_pictures") and (turn.developing or arguments.get("resolution") == "1K")
+        story = turn.controls.holds("story_first") and road and not turn.story_shown and not (
             name == "generate_image"
-            and self.image_model(turn, arguments.get("model"), arguments.get("references"), arguments.get("resolution"))
-            in ("quick", *IMAGE_MODELS["quick"])
+            and (drafts or preset_named(str(arguments.get("model") or "")) in ("quick", *IMAGE_MODELS["quick"]))
         )
         if not speech and not story:
             return
@@ -7888,7 +8160,8 @@ class Agent:
             return
         why = [f"Show the person first, in your message, {' and '.join(unshown)}."]
         opens_with = self.sessions.catalog.disciplines.get(turn.project["discipline"], {}).get("opening_skill")
-        if speech and not road and opens_with == VIDEO_SKILL and self.look_unsettled(turn):
+        looks_first = turn.controls.holds("look_first")
+        if speech and not road and looks_first and opens_with == VIDEO_SKILL and self.look_unsettled(turn):
             why.append(LOOK_UNSETTLED)
         with turn.holding:
             if turn.held_at is None:
@@ -8977,6 +9250,8 @@ class Agent:
         left: list[str] | None = None,
         fetch: Callable[[str, int], tuple[bytes, str]] | None = None,
         silent: bool = False,
+        board_pictures: int = 0,
+        notes: list[str] | None = None,
     ) -> tuple[dict[str, Any] | None, list[dict[str, Any]], list[tuple[str, str, bytes]]]:
         """Store generated files in the library bucket: in the target entry where there is one, else beside the project.
 
@@ -9006,6 +9281,12 @@ class Agent:
         made with none for a reason that held: a clip cut to a recording is
         mute by itself, and the cut made of it is what is listened for.
 
+        A video that opens on a board of `board_pictures` reference pictures
+        (`generation.boarded`) is cut where the board ends before it is
+        measured or stored (`board.trimmed`). `notes` is told where the board
+        ran over, so the film is shorter than asked, and what a film that
+        cannot be cut, which is kept as it came, opens on.
+
         Raises:
             Refused: 413 for a file over the limit, where no `left` is given; as `unkept` says.
         """
@@ -9033,6 +9314,19 @@ class Agent:
                     raise Refused(502, f"{missed}, so it was not kept.") from missed
                 left.append(f"{missed}, so it was not kept")
                 continue
+            if board_pictures and content_type.startswith("video/"):
+                try:
+                    data, over = board.trimmed(data, board_pictures)
+                    if over >= 0.5 and notes is not None:
+                        about = f"{round(over * 2) / 2:g}"
+                        notes.append(
+                            f"The film came about {about} second{'' if about == '1' else 's'} shorter than asked: the model "
+                            "held its opening too long, and that part is cut. Say so in one short line."
+                        )
+                except board.Uncut as reason:
+                    log.warning("A film's board could not be cut: %s", reason)
+                    if notes is not None:
+                        notes.append("The film could not be cut where it starts, so its first second shows the reference pictures.")
             files.append((f"{content_type.split('/')[0]} {place} of {len(urls)}", content_type.split("/")[0], data))
             extension = PurePosixPath(url.split("?")[0]).suffix[:6] or mimetypes.guess_extension(content_type) or ".bin"
             name = f"{stem}-{uuid.uuid4().hex[:6]}{extension}"
@@ -9247,7 +9541,7 @@ class Agent:
         if made is not None:
             files = [one for one in files if one.kind == made] or files
         if made is not None and not files:
-            left.append(f"fal's answer held no file: {json.dumps(file_free(output, sent))[:OUTPUT_LIMIT // 10]}")
+            left.append(f"fal's answer held no file: {json.dumps(file_free(without_draft(output), sent))[:OUTPUT_LIMIT // 10]}")
         return files, left
 
     def endpoint_generated(
@@ -9264,6 +9558,7 @@ class Agent:
         noun: str | None = None,
         billed_as: Callable[[dict[str, float]], dict[str, float]] | None = None,
         silent: bool = False,
+        board_pictures: int = 0,
     ) -> Result:
         """What a generation tool gives back for an endpoint's runs, each its answer and its billed units: their files kept as a preset's are, and their charge.
 
@@ -9271,8 +9566,9 @@ class Agent:
         what its answer says it made (`made_units`) with what the call knew
         beside it (`known`: a sound's characters, the length it asked for),
         as the endpoint bills those (`billed_as`, where it bills more than it
-        makes: a cinematic take's reference videos); the sum is charged under
-        the item of what the tool makes (`MADE_ITEMS`). `silent` is `keep`'s.
+        makes: Happy Wan's reference videos); the sum is charged under
+        the item of what the tool makes (`MADE_ITEMS`). `silent` and
+        `board_pictures` are `keep`'s.
         """
         generator = self.require_generator()
         outputs = [output for output, _ in runs]
@@ -9299,7 +9595,10 @@ class Agent:
         else:
             credits = turn.charged(MADE_ITEMS[made], cost, endpoint=endpoint, units=totals)
         stem = ((target or {}).get("tag") or noun or made).replace(" ", "-").lstrip("@")
-        target, media, pictures = self.keep(turn, [one.url for files in kept for one in files], target, stem, told, silent=silent)
+        target, media, pictures = self.keep(
+            turn, [one.url for files in kept for one in files], target, stem, told, silent=silent,
+            board_pictures=board_pictures, notes=told,
+        )
         seeds = [output["seed"] for output in outputs if isinstance(output, dict) and output.get("seed") is not None]
         seed = seeds[0] if len(seeds) == 1 else seeds or None
         return self.generated(noun or made, endpoint, media, target, seed, credits, self.pictured(pictures) if looks else None, told)
@@ -9320,12 +9619,14 @@ class Agent:
     ) -> Result:
         """Generate images on a preset (`image_arguments`), on one that is an endpoint of fal's catalog, or on any fal endpoint that makes them (`endpoint_call`).
 
-        A call that names no model runs on the one the project's work is at
-        (`image_model`), and its answer says where that was `quick`.
-
         A preset named as it was called before (`preset_named`) runs as the
         one it is called now, since an earlier project's conversation still
-        shows the agent calls that name it.
+        shows the agent calls that name it. A call that names no model is made
+        with the person's image model or what takes what it gives
+        (`media_models.settle`), and the answer says why where that is another.
+        Where the operator switched quick pictures off (`draft_pictures`), a
+        film project's call of that kind that asks for `1K` is made at the
+        model's usual size.
 
         `scene` names the scene whose look the picture is made in (`call_look`):
         the look's sentences end the prompt, its pictures follow the call's own
@@ -9337,14 +9638,25 @@ class Agent:
                 given with one built here; and as `call_look`, `endpoint_call`, and `save_target` do.
         """
         generator = self.require_generator()
-        unnamed = model is None
-        model = self.image_model(turn, model, references, resolution)
         in_look, sent, _ = self.call_look(turn, scene, references or [])
         prompt = looks.said_in(prompt, in_look)
+        line = None
+        if model is None:
+            if resolution == "1K" and not turn.controls.holds("draft_pictures") and (turn.developing or self.cinematic(turn)):
+                resolution = None
+            need = media_models.Need(
+                "image", shape=None if aspect_ratio == "auto" else aspect_ratio, resolution=resolution,
+                pictures=len(set(references or [])) + len(sent),
+            )
+            with fal_refusals():
+                settled = media_models.settle(generator, str(turn.settings.get(media_models.SETTINGS["image"]) or ""), need)
+            model, line = settled.offer.id, settled.line or None
+            resolution = settled.resolution if resolution else None
+        model = preset_named(model)
         if model not in IMAGE_MODELS:
             given = {"count": count, "aspect_ratio": aspect_ratio, "resolution": resolution}
             endpoint, arguments, told, chosen = self.with_look_pictures(turn, sent, references or [], lambda: self.endpoint_call(
-                turn, "image", model, "best, quick, or storyboard", prompt, references or [], ("image",), given, input,
+                turn, "image", model, "nano-banana-2, best, quick, or storyboard", prompt, references or [], ("image",), given, input,
                 IMAGE_PRESETS.get(model),
             ))
             priced_first(generator, endpoint)
@@ -9352,7 +9664,8 @@ class Agent:
             target = self.save_target(turn, save_to)
             ran = self.submitted(turn, endpoint, arguments, IMAGE_SECONDS)
             result = self.endpoint_generated(turn, "image", endpoint, [ran], [url for _, _, url in chosen], target, told, look, {})
-            return self.noted(self.look_checked(turn, in_look, result), self.style_reminder(turn, references or [], save_to))
+            result = self.noted(self.look_checked(turn, in_look, result), line)
+            return self.noted(result, self.style_reminder(turn, references or [], save_to))
         if input:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         if len(references or []) > IMAGE_REFERENCES[model]:
@@ -9375,40 +9688,8 @@ class Agent:
         stem = ((target or {}).get("tag") or "image").lstrip("@")
         target, media, files = self.keep(turn, [image["url"] for image in output["images"]], target, stem)
         result = self.generated("image", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
-        result = self.noted(result, DRAWN_QUICK if unnamed and model == "quick" else None)
-        return self.noted(self.look_checked(turn, in_look, result), self.style_reminder(turn, references or [], save_to))
-
-    def image_model(self, turn: Turn, model: str | None, references: Sequence[str] | None, resolution: str | None) -> str:
-        """The model a picture is made on: the one its call names, as it is called now (`preset_named`), or the project's default.
-
-        While a production's ideas are still being found (`Turn.developing`)
-        that is `quick`, since what is still open changes, and the person
-        waits for every picture of it; once they locked its picture and its
-        cast (`film_locked`), and outside a production, it is `best`. A call
-        that asks for what `quick` has not (a resolution, more references
-        than it takes) is for `best`.
-        """
-        if model is not None:
-            return preset_named(model)
-        fits = not resolution and len(references or []) <= IMAGE_REFERENCES["quick"]
-        return "quick" if fits and turn.developing and not self.film_locked(turn) else "best"
-
-    def film_locked(self, turn: Turn) -> bool:
-        """Whether the person approved a film's picture (`media_route.STYLE_TAG`) and another beside it, a face.
-
-        The card that shows them approves them as it is locked in
-        (`approval.approved_whole`), a step before the plan that ends
-        `developing`, and what is made from then on is for good. Either alone
-        says nothing: a style or a product the person brought is approved
-        before anything is shown. The pictures of a look that is fixed
-        (`looks.RECORD`) are no approval of the film.
-        """
-        approved = {
-            row["tag"] for row in self.sessions.project_assets(turn.project)
-            if approval.normal_status(row["metadata"].get(approval.STATUS)) == approval.STATUSES[0]
-            and looks.RECORD not in row["metadata"] and reference_media(row, ("image",)) is not None
-        }
-        return media_route.STYLE_TAG in approved and len(approved) > 1
+        result = self.noted(self.look_checked(turn, in_look, result), line)
+        return self.noted(result, self.style_reminder(turn, references or [], save_to))
 
     def style_reminder(self, turn: Turn, references: list[str], save_to: dict[str, Any] | None) -> str | None:
         """The line that ends an image's result where the project's style picture was left out of its references.
@@ -9454,7 +9735,7 @@ class Agent:
         duration_seconds: int | None = None,
         aspect_ratio: str | None = None,
         resolution: str | None = None,
-        model: str = "standard",
+        model: str | None = None,
         input: dict[str, Any] | None = None,
         save_to: dict[str, Any] | None = None,
         look: bool = False,
@@ -9471,7 +9752,7 @@ class Agent:
         references, length, frame, resolution, sound, and model are theirs, so
         none of those may be given beside it, and its `tool_end` records the
         take and the approval it used, which no second call spends again. A
-        take on the cinematic preset is held again, as it is made, to the
+        film take is held again, as it is made, to the
         cinematic route's rules against the library as it stands
         (`takes.cinematic_refusal`), so a sheet deleted after the card was
         shown is not made up for by the face.
@@ -9481,26 +9762,33 @@ class Agent:
         or an endpoint's own field in `input`. An approved take is made as it
         was approved.
 
-        On the cinematic preset every reference that has a character sheet is
-        sent as the sheet (`takes.stand_ins`), with or without a take.
+        A call that names no model, or names the film route (`cinematic`), is
+        made with the person's video model or what takes what it gives
+        (`media_models.settle`), at the length that model makes for the one
+        asked, and the answer says why where either is another. In a film every
+        reference that has a character sheet is sent as the sheet
+        (`takes.stand_ins`), with or without a take.
 
-        A preset runs at 720p unless given another resolution, and in
-        `VIDEO_FRAME` unless given another frame, except that standard, fast,
-        and draft given a picture or a clip (`FRAMED_KINDS`) follow its frame
-        (`auto`), so a wide picture animated stays wide; cinematic's
-        references are a cast to act, not a frame to keep, and neither are a
-        look's pictures. An endpoint runs at
-        its own defaults, so one that follows its first frame's shape keeps it. A
-        video is waited for `VIDEO_SECONDS`, and one on cinematic's endpoints,
+        A model settled that way is given `VIDEO_FRAME`, or the first frame it
+        makes, where the call gives none, except that a clip given a picture or
+        a clip follows its frame (`auto`) where the model can, so a wide picture
+        animated stays wide; a film's references are a cast to act, not a frame
+        to keep, and neither are a look's pictures. A preset named in the call
+        keeps its own defaults, standard, fast, and draft following a picture or
+        a clip (`FRAMED_KINDS`) the same way, and an endpoint named runs at its
+        own, so one that follows its first frame's shape keeps it. A video is
+        waited for `VIDEO_SECONDS`, and one on a catalog preset's endpoints,
         named as the preset or by an endpoint's id (`video_preset`), longer
         where its length and resolution need it
-        (`CatalogPreset.wait_seconds`), up to `VIDEO_WAIT_CEILING`. A
-        cinematic take is charged as fal bills it: where fal does not say
-        what it billed, the seconds it made and those of its reference
-        videos, at its resolution (`CatalogPreset.billed_seconds`).
+        (`CatalogPreset.wait_seconds`), up to `VIDEO_WAIT_CEILING`. It is
+        charged as billed: where the provider does not say what it billed, the
+        seconds it made, those of a Kling film's board (`generation.boarded`),
+        and Happy Wan's reference videos, at its resolution
+        (`CatalogPreset.billed_seconds`). A Kling draft at 480p leaves in its
+        record what `finish_draft` makes it in 1080p from.
 
         A video made without a take carries its `scene`'s look as an image does
-        (`tool_generate_image`); the cinematic preset is sent its sentences and
+        (`tool_generate_image`); a film is sent its sentences and
         no picture, since it is sent no picture but its cast, places, props,
         and the frame it continues from. An approved take holds its look
         already (`takes.in_look`), so it is made only while its scene's look is
@@ -9522,17 +9810,19 @@ class Agent:
         """
         generator = self.require_generator()
         approval: dict[str, Any] | None = None
+        film, line = model == takes_module.CINEMATIC, None
         if take is not None:
             given = {"prompt": prompt, "references": references, "duration_seconds": duration_seconds,
                      "aspect_ratio": aspect_ratio, "resolution": resolution, "audio": audio, "input": input,
                      soundtrack.REASON: silent_because}
             extra = [name for name, value in given.items() if value is not None]
-            if extra or model != "standard":
+            if extra or model is not None:
                 raise Refused(400, f"A take carries its own {', '.join(extra or ['model'])}: give take, and only save_to and look beside it.")
             approval = self.approved_take(turn, take)
             approved: takes_module.Take = approval["take"]
             prompt, references, duration_seconds = approval["prompt"], approved.tags(), approved.duration_seconds
-            aspect_ratio, resolution, audio, model = approved.aspect_ratio, approved.resolution, approved.audio, approved.model
+            aspect_ratio, resolution, audio = approved.aspect_ratio, approved.resolution or None, approved.audio
+            model, film = approved.model, approved.film
             save_to = save_to or approval["save_to"]
             in_look, sent, rows = self.call_look(turn, approved.scene or looks.OUTSIDE, approved.tags())
             refused = takes_module.cinematic_refusal(approved, rows or self.sessions.project_assets(turn.project))
@@ -9541,7 +9831,7 @@ class Agent:
             if approved.scene and (in_look is None or in_look.key() != approved.look_key):
                 raise Refused(409, LOOK_CHANGED.format(take=take, scene=approved.scene))
             # What the card lists with another under one tag: the second frame of a look the take sends
-            listed = approved.model != takes_module.CINEMATIC and any(tag.startswith(looks.TAG) for tag in approved.tags())
+            listed = not approved.film and any(tag.startswith(looks.TAG) for tag in approved.tags())
             sent = tuple(one for one in sent if one.line != looks.APPROVED) if listed else ()
         elif self.asks_before_video(turn):
             raise Refused(409, TAKE_FIRST)
@@ -9552,14 +9842,49 @@ class Agent:
         if approval is None:
             in_look, sent, _ = self.call_look(turn, scene, references or [])
             prompt = looks.said_in(prompt, in_look)
-            if model == takes_module.CINEMATIC:
+            if film:
                 sent = ()
-        turn.actor.look_pictures = sent[: max(0, VIDEO_REFERENCES - len(references or []))]
-        result = self.video_made(turn, generator, prompt, references, duration_seconds, aspect_ratio, resolution, model, input, save_to, look, audio)
-        result = self.look_checked(turn, in_look, result)
+            if model is None or film:
+                tags = [normal_tag(tag) for tag in references or []]
+                library = self.sessions.project_assets(turn.project) if tags else []
+                pictures, clips, sounds = takes_module.reference_counts(sent_rows(library, tags, film))
+                need = media_models.Need(
+                    "video", film=film, seconds=duration_seconds, shape=aspect_ratio, resolution=resolution,
+                    pictures=pictures + len(sent), clips=clips, sounds=sounds, silent=soundtrack.switched_off(audio, input),
+                )
+                with fal_refusals():
+                    settled = media_models.settle(generator, str(turn.settings.get(media_models.SETTINGS["video"]) or ""), need)
+                model, line = settled.offer.id, settled.line or None
+                duration_seconds = settled.seconds or duration_seconds
+                resolution = settled.resolution if resolution else None
+                shapes = settled.offer.shapes
+                if aspect_ratio is None:
+                    framed = not film and pictures + clips > 0 and "auto" in shapes
+                    aspect_ratio = "auto" if framed else VIDEO_FRAME if not shapes or VIDEO_FRAME in shapes else shapes[0]
+        model = model or "standard"
+        room = min(VIDEO_REFERENCES, takes_module.offer_of(model).pictures)
+        turn.actor.look_pictures = sent[: max(0, room - len(references or []))]
+        result = self.video_made(
+            turn, generator, prompt, references, duration_seconds, aspect_ratio, resolution, model, film, input, save_to, look,
+            audio, take,
+        )
+        result = self.noted(self.look_checked(turn, in_look, result), line)
         if approval is not None:
             result.record.update({"take": take, "approval": approval["approval"]})
-        return self.noted(result, TAKE_MADE)
+        return self.handed_over(result)
+
+    def handed_over(self, result: Result) -> Result:
+        """A new video's result ending with what the agent does with it (`TAKE_MADE`), and for a draft with `DRAFT_MADE`.
+
+        A draft is what `noted_draft` recorded; the line names it by its
+        entry's tag, else the take the call was made from, else `last`, since a
+        clip saved nowhere has no other name.
+        """
+        result = self.noted(result, TAKE_MADE)
+        note = result.record.get("draft")
+        if note is None:
+            return result
+        return self.noted(result, DRAFT_MADE.format(named=note["entry"].get("tag") or result.record.get("take") or "last"))
 
     def video_made(
         self,
@@ -9571,10 +9896,12 @@ class Agent:
         aspect_ratio: str | None,
         resolution: str | None,
         model: str,
+        film: bool,
         input: dict[str, Any] | None,
         save_to: dict[str, Any] | None,
         look: bool,
         audio: bool | None,
+        take: str | None,
     ) -> Result:
         """Make the video `tool_generate_video` settled on, from its prompt and settings, and keep it (that tool's docblock)."""
         silent = soundtrack.switched_off(audio, input)
@@ -9582,26 +9909,29 @@ class Agent:
             preset = VIDEO_PRESETS.get(model)
             given = {"duration_seconds": duration_seconds, "aspect_ratio": aspect_ratio, "resolution": resolution, "audio": audio}
             sheets = None
-            if model == takes_module.CINEMATIC and references:
-                sheets = takes_module.stand_ins(references, self.sessions.project_assets(turn.project))
+            if film and references:
+                library = self.sessions.project_assets(turn.project)
+                sheets = takes_module.film_stand_ins(film, model, references, library)
             endpoint, arguments, told, chosen = self.with_look_pictures(
                 turn, turn.actor.look_pictures, references or [], lambda: self.endpoint_call(
-                    turn, "video", model, "standard, fast, draft, cinematic, or long", prompt, references or [],
+                    turn, "video", model, "standard, fast, draft, kling-draft, kling, happy-wan, or long", prompt, references or [],
                     VIDEO_REFERENCE_KINDS, given, input, preset, sheets,
                 )
             )
             priced_first(generator, endpoint)
             made_at, wait = str(arguments.get("resolution", "")), VIDEO_SECONDS
-            paced = video_preset(endpoint)
+            pictures = boarded(endpoint, arguments)
+            lead = board.lead(pictures)
+            paced = video_preset(endpoint, made_at or None)
             if paced is not None:
                 made_at = made_at or str(self.endpoint_default(endpoint, "resolution") or "")
                 made_seconds = float(duration_seconds or self.default_seconds(endpoint) or 0)
-                wait = self.take_wait(turn, paced, made_seconds, made_at)
-            known = {"second": float(duration_seconds)} if duration_seconds else {}
-            self.reserve(turn, endpoint, "video", {**asked_units(arguments, "video"), **known})
-            target = self.save_target(turn, save_to)
-            ran = self.submitted(turn, endpoint, arguments, wait)
+                wait = self.take_wait(turn, paced, made_seconds + lead, made_at)
+            seconds = duration_seconds or (self.default_seconds(endpoint) if lead else None)
+            known = {"second": float(seconds) + lead} if seconds else {}
             billed_as = None
+            # A Kling endpoint named by its id is billed by resolution as its preset is
+            preset = preset or (paced if endpoint in takes_module.KLING_ENDPOINTS else None)
             if preset is not None:
                 clips = sum(float(item.get("seconds") or 0) for _, item, _ in chosen if item["kind"] == "video")
                 price = generator.price(endpoint)
@@ -9611,23 +9941,29 @@ class Agent:
                         return units
                     return {**units, "second": preset.billed_seconds(units["second"], clips, made_at, price)}
 
+            asked = {**asked_units(arguments, "video"), **known}
+            self.reserve(turn, endpoint, "video", billed_as(asked) if billed_as else asked)
+            target = self.save_target(turn, save_to)
+            ran = self.submitted(turn, endpoint, arguments, wait)
             sent = [url for _, _, url in chosen]
-            return self.endpoint_generated(
-                turn, "video", endpoint, [ran], sent, target, told, look, known, billed_as=billed_as, silent=silent
+            result = self.endpoint_generated(
+                turn, "video", endpoint, [ran], sent, target, told, look, known, billed_as=billed_as, silent=silent,
+                board_pictures=pictures,
             )
+            return self.noted_draft(result, endpoint, arguments, ran[0], target, pictures)
         if input:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         resolution = resolution or "720p"
         if len(references or []) > VIDEO_REFERENCES:
-            raise Refused(400, f"A video takes at most {VIDEO_REFERENCES} references; cinematic takes more.")
+            raise Refused(400, f"A video takes at most {VIDEO_REFERENCES} references; happy-wan takes more.")
         if model == "draft":
             resolution = "480p"
         if duration_seconds and duration_seconds > VIDEO_LONGEST[model]:
             raise Refused(
-                400, f"The {model} model makes clips of at most {VIDEO_LONGEST[model]} seconds; cinematic makes them up to 45."
+                400, f"The {model} model makes clips of at most {VIDEO_LONGEST[model]} seconds; happy-wan makes them up to 45."
             )
         if duration_seconds and duration_seconds < VIDEO_SHORTEST:
-            raise Refused(400, f"The {model} model makes clips of at least {VIDEO_SHORTEST} seconds; cinematic makes them from 2.")
+            raise Refused(400, f"The {model} model makes clips of at least {VIDEO_SHORTEST} seconds; happy-wan makes them from 2.")
         if resolution not in VIDEO_RESOLUTIONS[model]:
             raise Refused(400, f"The {model} model makes {' or '.join(VIDEO_RESOLUTIONS[model])}; use standard for {resolution}.")
         chosen = self.references(turn, references or [], VIDEO_REFERENCE_KINDS)
@@ -9646,9 +9982,130 @@ class Agent:
         target, media, files = self.keep(turn, [output["video"]["url"]], target, stem, silent=silent)
         return self.generated("video", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
 
+    def noted_draft(
+        self, result: Result, endpoint: str, arguments: dict[str, Any], output: Any, target: dict[str, Any] | None, pictures: int,
+    ) -> Result:
+        """A Kling result made at 480p, with what `finish_draft` makes it in 1080p from in its record.
+
+        The provider's draft id is private: it goes in the call's record, which
+        the page is never sent (`Sessions.shown_events`), and in no text the
+        agent reads. `handed_over` says what to do with a draft.
+        """
+        draft_id = output.get("draft_id") if isinstance(output, dict) else None
+        if endpoint not in takes_module.KLING_ENDPOINTS or not result.media or not isinstance(draft_id, str) or not draft_id:
+            return result
+        if str(arguments.get("resolution") or self.endpoint_default(endpoint, "resolution") or "") != "480p":
+            return result
+        entry = {key: target[key] for key in ("tag", "section", "name") if target and target.get(key)}
+        result.record["draft"] = {
+            "id": draft_id, "expires_at": output.get("draft_expires_at"), "saved_to": entry.get("tag") or entry.get("name"),
+            "entry": entry, "board": pictures,
+            "seconds": asked_units(arguments, "video").get("second") or self.default_seconds(endpoint) or 0,
+        }
+        return result
+
+    def found_draft(self, turn: Turn, draft: str) -> dict[str, Any] | None:
+        """The finished call that made the project's newest draft of this name, or nothing.
+
+        `draft` is the tag it was saved under, the take it was made from, or
+        `last`. Returns the data of the call's `tool_end`, whose `draft` is
+        what `noted_draft` recorded.
+        """
+        wanted, tag = draft.strip(), normal_tag(draft)
+        rows = self.store.rows(
+            "project_events", project_id=f"eq.{turn.project_id}", kind="eq.tool_end", order="id.desc",
+            **{"data->>draft": "not.is.null", "data->>ok": "eq.true"},
+        ) if wanted else []
+        for row in rows:
+            data = row["data"]
+            saved = data["draft"].get("saved_to")
+            if wanted == "last" or wanted in (data.get("take"), saved) or tag and tag == normal_tag(saved):
+                return data
+        return None
+
+    def tool_finish_draft(self, turn: Turn, draft: str, look: bool = False) -> Result:
+        """Make a Kling draft in 1080p and keep it as the newest media of the draft's entry.
+
+        The draft is the newest one of this project's log that `draft` names
+        (`found_draft`). Within the hour the provider holds it, its id goes to
+        the finishing endpoint, which makes the same film in full quality, and
+        a board the draft opened on is cut from it the same way. After that the
+        draft's kept file is enlarged by the upscaler `media_edit` uses, whose
+        board was cut already, and the agent is told the result is softer.
+        Neither needs a card: the person approved and likes that very film. It
+        is charged as a video is, and its record names the drafting call, so
+        one draft is finished once.
+
+        Raises:
+            Refused: 404 for no such draft or, past the hour, one whose file is not kept, 409 for one finished
+                already or being finished; and as `fal_settled`, `reserve`, and `save_target` do.
+        """
+        generator = self.require_generator()
+        drafted = self.found_draft(turn, draft)
+        if drafted is None:
+            raise Refused(404, f"No 480p Kling draft of this project is saved as, or was made from a take called, {draft!r}.")
+        call_id, note = str(drafted.get("call_id")), drafted["draft"]
+        done = self.store.rows(
+            "project_events", project_id=f"eq.{turn.project_id}", kind="eq.tool_end", limit="1",
+            **{"data->>finished": f"eq.{call_id}", "data->>ok": "eq.true"},
+        )
+        if done:
+            where = f": it is the newest media of {note['saved_to']}" if note.get("saved_to") else ""
+            raise Refused(409, f"That draft was made in 1080p already{where}.")
+        held = (turn.project_id, call_id)
+        with REDOING_LOCK:
+            if held in FINISHING:
+                raise Refused(409, "That draft is being made in 1080p by another call; wait for it.")
+            FINISHING.add(held)
+        try:
+            seconds = float(note.get("seconds") or 0)
+            told: list[str] = []
+            if past_its_hour(note):
+                endpoint, pictures = media_edit.OPERATIONS["upscale"].candidates[0].endpoint, 0
+                given = {"video_url": self.draft_link(turn, drafted), "upscale_factor": 1080 / 480, "H264_output": True}
+                start, each = ENLARGE_PACE
+                told.append(
+                    "The draft was more than an hour old, so this is the same film enlarged to 1080p, a little softer "
+                    "than full quality. Say so in one short line; for full quality, make the take again on kling."
+                )
+            else:
+                endpoint, pictures = KLING_FINISH, int(note.get("board") or 0)
+                given = {"draft_id": note["id"]}
+                start, each = KLING_FINISH_PACE
+            arguments = self.fal_settled(endpoint, given)
+            units = {"video": 1.0, "second": seconds + board.lead(pictures)}
+            self.reserve(turn, endpoint, "video", units)
+            target = self.save_target(turn, note["entry"]) if note.get("entry") else None
+            wait = max(600.0, 2 * (start + each * seconds))
+            output, billed = self.submitted(turn, endpoint, arguments, min(wait, turn.time_left()))
+            credits = turn.charged("videos", call_cost(generator, endpoint, billed, units), endpoint=endpoint, units=units)
+            stem = ((target or {}).get("tag") or "video").lstrip("@")
+            target, media, files = self.keep(turn, [output["video"]["url"]], target, stem, board_pictures=pictures, notes=told)
+            looked = self.pictured(files) if look else None
+            result = self.generated("video", endpoint, media, target, None, credits, looked, told)
+            result.record["finished"] = call_id
+            return result
+        finally:
+            with REDOING_LOCK:
+                FINISHING.discard(held)
+
+    def draft_link(self, turn: Turn, drafted: Mapping[str, Any]) -> str:
+        """A link to the file a drafting call kept, for the upscaler, noted as that library file in the call's record.
+
+        Raises:
+            Refused: 404 where the file is no longer kept.
+        """
+        path = next((item.get("path") for item in drafted.get("media") or [] if item.get("kind") == "video"), None)
+        url = self.store.sign(LIBRARY_BUCKET, [path], SIGNED_URL_SECONDS).get(path) if path else None
+        if url is None:
+            raise Refused(404, "The draft's file is no longer kept. Make the take again on kling.")
+        named = {key: value for key, value in (drafted["draft"].get("entry") or {}).items() if key in ("tag", "name")}
+        self.signed_for(turn, url, {"source": "library", "kind": "video", "path": path, **named})
+        return url
+
     def asks_before_video(self, turn: Turn) -> bool:
-        """Whether a video waits for a take the person approved: always, unless they turned it off (`TAKE_SETTING`)."""
-        return self.takes_first and not turn.settings.get(TAKE_SETTING)
+        """Whether a video waits for a take the person approved: always, unless they (`TAKE_SETTING`) or the operator turned it off."""
+        return self.takes_first and turn.controls.holds("take_first") and not turn.settings.get(TAKE_SETTING)
 
     def tool_show_take(self, turn: Turn, title: str, takes: list[dict[str, Any]], look: str = "") -> Result:
         """Show the takes of one video or one sequence on a card the person edits and approves, and end the turn on it.
@@ -9689,7 +10146,11 @@ class Agent:
 
         A take need say only what is new: what it leaves out comes from the
         take its `like` names, or its own id's where it was shown before
-        (`completed`, `takes.filled`).
+        (`completed`, `takes.filled`), and so does the model it is settled on.
+        What a call gave is kept for the turn even where it is refused, so a
+        refusal is mended by giving only what changes, and says so
+        (`TAKE_MENDED`, `TAKE_RETIMED`): a full take is about 20,000
+        characters, which are not written twice.
 
         A take written thin (`takes.thin`) is refused with all that it lacks, so
         one rewrite fixes it, and only once in a turn for each take: shown
@@ -9703,7 +10164,10 @@ class Agent:
         rejected entry is kept, last, and named in the answer, since the person
         can name one on purpose.
 
-        Takes on the cinematic preset are held to that route's rules before
+        A take that names no model is given one first (`settled_takes`), and
+        the answer says why where it is not the one the person would expect.
+
+        Film takes are held to the cinematic route's rules before
         anything is shown (`takes.card_refusal`, `takes.cinematic_refusal`),
         so the person is never asked to approve a take the video model would be
         sent a face, a storyboard panel, or no place for, nor several takes
@@ -9717,48 +10181,69 @@ class Agent:
         """
         if turn.asked:
             raise Refused(409, "Ask one question at a time; show the takes after the person answers.")
-        written, takes = takes, self.completed(turn, takes)
+        generator = self.require_generator()
+        own = str(turn.settings.get(media_models.SETTINGS["video"]) or "")
+        ids = [
+            item[key] for item in takes if isinstance(item, dict) for key in ("take_id", "like") if isinstance(item.get(key), str)
+        ] if isinstance(takes, list) else []
+        histories = self.sessions.take_histories(turn.project, ids)
+        for item in takes if isinstance(takes, list) else []:
+            # Before anything is kept of the call, so that silence filled in from a draft was asked about when it was written
+            if isinstance(item, dict) and item.get("audio") is False:
+                if silent := self.silence_refused(turn, item.get(soundtrack.REASON)):
+                    raise Refused(409, silent, SILENCE_HELD)
+        completed, liked, models = self.completed(turn, takes, histories)
+        written, offers, model_lines = settled_takes(
+            self.sessions, generator, turn.project, own, completed, liked, models, turn.drafts
+        )
         try:
-            proposed = takes_module.read_takes(takes)
+            proposed = takes_module.read_takes(written, offers)
+        except takes_module.WrongLength as wrong:
+            raise Refused(400, f"{wrong.message} {TAKE_RETIMED.format(take=wrong.take_id, seconds=wrong.seconds)}") from None
         except takes_module.Invalid as invalid:
-            raise Refused(400, invalid.message) from None
+            raise Refused(400, f"{invalid.message} {TAKE_MENDED}") from None
         references = [(reference.role, reference.tag) for take in proposed for reference in take.references]
         settled_by = {}
-        if self.look_unsettled(turn, references):
+        if turn.controls.holds("look_first") and self.look_unsettled(turn, references):
             problem = video_look.unheard(look, self.persons_words(turn) if look.strip() else [])
             if problem is not None:
                 scene = "person" if any(role == "character" for role, _ in references) else "place"
                 brief = " ".join(self.persons_words(turn))
                 raise Refused(409, video_look.refusal(scene, problem, brief), LOOK_HELD)
             settled_by = {video_look.WORDS_KEY: " ".join(look.split())}
-        for take, given, own in zip(proposed, takes, written, strict=True):
-            # Silence carried over from the take this one is like was settled when that one was
-            silent = self.silence_refused(turn, given.get(soundtrack.REASON)) if take.audio is False else None
-            if silent and own.get("audio") is False:
-                raise Refused(409, silent, SILENCE_HELD)
-        turn.drafts.update({take.take_id: {**take.as_data(), "scene": take.scene} for take in proposed})
-        unsaid = [take for take in proposed if take.audio is not False and not take.says_sound()]
-        unwritten = [take.take_id for take in unsaid if not self.hushed(turn, take)]
-        if unwritten:
+        turn.drafts.update({
+            take.take_id: {**take.as_data(), "scene": take.scene, "film": take.film, **saved_in(turn.drafts.get(take.take_id))}
+            for take in proposed
+        })
+        # A take with sound says what is heard, unless the person took the sound out of its beats on a card
+        unwritten = [
+            take.take_id for take in proposed
+            if take.audio is not False and not take.says_sound()
+            and not ((history := histories.get(take.take_id)) is not None and history.hushed)
+        ]
+        if unwritten and turn.controls.holds("sound_always"):
             raise Refused(409, soundtrack.unwritten(unwritten), SILENCE_HELD)
         said = self.persons_words(turn) if self.takes_in_full else []
         lacking = {
             take.take_id: problem for take in proposed
             if self.takes_in_full and take.take_id not in turn.thinned and (problem := takes_module.thin(take, said))
-            and not self.unchanged(turn, take)
+            # One whose shots stand as they last did in the log, shown or as the person left them, is not judged
+            and not ((history := histories.get(take.take_id)) is not None and history.take.beats == take.beats)
         }
         if lacking:
             turn.thinned.update(lacking)
             raise Refused(409, TAKE_THIN.format(" ".join(lacking.values())), DETAIL_HELD)
         proposed = self.takes_in_look(turn, proposed)
-        lowered = {take.take_id: take.resolution for take in proposed if self.unasked_resolution(turn, take)}
+        lowered = {
+            take.take_id: take.resolution for take in proposed if self.unasked_resolution(turn, take, histories.get(take.take_id))
+        }
         proposed = [replace(take, resolution=takes_module.USUAL_RESOLUTION) if take.take_id in lowered else take for take in proposed]
-        save_to = {str(item.get("take_id")): item.get("save_to") for item in takes if isinstance(item, dict) and item.get("save_to")}
+        save_to = {
+            str(item.get("take_id")): item.get("save_to") for item in completed if isinstance(item, dict) and item.get("save_to")
+        }
         for target in save_to.values():
             self.saved_entry(turn, target)
-        data, proposed, rejected = take_card(
-            self.sessions, self.require_generator(), turn.project, title, proposed, save_to
-        )
+        data, proposed, rejected = take_card(self.sessions, generator, turn.project, title, proposed, save_to, offers)
         shown = data["takes"]
         turn.asked = True
         turn.event("ui", {**data, **settled_by})
@@ -9768,6 +10253,7 @@ class Agent:
             "credits": {item["take_id"]: item["credits"] for item in shown},
             **({"expected_time": expected} if expected else {}),
             **({"lowered": lowered, "lowered_note": RESOLUTION_LOWERED} if lowered else {}),
+            **({"models": " ".join(model_lines)} if model_lines else {}),
             "note": "The person sees the takes. Your turn ends here: their next message says which takes they approved, "
             "with their edits, or what they want changed. For each approved take call generate_video with its take_id, "
             "all in one step; for changes, show the takes again with the same take_ids, giving only what changes."
@@ -9778,64 +10264,71 @@ class Agent:
         }
         return Result(json.dumps(answer), f"Showed {data['title']}"[:200], ends_turn=True)
 
-    def completed(self, turn: Turn, given: Any) -> Any:
+    def completed(
+        self, turn: Turn, given: Any, histories: Mapping[str, takes_module.Standing | None],
+    ) -> tuple[Any, dict[str, tuple[str, bool]], dict[str, str]]:
         """A card's takes as given, each with what it leaves out filled from the take it is like (`takes.filled`).
 
         That is the take its `like` names: an earlier one on this card or, for
-        its own id, one this turn or the project's log holds. A take without
-        `like` is like itself where its id is known, and is new otherwise.
+        its own id, one this turn's calls or the project's log holds (`histories`,
+        by id). A take without `like` is like itself where its id is known, and
+        is new otherwise. A revision keeps where its take is saved.
+
+        Returns the takes and what `settled_takes` settles their models by: for
+        each take that is like one, that one's id and whether the resolution
+        came from it, and the model of each of those that is not on this card.
 
         Raises:
             Refused: 404 for a `like` no card showed and no earlier take on this card has.
         """
         if not isinstance(given, list):
-            return given
+            return given, {}, {}
         made: list[Any] = []
         card: dict[str, Any] = {}
+        liked: dict[str, tuple[str, bool]] = {}
+        models: dict[str, str] = {}
         for raw in given:
             if isinstance(raw, dict):
                 own, like = str(raw.get("take_id")), str(raw.get("like") or "")
-                earlier = card.get(like) if like != own else None
+                source = like or own
+                earlier = card.get(source) if source != own else None
                 if earlier is None:
-                    earlier = self.shown_take(turn, like or own)
+                    earlier = self.shown_take(turn, source, histories.get(source))
+                    if earlier is not None and earlier.get("model"):
+                        models[source] = str(earlier["model"])
                 if like and earlier is None:
                     raise Refused(404, f"There is no take {like!r} to take the rest from: no card showed it, and no earlier take "
                                   "on this card has that id. Write the take in full.")
-                raw = takes_module.filled(raw, earlier)
-                card[own] = raw
+                filled = takes_module.filled(raw, earlier)
+                if earlier is not None:
+                    liked[own] = (source, raw.get("resolution") is None)
+                    if source == own:
+                        filled = {**saved_in(earlier), **filled}
+                card[own] = raw = filled
             made.append(raw)
-        return made
+        return made, liked, models
 
-    def shown_take(self, turn: Turn, take_id: str) -> dict[str, Any] | None:
-        """A take as data, as this turn's last call to show it left it, else as the project's log does, or nothing."""
+    def shown_take(self, turn: Turn, take_id: str, history: takes_module.Standing | None) -> dict[str, Any] | None:
+        """A take as data, as this turn's last call to show it left it, else as the project's log does (`history`), or nothing."""
         if take_id in turn.drafts:
             return turn.drafts[take_id]
-        history = self.sessions.take_history(turn.project, take_id)
-        return None if history is None else {**history.take.as_data(), "scene": history.take.scene}
+        if history is None:
+            return None
+        take = history.take
+        return {**take.as_data(), "scene": take.scene, "film": take.film, **saved_in({"save_to": history.save_to})}
 
-    def unasked_resolution(self, turn: Turn, take: takes_module.Take) -> bool:
+    def unasked_resolution(self, turn: Turn, take: takes_module.Take, history: takes_module.Standing | None) -> bool:
         """Whether a take is long to make for a sharper resolution (`takes.long_for_sharpness`) that the person never asked for.
 
         They ask for one in their words, anywhere in the project
         (`takes.asks_sharper`), or by raising it on a card. A take that stands
-        in the log at that resolution and long to make for it was raised, since
+        in the log (`history`) at that resolution and long to make for it was raised, since
         no card is written so without their asking.
         """
         if not takes_module.long_for_sharpness(take) or takes_module.asks_sharper(self.persons_words(turn)):
             return False
-        history = self.sessions.take_history(turn.project, take.take_id)
         raised = history is not None and history.take.resolution == take.resolution and takes_module.long_for_sharpness(history.take)
         return not raised
-
-    def hushed(self, turn: Turn, take: takes_module.Take) -> bool:
-        """Whether a take says nothing is heard because the person took the sound out of its beats on a card."""
-        history = self.sessions.take_history(turn.project, take.take_id)
-        return history is not None and history.hushed
-
-    def unchanged(self, turn: Turn, take: takes_module.Take) -> bool:
-        """Whether a take's shots stand as they last did in the log, shown or as the person left them."""
-        history = self.sessions.take_history(turn.project, take.take_id)
-        return history is not None and history.take.beats == take.beats
 
     def approved_take(self, turn: Turn, take_id: str) -> dict[str, Any]:
         """The take a video is made from: as the person last approved it, with its prompt, its `save_to`, and the approval's id.
@@ -10049,7 +10542,7 @@ class Agent:
         try:
             if preference not in ("quality", "price", "speed") or brief.keys() - media_route.PROPERTIES.keys():
                 raise ValueError("Use media_route's listed fields and a preference of quality, price or speed.")
-            plan = media_route.resolve(intent, **brief)
+            plan = media_route.resolve(intent, **brief, tuned=turn.controls.tuning(self.sessions.config))
         except ValueError as error:
             raise Refused(400, str(error)) from error
         if intent == "catalog":
@@ -10078,7 +10571,11 @@ class Agent:
                 self.store, turn.project_id, task, list(options),
                 reference_mix=sorted({media_route.ROLES[role] for role in media}), preference=preference,
             )
-            pilot = media_outcomes.use_measured_order(turn.project_id, self.sessions.config.media_ranking_percent)
+            # A person who chose a model keeps it: the measured order picks only among Moody's own choices
+            chosen = turn.settings.get(media_models.SETTINGS["image" if plan["route"] == "image" else "video"])
+            pilot = not (chosen and plan["route"] != "specialist") and media_outcomes.use_measured_order(
+                turn.project_id, turn.config.media_ranking_percent
+            )
             if len(options) > 1:
                 ranking = {"pilot": pilot, "default": next(iter(options)), "recommended": selection.endpoint,
                            "reason": selection.reason, "preference": preference}
@@ -10088,7 +10585,7 @@ class Agent:
                     plan["endpoints"].sort(key=lambda endpoint: endpoint != selection.endpoint)
                 else:
                     plan["model"] = options[selection.endpoint]
-        look_open = media_route.asks_look(plan) and self.look_unsettled(turn, files)
+        look_open = turn.controls.holds("look_first") and media_route.asks_look(plan) and self.look_unsettled(turn, files)
         if look_open:
             plan = media_route.look_first(plan)
         trace = {key: plan[key] for key in ("intent", "route", "next", "then", "operation", "selection", "rejected") if key in plan}
@@ -10597,7 +11094,8 @@ class Agent:
             turn.took_in(found.id)
         output, files, left, credits = self.fal_ran(turn, found, arguments, sent)
         stem = ((target or {}).get("tag") or found.id.rsplit("/", 1)[-1]).lstrip("@")
-        target, media, _ = self.keep(turn, [one.url for one in files], target, stem, left)
+        pictures, notes = boarded(found.id, arguments), []
+        target, media, _ = self.keep(turn, [one.url for one in files], target, stem, left, board_pictures=pictures, notes=notes)
         if target is None:
             kept = "Not saved to the library; run it again with save_to to keep a result."
         else:
@@ -10608,12 +11106,15 @@ class Agent:
             "kept": [item["kind"] for item in media],
             **sounds_of(media),
             "not_kept": left,
-            "answer": file_free(output, sent),
+            "answer": file_free(without_draft(output), sent),
+            **({"note": " ".join(notes)} if notes else {}),
         }
         made = f"{len(media)} file{'s' if len(media) != 1 else ''}"
         text = f"Ran {found.id}: {made}. {kept} The person sees the files in the conversation.\n{json.dumps(facts)}"
-        summary = f"{made} from {found.id}" + (f" saved to {target['tag'] or target['name']}" if target else "")
-        return Result(text[:OUTPUT_LIMIT], self.costed(summary, credits), media=media)
+        summary = f"{made} from {media_models.name_of(found.id)}" + (f" saved to {target['tag'] or target['name']}" if target else "")
+        result = Result(text[:OUTPUT_LIMIT], self.costed(summary, credits), media=media)
+        result = self.noted_draft(result, found.id, arguments, output, target, pictures)
+        return self.handed_over(result) if "draft" in result.record else result
 
     def tool_media_edit(
         self,
@@ -10705,7 +11206,7 @@ class Agent:
             status = {"status": "output_saved", "checks_status": "unverified"}
         result.content = f"{json.dumps({**plan, **status})}\n{result.content}"
         result.record["media_edit"] = {**recorded, **status}
-        return self.noted(result, TAKE_MADE if result.ok and needs_plan else None)
+        return self.handed_over(result) if result.ok and (needs_plan or "draft" in result.record) else result
 
     def media_edit_candidate(
         self, turn: Turn, generator: Generator, requested: media_edit.EditRequest,
@@ -10984,7 +11485,7 @@ class Agent:
         sound = f"{scratch}/sound.wav"
         sent: list[str] = []
         try:
-            lines = [f"cd {shlex.quote(folder)}"]
+            lines = ["set -e", f"cd {shlex.quote(folder)}"]
             given = f"./{source}"
             if link is not None:
                 given = f"{scratch}/source{PurePosixPath(source).suffix[:8]}"
@@ -11251,7 +11752,7 @@ class Agent:
             if how in movie.REFERENCED:
                 given.update({f"reference_{kind}_urls": urls[kind] for kind in movie.REFERENCE_KINDS if urls[kind]})
             arguments = self.fal_settled(endpoint, given)
-            preset = VIDEO_PRESETS["cinematic"]
+            preset = VIDEO_PRESETS["happy-wan"]
             billed = preset.billed_seconds(made, sent_seconds if how in ("change", "extend") else 0.0, resolution, generator.price(endpoint))
             try:
                 wait = self.take_wait(turn, preset, made, resolution)
@@ -13693,7 +14194,7 @@ class Agent:
         one of a short video is noted as such (`delivered`).
 
         A card whose lock-in, pressed before anything is touched, sends an answer the page
-        accepts (`genui.sendable_as_shown`) carries `decide_seconds` (`DECIDE_SECONDS`): its
+        accepts (`genui.sendable_as_shown`) carries `decide_seconds` (the operator's dial `decide_seconds`): its
         starting values are the agent's recommendation, and the page locks it in with them once
         that long has passed untouched. A `public` card, one whose answer has something done in
         the person's name that others see, carries none and waits for them, and so does one that
@@ -13753,7 +14254,8 @@ class Agent:
             for sandbox in engines:
                 self.sessions.launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
         decides = not public and not approved and genui.sendable_as_shown(catalog, data)
-        turn.event("ui", {**data, "media": files, **({"decide_seconds": DECIDE_SECONDS} if decides else {})})
+        seconds = turn.dial("decide_seconds") if decides else 0
+        turn.event("ui", {**data, "media": files, **({"decide_seconds": seconds} if seconds else {})})
         ends = bool(waits)
         # An instant card is locked by the choice itself, any other by its button
         locks = "choose" if data.get("instant") else "lock it in"
@@ -16124,7 +16626,7 @@ class Agent:
             "instant": True,
             "waits": True,
             "media": [],
-            "decide_seconds": DECIDE_SECONDS,
+            **({"decide_seconds": seconds} if (seconds := turn.dial("decide_seconds")) else {}),
         }
         turn.event("ui", data)
         answer = {

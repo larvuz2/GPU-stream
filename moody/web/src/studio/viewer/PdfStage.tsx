@@ -18,18 +18,20 @@
  *
  * Each page is a canvas drawn only once it comes near the view, and again a moment after the zoom
  * settles, at the screen's pixel density and never past {@link MAX_CANVAS_PIXELS}; meanwhile the
- * one drawn before stretches to the new size, so a zoom is seen at once. The zoom is a share of
- * the fit to the width (`zoom.ts`, {@link DOCUMENT_ZOOM}): the buttons under the pages, the `+`,
- * `-`, and `0` keys, Control or Command with the wheel, a trackpad's pinch, and two fingers on a
- * touch screen, which zoom about the pointer, keeping the line under it in place. A press on the
- * dark beside the pages closes the viewer, as a press around a picture does.
+ * one drawn before stretches to the new size, so a zoom is seen at once. The zoom is a share of the
+ * fit to the width (`zoom.ts`, {@link DOCUMENT_ZOOM}): the buttons under the pages, the `+`, `-`,
+ * and `0` keys, Control or Command with the wheel, a trackpad's pinch, and two fingers on a touch
+ * screen, which zoom about the pointer, keeping the line under it in place. The wheel works in the
+ * room around the box too, where a plain turn scrolls the pages. The pages scroll in a box with
+ * room on every side of it (`viewer.css`), the buttons in the room under it, and a press on the
+ * dark beside the pages or around the box closes the viewer (`MediaViewer.tsx`).
  * @module
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { Minus, MoveHorizontal, Plus } from 'lucide-react';
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist';
 import workerAddress from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { documentZoom, DOCUMENT_ZOOM, scrollAfterZoom, wheelFactor, ZOOM_STEP, type Size } from './zoom';
+import { documentZoom, DOCUMENT_ZOOM, scrollAfterZoom, wheelFactor, wheelPixels, ZOOM_STEP, type Size } from './zoom';
 
 /** The most pixels one page's canvas holds, so a page zoomed far does not take the device's memory. */
 const MAX_CANVAS_PIXELS = 16_000_000;
@@ -54,8 +56,6 @@ interface PdfStageProps {
   src: string;
   /** Its name. */
   name: string;
-  /** Called for a press on the dark beside the pages. */
-  onBackdrop: () => void;
 }
 
 /**
@@ -64,7 +64,7 @@ interface PdfStageProps {
  * @param props The component's props.
  * @returns The stage.
  */
-export default function PdfStage({ src, name, onBackdrop }: PdfStageProps) {
+export default function PdfStage({ src, name }: PdfStageProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<Opened | 'failed' | null>(null);
   const [width, setWidth] = useState(0);
@@ -155,7 +155,8 @@ export default function PdfStage({ src, name, onBackdrop }: PdfStageProps) {
     }
   }, [zoom]);
 
-  // The wheel is listened for natively: React's listener is passive, and a pinch would zoom the page.
+  // The wheel is listened for natively: React's listener is passive, and a pinch would zoom the page. It is
+  // listened for on the whole area under the bar, so the room around the box zooms and scrolls it too.
   useEffect(() => {
     const element = scroller.current;
     if (element === null) {
@@ -163,6 +164,11 @@ export default function PdfStage({ src, name, onBackdrop }: PdfStageProps) {
     }
     const onWheel = (event: WheelEvent): void => {
       if (!event.ctrlKey && !event.metaKey) {
+        // Over the box the browser scrolls it by itself.
+        if (event.target instanceof Node && !element.contains(event.target)) {
+          event.preventDefault();
+          element.scrollBy(wheelPixels(event.deltaX, event.deltaMode), wheelPixels(event.deltaY, event.deltaMode));
+        }
         return;
       }
       event.preventDefault();
@@ -172,9 +178,10 @@ export default function PdfStage({ src, name, onBackdrop }: PdfStageProps) {
         y: event.clientY - rect.top,
       });
     };
-    element.addEventListener('wheel', onWheel, { passive: false });
+    const area = element.closest<HTMLElement>('.viewer-main') ?? element;
+    area.addEventListener('wheel', onWheel, { passive: false });
     return () => {
-      element.removeEventListener('wheel', onWheel);
+      area.removeEventListener('wheel', onWheel);
     };
   }, [zoomTo]);
 
@@ -276,15 +283,6 @@ export default function PdfStage({ src, name, onBackdrop }: PdfStageProps) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
-        onClick={(event) => {
-          const element = event.currentTarget;
-          const rect = element.getBoundingClientRect();
-          // A press on the scroll bars is no press beside the pages.
-          const inside = event.clientX - rect.left < element.clientWidth && event.clientY - rect.top < element.clientHeight;
-          if (inside && (event.target === element || event.target === element.firstElementChild)) {
-            onBackdrop();
-          }
-        }}
       >
         <div className="viewer-pdf-column" style={{ padding: GAP, gap: GAP }}>
           {opened === null ? (

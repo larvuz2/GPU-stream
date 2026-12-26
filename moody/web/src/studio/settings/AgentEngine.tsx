@@ -37,8 +37,8 @@
  * since a choice is saved the moment it is made.
  * @module
  */
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
-import { Check, Search } from 'lucide-react';
+import { useId, useState } from 'react';
+import { Check } from 'lucide-react';
 import type { AgentLoopOption, AgentModel, AgentModels, SettingValue } from '../../lib/api';
 import { AGENT_LOOP_SETTING, catalog } from '../../lib/catalog';
 import { contextText, tokenPrice } from '../../lib/format';
@@ -55,6 +55,9 @@ import { describeError } from '../messages';
 import { Notice } from '../Notice';
 import { loopName, modelName, providerName } from '../present';
 import type { ControlProps } from './CatalogSettings';
+import { SettingHead } from './parts';
+import { PickerSearch } from './PickerSearch';
+import { holds, searchWords, usePickerList } from './pickerList';
 
 /** The value of the model setting that leaves the choice to the deployment. */
 const DEFAULT_MODEL = '';
@@ -68,37 +71,6 @@ const DEFAULT_MODEL = '';
  */
 function loopInUse(saved: SettingValue | undefined, offer: AgentModels): string {
   return typeof saved === 'string' && offer.loops.some((loop) => loop.value === saved) ? saved : offer.default_loop;
-}
-
-/** Props of {@link SettingHead}. */
-interface SettingHeadProps {
-  /** The setting's label. */
-  label: string;
-  /** Its line of help. */
-  help: string;
-  /** The `id` the label is given. */
-  labelId: string;
-  /** The `id` the help is given. */
-  helpId: string;
-}
-
-/**
- * Renders a setting's label and line of help.
- *
- * @param props The component's props.
- * @returns The two lines.
- */
-function SettingHead({ label, help, labelId, helpId }: SettingHeadProps) {
-  return (
-    <>
-      <p id={labelId} className="text-sm font-medium">
-        {label}
-      </p>
-      <p id={helpId} className="mt-1 text-sm leading-relaxed text-muted">
-        {help}
-      </p>
-    </>
-  );
 }
 
 /**
@@ -276,18 +248,6 @@ function providerOf(model: AgentModel): string {
 }
 
 /**
- * Whether a text holds every word searched for.
- *
- * @param text What is searched, such as a model's name, identifier, and provider.
- * @param words The words, lowercase.
- * @returns `true` where it holds them all, and for no words at all.
- */
-function holds(text: string, words: readonly string[]): boolean {
-  const haystack = text.toLowerCase();
-  return words.every((word) => haystack.includes(word));
-}
-
-/**
  * The text a model is found by: its name, its identifier, and its provider.
  *
  * @param model The model.
@@ -339,13 +299,9 @@ interface ModelPickerProps {
  */
 function ModelPicker({ labelId, helpId, value, busy, offer, loop, onChange }: ModelPickerProps) {
   const [query, setQuery] = useState('');
-  // The row that holds the list's stop for the Tab key, once the person has moved in it.
-  const [focused, setFocused] = useState<string | null>(null);
-  const search = useRef<HTMLInputElement>(null);
-  const rows = useRef(new Map<string, HTMLDivElement>());
   const groupId = useId();
 
-  const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
+  const words = searchWords(query);
   const runs = offer.models.filter((model) => model.loops.includes(loop));
   const listed = listedModels(offer, loop);
   const onPlan = runs.some((model) => model.id === value && isPlanModel(model));
@@ -357,8 +313,6 @@ function ModelPicker({ labelId, helpId, value, busy, offer, loop, onChange }: Mo
     ...(defaultShown ? [DEFAULT_MODEL] : []),
     ...groups.flatMap((group) => group.models.map((model) => model.id)),
   ];
-  const stop =
-    focused !== null && options.includes(focused) ? focused : options.includes(value) ? value : options[0];
   // What the search also finds among the models another engine runs, and the engine that runs them.
   const elsewhere =
     words.length === 0
@@ -384,65 +338,7 @@ function ModelPicker({ labelId, helpId, value, busy, offer, loop, onChange }: Mo
     }
   }
 
-  /**
-   * Moves the focus to a row of the list.
-   *
-   * @param id The row's model.
-   */
-  function focusRow(id: string): void {
-    setFocused(id);
-    rows.current.get(id)?.focus();
-  }
-
-  /**
-   * Moves through the list from the keyboard, and chooses the row with the focus.
-   *
-   * @param event The key press.
-   */
-  function onListKey(event: KeyboardEvent<HTMLDivElement>): void {
-    const index = stop === undefined ? -1 : options.indexOf(stop);
-    const moves: Readonly<Record<string, number>> = {
-      ArrowDown: Math.min(options.length - 1, index + 1),
-      ArrowUp: index - 1,
-      Home: 0,
-      End: options.length - 1,
-    };
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      if (stop !== undefined) {
-        choose(stop);
-      }
-      return;
-    }
-    if (Object.hasOwn(moves, event.key)) {
-      event.preventDefault();
-      const to = options[moves[event.key] ?? -1];
-      if (to === undefined) {
-        search.current?.focus();
-      } else {
-        focusRow(to);
-      }
-      return;
-    }
-    // A letter typed in the list is meant for the search, which takes it as the focus moves there.
-    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      search.current?.focus();
-    }
-  }
-
-  /**
-   * Keeps a row's element, by its model, for the keys that move the focus to it.
-   *
-   * @param id The row's model.
-   * @param node The row, or `null` once it is gone.
-   */
-  function keep(id: string, node: HTMLDivElement | null): void {
-    if (node === null) {
-      rows.current.delete(id);
-    } else {
-      rows.current.set(id, node);
-    }
-  }
+  const { search, stop, setFocused, keep, onListKey, onSearchKey } = usePickerList(options, value, choose);
 
   /**
    * Renders one row of the list.
@@ -484,30 +380,7 @@ function ModelPicker({ labelId, helpId, value, busy, offer, loop, onChange }: Mo
           </a>
         </p>
       ) : null}
-      <div className="relative mt-3">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint"
-          aria-hidden="true"
-        />
-        <input
-          ref={search}
-          type="search"
-          className="field field-sm pl-8"
-          placeholder="Search models"
-          aria-label="Search models"
-          autoComplete="off"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown' && stop !== undefined) {
-              event.preventDefault();
-              focusRow(stop);
-            }
-          }}
-        />
-      </div>
+      <PickerSearch ref={search} label="Search models" query={query} onQuery={setQuery} onKeyDown={onSearchKey} />
       <div className="model-list thin-scroll mt-2">
         <div className="model-head" aria-hidden="true">
           <span />

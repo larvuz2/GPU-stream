@@ -416,7 +416,7 @@ def test_a_video_from_words_alone_keeps_its_frame_when_a_look_is_fixed(studio):
     run(studio, project, use("scene_look", action="fix", light=LOW_KEY))
     picture_entry(studio, project, "@wide", "Wide")
     for call, shape in (({}, VIDEO_FRAME), ({"references": ["@look-film"]}, VIDEO_FRAME), ({"references": ["@wide"]}, "auto")):
-        run(studio, project, use("generate_video", prompt="A boat", **call))
+        run(studio, project, use("generate_video", prompt="A boat", model="standard", **call))
         sent = studio.fal.calls[-1][1]
         assert sent["aspect_ratio"] == shape and frame_link(studio, project, LOW_KEY) in sent["image_urls"]
         assert sent["prompt"].count(looks.BOTH) == 1

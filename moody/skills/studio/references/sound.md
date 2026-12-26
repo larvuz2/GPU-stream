@@ -45,7 +45,7 @@ out and write what is heard in each beat; a film that is one take also has its s
 | Music | `generate_audio`, `kind: "music"`. You describe the piece and Moody's music model (MiniMax Music 3) makes it: its length, mood, tempo, and instruments, where it grows, turns, and stops, and "no voice" for an instrumental |
 | Music whose sections must land on given seconds | ElevenLabs Music v2.5 through `fal_run`: a `composition_plan` in place of a prompt, whose `chunks` each give a section's name, its styles, and its exact length (below) |
 | A narrator or a line | `generate_audio`, `kind: "speech"`, a call a line, the direction in `style`; who narrates is [own-voice.md](own-voice.md)'s |
-| People speaking on screen | the video model: the words in quotation marks in the beat, with who says them and how, and each speaker's voice clip as a reference (the `cinematic` skill) |
+| People speaking on screen | the video model: the words in quotation marks in the beat, with who says them and how, each voice described in words, or a recording the person gave as a reference (the `cinematic` skill) |
 | An effect | `generate_audio`, `kind: "sound"`: the source, the action, and the space, in the order they are heard |
 | A clip's own effects and ambience | the video model's sound, written in each beat; for a clip that has none, `fal_models` with the category `video-to-audio` |
 | A real place or thing | `cutroom sounds "rain on a window"`, then `cutroom sounds get`: openly licensed recordings, each with whom to name for it |
@@ -73,11 +73,45 @@ the music dips under every voice and the render is brought to -14 LUFS. Whatever
 
 - **The voice is clear above everything.** `cutroom levels FILE --spans "6.7-10.7,23.3-25.2"` compares
   a stretch where it speaks with one where only the music plays: about -18 dB against -28.
-- An effect starts on the frame where the thing happens. Ambience runs through a scene's cuts, well
+- An effect lands on the frame where the thing happens, and may start before it ([below](#what-a-sound-is-for)). Ambience runs through a scene's cuts, well
   under the rest, so no cut lands in a hole.
+- **The mix is planned as an order, then measured.** Say which is loudest at each moment: the voice
+  nearly always, one hit or shout where the story peaks, then what the picture does, a screen's taps,
+  the music, the place. In one finished ad the voice sat about 14 dB over everything else, a whisper
+  and a shout were 6 dB apart, and the music dropped about 8 dB under each line: a start, not a rule.
+  The Cut Room's edit lowers only the music under a voice, so an effect that meets a word is laid
+  quieter or moved. `cutroom levels` prints the whole file's `lufs`, its `true_peak_db` (under -1), and
+  each stretch you name.
 - The music ends: on its last chord or a fade you chose, never cut off with the picture.
 - Where the music and the picture do not meet, move the cut or the entrance first, then make the piece
   again with the times in its description.
+
+## What a sound is for
+
+A sound that marks what is already seen adds little. These are the uses that add something:
+
+- **To arrive first.** A sound that belongs to the next picture and starts before the cut pulls the
+  viewer across it: the kettle before the kitchen, the breath before the face. Out of black it is what
+  brings the picture back. A laid effect takes a negative offset from the clip it belongs to:
+  `cutroom edit NAME sound sfx/kettle.wav --as sfx --clip 4 --offset -0.4`.
+- **To keep three distances apart.** The place, low and constant; the things in the picture; and a
+  screen's own taps and clicks, dry and close. Each layer has its own level, and losing one is an
+  event: when the room falls away, the viewer leans in.
+- **To count.** Where something happens three times, the same sound a step higher or brighter each time
+  makes a pattern; the ear waits for a fourth, which is where the turn goes. The same file played three
+  times sounds like a mistake.
+- **To belong to the music.** An effect with a pitch (a chime, a hit, a hum) is asked for in the
+  score's key, or it is heard as a wrong note.
+- **To leave a word alone.** An effect ends, or drops, before the word that matters. A long tail across
+  a punch line loses the line.
+- **To be missing.** Decide where there is none. A stop on the exact frame does more than another hit,
+  and the sound that makes the cut should end things, not become the event.
+
+The voice keeps the middle of the range, so the music under it is thin there: plucked or low
+instruments, few held chords. Say in the music's description how it changes with the story and where it
+stops dead, and end it on the note it began on where the piece loops. Taps, ticks, sweeps, hums, and low
+hits are simple enough to synthesize with numpy on your workspace, in tune and at the exact length; a real door or
+a struck match is asked of a model or found as a recording, because a synthesized one is heard as fake.
 
 ## Hear it before you call it ready
 

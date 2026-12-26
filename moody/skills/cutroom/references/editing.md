@@ -234,12 +234,12 @@ same but she looks up" are yours to carry out and cut in.
 
 ## A movie from chunks
 
-A movie of up to three minutes (the `cinematic` skill's) is generated in chunks of up to 45
-seconds, each one video with several shots cut inside it. Each chunk is added as its shots, with
+A movie of up to three minutes (the `cinematic` skill's) is generated in chunks of up to 43
+seconds (45 on Happy Wan), each one video with several shots cut inside it. Each chunk is added as its shots, with
 the shot starts it was planned with, and given its separated sound:
 
 ```text
-cutroom edit movie add library/p1-c01/01-p1-c01.mp4 --shots --expect 0,4,9.5,15 --chunk c01
+cutroom edit movie add library/p1-c01/01-p1-c01-4f2a9c.mp4 --shots --expect 0,4,9.5,15 --chunk c01
 cutroom edit movie stems --chunk c01 --dialogue stems/p1-c01-dialogue.wav --effects stems/p1-c01-effects.wav
 ```
 
@@ -324,7 +324,8 @@ turning'`.
   value for the whole clip. Move them a little (the table's values are a first step), since you
   judge them from a frame and the person from the glimpse. Matching one shot to another, a look,
   or a grade is FilmCraft's.
-- **No picture over picture**, no sound that leads or trails its own picture, no rotation, no
+- **No picture over picture**, no clip whose own sound leads or trails its picture (a
+  separate sound can: `sound FILE --as sfx --clip N --offset -0.4` starts it before the clip), no rotation, no
   transition but the dissolve and the edit's fades, and nothing that changes during a clip: a
   push-in is one framing for the whole clip, and a level is one for the whole clip or sound but
   for a sound's fades and the music's dip under a voice. Those are FilmCraft's.

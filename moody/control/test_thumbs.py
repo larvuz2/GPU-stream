@@ -315,7 +315,7 @@ def test_generations_and_previews_carry_their_pictures_into_the_log(studio, medi
     fal.files = media
     film = new_project(client)
     kept = use("generate_image", prompt="Mara", count=1, save_to={"section": "Characters", "name": "Mara", "tag": "@mara"})
-    loose = use("generate_video", prompt="Waves", duration_seconds=6)
+    loose = use("generate_video", prompt="Waves", duration_seconds=6, model="standard")
     model.script(reply(kept), reply(loose), reply(say("Done.")))
     message(client, film["id"], "Make Mara and the sea")
     log = events(client, film["id"])["events"]

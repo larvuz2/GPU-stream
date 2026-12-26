@@ -358,42 +358,42 @@ def test_references_are_named_in_the_form_each_presets_endpoint_documents_and_by
     assert (IMAGE_PRESETS["storyboard"].endpoint(True), IMAGE_PRESETS["storyboard"].endpoint(False)) == (STORYBOARD_EDIT, STORYBOARD)
 
 
-def test_a_cinematic_take_bills_its_reference_videos_at_the_outputs_resolution_whichever_resolution_fals_price_quotes():
-    cinematic = VIDEO_PRESETS["cinematic"]
+def test_a_happy_wan_take_bills_its_reference_videos_at_the_outputs_resolution_whichever_resolution_fals_price_quotes():
+    wan = VIDEO_PRESETS["happy-wan"]
     at_720 = Price(0.10, "second")
-    assert cinematic.billed_seconds(10, 0, "720p", at_720) == 10
-    assert cinematic.billed_seconds(10, 5, "720p", at_720) == 15, "reference video is billed as seconds made"
-    assert cinematic.billed_seconds(10, 5, "1080p", at_720) == 30 and cinematic.billed_seconds(10, 5, "480p", at_720) == 7.5
-    assert cinematic.billed_seconds(10, 5, "1080p", Price(0.20, "second")) == 15, "fal's price is 1080p's: no weight there"
-    assert cinematic.billed_seconds(10, 5, "720p", Price(0.06, "megapixel")) == 15, "a price in another unit is not weighed"
+    assert wan.billed_seconds(10, 0, "720p", at_720) == 10
+    assert wan.billed_seconds(10, 5, "720p", at_720) == 15, "reference video is billed as seconds made"
+    assert wan.billed_seconds(10, 5, "1080p", at_720) == 30 and wan.billed_seconds(10, 5, "480p", at_720) == 7.5
+    assert wan.billed_seconds(10, 5, "1080p", Price(0.20, "second")) == 15, "fal's price is 1080p's: no weight there"
+    assert wan.billed_seconds(10, 5, "720p", Price(0.06, "megapixel")) == 15, "a price in another unit is not weighed"
     assert IMAGE_PRESETS["storyboard"].billed_seconds(10, 5, "2K", at_720) == 10, "a preset that bills no reference keeps its seconds"
 
 
-def test_a_cinematic_take_is_waited_for_longer_than_every_measured_take_took_and_more_for_more_seconds_or_pixels():
-    cinematic = VIDEO_PRESETS["cinematic"]
+def test_a_happy_wan_take_is_waited_for_longer_than_every_measured_take_took_and_more_for_more_seconds_or_pixels():
+    wan = VIDEO_PRESETS["happy-wan"]
     measured = [(2, "480p", 265), (4, "480p", 221), (18, "480p", 466), (2, "720p", 246)]
     for seconds, resolution, took in measured:
-        assert cinematic.wait_seconds(seconds, resolution, 0, 1e9) > took, (seconds, resolution)
-    assert cinematic.wait_seconds(45, "480p", 0, 1e9) > cinematic.wait_seconds(18, "480p", 0, 1e9)
-    assert cinematic.wait_seconds(45, "720p", 0, 1e9) > cinematic.wait_seconds(45, "480p", 0, 1e9)
-    assert cinematic.wait_seconds(2, "480p", 1200, 2700) == 1200 and cinematic.wait_seconds(45, "1080p", 1200, 2700) == 2700, "within bounds"
+        assert wan.wait_seconds(seconds, resolution, 0, 1e9) > took, (seconds, resolution)
+    assert wan.wait_seconds(45, "480p", 0, 1e9) > wan.wait_seconds(18, "480p", 0, 1e9)
+    assert wan.wait_seconds(45, "720p", 0, 1e9) > wan.wait_seconds(45, "480p", 0, 1e9)
+    assert wan.wait_seconds(2, "480p", 1200, 2700) == 1200 and wan.wait_seconds(45, "1080p", 1200, 2700) == 2700, "within bounds"
     assert IMAGE_PRESETS["storyboard"].wait_seconds(45, "2K", 300, 2700) == 300, "a preset with no measured pace waits the floor"
 
 
-def test_a_cinematic_take_is_expected_to_take_about_what_the_measured_takes_took_and_is_waited_for_longer_than_that():
-    cinematic = VIDEO_PRESETS["cinematic"]
+def test_a_happy_wan_take_is_expected_to_take_about_what_the_measured_takes_took_and_is_waited_for_longer_than_that():
+    wan = VIDEO_PRESETS["happy-wan"]
     for seconds, resolution, took in [(2, "480p", 265), (4, "480p", 221), (18, "480p", 466), (2, "720p", 246)]:
-        expected = cinematic.expected_seconds(seconds, resolution)
+        expected = wan.expected_seconds(seconds, resolution)
         assert expected is not None and took <= expected < 1.5 * took, (seconds, resolution)
-        assert expected < cinematic.wait_seconds(seconds, resolution, 0, 1e9), "the expectation is not the timeout"
-    assert cinematic.expected_seconds(45, "720p") > cinematic.expected_seconds(45, "480p") > cinematic.expected_seconds(18, "480p")
+        assert expected < wan.wait_seconds(seconds, resolution, 0, 1e9), "the expectation is not the timeout"
+    assert wan.expected_seconds(45, "720p") > wan.expected_seconds(45, "480p") > wan.expected_seconds(18, "480p")
     assert IMAGE_PRESETS["storyboard"].expected_seconds(45, "2K") is None, "no measured pace, no expectation"
 
 
-def test_a_reference_past_what_cinematic_documents_is_refused_in_one_sentence_and_one_of_unknown_length_is_left_to_fal():
-    cinematic = VIDEO_PRESETS["cinematic"]
+def test_a_reference_past_what_happy_wan_documents_is_refused_in_one_sentence_and_one_of_unknown_length_is_left_to_fal():
+    wan = VIDEO_PRESETS["happy-wan"]
     voice, clip = ("@mara-voice", "audio"), ("@pier", "video")
-    assert reference_refusal(cinematic, "cinematic", [(*voice, 12.0, 300_000), (*clip, None, None), ("@mara", "image", None, 9_000)]) is None
+    assert reference_refusal(wan, "cinematic", [(*voice, 12.0, 300_000), (*clip, None, None), ("@mara", "image", None, 9_000)]) is None
     refusals = [
         ([(*voice, 1.5, 100)], "@mara-voice's sound runs 1.5 seconds, and the cinematic model takes a sound of 2 to 45 seconds."),
         ([(*clip, 50.0, 100)], "@pier's clip runs 50 seconds, and the cinematic model takes a clip of 2 to 45 seconds."),
@@ -402,7 +402,7 @@ def test_a_reference_past_what_cinematic_documents_is_refused_in_one_sentence_an
         ([(*voice, 10.0, 20 * MEGABYTE)], "@mara-voice's sound is 20 MB, and the cinematic model takes a sound of at most 15 MB: use a shorter or smaller one."),
     ]
     for given, said in refusals:
-        refused = reference_refusal(cinematic, "cinematic", given)
+        refused = reference_refusal(wan, "cinematic", given)
         assert refused == said and refused.count(". ") == 0, refused
 
 

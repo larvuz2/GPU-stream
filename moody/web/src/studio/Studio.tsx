@@ -89,7 +89,7 @@ import { SourceQuestion } from './SourceQuestion';
 import { AGENT, BILLING, CONNECTIONS, MEMORY, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
-import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
+import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useMediaModels, useProjects } from './useAccount';
 import { UnrealAgreement } from './UnrealAgreement';
 import { AGENT_OFF, SidebarButton, Workspace, type FirstMessage } from './Workspace';
 
@@ -205,6 +205,7 @@ export function Studio({
   // Held here rather than in a project, so that switching projects does not show the return again.
   const [socialReturn, setSocialReturn] = useState(socialReturned);
   const agent = useAgentChoices(client, restored?.offer ?? null);
+  const media = useMediaModels(client);
   const narrow = useMediaQuery(NARROW);
 
   const [selectedId, setSelectedId] = useState<string | null>(projectInAddress);
@@ -717,6 +718,7 @@ export function Studio({
             client={client}
             account={account}
             agent={agent}
+            media={media}
             email={email}
             github={github}
             epic={epic}

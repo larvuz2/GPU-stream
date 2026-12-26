@@ -27,8 +27,12 @@ every one of them:
   prices, and the opening words of a message. Nothing here selects a secret,
   a key, a token, or a Sandbox id, so none can reach an answer; a message is
   read whole and answered only by its opening words (`opening`). Every answer
-  is marked `Cache-Control: no-store` (`api.py`). Every route reads but three,
-  the offers' aside (`offers.py`). One sets the margin of one item of the catalog's `margins`
+  is marked `Cache-Control: no-store` (`api.py`). Every route reads but four,
+  the offers' aside (`offers.py`). One keeps the agent's settings
+  (`PUT /v1/admin/agent`, `workings.py`), which `controls.py` bounds: they can
+  spend more of a turn's budget and drop a step the agent is held to, and can
+  reach no secret, no other limit, and no approval a tool already asks for.
+  One sets the margin of one item of the catalog's `margins`
   (`PUT /v1/admin/pricing/{item}`, `Reports.set_margin`): the percent over
   what a thing cost Moody that its charges add. It is bounded where it is
   taken, an item the catalog names and a percent from 0 to 100 (which the
@@ -39,7 +43,7 @@ every one of them:
   the ledger with the reason `grant`, whose rows are the record of every such
   grant (`Reports.grants`). So the password can raise a balance, by at most
   that much a request, and can lower none or change anything else of an account.
-  The third chooses the default model or the builder model, the `balanced`
+  The last chooses the default model or the builder model, the `balanced`
   tier (`PUT /v1/admin/models/{role}`, `Reports.set_agent_model`): only a
   Claude model on offer (`models.Models`), each of which has a price, so a
   wrong choice costs what that model costs and nothing runs unpriced.
@@ -134,7 +138,7 @@ CLIENTS_REMEMBERED = 10_000
 # The events a turn's figures are read from beyond its message and usage
 TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine")
 # The tools that generate, whose results report what fal estimates they cost
-GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue")
+GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue", "finish_draft")
 # The tools that spend: the generators, and a treg call or a call to a connected service, whose result reports what
 # the service charged where it says
 SPENDERS = (*GENERATORS, "treg_call", "brand_kit", "connector_call")
