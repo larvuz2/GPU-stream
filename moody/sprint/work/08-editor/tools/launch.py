@@ -46,8 +46,9 @@ NOTE = "The studio chat is an illustration."
 BOLD = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
 INK, BRAND = (13, 12, 17), (217, 255, 110)
 FLASH, CARD_SECONDS = 0.5, 2.5
-# The card after the flashes: the lighthouse's clean, moving seconds, held on its last frame to fill the time.
-CARD_FROM, CARD_TO = 12.8, 14.4
+# The card after the flashes: the lighthouse's clean, moving seconds, held on its last frame to fill the time. It
+# starts after V35's last caption has left the frame.
+CARD_FROM, CARD_TO = 13.05, 14.4
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,8 @@ LABELS = (
     # Covers V35's own label, which the home page's words replace for the first three seconds.
     Label((("Moody, your creative agent", 54), ("Describe it. Moody builds it with you.", 40)), 0.0, 3.2, y=270, box=(80, 270, 945, 405)),
     Label((("Pick the look first", 50),), 3.2, 6.2),
+    # Covers V37's own label, and says at the join that the table is the same product, not another film's advertisement.
+    Label((("Not only films", 54), ("Ask Blender for a table", 40)), 12.8, 16.9, y=262, box=(232, 266, 848, 402)),
     Label((("Describe your flat. Get a drawn plan.", 40),), 25.0, 27.0, y=252),
     # Covers the street's own "ONE STREET" plate and leaves the name of its look in sight.
     Label((("One street. Four looks.", 56),), 35.3, 38.3, box=(148, 284, 884, 436)),
@@ -180,9 +183,9 @@ def plate(label: Label, out: Path) -> None:
     if edges[0] < 0 or edges[1] < 250 or edges[2] > 950:
         sys.exit(f"a label leaves the safe box: {label.lines}")
     draw.rounded_rectangle(edges, 30, fill="white")
-    top = (edges[1] + edges[3] - sum(heights)) / 2
+    middle, top = (edges[0] + edges[2]) / 2, (edges[1] + edges[3] - sum(heights)) / 2
     for (text, _), font, height in zip(label.lines, fonts, heights):
-        draw.text((540, top + height / 2), text, font=font, fill=INK, anchor="mm")
+        draw.text((middle, top + height / 2), text, font=font, fill=INK, anchor="mm")
         top += height
     frame.save(out)
 
