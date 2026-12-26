@@ -1,0 +1,32 @@
+{
+  "card": "V06",
+  "title": "Three colors of ink, one loop",
+  "style": "GLSL: ink falls into water seen from the side, rolls into vortex rings, and fills the frame as a clean page for a title",
+  "feature": "a looping title background drawn in code",
+  "claims": [
+    {
+      "text": "your three colors",
+      "source": "The loop's colors are three constants, v06/v06.glsl brand(), shown as chips with their codes; an example palette, no real brand's. https://moody.tools/text-to-animation/ (read from moody/web/src/site/content/film.ts): you describe the video in words and Moody draws motion graphics in code"
+    },
+    {
+      "text": "each one pours in and leaves a clean page",
+      "source": "The picture: each pour ends in a flat field, v06/v06.glsl, from 4.5 s of its act"
+    },
+    {
+      "text": "and it loops",
+      "source": "The frame is a function of the time modulo 18 s (v06/v06.glsl, v06/make.py overlay() and sound())"
+    },
+    {
+      "text": "drawn in code",
+      "source": "v06/v06.glsl and v06/make.py; https://moody.tools/text-to-animation/"
+    }
+  ],
+  "credits": [
+    "Roll-up of two-dimensional Lamb-Oseen vortices, traced backward per pixel (textbook fluid dynamics, written anew)",
+    "Noise and hash from moody/skills/shaders",
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "seconds": 18.0,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v06.sh"
+}

@@ -1,0 +1,33 @@
+{
+  "card": "V57",
+  "title": "One sheet, one table",
+  "style": "3D film drawn in code, full frame",
+  "feature": "Text to CAD: a written wish becomes a drawing you can cut",
+  "claims": [
+    {
+      "text": "Say what you want. Moody draws it.",
+      "source": "https://moody.tools/text-to-cad/ (moody/web/src/site/content/design.ts: the agent drafts part drawings in CADCraft at real size and dimensions them)"
+    },
+    {
+      "text": "A drawing and a DXF cutting file",
+      "source": "the same file: 'Cutting files for a laser, waterjet, or router: a DXF at 1:1 holding only closed outlines on the cut layer'"
+    },
+    {
+      "text": "One sheet of plywood. Cut on the lines. No screws. The top drops on. One sheet. One table.",
+      "source": "src/table/table.py: a 940 x 1320 x 18 mm sheet holds a 700 mm square top and two 560 x 438 mm legs (420 mm plus 18 mm tabs), at least 10 mm apart and inside the sheet, which check() asserts; the legs half-lap and their tabs pass through four slots in the top"
+    },
+    {
+      "text": "Each slot is as wide as the wood is thick. (slot 18 mm, wood 18 mm)",
+      "source": "the same script: every slot is T = 18 mm wide and every part is T thick"
+    }
+  ],
+  "drawn_and_recorded": "The whole film is an illustration rendered by Blender (bpy, Cycles) on the sprint's machine from src/table/table.py. No app window is shown and nothing is a recording of Moody; the drawing on the sheet was not made by Moody. The fit is exact as drawn: a real cut wants a little clearance, and no table was built or load-tested.",
+  "credits": [
+    "Picture: Blender scene written for this sprint (src/table/table.py)",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "seconds": 17.0,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v57.sh"
+}
