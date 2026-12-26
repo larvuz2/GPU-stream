@@ -14,14 +14,18 @@
  */
 import type { Approach } from './api';
 
-/** The page's views: the studio's figures, and the ways video and music are made. */
-export const VIEWS = ['figures', 'video'] as const;
+/** The page's views: the studio's figures, the ways video and music are made, and what the agent is and does. */
+export const VIEWS = ['figures', 'video', 'agent'] as const;
 
 /** One view of the page. */
 export type View = (typeof VIEWS)[number];
 
 /** What each view is called in the switch. */
-export const VIEW_NAMES: Record<View, string> = { figures: 'Studio figures', video: 'Video and cinema' };
+export const VIEW_NAMES: Record<View, string> = {
+  figures: 'Studio figures',
+  video: 'Video and cinema',
+  agent: 'Agent',
+};
 
 /** The query parameter that names a view. */
 const VIEW_PARAMETER = 'view';
@@ -33,7 +37,8 @@ const VIEW_PARAMETER = 'view';
  * @returns The view, `figures` where none or an unknown one is named.
  */
 export function viewOf(search: string): View {
-  return new URLSearchParams(search).get(VIEW_PARAMETER) === 'video' ? 'video' : 'figures';
+  const named = new URLSearchParams(search).get(VIEW_PARAMETER);
+  return VIEWS.find((view) => view === named) ?? 'figures';
 }
 
 /**
