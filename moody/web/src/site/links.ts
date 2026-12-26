@@ -10,10 +10,11 @@
  * The landing page reaches its own sections by fragment alone (`#pricing`), and every other page
  * reaches them on `/` (`/#pricing`). Pricing and About are pages of their own once they are written
  * (`/pricing/`, `/about/`), which a page other than the landing links to instead; the landing page
- * keeps its pricing section's fragment, since that section is on the page itself. "Start creating"
- * goes to the page's own prompt box (`#create`) where it has one, as the landing page and every
- * content page do, and to the landing page's otherwise. A cluster's place is its group in the
- * landing page's directory (`/#explore-film`), which the breadcrumb of each of its pages links up to.
+ * and the pricing page keep the pricing section's fragment, since that section is on the page
+ * itself. "Start creating" goes to the page's own prompt box (`#create`) where it has one, as the
+ * landing page and every content page do, and to the landing page's otherwise. A cluster's place is
+ * its group in the landing page's directory (`/#explore-film`), which the breadcrumb of each of its
+ * pages links up to.
  * @module
  */
 import type { Cluster } from './types';
@@ -47,7 +48,7 @@ export interface SiteLinks {
   landing: boolean;
   /** The wordmark's link: the top of the landing page, or the landing page itself. */
   home: string;
-  /** The pricing: the landing page's section on it, else the pricing page where there is one, else that section. */
+  /** The pricing: the page's own plan cards where it has them, else the pricing page where there is one, else the landing page's section. */
   pricing: string;
   /** The about page, or `null` while there is none. */
   about: string | null;
@@ -61,6 +62,8 @@ export interface LinkSource {
   landing: boolean;
   /** Whether it has a prompt box of its own (`#create`). */
   promptBox: boolean;
+  /** Whether a page other than the landing page has the plan cards too (`#pricing`), as the pricing page does. */
+  plans?: boolean;
   /** The slugs that have a page. */
   slugs: ReadonlySet<string>;
 }
@@ -74,12 +77,12 @@ export const CREATE_HASH = '#create';
  * @param source What the page is.
  * @returns The links.
  */
-export function siteLinks({ landing, promptBox, slugs }: LinkSource): SiteLinks {
+export function siteLinks({ landing, promptBox, plans = false, slugs }: LinkSource): SiteLinks {
   const pricing = slugs.has('pricing') ? pagePath('pricing') : '/#pricing';
   return {
     landing,
     home: landing ? '#top' : '/',
-    pricing: landing ? '#pricing' : pricing,
+    pricing: landing || plans ? '#pricing' : pricing,
     about: slugs.has('about') ? pagePath('about') : null,
     create: promptBox ? CREATE_HASH : `/${CREATE_HASH}`,
   };

@@ -5,8 +5,9 @@
  */
 
 /**
- * The landing page's pricing: the plans as on sale now, three facts under them (the free start,
- * top-ups on a plan, and an own Claude key), and what credits pay for.
+ * The pricing section of the landing page and of the pricing page (`site/SitePage.tsx`): the plans
+ * as on sale now, three facts under them (the free start, top-ups on a plan, and an own Claude key),
+ * and what credits pay for.
  *
  * The plans are the shared offers block (`components/offers/OfferPlans.tsx`), the one the studio's
  * Billing tab and credits dialog show. The build writes them into the page as the build's plans at
@@ -44,8 +45,8 @@ import type { AuthState } from '../lib/useAuth';
 import { SectionHeading } from './SectionHeading';
 import { choiceFormat, CREATE_HASH } from './studio';
 
-/** Where a signed-out visitor's plan button leads: the sign-up form (`Landing.tsx`). */
-const SIGN_UP_HASH = '#signup';
+/** Where a signed-out visitor's plan button leads: the sign-up form, which only the landing page has (`Landing.tsx`). */
+const SIGN_UP_HREF = '/#signup';
 
 /** Where a signed-in visitor's plan button leads: the studio's Billing tab. */
 const BILLING_PATH = `${DASHBOARD_PATH}?settings=billing`;
@@ -138,7 +139,7 @@ function landingAction(plan: OfferPlan, price: OfferPrice, signedIn: boolean, bi
   }
   const choice = { plan: plan.id, interval: price.interval };
   if (!signedIn) {
-    return { label: `Get ${plan.name}`, href: withPlanChoice(SIGN_UP_HASH, choice) };
+    return { label: `Get ${plan.name}`, href: withPlanChoice(SIGN_UP_HREF, choice) };
   }
   if (price.current === true) {
     return { label: 'Manage in Billing', href: BILLING_PATH, ariaLabel: `${plan.name} is your plan: manage it in Billing` };

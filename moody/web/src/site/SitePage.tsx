@@ -10,7 +10,8 @@
  * It reads top to bottom as a visitor who searched the page's term needs it: the breadcrumb
  * (Home, the cluster's group on the landing page, the page), the eyebrow, the heading, and the
  * lede that answers the query, beside a prompt box that starts a project in the page's discipline
- * and format, with the page's example prompts as chips that fill it. Then the apps the job runs in
+ * and format, with the page's example prompts as chips that fill it. The pricing page has the plan
+ * cards next, the landing page's own section with the buttons that buy. Then the apps the job runs in
  * that anyone can open today, each with what the catalog says of it (an app the public cannot open
  * yet is left out, however central to the job); the body's sections, with a list of them on a wide
  * screen; the steps; the questions, each a native disclosure that opens without a script; the
@@ -23,11 +24,13 @@
  */
 import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
 import { FinalCta } from '../landing/Footer';
+import { Pricing } from '../landing/Pricing';
 import { PromptBox } from '../landing/PromptBox';
 import { SectionHeading } from '../landing/SectionHeading';
 import { findApp, isAvailable, type CatalogApp } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { START_FREE } from '../lib/startFree';
+import { useAuth } from '../lib/useAuth';
 import { crumbCluster, type PageCard, type PageView, type SiteData } from './data';
 import { Directory } from './Directory';
 import { PART_HEADINGS } from './labels';
@@ -82,7 +85,8 @@ interface SitePageProps {
  */
 export function SitePage({ site, view }: SitePageProps) {
   const page = view.content;
-  const links = siteLinks({ landing: false, promptBox: true, slugs: new Set(site.directory.map((link) => link.slug)) });
+  const plans = page.slug === 'pricing';
+  const links = siteLinks({ landing: false, promptBox: true, plans, slugs: new Set(site.directory.map((link) => link.slug)) });
   const label = site.directory.find((link) => link.slug === page.slug)?.label ?? page.keyword;
   const cluster = crumbCluster(page.cluster, label);
   const apps = page.apps.flatMap((id) => findApp(id) ?? []).filter(isAvailable);
@@ -112,6 +116,7 @@ export function SitePage({ site, view }: SitePageProps) {
           </div>
         </div>
       </section>
+      {plans ? <Plans /> : null}
       {apps.length === 0 ? null : <Apps apps={apps} />}
       {page.sections.length === 0 ? null : <Body page={page} />}
       {page.steps.length === 0 ? null : <Steps page={page} />}
@@ -132,6 +137,20 @@ export function SitePage({ site, view }: SitePageProps) {
       ) : null}
       <FinalCta links={links} />
     </SiteShell>
+  );
+}
+
+/**
+ * Renders the plan cards for the visitor as they are signed in.
+ *
+ * @returns The landing page's pricing section, under a rule.
+ */
+function Plans() {
+  const auth = useAuth();
+  return (
+    <div className="border-t border-line">
+      <Pricing auth={auth.status} />
+    </div>
   );
 }
 
