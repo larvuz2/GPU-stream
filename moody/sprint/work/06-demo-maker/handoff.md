@@ -20,7 +20,8 @@
 ## Next
 
 1. Fix any `fix` on V72, V73, or V80.
-2. The queue has no further card for this seat. Take the newest queue; if it has none, stop.
+2. The hour 15 queue (16:46 UTC): V83 (a second app no film has shown), then V84 (V58 again, for a muted phone).
+   Neither is started: one new card went out this shift.
 
 ## Worth knowing
 
