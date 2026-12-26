@@ -117,7 +117,7 @@ def sound() -> np.ndarray:
     t = np.arange(int(LOOP * RATE)) / RATE
     track = np.zeros_like(t)
     for cycles, amp, swell in ((1100, 0.5, 1), (1108, 0.35, 2), (1650, 0.22, 3), (2200, 0.16, 1), (3302, 0.07, 2), (4400, 0.05, 4)):
-        track += 0.11 * amp * np.sin(2 * np.pi * cycles * t / LOOP + cycles) * (0.72 + 0.28 * np.sin(2 * np.pi * swell * t / LOOP + amp * 9))
+        track += 0.2 * amp * np.sin(2 * np.pi * cycles * t / LOOP + cycles) * (0.72 + 0.28 * np.sin(2 * np.pi * swell * t / LOOP + amp * 9))
     noise = np.random.default_rng(3).standard_normal(RATE * 3)
     place(track, HIT, tone(1.4, 74, 0.35, -0.25), 0.9)
     place(track, HIT, noise[:RATE] * np.exp(-t[:RATE] / 0.05), 0.12)
@@ -134,13 +134,20 @@ def sound() -> np.ndarray:
     return track
 
 
+def loudness(path: Path) -> float:
+    """The file's integrated loudness in LUFS."""
+    heard = subprocess.run(["ffmpeg", "-hide_banner", "-i", path, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, check=True).stderr
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", heard)[-1])
+
+
 def master(track: np.ndarray, work: Path) -> Path:
     """Gain to -14 LUFS and limit three turns of the loop, and keep the middle one, so its ends still join."""
     raw, limited, out = work / "raw.wav", work / "limited.wav", work / "mix.wav"
     soundfile.write(raw, np.tile(track, 3), RATE, subtype="FLOAT")
-    heard = subprocess.run(["ffmpeg", "-hide_banner", "-i", raw, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, check=True).stderr
-    gain = -13.6 - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", heard)[-1])
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af", f"volume={gain:.2f}dB,alimiter=limit=0.7:attack=3:release=60:level=false", "-ar", str(RATE), limited], check=True)
+    gain = -14.0 - loudness(raw)
+    for _ in range(3):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af", f"volume={gain:.2f}dB,alimiter=limit=0.7:attack=3:release=60:level=false", "-ar", str(RATE), limited], check=True)
+        gain += -14.0 - loudness(limited)
     samples, _ = soundfile.read(limited)
     soundfile.write(out, samples[len(track) : 2 * len(track)], RATE)
     return out
@@ -161,7 +168,7 @@ def main() -> None:
         MEDIA.mkdir(exist_ok=True)
         encoder = subprocess.Popen(
             ["ffmpeg", "-v", "error", "-y", "-i", clip, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "1080x1920", "-r", str(FPS), "-i", "-", "-i", mix,
-             "-filter_complex", "[0:v]scale=1080:1920:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt709[bg];[bg][1:v]overlay=format=auto,format=yuv420p[v]",
+             "-filter_complex", "[0:v]crop=iw:ih-6:0:6,scale=1080:1920:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt709[bg];[bg][1:v]overlay=format=auto,format=yuv420p[v]",
              "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "4200k", "-bufsize", "8400k",
              "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", str(LOOP), "-movflags", "+faststart", MEDIA / "V03.mp4"],
             stdin=subprocess.PIPE,
