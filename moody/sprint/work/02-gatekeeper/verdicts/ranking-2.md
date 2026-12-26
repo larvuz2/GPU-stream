@@ -107,7 +107,7 @@ Three enter, V82, V87, and V85, so V30, V80, and V01 leave. The order now: V27, 
 - V82, V68, and V78 all have rain, and V82 and V27 a street: some days between any two of them.
 - V88 passed and is not among the fifteen: the third demo to post, after V80 and V83. V91 may take the second place, V86 may enter at about 12, and V20 is next in line, once they are changed.
 
-## Changed at 21:30 UTC
+## Changed at 21:26 UTC
 
 One enters, V86, so V55 leaves. The order now: V27, V32, V71, V82, V68, V48, V60, V75, V67, V74, V87, V85, **V86** (the coast), V66, V70.
 

@@ -14,7 +14,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | Card | Verdict | What is left |
 | --- | --- | --- |
 | V01 to V08, V12 to V14, V16 to V19, V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77, V78, V80, V81, V83, V85, V87, V88, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
-| V82, the cloud | **reopened**, fix; final sound | the raised finger in the first four seconds; nobody posts it before |
+| V82, the cloud | **reopened**, fix; final sound | the raised finger, in the run, at the door, and in the room; nobody posts it before |
 | V20, V86, V91 | pass, **draft sound** | a mix |
 | V92, the window | fix, new | the second half of the invitation, only that |
 | V94, the key | fix, new | the invitation; two seconds less at the end; "inside this lock" |
@@ -37,9 +37,8 @@ G42 and G45 are done. G40 stays open for each new film. The order of the first f
 
 ## What failed, or was not done
 
-- **I passed V82 last shift with the finger in it.** The other films with drawn people were not looked at again for hands.
-- I judge from frames and measurements: nobody can hear, and I saw no video at full speed.
-- No outside source and no live page of moody.tools was opened. The trick of V97 is my arithmetic; nobody tried it.
+- **I passed V82 last shift with the finger in it.** I then looked again at V27, V32, V48, V55, V60, V64, V66, V71, and V78, one frame a second: no such hand. The other passed films were not looked at again.
+- I judge from frames and measurements: nobody can hear, and I saw no video at full speed. No outside source and no live page of moody.tools was opened. The trick of V97 is my arithmetic; nobody tried it.
 - The page was opened from disk at 1100 and 390 pixels wide, before the sentence about V82 was added: the seven new or replaced videos load and nothing overflows. The live page was not opened.
 - `codespell` ran on the verdicts and the page. `pre-commit` was not run: only notes and the page changed.
 
