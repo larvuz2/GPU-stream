@@ -300,14 +300,21 @@ static Scene build(float t) {
         V tilt = norm(V{.1f, 1, .12f});
         s.disc(crown, .86f + .1f * squash, .11f, .1f, CAKE, tilt);
         s.ball(crown + tilt * .06f, {.66f, .2f, .64f}, CAKE, tilt);
-        // A puddle that reaches over the rim, and runs off it where it is lowest.
-        s.disc(crown + tilt * .2f, .68f, .07f, .065f, SYRUP, tilt);
+        // It lands bare. Syrup falls from above and spreads, and reaches over the rim where it is lowest.
+        float fill = smooth(LAND + .3f, LAND + .8f, t), pour = clamp01((t - LAND - .15f) / .2f), tail = clamp01((t - LAND - .7f) / .15f);
+        V top = crown + tilt * .2f, high = top + V{0, 2.8f, 0};
+        if (pour > 0 && tail < 1) {
+            V head = mix(high, top, pour);
+            s.rod(mix(high, top, tail), head, .06f + .012f * std::sin(t * 30), SYRUP);
+            s.ball(head, .09f, SYRUP);
+        }
+        if (pour >= 1) s.disc(top, .14f + .54f * fill, .07f, .065f, SYRUP, tilt);
         const float da[4] = {.55f, 1.2f, 1.95f, 2.6f}, dl[4] = {.2f, .07f, .24f, .1f};
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < 4 && fill >= 1; ++i) {
             V out{std::cos(da[i]), 0, std::sin(da[i])};
             V flat = norm(out - tilt * dot(out, tilt));
             V brim = crown + flat * .64f + tilt * .2f, lip = crown + flat * .87f + tilt * .08f;
-            V end = lip + V{0, -.04f - dl[i] * smooth(LAND, LAND + 1.5f, t), 0} + out * .02f;
+            V end = lip + V{0, -.04f - dl[i] * smooth(LAND + .8f, LAND + 2.2f, t), 0} + out * .02f;
             s.ball(brim, {.16f, .07f, .16f}, SYRUP, tilt);
             s.rod(brim, lip, .075f, SYRUP);
             s.rod(lip, end, .05f, SYRUP);
@@ -335,7 +342,12 @@ static Scene build(float t) {
                 s.disc(h + V{a * .29f, .17f, .09f}, .11f, .015f, .012f, PINK, {0, .15f, 1});
                 for (int w = 0; w < 2; ++w) s.rod(h + V{a * .08f, -.1f - .03f * w, .32f}, h + V{a * .36f, -.07f - .1f * w, .3f}, .006f, DARK);
             }
-            s.box(crown + V{.05f, .34f, .05f}, {.14f, .07f, .14f}, .04f, BUTTER);
+        }
+        // The butter comes last, and bounces once before the mouse looks out.
+        if (t >= LAND + .7f) {
+            float fall = clamp01((t - LAND - .7f) / .25f), hop = clamp01((t - LAND - .95f) / .2f);
+            float lift = 2.4f * (1 - fall * fall) + .2f * std::sin(hop * 3.14159f);
+            s.box(crown + V{.05f, .34f + lift, .05f}, {.14f, .07f, .14f}, .04f, BUTTER);
         }
     }
     return s;
@@ -436,6 +448,8 @@ static void frame(int n, int W, std::vector<uint8_t>& out) {
     while (k < last - 1 && t >= KEYS[k + 1].t) ++k;
     float u = smooth(KEYS[k].t, KEYS[k + 1].t, t);
     V eye = mix(KEYS[k].eye, KEYS[k + 1].eye, u), target = mix(KEYS[k].at, KEYS[k + 1].at, u);
+    // Once the last cake is out of sight, the mouse is the picture: the bear is not left alone under it.
+    if (t >= 11.0f && t < 11.55f) eye = V{5.1f, 2.1f, 3.6f}, target = V{5.3f, 1.72f, .3f};
     V f = norm(target - eye), r = norm(cross(f, V{0, 1, 0})), up = cross(r, f);
     float th = std::tan(25.f * 3.14159265f / 180);
     V sun = norm({-.45f, .72f, .55f});

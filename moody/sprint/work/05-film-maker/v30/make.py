@@ -99,6 +99,9 @@ def score(path: Path) -> None:
     put(12.8, glide(1500, 260, 1.4), 0.2)
     slap(14.2, 1.0)
     put(14.2, note(58, 0.6, 7), 0.6)
+    for at in np.arange(14.4, 14.95, 0.11):
+        put(at, glide(260 + noise.uniform(0, 160), 420 + noise.uniform(0, 200), 0.11), 0.09)
+    put(15.15, glide(500, 180, 0.18), 0.35)
     for index, freq in enumerate((196.0, 207.65, 220.0)):  # someone stirs under there
         put(14.55 + index * 0.27, note(freq, 0.5, 5), 0.3)
     for at in (15.35, 15.5):
