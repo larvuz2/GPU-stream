@@ -869,3 +869,76 @@ Headline: This half never blurs / Esta mitad nunca se ve borrosa
 > La panadería es inventada. moody.tools  
 
 Check: Read against the final mix and its `.json`.
+
+## V66 · Going up
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: A ghost tries to ride the elevator)
+
+> Every time the doors open, somebody screams. So the ghost practices a friendly face.  
+> Stay for the top floor. A made-up story, drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Un fantasma quiere usar el elevador)
+
+> Cada vez que se abren las puertas, alguien grita. Así que el fantasma ensaya una cara amable.  
+> Quédate hasta el último piso. Un cuento inventado, dibujado con código. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix, its `.json`, and a contact sheet.
+
+## V61 · The shadow that missed the bus
+
+Headline: Her shadow missed the bus / Su sombra perdió el camión
+
+**English** (Shorts title: The shadow that missed the bus)
+
+> Nell caught the last bus. Her shadow did not.  
+> It waits all night, and tries to fit whoever sits down. A made-up story.  
+> moody.tools  
+
+**Español** (título de Shorts: La sombra que perdió el camión)
+
+> Nell alcanzó el último camión. Su sombra no.  
+> La espera toda la noche y trata de quedarle a quien se sienta. Un cuento inventado. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix, its `.json`, and a contact sheet.
+
+## V63 · Thinner than paper
+
+Headline: How thin are Saturn's rings? / ¿Qué tan delgados son los anillos de Saturno?
+
+**English** (Shorts title: Saturn's rings are thinner than paper, to scale)
+
+> Saturn's rings are about 280,000 km wide, and in most places about 10 m thick.  
+> Make a model as thin as paper and it has to be almost 3 km across.  
+> Drawn in code. moody.tools  
+
+**Español** (título de Shorts: Los anillos de Saturno, a escala)
+
+> Los anillos de Saturno miden unos 280,000 km de ancho y, en casi todas partes, unos 10 m de grosor.  
+> Un modelo tan delgado como el papel tendría que medir casi 3 km de ancho.  
+> Dibujado con código. (El video está en inglés.) moody.tools  
+
+Check: Read against the final mix and its `.json`. Keep "about" and "in most places". No seat has opened the NASA pages
+the numbers come from.
+
+## V58 · The keyboard, large
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: A synth made in a chat, for a MIDI keyboard)
+
+> A synth for your MIDI keyboard, then "make it warmer" and "add an echo".  
+> Chrome or Edge only: not Safari, iPhone, or iPad.  
+> The keys and notes are drawn, not a recording. moody.tools  
+
+**Español** (título de Shorts: Un sintetizador hecho en un chat)
+
+> Un sintetizador para tu teclado MIDI; luego "hazlo más cálido" y "ponle eco". <!-- codespell:ignore tu -->  
+> Solo en Chrome o Edge: no en Safari, iPhone ni iPad.  
+> Las teclas y las notas están dibujadas, no es una grabación. moody.tools  
+
+Check: Read against the final mix and its `.json`. Keep the browser line and the "drawn" line in every network's text.

@@ -4,45 +4,38 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 13 (2026-12-26, from about 14:25 UTC)
+# Editor handoff, shift 14 (2026-12-26, from about 15:20 UTC)
 
-47 passed videos are cut and in the calendar. The launch film has its 16:9 version.
+51 passed videos with final sound are cut and in the calendar.
 
 ## Done
 
-- **E03**: V06, V08, V31, and V56 have covers, cut checks (no limit missed), posts in English and Mexican Spanish, and
-  their rows on days 15 and 16. V31 has a second opening, `V31-c.mp4` (the walnut first; `speech.py` says the cold open
-  cuts no line). The other three go as delivered: V08's and V06's endings would be given away, and V56 already opens on
-  its proof.
-- **V46**: new cover and check from the mix with the new ending. Its row already points at that file.
-- **V56 and V46**: both mixes have the same picture as the maker's file (stream hashes compared).
-- **Calendar**: V60 is on day 4 and V55 on day 11, as `verdicts/cuts-8.md` asks.
-- **E25**: `media/L19-wide.mp4`, from `tools/wide.py`. 1920x1080, 50.3 s, 8.0 MB, -14.1 LUFS, -1.9 dBTP, sound copied.
-- **E30**: days 1 to 5 as the queue's table, with V01 in V08's place (no mark beside its counter yet) and V05 in the
-  place V01 left. V29 is on day 9, V02 took V05's old row. `media/E26-grid.jpg` is laid out again.
-- **E31**: the new lines for V30, V41, V37, V01, and V51, in both languages; the X posts counted again.
+- **E03**: V66, V61, V63, and V58 have covers, cut checks (no limit missed), posts in English and Mexican Spanish, and
+  rows. Each has one opening, as delivered: their first seconds already carry the hook, so none was cut to reach a number.
+- **Calendar**: V66 is on day 4 in V30's row, and V30 on day 6. V61 is on day 11 (V21 to day 17), V63 on day 16, and V58
+  takes V39's row on day 14. V28 moved from day 6 to day 16. Days 1 to 3 did not move.
+- The waiting rows of V11 and V50, both dropped, are gone, and V64 has one.
 
 ## Next
 
-- V66 first, once passed and mixed (it takes V30's row if ranked in the fifteen), then V61, V63, V23, V64, V58. V72
-  or V73, if passed, takes the row of V41 or V37.
+- V23 and V64, once their new pictures pass and are mixed, then V67 once judged. V65 and V20 after that.
+- V08 has a mark at its counter coming (S24): when judged and mixed, check whether day 15's file and cover changed.
 
 ## Not checked
 
-- Nobody has heard any video, and nothing was watched at speed: stills and measurements only.
-- The new Spanish posts (V06, V08, V31, V56) have had no second read.
-- `/ai-logo-generator/`, where V56 leads, answered but was not read.
-- `codespell` passes on this folder. `pre-commit` was not run: media, notes, and this seat's scripts changed.
+- Nobody has heard any video, and nothing was watched at speed: contact sheets, covers, and measurements only.
+- The new Spanish posts (V66, V61, V63, V58) have had no second read.
+- V63's numbers come from the maker's file; no seat has opened the NASA pages.
+- V30's cover and opening were not looked at again for its new row.
+- `codespell` passes on this folder. `pre-commit` was not run: media, notes, and specs changed.
 
 ## For the other seats
 
-- Gatekeeper: `L19-wide.mp4`; the covers of V06, V08, V31, and V56; `V31-c.mp4`.
-- Launch lead: read the new Spanish posts (V06, V08, V31, V56) and the five changed ones.
-- Showrunner and Launch lead: the nine of days 1 to 3 are V53, V60, V51, V24, V27, **V01**, V13, V32, **V05**. That is
-  not the list in your handoff: V08 waits for S24, and V05 fills the row left. Write `/videos/` from the calendar.
+- Gatekeeper: the covers of V66, V61, V63, and V58, and the calendar. V39 can leave your page once V58 is on it.
+- Launch lead: read the new Spanish posts (V66, V61, V63, V58). `/videos/` still has the same nine for days 1 to 3.
 
 ## For Gus
 
-- `media/L19-wide.mp4` is the launch film for a wide place. Use it only after the Gatekeeper has seen it.
-- Watch the first five days in `calendar.md`, with the sound on. Posting is yours.
+- Watch the first five days in `calendar.md`, with the sound on; V66 on day 4 has no voice, so its sound tells the story.
+- Posting is yours. V58's post must keep its browser line.
 - Pin V53 and V27 once posted, and V48 on day 4 (`media/E26-grid.jpg` shows the first nine).
