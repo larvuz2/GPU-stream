@@ -18,7 +18,8 @@
  * signed-in visitor's starts a new project, and a signed-out one's is answered before the sign-in
  * asks for an account (`studio/GuestStudio.tsx`). The form also names that address as its action,
  * with fields named as its parameters, so it opens the same project before the page's script has
- * run. As in a chat composer, Enter sends and Shift+Enter breaks the line. The field taking the
+ * run. Enter sends or breaks the line as
+ * `lib/enterKey.ts` says. The field taking the
  * focus wakes the control plane (`wakeControlPlane`), so the reply does not wait on it starting.
  *
  * The box tells the page's wordmark what it feels (`lib/mood.ts`): surprised when the field takes
@@ -35,6 +36,7 @@ import { useEffect, useId, useImperativeHandle, useRef, type Ref, useState, type
 import { ArrowRight, ChevronDown, Dices, Undo2 } from 'lucide-react';
 import { catalog, findDiscipline, isAvailable, type Discipline } from '../lib/catalog';
 import { DisciplineIcon } from '../components/DisciplineIcon';
+import { sendsOnEnter } from '../lib/enterKey';
 import { midSentence } from '../lib/format';
 import { replaceHash, useHash } from '../lib/hash';
 import { wakeControlPlane } from '../lib/wake';
@@ -146,7 +148,7 @@ export function PromptBox({ start, onInspire, ref }: PromptBoxProps) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (sendsOnEnter(event)) {
       event.preventDefault();
       event.currentTarget.form?.requestSubmit();
     }

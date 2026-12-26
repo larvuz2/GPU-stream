@@ -17,13 +17,14 @@
  * Without a script the form still opens a project, with the idea alone: it names that address as
  * its action and its fields as its parameters.
  *
- * As in a chat composer, Enter sends and Shift+Enter breaks the line, and the wordmark reacts to the
+ * Enter sends or breaks the line as `lib/enterKey.ts` says, and the wordmark reacts to the
  * field taking the focus and the pointer reaching the button (`lib/mood.ts`); the focus also wakes
  * the control plane (`wakeControlPlane`).
  * @module
  */
 import { useId, type KeyboardEvent, type Ref, type SubmitEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { sendsOnEnter } from '../lib/enterKey';
 import { wakeControlPlane } from '../lib/wake';
 import { express } from '../lib/mood';
 import { ANIMATION } from '../lib/moody';
@@ -75,7 +76,7 @@ export function Composer({ id, idea, styleId, onIdea, onStyle, fieldRef, action 
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (sendsOnEnter(event)) {
       event.preventDefault();
       event.currentTarget.form?.requestSubmit();
     }

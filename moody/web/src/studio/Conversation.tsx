@@ -131,6 +131,7 @@ import type { AgentModels, ApprovalDecision, Asset, Project, Session, TurnLimit,
 import type { MemoryWrites } from '../lib/memory';
 import { findApp, findTier, startersFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
+import { TOUCH } from '../lib/enterKey';
 import { chargeText, midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
 import { showActivity } from './activity';
 import { AgentsBlock } from './AgentsBlock';
@@ -151,7 +152,7 @@ import { takeAway } from './kinds';
 import { ErrorNotice, Notice } from './Notice';
 import { Placeholder } from './Placeholder';
 import { DisciplineIcon } from '../components/DisciplineIcon';
-import { useNow } from './hooks';
+import { useMediaQuery, useNow } from './hooks';
 import { agoText, disciplineName, loopName, modelName, workedText } from './present';
 import { PlanCard, PlanLine } from './PlanCard';
 import { PreviewCard } from './PreviewCard';
@@ -1691,7 +1692,7 @@ interface AskCardProps {
  * action, so it never takes the lime of what the person does, and it stays on the option once the
  * question is answered, whichever answer was given. Agreeing is one click on that option, or Enter
  * in the empty composer (`Composer.tsx`), which the line under the options says while the question
- * is open.
+ * is open; on a touch screen it says to tap an answer.
  *
  * A question that carries `decide_seconds` and is the newest thing asked counts down to its
  * recommendation, in a line under the options beside the one that names the recommendation
@@ -1706,6 +1707,7 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
   const [sending, setSending] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [touches, setTouches] = useState(0);
+  const tapped = useMediaQuery(TOUCH);
 
   /** Counts an action of the person's inside the question, which stops its count. */
   function touch(): void {
@@ -1775,7 +1777,9 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
         <p className="ask-hint">
           {recommended === null
             ? 'Or answer in your own words below.'
-            : 'Press Enter in the empty message box to go with the recommendation, or answer in your own words.'}
+            : tapped
+              ? 'Tap an answer, or write your own below.'
+              : 'Press Enter in the empty message box to go with the recommendation, or answer in your own words.'}
         </p>
       )}
       {error === null ? null : (

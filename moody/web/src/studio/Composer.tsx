@@ -8,8 +8,8 @@
  * The composer at the foot of the conversation. Nothing sits under it, even on a phone, so its
  * bottom spacing is never less than the screen's safe area (`env(safe-area-inset-bottom)`).
  *
- * Enter sends and Shift+Enter starts a new line; Enter that confirms an input method's
- * composition (a word chosen in a Japanese or Chinese IME) does neither. A message sent leaves the
+ * Enter sends and Shift+Enter starts a new line, except on a touch screen, where return is the new
+ * line and the arrow sends (`lib/enterKey.ts`). A message sent leaves the
  * field at once, since the conversation shows it from that moment; one that is refused comes back
  * to the field, ahead of anything typed since. The field grows with its text up to a limit, then
  * scrolls. Its text is held by the workspace, so a suggestion from
@@ -39,7 +39,7 @@
  *
  * While the agent's open question recommends an answer (`agree`), Enter in the empty field sends
  * that answer: agreeing with the agent is then as short as saying yes, and the field's placeholder
- * says so. Anything typed is sent as it is, as ever.
+ * says so. A touch screen's says to tap an answer instead. Anything typed is sent as it is, as ever.
  *
  * While a movie is on the Screen (`MovieScreen.tsx`), one small chip in the box's lower row says
  * where the person is on it, the playhead's time and the shot there ("0:43 · Shot 7"), and a
@@ -52,7 +52,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { ArrowUp, Crosshair, Plus, Square, X } from 'lucide-react';
 import type { MessagePriority, ScreenPointer } from '../lib/api';
+import { sendsOnEnter, TOUCH } from '../lib/enterKey';
 import { AttachmentChips } from './Attachments';
+import { useMediaQuery } from './hooks';
 import { ErrorNotice, Notice } from './Notice';
 import { PASTED_TEXT_TYPE, pastedTextFile } from './pastedText';
 import { stamp } from './playerClock';
@@ -142,6 +144,7 @@ export function Composer({
   // Whether the place on the movie is left out of the next message.
   const [unpointed, setUnpointed] = useState(false);
   const pointing = usePointing(pointer);
+  const touch = useMediaQuery(TOUCH);
   const text = value.trim();
   // The field as it stands, for words handed back after a send that was refused.
   const current = useRef(value);
@@ -269,13 +272,13 @@ export function Composer({
   }
 
   /**
-   * Sends on Enter, to be read at once with Ctrl or Command held while a turn runs, and leaves
-   * Shift+Enter and an input method's Enter to the field.
+   * Sends on the Enter that sends (`sendsOnEnter`), to be read at once with Ctrl or Command held
+   * while a turn runs.
    *
    * @param event The key press.
    */
   function onKey(event: KeyboardEvent<HTMLTextAreaElement>): void {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (sendsOnEnter(event)) {
       event.preventDefault();
       void send(event.ctrlKey || event.metaKey ? 'now' : 'next');
     }
@@ -314,7 +317,9 @@ export function Composer({
             running
               ? 'The agent is working. Write here and it reads it as it goes'
               : canAgree
-                ? 'Enter to agree with the recommendation, or answer in your own words'
+                ? touch
+                  ? 'Tap an answer, or write your own'
+                  : 'Enter to agree with the recommendation, or answer in your own words'
                 : (placeholder ?? 'Describe what to make next, or answer the agent')
           }
           value={value}
@@ -385,11 +390,11 @@ export function Composer({
               {attachments.uploading ? 'Uploading the files…' : 'Remove the file that was refused to send.'}
             </p>
           ) : running ? (
-            <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block">
+            <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block pointer-coarse:hidden">
               <kbd className="font-sans">Enter</kbd> to send · read after the current step
             </p>
           ) : (
-            <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block">
+            <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block pointer-coarse:hidden">
               <kbd className="font-sans">Enter</kbd> to send · <kbd className="font-sans">Shift</kbd>+
               <kbd className="font-sans">Enter</kbd> for a new line
             </p>

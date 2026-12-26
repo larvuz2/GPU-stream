@@ -50,6 +50,7 @@ import { DisciplineIcon } from '../components/DisciplineIcon';
 import { MoodyLogo } from '../components/Moody';
 import { ApiError, type GuestReplyKey, type Project } from '../lib/api';
 import { brand } from '../lib/catalog';
+import { sendsOnEnter } from '../lib/enterKey';
 import type { GuestService } from '../lib/guest';
 import { ActivityLine, AgentRow, UserMessage } from './Conversation';
 import { keepDraft, returnAddress, SEND_FIRST, type GuestStart, type ProjectDraft } from './deeplink';
@@ -205,7 +206,7 @@ interface GuestAnswerProps {
 
 /**
  * Renders the message box a visitor answers the style's question in, as the studio's composer
- * looks: Enter sends and Shift+Enter breaks the line. It takes the focus as it appears.
+ * looks, with the same Enter (`lib/enterKey.ts`). It takes the focus as it appears.
  *
  * @param props The component's props.
  * @returns The form.
@@ -230,7 +231,7 @@ function GuestAnswer({ onSend }: GuestAnswerProps) {
     send();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (sendsOnEnter(event)) {
       event.preventDefault();
       send();
     }
@@ -257,7 +258,7 @@ function GuestAnswer({ onSend }: GuestAnswerProps) {
           onKeyDown={onKeyDown}
         />
         <div className="flex items-center gap-2 px-2.5 pb-2.5">
-          <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block">
+          <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block pointer-coarse:hidden">
             <kbd className="font-sans">Enter</kbd> to send · <kbd className="font-sans">Shift</kbd>+
             <kbd className="font-sans">Enter</kbd> for a new line
           </p>
