@@ -1,0 +1,25 @@
+{
+  "enabled": false,
+  "starts": null,
+  "ends": null,
+  "token_cap_usd": null,
+  "repository": "https://github.com/larvuz2/GPU-stream",
+  "environment_id": "env_016eXmZUSDgLq7JH8qvXFPFV",
+  "base_branch": "claude/epic-wozniak-o4tvfa",
+  "x_handles": [],
+  "x_every_hours": 2,
+  "seats": [
+    { "seat": "01-showrunner", "name": "Showrunner", "model": "opus" },
+    { "seat": "02-gatekeeper", "name": "Gatekeeper", "model": "opus" },
+    { "seat": "03-shader-artist", "name": "Shader artist", "model": "sonnet" },
+    { "seat": "04-motion-designer", "name": "Motion designer", "model": "sonnet" },
+    { "seat": "05-film-maker", "name": "3D and code-film maker", "model": "sonnet" },
+    { "seat": "06-demo-maker", "name": "Feature demo maker", "model": "sonnet" },
+    { "seat": "07-sound-designer", "name": "Sound designer", "model": "sonnet" },
+    { "seat": "08-editor", "name": "Editor and publisher", "model": "sonnet" },
+    { "seat": "09-launch-lead", "name": "Launch lead", "model": "sonnet" },
+    { "seat": "10-product-engineer", "name": "Product engineer", "model": "opus" },
+    { "seat": "11-new-user-tester", "name": "New-user tester", "model": "sonnet" },
+    { "seat": "12-scout", "name": "Scout and skill maker", "model": "opus" }
+  ]
+}

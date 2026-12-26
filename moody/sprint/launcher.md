@@ -1,0 +1,31 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# The launcher
+
+An hourly scheduled task starts a fresh session that does only this and stops. It decides nothing about the work, and it
+never reads what a seat or a post wrote: it runs where keys are kept, and the seats do not.
+
+1. **The switch.** Read `moody/sprint/launch.json` from the newest `origin/claude/epic-wozniak-o4tvfa`. If `enabled` is
+   not `true`, or `starts`, `ends`, or `token_cap_usd` is null, or it is before `starts`, say so and stop. If it is past
+   `ends`, turn this scheduled task off (`update_trigger`, `enabled: false`), say the sprint is over, and stop.
+2. **The ledger.** On branch `claude/sprint-launcher` (from the base branch the first time), `moody/sprint/ledger.json`
+   maps each shift's session id to its seat and `cost_usd`. List this account's sessions whose titles begin `Sprint ` and
+   refresh the cost of each unfinished one with `get_session` (`external_metadata.usage.cost_usd`). Add this sprint's
+   launcher sessions too. If the total has reached `token_cap_usd`, start nothing, turn the scheduled task off, push the
+   ledger, and say the cap was reached.
+3. **The seats.** For each seat, in order: if its last session is still running, skip it. Otherwise archive that last
+   session and start the next with `create_session`:
+   - `title`: `Sprint <seat> · <n>`, `n` counting that seat's shifts; `tags`: `["moody-sprint"]`
+   - `environment_id`, `model` (the seat's), and `source_url` (`repository`) from `launch.json`
+   - `source_revision`: `claude/sprint-<seat>` if that branch exists, else `base_branch`; `outcome_branch`:
+     `claude/sprint-<seat>`
+   - `prompt`: exactly `You are seat <seat> of the Moody sprint. Read moody/sprint/README.md, then
+     moody/sprint/briefs/<seat>.md, and work one shift as they say.`
+   A seat whose last two sessions failed within five minutes is not started again: name it.
+4. **The posts.** If `x_handles` is not empty and the newest file in `moody/sprint/x/` on `claude/sprint-launcher` is
+   `x_every_hours` old, run `sh moody/sprint/tools/read_x.sh <handles>`. Do not open what it wrote.
+5. Commit and push `claude/sprint-launcher`, and end with one line: started, skipped, spent so far, hours left.

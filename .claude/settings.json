@@ -1,5 +1,23 @@
 {
   "permissions": {
-    "allow": ["mcp__Supabase"]
+    "deny": [
+      "mcp__Supabase",
+      "mcp__Higgsfield",
+      "mcp__Lovable",
+      "mcp__Pipeboard_MCP",
+      "mcp__Google_Drive",
+      "mcp__claude-code-remote__create_session",
+      "mcp__claude-code-remote__create_trigger",
+      "mcp__claude-code-remote__update_trigger",
+      "mcp__claude-code-remote__delete_trigger",
+      "mcp__claude-code-remote__fire_trigger",
+      "mcp__claude-code-remote__create_environment",
+      "mcp__claude-code-remote__update_environment",
+      "mcp__claude-code-remote__switch_environment",
+      "mcp__claude-code-remote__request_credential",
+      "mcp__claude-code-remote__send_message",
+      "mcp__claude-code-remote__archive_session",
+      "mcp__claude-code-remote__interrupt_session"
+    ]
   }
 }
