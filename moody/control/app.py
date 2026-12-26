@@ -163,6 +163,8 @@ MODULES = (
     "transcript.py",
     "definitions.py",
     "looking.py",
+    "board.py",
+    "media_models.py",
     "fitting.py",
     "thumbs.py",
     "frames.py",

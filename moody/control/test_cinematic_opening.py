@@ -100,10 +100,10 @@ def test_the_first_reply_is_a_brief_to_read_and_the_look_card_with_no_picture():
         checked(card)
 
 
-def test_the_film_card_shows_and_locks_what_the_calls_beside_it_make_on_quick():
+def test_the_film_card_shows_and_locks_what_the_calls_beside_it_make_at_1k():
     text = page()
     made = [arguments for tool, arguments in whole_calls(text) if tool == "generate_image"]
-    assert made and all(one["model"] == "quick" and "count" not in one for one in made), "one of each, in seconds"
+    assert made and all("model" not in one and one["resolution"] == "1K" and "count" not in one for one in made), "one of each"
     key, *faces = made
     look_line = key["save_to"]["description"]
     assert key["save_to"]["tag"] == STYLE_TAG and "references" not in key and look_line in key["prompt"]

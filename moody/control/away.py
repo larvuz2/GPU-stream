@@ -88,6 +88,7 @@ import anyio
 
 import approval
 import looks
+import media_models
 import memory
 import rhythm
 import soundtrack
@@ -175,9 +176,6 @@ SIZES = {
 # GPT Image 2.6, for a picture where lettering or a layout matters: with references, and from words alone
 LAYOUT_EDIT = "openai/gpt-image-2.6/sunburst/edit"
 LAYOUT_WORDS = "openai/gpt-image-2.6/sunburst/text-to-image"
-# The presets a take may be written for; an endpoint a model named itself is not taken
-TAKE_MODELS = ("standard", "fast", "draft", "cinematic")
-
 LINK = re.compile(
     r"https?:|www\.|\]\(|\]\[|<[a-z/!]|\b[\w-]+\.(?:com|net|org|io|ai|co|app|dev|xyz|link|ly|me|gg|tools)\b", re.I
 )
@@ -720,25 +718,37 @@ def take_schema() -> str:
 def make_take(run: Run, piece: Piece, answer: str) -> None:
     """A worker's take as the card `show_take` writes, held to the same checks, in the film's look where one is fixed.
 
+    Its model is settled by the person's settings as any take's is
+    (`agent.settled_takes`): a model the worker named is not taken, except the
+    film route's name (`takes.CINEMATIC`).
+
     Raises:
         ValueError: It is not one take of this project's references, or `takes.py` refuses it.
     """
-    from agent import take_card
+    from agent import settled_takes, take_card
 
     found = found_object(answer)
     given = found.get("takes")
     if not isinstance(given, list) or len(given) != 1 or not isinstance(given[0], dict):
         raise ValueError("the answer is not one take")
     offered = {name: value for name, value in given[0].items() if name not in WITHHELD}
-    model = offered.get("model")
-    proposed = takes.read_takes([{**offered, "model": model if model in TAKE_MODELS else "standard"}])
+    if offered.get("model") != takes.CINEMATIC:
+        offered.pop("model", None)
+    user_id = run.project["user_id"]
+    chosen = run.sessions.settings(run.sessions.profile_row(user_id) | {"id": user_id})
+    written, offers, _ = settled_takes(
+        run.sessions, run.generator, run.project, str(chosen.get(media_models.SETTINGS["video"]) or ""), [offered]
+    )
+    proposed = takes.read_takes(written, offers)
     if not set(proposed[0].tags()) <= set(piece.brief.references):
         raise ValueError("the take names a reference it was not given")
     if LINK.search(takes.assemble(proposed[0], {})):
         raise ValueError("the take holds a link")
     title = one_line(found.get("title"), TITLE_CHARACTERS) or piece.brief.title
     take = replace(proposed[0], scene=looks.FILM if looks.FILM in run.fixed else looks.OUTSIDE)
-    piece.card, _, _ = take_card(run.sessions, run.generator, run.project, title, [takes.in_look(take, run.fixed, run.library)], {})
+    piece.card, _, _ = take_card(
+        run.sessions, run.generator, run.project, title, [takes.in_look(take, run.fixed, run.library)], {}, offers
+    )
 
 
 def work_piece(run: Run, piece: Piece, chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> None:

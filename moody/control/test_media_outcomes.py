@@ -165,7 +165,7 @@ def test_resolver_recommends_a_measured_choice_without_submitting_and_keeps_the_
     client, model, store = studio.client, studio.model, studio.store
     project_id = new_project(client)["id"]
     for _ in range(outcomes.MIN_SAMPLES):
-        add(store, project_id, IMAGE_MODELS["best"][0], decision="reject", task="image", references=())
+        add(store, project_id, IMAGE_MODELS["nano-banana-2"][0], decision="reject", task="image", references=())
         add(store, project_id, IMAGE_MODELS["quick"][0], decision="approve", task="image", references=())
 
     def plan(**brief: Any) -> dict[str, Any]:
@@ -174,7 +174,7 @@ def test_resolver_recommends_a_measured_choice_without_submitting_and_keeps_the_
         message(client, project_id, "Plan an image.")
         return json.loads(tool_results(model.requests[-1])[call["id"]]["content"])
 
-    assert plan()["model"] == "best"
+    assert "model" not in plan(), "the person's own model makes it"
     trace = next(e["media_route"] for e in ended(client, project_id) if "media_route" in e)
     assert trace["ranking"]["pilot"] is False
     assert trace["ranking"]["recommended"] == IMAGE_MODELS["quick"][0]

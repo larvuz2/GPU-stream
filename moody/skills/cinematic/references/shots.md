@@ -84,8 +84,8 @@ and keep it current: every later step reads it.
 
 | What | Tool | Model | Settings |
 |---|---|---|---|
-| A still | `generate_image` | `best`, the default (Nano Banana Pro, its edit endpoint with references) | `aspect_ratio: "9:16"`, `resolution: "2K"`, the shot's people and `@style` as `references` (14 at most), `count: 1` |
-| A clip | `generate_video` | `"bytedance/seedance-2.5/image-to-video"` (its still as the first frame) | the still's tag as the one reference, `duration_seconds` 4 to 30, `resolution: "720p"`, `audio: false` with `silent_because` the tag of the voice or score it is cut to, no `aspect_ratio` |
+| A still | `generate_image` | left out: their image model, Nano Banana 2 unless they chose another | `aspect_ratio: "9:16"`, `resolution: "2K"`, the shot's people and `@style` as `references` (14 at most), `count: 1` |
+| A clip | `generate_video` | `"bytedance/seedance-2.5/image-to-video"` (its still as the first frame, and it can be silent, which Kling 4.5 cannot) | the still's tag as the one reference, `duration_seconds` 4 to 30, `resolution: "720p"`, `audio: false` with `silent_because` the tag of the voice or score it is cut to, no `aspect_ratio` |
 | A line | `generate_audio` | `kind: "speech"` | the chosen `voice`, its `style` (casting.md) |
 | The score | `generate_audio` | `kind: "music"` | `lyrics` a sheet of structure tags and no `instrumental` (below), `seconds` a little over the film's length, up to 300 |
 | An effect | `generate_audio` | `kind: "sound"` | the source, the action, and the room, `seconds` as long as it is heard |

@@ -33,6 +33,7 @@ import {
   type Health,
   type AccountChanges,
   type Me,
+  type MediaModels,
   type NewProject,
   type Project,
   type ProjectChanges,
@@ -596,4 +597,72 @@ export function useAgentChoices(client: ControlPlane | null, seed: AgentModels |
   }, []);
 
   return { offer, availability, error, reload };
+}
+
+/** The models videos and pictures can be made with, as Settings reads them. */
+export interface MediaChoices {
+  /** The lists, or `null` until they have loaded. */
+  offer: MediaModels | null;
+  /** How far the reading has come. */
+  availability: Availability;
+  /** Why it failed to load, while it has. */
+  error: unknown;
+  /** Reads them, unless they have been asked for already. */
+  load: () => void;
+  /** Reads them again, as after a failure. */
+  reload: () => void;
+}
+
+/**
+ * Holds the models videos and pictures can be made with, read the first time they are asked for.
+ *
+ * The list is long and only Settings shows it, so it is not read at sign-in as the agent's is:
+ * the Models tab asks for it as it first shows, and it is kept for the rest of the visit.
+ *
+ * @param client The control plane, or `null` when none is connected.
+ * @returns The lists.
+ */
+export function useMediaModels(client: ControlPlane | null): MediaChoices {
+  const [offer, setOffer] = useState<MediaModels | null>(null);
+  const [availability, setAvailability] = useState<Availability>(client === null ? 'offline' : 'loading');
+  const [error, setError] = useState<unknown>(null);
+  // How many times they were asked for; none until the first.
+  const [reading, setReading] = useState(0);
+
+  useEffect(() => {
+    if (client === null || reading === 0) {
+      return;
+    }
+    let current = true;
+    client
+      .mediaModels()
+      .then((next) => {
+        if (current) {
+          setOffer(next);
+          setAvailability('ready');
+          setError(null);
+        }
+      })
+      .catch((failure: unknown) => {
+        if (current) {
+          setAvailability(isMissing(failure) ? 'missing' : 'failed');
+          setError(failure);
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [client, reading]);
+
+  const load = useCallback((): void => {
+    setReading((previous) => Math.max(previous, 1));
+  }, []);
+
+  const reload = useCallback((): void => {
+    setAvailability('loading');
+    setError(null);
+    setReading((previous) => previous + 1);
+  }, []);
+
+  return { offer, availability, error, load, reload };
 }

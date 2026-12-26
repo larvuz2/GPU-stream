@@ -37,6 +37,8 @@ import {
   fieldsOf,
   historyOf,
   isTakeFields,
+  lengthFor,
+  madeFrom,
   madeLine,
   MOST_BEATS,
   moveShot,
@@ -302,6 +304,24 @@ check(
   },
 );
 
+check(
+  "the pictures of what is made come in the takes' order, each tag once, leaving out what has none",
+  () => {
+    const other: TakeFields = {
+      ...TAKE,
+      references: [
+        { tag: "@Mara", role: "character" },
+        { tag: "@voice", role: "voice" },
+        { tag: "@stove", role: "prop" },
+      ],
+    };
+    same(
+      madeFrom([TAKE, other], (tag) => (tag === "@voice" ? null : tag)).map((each) => each.shows),
+      ["@mara", "@kitchen", "@stove"],
+    );
+  },
+);
+
 check("a broken timeline is named as the control plane names it", () => {
   same(
     timelineProblem([beat(0, 3, "a"), beat(4, 10, "b")], 10),
@@ -337,6 +357,20 @@ check(
     );
   },
 );
+
+check("a switch to a shorter model keeps every part of a take written in full", () => {
+  const full: TakeFields = {
+    ...TAKE,
+    beats: TAKE.beats.map((each) => ({ ...each, camera: "c", frame: "f", world: "w", sound: "s" })),
+    standing: { staging: "st", lighting: "li", music: "mu" },
+  };
+  const short = setModel(full, { id: "short", label: "Short", seconds: [4, 8], resolutions: ["480p"] });
+  same(short.duration_seconds, 8);
+  same(timelineProblem(short.beats, 8), null);
+  const words = (take: TakeFields) => take.beats.map(({ camera, frame, action, world, sound }) => [camera, frame, action, world, sound]);
+  same(words(short), words(full));
+  same([short.standing, short.references], [full.standing, full.references]);
+});
 
 check("undo and redo walk the states an edit pushed", () => {
   const longer = setDuration(TAKE, 12);
@@ -406,6 +440,40 @@ check("a typed tag finds its entry, a rejected one included", () => {
   same(entryTagged(library, "@"), null);
 });
 
+check(
+  "switching takes the model's own resolution and a frame it takes, and keeps a frame it takes",
+  () => {
+    const kling = {
+      id: "kling-draft",
+      label: "Kling 4.5 draft",
+      seconds: [3, 43],
+      resolutions: ["480p"],
+      resolution: "480p",
+      shapes: ["auto", "16:9"],
+    };
+    const wide = setModel(TAKE, kling);
+    same([wide.resolution, wide.aspect_ratio], ["480p", "auto"]);
+    same(setModel({ ...TAKE, aspect_ratio: "16:9" }, kling).aspect_ratio, "16:9");
+    const bare = setModel(TAKE, { ...kling, resolutions: [], resolution: "", shapes: [] });
+    same([bare.resolution, bare.aspect_ratio], ["", TAKE.aspect_ratio]);
+  },
+);
+
+check("a length moves to the next one a model makes, else its longest", () => {
+  const some = {
+    id: "veo",
+    label: "Veo",
+    seconds: [4, 8],
+    lengths: [4, 6, 8],
+    resolutions: ["720p"],
+  };
+  same(
+    [3, 6, 7, 10].map((seconds) => lengthFor(some, seconds)),
+    [4, 6, 8, 8],
+  );
+  same(lengthFor({ ...some, lengths: [] }, 7), 7);
+});
+
 check("a card says the longest wait of its takes, and that it may be more where one's is unknown", () => {
   same(waitLine([26]), "About 26 minutes to make.");
   same(waitLine([1]), "About 1 minute to make.");
@@ -416,7 +484,7 @@ check("a card says the longest wait of its takes, and that it may be more where 
 });
 
 check("a take's fast first version is offered once, as a switch only where every take it is of can be switched", () => {
-  const long = { ...TAKE, model: "cinematic", duration_seconds: 20 };
+  const long = { ...TAKE, model: "happy-wan", duration_seconds: 20 };
   const other = { ...long, take_id: "walk", title: "The walk" };
   const fast = { model: "long", takes: 1, expected_minutes: 2, switch: true };
   same(fastFirst([{ take: TAKE, fast: undefined }]), null);
@@ -429,7 +497,7 @@ check("a take's fast first version is offered once, as a switch only where every
 });
 
 check("the offer names the takes it is of where the card has others, and the takes it is made in where they are more", () => {
-  const long = { ...TAKE, model: "cinematic", duration_seconds: 45 };
+  const long = { ...TAKE, model: "happy-wan", duration_seconds: 45 };
   const offer = { model: "long", takes: 1, expected_minutes: 2, switch: true, of: [long] };
   same(
     fastWords(offer, "Muse Video 2 (long)", 1),

@@ -7,13 +7,14 @@
 # Casting: from the locked faces to every reference
 
 The person has locked the look, the story, and one face for each lead (development.md). This page
-makes everything else the film is made from, on `best`: how each character, place, prop, and voice
+makes everything else the film is made from, each picture on the person's image model at 2K
+(no `model`, no `resolution`): how each character, place, prop, and voice
 becomes a library entry that every later generation names. Nothing is animated before its
 references exist, and nothing here waits for an approval or needs an engine.
 
 **One message holds all of it**, as your own parallel calls: a sheet for each lead, a picture of
-each place, each prop that matters, a voice clip for each speaker, and, for a film of several
-takes, the score (shots.md, "The score", at the film's length). They run at once, so six take what one takes, about 45 seconds.
+each place, each prop that matters, each speaker's voice in words, and, for a film of several
+takes, the score (shots.md, "The score", at the film's length). They run at once, so six take what one takes, under a minute.
 `save_to` files each with its `status` and its `metadata`, so no `library_upsert` goes before or
 after. A design subagent is for a library, more than about six entries at once (a season). Look at
 each as it lands, say a small slip in a line, and make again only what is unusable: a view missing,
@@ -81,8 +82,8 @@ set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Storyboa
 | Their character sheet, the reference every take is sent for them | Cast | `@mara-sheet` |
 | Their emotion sheet, where one is needed | Cast | `@mara-emotions` |
 | A costume, age, or state of them, with its own sheet | Cast | `@mara-wet`, `@mara-wet-sheet` |
-| An option of a face, a voice, or a place, where the person asked to choose | Archive | `@mara-b`, `@mara-voice-b`, `@kitchen-night-b` |
-| A voice | Voices | `@mara-voice` |
+| An option of a face or a place, where the person asked to choose | Archive | `@mara-b`, `@kitchen-night-b` |
+| A voice the person recorded | Voices | `@mara-voice` |
 | A prop | Props | `@locket` |
 | A place | Locations | `@kitchen-night` |
 | A take's storyboard, one panel of it, for planning only | Storyboards | `@p1-c03-board`, `@p1-c03-board-4` |
@@ -116,8 +117,7 @@ made as a picture of its own. The words say:
   entry's description, and no second figure is drawn.
 
 ```text
-generate_image(model="best",
-  prompt="A character turnaround of Edda from @edda, the same face: front, three-quarter, profile, and back, side by
+generate_image(prompt="A character turnaround of Edda from @edda, the same face: front, three-quarter, profile, and back, side by
   side, full body, standing straight, arms relaxed, one figure in each view. A wiry, weathered woman of 61, small
   and upright, 1.6 m tall, short gray hair cropped unevenly above the ears, a white scar splitting her left eyebrow,
   a dark mole high on her right cheekbone. The same in every view, head to shoe: a navy ribbed wool sweater with a
@@ -155,8 +155,7 @@ Write it as a map of an empty set, in 100 to 160 words before the closing senten
 - **Who lives there**, told by what they left out, and the plants or objects the story comes back to.
 
 ```text
-generate_image(model="best",
-  prompt="The empty lamp room of a lighthouse on a storm night, wide from the head of the stairs, 24mm, deep focus.
+generate_image(prompt="The empty lamp room of a lighthouse on a storm night, wide from the head of the stairs, 24mm, deep focus.
   In front, the curve of the iron stair rail with a tarred net hung over it. In the middle, bare planks, wet boot
   prints from a low iron door in the left wall. Right of center, the great lens on its brass pedestal, its warm key
   light falling down and left. On the right wall a narrow cot with a gray blanket, a spirit stove with a steaming
@@ -175,8 +174,8 @@ stands frame right, the key light, what moves. A take's STAGING and its shots' `
 from it, so it names only what the picture shows. Another angle or time of day is an entry of its own
 with `variant_of` naming the place.
 
-Only where the person asks to choose a place are there options: three on `quick`, each a different
-idea of it, on a card with a `pick`; the one picked is then made on `best` from that picture.
+Only where the person asks to choose a place are there options: three at `resolution="1K"`, each a different
+idea of it, on a card with a `pick`; the one picked is then made again at 2K from that picture.
 
 ## A prop
 
@@ -189,8 +188,7 @@ more held in a hand for scale. It is attached to the stills, the storyboards, an
 `prop`.
 
 ```text
-generate_image(model="best",
-  prompt="Edda's dog bowl, three clean views side by side: from above, from the side, and tilted to show the inside.
+generate_image(prompt="Edda's dog bowl, three clean views side by side: from above, from the side, and tilted to show the inside.
   A shallow round bowl of thick blue enamel over iron, a little wider than a grown hand with fingers spread, the
   white rim chipped to black iron in one thumb-sized notch, a hairline crack running from the notch halfway to the
   center, the bottom dulled and scratched by years of spoons. Plain light-gray ground, soft even light, no hands.
@@ -211,8 +209,7 @@ nine feelings this story asks of them in a grid, the same clothes and light in e
 picture for each emotion is never made.
 
 ```text
-generate_image(model="best",
-  prompt="One expression sheet of Edda from @edda-sheet, the same face in every cell: a grid of 3 across and 2 down,
+generate_image(prompt="One expression sheet of Edda from @edda-sheet, the same face in every cell: a grid of 3 across and 2 down,
   six head-and-shoulders views on one plain mid-gray ground, even soft light, the same short gray hair, white scar
   splitting her left eyebrow, dark mole high on her right cheekbone, and high navy collar in each. Top row: dry and
   watchful, mouth flat; startled, brows up, lips parted; refusing, chin set, eyes away. Bottom row: tender in spite of
@@ -227,9 +224,8 @@ generate_image(model="best",
 
 Four feelings are a grid of 2 by 2 at `"1:1"`, nine 3 by 3 at `"1:1"`. It is a reference for pictures:
 attach it beside the character's sheet to the still or the storyboard panel of that close-up, and
-name the cell ("the refusing look of @edda-emotions, chin set"). A take on the `cinematic`
-preset is sent a character's sheet and never this picture, so the feeling reaches the take in its
-beat, in the words of the cell.
+name the cell ("the refusing look of @edda-emotions, chin set"). A take is sent a character's
+sheet and never this picture, so the feeling reaches the take in its beat, in the words of the cell.
 
 ## Short shots: a sheet a person
 
@@ -285,44 +281,21 @@ generate_audio(kind="speech", prompt="Kitchen made too much.",
   save_to={"section": "Mini film", "name": "The Extra Slice, line s03", "tag": "@slice-s03-line"})
 ```
 
-**A movie** needs a voice clip each take speaks with: a clip of 6 to 12 seconds of the
-character in their range, on a line they might say that is not in the script, so the take does
-not repeat it. All voices of one call are at most 45 seconds together. Make one in the voice you
-chose, straight into its entry, in the message with the sheets:
+**A movie**'s voices are written in words, since Kling 4.5 takes no recorded voice. For each
+speaker, one line of age, tone, accent, and pace ("a woman in her thirties, low and unhurried, a
+slight rasp, a soft Irish accent"), kept in `cast.md` and copied word for word beside their
+lines in every take they speak in.
 
-```text
-generate_audio(kind="speech", prompt="I told you I'd wait. I didn't say I'd wait forever. So, are you coming in, or not?",
-  voice="Kore", style="a woman in her thirties, low and unhurried, a slight rasp, tired but steady",
-  save_to={"section": "Voices", "name": "Mara, voice", "tag": "@mara-voice",
-  "description": "Kore; a woman in her thirties, low and unhurried, a slight rasp"})
-```
-
-Where the person asks to choose, three candidates in Archive (`@mara-voice-a`, `-b`, `-c`), the same words and
-style in three voices, picked by ear on a card whose files say `"kind": "audio"`; then the same
-call with the picked voice saved as `@mara-voice`, and the candidates marked `rejected`. The
-`pick` starts on the voice you chose:
-
-```json
-{
-  "title": "Mara's voice",
-  "components": {"type": "pick", "id": "voice", "columns": 3, "value": "Kore", "options": [
-    {"value": "Leda", "label": "A", "audio": "a", "note": "Lighter, quicker"},
-    {"value": "Kore", "label": "B", "audio": "b", "note": "Low, steady"},
-    {"value": "Despina", "label": "C", "audio": "c", "note": "Warm, a little rough"}]},
-  "submit": "This is her voice",
-  "waits": true,
-  "media": [{"name": "a", "tag": "@mara-voice-a", "kind": "audio"}, {"name": "b", "tag": "@mara-voice-b", "kind": "audio"},
-            {"name": "c", "tag": "@mara-voice-c", "kind": "audio"}]
-}
-```
+No voice clip is made for a movie: the words are the voice. The one sound a take is sent is a
+recording the person gave.
 
 A voice entry holds only that sound, so its tag sends the sound to the video model; never put a
 voice into the character's picture entry. Write its tag into the character's metadata
 (`"voice": "@mara-voice"`).
 
-**A recorded voice.** The person may record it, or have a performer record it: a card with a
-`pick` of "I'll record it" and "Make one with me", and an `upload` (`accept: "audio"`, `section:
-"Voices"`) shown on the first. A wav or mp3 of 2 to 45 seconds, 6 to 12 best. Ask whose voice it
+**A recorded voice.** The person may record it, or have a performer record it: a card with an
+`upload` (`accept: "audio"`, `section: "Voices"`). A wav or mp3 of 2 to 45 seconds, 6 to 12 best; a take that
+carries it is made on Happy Wan. Ask whose voice it
 is: only the person's own, or one whose owner agreed. The upload answers with the entry the file
 became; its tag is the character's voice from then on.
 
@@ -337,17 +310,17 @@ With a repository linked, `github_save` it too.
 # The Key - cast list
 
 Premise: a woman waits all night for the brother who left; he comes back for the one thing she kept.
-Frame: vertical, 9:16, 720p. Movie: P1, edit `key`, 1:30.
+Frame: vertical, 9:16, 1080p. Movie: P1, edit `key`, 1:30.
 Look: live action, 35mm lens, fine film grain, natural skin, warm lamplight against cold window light.
 Style: @style, locked with the story and the faces.
 
 ## Cast
 | Tag | What it is | Reference line | Voice | Side |
 |---|---|---|---|---|
-| @mara | Mara (sent as @mara-sheet) | The sister who stayed, 34, tall and narrow, a head above Jonas; long face, gray eyes, dark hair pinned up; red raincoat over a black sweater, gray trousers, bare feet; the locket on its chain round her wrist. Take face, hair, build, and costume; ignore the background and pose. | @mara-voice | frame left |
+| @mara | Mara (sent as @mara-sheet) | The sister who stayed, 34, tall and narrow, a head above Jonas; long face, gray eyes, dark hair pinned up; red raincoat over a black sweater, gray trousers, bare feet; the locket on its chain round her wrist. Take face, hair, build, and costume; ignore the background and pose. | low, unhurried, a slight rasp | frame left |
 
 ## Voices
-| @mara-voice | Mara | Voice, pitch, and manner only. Ignore the words. |
+| Mara | A woman in her thirties, low and unhurried, a slight rasp, a soft Irish accent. |
 
 ## Props
 | @locket | Tarnished silver locket, 3 cm | Shape and material only. Ignore the background. |
@@ -362,8 +335,8 @@ camera, acting, and avoid. Every other take and episode is `like` p1-c01.
 ## Takes
 | Take | Seconds | Shot starts | What happens | Places | Take | Continues |
 |---|---|---|---|---|---|---|
-| P1 C01 | 45 | 0,5,12,20,28,36 | Mara waits; the knock; she does not open | @kitchen-night | @p1-c01 | |
-| P1 C02 | 45 | 0,4,10,17,24,31,38 | Jonas in the doorway; he asks for the locket | @kitchen-night, @stairwell | @p1-c02 | |
+| P1 C01 | 43 | 0,5,12,20,28,36 | Mara waits; the knock; she does not open | @kitchen-night | @p1-c01 | |
+| P1 C02 | 43 | 0,4,10,17,24,31,38 | Jonas in the doorway; he asks for the locket | @kitchen-night, @stairwell | @p1-c02 | |
 ```
 
 The general part is written once, on the film's first take, and never typed again: a later take,

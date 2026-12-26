@@ -421,6 +421,9 @@ def bind(
         arguments.pop("aspect_ratio")
     if requested.name == "outpaint" and "auto_crop" in schema.fields:
         arguments["auto_crop"] = False
+    # The upscaler's own default is H.265, which many browsers do not play
+    if requested.name == "upscale" and "H264_output" in schema.fields:
+        arguments["H264_output"] = True
     if candidate.endpoint == KLING_TRANSITION and not (requested.prompt and requested.prompt.strip()):
         raise Unfit(f"{candidate.endpoint} requires a motion prompt for this edit.")
     if "duration_seconds" in arguments:

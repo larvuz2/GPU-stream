@@ -530,14 +530,14 @@ function delegating(turn: TurnId, start: number): Script {
     2.2,
     'thinking',
     `${turn}-t1`,
-    'Story, cast, and style are set, so pre-production can start. Five jobs do not depend on each other: references, the outline, the character references, the style frames, and filing the library. Hand each to a subagent and run them at once. Still no engine: the pictures come from fal.',
+    'Story, cast, and style are set, so pre-production can start. Five jobs do not depend on each other: references, the outline, the character references, the style frames, and filing the library. Hand each to a subagent and run them at once. Still no engine: none of the pictures needs one.',
   );
   line.write(
     3,
     1.6,
     'text',
     `${turn}-a1`,
-    'That is everything pre-production needs. I am handing it to five specialists who work at the same time. None of it needs an engine: the pictures are generated through fal.',
+    'That is everything pre-production needs. I am handing it to five specialists who work at the same time. None of it needs an engine: the pictures are generated without one.',
   );
   line.add(4.7, { kind: 'library', data: { sections: ['Characters', 'Environments', 'Props', 'Logos'] } });
   line.add(4.8, { kind: 'plan', data: { items: moviePlan(3) } });
@@ -997,7 +997,7 @@ function animating(turn: TurnId, start: number, limits: TurnLimits, done: number
     'text',
     `${turn}-a`,
     done === 0
-      ? 'Starting the first animation tests: four shots from act one, six seconds each, generated through fal.'
+      ? 'Starting the first animation tests: four shots from act one, six seconds each, made with Kling 4.5 draft.'
       : `Going on with the animation tests from where the last turn stopped: ${done} of ${TESTS.length} steps are done.`,
   );
   for (const [index, step] of TESTS.entries()) {

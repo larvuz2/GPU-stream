@@ -158,7 +158,8 @@ DIALS = (
     Dial("also", PICKING, "Runners-up shown to the agent", "How many near matches it sees beside the best one.",
          "number", value=ALSO, least=0, most=8, unit="ways"),
     Dial("measured_percent", PICKING, "Projects that follow measured results",
-         "The share of projects where the generation model is picked by how it did before, not by the shipped order.",
+         "The share of projects where the generation model is picked by how it did before, not by the shipped order. "
+         "A model a person chose in Settings always stands.",
          "number", "media_ranking_percent", least=0, most=100, step=5, unit="%"),
     Dial("turn_budget_usd", SPENDING, "Model cost of one turn",
          "What one message may cost in model use, for people who set no limit of their own.",
@@ -196,8 +197,8 @@ RULES = (
          "music is made for it.",
          "What it refuses stays refused."),
     Rule("draft_pictures", "Quick pictures while finding ideas",
-         "Until a film's story and cast are approved, pictures are drawn on the fast model.",
-         "Every picture is drawn on the best model, slower and at a higher price."),
+         "Until a film's story and cast are approved, pictures are drawn small, which is quicker.",
+         "Every picture is drawn at full size, slower and at a higher price."),
 )
 DIALS_BY_KEY = {dial.key: dial for dial in DIALS}
 RULE_KEYS = frozenset(rule.key for rule in RULES)

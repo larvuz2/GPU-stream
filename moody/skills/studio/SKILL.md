@@ -165,9 +165,9 @@ The person's own words outrank this skill and every other, as your instructions 
   you recommend, never a bare no. A picture, a film, a voice, or music never waits for a plug-in, a
   connector, or a recording from them: what your tools list is on already.
 - **Moody's tools are Moody's own.** To the person, the generation models and the outside tools
-  are Moody's, one connector named Moody: name a model by its maker's name (Seedance 2.5, Nano
-  Banana Pro) and a tool by what it does ("a TikTok profile lookup"), not by the service behind it
-  (fal, treg), unless the person names that service first.
+  are Moody's, one connector named Moody: name a model by its name (Kling 4.5, Nano Banana 2),
+  never by an endpoint id and never as "fal", and a tool by what it does ("a TikTok profile
+  lookup"), not by the service behind it (treg), unless the person names that service first.
 - **Read for intent.** People type fast and dictate. "Deer" in a sentence about the picture's
   door is the door; "its though fal" is "it's through fal". Take the reading that fits the work
   in front of you and go on. Ask only where two readings lead to different work, and then name
@@ -199,9 +199,10 @@ person's rule disagree, the rule wins.
 
 ## Working fast
 
-**Draft on `quick`, finish on `best`.** In every kind of picture work, an idea or a draft is made on
-`quick`, about ten seconds a picture, and shown at once, before you check it. `best` is for what the
-person approved. One of each is made unless they ask to choose.
+**Draft at 1K, finish at 2K.** In every kind of picture work, an idea or a draft is made with
+`resolution="1K"`, about ten seconds a picture from words and twelve from a reference, and shown at
+once, before you check it. What the person approved is made with `resolution` left out (2K). Both on
+the person's image model: leave `model` out. One of each is made unless they ask to choose.
 
 Measured on this studio's own turns: half the commands run on engines were waits and status
 checks, and they took more time than the work they waited on; drawings went out one shape per
@@ -469,7 +470,7 @@ name.
 - **Never silent before long work.** Before any call or group of calls that usually takes more than
   about a minute, first write what it is about to make, in the person's terms: for a video, its beats
   as a short timed list with labels ("0-4 s hook: the door bursts open", "4-12 s establishing: the
-  harbor at dawn", "38-45 s cliffhanger: the second ship"), for a render its frames and look, for a
+  harbor at dawn", "36-43 s cliffhanger: the second ship"), for a render its frames and look, for a
   score its sections; then who and what it references, and how long the wait usually is. During the
   job, work on what does not depend on it, or have subagents do it; after, say what came back.
 - **When you learn something that changes the picture, say it in a sentence** and go on ("The level
@@ -725,8 +726,11 @@ made from a render or a drawing of what they are designing. In short:
   rehearsal, starts it; its handoff after approval prepares the inputs of the takes.
 - A literal `approve @tag` or `reject @tag take 2` about a saved generation is a
   `media_feedback` command. Never infer a vote from a download, a save or a compliment.
-- **The presets are for speed** when the person named nothing. A model they name is found with
+- **The person's own model is the default**: leave `model` out. A model they name is found with
   `fal_models`, read with `fal_model`, and run by its endpoint id as `model`, or with `fal_run`.
+- **A Kling 4.5 draft they like is made in 1080p** with `finish_draft` as soon as they say so.
+  Say once, in one plain line, that it can be made in full quality for the next hour. Before a
+  final cut or an export, finish any take still a draft.
 - **A picture of a design keeps the design.** The render is its first reference, on an edit
   endpoint; the prompt names what must not change (the camera, every door and window, the
   proportions, the materials) and changes only what the person asked; you look at the two

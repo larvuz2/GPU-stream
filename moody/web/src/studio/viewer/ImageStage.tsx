@@ -8,10 +8,16 @@
  * A picture in the media viewer, which zooms and pans (`zoom.ts` holds the arithmetic).
  *
  * The picture opens fitted to the stage, as large as its shape allows. The wheel, and a trackpad's
- * pinch, zoom about the pointer; a double click goes to 100% about it and back to the fit; the
- * buttons under it and the `+`, `-`, and `0` keys zoom about the center and fit it again. Zoomed
- * in, the picture follows the mouse with no button held, so the pointer's place shows that place
- * of the picture, and a drag moves it by hand; on a touch screen one finger drags it and two pinch.
+ * pinch, zoom about the pointer, anywhere under the viewer's bar; a double click goes to 100% about
+ * it and back to the fit; the buttons under it and the `+`, `-`, and `0` keys zoom about the center
+ * and fit it again. Zoomed in, the picture follows the mouse with no button held, so the pointer's
+ * place shows that place of the picture, and a drag moves it by hand; on a touch screen one finger
+ * drags it and two pinch.
+ *
+ * The stage leaves room on every side of it (`viewer.css`) and clips the picture to itself, so there
+ * is dark to press beside a zoomed picture too; a press there, or on the dark the picture's shape
+ * leaves in the stage, closes the viewer (`MediaViewer.tsx`). The zoom controls sit in the room
+ * under the stage. The pointer over that dark says it closes, and over the picture what it does there.
  *
  * The file can be large (a storyboard of 2354 by 4146 pixels, 13 MB), so its small picture, which a
  * surface has most often loaded already, is drawn at once at the size the file will take, and the
@@ -53,13 +59,11 @@ interface ImageStageProps {
   thumb?: string;
   /** Its name, the picture's alternative text. */
   name: string;
-  /** Called for a press on the dark around the picture. */
-  onBackdrop: () => void;
 }
 
 /** A gesture under way. */
 type Gesture =
-  | { kind: 'press'; id: number; last: Point; travel: number; onPicture: boolean }
+  | { kind: 'press'; id: number; last: Point; travel: number }
   | { kind: 'pinch'; start: View; distance: number; mid: Point };
 
 /**
@@ -81,7 +85,7 @@ function movable(view: View, content: Size, box: Size): boolean {
  * @param props The component's props.
  * @returns The stage.
  */
-export function ImageStage({ src, thumb, name, onBackdrop }: ImageStageProps) {
+export function ImageStage({ src, thumb, name }: ImageStageProps) {
   const stage = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Size>({ width: 0, height: 0 });
   const [thumbSize, setThumbSize] = useState<Size | null>(null);
@@ -91,6 +95,8 @@ export function ImageStage({ src, thumb, name, onBackdrop }: ImageStageProps) {
   const [placed, setPlaced] = useState<{ view: View; fitted: boolean } | null>(null);
   const view = placed?.view ?? null;
   const [dragging, setDragging] = useState(false);
+  // A press on the picture, whose pointer the stage captures, so the stage keeps the picture's cursor for it.
+  const [holding, setHolding] = useState(false);
   const content = full ?? thumbSize;
   const fit = content === null ? 1 : fitScale(content, box);
   const range = scaleRange(fit);
@@ -177,7 +183,8 @@ export function ImageStage({ src, thumb, name, onBackdrop }: ImageStageProps) {
       : { x: event.clientX - rect.left - rect.width / 2, y: event.clientY - rect.top - rect.height / 2 };
   };
 
-  // The wheel is listened for natively, since React's listener is passive and cannot keep the page from zooming.
+  // The wheel is listened for natively, since React's listener is passive and cannot keep the page from zooming,
+  // and on the whole area under the bar, so the room around the stage answers it too.
   useEffect(() => {
     const element = stage.current;
     if (element === null) {
@@ -191,9 +198,10 @@ export function ImageStage({ src, thumb, name, onBackdrop }: ImageStageProps) {
         y: event.clientY - rect.top - rect.height / 2,
       });
     };
-    element.addEventListener('wheel', onWheel, { passive: false });
+    const area = element.closest<HTMLElement>('.viewer-main') ?? element;
+    area.addEventListener('wheel', onWheel, { passive: false });
     return () => {
-      element.removeEventListener('wheel', onWheel);
+      area.removeEventListener('wheel', onWheel);
     };
   }, [zoomBy]);
 
@@ -247,8 +255,8 @@ export function ImageStage({ src, thumb, name, onBackdrop }: ImageStageProps) {
       id: event.pointerId,
       last: at,
       travel: 0,
-      onPicture: event.target !== event.currentTarget,
     };
+    setHolding(event.target !== event.currentTarget);
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>): void => {
@@ -294,15 +302,13 @@ export function ImageStage({ src, thumb, name, onBackdrop }: ImageStageProps) {
     if (going?.kind === 'pinch') {
       // The finger left behind starts a drag of its own from where it is.
       const [rest] = [...pointers.current.entries()];
-      gesture.current = rest === undefined ? null : { kind: 'press', id: rest[0], last: rest[1], travel: PRESS_SLOP + 1, onPicture: true };
+      gesture.current = rest === undefined ? null : { kind: 'press', id: rest[0], last: rest[1], travel: PRESS_SLOP + 1 };
       return;
     }
     if (going?.kind === 'press' && going.id === event.pointerId) {
       gesture.current = null;
       setDragging(false);
-      if (event.type === 'pointerup' && going.travel <= PRESS_SLOP && !going.onPicture) {
-        onBackdrop();
-      }
+      setHolding(false);
     }
   };
 
@@ -310,11 +316,12 @@ export function ImageStage({ src, thumb, name, onBackdrop }: ImageStageProps) {
   const percent = full === null ? null : Math.round(shown.scale * 100);
   const canMove = content !== null && movable(shown, content, box);
   const loading = src !== undefined && full === null && !failed;
+  const over = canMove ? 'cursor-grab' : 'cursor-zoom-in';
   return (
     <div className="viewer-image">
       <div
         ref={stage}
-        className={cx('viewer-stage', canMove ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in')}
+        className={cx('viewer-stage', dragging ? 'cursor-grabbing' : holding ? over : 'cursor-zoom-out')}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
@@ -330,7 +337,7 @@ export function ImageStage({ src, thumb, name, onBackdrop }: ImageStageProps) {
         }}
       >
         <div
-          className="viewer-picture"
+          className={cx('viewer-picture', dragging ? 'cursor-grabbing' : over)}
           data-scale={shown.scale}
           data-x={shown.x}
           data-y={shown.y}

@@ -78,7 +78,7 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'From an idea to shots with consistent characters',
         paragraphs: [
           'Consistency is the hard part of making a film with AI, and Moody handles it with references rather than luck. Every character, environment, and prop gets a library entry with a one-sentence description and a reference image you approved. When a shot is generated, the agent passes the tags of what is in the frame, and the video model is shown those pictures. A face drawn once is the face the model sees in every later shot.',
-          'Shots are generated with ByteDance’s Seedance 2.5, which takes up to 30 reference images a call and makes clips of 4 to 14 seconds at 480p, 720p, or 1080p; its fast variant runs to 30 seconds at up to 720p. Stills come from Google’s Nano Banana Pro, guided by up to 14 references, or from Muse Image 2 for cheaper drafts. Each shot arrives with its own ambience and lip-synced lines. The [AI video generator](/ai-video-generator/) page covers the models in detail.',
+          'Shots are generated with Kling 4.5, which takes up to 9 reference pictures a call and makes clips of 3 to 43 seconds, first as 480p drafts and then in 1080p. Stills come from Google’s Nano Banana 2, guided by up to 14 references. You can choose other models under Models in Settings. Each shot arrives with its own ambience and lip-synced lines. The [AI video generator](/ai-video-generator/) page covers the models in detail.',
           'Before any full shot, the agent runs short, low-resolution tests of each main character and place in motion, so a look that drifts is fixed at its reference before money goes into shots.',
         ],
       },
@@ -98,8 +98,8 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'What it costs to make a film with AI',
         paragraphs: [
-          `A new account starts with ${START_CREDITS} free credits and no card, and one credit is ${CREDIT_PRICE}. Writing, planning, and building the library cost only the agent’s work and the pictures it makes. Generated images, video, and sound are charged at the model’s price, which the agent quotes before it spends, and you approve each video generation on the page unless you choose to always allow it. Apps on cloud machines are charged by the minute and stop themselves after ${IDLE_SHUTDOWN_MINUTES} minutes unused.`,
-          `Most of a film’s money goes into its shots. The agent keeps a running total against the budget you set, warns at half and at four fifths of it, and stops to ask when it is reached. When the starting credits run out, monthly plans start at ${CHEAPEST_PLAN}; the [pricing](/pricing/) page lists them all.`,
+          `A new account starts with ${START_CREDITS} free credits and no card, and one credit is ${CREDIT_PRICE}. Writing, planning, and building the library cost only the agent’s work and the pictures it makes. Generated images, video, and sound are charged at the model’s price; you press Generate on each video’s card unless you turn on “Generate videos without asking” in Settings, and other results say what they cost. Apps on cloud machines are charged by the minute and stop themselves after ${IDLE_SHUTDOWN_MINUTES} minutes unused.`,
+          `Most of a film’s money goes into its shots. Each one can be drafted cheaply at 480p, and the takes you like then made at 1080p. When the starting credits run out, monthly plans start at ${CHEAPEST_PLAN}; the [pricing](/pricing/) page lists them all.`,
         ],
       },
       {
@@ -111,7 +111,7 @@ export const filmPages: readonly ContentPage[] = [
           'The agent sees a still or four frames of a clip, not its motion, and it does not hear. You judge movement, performance, and sound, and it tells you what to check.',
           'Letters drawn by an image or video model are unreliable, so titles are set in the edit and a real logo goes in as its own file.',
           'A take cannot be made sharper after the fact: a higher resolution is a new take. A shot is continued by giving the take before it as a reference.',
-          'A shot is one clip of at most 14 seconds, or 30 on the fast model, so longer scenes are built from several shots, as on a set.',
+          'A shot is one clip, at most 43 seconds on Kling 4.5, so longer scenes are built from several shots, as on a set.',
         ],
       },
     ],
@@ -126,7 +126,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         title: 'Lock the shot list and generate',
-        body: 'Approve the shot list with its total cost, then each scene is generated and you choose the takes.',
+        body: 'Approve the shot list, then each scene is generated, each video from a card with its price, and you choose the takes.',
       },
       {
         title: 'Cut, score, and deliver',
@@ -144,7 +144,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'How long can an AI film be?',
-        answer: 'There is no fixed limit on the film. Each generated shot runs 4 to 14 seconds (up to 30 on the fast model), and the film is as many shots as the story needs; the agent plans a short film at two to twenty minutes with shots averaging three to six seconds. A longer film means more shots and a higher generation cost, which the agent quotes before the shot list is locked.',
+        answer: 'There is no fixed limit on the film. Each generated clip runs 3 to 43 seconds on Kling 4.5, and the film is as many shots as the story needs; the agent plans a short film at two to twenty minutes with shots averaging three to six seconds. A longer film means more shots and a higher generation cost.',
       },
       {
         question: 'Can I use my own script or footage?',
@@ -169,7 +169,7 @@ export const filmPages: readonly ContentPage[] = [
       'ai-video-generator',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-filmmaking',
@@ -197,14 +197,14 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'The director’s loop: propose, decide, make, show',
         paragraphs: [
-          'Every stage of a Moody film runs the same loop. The agent proposes two to four options, its recommendation first, each with a line of why and what it costs. You pick one or answer in your own words. It makes exactly that, shows it in the conversation, and records it in the library or the project’s documents. Questions come one at a time with the agent’s pick marked, and a choice between pictures comes as a card of pictures rather than a paragraph.',
+          'Every stage of a Moody film runs the same loop. The agent proposes two to four options, its recommendation first, each with a line of why. You pick one or answer in your own words. It makes exactly that, shows it in the conversation, and records it in the library or the project’s documents. Questions come one at a time with the agent’s pick marked, and a choice between pictures comes as a card of pictures rather than a paragraph.',
           'The agent settles the craft questions a professional would settle without asking (prompt wording, file names, the order of work) and tells you what it chose. What is yours, it asks before it goes on:',
         ],
         bullets: [
           'Locking the logline, the beats, and the script',
           'Choosing the visual direction',
           'Approving each character’s and place’s reference image before a test or a shot uses it',
-          'Going from tests to shots, and locking the shot list with its total cost',
+          'Going from tests to shots, and locking the shot list',
           'Choosing takes, and moving from the shots to the edit',
           'Every full render, after you have seen its glimpse',
         ],
@@ -212,7 +212,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'The AI filmmaking workflow, stage by stage',
         paragraphs: [
-          'The workflow keeps a production’s order, and nothing runs on a cloud machine until there is something to cut. The brief settles the story in a line, the main characters, and the art style, then the length, the audience, and the budget. From there the story and the library run together, so you see your characters while the script is still being written.',
+          'The workflow keeps a production’s order, and nothing runs on a cloud machine until there is something to cut. The brief settles the story in a line, the main characters, and the art style, then the length and the audience. From there the story and the library run together, so you see your characters while the script is still being written.',
           'The look is chosen from pictures. The art-direction subagent makes two or three style frames that differ in idea, and the one you pick becomes the film’s style line, a sentence every later prompt repeats word for word. Characters, environments, props, and logos are each designed by a subagent of their own, as candidates to choose from and then a reference sheet you approve. Animation tests follow: four or five seconds of each main character and key place at the lowest resolution, to see whether the look holds in motion. Only then is the shot list written and locked, and the shots generated a scene at a time.',
         ],
       },
@@ -233,7 +233,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'AI filmmaking tools in one project',
         paragraphs: [
-          'The tools a film passes through are generation models and Moody’s own apps, all inside one project. Shots come from Seedance 2.5, stills from Nano Banana Pro or Muse Image 2, voices from Gemini 3.8 Flash TTS, music from MiniMax Music 3, and effects from ElevenLabs. The Cut Room assembles the takes and takes notes; FilmCraft grades and mixes on a timeline; SoundCraft scores the locked cut; PhotoCraft makes the poster from a frame; and Blender blocks a scene in 3D when one needs it. Every app opens on the same project folder, so a file one makes is there for the next. The [AI film studio](/ai-film-studio/) page shows how the departments fit together, and the [AI film maker](/ai-film-maker/) page what comes out.',
+          'The tools a film passes through are generation models and Moody’s own apps, all inside one project. Shots come from Kling 4.5, stills from Nano Banana 2, voices from Gemini 3.8 Flash TTS, music from MiniMax Music 3, and effects from ElevenLabs. The Cut Room assembles the takes and takes notes; FilmCraft grades and mixes on a timeline; SoundCraft scores the locked cut; PhotoCraft makes the poster from a frame; and Blender blocks a scene in 3D when one needs it. Every app opens on the same project folder, so a file one makes is there for the next. The [AI film studio](/ai-film-studio/) page shows how the departments fit together, and the [AI film maker](/ai-film-maker/) page what comes out.',
         ],
       },
       {
@@ -246,7 +246,7 @@ export const filmPages: readonly ContentPage[] = [
     steps: [
       {
         title: 'Set the brief',
-        body: 'Answer the opening questions one at a time: the story, the main characters, and the art style, then the length and the budget.',
+        body: 'Answer the opening questions one at a time: the story, the main characters, and the art style, then the length.',
       },
       {
         title: 'Approve the look and the library',
@@ -254,7 +254,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         title: 'Test, plan, and shoot',
-        body: 'Watch the motion tests, lock the shot list with its cost, and choose the takes scene by scene.',
+        body: 'Watch the motion tests, lock the shot list, and choose the takes scene by scene.',
       },
       {
         title: 'Direct the cut',
@@ -280,7 +280,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'What does AI filmmaking cost?',
-        answer: `Writing and planning cost only the agent’s work; generation is charged at each model’s price and quoted before it runs; apps on cloud machines are charged by the minute. The shots are most of the money. Every account starts with ${START_CREDITS} free credits, and the [pricing](/pricing/) page has the monthly plans.`,
+        answer: `Writing and planning cost only the agent’s work; generation is charged at each model’s price, with each video’s price on its card; apps on cloud machines are charged by the minute. The shots are most of the money. Every account starts with ${START_CREDITS} free credits, and the [pricing](/pricing/) page has the monthly plans.`,
       },
     ],
     related: [
@@ -293,7 +293,7 @@ export const filmPages: readonly ContentPage[] = [
       'ai-creative-agent',
       'image-to-video',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-movie-maker',
@@ -334,15 +334,15 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'How long can an AI movie be?',
         paragraphs: [
-          'A movie is made of shots, and each shot is one generated clip, as on the [AI film maker](/ai-film-maker/) page. Seedance 2.5 makes clips of 4 to 14 seconds at up to 1080p, and its fast variant up to 30 seconds at up to 720p. Each clip is planned at its cut length plus a second of handle on each side, so a two-minute short of four-second shots is about thirty shots, and a ten-minute film runs into the hundreds.',
-          'Length is a budget question more than a technical one. The agent offers the shortest length that tells your story and says how many shots it is and about what they cost, on one card where you also set the frame and the generation budget. A long story is split the way television splits one: a series of episodes from one bible, each episode its own shot list.',
+          'A movie is made of shots, and each shot is one generated clip, as on the [AI film maker](/ai-film-maker/) page. Kling 4.5 makes clips of 3 to 43 seconds, drafted at 480p and then made in 1080p. Each clip is planned at its cut length plus a second of handle on each side, so a two-minute short of four-second shots is about thirty shots, and a ten-minute film runs into the hundreds.',
+          'Length is a budget question more than a technical one. The agent offers the shortest length that tells your story and says how many shots it is, on one card where you also set the frame. A long story is split the way television splits one: a series of episodes from one bible, each episode its own shot list.',
         ],
       },
       {
         heading: 'Script to video: how the movie gets made',
         paragraphs: [
-          'The agent writes the script with you or reads yours, then breaks it down scene by scene into the characters, places, props, and wardrobe changes the movie needs. Each becomes a library entry with an approved reference image. The shot list gives every shot a size, angle, lens, move, action, line of dialogue, references, length, and resolution, with the total cost under it, and you lock it.',
-          'Shots are generated a scene at a time, one take of each first; you review them together and retake only the shots that need it. Dialogue goes into the prompt as it should be spoken, and the video model returns it lip-synced with the shot’s ambience. Another video model from fal’s catalog can be named instead, and the agent reads its price first. To bring a single picture to life, see [image to video](/image-to-video/); for prompts with no references, [text to video](/text-to-video/).',
+          'The agent writes the script with you or reads yours, then breaks it down scene by scene into the characters, places, props, and wardrobe changes the movie needs. Each becomes a library entry with an approved reference image. The shot list gives every shot a size, angle, lens, move, action, line of dialogue, references, length, and resolution, and you lock it.',
+          'Shots are generated a scene at a time, one take of each first; you review them together and retake only the shots that need it. Dialogue goes into the prompt as it should be spoken, and the video model returns it lip-synced with the shot’s ambience. Another video model can be chosen under Models in Settings, or named. To bring a single picture to life, see [image to video](/image-to-video/); for prompts with no references, [text to video](/text-to-video/).',
         ],
       },
       {
@@ -373,11 +373,11 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         title: 'Set the size of the movie',
-        body: 'Choose the length, the frame, and a generation budget on one card; the agent says what the budget covers.',
+        body: 'Choose the length and the frame on one card.',
       },
       {
         title: 'Approve the shots',
-        body: 'Lock the shot list with its cost, then pick takes scene by scene as they are generated.',
+        body: 'Lock the shot list, then pick takes scene by scene as they are generated.',
       },
       {
         title: 'Download the movie',
@@ -395,11 +395,11 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Can the AI movie maker do dialogue and lip sync?',
-        answer: 'Yes. Seedance 2.5 generates the spoken line with the shot, lip-synced, along with its ambience. Lip sync holds best on one or two sentences a shot, so scripts are written that way. A narrator or voice-over is made separately with Gemini TTS in one of thirty voices.',
+        answer: 'Yes. Kling 4.5 generates the spoken line with the shot, lip-synced, along with its ambience. Lip sync holds best on one or two sentences a shot, so scripts are written that way. A narrator or voice-over is made separately with Gemini TTS in one of thirty voices.',
       },
       {
         question: 'What resolution and aspect ratios does it make?',
-        answer: 'Shots are 480p, 720p, or 1080p, in 21:9, 16:9, 4:3, 1:1, 3:4, or 9:16. The agent tests at the lowest resolution, works at the middle one, and keeps 1080p for hero shots and 16:9 finals. The edit renders at the delivery size you set.',
+        answer: 'On Kling 4.5, a shot is drafted at 480p and the draft you like is made in 1080p, in 21:9, 16:9, 4:3, 1:1, 3:4, or 9:16. The edit renders at the delivery size you set.',
       },
       {
         question: 'Can I put my own characters or actors in it?',
@@ -416,7 +416,7 @@ export const filmPages: readonly ContentPage[] = [
       'ai-video-generator',
       'image-to-video',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-film-studio',
@@ -451,14 +451,14 @@ export const filmPages: readonly ContentPage[] = [
           'Art direction explores two or three looks as style frames; character design and production design make each character, place, prop, and logo, one subagent per entry.',
           'The librarian keeps the library’s tags, descriptions, and approvals in order.',
           'Animation generates the motion tests and each scene’s takes; sound makes versions of songs, effects, and voices to compare.',
-          'Review checks a script against its beats, and a shot list against the library and the budget, before money is spent.',
+          'Review checks a script against its beats, and a shot list against the library, before money is spent.',
         ],
       },
       {
         heading: 'The bible, the library, and the paperwork',
         paragraphs: [
           'The library is the studio’s bible and its vault. Its sections are the film’s own: Characters, Environments, Props, Logos, Look, Tests, Shots, and an Archive for what was replaced, while a commercial puts Products and Brand first. Each entry has a tag such as @mara, one sentence of how it looks, and its images, video, or sound, and every prompt that shows it uses the same tag and sentence. Your own photos, footage, tracks, and logos join it as uploads or attachments.',
-          'The words of the production live in documents: the brief with its budget and spend, the beats, the script in screenplay form, the bible, the shot list with its selected takes, continuity notes, and edit notes. With GitHub connected, the agent commits them to a branch of its own and opens a pull request only when you ask.',
+          'The words of the production live in documents: the brief, the beats, the script in screenplay form, the bible, the shot list with its selected takes, continuity notes, and edit notes. With GitHub connected, the agent commits them to a branch of its own and opens a pull request only when you ask.',
         ],
       },
       {
@@ -471,7 +471,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'What the studio costs to run',
         paragraphs: [
-          `A real studio costs most while it sits idle. Moody charges an app by the minute only while its machine runs, starts none until the work needs it, and stops one after ${IDLE_SHUTDOWN_MINUTES} minutes unused, so a forgotten tab does not run all night. FilmCraft can also run in your own browser tab, with no machine and no credits. Generation is charged per result at the model’s price, quoted before it runs.`,
+          `A real studio costs most while it sits idle. Moody charges an app by the minute only while its machine runs, starts none until the work needs it, and stops one after ${IDLE_SHUTDOWN_MINUTES} minutes unused, so a forgotten tab does not run all night. FilmCraft can also run in your own browser tab, with no machine and no credits. Generation is charged per result at the model’s price, said with the result.`,
           `Credits pay for all of it: the agent, the generations, and the machines. Accounts start with ${START_CREDITS} free credits, and plans give ${PLANS}. With your own Anthropic key in Settings, Anthropic bills you for the agent’s model instead.`,
         ],
       },
@@ -521,7 +521,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Which AI models does the studio use?',
-        answer: 'Seedance 2.5 for shots, Nano Banana Pro and Muse Image 2 for stills, Gemini 3.8 Flash TTS for voices, MiniMax Music 3 for music, and ElevenLabs Sound Effects v3 for effects, all through fal. You can also name another model from fal’s catalog, and the agent quotes its price first. The [models](/models/) page lists them.',
+        answer: 'Kling 4.5 for shots, Nano Banana 2 for stills, Gemini 3.8 Flash TTS for voices, MiniMax Music 3 for music, and ElevenLabs Sound Effects v3 for effects. You can choose other video and image models under Models in Settings, from a long, searchable list. The [models](/models/) page says more.',
       },
       {
         question: 'Where are my files kept?',
@@ -538,7 +538,7 @@ export const filmPages: readonly ContentPage[] = [
       'creative-ai',
       'models',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'text-to-animation',
@@ -549,7 +549,7 @@ export const filmPages: readonly ContentPage[] = [
       'Turn text into animation with Moody: animated clips in a style you pick, motion graphics drawn in code on a voice, and 3D animation the agent builds in Blender.',
     eyebrow: 'AI animation',
     h1: 'Text to animation, three ways',
-    lede: 'Moody turns text into animation three ways: animated clips generated in a style you choose, with the same characters in every shot; motion graphics drawn in code and timed to a voice-over; and 3D animation the agent builds in Blender on a cloud machine. You describe it in words, the agent recommends the route that fits, and it asks before it spends.',
+    lede: 'Moody turns text into animation three ways: animated clips generated in a style you choose, with the same characters in every shot; motion graphics drawn in code and timed to a voice-over; and 3D animation the agent builds in Blender on a cloud machine. You describe it in words, the agent recommends the route that fits, and asks before it makes a video.',
     start: {
       discipline: 'animation',
       format: 'Short',
@@ -567,7 +567,7 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'Animated clips from text, with characters that stay on model',
         paragraphs: [
           'For a cartoon, an animated short, or a series, the route is the production a live-action film takes, in an animated style. The style is settled first from pictures: three style frames, say a cut-paper look, a clay look, and a painted 2D look, and the one you pick becomes a style line repeated in every prompt. Each character gets a reference sheet you approve, so the model draws the same character in every shot.',
-          'Shots are generated with Seedance 2.5 from those references, 4 to 14 seconds a clip (up to 30 on its fast variant), and cut together in the Cut Room with voices and music. Characters can speak: the video model generates lip-synced lines with the picture. In an Animation project a short is made as a short film, and a series as episodes from one bible. To animate a single drawing or still, see [image to video](/image-to-video/).',
+          'Shots are generated with Kling 4.5 from those references, 3 to 43 seconds a clip, and cut together in the Cut Room with voices and music. Characters can speak: the video model generates lip-synced lines with the picture. In an Animation project a short is made as a short film, and a series as episodes from one bible. To animate a single drawing or still, see [image to video](/image-to-video/).',
         ],
       },
       {
@@ -607,7 +607,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'What text-to-animation costs',
         paragraphs: [
-          `Motion graphics and Blender cost machine minutes, plus any voice or music you generate. Generated clips cost the video model’s price per second, which the agent quotes and you approve before each generation, and tests run at the lowest resolution first so a look that will not hold in motion is found cheaply. Every account starts with ${START_CREDITS} free credits and no card; see [pricing](/pricing/) for the plans.`,
+          `Motion graphics and Blender cost machine minutes, plus any voice or music you generate. Generated clips cost the video model’s price per second, shown on each video’s card before you press Generate, and tests run at the lowest resolution first so a look that will not hold in motion is found cheaply. Every account starts with ${START_CREDITS} free credits and no card; see [pricing](/pricing/) for the plans.`,
         ],
       },
     ],
@@ -636,7 +636,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free text to animation tool?',
-        answer: `Moody starts every account with ${START_CREDITS} free credits and no card. A motion-graphics video costs only the machine’s minutes and any generated voice, while generated animated clips are charged per second at the model’s price, quoted before they run.`,
+        answer: `Moody starts every account with ${START_CREDITS} free credits and no card. A motion-graphics video costs only the machine’s minutes and any generated voice, while generated animated clips are charged per second at the model’s price, shown on each video’s card.`,
       },
       {
         question: 'Can I make a 3D animation without knowing Blender?',
@@ -644,7 +644,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'How long can an animated video be?',
-        answer: 'A motion-graphics video is as long as its voice, with no fixed limit. A generated animated film is made of clips of 4 to 14 seconds (up to 30 on the fast model), as many as the story needs. A Blender animation is as long as its frame range, and its render time grows with every frame.',
+        answer: 'A motion-graphics video is as long as its voice, with no fixed limit. A generated animated film is made of clips of 3 to 43 seconds on Kling 4.5, as many as the story needs. A Blender animation is as long as its frame range, and its render time grows with every frame.',
       },
       {
         question: 'Does it do 2D frame-by-frame animation?',
@@ -661,7 +661,7 @@ export const filmPages: readonly ContentPage[] = [
       'image-to-video',
       'text-to-video',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-storyboard-generator',
@@ -696,7 +696,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'Consistent characters in every storyboard frame',
         paragraphs: [
-          'Before any panel is drawn, each character, place, and prop in the breakdown gets a library entry with an approved reference image and one sentence of how it looks. A frame is then generated with Nano Banana Pro, the [AI image generator](/ai-image-generator/) Moody uses for stills, from the tags of what is in it, up to 14 references a picture, with each description repeated word for word, so the detective in panel one is the detective in panel forty. A style line settled from pictures keeps the whole board in one look, whether that is pencil, ink and wash, or color frames close to the final film.',
+          'Before any panel is drawn, each character, place, and prop in the breakdown gets a library entry with an approved reference image and one sentence of how it looks. A frame is then generated with Nano Banana 2, the model of the [AI image generator](/ai-image-generator/) unless you choose another, from the tags of what is in it, up to 14 references a picture, with each description repeated word for word, so the detective in panel one is the detective in panel forty. A style line settled from pictures keeps the whole board in one look, whether that is pencil, ink and wash, or color frames close to the final film.',
           'Frames are kept in the library in a section of their own, each tagged by its shot. A frame you want changed is drawn again with one thing changed, and the old one moves to the Archive. Muse Image 2 suits rough boards with many quick variations at a lower price.',
         ],
       },
@@ -716,7 +716,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'From boards to generated shots',
         paragraphs: [
-          'When the board is locked, the shots are generated from the same library references with Seedance 2.5, and an approved frame can go in as a reference for its own shot. In the Cut Room, each generated take replaces its frame in the animatic, one command at a time, so the animatic grows into the rough cut. See the [AI film maker](/ai-film-maker/) for the whole production and [image to video](/image-to-video/) for turning a single frame into motion.',
+          'When the board is locked, the shots are generated from the same library references with Kling 4.5, and an approved frame can go in as a reference for its own shot. In the Cut Room, each generated take replaces its frame in the animatic, one command at a time, so the animatic grows into the rough cut. See the [AI film maker](/ai-film-maker/) for the whole production and [image to video](/image-to-video/) for turning a single frame into motion.',
         ],
       },
     ],
@@ -745,7 +745,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI storyboard generator?',
-        answer: `New accounts get ${START_CREDITS} free credits with no card. Each frame is charged at the image model’s price, which the agent states before a batch, and the cheaper Muse Image 2 suits rough boards with many variations.`,
+        answer: `New accounts get ${START_CREDITS} free credits with no card. Each frame is charged at the image model’s price, and its result says about what it cost; the cheaper Muse Image 2 suits rough boards with many variations.`,
       },
       {
         question: 'Can I choose the storyboard style?',
@@ -774,7 +774,7 @@ export const filmPages: readonly ContentPage[] = [
       'image-to-video',
       'ai-voice-generator',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-script-writer',
@@ -830,7 +830,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'From script to shots',
         paragraphs: [
-          'A script is half the job. Once it is locked, the agent breaks it down scene by scene into the characters, wardrobe, places, props, and sounds the film needs, lists what the library still lacks as the next batch of design work, and writes the shot list with each shot’s size, lens, move, action, line, references, and length, priced in total. That shot list is what the film is generated from; see the [AI storyboard generator](/ai-storyboard-generator/) for boarding it and the [AI film maker](/ai-film-maker/) for the rest of the production.',
+          'A script is half the job. Once it is locked, the agent breaks it down scene by scene into the characters, wardrobe, places, props, and sounds the film needs, lists what the library still lacks as the next batch of design work, and writes the shot list with each shot’s size, lens, move, action, line, references, and length. That shot list is what the film is generated from; see the [AI storyboard generator](/ai-storyboard-generator/) for boarding it and the [AI film maker](/ai-film-maker/) for the rest of the production.',
           'The same writing covers voice-over and narration: an explainer’s script is one short sentence a beat with the hook first, read in one of thirty generated voices or recorded by you. See the [AI voice generator](/ai-voice-generator/).',
         ],
       },
@@ -850,7 +850,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         title: 'Break it down',
-        body: 'The agent turns the locked script into a breakdown and a shot list with its cost.',
+        body: 'The agent turns the locked script into a breakdown and a shot list.',
       },
     ],
     faq: [
@@ -1043,7 +1043,7 @@ export const filmPages: readonly ContentPage[] = [
           'Effects work in Moody splits the job the way a VFX pipeline does: the elements are made, then put together, then finished. Generation makes what would otherwise be shot or painted, real tools put it together, and each step is shown to you before the next. Every app of the project opens on the same folder, so a Blender render or a PhotoCraft matte is already there for the edit. Each part has a tool:',
         ],
         bullets: [
-          'Plates and elements: moving plates from Seedance 2.5, and stills from Nano Banana Pro or Muse Image 2, each from approved references.',
+          'Plates and elements: moving plates from Kling 4.5, and stills from Nano Banana 2, each from approved references.',
           'CG and simulations: Blender, driven by script, with its own compositor for the render’s finish.',
           'Matte paintings, set extensions, and cleanups of a still: PhotoCraft, in layers and masks.',
           'Moving shots put together: FilmCraft, picture over picture on tracks, with masks and grading.',
@@ -1053,8 +1053,8 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'Generated plates and VFX elements',
         paragraphs: [
-          'A plate starts as a library entry: an environment designed in the film’s style, with its empty establishing view, its reverse angle, and the times of day the story needs, approved before anything uses it. Moving plates and effects shots are generated with Seedance 2.5 from those references at up to 1080p, and stills with Nano Banana Pro from up to 14 references, so a set extension or a matte painting keeps the place’s layout and light from shot to shot.',
-          'For an element to lay over a shot, such as a sign, a creature, or a piece of debris, the agent has the image model draw it on a flat green background, or magenta when the art is green, and keys it out in the Cut Room into a PNG with transparency. Any endpoint of fal’s catalog can be named too, upscalers among them, and the agent reads its price before it runs. Plates you shot yourself come in as uploads or a Google Drive link. See the [AI video generator](/ai-video-generator/) for the models.',
+          'A plate starts as a library entry: an environment designed in the film’s style, with its empty establishing view, its reverse angle, and the times of day the story needs, approved before anything uses it. Moving plates and effects shots are generated with Kling 4.5 from those references and finished in 1080p, and stills with Nano Banana 2 from up to 14 references, so a set extension or a matte painting keeps the place’s layout and light from shot to shot.',
+          'For an element to lay over a shot, such as a sign, a creature, or a piece of debris, the agent has the image model draw it on a flat green background, or magenta when the art is green, and keys it out in the Cut Room into a PNG with transparency. Other models can be named too, upscalers among them. Plates you shot yourself come in as uploads or a Google Drive link. See the [AI video generator](/ai-video-generator/) for the models.',
         ],
       },
       {
@@ -1138,7 +1138,7 @@ export const filmPages: readonly ContentPage[] = [
       'ai-video-generator',
       'ai-image-generator',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-commercial-maker',
@@ -1200,7 +1200,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'The edit: exact length, logo, and end card',
         paragraphs: [
-          'A generated take is whole seconds, four at the least, so the exact length is made in the edit: the Cut Room trims each take to the time it needs and holds the ad to its length. The real logo is never generated; its own file is the end card, a clip of the cut. A logo or a label laid over a moving shot goes on in FilmCraft, on the approved cut, which also grades the ad and exports each platform’s preset. See the [AI video editor](/ai-video-editor/) for both editors.',
+          'A generated take is whole seconds, three at the least on Kling 4.5, so the exact length is made in the edit: the Cut Room trims each take to the time it needs and holds the ad to its length. The real logo is never generated; its own file is the end card, a clip of the cut. A logo or a label laid over a moving shot goes on in FilmCraft, on the approved cut, which also grades the ad and exports each platform’s preset. See the [AI video editor](/ai-video-editor/) for both editors.',
         ],
       },
       {
@@ -1243,7 +1243,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'How much does an AI commercial cost to make?',
-        answer: `An ad is short, so its cost is mostly the generated seconds and the retakes. The agent quotes the cost of the shots at the script stage and asks for a budget with the script’s approval. Every account starts with ${START_CREDITS} free credits, and monthly plans begin at ${CHEAPEST_PLAN}.`,
+        answer: `An ad is short, so its cost is mostly the generated seconds and the retakes. Each video waits on a card with its price in credits, so you see it before the shot is made. Every account starts with ${START_CREDITS} free credits, and monthly plans begin at ${CHEAPEST_PLAN}.`,
       },
       {
         question: 'Will the product look exactly like mine?',
@@ -1268,6 +1268,6 @@ export const filmPages: readonly ContentPage[] = [
       'ai-music-generator',
       'ai-logo-generator',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
 ];

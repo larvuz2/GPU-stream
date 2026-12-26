@@ -42,6 +42,8 @@ follows from it), never by "and then".
 | 37 to 42 | The second climax, or the twist | The answer to the opening question, and it is not the one the viewer predicted |
 | 42 to 45 | The last image | A picture that rhymes with the first one, with a last surprise or a cliffhanger. Cut on it |
 
+On Kling 4.5, the default, a take holds 43 seconds, and each of the last two stretches gives up one.
+
 A shorter story keeps the order and drops stretches. 30 seconds (7 to 10 shots) joins the want
 to the plan and keeps one climax; 15 seconds (4 to 6 shots) is the question, the want, one
 "but", the turn, and the last image. A longer one is more takes, each with its own turn.
@@ -133,8 +135,8 @@ It continues from the last frame of the one before. The objective stays the same
 still wanted), the obstacle is new, one new character at most enters, and every returning
 character keeps their face, costume, and voice. Its first 2 seconds answer part of the
 cliffhanger and open the next question. The `cinematic` skill has the continuation: the last
-frame kept with `video_frame`, the same sheets and voice clips (`movie.md`, "A show, episode by
-episode").
+frame kept with `video_frame`, the same sheets and the same words for each voice (`movie.md`,
+"A show, episode by episode").
 
 ## A worked take
 
@@ -169,7 +171,7 @@ spent on what is drawn: one or two large actions, the reaction, and two or three
  "take_id": "night-train",
  "title": "Eight o'clock",
  "model": "cinematic",
- "duration_seconds": 45,
+ "duration_seconds": 43,
  "aspect_ratio": "9:16",
  "references": [
   {
@@ -196,16 +198,6 @@ spent on what is drawn: one or two large actions, the reaction, and two or three
    "tag": "@violin",
    "role": "prop",
    "note": "The only violin: full size, warm reddish-brown varnish, worn pale where her chin rests, a curled scroll at the head of the neck, one bow; and its tan leather violin-shaped case with a red velvet bed, which stays in the compartment. Take shape, color, and wear only."
-  },
-  {
-   "tag": "@naomi-voice",
-   "role": "voice",
-   "note": "Naomi's voice: a young woman, light and clear, a little husky from sleep, quick when frightened and very small when she is beaten. Take voice, pitch, and manner; ignore its words."
-  },
-  {
-   "tag": "@orla-voice",
-   "role": "voice",
-   "note": "Orla's voice: an older woman, low, warm, and unhurried, with crisp consonants and a dry smile in it; she never raises it. Take voice, pitch, and manner; ignore its words."
   }
  ],
  "beats": [
@@ -225,7 +217,7 @@ spent on what is drawn: one or two large actions, the reaction, and two or three
    "frame": "Foreground left third: the green dress bag, broad and soft, a sleeve of black concert silk spilling from its half-open zip. Center: @naomi from the chest up, facing right, clutching the open tan case so that its violin-shaped red hollow faces us, the red ribbon large in her hair. Right third: the rain-covered window with a red signal lamp sliding past.",
    "action": "0 to 2 s: she looks down into the hollow, then lifts her eyes past the case to the dress bag, and her chin begins to shake. 2 to 3.5 s: she hugs the empty case hard against her chest, sets her jaw, stops the shaking, and says her line straight at the dress, low and flat, leaning toward it, brows down.",
    "world": "Wide bands of blue light and dark cross her face from right to left. The dress bag rocks toward the lens and away. Sheets of rain run across the glass behind her.",
-   "sound": "A guard far down the corridor, muffled and bored: \"Oren. Two minutes.\" The case creaking in her grip. @naomi (@naomi-voice, low and steady): \"I play at eight.\""
+   "sound": "A guard far down the corridor, muffled and bored: \"Oren. Two minutes.\" The case creaking in her grip. @naomi (a young woman, light and clear, a little husky from sleep; low and steady): \"I play at eight.\""
   },
   {
    "start": 7,
@@ -234,7 +226,7 @@ spent on what is drawn: one or two large actions, the reaction, and two or three
    "frame": "Foreground left: @naomi's shoulder and red ribbon, dark and soft. Right of center: @orla, facing left on the right seat, one black glove on the blanket over the basket. Background left: the sliding door open onto the lit corridor, where a very tall man in a long gray coat and a rust scarf is passing with a long bundle wrapped in dark cloth under his arm, as long as a violin. Top right: the amber lamp.",
    "action": "0 to 2 s: @orla throws her arm out straight after the man and says her line with innocent eyes; @naomi flings the case onto the left seat and lunges out after him. 2 to 4 s: alone, @orla's kind face turns sharp and watchful; she raises a silver pocket watch as big as her palm and clicks it open.",
    "world": "The sliding door rolls back and forth with the rocking. The running girl's shadow crosses the far wall from left to right. The blanket fringe over the basket swings heavily.",
-   "sound": "The door banging in its track; running feet going away; a watch lid snapping open. @orla (@orla-voice, kindly, unhurried): \"Gray coat, dear. Went that way.\""
+   "sound": "The door banging in its track; running feet going away; a watch lid snapping open. @orla (an older woman, low, warm, and unhurried, with crisp consonants; kindly): \"Gray coat, dear. Went that way.\""
   },
   {
    "start": 11,
@@ -252,7 +244,7 @@ spent on what is drawn: one or two large actions, the reaction, and two or three
    "frame": "Middle left: @naomi, chest heaving, facing right, her red ribbon slipped to her ear. Middle right: the man in the long gray coat, rust scarf, and round steel glasses, a head taller, facing left, holding the long dark bundle level between them at her waist. Behind them: the black rubber bellows of the car joint, folding and unfolding. Center of the far wall: the outer door with a large round window, the first amber lamps of a station drifting into it.",
    "action": "Without a word she seizes the end of the dark cloth and tears it away in one long pull, her arm swinging out to the left. In his hands lies a long brass telescope. Her face falls: mouth open, knees giving, hands left hanging curved as if for a violin neck. He raises his eyebrows and draws the telescope to his chest, offended.",
    "world": "The dark cloth flies out and hangs from her fist, swaying with the car. The bellows squeeze and open like slow breathing. Amber light from the round window swells across both faces from right to left as the station nears.",
-   "sound": "Cloth ripping free; couplings clanking underfoot; the brakes beginning to whine. @naomi (@naomi-voice, a whisper that cracks): \"No. No, no.\""
+   "sound": "Cloth ripping free; couplings clanking underfoot; the brakes beginning to whine. @naomi (a young woman, light and clear, a little husky from sleep; a whisper that cracks): \"No. No, no.\""
   },
   {
    "start": 18,
@@ -288,43 +280,43 @@ spent on what is drawn: one or two large actions, the reaction, and two or three
    "frame": "Foreground right: the back of @orla's navy coat and the basket under its plaid blanket, large and dark. Middle left: @naomi in mid-leap from the train step, gray socks, sweater flying, red ribbon bright. Background: the lit train and its row of yellow windows, the green dress bag hanging clear in the third window. Bottom: a wide puddle.",
    "action": "0 to 2 s: she lands in the puddle on both feet, nearly falls, catches herself with one hand, and runs two splashing strides round the old woman. 2 to 4 s: she plants herself in front of @orla with both arms spread wide, blocking the way, and shouts her line, pointing straight down at the basket. @orla stops dead, hugs the basket closer, and waits, calm, one eyebrow lifted.",
    "world": "The puddle explodes outward and rains back down. Steam parts around her legs and slowly closes again. Heavy rain falls through the lamp cone and streams off the point of her sleeve. The train's windows cast a broad yellow light over both of them.",
-   "sound": "A great splash; wet footsteps; the engine idling in heavy breaths. @naomi (@naomi-voice, loud and out of breath): \"That basket. Open it.\""
+   "sound": "A great splash; wet footsteps; the engine idling in heavy breaths. @naomi (a young woman, light and clear, a little husky from sleep; loud and out of breath): \"That basket. Open it.\""
   },
   {
    "start": 33,
-   "end": 37,
+   "end": 36,
    "camera": "Medium shot, 50mm, bench height, locked off. The wooden bench crosses the whole frame; focus stays on the basket while both women move around it.",
    "frame": "Center: the tall wicker basket on the wooden bench. Left: @naomi, drenched, facing right, arms still half spread, red ribbon hanging limp. Right: @orla, facing left, both black gloves on the edge of the plaid blanket. Background: a curtain of rain pouring off the roof edge, the train's yellow windows soft behind it at the left. Top right: the amber lamp on its chain.",
-   "action": "0 to 1.5 s: @orla sets the basket down on the bench, takes the corner of the blanket, and draws the whole of it back in one long slow sweep. 1.5 to 4 s: there lies the violin on a cushion, dry, warm, and whole, with its bow beside it. @naomi's arms sink, her face crumples with relief, and she drops to her knees on the stones, hands hovering over the wood, not daring to touch. @orla watches her and does not move.",
+   "action": "0 to 1.5 s: @orla sets the basket down on the bench, takes the corner of the blanket, and draws the whole of it back in one long slow sweep. 1.5 to 3 s: there lies the violin on a cushion, dry, warm, and whole, with its bow beside it. @naomi's arms sink, her face crumples with relief, and she drops to her knees on the stones, hands hovering over the wood, not daring to touch. @orla watches her and does not move.",
    "world": "The sheet of water off the roof falls evenly behind them, the only thing loud to the eye. The lamp swings very slowly, so its gold light travels over the violin and back. Steam creeps along the ground from left to right around her knees.",
    "sound": "Every station sound falls away except the soft steady fall of water and one long shaky breath."
   },
   {
-   "start": 37,
-   "end": 41.5,
+   "start": 36,
+   "end": 40,
    "camera": "Medium close-up on @orla, 75mm, over @naomi's right shoulder, at the older woman's eye level. A slow push-in that ends on the two faces with the violin between them.",
    "frame": "Foreground left: @naomi's wet shoulder and red ribbon, soft, lower than @orla because she kneels. Center right: @orla seated on the bench, facing left, the big silver pocket watch open in her raised glove, its white face toward @naomi. Between them: the violin on its cushion in the open basket. Background left: the lit train windows as soft yellow squares. Background right: the dark stone wall and the lamp.",
-   "action": "0 to 1 s: @orla snaps the watch shut, loud and final, and lets it fall on its chain. 1 to 4.5 s: she says her line while lifting the violin by its neck, lays it in @naomi's arms as if it were alive, and presses the bow into her free hand. @naomi stares, takes it in, clutches it to her chest, and her astonished face slowly opens into a helpless laugh, head tipping back. @orla smiles on one side and gives one firm nod.",
+   "action": "0 to 0.5 s: @orla snaps the watch shut, loud and final, and lets it fall on its chain. 0.5 to 4 s: she says her line while lifting the violin by its neck, lays it in @naomi's arms as if it were alive, and presses the bow into her free hand. @naomi stares, takes it in, clutches it to her chest, and her astonished face slowly opens into a helpless laugh, head tipping back. @orla smiles on one side and gives one firm nod.",
    "world": "Rain thins from a sheet to heavy separate drops behind them. The lamp's gold light swings across both faces from right to left. Far back the train's windows give one jerk and begin to slide slowly left.",
-   "sound": "The watch snapping shut; a guard's whistle far off; a surprised laugh. @orla (@orla-voice, dry and pleased): \"I took it to test you. I judge at eight.\""
+   "sound": "The watch snapping shut; a guard's whistle far off; a surprised laugh. @orla (an older woman, low, warm, and unhurried, with crisp consonants; dry and pleased): \"I took it to test you. I judge at eight.\""
   },
   {
-   "start": 41.5,
-   "end": 45,
+   "start": 40,
+   "end": 43,
    "camera": "Wide shot of the platform, 24mm, starting low beside the big puddle. A slow rise and pull back that lets the train cross the whole background and leaves @naomi small under the roof.",
    "frame": "Foreground bottom: the puddle, holding the passing windows. Middle left of center: @naomi alone in her soaked socks, the violin and bow clutched to her chest, facing left. Background: the lit train sliding from right to left; in one passing window, large and sharp, the green dress bag swinging on its brass hook. Right: the bench with the empty basket, and @orla's small navy back walking away into steam. Top: the iron roof and its lamps.",
-   "action": "0 to 1.5 s: she laughs down at the violin and touches her cheek to it; then the green dress bag sweeps past in its bright window, and her head snaps up. 1.5 to 3.5 s: she runs three splashing steps beside the train, stops at the edge of the puddle, looks down at her drenched sweater and socks, says two words, and hugs the violin tighter as the last car passes.",
+   "action": "0 to 1.2 s: she laughs down at the violin and touches her cheek to it; then the green dress bag sweeps past in its bright window, and her head snaps up. 1.2 to 3 s: she runs three splashing steps beside the train, stops at the edge of the puddle, looks down at her drenched sweater and socks, says two words, and hugs the violin tighter as the last car passes.",
    "world": "The yellow windows stripe her and the stones, faster and faster, from right to left. Steam rolls back off the train in big low clouds. The red tail lamp shrinks toward the left edge until the platform goes blue.",
-   "sound": "Wheels gathering speed. @naomi (@naomi-voice, very small): \"My dress.\" Then the last car fading into the rain."
+   "sound": "Wheels gathering speed. @naomi (a young woman, light and clear, a little husky from sleep; very small): \"My dress.\" Then the last car fading into the rain."
   }
  ],
  "standing": {
   "look": "Hand-painted gouache animation in motion: flat opaque color, visible brush edges, soft paper grain. Lines are thin, dark, and broken, thicker under chins and hands; shadows are second flat shapes, not gradients. Skin is warm and matte, wool is stippled, wood is dragged dry brush, water is pale strokes over dark. Red belongs to the hair ribbon and the velvet, green to the dress bag. A gentle lens: shallow depth, soft bloom round lamps. Bodies move smoothly while brush texture boils very faintly.",
   "staging": "The compartment of @night-car is narrow and twice as deep as wide. The sliding door and the dress bag's brass hook are at the near left; the window fills the far wall. Two green velvet seats face each other an arm and a half apart: @naomi's always on the left, @orla's on the right, @orla's tall basket at her feet. Outside the door the corridor runs to the rear of the car: seen down its length, black windows on the left, compartment doors on the right. At its end is the rubber-walled joint between cars, its outer door with the large round window on the far wall. There @naomi is frame left and the man in gray frame right. On @oren-platform the train stands along the back and leaves toward the left; the long bench, the lamps, and the exit are to the right; @naomi is always frame left and @orla frame right. Beyond the windows lie black fields, poles, and station lamps. The camera stays on one side of the line between the two women and never crosses it.",
-  "lighting": "The key in the compartment is one amber reading lamp high on the right wall, small, warm, and fairly hard, falling across @orla's cheek and reaching @naomi's right side. The fill is cold blue night through the window, soft and weak, on @naomi's left. Passing station lamps sweep hard white bars over the ceiling from right to left. The corridor has small round warm bulbs, pooled and dim between. In the car joint the only light is the round window and a small red lamp over the door. On the platform high amber lamps on chains give hard cones full of rain; the train's yellow windows are a broad soft rim from the left. Corners stay deep teal. Haze and steam make each lamp glow. The light warms as the train draws into Oren from 14 to 21 seconds, and sweeps again as it leaves at 41.",
+  "lighting": "The key in the compartment is one amber reading lamp high on the right wall, small, warm, and fairly hard, falling across @orla's cheek and reaching @naomi's right side. The fill is cold blue night through the window, soft and weak, on @naomi's left. Passing station lamps sweep hard white bars over the ceiling from right to left. The corridor has small round warm bulbs, pooled and dim between. In the car joint the only light is the round window and a small red lamp over the door. On the platform high amber lamps on chains give hard cones full of rain; the train's yellow windows are a broad soft rim from the left. Corners stay deep teal. Haze and steam make each lamp glow. The light warms as the train draws into Oren from 14 s to 21 s, and sweeps again as it leaves at 40 s.",
   "camera": "Each shot has the one move written for it, smooth or handheld as said, and a locked shot stays alive inside. Wide lenses for the chases and the place, long lenses for faces and for what she sees far off, height near the eyes of whoever is deciding. Hard cuts on the beats, no dissolves.",
   "acting": "Naomi. Goal: get her violin back before it is gone. Obstacle: no proof, two minutes, a sweet old neighbor. Tactic: chase, tear open, block. She runs tilted forward with her elbows out, holds her hands curved as for an instrument, looks straight at people, and hugs what she holds hard against her chest when afraid.\nOrla. Goal: see whether this player fights for her instrument. Obstacle: she must not give herself away. Tactic: cover, point the wrong way, time her. She walks in small even steps, keeps her gloves folded, looks over her glasses, and smiles on one side.\nEveryone: eyes lead, then head, then hands; lips move only on a written line.",
-  "music": "0 to 7 s: one low bowed bass note pulsing with the wheels, very soft. 7 to 11 s: a light plucked violin figure, curious, with a ticking woodblock under it. 11 to 17 s: plucked strings and brushed snare quicken, then stop dead on the telescope. 18 to 21.5 s: a warm rising phrase. 21.5 to 25 s: it breaks into a high tremolo. 25 to 33 s: driving low strings and drum, building to the leap. 33 to 37 s: total silence under the falling water. 37 to 41.5 s: one soft cello chord that opens slowly. 41.5 to 45 s: a bright solo violin phrase, cut off by a single plucked note.",
+  "music": "0 to 7 s: one low bowed bass note pulsing with the wheels, very soft. 7 to 11 s: a light plucked violin figure, curious, with a ticking woodblock under it. 11 to 17 s: plucked strings and brushed snare quicken, then stop dead on the telescope. 18 to 21.5 s: a warm rising phrase. 21.5 to 25 s: it breaks into a high tremolo. 25 to 33 s: driving low strings and drum, building to the leap. 33 to 36 s: total silence under the falling water. 36 to 40 s: one soft cello chord that opens slowly. 40 to 43 s: a bright solo violin phrase, cut off by a single plucked note.",
   "continuity": "The same faces, coats, basket, plaid blanket, dress bag, and violin in every shot. There is one violin: in the basket until @orla hands it over. @naomi wears socks and the red ribbon throughout. Rain falls outside from shot 1 to the end.",
   "avoid": "No text, subtitles, numbers, logos, or watermarks. No morphing, extra limbs or fingers, flicker, or warping. No one speaks but the lines written in the shots."
  }
