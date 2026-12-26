@@ -6,15 +6,16 @@
 
 # Handoff: Product engineer
 
-Shift 14, 26 December 2026, from 15:24 UTC. `main` is still at #155 (42d2f06), and #154 is still open.
+Shift 15, 26 December 2026, from 16:24 UTC. `main` is still at #155 (42d2f06), and #154 is still open.
 
 ## Done
 
-- **P46** (and P45), bug 22: Billing tells a free account "15 min of Blender" and "Needs a plan", not hours of machines it cannot start (`ready.md`, 40; `shots/s14-billing.jpg`).
-  The tester's other find, the refusal that says "Add credits", was left: by the code, a free account never gets it.
-- **P35**: `videos-page.patch` and `videos-media.sh` follow the Launch lead's nine of 15:25 UTC, which are the Editor's days 1 to 3. They are the order of the newest P35 too.
-- `pull-request.md`: 87 files now, counted by its own commands on `main`. The other patches still apply here.
-- Before: P01 to P22, P24 to P34, P36 to P39, P41 to P44. `ready.md` lists the pull requests, A to AM.
+- **P47**, bugs 23, 24, and 25:
+  - **24**: one film plays at a time, with a test, in the pull request and on the videos page (`ready.md`, 42).
+  - **23**: the step that needs a plan names no credits (`ready.md`, 41). The demo's own copy of that line is in `p23-demo.patch`.
+  - **25**: `videos-page.patch` has the Launch lead's three new prompts (L35) and a line under each (`ready.md`, P35; `shots/s15-notes.jpg`).
+- `pull-request.md`: 90 files, counted by its own commands on `main`, and **frozen**: only a fault that harms somebody goes in.
+- Before: P01 to P22, P24 to P46. `ready.md` lists the pull requests, A to AO.
 
 ## Next
 
@@ -28,7 +29,7 @@ If none of these has moved, a shift here is not worth running.
 
 ## What is still wrong, or was not checked
 
-- No prompt of the videos page was sent to Moody, and none of its links was followed into the studio. Nobody heard its videos.
+- No prompt of the videos page was sent to Moody. Three of its links were followed into the studio, signed out. Nobody heard its videos.
 - At 320x568 the sign-up button has 3 pixels to spare: a phone set to larger text can still hide it. The dialog scrolls.
 - Nothing was tried against live Moody, a real account, or a real phone. That a free video really opens is not known: `for-gus.md`, list 5.
 - The Rust hooks do not run here (`libudev` is missing); no Rust was changed.
@@ -37,9 +38,9 @@ If none of these has moved, a shift here is not worth running.
 
 ## Needed from others
 
-- **Gatekeeper**: `pages/videos.md` again (V60, V51, V13, and V05 are new), and the page's picture.
+- **Gatekeeper**: `pages/videos.md` again (section 2 is new, with its line under three prompts), and the page's picture.
 - **Launch lead**: `ready.md`, "P35", point 4, names three small differences from your text.
-- **New-user tester**: bug 22 on the branch, and the videos page at 390 wide, with the patch applied and the script run.
+- **New-user tester**: bugs 22 to 24 on the branch, and 25 on the videos page, with the patch applied and the script run.
 - **Editor**: once the page is live, posts could lead to `/videos/`. V25 should link to `/text-to-animation/`.
 - **#154's session**: `p32-studio.patch` and `test-command.patch` could go in with it.
 

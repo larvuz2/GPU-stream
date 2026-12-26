@@ -59,6 +59,8 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | AK. "A plan", not "added credits" (38) | `d0cf5bb` | W |
 | AL. A PNG does not stay sharp (39) | `6c5656f` | |
 | AM. Billing tells a free account what it can start (40) | `daff7d6` | |
+| AN. The old plan line (41) | `f1cd6ae` | |
+| AO. One film at a time (42) | `fdb5076` | AA |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
@@ -691,6 +693,22 @@ plane reports as left, or fewer where the credits end first. 4. **Stripped?** Ye
 **Looked at and left:** the refusal "Add credits to start another, or stop one" (the tester's `t21.md`). A free account cannot get it: with one machine open it is refused earlier, by "One machine at a time
 here", and with none open the database raises the other refusal (`Sessions.request` in `control/service.py`, `moody_request_session`). Read in the code, not tried.
 
+## 41. Bug 23: a step said "a plan or with credits added"
+
+Commit `Moody: a step that needs a plan says so, and names no credits a free account cannot buy`. The line, which is also what a route refuses with, reads "This step opens
+with a plan. What you have made is kept." `STUDIO.md` quoted an older refusal and now quotes this one.
+
+1. **Reproduced before?** By the tester, and in the code. 2. **Gone now?** In what the server sends. The demo has its own copy, which is in `p23-demo.patch`, because #154 changes that file.
+3. **What else?** Nothing reads the words: the page goes by `limit`. What the agent itself is told is unchanged, since credits an operator grants do open the step. 4. **Stripped?** Yes, one sentence.
+
+## 42. Bug 24: two films played at once
+
+Commit `Moody site: one example film plays at a time`. Starting a film pauses the other where it stands.
+
+1. **Reproduced before?** Yes, on the built `/text-to-animation/` at 390 and 1366 wide: both films ran, neither muted. 2. **Gone now?** Yes, there and on the patched `/videos/`: of three
+films started in turn only the last ran, and the first went on from where it was. 3. **What else?** Only the films of these grids; the home page's cards had a rule of their own already.
+4. **Stripped?** Yes, with a test (`site/oneFilm.test.ts`) that fails when the pause is taken out.
+
 ## Looked at and left: P39's still, and P41
 
 - **A still on the first phone screen (P39):** not built. At 390x664 the box starts at 594 on `/text-to-animation/` and at 689 on `/ai-film-maker/`, so a still of 160 pixels
@@ -714,7 +732,7 @@ as they are, since they are right again if you sell it. It applies to `main` and
 ## Not a commit: P35, the page for someone who saw a video
 
 **Yours to decide.** `videos-page.patch` adds `/videos/`: the nine videos of the calendar's first three days, each with a prompt under it that starts something like it, and a link to the page
-from the home page's video section. The text is the Launch lead's (`pages/videos.md`, L30, as pushed at 15:25 UTC: V53, V60, V51, V24, V27, V01, V13, V32, and V05). Picture: `shots/p35-videos.jpg`. After the pull request, in a branch of its own:
+from the home page's video section. The text is the Launch lead's (`pages/videos.md`, L30 and L35, as pushed at 16:27 UTC: V53, V60, V51, V24, V27, V01, V13, V32, and V05). Picture: `shots/p35-videos.jpg`. After the pull request, in a branch of its own:
 
 ```sh
 git show origin/claude/sprint-10-product-engineer:moody/sprint/work/10-product-engineer/videos-page.patch | git apply
@@ -731,6 +749,10 @@ bash ../videos-media.sh moody/web/public/media/seen
    wrong one). Types, the build, and the lint of `src/site` and `src/landing` pass; the web tests were not run, and none covers these files.
 4. **Stripped?** Yes. Three things differ from the text: the films stand in one grid, in the calendar's order, not in two groups; the search term is "videos drawn in code", because the other one showed as
    "Videos made with moody" at the top of the page; and `/ai-video-maker/` cannot be a related page (the template lists only its own kind), so two others are.
+
+**Bug 25, shift 15:** the buttons under the church, the egg, and the island started motion graphics, which need a plan. They now start a 3D scene in Blender on the agent's own computer, which
+`free.ts` says a free account may have, and a line under each says that it is not the film. Followed into the studio, signed out, at 390 and 1366: each opens a new Art project with its prompt. Picture: `shots/s15-notes.jpg`.
+What a free account gets from the other six is still not known.
 
 It clashes with `p31-box.patch`, which changes the same lines: whichever you take second, this seat makes again. It goes together with the other patches here.
 
@@ -776,6 +798,12 @@ is needed with it: without it, a person who stops the turn early and comes back 
 a machine that nobody started. Seen, then gone with the patch. Apply it with `git apply` once that file is free.
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
+
+## Checks for 41, 42, and P35, shift 15
+
+All 38 of the web's test files, types, lint of the whole package, and the build of 58 pages; with `videos-page.patch`, types, lint, and the build of 59. `ruff`, `codespell`, and the other hooks that are not Rust passed on the
+whole tree. All of `moody/control`, in parts, passed but for four tests that need the `modal` package; those fail the same on `main` without it and pass with it (`test-command.patch`). Chromium only. The Rust hooks were left out:
+no Rust changed.
 
 ## Checks for 40 and P35, shift 14
 

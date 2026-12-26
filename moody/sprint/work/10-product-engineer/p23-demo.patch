@@ -1,8 +1,17 @@
 diff --git a/moody/web/src/studio/demo.ts b/moody/web/src/studio/demo.ts
-index 5010376..f3a144d 100644
+index 8ad1236..2fbe0cd 100644
 --- a/moody/web/src/studio/demo.ts
 +++ b/moody/web/src/studio/demo.ts
-@@ -3551,6 +3551,7 @@ export function createDemoControlPlane(
+@@ -1472,7 +1472,7 @@ function planNeeded(at: number): Scheduled[] {
+         turn_id: turn,
+         kind: 'error',
+         data: {
+-          message: 'This step opens with a plan or with credits added to your account. What you have made is kept.',
++          message: 'This step opens with a plan. What you have made is kept.',
+           limit: 'plan',
+         },
+       },
+@@ -3550,6 +3550,7 @@ export function createDemoControlPlane(
      const turn = log(projectId).find((scheduled) => scheduled.at > now)?.event.turn_id ?? pause?.turn ?? null;
      const ahead = (scheduled: Scheduled): boolean => scheduled.at > now && scheduled.event.turn_id === turn;
      if (priority === 'now') {
@@ -10,7 +19,7 @@ index 5010376..f3a144d 100644
        logs.set(
          projectId,
          log(projectId).filter((scheduled) => !ahead(scheduled)),
-@@ -3621,6 +3622,25 @@ export function createDemoControlPlane(
+@@ -3620,6 +3621,25 @@ export function createDemoControlPlane(
      return { turn_id: turn ?? '', queued: true };
    }
  
@@ -36,7 +45,7 @@ index 5010376..f3a144d 100644
    /**
     * Sets a turn, or the rest of one, going: its events are written as their times come, its
     * engines start, and where it asks before a tool it waits there, unless the person always
-@@ -4290,7 +4310,7 @@ export function createDemoControlPlane(
+@@ -4289,7 +4309,7 @@ export function createDemoControlPlane(
          ? missing()
          : soon(() =>
              simulations
@@ -45,7 +54,7 @@ index 5010376..f3a144d 100644
                .map((simulation) => snapshot(simulation, Date.now())),
            ),
      startEngine: (projectId, request) =>
-@@ -4452,6 +4472,7 @@ export function createDemoControlPlane(
+@@ -4451,6 +4471,7 @@ export function createDemoControlPlane(
            });
          }
          pauses.delete(projectId);

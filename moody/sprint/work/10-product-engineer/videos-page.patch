@@ -23,7 +23,7 @@ index b0c1c63..067b467 100644
                Browse video styles
              </a>
 diff --git a/moody/web/src/site/SitePage.tsx b/moody/web/src/site/SitePage.tsx
-index b3bcdd3..741d1a2 100644
+index 9530dbc..eb4c927 100644
 --- a/moody/web/src/site/SitePage.tsx
 +++ b/moody/web/src/site/SitePage.tsx
 @@ -11,7 +11,8 @@
@@ -36,7 +36,7 @@ index b3bcdd3..741d1a2 100644
   * has the plan cards next, the landing page's own section with the buttons that buy. Then the apps the job runs in
   * that anyone can open today, each with what the catalog says of it (an app the public cannot open
   * yet is left out, however central to the job); the body's sections, with a list of them on a wide
-@@ -28,6 +29,7 @@ import { FinalCta } from '../landing/Footer';
+@@ -29,6 +30,7 @@ import { FinalCta } from '../landing/Footer';
  import { Pricing } from '../landing/Pricing';
  import { PromptBox } from '../landing/PromptBox';
  import { SectionHeading } from '../landing/SectionHeading';
@@ -44,7 +44,7 @@ index b3bcdd3..741d1a2 100644
  import { findApp, isAvailable, type CatalogApp } from '../lib/catalog';
  import { cx } from '../lib/cx';
  import { START_FREE } from '../lib/startFree';
-@@ -91,6 +93,8 @@ export function SitePage({ site, view }: SitePageProps) {
+@@ -93,6 +95,8 @@ export function SitePage({ site, view }: SitePageProps) {
    const label = site.directory.find((link) => link.slug === page.slug)?.label ?? page.keyword;
    const cluster = crumbCluster(page.cluster, label);
    const apps = page.apps.flatMap((id) => findApp(id) ?? []).filter(isAvailable);
@@ -53,7 +53,7 @@ index b3bcdd3..741d1a2 100644
    return (
      <SiteShell site={site} links={links}>
        <section className="hero" aria-labelledby="page-title">
-@@ -111,13 +115,24 @@ export function SitePage({ site, view }: SitePageProps) {
+@@ -113,13 +117,24 @@ export function SitePage({ site, view }: SitePageProps) {
                <Prose text={page.lede} />
              </p>
            </div>
@@ -80,7 +80,7 @@ index b3bcdd3..741d1a2 100644
        {plans ? <Plans /> : null}
        {apps.length === 0 ? null : <Apps apps={apps} />}
        {page.sections.length === 0 ? null : <Body page={page} />}
-@@ -243,40 +258,59 @@ interface PartProps {
+@@ -245,44 +260,66 @@ interface PartProps {
    page: ContentPage;
  }
  
@@ -95,11 +95,12 @@ index b3bcdd3..741d1a2 100644
  /**
 - * Renders the page's example videos, side by side at every width, so that both show within one
 - * phone screen. Only their posters load until a visitor presses play, since each has a voice and
-- * weighs more than the page.
+- * weighs more than the page; and one plays at a time, so two voices are never heard together.
 + * Renders the page's example videos, two side by side at every width, so that both show within one
 + * phone screen, and a longer list three across on a wide one. A video with a prompt of its own shows
 + * it under the caption, with a link that starts a project from it. Only their posters load until a
-+ * visitor presses play, since each has a voice and weighs more than the page.
++ * visitor presses play, since each has a voice and weighs more than the page; and one plays at a
++ * time, so two voices are never heard together.
   *
   * @param props The component's props.
 - * @returns The section.
@@ -107,9 +108,10 @@ index b3bcdd3..741d1a2 100644
   */
 -function Films({ films }: FilmsProps) {
 +function FilmGrid({ films }: FilmGridProps) {
+   const grid = useRef<HTMLDivElement>(null);
    return (
 -    <section className="pb-16" aria-label={PART_HEADINGS.films}>
--      <div className="shell grid grid-cols-2 gap-4 sm:gap-8 lg:justify-center lg:grid-cols-[repeat(2,20rem)]">
+-      <div ref={grid} className="shell grid grid-cols-2 gap-4 sm:gap-8 lg:justify-center lg:grid-cols-[repeat(2,20rem)]">
 -        {films.map((film) => (
 -          <figure key={film.src} className="max-w-80">
 -            <video
@@ -120,6 +122,9 @@ index b3bcdd3..741d1a2 100644
 -              controls
 -              playsInline
 -              preload="none"
+-              onPlay={(event) => {
+-                pauseOthers(event.currentTarget, grid.current?.querySelectorAll('video') ?? []);
+-              }}
 -            />
 -            <figcaption className="mt-3 text-sm text-muted">{film.caption}</figcaption>
 -          </figure>
@@ -127,6 +132,7 @@ index b3bcdd3..741d1a2 100644
 -      </div>
 -    </section>
 +    <div
++      ref={grid}
 +      className={cx(
 +        'grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 lg:justify-center',
 +        films.length > 2 ? 'lg:grid-cols-[repeat(3,20rem)]' : 'lg:grid-cols-[repeat(2,20rem)]',
@@ -142,12 +148,16 @@ index b3bcdd3..741d1a2 100644
 +            controls
 +            playsInline
 +            preload="none"
++            onPlay={(event) => {
++              pauseOthers(event.currentTarget, grid.current?.querySelectorAll('video') ?? []);
++            }}
 +          />
 +          <figcaption className="mt-3 text-sm text-muted">
 +            {film.caption}
 +            {film.start === undefined ? null : (
 +              <>
 +                <q className="mt-3 block text-soft">{film.start.prompt}</q>
++                {film.start.note === undefined ? null : <p className="mt-2">{film.start.note}</p>}
 +                <a
 +                  href={newProjectUrl(film.start)}
 +                  aria-label={`Start with this prompt: ${film.start.prompt}`}
@@ -166,10 +176,20 @@ index b3bcdd3..741d1a2 100644
  }
  
 diff --git a/moody/web/src/site/content/film.ts b/moody/web/src/site/content/film.ts
-index 5bacacf..d583097 100644
+index 5bacacf..fc19883 100644
 --- a/moody/web/src/site/content/film.ts
 +++ b/moody/web/src/site/content/film.ts
-@@ -1301,4 +1301,156 @@ export const filmPages: readonly ContentPage[] = [
+@@ -36,6 +36,9 @@ const PLANS = listFormat.format(
+   catalog.plans.map((plan) => `${usd(plan.usd)} a month for ${creditCount(plan.week_credits)} credits a week`),
+ );
+ 
++/** The line under a prompt that starts a 3D scene, beside a film made with motion graphics. */
++const SCENE_NOTE = 'A 3D scene, not the film: free to start. The film’s motion graphics need a plan.';
++
+ /** The cluster's pages, in the order its hub and the footer list them. */
+ export const filmPages: readonly ContentPage[] = [
+   {
+@@ -1301,4 +1304,158 @@ export const filmPages: readonly ContentPage[] = [
      ],
      updated: '2026-12-25',
    },
@@ -198,10 +218,10 @@ index 5bacacf..d583097 100644
 +        poster: '/media/seen/church-poster.webp',
 +        caption: 'This church drove across town. Map Story, with a synthetic voice: Kiruna, Sweden, 2025. Map data: Natural Earth.',
 +        start: {
-+          discipline: 'animation',
-+          format: 'Motion graphics',
-+          prompt: 'A vertical map story about a wooden church that was driven across a town in Sweden, and why it had to move',
-+          style: 'mo-map',
++          discipline: 'art',
++          format: '3D object',
++          prompt: 'Make a low-poly wooden church riding on a long flatbed trailer in Blender. Show me a picture of it and give me the .blend file.',
++          note: SCENE_NOTE,
 +        },
 +      },
 +      {
@@ -227,10 +247,10 @@ index 5bacacf..d583097 100644
 +        poster: '/media/seen/egg-poster.webp',
 +        caption: 'Someone is knocking from inside. Shadow Play, with a synthetic voice. A made-up tale.',
 +        start: {
-+          discipline: 'animation',
-+          format: 'Motion graphics',
-+          prompt: 'A vertical shadow play: something knocks from inside an egg, and later something much bigger knocks at the door',
-+          style: 'mo-shadow',
++          discipline: 'art',
++          format: '3D object',
++          prompt: 'Make a speckled egg in a dark room in Blender, with one crack that light comes out of. Show me a picture of it and give me the .blend file.',
++          note: SCENE_NOTE,
 +        },
 +      },
 +      {
@@ -257,10 +277,10 @@ index 5bacacf..d583097 100644
 +        poster: '/media/seen/island-poster.webp',
 +        caption: 'The island that changes hands. Map Story, with a synthetic voice. Map data: Natural Earth.',
 +        start: {
-+          discipline: 'animation',
-+          format: 'Motion graphics',
-+          prompt: 'A vertical map story about a river island that two countries take turns to run',
-+          style: 'mo-map',
++          discipline: 'art',
++          format: '3D object',
++          prompt: 'Make a small low-poly island in the middle of a river, with a bank on each side, in Blender. Show me a picture of it and give me the .blend file.',
++          note: SCENE_NOTE,
 +        },
 +      },
 +      {
@@ -292,7 +312,9 @@ index 5bacacf..d583097 100644
 +      },
 +      {
 +        heading: 'Shadows and maps that move',
-+        paragraphs: ['Motion graphics are drawn in code too: each piece moves on cue with the voice or the music. These need a plan.'],
++        paragraphs: [
++          'Motion graphics are drawn in code too: each piece moves on cue with the voice or the music. Making one needs a plan. The button under each of these starts something a free account may make instead: a 3D scene on the same subject, with a picture and the .blend file.',
++        ],
 +      },
 +    ],
 +    steps: [
@@ -319,7 +341,7 @@ index 5bacacf..d583097 100644
 +      },
 +      {
 +        question: 'What can I make for free?',
-+        answer: `A new account has ${START_CREDITS} free credits. ${FREE_VIDEO} The motion graphics above need a plan.`,
++        answer: `A new account has ${START_CREDITS} free credits. ${FREE_VIDEO} Making motion graphics like the three above needs a plan. Their buttons start a 3D scene instead.`,
 +      },
 +    ],
 +    related: ['text-to-animation', 'ai-film-maker', 'ai-movie-maker', 'ai-video-generator'],
@@ -327,7 +349,7 @@ index 5bacacf..d583097 100644
 +  },
  ];
 diff --git a/moody/web/src/site/data.ts b/moody/web/src/site/data.ts
-index 4463eef..02bd176 100644
+index 4463eef..9e8498a 100644
 --- a/moody/web/src/site/data.ts
 +++ b/moody/web/src/site/data.ts
 @@ -31,6 +31,7 @@ import {
@@ -338,7 +360,7 @@ index 4463eef..02bd176 100644
    type PageSection,
    type PageStart,
    type PageStep,
-@@ -234,6 +235,22 @@ function isPageStart(value: unknown): value is PageStart {
+@@ -234,6 +235,23 @@ function isPageStart(value: unknown): value is PageStart {
    );
  }
  
@@ -354,14 +376,15 @@ index 4463eef..02bd176 100644
 +    isString(value.discipline) &&
 +    (value.format === undefined || isString(value.format)) &&
 +    isString(value.prompt) &&
-+    (value.style === undefined || isString(value.style))
++    (value.style === undefined || isString(value.style)) &&
++    (value.note === undefined || isString(value.note))
 +  );
 +}
 +
  /**
   * Whether a value is an example video of a page.
   *
-@@ -241,7 +258,13 @@ function isPageStart(value: unknown): value is PageStart {
+@@ -241,7 +259,13 @@ function isPageStart(value: unknown): value is PageStart {
   * @returns `true` for a {@link PageFilm}.
   */
  function isPageFilm(value: unknown): value is PageFilm {
@@ -389,10 +412,10 @@ index fcc59f1..8421354 100644
    'ai-game-maker',
    'make-a-game-with-ai',
 diff --git a/moody/web/src/site/types.ts b/moody/web/src/site/types.ts
-index 34294c0..dae3111 100644
+index 34294c0..97ff938 100644
 --- a/moody/web/src/site/types.ts
 +++ b/moody/web/src/site/types.ts
-@@ -42,6 +42,20 @@ export interface PageFilm {
+@@ -42,6 +42,22 @@ export interface PageFilm {
    poster: string;
    /** What it is: the style's name and the film's title. */
    caption: string;
@@ -410,10 +433,12 @@ index 34294c0..dae3111 100644
 +  prompt: string;
 +  /** The identifier of a style of the style library, such as `cf-503`. */
 +  style?: string;
++  /** A line under the prompt, where what it starts differs from the video above it. */
++  note?: string;
  }
  
  /** One titled part of a page's body. */
-@@ -96,7 +110,7 @@ export interface ContentPage {
+@@ -96,7 +112,7 @@ export interface ContentPage {
    start: PageStart;
    /** The line under the prompt box, where the page's job needs a plain one of its own instead of `START_FREE`. */
    startLine?: string;
