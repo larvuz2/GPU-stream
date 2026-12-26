@@ -48,7 +48,7 @@ flat gray, no default blue, no gradient standing in for a place, no floating sha
 
 ## Work
 
-The machine has four cores for up to four films. Use two threads (`OMP_NUM_THREADS=2`, `--workers 2`). Budget the final render at 10
+The machine has four cores for up to six films. Use two threads (`OMP_NUM_THREADS=2`, `--workers 2`). Budget the final render at 10
 minutes: time one frame at full size and reckon before you start. Render long jobs in the background and wait on them.
 
 1. Speak the lines first: `film.json` and `assemble.py --voice-only`. Cut the picture to the real times.

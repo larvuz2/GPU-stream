@@ -51,6 +51,32 @@
    },
    "players": "plucked and bowed strings, bassoon, tuba, xylophone and celesta",
    "made": "2026-12-26"
+  },
+  {
+   "id": "moody-factory-clocks-over-the-fog",
+   "title": "No GPS satellite knows where you are",
+   "premise": "Lost in the fog: a small night adventure told at two scales, one ridge and the whole sky, joined by rings of light",
+   "hook": "No GPS satellite knows where you are.",
+   "cta": {
+    "angle": "swap",
+    "words": "Swap my foggy hill for your street, and chat it into a film.",
+    "at": 21.3
+   },
+   "players": "harp, clarinet, bowed contrabass, celesta, vibraphone",
+   "made": "2026-12-26"
+  },
+  {
+   "id": "moody-factory-grandpas-thread",
+   "title": "Pull this thread, and Grandpa disappears",
+   "premise": "A family story of four generations, told inside one piece of knitting with a single red thread that never leaves the picture",
+   "hook": "Pull this thread, and Grandpa disappears.",
+   "cta": {
+    "angle": "callback",
+    "words": "There's thread left. Start chatting, and knit your family a film.",
+    "at": 23.25
+   },
+   "players": "felt piano, cello, clarinet, plucked viola, music box",
+   "made": "2026-12-26"
   }
  ]
 }

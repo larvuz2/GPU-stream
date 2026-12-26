@@ -1,0 +1,43 @@
+{
+ "id": "moody-factory-grandpas-thread",
+ "title": "Pull this thread, and Grandpa disappears",
+ "about": "One red thread, four generations: a sweater is undone, washed, and knitted again until it is a hat on a head two days old.",
+ "kind": "film",
+ "cta": {
+  "angle": "callback",
+  "words": "There's thread left. Start chatting, and knit your family a film.",
+  "at": 23.25
+ },
+ "takeaway": "After this, you know that a knitted sweater can be undone, washed until the wool forgets its curls, and made into something for the next person, so the sweater in the drawer can go on keeping somebody warm.",
+ "sources": [
+  {
+   "claim": "Knitwear can be undone by pulling an end. The wool comes out kinked in the shape of its old stitches, and washing it in a hank and hanging it up to dry straightens it.",
+   "url": "https://1900s.org.uk/1940s50s-knitting-wool.htm",
+   "says": "Opened again by the reviewer. A first-hand account of the 1940s and 50s: all they had to do 'was to snip an end and pull'; the yarn was 'kinked into the shapes of the original stitches' because it had been 'set'; they coiled it into skeins, washed it gently by hand, and hung it up to dry: 'This process straightened the yarn completely.' Sewn seams are unpicked first, which the film leaves out. The page also says that pulling from one end can knot and the other runs easily, so the garments in the film are worked from the collar down and run from the hem."
+  },
+  {
+   "claim": "Families really did unravel old sweaters to use the wool again.",
+   "url": "https://collections.vam.ac.uk/item/O108415/jumper-unknown",
+   "says": "Opened again by the reviewer. Victoria and Albert Museum, on a jumper of the 1940s: \"'Make-do and mend' suggestions included unravelling old knitted jumpers to re-use the yarn.\""
+  },
+  {
+   "claim": "A loved sweater was undone and knitted again for the same person.",
+   "url": "https://sjm-web.adlibhosting.com/AIS/Details/museum/5501",
+   "says": "Opened again by the reviewer. Sydney Jewish Museum: when a boy in Warsaw outgrew his jumper, a family friend 'unravelled and re-knitted it' and returned it to him in 1940. Background only: it shows that the custom is real, and nothing of his story is used or mentioned. The family in the film is invented, and the post says so."
+  }
+ ],
+ "caption": {
+  "en": {
+   "title": "Pull this thread, and Grandpa disappears",
+   "text": "One sweater, undone loop by loop, washed until the wool lets go of its curls, and knitted again for the next one in line. The family is invented; the craft is real. There's thread left for yours, by chatting: moody.tools"
+  },
+  "es": {
+   "title": "Si tiras de este hilo, el abuelo desaparece",
+   "text": "Un suéter deshecho punto por punto, lavado hasta que la lana suelta sus rizos y tejido otra vez para quien viene después. La familia es inventada; el oficio es real. Queda hilo para la tuya, conversando: moody.tools"
+  }
+ },
+ "note": "The family is invented, as the post says; the craft is real.",
+ "gate": {
+  "verdict": "pass"
+ }
+}

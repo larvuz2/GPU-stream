@@ -1,0 +1,58 @@
+{
+ "id": "moody-factory-clocks-over-the-fog",
+ "title": "No GPS satellite knows where you are",
+ "about": "A walker and a shaggy dog, lost in the fog. Four clocks in the sky call out the time, and the phone does the rest.",
+ "kind": "film",
+ "cta": {
+  "angle": "swap",
+  "words": "Swap my foggy hill for your street, and chat it into a film.",
+  "at": 21.3
+ },
+ "takeaway": "After this, you know that GPS satellites only call out the time and your phone finds itself by listening, which is why the dot can work with no signal while the map does not, so you save the map before you leave.",
+ "sources": [
+  {
+   "claim": "The GPS satellites do not know where you are, and they cannot hear your phone.",
+   "url": "https://www.gps.gov/faq",
+   "says": "Opened again by the reviewer. The United States government's GPS page: 'the GPS satellites themselves do not track anything on the ground. They are simply beacons, like lighthouses, broadcasting one-way reference signals. Therefore, the government operators of GPS cannot locate your phone/device.' The same answer says your wireless carrier may be able to track the phone, so the script speaks of the satellites only. The line now says 'your phone' and not 'you', which is what the page supports."
+  },
+  {
+   "claim": "They are clocks that send out the time. The delay gives the distance, and the phone needs at least four of them.",
+   "url": "https://www.nist.gov/how-do-you-measure-it/how-do-you-measure-your-location-using-gps",
+   "says": "Opened again by the reviewer. NIST: 'Each of these satellites has several atomic clocks aboard'; they 'are constantly broadcasting signals with their time and position'; the receiver compares the times, and 'your device can calculate your distance from each satellite'; 'You need at least four satellites to get a fix on your position, though more is better.' They fly about 20,200 kilometers up, so at the speed of light a signal arrives roughly 0.07 to 0.09 seconds after it left: 'under a tenth of a second'."
+  },
+  {
+   "claim": "Three rings only nearly meet, and the fourth satellite corrects the phone's own clock so that they meet in one point (picture only).",
+   "url": "https://www.seos-project.uni-oldenburg.de/GPS/GPS-c01-p02.html",
+   "says": "Opened by the reviewer. University of Oldenburg's SEOS course: receivers have crystal oscillators and not atomic clocks, so 'the third circle intersecting the first two does not intersect the common point where the other two circles meet'; 'To correct this inaccuracy, a fourth runtime measurement is taken'; after the correction 'an intersecting point for all three circles becomes visible'. The page also uses circles on a flat surface to stand for the real spheres, as the film does."
+  },
+  {
+   "claim": "The dot can still work without cell service if the map was saved before.",
+   "url": "https://www.nps.gov/grca/planyourvisit/app.htm",
+   "says": "Opened again by the reviewer. Grand Canyon National Park: 'Save this park for offline use', and 'Even without cellular service, the app will be able to share your location on the map and bring up all site content.' It adds that GPS running in the background can drain the battery."
+  },
+  {
+   "claim": "Save the map before you leave, because parks have little coverage.",
+   "url": "https://www.nps.gov/grsm/planyourvisit/maps.htm",
+   "says": "Opened again by the reviewer. Great Smoky Mountains National Park: 'Cellular coverage within the park is very limited', and download the park in the app 'before leaving town to use throughout the park where cellular service is unavailable'."
+  },
+  {
+   "claim": "Pack a paper map too (text on screen).",
+   "url": "https://www.nps.gov/subjects/healthandsafety/trip-planning-guide.htm",
+   "says": "Opened again by the reviewer. National Park Service trip planning guide: 'Always carry a backup paper map. Your phone battery may not last the whole trip and you could damage or lose your phone.'"
+  }
+ ],
+ "caption": {
+  "en": {
+   "title": "No GPS satellite knows where you are",
+   "text": "GPS satellites are clocks that call out the time, one way. Your phone listens to at least four and works out the rest, so the dot can find you with no bars, but the map may not load: save it before you go. Then swap my foggy hill for your street, by chatting: moody.tools"
+  },
+  "es": {
+   "title": "Ningún satélite GPS sabe dónde estás",
+   "text": "Los satélites GPS son relojes que gritan la hora, y no oyen tu teléfono. Él escucha al menos cuatro y calcula el resto: el punto puede encontrarte sin señal, pero el mapa quizá no cargue, así que guárdalo antes de salir. Y cambia mi colina con niebla por tu calle, conversando: moody.tools"
+  }
+ },
+ "note": "The film is about GPS satellites only: a phone company may still be able to locate a phone.",
+ "gate": {
+  "verdict": "pass"
+ }
+}
