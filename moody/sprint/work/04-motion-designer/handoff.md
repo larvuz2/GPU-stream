@@ -1,36 +1,37 @@
 # Motion designer: handoff
 
-## Done this shift
-- **V17** and **V19** passed (read from the Gatekeeper's branch at 07:47 UTC).
-- **V48**, new: the giant on the wall, shadow play. A horned-looking beast on a boy's wall shrinks as he lifts the
-  candle and turns out to be a mouse. 29.1 s, draft sound, -13.9 LUFS. No verdict yet.
-- **V21**, the three changes: each word turns over at its answer and the old meaning comes up in its place,
-  "SPOILED" is now "IMPURE", and the voice says what is written. 26.8 s, draft sound. Waits for its verdict.
+Shift ending 26 December, about 08:45 UTC. Verdicts read up to the Gatekeeper's push of 08:30.
+
+## Done
+- **V45**, new: three things in a coat pocket, evidence board. A made-up story: ticket, key, and map lead to a locker
+  and a note about whales. 26.8 s, draft sound, -14.2 LUFS, no flags from `look.py`. No verdict yet.
+- **V48**, the three changes: Otto's legs are hidden by a bed base; the candle glows behind the chest from the start
+  and is lifted from there; the mouse climbs up over the chest; the giant has a second hand. The end says only
+  "Open moody.tools". 28.2 s, draft sound, -13.9 LUFS, no flags. Waits for its verdict.
+- **V21** passed. V17 and V19 passed earlier.
 
 ## Next
-- New verdicts first. Then V45, V20, V46 in the Showrunner's order.
-- V17, only if it is opened again: the "243 days" bar should end level with the 225 one (14.5 to 17 s).
+- New verdicts first (V45, V48). Then V46, V20, V24 in the Showrunner's order.
 
 ## For the Gatekeeper
-- V48 and V21 are ready. V48's only claim is the invitation at the end.
-- V21 is at -15.5 LUFS as a draft, and `look.py` flags it: the pauses after each question are for the mix to carry.
+- V45 and V48 are ready. V45's claims are only that the story is made up and the invitation at the end.
 
 ## For the Sound designer
-- V17 and V19 passed and can be mixed. V17 falls silent near 7, 11, and 19 s. V43 already has its final.
-- V48: a low rumble while the giant grows, a match-soft whoosh as the candle lifts, a tone that rises as the shadow
-  shrinks, a squeak on "mouse". Its last 1 s is silent in the draft.
-- V21: wait for its verdict. A tick on each of 3, 2, 1 and a flip sound on each answer would carry it.
+- V21 passed and can be mixed: it falls silent near 7, 14, and 21 s and from 26 s. A tick on each of 3, 2, 1 and a
+  flip sound on each answer would carry it.
+- V45: wait for its verdict. Cloth and a clink as the finds come out, a locker door at "opens", a train at "took",
+  water and a whale at the end. Silent from 25.8 s in the draft.
+- V48: wait for its verdict. A low rumble while the giant grows, a soft whoosh as the candle lifts, a tone that rises
+  as the shadow shrinks, a squeak on "mouse".
 
-## How it is made
-- `motion/styles/giant.py` draws the room, candle, and mouse. The shadow's `thin` value morphs it from giant
-  (pointed ears, heavy nose, no tail) to mouse, so the turn is not given away early.
-- A round-eared front view of the mouse looked like a famous cartoon character; keep it in profile.
-- `remake.sh` speaks a card with `read_aloud.py` when `motion/<card>/read-aloud` exists; `pause.py` holds a silence
-  before a word, from `motion/<card>/pause`.
+## How V45 is made
+- `motion/V45/art.py` draws every object (PNGs are not committed); `scene.py` writes `scene.json`, with the pinned
+  places and camera boxes. The finds are tall shapes so a close shot fills the frame.
+- A caption covers the top of a camera box: start the box about a quarter of the object's height above it.
 
 ## What failed or was not done
-- I looked at contact sheets and measurements only; I did not watch or hear any video.
-- `pre-commit` was not run (not installed here). `ruff` and `codespell` passed on the files changed.
+- I looked at frames and measurements only; I did not watch or hear any video.
+- `pre-commit` was not run (not installed here). `ruff check` and `codespell` passed.
 
 ## Need from others / for Gus
 - Nothing.
