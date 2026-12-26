@@ -123,7 +123,7 @@ One enters, V86, so V55 leaves. The order now: V27, V32, V71, V82, V68, V48, V60
 One enters, V92, so V70 leaves. The order now: V27, V32, V71, V82, V68, V48, V60, V75, **V92** (the window at night), V67, V74, V87, V85, V86, V66.
 
 - **Next in line:** V70, V55, V30, V80, V01, V53, V62, V94, V69, V20, V81, V65, V29, V64, V51, V78, V77, V49, V23, V24.
-- V82 is repaired and may be posted again, with a new cover.
+- V82 is repaired and may be posted again; its new cover is right.
 - The demos to post, in order: V80, V91, V95, V99, V88, V83.
 - Once they are changed: V98 may enter at about 8, V97 at about 9 if a person has seen the mouse vanish, V93 at about 12, and V79 is next in line near V20.
 - V74, V92, V94, V95, V97, and V98 all have a cat: never two of them in one week.

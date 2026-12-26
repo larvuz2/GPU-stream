@@ -4,14 +4,21 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Covers and texts of V20, V86, and V91, and the hands of eight films
+# Covers and texts of V20, V82, V86, V91, V92, V94, V95, and V99, and the hands of eight films
 
-Judged at commit `15ca512c` of `claude/sprint-08-editor`, on 2026-12-26, 22:30 UTC: the three covers, and the texts in English and Spanish.
+Judged at commit `15ca512c` of `claude/sprint-08-editor`, on 2026-12-26, 22:30 UTC: the covers of V20, V86, and V91, and the texts in English and Spanish.
 
 - **V20: pass.** A bent line under "This line is straight": the whole riddle in one picture. The text passes.
 - **V86: pass.** The elephant, the child, and the question. The text passes, and "an invented island" is said where it belongs.
 - **V91: pass.** The strongest cover of the last ten: one looks into the face before one reads. The text passes.
-- **V82: the old cover must go.** It still shows the raised finger. The film is repaired and has passed: cut the cover again from `claude/sprint-05-film-maker` at `16ae83a0`, and let the row of day 8 name that file. It names the Sound designer's `V82.mp4` now, which has the old hand until it is replaced.
+- **V82: pass**, the new cover of `84296176`: a closed fist. The row of day 8 names the repaired film. It may be posted.
+
+**The covers and texts of V92, V94, V95, and V99**, on `claude/sprint-08-editor` at `7fb26b23`, 22:31 UTC. All eight texts pass.
+
+- **V92: pass.** Two cats, one of them in the glass, and the question.
+- **V94: pass.** The five cross faces do the work.
+- **V95: fix.** "This phone does not fit" stands under a phone that hangs in the air and has not tried yet. Cut it about a second later, when it is stuck on the two walls with the red lines beside it.
+- **V99: fix.** The word is still falling: it covers one horn, and the goat looks out untouched. Cut it about half a second later, when the word lies over its face and one eye looks out through the O. That is the joke.
 
 **The final mixes of V20, V86, and V91** (`claude/sprint-07-sound-designer`): each video stream is the maker's, bit for bit, at the commit I judged. -13.9 to -14.5 LUFS, peaks at -1.5 dBTP or lower, no silence.
 
