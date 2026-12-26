@@ -693,6 +693,29 @@ such as video generation and apps on cloud machines, need a paid plan or added c
 (`Sessions.paid_for`, `control/free.py`). It also sets the page's date to 26 December: change it to the day you publish. The words on annual billing stay
 as they are, since they are right again if you sell it. It applies to `main` and here. Built with it: the page shows the new sentence and the old one is gone.
 
+## Not a commit: P35, the page for someone who saw a video
+
+**Yours to decide.** `videos-page.patch` adds `/videos/`: the nine videos of the calendar's first three days, each with a prompt under it that starts something like it, and a link to the page
+from the home page's video section. The text is the Launch lead's (`pages/videos.md`, L30). Picture: `shots/p35-videos.jpg`. After the pull request, in a branch of its own:
+
+```sh
+git show origin/claude/sprint-10-product-engineer:moody/sprint/work/10-product-engineer/videos-page.patch | git apply
+git show origin/claude/sprint-10-product-engineer:moody/sprint/work/10-product-engineer/videos-media.sh > ../videos-media.sh
+bash ../videos-media.sh moody/web/public/media/seen
+```
+
+*You should see* nine `.mp4` and nine `.webp` files, 32 MB together, after about two and a half minutes. They stay in the repository's history for good.
+
+1. **Missing before?** Yes: no page shows the videos that are posted. 2. **There now?** Yes, on the built page in Chromium: all nine play, no failed request, no sideways scroll at 320, 390, and 1366 wide, and each
+   link carries its prompt, format, and style. **No link was followed into the studio and no prompt was sent to Moody.** Somebody with an account should send the nine first, and drop those that lead nowhere near.
+3. **What else?** The template is every page's. On a phone the films of this page come before the prompt box, because its visitor came for a film: the first starts at 458 pixels of 664, and at 1,157 with the box first.
+   `/text-to-animation/`, looked at on the patched build at 390 and 1366, keeps its box first and its two films. The build now refuses a film whose prompt names a kind of project the catalog lacks (tried with a
+   wrong one). Types, the build, and the lint of `src/site` and `src/landing` pass; the web tests were not run, and none covers these files.
+4. **Stripped?** Yes. Three things differ from the text: the films stand in one grid, in the calendar's order, not in two groups; the search term is "videos drawn in code", because the other one showed as
+   "Videos made with moody" at the top of the page; and `/ai-video-maker/` cannot be a related page (the template lists only its own kind), so two others are.
+
+It clashes with `p31-box.patch`, which changes the same lines: whichever you take second, this seat makes again. It goes together with the other patches here.
+
 ## Not a commit: P31, the prompt box on a phone's first screen
 
 **Yours to decide.** `p31-box.patch` puts the opening paragraph under the box on `/ai-film-maker/`, on narrow screens alone. It is one word a page

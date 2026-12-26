@@ -1,0 +1,449 @@
+diff --git a/moody/web/src/landing/Video.tsx b/moody/web/src/landing/Video.tsx
+index b0c1c63..067b467 100644
+--- a/moody/web/src/landing/Video.tsx
++++ b/moody/web/src/landing/Video.tsx
+@@ -26,6 +26,9 @@ import { SectionHeading } from './SectionHeading';
+ /** The page about making video, which the section links to. */
+ export const VIDEO_PAGE = '/ai-video-maker/';
+ 
++/** The page that shows the videos posted to feeds, for a visitor who saw one there. */
++const SEEN_PAGE = '/videos/';
++
+ /** The style library on that page (`video-landing/StyleExplorer.tsx`). */
+ const STYLES_LINK = `${VIDEO_PAGE}#styles`;
+ 
+@@ -77,6 +80,9 @@ export function Video() {
+         <div className="mt-16 flex flex-wrap items-end justify-between gap-4">
+           <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">Short films, made by the agent</h3>
+           <div className="flex flex-wrap gap-2">
++            <a href={SEEN_PAGE} className="btn btn-quiet">
++              Seen one of our videos?
++            </a>
+             <a href={STYLES_LINK} className="btn btn-quiet">
+               Browse video styles
+             </a>
+diff --git a/moody/web/src/site/SitePage.tsx b/moody/web/src/site/SitePage.tsx
+index b3bcdd3..741d1a2 100644
+--- a/moody/web/src/site/SitePage.tsx
++++ b/moody/web/src/site/SitePage.tsx
+@@ -11,7 +11,8 @@
+  * (Home, the cluster's group on the landing page, the page), the eyebrow, the heading, and the
+  * lede that answers the query, beside a prompt box that starts a project in the page's discipline
+  * and format, with the page's example prompts as chips that fill it. A page with example videos
+- * shows them there, since a visitor who followed a video here looks for one first. The pricing page
++ * shows them there, since a visitor who followed a video here looks for one first; where the videos
++ * carry prompts of their own, they come before the box on a narrow screen. The pricing page
+  * has the plan cards next, the landing page's own section with the buttons that buy. Then the apps the job runs in
+  * that anyone can open today, each with what the catalog says of it (an app the public cannot open
+  * yet is left out, however central to the job); the body's sections, with a list of them on a wide
+@@ -28,6 +29,7 @@ import { FinalCta } from '../landing/Footer';
+ import { Pricing } from '../landing/Pricing';
+ import { PromptBox } from '../landing/PromptBox';
+ import { SectionHeading } from '../landing/SectionHeading';
++import { newProjectUrl } from '../landing/studio';
+ import { findApp, isAvailable, type CatalogApp } from '../lib/catalog';
+ import { cx } from '../lib/cx';
+ import { START_FREE } from '../lib/startFree';
+@@ -91,6 +93,8 @@ export function SitePage({ site, view }: SitePageProps) {
+   const label = site.directory.find((link) => link.slug === page.slug)?.label ?? page.keyword;
+   const cluster = crumbCluster(page.cluster, label);
+   const apps = page.apps.flatMap((id) => findApp(id) ?? []).filter(isAvailable);
++  const films = page.films ?? [];
++  const filmsFirst = films.some((film) => film.start !== undefined);
+   return (
+     <SiteShell site={site} links={links}>
+       <section className="hero" aria-labelledby="page-title">
+@@ -111,13 +115,24 @@ export function SitePage({ site, view }: SitePageProps) {
+               <Prose text={page.lede} />
+             </p>
+           </div>
+-          <div className="animate-rise [animation-delay:180ms]">
++          {filmsFirst ? (
++            <section className="lg:col-span-2 lg:row-start-2" aria-label={PART_HEADINGS.films}>
++              <FilmGrid films={films} />
++            </section>
++          ) : null}
++          <div className="animate-rise [animation-delay:180ms] lg:col-start-2 lg:row-start-1">
+             <PromptBox start={page.start} />
+             <p className="mt-3 text-sm text-faint">{page.startLine ?? START_FREE}</p>
+           </div>
+         </div>
+       </section>
+-      {page.films === undefined ? null : <Films films={page.films} />}
++      {films.length === 0 || filmsFirst ? null : (
++        <section className="pb-16" aria-label={PART_HEADINGS.films}>
++          <div className="shell">
++            <FilmGrid films={films} />
++          </div>
++        </section>
++      )}
+       {plans ? <Plans /> : null}
+       {apps.length === 0 ? null : <Apps apps={apps} />}
+       {page.sections.length === 0 ? null : <Body page={page} />}
+@@ -243,40 +258,59 @@ interface PartProps {
+   page: ContentPage;
+ }
+ 
+-/** Props of {@link Films}. */
+-interface FilmsProps {
++/** Props of {@link FilmGrid}. */
++interface FilmGridProps {
+   /** The videos, in order. */
+   films: readonly PageFilm[];
+ }
+ 
+ /**
+- * Renders the page's example videos, side by side at every width, so that both show within one
+- * phone screen. Only their posters load until a visitor presses play, since each has a voice and
+- * weighs more than the page.
++ * Renders the page's example videos, two side by side at every width, so that both show within one
++ * phone screen, and a longer list three across on a wide one. A video with a prompt of its own shows
++ * it under the caption, with a link that starts a project from it. Only their posters load until a
++ * visitor presses play, since each has a voice and weighs more than the page.
+  *
+  * @param props The component's props.
+- * @returns The section.
++ * @returns The grid.
+  */
+-function Films({ films }: FilmsProps) {
++function FilmGrid({ films }: FilmGridProps) {
+   return (
+-    <section className="pb-16" aria-label={PART_HEADINGS.films}>
+-      <div className="shell grid grid-cols-2 gap-4 sm:gap-8 lg:justify-center lg:grid-cols-[repeat(2,20rem)]">
+-        {films.map((film) => (
+-          <figure key={film.src} className="max-w-80">
+-            <video
+-              src={film.src}
+-              poster={film.poster}
+-              aria-label={film.caption}
+-              className="aspect-[9/16] w-full rounded-xl border border-line object-cover"
+-              controls
+-              playsInline
+-              preload="none"
+-            />
+-            <figcaption className="mt-3 text-sm text-muted">{film.caption}</figcaption>
+-          </figure>
+-        ))}
+-      </div>
+-    </section>
++    <div
++      className={cx(
++        'grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 lg:justify-center',
++        films.length > 2 ? 'lg:grid-cols-[repeat(3,20rem)]' : 'lg:grid-cols-[repeat(2,20rem)]',
++      )}
++    >
++      {films.map((film) => (
++        <figure key={film.src} className="max-w-80">
++          <video
++            src={film.src}
++            poster={film.poster}
++            aria-label={film.caption}
++            className="aspect-[9/16] w-full rounded-xl border border-line object-cover"
++            controls
++            playsInline
++            preload="none"
++          />
++          <figcaption className="mt-3 text-sm text-muted">
++            {film.caption}
++            {film.start === undefined ? null : (
++              <>
++                <q className="mt-3 block text-soft">{film.start.prompt}</q>
++                <a
++                  href={newProjectUrl(film.start)}
++                  aria-label={`Start with this prompt: ${film.start.prompt}`}
++                  className="mt-1 inline-flex min-h-11 items-center gap-1.5 font-medium text-fg"
++                >
++                  Start with this prompt
++                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
++                </a>
++              </>
++            )}
++          </figcaption>
++        </figure>
++      ))}
++    </div>
+   );
+ }
+ 
+diff --git a/moody/web/src/site/content/film.ts b/moody/web/src/site/content/film.ts
+index 5bacacf..0da9693 100644
+--- a/moody/web/src/site/content/film.ts
++++ b/moody/web/src/site/content/film.ts
+@@ -1301,4 +1301,158 @@ export const filmPages: readonly ContentPage[] = [
+     ],
+     updated: '2026-12-25',
+   },
++  {
++    slug: 'videos',
++    cluster: 'film',
++    keyword: 'videos drawn in code',
++    title: 'Videos drawn in code with Moody’s tools | Moody AI',
++    description:
++      'Seen one of our videos? Watch nine of them, see how each was drawn, and start something like it from a prompt you can read and change.',
++    eyebrow: 'Seen in a feed',
++    h1: 'Seen one of these? Start your own',
++    lede: 'Nine short videos, what each one is, and how it was drawn. Under each is a prompt that starts something like it. Change any word before you send it.',
++    start: {
++      discipline: 'animation',
++      placeholder: 'A 20-second explainer on why the Moon shows us one face, drawn in code, with a calm voice',
++      examples: [
++        'A 3D film drawn in code: a taxi waits on a rainy neon street at 3 a.m., and the passenger is a surprise',
++        'A 25-second explainer drawn by a shader: why a clock falling into a black hole seems to stop for us, with a calm voice',
++        'A film drawn in code in Mexican cut paper: a pink paper bird works itself free and flies off',
++      ],
++    },
++    films: [
++      {
++        src: '/media/seen/taxi.mp4',
++        poster: '/media/seen/taxi-poster.webp',
++        caption: 'Who called the taxi? A 3D film written in C++: a wet street at night, lit by neon. Look after a recipe of C++ 3D Styles by petergpt and contributors (MIT).',
++        start: {
++          discipline: 'animation',
++          prompt: 'A 3D film drawn in code: a taxi waits on a rainy neon street at 3 a.m., and the passenger is a surprise',
++          style: 'cf-503',
++        },
++      },
++      {
++        src: '/media/seen/black-hole.mp4',
++        poster: '/media/seen/black-hole-poster.webp',
++        caption: 'A clock falls into a black hole. A shader film: one program draws every frame, timed to a synthetic voice.',
++        start: {
++          discipline: 'animation',
++          prompt: 'A 25-second explainer drawn by a shader: why a clock falling into a black hole seems to stop for us, with a calm voice',
++        },
++      },
++      {
++        src: '/media/seen/giant.mp4',
++        poster: '/media/seen/giant-poster.webp',
++        caption: 'There was a giant on the wall. Shadow Play, with a synthetic voice.',
++        start: {
++          discipline: 'animation',
++          format: 'Motion graphics',
++          prompt: 'A vertical shadow play: a child sees a giant on the bedroom wall, and a candle shows it is a mouse',
++          style: 'mo-shadow',
++        },
++      },
++      {
++        src: '/media/seen/night-train.mp4',
++        poster: '/media/seen/night-train-poster.webp',
++        caption: 'A fox and the night train. A film painted by C++ in a storybook manner: every night, a fox waits for the train. Staged in the manner of C++ 3D Styles (MIT).',
++        start: {
++          discipline: 'animation',
++          prompt: 'A storybook film drawn in code: every night a fox waits in the snow for the train, and tonight someone on board sees it',
++        },
++      },
++      {
++        src: '/media/seen/church.mp4',
++        poster: '/media/seen/church-poster.webp',
++        caption: 'This church drove across town. Map Story, with a synthetic voice: Kiruna, Sweden, 2025. Map data: Natural Earth.',
++        start: {
++          discipline: 'animation',
++          format: 'Motion graphics',
++          prompt: 'A vertical map story about a wooden church that was driven across a town in Sweden, and why it had to move',
++          style: 'mo-map',
++        },
++      },
++      {
++        src: '/media/seen/paper-bird.mp4',
++        poster: '/media/seen/paper-bird-poster.webp',
++        caption: 'One paper bird wants out. A C++ film made to look like papel picado in the wind. Look after a recipe of C++ 3D Styles (MIT).',
++        start: {
++          discipline: 'animation',
++          prompt: 'A film drawn in code in Mexican cut paper: a pink paper bird works itself free and flies off',
++          style: 'cf-286',
++        },
++      },
++      {
++        src: '/media/seen/pancake.mp4',
++        poster: '/media/seen/pancake-poster.webp',
++        caption: 'One more pancake. A 3D film written in C++, made to look like clay. Look after a recipe of C++ 3D Styles (MIT).',
++        start: {
++          discipline: 'animation',
++          prompt: 'A 3D clay film drawn in code: a chef bear adds one pancake too many, and a mouse is underneath',
++          style: 'cf-4',
++        },
++      },
++      {
++        src: '/media/seen/one-string.mp4',
++        poster: '/media/seen/one-string-poster.webp',
++        caption: 'Four notes from one string. A shader explainer: the shapes of a plucked string, computed.',
++        start: {
++          discipline: 'animation',
++          prompt: 'A 20-second explainer drawn in code: one string plays four notes, and I see its shape for each',
++        },
++      },
++      {
++        src: '/media/seen/egg.mp4',
++        poster: '/media/seen/egg-poster.webp',
++        caption: 'Someone is knocking from inside. Shadow Play, with a synthetic voice. A made-up tale.',
++        start: {
++          discipline: 'animation',
++          format: 'Motion graphics',
++          prompt: 'A vertical shadow play: something knocks from inside an egg, and later something much bigger knocks at the door',
++          style: 'mo-shadow',
++        },
++      },
++    ],
++    apps: ['cutroom'],
++    sections: [
++      {
++        heading: 'Films drawn by code',
++        paragraphs: [
++          'A code film or a shader film has no footage: every surface, light, and movement is written as code and drawn frame by frame.',
++        ],
++      },
++      {
++        heading: 'Shadows and maps that move',
++        paragraphs: ['Motion graphics are drawn in code too: each piece moves on cue with the voice or the music. These need a plan.'],
++      },
++    ],
++    steps: [
++      { title: 'Find the one you saw', body: 'Read its prompt.' },
++      { title: 'Make it yours', body: 'Change the subject, the look, or the length before you send it.' },
++      { title: 'Answer the agent', body: 'It shows its work in the chat, and you ask for changes there.' },
++    ],
++    faq: [
++      {
++        question: 'Who made these videos?',
++        answer: 'Moody’s team, with AI agents and the tools Moody ships. None is a customer’s work.',
++      },
++      {
++        question: 'Did one prompt make each of them?',
++        answer: 'No. The prompt under a video starts something like it, not a copy of it.',
++      },
++      {
++        question: 'Are these from a video model?',
++        answer: 'No. No video or image model made any of the nine: the pictures are drawn by code. The voices are synthetic.',
++      },
++      {
++        question: 'Will mine look the same?',
++        answer: 'No. The same prompt gives a different result, and you steer it from there.',
++      },
++      {
++        question: 'What can I make for free?',
++        answer: `A new account has ${START_CREDITS} free credits. ${FREE_VIDEO} The motion graphics above need a plan.`,
++      },
++    ],
++    related: ['text-to-animation', 'ai-film-maker', 'ai-movie-maker', 'ai-video-generator'],
++    updated: '2026-12-26',
++  },
+ ];
+diff --git a/moody/web/src/site/data.ts b/moody/web/src/site/data.ts
+index 4463eef..02bd176 100644
+--- a/moody/web/src/site/data.ts
++++ b/moody/web/src/site/data.ts
+@@ -31,6 +31,7 @@ import {
+   type ContentPage,
+   type FaqEntry,
+   type PageFilm,
++  type PageFilmStart,
+   type PageSection,
+   type PageStart,
+   type PageStep,
+@@ -234,6 +235,22 @@ function isPageStart(value: unknown): value is PageStart {
+   );
+ }
+ 
++/**
++ * Whether a value is the project an example video starts.
++ *
++ * @param value The value to check.
++ * @returns `true` for a {@link PageFilmStart}.
++ */
++function isPageFilmStart(value: unknown): value is PageFilmStart {
++  return (
++    isRecord(value) &&
++    isString(value.discipline) &&
++    (value.format === undefined || isString(value.format)) &&
++    isString(value.prompt) &&
++    (value.style === undefined || isString(value.style))
++  );
++}
++
+ /**
+  * Whether a value is an example video of a page.
+  *
+@@ -241,7 +258,13 @@ function isPageStart(value: unknown): value is PageStart {
+  * @returns `true` for a {@link PageFilm}.
+  */
+ function isPageFilm(value: unknown): value is PageFilm {
+-  return isRecord(value) && isString(value.src) && isString(value.poster) && isString(value.caption);
++  return (
++    isRecord(value) &&
++    isString(value.src) &&
++    isString(value.poster) &&
++    isString(value.caption) &&
++    (value.start === undefined || isPageFilmStart(value.start))
++  );
+ }
+ 
+ /** Whether a value is a page's example videos. */
+diff --git a/moody/web/src/site/slugs.ts b/moody/web/src/site/slugs.ts
+index fcc59f1..8421354 100644
+--- a/moody/web/src/site/slugs.ts
++++ b/moody/web/src/site/slugs.ts
+@@ -57,6 +57,7 @@ export const SLUGS = [
+   'ai-video-editor',
+   'ai-vfx',
+   'ai-commercial-maker',
++  'videos',
+   // games: content/games.ts
+   'ai-game-maker',
+   'make-a-game-with-ai',
+diff --git a/moody/web/src/site/types.ts b/moody/web/src/site/types.ts
+index 34294c0..dae3111 100644
+--- a/moody/web/src/site/types.ts
++++ b/moody/web/src/site/types.ts
+@@ -42,6 +42,20 @@ export interface PageFilm {
+   poster: string;
+   /** What it is: the style's name and the film's title. */
+   caption: string;
++  /** A prompt that starts something like it, on a page that offers one. */
++  start?: PageFilmStart;
++}
++
++/** The project an example video starts, all of it on the studio's address (`newProjectUrl` in `landing/studio.ts`). */
++export interface PageFilmStart {
++  /** The catalog discipline the project opens in. */
++  discipline: string;
++  /** One of that discipline's formats, by its name as the catalog lists it. */
++  format?: string;
++  /** The prompt, shown under the video as it is sent. */
++  prompt: string;
++  /** The identifier of a style of the style library, such as `cf-503`. */
++  style?: string;
+ }
+ 
+ /** One titled part of a page's body. */
+@@ -96,7 +110,7 @@ export interface ContentPage {
+   start: PageStart;
+   /** The line under the prompt box, where the page's job needs a plain one of its own instead of `START_FREE`. */
+   startLine?: string;
+-  /** Two example videos of what the page's job makes, shown right after the prompt box. */
++  /** Example videos of what the page's job makes, shown right after the prompt box. */
+   films?: readonly PageFilm[];
+   /** The catalog apps the page's job runs in (`catalog.json`, `apps[].id`), the most central first; none on the pricing page. */
+   apps: readonly string[];
+diff --git a/moody/web/src/site/validate.ts b/moody/web/src/site/validate.ts
+index 25454cb..949264d 100644
+--- a/moody/web/src/site/validate.ts
++++ b/moody/web/src/site/validate.ts
+@@ -89,11 +89,13 @@ export function validatePages(pages: readonly ContentPage[]): Findings {
+         errors.push(`${where} relates to ${pagePath(slug)}, which has no page.`);
+       }
+     }
+-    const discipline = findDiscipline(page.start.discipline);
+-    if (discipline === undefined) {
+-      errors.push(`${where} starts in the discipline "${page.start.discipline}", which the catalog does not have.`);
+-    } else if (page.start.format !== undefined && !discipline.formats.includes(page.start.format)) {
+-      errors.push(`${where} starts in the format "${page.start.format}", which ${discipline.name} does not have.`);
++    for (const start of [page.start, ...(page.films ?? []).flatMap((film) => film.start ?? [])]) {
++      const discipline = findDiscipline(start.discipline);
++      if (discipline === undefined) {
++        errors.push(`${where} starts in the discipline "${start.discipline}", which the catalog does not have.`);
++      } else if (start.format !== undefined && !discipline.formats.includes(start.format)) {
++        errors.push(`${where} starts in the format "${start.format}", which ${discipline.name} does not have.`);
++      }
+     }
+     for (const app of page.apps) {
+       if (findApp(app) === undefined) {
