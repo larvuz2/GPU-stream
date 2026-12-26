@@ -87,3 +87,12 @@ Two enter, V68 and V74, so V62 and V69 leave. The order now: V27, V32, V71, **V6
 - V62 and V69 are as good as before, and now only V53 among the fifteen is a fact. Keep both in the first two weeks of the calendar, between the stories.
 - V68 and V27 share a street, V68 and V78 the rain: two weeks between V68 and V27, some days between V68 and V78.
 - V83 is the second demo to post, after V80. V81 may enter at about 13 and V20 may be next in line, once they are changed.
+
+## Changed at 19:30 UTC
+
+One enters, V75, so V53 leaves. The order now: V27, V32, V71, V68, V48, V60, **V75** (the hermit crabs), V67, V74, V66, V70, V55, V30, V80, V01.
+
+- **Next in line:** V53, V62, V69, V81, V65, V29, V64, V51, V78, V77, V49, V23, V24.
+- No fact is left among the fifteen, except the one line at the end of V75. Keep V53, V62, V69, and V81 in the first two weeks of the calendar, between the stories.
+- V75 is the first film with an invitation of its own. V81 and V16 share a subject: three weeks between them.
+- Once they are changed, V87 may enter at about 9 and V85 at about 10. V88 will not: it is the third demo to post, after V80 and V83.
