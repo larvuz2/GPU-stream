@@ -75,6 +75,9 @@ Everything below is how to tell a story the studio makes up, and how to tell the
 - **Open a question in the first two seconds and hold the answer until the end.** Curiosity is
   felt as a gap between what one knows and wants to know (the information gap, Loewenstein
   1994, M). Answer it early and the viewer leaves (L).
+- **Pay something at once all the same.** The first three seconds show an event and its result, and
+  small payoffs follow every few seconds; only the large question waits (`first-seconds.md`, "The
+  payoff comes at once").
 - **The product is never the hook.** Seen first, a product files the video as an ad and the
   viewer moves on (L, practitioner). Open on the person, the situation, the question; the
   product arrives as the answer or as the turn. In a story about the product's own surprise
@@ -188,6 +191,7 @@ it the work with "the story check" as the standard. Each row passes or comes bac
 | Stop | Format | A format viewers know is named, or the person chose their own |
 | Stop | Surprise | The one thing the viewer cannot predict is named, and the work keeps it until it lands |
 | Stay | Question | A question is opened in the first 2 seconds and answered only at the end |
+| Stay | Payoff at once | The first 3 seconds show something happening and its result, with nothing introduced before it (a video for a feed) |
 | Stay | Orientation | The first frame shows where, who, what kind of video, and what to watch |
 | Stay | Product | The product is not in the hook; it arrives as the answer or the turn |
 | Stay | Credential | Any credential shown is true and visible |

@@ -46,7 +46,7 @@ and keep it current: every later step reads it.
   ],
   "music": {"file": "music/score.wav", "align": "end", "gain_db": -14},
   "shots": [
-    {"id": "s01", "image": "Wide, through a rain-streaked diner window at night: the girl alone at the counter over a textbook", "motion": "Rain runs down the glass; she turns a page", "cast": ["girl"], "secs": 3.0, "amb": "rain"},
+    {"id": "s01", "image": "Close on the girl's hand over a few coins next to an empty plate on a diner counter at night, a rain-streaked window behind", "motion": "She slides the last coin across and her fingers stop; rain runs down the glass", "cast": ["girl"], "secs": 3.0, "amb": "rain"},
     {"id": "s03", "image": "Close on the cook setting a slice of pie on the counter, his scarred wrist toward the camera", "motion": "He slides the plate across and lifts his eyes", "cast": ["cook"], "secs": 3.0, "line": {"who": "cook", "text": "Kitchen made too much."}, "amb": "room"},
     {"id": "s07", "image": "The same wall, the drawings yellowed, half the stools stacked on the counter", "motion": "Dust turns in the lamplight", "cast": [], "secs": 3.0, "card": "twenty years later", "amb": "room"},
     {"id": "s14", "image": "Wide, through the rainy window: the cook and the girl at the counter in warm light", "motion": "", "cast": ["cook", "girl"], "secs": 5.0, "still": true, "move": "pull", "title": true, "amb": "rain"}

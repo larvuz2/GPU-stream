@@ -31,8 +31,9 @@ Five parts, in this order, in the shots the length allows:
 | A minute, or no length | 12 to 16, as below | 4 to 8 |
 
 1. **The cold open** (2 or 3 shots, no words). Someone small inside a big moment, shown before
-   the viewer knows who they are: a hand counting change, a face in a rain-streaked window. The
-   viewer should want to know who this is within two seconds. No title, no intro.
+   the viewer knows who they are, and something happens to them in the first shot: a hand counts
+   change and comes up short, a door is shut in a face. The viewer sees it land within three
+   seconds and wants to know who this is. No title, no intro.
 2. **The meeting** (3 or 4 shots, a line or two). Two people and one plain act of kindness or
    one plain conflict.
 3. **The object** (a close-up, early). One thing the film hangs on: a coat, a key, a slice of
@@ -79,8 +80,8 @@ young man brings in, and at the end we learn it was his own, sold when he was th
 THE EXTRA SLICE. 14 shots, about 48 seconds.
 
 ```text
-1  Rain on a diner window at night; behind it a girl, about 15, bent over a textbook at the counter. Rain runs down the glass.
-2  Close on her hand counting coins next to an empty plate. Not enough; her fingers stop.
+1  Close on a girl's hand counting coins next to an empty plate, rain on the window behind. Not enough; her fingers stop.
+2  The diner at night through the wet glass: the girl, about 15, alone at the counter, pushes the menu away. Rain runs down the glass.
 3  The cook, a big man in his fifties with a burn scar on his left wrist, sets down a slice of pie.
    Line, over her face: COOK "Kitchen made too much."
 4  She looks at the pie, then at him. A small smile.
@@ -100,7 +101,7 @@ THE EXTRA SLICE. 14 shots, about 48 seconds.
 
 The film never says the diner was for sale: the stacked stools and the last line tell it. Show
 the film like this, with its running time, in the message that makes the character sheets, and go on.
-Asked for about 15 seconds, the same story is six shots: 2, 3, 7, 10, 12, and 14.
+Asked for about 15 seconds, the same story is six shots: 1, 3, 7, 10, 12, and 14.
 
 ### A film for the person's app or product
 
@@ -122,9 +123,9 @@ It goes in the post's words, and `"title": true` on the last shot sets it on scr
    "widescreen", "like a cinema film"): 16:9, or 21:9 for a wide scope look. The key picture and every
    storyboard and take are made in the frame named. The look is the one locked on the look card
    (development.md).
-2. **The premise in a line**, offered: their idea, written back sharper, or one of your own. A
-   vertical drama's premise names the hook (what the first three seconds show) and the last
-   image. An episode of a show is a movie of its own; one of up to 43 seconds is one take.
+2. **The premise in a line**, offered: their idea, written back sharper, or one of your own. It
+   names the hook (what happens in the first three seconds, and what is seen of its result) and the
+   last image. An episode of a show is a movie of its own; one of up to 43 seconds is one take.
    A story of up to about a minute is planned to the beat map of the `storytelling` skill's
    [packed stories](../../storytelling/references/packed-stories.md): a question in the first 2
    seconds, one want, a "but", a worse "but", a climax, a breath, a twist, and a last image.
