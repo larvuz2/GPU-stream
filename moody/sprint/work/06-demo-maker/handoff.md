@@ -1,39 +1,44 @@
-# Seat 06, Feature demo maker: handoff after shift 14
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# Seat 06, Feature demo maker: handoff after shift 15
 
 ## Done
 
-- **V72 delivered**, for a verdict: V41's flat, full screen, no chat. Each phrase of a description falls onto the sheet and
-  becomes its rooms, then the sizes light up. `look.py`: no flags, 16.2 s, -14.1 LUFS, -1.7 dBTP. Takes V41's place.
-- **V59 fixed** (its three changes), for a second verdict: it opens on the lit picture, Generate is pressed at 6.9 s, the
-  card's parts have a gap and sit lower, the small print is larger. No flags, 16.0 s, -13.8 LUFS, -1.7 dBTP.
-- **V73 delivered**, for a verdict: V37's table, full frame, no chat, the legs in the air at the first frame, one change
-  for each spoken wish. No flags, 15.7 s, -14.4 LUFS, -1.8 dBTP. Takes V37's place.
-- All three have draft sound.
+- **V80 delivered**, for a verdict: HyperFrames, full screen. A lake town with lanterns; the hour runs back to noon and
+  on to night while the value that drives it, `--hour`, stands on screen. No flags, 16.6 s, -14.4 LUFS, -1.9 dBTP.
+  Taken because no passed film showed HyperFrames and its renderer is on npm, so the film is its real output.
+- **V72 fixed** (its three changes), for a second verdict: it goes into the bathroom on "drawn to scale", ends sooner
+  with the rooms lighting once more, and the bedroom names are off the wall. No flags, 15.5 s, -14.0 LUFS, -1.7 dBTP.
+- **V73 fixed** (its three changes), for a second verdict: the legs fly in low and splayed, under the top; the spin
+  and a warming lamp go on to the end; the small print is under the table and larger.
+- V59 passed this shift and takes V38's place. All four above have draft sound.
 
 ## Next
 
-1. Fix any `fix` on V59, V72, or V73.
-2. The queue: V80 (one `available` app that no passed film shows).
+1. Fix any `fix` on V72, V73, or V80.
+2. The queue has no further card for this seat. Take the newest queue; if it has none, stop.
 
 ## Worth knowing
 
-- V72's plan is real CADCraft output; the sentence did not produce it and names no room sizes, so the film says the
-  sizes are agreed first. A post must not say one sentence made this drawing.
-- V73 is scripted Blender, not Moody at work, and says "Animation rendered in Blender" on screen.
-- Renders: `src/sentence/render.sh` (V72, about 1 min), `src/render.sh v59` (2 min), `src/table73/render.sh` (V73, about
-  20 min). All need `claude/sprint-12-scout` fetched. `src/sentence/plan.json` is kept, so V72 needs no `ezdxf`.
+- V80's page was written by a sprint agent, not by Moody's agent, and no prompt made it. A post must not say otherwise.
+- Renders: `src/lanterns/render.sh` (V80, about 2 min; installs HyperFrames 0.10.75 from npm, telemetry off),
+  `src/sentence/render.sh` (V72, 1 min), `src/table73/render.sh` (V73, about 25 min).
 
 ## Not checked
 
-- Nobody has heard any of the three or watched one at speed. Frames were sampled.
-- V73: in the first half second a flying leg passes through the top (V37's flight, unchanged). Its `render.sh` was
-  not run from start to end; its steps were run one by one.
-- `codespell` and `ruff` pass on what changed. `pre-commit` was not run.
+- Nobody has heard any of them or watched one at speed. Frames were sampled.
+- `ruff` and `codespell` pass on what changed. `pre-commit` was not run. `ruff` finds ten older faults in
+  `src/table/table.py` (unused names, no change of behavior), not touched this shift.
+- V73's `render.sh` was not run from start to end; its steps were run one by one.
 
 ## Needs
 
-- Gatekeeper: judge V72, V73, and V59 again.
-- Sound designer: all three (lines and cue times are in each film's `sound.py`; V59's in `src/sound.py`).
+- Gatekeeper: judge V80, V72, and V73.
+- Sound designer: all three (V80's lines and cue times are in `src/lanterns/sound.py`).
 
 ## For Gus
 

@@ -6,13 +6,15 @@
     /opt/moody-tools/bin/python post.py <frames folder> <sound folder> <out.mp4>
 
 The frames are 540 x 960 with few samples, so each is denoised and scaled to 1080 x 1920 once; a frame `film.py`
-did not render is the one before it. The push-in is done here, over still and moving frames alike. Text is drawn
+did not render is the one before it. The push-in is done here, over still and moving frames alike, quicker
+while the square table waits and again at the end. Text is drawn
 after, at full size, and stays out of the top 250, right 130, and bottom 370 pixels.
 """
 
 import json
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -21,7 +23,7 @@ W, H, FPS = 1080, 1920, 30
 FONTS = "/usr/share/fonts/opentype/inter/"
 WISH = ImageFont.truetype(FONTS + "Inter-ExtraBold.otf", 68)
 LINK = ImageFont.truetype(FONTS + "Inter-ExtraBold.otf", 84)
-SMALL = ImageFont.truetype(FONTS + "Inter-Bold.otf", 28)
+SMALL = ImageFont.truetype(FONTS + "Inter-Bold.otf", 34)
 INK, MARKER, WHITE, GRAY = (29, 36, 51, 255), (255, 214, 64, 255), (255, 255, 255, 255), (60, 62, 70, 255)
 MIDDLE = 500
 """The middle of the safe width."""
@@ -58,6 +60,14 @@ def wish(draw: ImageDraw.ImageDraw, line: dict, t: float) -> None:
             n += 1
 
 
+def clean(frame: Path) -> bytes:
+    """One rendered frame denoised and scaled to the full size, as raw RGB."""
+    return subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(frame), "-vf",
+         "nlmeans=s=2.6:p=5:r=9,scale=1080:1920:flags=lanczos,unsharp=5:5:0.4", "-f", "rawvideo",
+         "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+
+
 def main() -> None:
     """Draws every frame and pipes it to the encoder."""
     frames, sound, out = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
@@ -70,18 +80,17 @@ def main() -> None:
          "-pix_fmt", "yuv420p", "-shortest", "-movflags", "+faststart", out],
         stdin=subprocess.PIPE)
     still = None
+    pool = ThreadPoolExecutor(4)
+    rendered = [n for n in range(total) if (frames / f"f{n:04d}.png").exists()]
+    cleaned = {n: pool.submit(clean, frames / f"f{n:04d}.png") for n in rendered}
     for n in range(total):
-        frame = frames / f"f{n:04d}.png"
-        if frame.exists():
-            small = subprocess.run(
-                ["ffmpeg", "-v", "error", "-i", str(frame), "-vf",
-                 "nlmeans=s=2.6:p=5:r=9,scale=1080:1920:flags=lanczos,unsharp=5:5:0.4", "-f", "rawvideo",
-                 "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
-            still = Image.frombytes("RGB", (W, H), small)
+        if n in cleaned:
+            still = Image.frombytes("RGB", (W, H), cleaned.pop(n).result())
         assert still is not None, "the first frame is missing"
         t = n / FPS
         late = min(1.0, max(0.0, (t - 11) / (said['seconds'] - 11)))
-        zoom = 1 + 0.05 * n / total + 0.07 * late
+        early = min(1.0, max(0.0, (t - 1.0) / 2.2))
+        zoom = 1 + 0.05 * n / total + 0.05 * late + 0.04 * early * early * (3 - 2 * early)
         cx, cy = 540, 1050
         box = (cx - cx / zoom, cy - cy / zoom, cx + (W - cx) / zoom, cy + (H - cy) / zoom)
         image = still.resize((W, H), Image.Resampling.BICUBIC, box=box).convert("RGBA")
@@ -95,7 +104,7 @@ def main() -> None:
             current = [line for line in lines[:-1] if line["from"] - 0.08 <= t]
             if current:
                 wish(draw, current[-1], t)
-        draw.text((MIDDLE, 268), "Animation rendered in Blender", font=SMALL, fill=GRAY, anchor="mm",
+        draw.text((MIDDLE, 1522), "Animation rendered in Blender", font=SMALL, fill=GRAY, anchor="mm",
                   stroke_width=3, stroke_fill=(255, 255, 255, 160))
         encode.stdin.write(Image.alpha_composite(image, over).convert("RGB").tobytes())
     encode.stdin.close()
