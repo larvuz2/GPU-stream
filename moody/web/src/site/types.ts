@@ -34,6 +34,16 @@ export interface FaqEntry {
   answer: string;
 }
 
+/** An upright video a section shows as an example, with its own sound, played only when a visitor presses play. */
+export interface PageFilm {
+  /** The video's address, an MP4 of 9:16. */
+  src: string;
+  /** The picture shown before it plays. */
+  poster: string;
+  /** What it is: the style's name and the film's title. */
+  caption: string;
+}
+
 /** One titled part of a page's body. */
 export interface PageSection {
   /** The heading (an `h2`), worded as a searcher's phrase or a synonym of the page's term. */
@@ -42,6 +52,8 @@ export interface PageSection {
   paragraphs: readonly string[];
   /** A list after the paragraphs, each item a sentence or a short phrase, inline links allowed. */
   bullets?: readonly string[];
+  /** Examples after the list. */
+  films?: readonly PageFilm[];
 }
 
 /** One step of how the job gets done in Moody, in order. */

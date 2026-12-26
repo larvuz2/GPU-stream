@@ -37,7 +37,7 @@ import { PART_HEADINGS } from './labels';
 import { clusterAnchor, pagePath, siteLinks } from './links';
 import { Prose } from './Prose';
 import { SiteShell } from './SiteShell';
-import { CLUSTERS, type ClusterInfo, type ContentPage, type PageSection } from './types';
+import { CLUSTERS, type ClusterInfo, type ContentPage, type PageFilm, type PageSection } from './types';
 
 /**
  * The `id` of a body section's heading, from its words.
@@ -241,6 +241,40 @@ interface PartProps {
   page: ContentPage;
 }
 
+/** Props of {@link Films}. */
+interface FilmsProps {
+  /** The videos, in order. */
+  films: readonly PageFilm[];
+}
+
+/**
+ * Renders a section's example videos, side by side from tablet width. Only their posters load until
+ * a visitor presses play, since each has a voice and weighs more than the page.
+ *
+ * @param props The component's props.
+ * @returns The videos with their captions.
+ */
+function Films({ films }: FilmsProps) {
+  return (
+    <div className="mt-8 grid gap-8 sm:grid-cols-2">
+      {films.map((film) => (
+        <figure key={film.src} className="max-w-80">
+          <video
+            src={film.src}
+            poster={film.poster}
+            aria-label={film.caption}
+            className="aspect-[9/16] w-full rounded-xl border border-line object-cover"
+            controls
+            playsInline
+            preload="none"
+          />
+          <figcaption className="mt-3 text-sm text-muted">{film.caption}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Renders the body's sections, with a list of them beside on a wide screen.
  *
@@ -277,6 +311,7 @@ function Body({ page }: PartProps) {
                     ))}
                   </ul>
                 )}
+                {section.films === undefined ? null : <Films films={section.films} />}
               </section>
             );
           })}

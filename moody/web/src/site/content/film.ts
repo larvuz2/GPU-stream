@@ -585,6 +585,18 @@ export const filmPages: readonly ContentPage[] = [
           'Chart Story: bars, lines, and counting numbers that build on their words, each with its source.',
           'Paper Theater and Shadow Play: a cut-paper stage with jointed puppets, in color or in silhouette, for fables, histories, and myths.',
         ],
+        films: [
+          {
+            src: '/media/motion/map-front-door.mp4',
+            poster: '/media/motion/map-front-door-poster.webp',
+            caption: 'Map Story: “The town where your front door picks your country”. Made with Moody’s tools.',
+          },
+          {
+            src: '/media/motion/words-read-before.mp4',
+            poster: '/media/motion/words-read-before-poster.webp',
+            caption: 'Bold Words: “You read this word before you knew it”. Made with Moody’s tools.',
+          },
+        ],
       },
       {
         heading: 'AI 3D animation in Blender, driven by the agent',

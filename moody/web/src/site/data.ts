@@ -30,6 +30,7 @@ import {
   type ClusterInfo,
   type ContentPage,
   type FaqEntry,
+  type PageFilm,
   type PageSection,
   type PageStart,
   type PageStep,
@@ -234,6 +235,19 @@ function isPageStart(value: unknown): value is PageStart {
 }
 
 /**
+ * Whether a value is an example video of a section.
+ *
+ * @param value The value to check.
+ * @returns `true` for a {@link PageFilm}.
+ */
+function isPageFilm(value: unknown): value is PageFilm {
+  return isRecord(value) && isString(value.src) && isString(value.poster) && isString(value.caption);
+}
+
+/** Whether a value is a section's example videos. */
+const isPageFilms = arrayOf(isPageFilm);
+
+/**
  * Whether a value is a section of a page's body.
  *
  * @param value The value to check.
@@ -244,7 +258,8 @@ function isPageSection(value: unknown): value is PageSection {
     isRecord(value) &&
     isString(value.heading) &&
     isStrings(value.paragraphs) &&
-    (value.bullets === undefined || isStrings(value.bullets))
+    (value.bullets === undefined || isStrings(value.bullets)) &&
+    (value.films === undefined || isPageFilms(value.films))
   );
 }
 
