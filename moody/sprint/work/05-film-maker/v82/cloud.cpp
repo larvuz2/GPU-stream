@@ -677,13 +677,15 @@ static void after(float t) {  // 24.6 to the end: he gives the cloud a drink
     home({-20, 1520}, 0);
     cobbles(1520, -500, 1500);
     steam({60, 640}, 300, .35f);
-    float pour = smooth(.6f, 1.0f, t), grow = smooth(1.2f, 4.0f, t);
+    // he pours until it is full again; then it floats over and nuzzles him
+    float pour = smooth(.6f, 1.0f, t) * (1 - smooth(3.0f, 3.5f, t)), grow = smooth(1.0f, 3.0f, t), near = back((t - 3.5f) / .9f);
+    float happy = smooth(4.1f, 4.4f, t);
     Man m;
     m.turn = -1; m.hip = {770, 1300 + 4 * std::sin(t * 2)};
     m.lean = -.1f * pour; m.footA = {-70, 245}; m.footB = {50, 245};
-    V can = mix(V{-120, 110}, V{-215, -60}, pour);
+    V can = mix(mix(V{-120, 110}, V{-215, -60}, pour), V{60, 190}, smooth(3.1f, 3.7f, t));
     m.handA = can + V{34, -8}; m.handB = mix(V{50, 170}, can + V{96, 20}, pour);
-    m.eyes = 1; m.head = -.08f; m.open = blink(t); m.brow = .25f; m.mouth = 0;
+    m.eyes = 1; m.head = -.08f - .12f * happy; m.open = mix(blink(t), .1f, happy); m.brow = .25f + .4f * happy; m.mouth = 0;
     man(m);
     V neck = m.hip + V{std::sin(m.lean), -std::cos(m.lean)} * 200;
     V c = neck + can;
@@ -696,7 +698,8 @@ static void after(float t) {  // 24.6 to the end: he gives the cloud a drink
     Cloud k;
     float s = .34f + .5f * back(grow);
     k.c = {330 + 10 * std::sin(t * 1.7f), 1180 - 140 * grow + std::sin(t * 3) * 12};
-    k.s = s; k.look = unit({.8f, -.4f}); k.worry = 0; k.open = grow < .25f ? .4f : blink(t + .4f); k.rain = .22f * smooth(2.6f, 3.4f, t); k.fall = 1500 - k.c.y - 40;
+    k.c = mix(k.c, V{495 + 14 * std::sin(t * 5) * happy, 975 + 8 * std::sin(t * 10) * happy}, near);
+    k.s = s; k.look = unit({.8f, -.4f}); k.worry = 0; k.open = happy > .5f ? .08f : grow < .25f ? .4f : blink(t + .4f); k.rain = .22f * smooth(2.4f, 3.0f, t) * (1 + happy); k.fall = 1500 - k.c.y - 40;
     V mouth = P(-160, -30);
     if (pour > .9f)
         for (int i = 0; i < 26; i++) {

@@ -24,14 +24,14 @@
 ## Weakest parts
 
 - V82: the chase is 4 s of one run, with one leap. The hill shot holds the man and cloud at under half the frame.
-- V82: at the end only the watering, the growing cloud, and a rainbow move, for over 5 s.
+- V82: at the end the cloud is refilled, floats over, and nuzzles him; the move is gentle and the rainbow faint.
 - V82: that the house is his rests on the small portrait in the window and the red door and scarf.
 
 ## Checks
 
 - V82: `look.py` flags nothing. Contact sheet and safe zones looked at; strips of the door, the soot, the roof, the
   leap, the barrel, and the hill at 5 to 15 frames a second. The door, soot, and roof strips were on the first full
-  cut; later changes touched the captions, camera, and cloud height in the roof shot and were checked in stills only.
+  cut, and the ending (with the nuzzle) was checked at 5 frames a second; later changes touched the captions, camera, and cloud height in the roof shot and were checked in stills only.
   The last change (his hand and the cloud's drift on the hill) was checked in one strip.
 - `ruff check` and `codespell` pass on the new files; `pre-commit run --all-files` was not run (not installed).
 - Not checked: playback at speed or on a phone, the sound by ear (only measured), the live page for the claim.
@@ -41,7 +41,8 @@
 
 - Gatekeeper: judge V82.
 - Sound designer: mix V82. Turns in seconds: leap 2.75 to 3.5, found 6.6, bolt 7.2, door 8.9, chimney 10.95, soot 12.6,
-  turns 16.1, eyes 17.4, roof 18.8, rain 20.3, steam 21, watering 24.4.
+  turns 16.1, eyes 17.4, roof 18.8, rain 20.3, steam 21, watering 24.4,
+  nuzzle 27.3 to 28.2.
 
 ## For Gus
 
