@@ -6,7 +6,7 @@
   "takeaway": "After this, you can see out of a lit room at night: turn the light off.",
   "cta": {
     "angle": "callback",
-    "words": "Does your cat do something odd at dusk? Describe it, get a film like this.",
+    "words": "Does your cat do something odd at dusk? Type it in a chat, watch the cartoon.",
     "at": 20.5
   },
   "claims": [
@@ -42,7 +42,7 @@
     "sun sets": "12.9 to 15.9",
     "lamp chain, light off": 18.75,
     "neighbor cat turns, eyes": "19.8 to 20.5",
-    "invitation": "20.5 to 24.6"
+    "invitation": "20.5 to 24.8"
   },
   "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v92/make.py --scale 1.0"
 }

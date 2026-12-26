@@ -42,11 +42,11 @@ LINES = (
     (10.0, "At noon, the street is far brighter, so you miss it.", "at noon the street is far|brighter, so you miss it"),
     (14.7, "At night, that small part wins.", "at night,|that small part wins"),
     (17.0, "Tonight, to see out, turn off your light.", "tonight, to see out,|turn off your light"),
-    (20.5, "Does your cat do something odd at dusk? Describe it, get a film like this.", "does your cat do|something odd at dusk?/describe it,|get a film like this"),
+    (20.5, "Does your cat do something odd at dusk? Type it in a chat, watch the cartoon.", "does your cat do|something odd at dusk?/type it in a chat,|watch the cartoon"),
     (25.2, "Open moody dot tools.", ""),
 )
 # The invitation's caption turns over to its second half at this time.
-TURN = 22.55
+TURN = 22.6
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
