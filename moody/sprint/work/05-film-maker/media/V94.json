@@ -1,0 +1,32 @@
+{
+ "card": "V94",
+ "title": "Why a key has teeth",
+ "style": "Cutaway cartoon painted from signed distances in C++, our own renderer: a pin lock cut open, its five upper pins drawn as little guards, then seen end on as it turns, then the door",
+ "feature": "Films drawn in code",
+ "takeaway": "After this, you know why a key has teeth: each one lifts a pin until its split sits where the lock can turn.",
+ "claims": [
+  {
+   "text": "Five pins, each split in two, on springs; the plug turns only when every split is on the line where it meets the housing; each tooth of the right key fits one pin.",
+   "source": "https://lockwiki.com/index.php/Pin-tumbler and https://home.howstuffworks.com/home-improvement/household-safety/lock-picking1.htm, as L46 in the Launch lead's facts.md records them from search summaries; neither page was opened. Five is this lock's number, a common one, not every lock's."
+  },
+  {
+   "text": "Describe a film like this in a chat.",
+   "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat."
+  },
+  {
+   "text": "Open moody.tools",
+   "source": "The sprint's one line at the end."
+  }
+ ],
+ "cta": {
+  "angle": "reveal",
+  "words": "No camera fits in a lock. Describe a film like this in a chat.",
+  "at": 22.1
+ },
+ "credits": [
+  "MuseScore General soundfont (MIT, parts CC0 and public domain); Sonic Pi samples (CC0); Kokoro voice (Apache-2.0); Archivo Black (OFL)."
+ ],
+ "seconds": 28.8,
+ "sound": "draft",
+ "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v94/make.py --factory <moody/sprint/factory/tools of claude/epic-wozniak-o4tvfa>"
+}
