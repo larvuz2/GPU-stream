@@ -31,7 +31,7 @@ Headline: Watch this clock slow down / Mira cómo este reloj se frena
 
 > Avienta un reloj a un agujero negro y no lo pierdas de vista.  
 > Desde lejos, sus tics llegan cada vez más separados y el reloj se ve más rojo. Nunca termina de llegar.  
-> Dibujado con código. Abre moody.tools  
+> Dibujado con código. (El video está en inglés.) Abre moody.tools  
 
 Check: Read against the delivered file.
 
@@ -49,7 +49,7 @@ Headline: Two countries. One tiny island. / Dos países. Una isla diminuta.
 
 > Una isla, dos países, y se la turnan.  
 > La cambian dos veces al año, sin un solo disparo.  
-> El mapa está dibujado con código. moody.tools  
+> El mapa está dibujado con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the delivered file.
 
@@ -67,7 +67,7 @@ Headline: Same street. Which one is yours? / La misma calle. ¿Cuál es la tuya?
 
 > Una sola calle en seis estilos: plastilina, lluvia de neón, tinta, papel picado, plano y pixeles. <!-- codespell:ignore calle -->  
 > ¿Por cuál caminarías?  
-> Dibujada con código. moody.tools  
+> Dibujada con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the draft; no voice in the video.
 
@@ -85,6 +85,7 @@ Headline: Three looks. Which one? / Tres estilos. ¿Cuál?
 
 > ¿Qué estilo le pondrías a un faro?  
 > Escoges antes de que se haga el video. El chat de este video es una ilustración.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: The video says nothing about price; neither does the post.
@@ -103,7 +104,7 @@ Headline: One drop. 100x slower. / Una gota. 100 veces más lenta.
 
 > Esto pasa tan rápido que nunca lo has visto bien. <!-- codespell:ignore te -->  
 > La corona, el cráter, el chorro, las ondas, y otra vez.  
-> Un modelo simplificado, dibujado con código. moody.tools  
+> Un modelo simplificado, dibujado con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the delivered file. The Gatekeeper saw the loop close without a jump.
 
@@ -121,6 +122,7 @@ Headline: Could Earth fit inside this? / ¿Cabe la Tierra ahí adentro?
 
 > Esta tormenta de Júpiter es más ancha que la Tierra. Métete hasta el fondo.  
 > Los colores y las nubes están dibujados con código, no son fotos.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Passed, final sound.
@@ -139,7 +141,7 @@ Headline: Blue all day. Why red at night? / Azul todo el día. ¿Por qué rojo a
 
 > La misma luz del sol pinta un mediodía azul y un atardecer rojo.  
 > Un solo dibujo explica los dos.  
-> Dibujado con código. moody.tools  
+> Dibujado con código. (El video está en inglés.) moody.tools  
 
 Check: Passed, final sound.
 
@@ -157,6 +159,7 @@ Headline: The coyote wants the moon / El coyote quiere la luna
 
 > ¿Cómo se atrapa la luna?  
 > Una fábula nueva en teatro de papel, hecha con código.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Passed, final sound. The line must not give away the turn.
@@ -175,6 +178,7 @@ Headline: Where does the last marble go? / ¿A dónde llega la última canica?
 
 > Sigue las canicas. La última ya sabe a dónde va.  
 > Una simulación física en Blender, hecha con código.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Passed, final sound. Never say Blender is free.
@@ -193,7 +197,7 @@ Headline: Who called a taxi at 3 a.m.? / ¿Quién pidió un taxi a las 3 a.m.?
 
 > Adivina quién pidió un taxi a las 3 de la mañana.  
 > Neón, lluvia, una puerta y un pasajero que nadie espera.  
-> Una película dibujada con código. moody.tools  
+> Una película dibujada con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the passed video. The dog is the surprise: do not name it.
 
@@ -211,6 +215,7 @@ Headline: I asked for a table / Pedí una mesa
 
 > Pedí una mesa. Luego, que fuera redonda. Luego, luz de tarde.  
 > Es una demostración ilustrada, no una grabación: el chat sigue un guion. La mesa sí se renderizó en Blender.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Passed, final sound. Never say free, cloud GPU, or that this is a session in Moody.
@@ -229,7 +234,7 @@ Headline: I asked for a synth / Pedí un sintetizador
 
 > Pide un sintetizador y tócalo con tu teclado MIDI. <!-- codespell:ignore tu -->  
 > Solo en Chrome o Edge: no en Safari, iPhone ni iPad.  
-> Esta demostración está dibujada, no es una grabación. moody.tools  
+> Esta demostración está dibujada, no es una grabación. (El video está en inglés.) moody.tools  
 
 Check: Passed, final sound. Keep the browser line in every network's text.
 
@@ -247,6 +252,7 @@ Headline: I only said it once / Solo lo dije una vez
 
 > Segundo proyecto y mi estilo ya estaba ahí.  
 > Se lo dije una sola vez. El chat de este video es una ilustración.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Source: moody.tools/privacy, account memory. Promise no more than the video does.
@@ -283,6 +289,7 @@ Headline: Watch a room build itself / Mira cómo un cuarto se arma solo
 
 > Empieza en un plano y termina con una lámpara prendida en la noche.  
 > Piso, paredes, muebles y cada libro: armado en Blender con un script.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Never say Blender is free.
@@ -301,6 +308,7 @@ Headline: What does a song look like? / ¿Qué forma tiene una canción?
 
 > Mira cómo una canción se va dibujando sola, en una vuelta, de principio a fin.  
 > El bajo la mueve, la batería la rompe. Dibujado con código.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Passed, final sound. The track is the sprint's own, not a listener's: do not suggest it is.
@@ -392,7 +400,7 @@ Headline: You can see the drums coming / Puedes ver venir la batería
 
 > Ves cada golpe de batería antes de escucharlo.  
 > Cada anillo es un bombo. Mira el túnel justo antes de que la batería se calle. <!-- codespell:ignore calle -->  
-> Este video está dibujado con código. moody.tools  
+> Este video está dibujado con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the passed video; no voice.
 
@@ -410,7 +418,7 @@ Headline: The Sun breaks into beads / El Sol se parte en perlas
 
 > El último hilito de Sol se parte en perlas, porque la orilla de la Luna no es lisa.  
 > Luego queda una sola: el anillo de diamante. No te quites los lentes de eclipse hasta que el anillo desaparezca. <!-- codespell:ignore te -->  
-> Dibujado con código. moody.tools  
+> Dibujado con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the passed video. Keep the safety line.
 
@@ -428,6 +436,7 @@ Headline: Terrific used to be bad news / Terrific era una mala noticia
 
 > En inglés, "terrific" era una pésima noticia.  
 > Tres palabras en inglés que le dieron la vuelta a su significado. ¿Cuál te engañó? <!-- codespell:ignore te -->  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Read against the passed video. The facts rest on search results only (Gatekeeper, shift 7).
@@ -446,6 +455,7 @@ Headline: There is always room for one more / Siempre cabe uno más
 
 > El ratón lo pidió. Pero no tanto.  
 > Una película chiquita de hot cakes, dibujada con código.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Read against the passed video; no voice.
@@ -464,6 +474,7 @@ Headline: That coin is too high / Esa moneda está muy alta
 
 > Esa moneda estaba muy alta, así que pedí saltar más alto.  
 > Un juego que corre en una pestaña del navegador y cambia cuando se lo pides.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Read against the passed video. Say nothing about price or what is free.
@@ -742,7 +753,7 @@ Headline: What is this fox waiting for? / ¿Qué espera este zorro?
 
 > Cada noche pasa el tren y nadie se asoma.  
 > Quédate hasta el último vagón.  
-> Una película dibujada con código. moody.tools  
+> Una película dibujada con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the final mix and its `.json`.
 
@@ -760,7 +771,7 @@ Headline: This church is driving across town / Esta iglesia va cruzando la ciuda
 
 > En 2025, una iglesia en Suecia cruzó la ciudad sobre ruedas.  
 > Una mina de hierro estaba agrietando el suelo, así que se fue entera, más lento de lo que caminas.  
-> Una historia en mapas dibujada con código. moody.tools  
+> Una historia en mapas dibujada con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the final mix and its `.json`.
 
@@ -776,7 +787,7 @@ Headline: What do these shapes make? / ¿Qué se arma con estas piezas?
 **Español** (título de Shorts: Una hoja de triplay, una mesa)
 
 > Una hoja de triplay. Sin tornillos. Una mesa.  
-> Este video es una ilustración en 3D. En Moody puedes pedir un plano y un archivo DXF para cortar. moody.tools  
+> Este video es una ilustración en 3D. En Moody puedes pedir un plano y un archivo DXF para cortar. (El video está en inglés.) moody.tools  
 
 Check: Read against the final mix and its `.json`.
 
@@ -794,7 +805,7 @@ Headline: It has an umbrella. / Él tiene paraguas.
 
 > El robot tiene paraguas. El pájaro no.  
 > Mira lo que hace, y lo que recibe a cambio.  
-> Una película dibujada con código. moody.tools  
+> Una película dibujada con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the final mix and its `.json`.
 
@@ -812,7 +823,7 @@ Headline: Your colors, one loop / Tus colores, un solo loop
 
 > La tinta cae en el agua, se enrosca y se vuelve una página limpia para tu título.  
 > Tres colores, dieciocho segundos, y vuelve a empezar. El título y la fecha son de ejemplo.  
-> Dibujado con código. moody.tools  
+> Dibujado con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the final mix and its `.json`.
 
@@ -830,7 +841,7 @@ Headline: How deep does the ocean go? / ¿Qué tan hondo es el mar?
 
 > La luz del sol se rinde mucho antes que el mar.  
 > Pon el Everest en el punto más hondo y la cima sigue 2 km bajo el agua.  
-> Las profundidades van a escala; los dibujos no. Hecho con código. moody.tools  
+> Las profundidades van a escala; los dibujos no. Hecho con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the final mix and its `.json`.
 
@@ -847,8 +858,8 @@ Headline: One cube. One chair. / Un cubo. Una silla.
 **Español** (título de Shorts: De un cubo a una silla)
 
 > Empieza como un cubo. Fíjate de dónde salen las patas.  
-> Cortar, jalar, empujar, nogal. Renderizado en Blender, con un chat actuado por guion.  
-> Moody corre Blender de verdad. moody.tools  
+> Cortar, jalar, empujar, nogal. Renderizado en Blender; el chat sigue un guion.  
+> Moody corre Blender de verdad. (El video está en inglés.) moody.tools  
 
 Check: Read against the final mix and its `.json`.
 
@@ -866,7 +877,7 @@ Headline: This half never blurs / Esta mitad nunca se ve borrosa
 
 > El mismo logo en dos mitades. Acércate y solo una aguanta.  
 > Las curvas se ven nítidas a cualquier tamaño: SVG y PDF. Y también un PNG.  
-> La panadería es inventada. moody.tools  
+> La panadería es inventada. (El video está en inglés.) moody.tools  
 
 Check: Read against the final mix and its `.json`.
 
@@ -901,7 +912,7 @@ Headline: Her shadow missed the bus / Su sombra perdió el camión
 **Español** (título de Shorts: La sombra que perdió el camión)
 
 > Nell alcanzó el último camión. Su sombra no.  
-> La espera toda la noche y trata de quedarle a quien se sienta. Un cuento inventado. (El video está en inglés.)  
+> Espera toda la noche y se prueba con cada persona que se sienta, a ver si le queda. Un cuento inventado. (El video está en inglés.)  
 > moody.tools  
 
 Check: Read against the final mix, its `.json`, and a contact sheet.
@@ -919,7 +930,7 @@ Headline: How thin are Saturn's rings? / ¿Qué tan delgados son los anillos de 
 **Español** (título de Shorts: Los anillos de Saturno, a escala)
 
 > Los anillos de Saturno miden unos 280,000 km de ancho y, en casi todas partes, unos 10 m de grosor.  
-> Un modelo tan delgado como el papel tendría que medir casi 3 km de ancho.  
+> En una maqueta delgada como una hoja de papel, los anillos medirían casi 3 km de ancho.  
 > Dibujado con código. (El video está en inglés.) moody.tools  
 
 Check: Read against the final mix and its `.json`. Keep "about" and "in most places". No seat has opened the NASA pages
@@ -937,9 +948,9 @@ Headline: the video's own words; no plate
 
 **Español** (título de Shorts: Un sintetizador hecho en un chat)
 
-> Un sintetizador para tu teclado MIDI; luego "hazlo más cálido" y "ponle eco". <!-- codespell:ignore tu -->  
+> Un sintetizador para tu teclado MIDI. Luego le pides "hazlo más cálido" y "ponle eco". <!-- codespell:ignore tu,le -->  
 > Solo en Chrome o Edge: no en Safari, iPhone ni iPad.  
-> Las teclas y las notas están dibujadas, no es una grabación. moody.tools  
+> Las teclas y las notas están dibujadas, no es una grabación. (El video está en inglés.) moody.tools  
 
 Check: Read against the final mix and its `.json`. Keep the browser line and the "drawn" line in every network's text.
 
@@ -957,6 +968,7 @@ Headline (opening `b`): Too high for a snail? / ¿Muy alta para un caracol? (onl
 
 > Un caracol chiquito y una fresa muy alta.  
 > Estirarse no funciona. Mira qué sí. Un corto de plastilina sin plastilina, dibujado con código.  
+> (El video está en inglés.)  
 > moody.tools  
 
 Check: Read against the final mix, its `.json`, and a contact sheet. The film has no voice.
