@@ -1,0 +1,1008 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.0,
+ "music": null,
+ "sounds": "synth",
+ "world": {},
+ "cast": {},
+ "style": "board",
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "box": [
+     330,
+     420,
+     1210,
+     1420
+    ]
+   }
+  },
+  {
+   "at": {
+    "frame": 1
+   },
+   "punch": 1.1,
+   "dur": 60
+  },
+  {
+   "at": {
+    "word": "ticket",
+    "off": -10,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     -240,
+     1330,
+     440,
+     2540
+    ]
+   },
+   "dur": 16
+  },
+  {
+   "at": {
+    "word": "pellow",
+    "off": 0,
+    "nth": 0
+   },
+   "punch": 1.08,
+   "dur": 50
+  },
+  {
+   "at": {
+    "word": "key",
+    "off": -10,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     1050,
+     1340,
+     1710,
+     2520
+    ]
+   },
+   "dur": 16,
+   "arc": 0.2
+  },
+  {
+   "at": {
+    "word": "number",
+    "off": 0,
+    "nth": 0
+   },
+   "punch": 1.08,
+   "dur": 40
+  },
+  {
+   "at": {
+    "word": "map",
+    "off": -10,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     380,
+     1520,
+     1120,
+     2800
+    ]
+   },
+   "dur": 16,
+   "arc": 0.2
+  },
+  {
+   "at": {
+    "word": "station",
+    "off": 0,
+    "nth": 0
+   },
+   "punch": 1.06,
+   "dur": 40
+  },
+  {
+   "at": {
+    "word": "nobody",
+    "off": -6,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     -220,
+     -300,
+     1720,
+     2800
+    ]
+   },
+   "dur": 18
+  },
+  {
+   "at": {
+    "word": "drops",
+    "off": 0,
+    "nth": 0
+   },
+   "punch": 1.08,
+   "dur": 70
+  },
+  {
+   "at": {
+    "word": "cross",
+    "off": -6,
+    "nth": 1
+   },
+   "view": {
+    "box": [
+     620,
+     2060,
+     1100,
+     2800
+    ]
+   },
+   "dur": 18
+  },
+  {
+   "at": {
+    "word": "wall",
+    "off": -6,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     2030,
+     920,
+     2970,
+     2720
+    ]
+   },
+   "dur": 16
+  },
+  {
+   "at": {
+    "word": "locker",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     2250,
+     1340,
+     2750,
+     2090
+    ]
+   },
+   "dur": 16
+  },
+  {
+   "at": {
+    "word": "opens",
+    "off": -2,
+    "nth": 0
+   },
+   "punch": 1.1,
+   "dur": 24
+  },
+  {
+   "at": {
+    "word": "inside",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     2330,
+     1510,
+     2670,
+     1990
+    ]
+   },
+   "dur": 20
+  },
+  {
+   "at": {
+    "word": "note",
+    "off": -6,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     2060,
+     3150,
+     2940,
+     4360
+    ]
+   },
+   "dur": 18
+  },
+  {
+   "at": {
+    "word": "never",
+    "off": 0,
+    "nth": 1
+   },
+   "punch": 1.1,
+   "dur": 90
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     -240,
+     1340,
+     440,
+     2560
+    ]
+   },
+   "dur": 18
+  },
+  {
+   "at": {
+    "word": "train",
+    "off": 2,
+    "nth": 1
+   },
+   "view": {
+    "box": [
+     3760,
+     -40,
+     4640,
+     1280
+    ]
+   },
+   "dur": 1
+  },
+  {
+   "at": {
+    "word": "train",
+    "off": 6,
+    "nth": 1
+   },
+   "punch": 1.1,
+   "dur": 150
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "title": "Hook"
+  },
+  {
+   "at": {
+    "word": "nobody",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Web"
+  },
+  {
+   "at": {
+    "word": "locker",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Locker"
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Answer"
+  }
+ ],
+ "elements": [
+  {
+   "id": "coat",
+   "kind": "piece",
+   "file": "coat.png",
+   "place": [
+    750,
+    900
+   ],
+   "size": 1100,
+   "at": "start",
+   "until": "end",
+   "arrive": "cut"
+  },
+  {
+   "id": "t0",
+   "kind": "mover",
+   "file": "ticket.png",
+   "path": [
+    [
+     760,
+     1010
+    ],
+    [
+     530,
+     880
+    ]
+   ],
+   "size": 440,
+   "at": "start",
+   "end": {
+    "frame": 16
+   },
+   "until": {
+    "word": "ticket",
+    "off": -4,
+    "nth": 0
+   },
+   "ease": "out",
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "k0",
+   "kind": "mover",
+   "file": "key.png",
+   "path": [
+    [
+     850,
+     990
+    ],
+    [
+     760,
+     760
+    ]
+   ],
+   "size": 440,
+   "at": "start",
+   "end": {
+    "frame": 20
+   },
+   "until": {
+    "word": "key",
+    "off": -4,
+    "nth": 0
+   },
+   "ease": "out",
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "m0",
+   "kind": "mover",
+   "file": "map.png",
+   "path": [
+    [
+     900,
+     1030
+    ],
+    [
+     990,
+     940
+    ]
+   ],
+   "size": 440,
+   "at": "start",
+   "end": {
+    "frame": 24
+   },
+   "until": {
+    "word": "map",
+    "off": -4,
+    "nth": 0
+   },
+   "ease": "out",
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "pocket",
+   "kind": "piece",
+   "file": "pocket.png",
+   "place": [
+    887,
+    1170
+   ],
+   "size": 360,
+   "at": "start",
+   "until": "end",
+   "arrive": "cut"
+  },
+  {
+   "id": "ticket",
+   "kind": "piece",
+   "file": "ticket.png",
+   "place": [
+    100,
+    2050
+   ],
+   "size": 900,
+   "at": {
+    "word": "ticket",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "saturday",
+    "off": -2,
+    "nth": 0
+   },
+   "angle": -4
+  },
+  {
+   "id": "punched",
+   "kind": "piece",
+   "file": "punched.png",
+   "place": [
+    100,
+    2050
+   ],
+   "size": 900,
+   "at": {
+    "word": "saturday",
+    "off": -2,
+    "nth": 0
+   },
+   "until": "end",
+   "angle": -4,
+   "arrive": "cut"
+  },
+  {
+   "id": "key",
+   "kind": "piece",
+   "file": "key.png",
+   "place": [
+    1380,
+    2050
+   ],
+   "size": 880,
+   "at": {
+    "word": "key",
+    "off": -4,
+    "nth": 0
+   },
+   "until": "end",
+   "angle": 5
+  },
+  {
+   "id": "map",
+   "kind": "piece",
+   "file": "map.png",
+   "place": [
+    750,
+    2300
+   ],
+   "size": 960,
+   "at": {
+    "word": "map",
+    "off": -4,
+    "nth": 0
+   },
+   "until": "end",
+   "angle": -2
+  },
+  {
+   "id": "s1",
+   "kind": "string",
+   "from": [
+    600,
+    960
+   ],
+   "to": [
+    100,
+    1640
+   ],
+   "at": {
+    "word": "nobody",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "cross",
+    "off": -4,
+    "nth": 1
+   },
+   "dur": 16,
+   "weight": 9
+  },
+  {
+   "id": "s2",
+   "kind": "string",
+   "from": [
+    900,
+    960
+   ],
+   "to": [
+    1360,
+    1660
+   ],
+   "at": {
+    "word": "nobody",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "cross",
+    "off": -4,
+    "nth": 1
+   },
+   "dur": 16,
+   "weight": 9
+  },
+  {
+   "id": "s3",
+   "kind": "string",
+   "from": [
+    750,
+    1300
+   ],
+   "to": [
+    750,
+    1860
+   ],
+   "at": {
+    "word": "nobody",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "cross",
+    "off": -4,
+    "nth": 1
+   },
+   "dur": 16,
+   "weight": 9
+  },
+  {
+   "id": "wall",
+   "kind": "piece",
+   "file": "lockers.png",
+   "place": [
+    2500,
+    2000
+   ],
+   "size": 1400,
+   "at": {
+    "word": "cross",
+    "off": 2,
+    "nth": 0
+   },
+   "until": {
+    "word": "opens",
+    "off": -2,
+    "nth": 0
+   },
+   "arrive": "cut"
+  },
+  {
+   "id": "open",
+   "kind": "piece",
+   "file": "open.png",
+   "place": [
+    2500,
+    2000
+   ],
+   "size": 1400,
+   "at": {
+    "word": "opens",
+    "off": -2,
+    "nth": 0
+   },
+   "until": "end",
+   "arrive": "cut"
+  },
+  {
+   "id": "note",
+   "kind": "piece",
+   "file": "note.png",
+   "place": [
+    2500,
+    3900
+   ],
+   "size": 900,
+   "at": {
+    "word": "note",
+    "off": -4,
+    "nth": 0
+   },
+   "until": "end",
+   "angle": 3
+  },
+  {
+   "id": "sea",
+   "kind": "piece",
+   "file": "sea.png",
+   "place": [
+    4200,
+    620
+   ],
+   "size": 1400,
+   "at": {
+    "word": "train",
+    "off": 2,
+    "nth": 1
+   },
+   "until": "end",
+   "arrive": "cut"
+  },
+  {
+   "id": "tail",
+   "kind": "mover",
+   "file": "tail.png",
+   "path": [
+    [
+     4200,
+     910
+    ],
+    [
+     4200,
+     580
+    ]
+   ],
+   "size": 820,
+   "at": {
+    "word": "train",
+    "off": 12,
+    "nth": 1
+   },
+   "end": {
+    "word": "made",
+    "off": 6,
+    "nth": 0
+   },
+   "until": "end",
+   "ease": "out",
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
+   "id": "water",
+   "kind": "piece",
+   "file": "water.png",
+   "place": [
+    4200,
+    1067
+   ],
+   "size": 1037,
+   "at": {
+    "word": "train",
+    "off": 2,
+    "nth": 1
+   },
+   "until": "end",
+   "arrive": "cut"
+  },
+  {
+   "id": "c1",
+   "kind": "text",
+   "text": "My secondhand coat\ncame with three things.",
+   "at": "start",
+   "until": {
+    "word": "a",
+    "off": -2,
+    "nth": 0
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c2",
+   "kind": "text",
+   "text": "A train ticket\nto Pellow Bay.\nNever punched.",
+   "at": {
+    "word": "a",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "a",
+    "off": -2,
+    "nth": 1
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c3",
+   "kind": "text",
+   "text": "A small brass key,\nnumber seventeen.",
+   "at": {
+    "word": "a",
+    "off": -2,
+    "nth": 1
+   },
+   "until": {
+    "word": "and",
+    "off": -2,
+    "nth": 0
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c4",
+   "kind": "text",
+   "text": "And a map of our\nown station, with\none red cross.",
+   "at": {
+    "word": "and",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c5",
+   "kind": "text",
+   "text": "Nobody drops all three\nby accident.",
+   "at": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "the",
+    "off": -3,
+    "nth": 0
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c6",
+   "kind": "text",
+   "text": "The cross marks\na wall of lockers.",
+   "at": {
+    "word": "the",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "locker",
+    "off": -3,
+    "nth": 0
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c7",
+   "kind": "text",
+   "text": "Locker seventeen\nstill opens.",
+   "at": {
+    "word": "locker",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "inside",
+    "off": -3,
+    "nth": 0
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c8",
+   "kind": "text",
+   "text": "Inside are binoculars,\nand a note.",
+   "at": {
+    "word": "inside",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "i",
+    "off": -3,
+    "nth": 0
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c9",
+   "kind": "text",
+   "text": "I never got to\nsee the whales.\nPlease go for me.",
+   "at": {
+    "word": "i",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c10",
+   "kind": "text",
+   "text": "So on Saturday,\nI took the train.",
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "this",
+    "off": -3,
+    "nth": 0
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c11",
+   "kind": "text",
+   "text": "This story is made up.",
+   "at": {
+    "word": "this",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  },
+  {
+   "id": "c12",
+   "kind": "text",
+   "text": "Open moody.tools\nand tell yours.",
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "screen": [
+    0.47,
+    0.19
+   ],
+   "size": 52,
+   "font": "label",
+   "color": "on-sheet",
+   "plate": "sheet",
+   "pad": 26,
+   "radius": 14,
+   "arrive": "cut",
+   "leave": "cut",
+   "per_letter": 0
+  }
+ ]
+}
