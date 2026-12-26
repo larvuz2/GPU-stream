@@ -25,13 +25,13 @@ Headline: Watch this clock slow down / Mira cómo este reloj se frena
 
 > Drop a clock into a black hole and keep watching it.  
 > From far away its ticks arrive further apart, and redder. It never arrives.  
-> Drawn with code, using the tools Moody ships. moody.tools  
+> Drawn with code. Open moody.tools  
 
 **Español** (título de Shorts: Un reloj cae en un agujero negro)
 
 > Avienta un reloj a un agujero negro y no lo pierdas de vista.  
 > Desde lejos, sus tics llegan cada vez más separados y el reloj se ve más rojo. Nunca termina de llegar.  
-> Dibujado con código, con las herramientas de Moody. moody.tools  
+> Dibujado con código. Abre moody.tools  
 
 Check: Read against the delivered file.
 
@@ -203,13 +203,13 @@ Headline: I asked for a table / Pedí una mesa
 
 **English** (Shorts title: Blender in a browser tab)
 
-> A table, then a round top, then evening light.  
+> I asked for a table. Then a round top, then evening light.  
 > An illustrated demo, not a recording: the chat is scripted. The table is a real Blender render.  
 > moody.tools  
 
 **Español** (título de Shorts: Blender en el navegador)
 
-> Primero una mesa. Después, redonda. Al final, con luz de tarde.  
+> Pedí una mesa. Luego, que fuera redonda. Luego, luz de tarde.  
 > Es una demostración ilustrada, no una grabación: el chat sigue un guion. La mesa sí se renderizó en Blender.  
 > moody.tools  
 
@@ -347,14 +347,14 @@ Headline: Is this a picture or a drawing? / ¿Es una imagen o un plano?
 
 **English** (Shorts title: A floor plan you can zoom into)
 
-> A floor plan you can get close to and still read.  
-> Rooms and sizes to scale, real CADCraft output. The chat is illustrated.  
+> Describe your flat, get it drawn to scale.  
+> A plan you can get close to and still read. The chat is illustrated.  
 > moody.tools  
 
 **Español** (título de Shorts: Un plano al que puedes acercarte)
 
-> Un plano al que te acercas y lo sigues leyendo. <!-- codespell:ignore te -->  
-> Cuartos y medidas a escala, hecho en CADCraft. El chat es una ilustración. (El video está en inglés.)  
+> Describe tu depa y recibe el plano a escala. <!-- codespell:ignore te -->  
+> Un plano al que te acercas y lo sigues leyendo. El chat es una ilustración. (El video está en inglés.) <!-- codespell:ignore te -->  
 > moody.tools  
 
 Check: Passed, final sound. Never say it is a recording of the studio, a permit drawing, or that the file opens in a named program.
@@ -438,13 +438,13 @@ Headline: There is always room for one more / Siempre cabe uno más
 
 **English** (Shorts title: One more pancake)
 
-> The chef says "one more". The mouse is not ready.  
+> The mouse asked for this. Not this much.  
 > A tiny pancake film, drawn in code.  
 > moody.tools  
 
 **Español** (título de Shorts: Un hot cake más)
 
-> El chef dice "uno más". El ratón no está listo.  
+> El ratón lo pidió. Pero no tanto.  
 > Una película chiquita de hot cakes, dibujada con código.  
 > moody.tools  
 
@@ -679,13 +679,13 @@ Headline: the video's own words; no plate
 
 **English** (Shorts title: A soap bubble's last three seconds)
 
-> This soap bubble has three seconds left.  
+> A soap bubble's last three seconds, slowed down.  
 > Every color in it was computed from how thick its skin is.  
 > moody.tools  
 
 **Español** (título de Shorts: Los últimos tres segundos de una burbuja)
 
-> A esta burbuja de jabón le quedan tres segundos.  
+> Los últimos tres segundos de una burbuja de jabón, en cámara lenta.  
 > Cada color se calculó a partir del grosor de su pared.  
 > (El video está en inglés.)  
 > moody.tools  

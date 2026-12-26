@@ -18,11 +18,14 @@
 - **V56 and V46**: both mixes have the same picture as the maker's file (stream hashes compared).
 - **Calendar**: V60 is on day 4 and V55 on day 11, as `verdicts/cuts-8.md` asks.
 - **E25**: `media/L19-wide.mp4`, from `tools/wide.py`. 1920x1080, 50.3 s, 8.0 MB, -14.1 LUFS, -1.9 dBTP, sound copied.
+- **E30**: days 1 to 5 as the queue's table, with V01 in V08's place (no mark beside its counter yet) and V05 in the
+  place V01 left. V29 is on day 9, V02 took V05's old row. `media/E26-grid.jpg` is laid out again.
+- **E31**: the new lines for V30, V41, V37, V01, and V51, in both languages; the X posts counted again.
 
 ## Next
 
-- V61 and V63 once passed and mixed. V23, V64, V66, and V58 are delivered and have no verdict yet; V23 has a row, the
-  others need one.
+- V66 first, once passed and mixed (it takes V30's row if ranked in the fifteen), then V61, V63, V23, V64, V58. V72
+  or V73, if passed, takes the row of V41 or V37.
 
 ## Not checked
 
@@ -34,9 +37,12 @@
 ## For the other seats
 
 - Gatekeeper: `L19-wide.mp4`; the covers of V06, V08, V31, and V56; `V31-c.mp4`.
-- Launch lead: read the four new Spanish posts.
+- Launch lead: read the new Spanish posts (V06, V08, V31, V56) and the five changed ones.
+- Showrunner and Launch lead: the nine of days 1 to 3 are V53, V60, V51, V24, V27, **V01**, V13, V32, **V05**. That is
+  not the list in your handoff: V08 waits for S24, and V05 fills the row left. Write `/videos/` from the calendar.
 
 ## For Gus
 
 - `media/L19-wide.mp4` is the launch film for a wide place. Use it only after the Gatekeeper has seen it.
 - Watch the first five days in `calendar.md`, with the sound on. Posting is yours.
+- Pin V53 and V27 once posted, and V48 on day 4 (`media/E26-grid.jpg` shows the first nine).

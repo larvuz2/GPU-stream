@@ -25,23 +25,23 @@
 
 | Day | Slot | Style | Card | Opening | File | Text | Networks | State | Leads to |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 1 | film or 3D | V27 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V27.mp4` | V27 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 1 | 2 | shader | V01 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V01.mp4` | V01 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 1 | 3 | story | V48 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V48.mp4` | V48 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
-| 2 | 1 | film or 3D | V32 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V32.mp4` | V32 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 2 | 2 | story | V53 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V53.mp4` | V53 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 2 | 3 | film or 3D | V29 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V29.mp4` | V29 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 3 | 1 | film or 3D | V30 | b | `V30-b.mp4` | V30 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 3 | 2 | shader | V52 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V52.mp4` | V52 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 3 | 3 | story | V24 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V24.mp4` | V24 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 4 | 1 | shader | V51 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V51.mp4` | V51 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 4 | 2 | film or 3D | V60 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V60.mp4` | V60 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 4 | 3 | story | V13 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V13.mp4` | V13 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
-| 5 | 1 | demo | V57 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V57.mp4` | V57 | TikTok, Reels, Shorts, X | ready | `/text-to-cad/` |
+| 1 | 1 | story | V53 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V53.mp4` | V53 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 1 | 2 | film or 3D | V60 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V60.mp4` | V60 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 1 | 3 | shader | V51 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V51.mp4` | V51 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 2 | 1 | story | V24 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V24.mp4` | V24 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 2 | 2 | film or 3D | V27 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V27.mp4` | V27 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 2 | 3 | shader | V01 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V01.mp4` | V01 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 3 | 1 | story | V13 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V13.mp4` | V13 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
+| 3 | 2 | film or 3D | V32 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V32.mp4` | V32 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 3 | 3 | shader | V05 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V05.mp4` | V05 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 4 | 1 | story | V48 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V48.mp4` | V48 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
+| 4 | 2 | demo | V57 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V57.mp4` | V57 | TikTok, Reels, Shorts, X | ready | `/text-to-cad/` |
+| 4 | 3 | film or 3D | V30 | b | `V30-b.mp4` | V30 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 5 | 1 | shader | V52 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V52.mp4` | V52 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 5 | 2 | film or 3D | V49 | c | `V49-c.mp4` | V49 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 5 | 3 | demo | V35 | c | `V35-c.mp4` | V35 | TikTok, Reels, Shorts, X | ready | `/ai-film-maker/` |
 | 6 | 1 | film or 3D | V28 | b | `V28-b.mp4` | V28 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
-| 6 | 2 | shader | V05 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V05.mp4` | V05 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 6 | 2 | shader | V02 | c | `V02-c.mp4` | V02 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 6 | 3 | story | V14 | b | `V14-b.mp4` | V14 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 7 | 1 | demo | V37 | c | `V37-c.mp4` | V37 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 7 | 2 | story | V16 | c | `V16-c.mp4` | V16 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
@@ -50,7 +50,7 @@
 | 8 | 2 | story | V18 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V18.mp4` | V18 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 8 | 3 | demo | V36 | c | `V36-c.mp4` | V36 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 9 | 1 | film or 3D | V26 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V26.mp4` | V26 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
-| 9 | 2 | shader | V02 | c | `V02-c.mp4` | V02 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 9 | 2 | film or 3D | V29 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V29.mp4` | V29 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 9 | 3 | story | V19 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V19.mp4` | V19 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 10 | 1 | demo | V41 | c | `V41-c.mp4` | V41 | TikTok, Reels, Shorts, X | ready | `/ai-floor-plan-generator/` |
 | 10 | 2 | film or 3D | V33 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V33.mp4` | V33 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -83,19 +83,19 @@
 
 ## Why these fifteen first
 
-They are the Gatekeeper's first fifteen (`verdicts/ranking-2.md`), with V35 in the place of V05 so that whoever opens
-the profile after a story finds one demo. Two warm stories (V27, V32, V55, V30, V49) never follow each other: a fact or
-a spectacle goes between. V60 (the robot and the umbrella) is on day 4 and V55, with the same robot, a week later: the
-Gatekeeper's swap (`verdicts/cuts-8.md`). V25 is in the second week and V43 on day 17. V33 and V54 go as delivered.
+They are the Gatekeeper's first fifteen (`verdicts/ranking-2.md`) with two changes, in the order the tester's scroll test
+(`t18.md`, a machine reading stills) says holds a stranger. V35 is among them for whoever opens the profile after a
+story. V55, with the same robot as V60, is on day 11, ten days after it. V29 is in the second week. V08 is ranked among
+the fifteen but waits on day 15 for a mark beside its depth counter, and V01 has its row.
+
+**Days 1 to 3 do not move** until Gus has said something: the page of videos is written from them.
 
 ## The first nine, as a profile shows them
 
-`media/E26-grid.jpg` (`tools/grid.py`): the covers of days 1 to 3, the three to pin on the top row, then the newest
-first. A tile is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
+`media/E26-grid.jpg` (`tools/grid.py`): the covers of days 1 to 3, the pinned ones first, then the newest first. A tile
+is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
 
-- **Pin V27, V48, and V53:** a 3D film, a shadow story, and a map. V27 and V48 are ranked first and third. V53 takes
-  V13's place: it is a map too, it ranks higher, and its title reads in the grid. V32, ranked second, would put two
-  films of the same warm manner side by side.
+- **Pin V53 and V27 once posted, and V48 on day 4:** a map, a 3D film, and a shadow story.
 - Upload each cover where the network takes a picture. Where it only takes a frame of the video, a headline drawn on
   a cover (V01, V32) is not there.
 
