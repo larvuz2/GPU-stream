@@ -802,6 +802,18 @@ entry, that an account keeps one sign-up source within its bounds, that a
 mail is claimed once for its template and key and goes with its account, and
 that the keys a browser holds reach no row and no function.
 
+```bash
+cd moody/web && npm install && npm test
+```
+
+runs every `*.test.ts` of the site, each as a Node program of its own
+(`scripts/tests.ts`); words after `--` keep the run to the tests whose path
+holds one.
+
+GitHub runs all but the run on Modal on a pull request that changes Moody's files
+(`.github/workflows/moody.yaml`). The tests that need Blender run in one of
+their own (`moody-blender.yaml`), where what they read changed.
+
 ## What is not here yet
 
 Plans and top-ups have run only against a scripted Stripe
