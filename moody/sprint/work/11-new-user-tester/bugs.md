@@ -2,7 +2,7 @@
 
 Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 17, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11, 19, 18, 21. Bug 20 is fixed.
+the ranking: 13, 14, 17, 2, 3, 4, 22, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11, 19, 18, 21. Bug 20 is fixed.
 
 Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
 at 42d2f06, plus `p32-studio.patch`) tried against 1 to 16. See `t13.md`. 1 to 8, 10, 11, and 13 to 16 are gone there;
@@ -93,6 +93,24 @@ machine needs a plan). A free account gets 15 minutes of live Blender and no oth
 - Code: the magic-link button under the form (`btn btn-quiet w-full` in `web/src/components/AuthDialog.tsx`) cannot
   wrap (`.btn` has `white-space: nowrap`), is 273 px wide, and stretches the form's one column past its 246 px.
 - Shot: `shots/20-signup-button-hidden.jpg`.
+
+## 22. Billing tells a free account its credits last hours on machines it cannot start
+
+**Open: `main` and the fix branch (the file is the same).** New in shift 13.
+
+- Did: the studio's Settings, Billing, in the demo (`?demo=usage&usage=none&settings=billing`), with the account made a
+  free one by a local edit of `studio/demo.ts` (`credits: 300`, `free: {clips_left: 1, engine_minutes: {blender: 15}}`,
+  `engines_open: false`), 390x664 and 1366x768.
+- Happens: "Your credits last" says 6 hr 49 min on Starter, 2 hr 45 min on Builder, 1 hr 45 min on Studio, and 1 hr 32
+  min on Pro. The control plane gives a free account 15 minutes of Blender on Studio and refuses every other machine
+  start (`startable` and `free_engine` in `control/service.py`; `catalog.json`, `free`). Nothing seen on the tab names
+  the 15 minutes or the one free video.
+- Expected: what the account can start: "15 minutes of Blender" on Studio and "Needs a plan" on the rest, and the free
+  video named.
+- Who: free accounts that open Billing to see what their credits buy. They plan on hours and are refused at the start.
+- Code: `MachineRates` in `web/src/studio/settings/Billing.tsx` reads `spendable(me)` and the rates, never `me.free`.
+- Not checked: a real account (the demo draws the same component), so the four machines are the demo's.
+- Shot: `shots/22-billing-free-hours.jpg`.
 
 ## 1. The home page invites a film, and a free account cannot make one
 

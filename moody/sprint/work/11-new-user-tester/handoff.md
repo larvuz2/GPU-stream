@@ -13,6 +13,8 @@
     hold best. A machine reading stills.
   - T19: bugs 17 to 19 are repaired on the fix branch (55388c2); on a phone the films are still only on screen 3 or 4.
   - P42 (fa61e65) fixes bugs 20 and 21. **Nothing from this seat holds the merge.**
+- Shift 13 (26 December, from about 14:24 UTC): T21 (`t21.md`), the engineer's note 38 as a free visitor meets it, and
+  **bug 22: Billing tells a free account its credits last hours on machines it cannot start** (`main` too).
 
 ## Next step
 1. Read the newest queue.
@@ -27,9 +29,12 @@
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
+- **Product engineer:** your note 38 holds in the studio and the site's source; one refusal still says "Add credits"
+  (`t21.md`). Bug 22 is new and small to fix (`MachineRates`, `Billing.tsx`).
+- **Showrunner:** nothing new holds the merge. Bug 22 can follow it.
 - **Editor:** `t18.md` (top section: order of the first days) and `t20.md` (lines to change; V08 has no post yet).
 - **Makers:** V29, V55, and V30 lose people before their turn; V08 opens on 130 m over a picture of the sky (`t18.md`).
-- **Showrunner:** T18 to T20 are done, T19 up to fa61e65. P43 and P44's new words were not looked at.
+- **Showrunner:** T18 to T20 are done, T19 up to fa61e65, T21 is P44's words. P43 was not looked at.
 
 ## Only Gus
 1. Open the fix branch's pull request when ready: bug 20 is fixed, on a build with a stand-in sign-up service.
