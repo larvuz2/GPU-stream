@@ -6,7 +6,7 @@
 
 # Post text, drafts
 
-V01, V03, V04, V13, V14, V16, V17, V18, V25, V26, V28, V35, V36, V37, and V39 were checked against the delivered or
+V01, V02, V03, V04, V13, V14, V16, V17, V18, V19, V25, V26, V28, V35, V36, V37, V39, and V41 were checked against the delivered or
 draft files; the rest were written before their videos existed. When a video passes, read its `.json` and contact sheet again, cut any line the video does
 not show, and only then move the text into the calendar. Spanish is Mexican (tú), and not yet read by a native speaker.
 Copy from the rendered page: the source carries spell-checker comments on some Spanish lines.
@@ -109,21 +109,21 @@ Check: Read against the delivered file. The Gatekeeper saw the loop close withou
 
 ## V02 · A storm on a giant planet
 
-Headline: Fall into the storm / Cae dentro de la tormenta
+Headline: Could Earth fit inside this? / ¿Cabe la Tierra aquí dentro?
 
-**English** (Shorts title: Into a giant planet's storm)
+**English** (Shorts title: A storm wider than Earth)
 
-> Start in orbit. Do not stop until you are inside the storm.  
-> No footage: every pixel is drawn by code.  
+> This storm on Jupiter is wider than Earth. Go down into it.  
+> The colors and clouds are drawn with code, not photographed.  
 > moody.tools  
 
-**Español** (título de Shorts: Dentro de la tormenta de un planeta gigante)
+**Español** (título de Shorts: Una tormenta más ancha que la Tierra)
 
-> Empieza en órbita y no pares hasta estar dentro de la tormenta. <!-- codespell:ignore pares -->  
-> Sin metraje: cada pixel está dibujado con código.  
+> Esta tormenta de Júpiter es más ancha que la Tierra. Baja por ella.  
+> Los colores y las nubes están dibujados con código, no son fotos.  
 > moody.tools  
 
-Check: The card's title says the storm never ends; no real storm is known to. Do not repeat it.
+Check: Read against the draft of 04:44 UTC; no verdict yet. Cut nothing before the Gatekeeper has checked the numbers.
 
 ## V16 · Why the sky is blue but sunsets are red
 
@@ -141,7 +141,7 @@ Headline: Blue all day. Why red at night? / Azul todo el día. ¿Por qué rojo a
 > Un solo dibujo explica los dos.  
 > Dibujado con código. moody.tools  
 
-Check: Facts must match the video's.
+Check: Passed, final sound.
 
 ## V18 · The coyote and the moon
 
@@ -159,7 +159,7 @@ Headline: The coyote wants the moon / El coyote quiere la luna
 > Una fábula nueva en teatro de papel, hecha con código.  
 > moody.tools  
 
-Check: The line must not give away the turn.
+Check: Passed, final sound. The line must not give away the turn.
 
 ## V28 · The marble run
 
@@ -213,7 +213,7 @@ Headline: I asked for a table / Pedí una mesa
 > Es una demostración ilustrada, no una grabación: el chat sigue un guion. La mesa sí se renderizó en Blender.  
 > moody.tools  
 
-Check: Never say free, cloud GPU, or that this is a session in Moody. Verdict `fix`.
+Check: Passed, final sound. Never say free, cloud GPU, or that this is a session in Moody.
 
 ## V39 · Play it on your keyboard
 
@@ -231,7 +231,7 @@ Headline: I asked for a synth / Pedí un sintetizador
 > Solo en Chrome o Edge: no en Safari, iPhone ni iPad.  
 > Esta demostración está dibujada, no es una grabación. moody.tools  
 
-Check: Verdict `fix` for one untrue line: read the new video before posting.
+Check: Passed, final sound. Keep the browser line in every network's text.
 
 ## V36 · Say it once
 
@@ -303,7 +303,7 @@ Headline: What does a song look like? / ¿Qué forma tiene una canción?
 > El bajo la mueve, la batería la rompe. Dibujado con código.  
 > moody.tools  
 
-Check: Verdict `fix`. The track is the sprint's own, not a listener's: do not suggest it is.
+Check: Passed, final sound. The track is the sprint's own, not a listener's: do not suggest it is.
 
 ## V17 · A year on each planet
 
@@ -322,3 +322,39 @@ Headline: One spin, longer than a year? / ¿Un giro más largo que un año?
 > moody.tools  
 
 Check: Say spin, never day: a Venus solar day is shorter than its year. Verdict `fix`.
+
+## V19 · The lighthouse that answered
+
+Headline: Who is signaling her? / ¿Quién le hace señales?
+
+**English** (Shorts title: The empty lighthouse blinked back)
+
+> Nell flashed her lantern at an empty lighthouse. It flashed back.  
+> A new little shadow story, made with code.  
+> moody.tools  
+
+**Español** (título de Shorts: El faro vacío respondió)
+
+> Nell le hizo señas con su linterna a un faro vacío. El faro contestó. <!-- codespell:ignore hizo -->  
+> Un cuento nuevo de sombras, hecho con código. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the draft; no verdict yet. The line must not say it is a warning.
+
+## V41 · A floor plan that is a drawing
+
+Headline: Is this a picture or a drawing? / ¿Es una imagen o un plano?
+
+**English** (Shorts title: A floor plan you can zoom into)
+
+> Describe a flat, and get a plan drawn to scale, with its sizes.  
+> The plan is real CADCraft output. The chat is illustrated.  
+> moody.tools  
+
+**Español** (título de Shorts: Un plano al que puedes acercarte)
+
+> Describe un departamento y recibe un plano a escala, con sus medidas.  
+> El plano sí salió de CADCraft. El chat es una ilustración. (El video está en inglés.)  
+> moody.tools  
+
+Check: Passed, final sound. Never say it is a recording of the studio, a permit drawing, or that the file opens in a named program.

@@ -8,23 +8,23 @@
       "id": "b",
       "headline": "Watch a room\nbuild itself",
       "until": 2.0,
+      "y": 290,
       "box": [
-        90,
-        285,
-        990,
-        430
-      ],
-      "y": 300
+        150,
+        260,
+        930,
+        530
+      ]
     },
     {
       "id": "c",
       "cold_open": {
-        "from": 13.6,
-        "seconds": 1.2
+        "from": 8.2,
+        "seconds": 2.0
       }
     }
   ],
   "cover": {
-    "at": 17.0
+    "at": 15.5
   }
 }

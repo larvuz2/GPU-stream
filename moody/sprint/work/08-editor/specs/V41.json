@@ -1,0 +1,32 @@
+{
+  "card": "V41",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "Is this a picture\nor a drawing?",
+      "until": 2.0,
+      "y": 285,
+      "box": [
+        260,
+        285,
+        820,
+        480
+      ]
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 11.3,
+        "seconds": 2.1
+      }
+    }
+  ],
+  "cover": {
+    "at": 7.0,
+    "headline": "A floor plan,\nfrom a chat",
+    "y": 1250
+  }
+}

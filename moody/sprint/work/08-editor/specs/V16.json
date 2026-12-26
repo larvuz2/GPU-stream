@@ -8,19 +8,19 @@
       "id": "b",
       "headline": "Same light.\nTwo colors.",
       "until": 2.0,
-      "y": 380,
+      "y": 285,
       "box": [
         150,
-        380,
+        260,
         930,
-        590
+        480
       ]
     },
     {
       "id": "c",
       "cold_open": {
-        "from": 12.4,
-        "seconds": 1.65
+        "from": 8.35,
+        "seconds": 2.35
       }
     }
   ],

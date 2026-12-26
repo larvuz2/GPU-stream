@@ -1,0 +1,29 @@
+[
+  {
+    "opening": "a",
+    "file": "V16-a.mp4",
+    "seconds": 19.2,
+    "bytes": 3882314,
+    "lufs": -14.2,
+    "peak_dbtp": -2.0,
+    "misses": []
+  },
+  {
+    "opening": "b",
+    "file": "V16-b.mp4",
+    "seconds": 19.2,
+    "bytes": 6340402,
+    "lufs": -14.2,
+    "peak_dbtp": -2.0,
+    "misses": []
+  },
+  {
+    "opening": "c",
+    "file": "V16-c.mp4",
+    "seconds": 21.57,
+    "bytes": 8132989,
+    "lufs": -14.2,
+    "peak_dbtp": -2.0,
+    "misses": []
+  }
+]

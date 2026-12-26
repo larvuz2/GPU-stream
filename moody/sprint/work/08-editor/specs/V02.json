@@ -1,0 +1,43 @@
+{
+  "card": "V02",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "Could Earth fit\ninside this?",
+      "until": 2.0,
+      "y": 285,
+      "box": [
+        120,
+        260,
+        920,
+        520
+      ]
+    },
+    {
+      "id": "c",
+      "headline": "Go inside Jupiter's\ngreat storm",
+      "until": 2.0,
+      "y": 285,
+      "box": [
+        120,
+        260,
+        920,
+        520
+      ]
+    }
+  ],
+  "cover": {
+    "at": 5.0,
+    "headline": "A storm wider\nthan Earth",
+    "y": 285,
+    "box": [
+      120,
+      260,
+      920,
+      520
+    ]
+  }
+}

@@ -8,12 +8,12 @@
       "id": "b",
       "headline": "The coyote\nwants the moon",
       "until": 2.0,
-      "y": 300,
+      "y": 285,
       "box": [
-        180,
-        250,
-        900,
-        490
+        130,
+        240,
+        950,
+        520
       ]
     },
     {
@@ -27,12 +27,12 @@
   "cover": {
     "at": 12.0,
     "headline": "The coyote\nwants the moon",
-    "y": 300,
+    "y": 285,
     "box": [
-      180,
-      250,
-      900,
-      490
+      130,
+      240,
+      950,
+      520
     ]
   }
 }

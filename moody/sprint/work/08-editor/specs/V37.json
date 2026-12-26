@@ -6,21 +6,21 @@
     },
     {
       "id": "b",
-      "headline": "I asked for\na table",
+      "headline": "I asked for a table",
       "until": 2.0,
-      "y": 300,
+      "y": 285,
       "box": [
-        300,
+        230,
         270,
-        780,
-        490
+        850,
+        440
       ]
     },
     {
       "id": "c",
       "cold_open": {
-        "from": 11.0,
-        "seconds": 1.5
+        "from": 10.3,
+        "seconds": 2.15
       }
     }
   ],

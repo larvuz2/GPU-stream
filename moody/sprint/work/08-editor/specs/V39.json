@@ -6,20 +6,20 @@
     },
     {
       "id": "b",
-      "headline": "I asked for\na synth",
+      "headline": "I asked for a synth",
       "until": 2.0,
-      "y": 300,
+      "y": 285,
       "box": [
-        260,
+        160,
         270,
-        820,
-        490
+        920,
+        420
       ]
     },
     {
       "id": "c",
       "cold_open": {
-        "from": 8.5,
+        "from": 11.5,
         "seconds": 2.0
       }
     }
@@ -27,6 +27,12 @@
   "cover": {
     "at": 9.5,
     "headline": "Play it on your\nkeyboard",
-    "y": 300
+    "y": 285,
+    "box": [
+      160,
+      270,
+      920,
+      420
+    ]
   }
 }

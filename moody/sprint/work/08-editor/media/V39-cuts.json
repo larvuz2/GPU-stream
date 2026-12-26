@@ -1,0 +1,29 @@
+[
+  {
+    "opening": "a",
+    "file": "V39-a.mp4",
+    "seconds": 18.2,
+    "bytes": 1789279,
+    "lufs": -14.1,
+    "peak_dbtp": -2.0,
+    "misses": []
+  },
+  {
+    "opening": "b",
+    "file": "V39-b.mp4",
+    "seconds": 18.2,
+    "bytes": 2177801,
+    "lufs": -14.1,
+    "peak_dbtp": -2.0,
+    "misses": []
+  },
+  {
+    "opening": "c",
+    "file": "V39-c.mp4",
+    "seconds": 20.22,
+    "bytes": 2548766,
+    "lufs": -14.1,
+    "peak_dbtp": -1.9,
+    "misses": []
+  }
+]
