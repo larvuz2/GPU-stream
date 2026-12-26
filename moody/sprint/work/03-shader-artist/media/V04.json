@@ -1,0 +1,15 @@
+{
+  "card": "V04",
+  "title": "Your song has a shape",
+  "style": "music visualizer",
+  "feature": "a music visualizer drawn in code from a track's own levels and hits",
+  "claims": [
+    {"text": "Every shape here comes from the track.", "source": "v04/v04.glsl reads v04/track.glsl (the track's low, mid, and high levels and drum onsets, from V04-track.json): low swells the sphere, drum hits break it, mid draws the line, high sets the sparks. The sphere's surface pattern, colors, and shard layout are fixed artwork."},
+    {"text": "The bass moves the mass, the drums break it, the melody draws the line.", "source": "v04/v04.glsl. The line follows the mid band (strings and horn together), not a transcribed melody."},
+    {"text": "This video was drawn in code.", "source": "v04/v04.glsl and v04/make.py; a shader that moves to a sound is the shaders skill, moody/skills/shaders/SKILL.md"}
+  ],
+  "credits": ["Track \"Weight\": Sound designer (claude/sprint-07-sound-designer)", "Font: Archivo Black, IBM Plex Mono (OFL)"],
+  "seconds": 30,
+  "sound": "draft",
+  "remake": "git fetch origin claude/sprint-07-sound-designer && /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v04/make.py"
+}

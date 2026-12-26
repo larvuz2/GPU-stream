@@ -1,0 +1,15 @@
+{
+  "card": "V03",
+  "title": "One drop, seen a hundred times slower",
+  "style": "shader loop",
+  "feature": "a seamless loop drawn in code",
+  "claims": [
+    {"text": "This film was drawn in code.", "source": "v03/v03.glsl and v03/make.py; motion graphics drawn in code: https://moody.tools/text-to-animation/ (not fetched in this shift)"},
+    {"text": "100x slower; the readout is the real time since impact.", "source": "The model's own scales (header of v03/v03.glsl): one film second is 10 ms, one unit 1 cm, so the 4.6 mm drop falls at 2.4 m/s. A hand-made model, as the film says, not a measurement or a simulation."},
+    {"text": "A crown rises, the crater closes, a jet throws a drop, the rings run out.", "source": "The usual sequence of a drop striking a deep pool (crown, cavity collapse, Worthington jet, capillary ripples): https://en.wikipedia.org/wiki/Splash_(fluid_mechanics) (not fetched in this shift)"}
+  ],
+  "credits": ["Polynomial smooth minimum as published by Inigo Quilez", "Fonts: Archivo Black, IBM Plex Mono (OFL)", "Sound synthesized in v03/make.py"],
+  "seconds": 20,
+  "sound": "draft",
+  "remake": "python3 moody/sprint/tools/setup.py && /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v03/make.py"
+}
