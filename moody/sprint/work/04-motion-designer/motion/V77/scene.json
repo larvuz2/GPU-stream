@@ -1,0 +1,464 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 0.3,
+ "music": null,
+ "sounds": "synth",
+ "style": "exchange",
+ "cast": {},
+ "world": {
+  "region": [
+   -104.0,
+   24.0,
+   -66.0,
+   52.0
+  ],
+  "places": [],
+  "labels": [],
+  "borders": "countries"
+ },
+ "camera": [
+  {
+   "at": "start",
+   "view": "wide"
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     -86.16,
+     39.77
+    ],
+    "zoom": 2.2
+   },
+   "dur": 60,
+   "ease": "smoother"
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "title": "turning"
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "call"
+  },
+  {
+   "at": {
+    "word": "knock",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "stakes"
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 1
+   },
+   "title": "rollers"
+  },
+  {
+   "at": {
+    "word": "phone",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "pipes"
+  },
+  {
+   "at": {
+    "word": "fifteen",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "creep"
+  },
+  {
+   "at": {
+    "word": "staff",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "walk"
+  },
+  {
+   "at": {
+    "word": "in",
+    "off": -3,
+    "nth": 1
+   },
+   "title": "quarter"
+  },
+  {
+   "at": {
+    "word": "same",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "after"
+  },
+  {
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "finish"
+  }
+ ],
+ "elements": [
+  {
+   "id": "p0",
+   "kind": "plate",
+   "scene": "turning",
+   "at": "start",
+   "until": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p1",
+   "kind": "plate",
+   "scene": "call",
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "knock",
+    "off": -3,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p2",
+   "kind": "plate",
+   "scene": "stakes",
+   "at": {
+    "word": "knock",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -3,
+    "nth": 1
+   },
+   "hit": {
+    "word": "phones",
+    "off": 0,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p3",
+   "kind": "plate",
+   "scene": "rollers",
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 1
+   },
+   "until": {
+    "word": "phone",
+    "off": -3,
+    "nth": 0
+   },
+   "go": {
+    "word": "moved",
+    "off": 0,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p4",
+   "kind": "plate",
+   "scene": "pipes",
+   "at": {
+    "word": "phone",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "fifteen",
+    "off": -3,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p5",
+   "kind": "plate",
+   "scene": "creep",
+   "at": {
+    "word": "fifteen",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "staff",
+    "off": -3,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p6",
+   "kind": "plate",
+   "scene": "walk",
+   "at": {
+    "word": "staff",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "in",
+    "off": -3,
+    "nth": 1
+   }
+  },
+  {
+   "id": "p7",
+   "kind": "plate",
+   "scene": "quarter",
+   "at": {
+    "word": "in",
+    "off": -3,
+    "nth": 1
+   },
+   "until": {
+    "word": "same",
+    "off": -3,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p8",
+   "kind": "plate",
+   "scene": "after",
+   "at": {
+    "word": "same",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "look": {
+    "word": "same",
+    "off": 12,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p9",
+   "kind": "plate",
+   "scene": "finish",
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end"
+  },
+  {
+   "id": "c0",
+   "kind": "headline",
+   "at": "start",
+   "until": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "INDIANAPOLIS, 1930",
+   "lines": [
+    "This building is turning,",
+    "with people working inside"
+   ]
+  },
+  {
+   "id": "c1",
+   "kind": "headline",
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "knock",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "ON THE PHONE",
+   "lines": [
+    "So why doesn't",
+    "anyone hang up?"
+   ]
+  },
+  {
+   "id": "c2",
+   "kind": "headline",
+   "at": {
+    "word": "knock",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -3,
+    "nth": 1
+   },
+   "tag": "WHY NOT TEAR IT DOWN?",
+   "lines": [
+    "Knock it down, and",
+    "the phones go quiet"
+   ]
+  },
+  {
+   "id": "c3",
+   "kind": "headline",
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 1
+   },
+   "until": {
+    "word": "phone",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THE MOVE",
+   "lines": [
+    "So they moved it,",
+    "on jacks and rollers"
+   ]
+  },
+  {
+   "id": "c4",
+   "kind": "headline",
+   "at": {
+    "word": "phone",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "fifteen",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "UNDER THE FLOOR",
+   "lines": [
+    "Phone, water and heat",
+    "stayed connected"
+   ]
+  },
+  {
+   "id": "c5",
+   "kind": "headline",
+   "at": {
+    "word": "fifteen",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "staff",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THE SPEED",
+   "lines": [
+    "Fifteen inches an hour:",
+    "too slow to feel"
+   ]
+  },
+  {
+   "id": "c6",
+   "kind": "headline",
+   "at": {
+    "word": "staff",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "in",
+    "off": -3,
+    "nth": 1
+   },
+   "tag": "THE FRONT DOOR",
+   "lines": [
+    "Staff walked in on",
+    "a moving walkway"
+   ]
+  },
+  {
+   "id": "c7",
+   "kind": "headline",
+   "at": {
+    "word": "in",
+    "off": -3,
+    "nth": 1
+   },
+   "until": {
+    "word": "same",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THE TURN",
+   "lines": [
+    "In about a month, it",
+    "turned ninety degrees"
+   ]
+  },
+  {
+   "id": "c8",
+   "kind": "headline",
+   "at": {
+    "word": "same",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THE VIEW",
+   "lines": [
+    "Same desk. Now look",
+    "out of the window."
+   ]
+  },
+  {
+   "id": "c9",
+   "kind": "headline",
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "tag": "MAP STORY",
+   "lines": [
+    "Open",
+    "moody.tools"
+   ]
+  }
+ ]
+}
