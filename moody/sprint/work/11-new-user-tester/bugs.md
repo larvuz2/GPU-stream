@@ -2,7 +2,7 @@
 
 Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 17, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11.
+the ranking: 13, 14, 17, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11, 18.
 
 Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
 at 42d2f06, plus `p32-studio.patch`) tried against 1 to 16. See `t13.md`. 1 to 8, 10, 11, and 13 to 16 are gone there;
@@ -280,6 +280,17 @@ account.
 - Expected: the demo shows what the product does.
 - Who: people who try the demo and then expect to be asked before machine time is spent.
 - Code: `web/src/studio/demoMovie.ts` (the approval at the fourth turn).
+
+## 18. The Builder tier says its hardware twice
+
+**Open, live and on the fix branch.** New in shift 10 (`t15.md`). `/pricing/`, the tier list.
+
+- Happens: "Builder: no GPU (software rendering), 4 CPU cores, and 16 GB of RAM. 4 CPU cores (8 vCPUs) and 16 GB of
+  memory: builds and publishes Unreal games, and runs Blender."
+- Expected: the hardware once.
+- Who: people comparing tiers; small, and it looks unfinished.
+- Code: `moody/catalog.json`, the Builder tier's `blurb`, which repeats what `web/src/site/content/hubs.ts` writes from
+  the tier's fields (`hardware`). No shot.
 
 # From a video to the site (card T09)
 
