@@ -1,5 +1,51 @@
+diff --git a/moody/web/src/studio/Conversation.tsx b/moody/web/src/studio/Conversation.tsx
+index 131571a..bb752f3 100644
+--- a/moody/web/src/studio/Conversation.tsx
++++ b/moody/web/src/studio/Conversation.tsx
+@@ -1748,10 +1748,14 @@ interface AskCardProps {
+  * sends that option as a click on it would. A pointer down, a key, or the focus moving anywhere in
+  * the question stops it for good, and so does typing in the composer.
+  *
++ * The option a person pressed keeps the keyboard's focus until they leave it: a disabled button
++ * loses it to the page, so that one is only announced as disabled, and the rest are.
++ *
+  * @param props The component's props.
+  * @returns The question and its options.
+  */
+ function AskCard({ question, options, recommended, answer, live, onChoose, decideSeconds, clock }: AskCardProps) {
++  const [pressed, setPressed] = useState<string | null>(null);
+   const [sending, setSending] = useState<string | null>(null);
+   const [error, setError] = useState<unknown>(null);
+   const [touches, setTouches] = useState(0);
+@@ -1780,6 +1784,7 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
+   }
+ 
+   const answered = answer !== null;
++  const closed = !live || answered || sending !== null;
+   return (
+     <div className="ask" onPointerDownCapture={touch} onKeyDownCapture={touch} onFocusCapture={touch}>
+       <p className="ai-label ask-label">Moody asks</p>
+@@ -1794,9 +1799,16 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
+                 className="ask-option"
+                 data-chosen={answered ? chosen : undefined}
+                 data-recommended={option === recommended ? true : undefined}
+-                disabled={!live || answered || sending !== null}
++                disabled={closed && option !== pressed}
++                aria-disabled={closed}
+                 onClick={() => {
+-                  void choose(option);
++                  if (!closed) {
++                    setPressed(option);
++                    void choose(option);
++                  }
++                }}
++                onBlur={() => {
++                  setPressed(null);
+                 }}
+               >
+                 <span className="ask-key" aria-hidden="true">
 diff --git a/moody/web/src/studio/NewChat.tsx b/moody/web/src/studio/NewChat.tsx
-index 4ec814f77..e31049f72 100644
+index 4ec814f..e31049f 100644
 --- a/moody/web/src/studio/NewChat.tsx
 +++ b/moody/web/src/studio/NewChat.tsx
 @@ -167,6 +167,7 @@ export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, o
@@ -11,7 +57,7 @@ index 4ec814f77..e31049f72 100644
        aria-labelledby={titleId}
        onDragEnter={(event) => {
 diff --git a/moody/web/src/studio/Studio.tsx b/moody/web/src/studio/Studio.tsx
-index 9953aa415..55e063afb 100644
+index 9953aa4..55e063a 100644
 --- a/moody/web/src/studio/Studio.tsx
 +++ b/moody/web/src/studio/Studio.tsx
 @@ -613,6 +613,12 @@ export function Studio({
@@ -28,7 +74,7 @@ index 9953aa415..55e063afb 100644
              projects={projects}
              selectedId={open?.id ?? null}
 diff --git a/moody/web/src/studio/Workspace.tsx b/moody/web/src/studio/Workspace.tsx
-index 47312fbc8..a4da9b3a2 100644
+index 2e28abe..f669be4 100644
 --- a/moody/web/src/studio/Workspace.tsx
 +++ b/moody/web/src/studio/Workspace.tsx
 @@ -42,7 +42,9 @@
@@ -50,7 +96,7 @@ index 47312fbc8..a4da9b3a2 100644
              className="studio-center"
              aria-label={project.name}
              inert={filled}
-@@ -893,7 +896,7 @@ export function Workspace(props: WorkspaceProps) {
+@@ -901,7 +904,7 @@ export function Workspace(props: WorkspaceProps) {
                onSubagents={() => {
                  reveal('working', workingRef);
                }}
@@ -59,3 +105,36 @@ index 47312fbc8..a4da9b3a2 100644
              />
              {props.arrived === true ? (
                <p className="sr-only" role="status">
+diff --git a/moody/web/src/studio/studio.css b/moody/web/src/studio/studio.css
+index e207f77..4cb78b5 100644
+--- a/moody/web/src/studio/studio.css
++++ b/moody/web/src/studio/studio.css
+@@ -3950,16 +3950,16 @@
+     }
+   }
+ 
+-  .ask-option:not(:disabled):hover {
++  .ask-option:not(:disabled, [aria-disabled='true']):hover {
+     background: rgb(255 255 255 / 0.04);
+     color: var(--color-fg);
+   }
+ 
+-  .ask-option:not(:disabled):hover .ask-key {
++  .ask-option:not(:disabled, [aria-disabled='true']):hover .ask-key {
+     border-color: var(--color-lime);
+   }
+ 
+-  .ask-option:disabled {
++  .ask-option:is(:disabled, [aria-disabled='true']) {
+     cursor: default;
+   }
+ 
+@@ -3976,7 +3976,7 @@
+   }
+ 
+   /* A question that cannot be answered now (a turn running, the agent off) reads as such. */
+-  .ask-option:disabled:not([data-chosen]) {
++  .ask-option:is(:disabled, [aria-disabled='true']):not([data-chosen]) {
+     opacity: 0.55;
+   }
+ 

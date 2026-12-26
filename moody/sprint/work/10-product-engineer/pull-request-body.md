@@ -8,7 +8,7 @@ what stood between a visitor and an account, and three faults in the videos Mood
 - Every page says the same of the free credits, and names a plan where a machine or a tool needs one.
 - `/pricing/` has the plan cards with their buttons, and the sign-up form names the plan that was picked.
 - Promises the code does not keep are gone.
-- A phone downloads 3.2 MB for the home page instead of 7.2.
+- On a slow line a phone loads the home page in 6.2 s instead of 10.4, and downloads 2.7 MB instead of 7.2.
 - `/text-to-animation/` shows two videos made with the motion styles.
 
 **The studio**

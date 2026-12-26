@@ -15,7 +15,7 @@ home page, its answers, the video page, and the guest sign-in say that video nee
 
 The branch has `main` up to #155 in it, merges with the patch cleanly, and every text now agrees with #155. Pull requests that
 change pages (A, B, C, E, H, K, P, Q, and R) can no longer be opened one by one: W corrects all of them together. **The simplest choice is
-the one in `pull-request.md`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, AA, AB, and AC.
+the one in `pull-request.md`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, AA, AB, AC, and AE.
 Below them are write-ups that change no file. Pictures are in `shots/`.
 
 | Pull request | Commits | Needs first |
@@ -49,6 +49,8 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | AA. Two videos on the animation page (28) | `aa32a2a` | you have listened |
 | AB. A lighter home page on a phone (29) | `776b4a1` | |
 | AC. The peaks of the other Cut Room tools (30) | `c197abf`, `83230ba` | T |
+| AD. The free credits' line on a laptop (31) | `6419e7b` | goes with A |
+| AE. The home page's pictures on a phone (32) | `3bbf54d` | AB |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
@@ -543,6 +545,38 @@ that is not enough. On the 15 worst mixes this costs 0.3 dB of loudness at most;
 
 Nobody has listened. It reaches people when the Cut Room's image is built again.
 
+## 31. The free credits' line ran under the music player
+
+Commit `Moody site: the free credits' line stays under the prompt box, clear of the music player`. **This branch made the fault**, with the longer line of A;
+the live site does not have it, and `free-lines.patch` does not bring it. Picture, before above and after below: `shots/s9-line.jpg`.
+
+1. **Reproduced before?** Yes: at 961, 1024, 1280, 1366, and 1440 wide the line ran past the prompt box and under the player.
+2. **Gone now?** Yes, measured at ten widths from 320 to 2560: inside the box, and never under the player.
+3. **What else could it affect?** That line alone. On a phone it breaks more evenly, in as many lines as before.
+4. **Stripped?** Yes, one rule and its narrow size.
+
+## 32. P33: the home page's pictures on a phone
+
+Commit `Moody site: the home page's screenshots have small copies, and a phone loads in 6.2 s, not 10.4`. Five screenshots, up to 2,880 pixels wide, were sent
+whole to be shown 90 to 350 wide. Each now has copies of 480 and 1200 pixels, and the browser takes the one that fits.
+
+| 390x664, density 3, 1.6 Mbit/s, 150 ms, the built site, 3 runs | Before | Now |
+| --- | --- | --- |
+| The page says it has loaded | 10.4 to 10.5 s | 6.2 s |
+| Downloaded | 3.22 MB | 2.66 MB |
+| The last of the film arrives | 16.6 s | 13.8 to 13.9 s |
+
+| The whole page scrolled, on a fast line | Before | Now |
+| --- | --- | --- |
+| 390 wide, density 3 | 6.76 MB | 6.12 MB |
+| 820 wide, density 2 | 6.99 MB | 6.49 MB |
+| 1366 wide | 9.69 MB | 9.01 MB |
+| 1440 wide, density 2 | 11.14 MB | 10.87 MB |
+
+1. **Reproduced before?** Yes: the table. 2. **Gone now?** Yes, in Chromium's phone emulation; not on a real phone. 3. **What else could it affect?**
+Pictures of the first screen and of the product section, before and after, differ by at most 1.03% at the four sizes above, and look the same side by side. The page's height did not change.
+4. **Stripped?** Yes. The three wide stills, 1 MB together, load only when scrolled to and were left.
+
 ## Not a commit: P31, the prompt box on a phone's first screen
 
 **Yours to decide.** `p31-box.patch` puts the opening paragraph under the box on `/ai-film-maker/`, on narrow screens alone. It is one word a page
@@ -569,7 +603,13 @@ and 1366 wide: only this page moved, and not at 1366. The paragraph is still bef
 
 1. **Reproduced before?** Yes: the table. 2. **Gone now?** Yes, in the demo, in Chromium. Picture: `shots/p32-studio.jpg`. 3. **What else?** Any project in which nothing
 was said yet now opens with the cursor in its box, on a wide screen only: on a phone the keyboard would cover the starts. 4. **Stripped?** Yes.
-Types and lint pass on `main`; types pass on #154's branch. Not repaired: after an answer is picked, the focus still falls to the page.
+Types and lint pass on `main` and on #154's branch.
+
+**P34, now in the same patch:** after an answer is picked with the keyboard, the focus stays on that answer, and Tab goes on from there.
+
+1. **Reproduced before?** Yes: after two answers in a row the focus was on the page itself. 2. **Gone now?** Yes, for both, in the demo, in Chromium. 3. **What else?**
+Pressing Enter or Space again, or clicking twice, sends the answer once; with the mouse the question looks as it did. Not tried: an answer that fails to send, a screen reader.
+4. **Stripped?** Yes. Pressing Generate still drops the focus: its button gives way to "Generate again", which spends credits, so the focus should not land there unasked.
 
 ## Not a commit: P23, the demo asks before a machine
 
@@ -579,6 +619,12 @@ is needed with it: without it, a person who stops the turn early and comes back 
 a machine that nobody started. Seen, then gone with the patch. Apply it with `git apply` once that file is free.
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
+
+## Checks for 31, 32, and P34, shift 9
+
+All 37 of the web's tests, types, lint, and the build of 58 pages, on the branch and again with `p32-studio.patch` on it. `ruff`, `codespell`, and the vendored-skills
+hook passed on the whole tree. `clippy` was tried and cannot build here (`libudev` is missing); the other Rust hooks and `web-lint`, which does not read Moody's web, were
+left out. No Python and no Rust changed, so their tests were not run again. Only Chromium was used.
 
 ## Checks for 29, 30, and the pull request, shift 8
 
