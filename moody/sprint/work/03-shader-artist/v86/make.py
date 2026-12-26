@@ -43,7 +43,7 @@ LINES = (
     (1.9, "An elephant walks it in giant steps.", "an elephant walks it|in giant steps"),
     (6.0, "A child steps into every cove. It grows!", "a child steps into|every cove. it grows!"),
     (9.7, "Now ask an ant.", "now ask an ant"),
-    (12.6, "To an ant, every pebble is a bay.", "to an ant,|every pebble is a bay"),
+    (12.6, "To an ant, every notch is a bay.", "to an ant,|every notch is a bay"),
     (17.0, "Pull the three walks straight.", "pull the three walks|straight"),
     (19.1, "Who is right? All three. Each for its step.", "who is right? all three.|each for its step."),
     (22.3, "So two maps can give one coast two lengths.", "so two maps can give|one coast two lengths"),
@@ -104,7 +104,7 @@ def overlay(t: float, spoken: list[float], numbers: Numbers) -> Image.Image:
 
     kind, steps, meters = numbers.frames[min(int(t * FPS + 0.5), len(numbers.frames) - 1)]
     shown = (ramp(t, 1.9, 5.9), ramp(t, 6.4, 10.3), ramp(t, 12.4, 16.9))[kind]
-    size = ("steps of 2.5 m", "steps of 50 cm", "steps of 1 cm")[kind]
+    size = f"{'step' if steps == 1 else 'steps'} of {('2.5 m', '50 cm', '1 cm')[kind]}"
     color = (CORAL, YELLOW, GREEN)[kind]
     word(TEXT_X, 325, f"{meters:.0f} m" if meters >= 1 else f"{meters * 100:.0f} cm", BIG, color, shown, stroke=8)
     word(TEXT_X, 425, f"{steps:,} {size}", SMALL, WHITE, shown)

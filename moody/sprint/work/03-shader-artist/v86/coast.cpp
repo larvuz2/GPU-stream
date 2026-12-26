@@ -233,7 +233,14 @@ static Cam camera(double t) {
     if (t < 12.5) return zoom(wide, walker_cam(2, t, ANT_DIST), smooth(9.9, 12.5, t));
     if (t < 14.8) return walker_cam(2, t, ANT_DIST);
     Cam wide2 = island_cam(follow(2, 14.9));
-    if (t < 17.0) return zoom(walker_cam(2, std::min(t, 14.9), ANT_DIST), wide2, smooth(14.8, 16.8, t));
+    if (t < 17.0) {
+        Cam rise = zoom(walker_cam(2, std::min(t, 14.9), ANT_DIST), wide2, smooth(14.8, 16.8, t));
+        // Halfway up, the walker's heading looks out to sea: lean inland so the coast and its thread stay mid-frame.
+        V2 ant = walks[2].at(laid(2, std::min(t, 14.9)));
+        double lean = smooth(14.9, 15.4, t) * (1 - smooth(16.2, 16.8, t));
+        rise.target = rise.target - ant * (rise.dist * 0.3 * lean / std::hypot(ant.x, ant.y));
+        return rise;
+    }
     wide2.yaw += (t - 17.0) * 0.012;
     if (t < 24.6) return wide2;
     Cam last = island_cam(wide2.yaw + (t - 24.6) * 0.05);
