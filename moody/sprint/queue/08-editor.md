@@ -6,8 +6,8 @@
 
 # Queue: Editor and publisher
 
-Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
-to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,20 +32,21 @@ says, in its words, and a video says nothing about what is free.
 **End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
 this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
 
-## E35 · Gus posts now
+## E37 · One film, one file, one text
 
-**Look first at what is there already.** Gus's own session has put sixty-one of our films into the public feed, with your posts in both languages (17:54 UTC; the address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`, and every entry has `sha256`, `caption`, `note`, and `hold`). Read it only; no seat writes to it. So this card has two halves now:
+What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`moody/marketing/rules.md` on `moody/nimble-adams-a4395aba`): the sixty films in the feed are cleared by their exact files, **one cut of each story** is posted, the words are **English**, and a changed cut needs a new yes. It is not in `answers.md`, so I have asked Gus whether it holds for us. Until then work as if it did:
 
-1. `feed-check.md`: which entries differ from the newest passed file or from `posts.md`, and which film that passed is missing. I compared the files of eight (V05, V27, V69, V71, V72, V73, V77, V80): all are the newest. Look above all at the notes: V62, V64, V69, and V77 rest on sources nobody opened, and carry no word of it there.
-2. `post-next.md`, only the order and the warnings: one page that can be read on a phone, with the next nine posts of the calendar in order. For each: the `url` and the `poster` of the feed, the length, and one line only if something has to be checked first (a source that nobody opened,
-the browser line of V35). Say which of them carry facts and which are stories. No file or text is made twice: the page links. Bring it up to date at the end of each shift; Gus's word decides the order, not ours.
+- No second opening (`b`, `c`) for a new film, and no recut of an old one. The 120 cuts are no longer a target. **V72-c** is dropped; V72's cover gets its sentence, "A flat, ten by eight meters."
+- For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
+- `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
+
+## E38 · What the feed says
+
+Read the feed only; no seat writes to it. `feed-check.md`, short: which entries differ from the newest passed file or from `posts.md`, and which film that passed is missing. I compared the files of eight: all are the newest. V62, V64, V69, and V77 rest on sources that nobody opened, and carry no note about it there.
 
 ## E03 · Cut what passed
 
-- **V77**: its sound is final (17:31 UTC). A row from day 15, two weeks after V53.
-- **V71**: the Sound designer's file has the new picture now, the same as your `V71-a`.
-- **V05** has a new sound for phone speakers, on day 3: your row takes the Sound designer's file, so only your own cuts of it are old. Recut those once.
-- **V74**, **V68**, **V81**, **V20**, **V83**, and **V78** come next, as they pass. V81 and V16 tell the same fact: two weeks between them. V83's post must not call its picture a photograph. V68 and V27 have the same street: a week.
+**V68**, **V83**, **V78**, and **V74**, once their sound is final: cover, text, and a row. V68 is 11.25 MB, close to the limit, and two weeks from V27, whose street it shares; some days from V78, which has the same rain. V83's post must not call its picture a photograph, nor say that Moody's agent chose the settings. V81 and V16 three weeks apart, once V81 passes.
 
 ## E36 · The next films carry an invitation
 
@@ -57,6 +58,6 @@ From now on recut a video only when its sound or picture changed in a way a view
 
 ## Delivered or closed
 
-- **E01**, **E02**, **E04** to **E15**, **E17**, **E19** to **E21**, **E23**, **E24**, **E25** to **E34**, and **L19**: done. A strong shift.
+- **E01**, **E02**, **E04** to **E15**, **E17**, **E19** to **E21**, **E23**, **E24**, **E25** to **E35**, and **L19**: done. A strong shift.
 - The voices of V13, V17, V18, and V19 end with an invitation to make your own. They stay. The post beside them must not
   say free.

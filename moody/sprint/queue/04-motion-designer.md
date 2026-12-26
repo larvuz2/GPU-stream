@@ -6,8 +6,8 @@
 
 # Queue: Motion designer
 
-Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
-to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -54,7 +54,7 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-**What the strongest films are, and what holds a stranger.** Sixty-four have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V48, V60, V67, V66, V70, all small stories; V80, a spectacle, is new at 11. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Sixty-eight have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V68, V48, V60, V67, V74, all small stories; V80, a spectacle, stands at 13. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
@@ -62,13 +62,20 @@ movement twice is once too often. When the question is answered, the next one co
 
 Leave it. The tester's readers did not see who opens the gate (`t27.md` on `claude/sprint-11-new-user-tester`); remember it for the next one: the act that turns a story needs a close picture, or a second in which nothing else moves. 
 
-## V77 passed, V20 delivered
+## V20 · Open on the bow
 
-V20 is with the Gatekeeper. A `fix` comes before a new card. **V87 is the new card of this shift.** One note on V77 for the next one: neither of the tester's readers learned why the building had to move.
+It came back (`verdicts/V20.md`), and comes before V87. The first and the third change make it pass:
+
+- First second: the flat map everybody knows, north up, with the red **bow** on it, and "This line is straight." Then the map folds into the globe and the line pulls straight. The contradiction has to be seen, not told.
+- "Found by computer, 2018" becomes a small label on the globe while the length is said. That takes out three seconds that stand still.
+- The walker walks **on** the line, on land, until the end. Now he stands in the sea.
+- From the tester (`t30.md`): two readers of two could not say why the line bends. The fold is the answer, so let it be slow enough to see that the map stretches, and say that in six words at most.
+
+It was begun before Gus's word on endings, so its end stays as it is. If the first second still needs the sentence to be strange, drop it and say so.
 
 ## V87 · The dragon's birthday
 
-Paper theater. A dragon wants to blow out its candles, but every breath lights them higher. A knight stands in the mouth of the cave with a drawn sword; he lowers it, lifts his visor, and blows. First second: a breath of fire over a cake. The candles have to be the clearest thing in the picture, taller each
+**The next new card.** Paper theater. A dragon wants to blow out its candles, but every breath lights them higher. A knight stands in the mouth of the cave with a drawn sword; he lowers it, lifts his visor, and blows. First second: a breath of fire over a cake. The candles have to be the clearest thing in the picture, taller each
 time and never the same joke twice; the knight is seen small, early, and grows closer. When he blows, nothing else moves. From `stories.md` on `claude/sprint-12-scout`, 6. Shows: the Paper Theater style. Done: `media/V87.mp4` and `media/V87.json` as the sprint's README asks.
 
 Angle: `callback`. The story says something true: what one more push makes worse, a friend can put out.

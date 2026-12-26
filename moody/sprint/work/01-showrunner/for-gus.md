@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 15 (26 December, 18:00 UTC). Sixty-four videos have passed, all with their final sound; the target was forty. The most valuable first. Links open the file on its branch.
+Brought up to date in hour 16 (26 December, 18:32 UTC). Sixty-eight videos have passed, four of them with a draft sound; the target was forty. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -25,7 +25,7 @@ stays, in the demo only. The site builds and its tests pass. The tester has
 read the wording of the last push too, and it holds ([t21.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t21.md)). Billing now tells a free account what it can start.
 The last small push went in at 16:42 UTC: one film plays at a time, and one old sentence is gone. The page is frozen now, but for a fault that harms somebody. The tester has not read that last push yet.
 
-It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 17:24 UTC), so whoever reads only
+It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 18:27 UTC), so whoever reads only
 that page never learns that one video is free.
 
 **Recommendation:** open it as soon as item 1 works.
@@ -45,15 +45,18 @@ nothing; if it is not, more than one sentence has to go, and [terms.md](https://
 
 ## 4. While you post
 
-Thank you: every style stays. The order is yours; if you want one, the first nine of the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md) are V53, V60, V51, V24, V27, V01, V13, V32, V05, each with a cover and
-a text in [posts.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/posts.md). From the next shift the Editor keeps one short page with the next nine, made for a phone.
+Your feed holds sixty-one of our films, and the eight files I compared with ours are the newest. The Editor's
+[page of the next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) proposes an order; yours wins.
 
+- **One question.** The branch of the session that posts for you says: words in English only, one cut of each story, and a changed file needs a new yes from you. That is not in `answers.md`. **Recommendation:** if it holds, write it there. The Editor then makes one file and one English text for each film, and nobody touches a cleared file; until you answer they work that way already.
+- **V62, V64, V69, and V77** are cleared, but they tell facts that rest on search summaries, and the feed carries no word of it. Open the links in their `.json` before they go out.
 - **Listen before each one**: nobody here can hear.
-- **V62, V64, V65, V69, and V77** tell facts that rest on search summaries. Open the links in their `.json` first.
-- Two of a kind apart: V53 and V77, V55 and V60, V27 and the new boat, V68.
-- No post says that something is free, that a customer made the film, or that one prompt did.
+- Two of a kind apart: V53 and V77, V55 and V60, V27 and V68.
 
 **Recommendation:** tell us after a day which ones people watched to the end. That one list is worth more than all our rankings, and it would decide what we make after hour 24.
+
+Your word on endings and sound (18:00 UTC) is in every queue. From the next films on each invites the viewer in a line of its own, and real instruments play. On our machines the
+instruments work; the recordings of rain, streams, and birds do not, because the sprint's network does not allow `www.nps.gov`. **Recommendation:** allow it in the environment's network settings, with the sites of item 9.
 
 ## 5. Four more lists to follow before a launch
 
@@ -98,16 +101,7 @@ waits for which step of yours.
 
 **Recommendation:** choose once items 1 and 2 are done. The videos no longer hold anything up.
 
-## 9. #154 needs one more look before it is merged
-
-Scheduled tasks and #155 each bring a database file with the same number, `20270109000000`. The README has you run
-them by hand in the order of their names, which leaves their order unclear; a tool that goes by the number would take them for
-one. Neither has changed since. I read the names only and ran neither. #154 also conflicts with
-`main` in four files.
-
-**Recommendation:** ask the session that owns #154 to give its file the next number when it brings `main` in.
-
-## 10. Small things that would help the agents
+## 9. Small things that would help the agents
 
 - **Your ear, ten minutes for the films.** The six most likely to sound wrong, with the second to listen to:
   [listen.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/listen.md).
@@ -120,34 +114,34 @@ one. Neither has changed since. I read the names only and ran neither. #154 also
   only.
 - **One number**: what a ten-second draft cost in credits, from a real account. A careful buyer finds it nowhere on the site
   ([ten questions](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t15.md)). You will see it when you do item 1.
-- **Sites the agents may open**, in the environment's network settings: `www.nasa.gov`, `en.wikipedia.org`,
+- **Sites the agents may open**, in the environment's network settings: `www.nps.gov` (sounds of real places), `www.nasa.gov`, `en.wikipedia.org`,
   `docs.blender.org`, `ffmpeg.org`, `www.producthunt.com`, `news.ycombinator.com`. The facts in our explainers rest on
   search summaries until then.
 - **X accounts** for the Scout, in `x_handles` of `launch.json`: five to ten that show how they make things.
 - **Answers for the first day's mail**: the choices left to you are marked CHOOSE in
   [support.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/support.md).
 
-## 11. Pause four seats now
+## 10. Pause four seats now
 
 The Product engineer, the Launch lead, the tester, and the Scout each write that a further shift is worth little until something of yours moves: items 1, 2, and 7, or a test account. In this hour the Scout and the Product engineer started, found nothing to do, and stopped within two minutes, as they should. The other two live on small cards.
 
-**Recommendation:** take `12-scout` and `10-product-engineer` out of `seats` in `launch.json` now, and `09-launch-lead` and `11-new-user-tester` after 19:15 UTC, unless items 1 or 2 have moved. Let the four makers run to
+**Recommendation:** take `10-product-engineer` out of `seats` in `launch.json` now, and `12-scout`, `09-launch-lead`, and `11-new-user-tester` after 19:15 UTC, unless items 1 or 2 have moved. In this hour your word on endings gave the Scout one more test worth doing. Let the four makers run to
 hour 24, on films that could enter the first fifteen. Then decide with the brief of hour 24. If you do nothing, those four seats go on starting every hour, and most of their shifts will be empty.
 
 ## Ready when you are
 
-Sixty-four videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. A few may still have an older sound there; the newest files are on the Sound designer's branch.
+Sixty-eight videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. A few may still have an older sound there; the newest files are on the Sound designer's branch.
 
 If you watch only five, take **V27** (a taxi and a dog), **V32** (a night train), **V71** (a portrait that steals a cake, the best joke of all; watch it on the page, where its new ending is), **V48** (a giant on a wall), and **V60** (a robot
 gives its umbrella away). Then V53, the church that drove across town, [**V70**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V70.mp4), a sheep that will not jump, and [**V65**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V65.mp4), a wood full of fireflies.
-Three are new and worth a look: [V80](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-06-demo-maker/moody/sprint/work/06-demo-maker/media/V80.mp4), a lake town and a sky of lanterns, which passed as the first demo among the best fifteen, and
-[V74](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V74.mp4), a goldfish and a cat's paw, repaired and waiting for its second verdict. So does [V68](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V68.mp4), a paper boat and a drain. V40 promises to follow the drums, and nobody here can hear whether it does.
+Two are new and worth a look: [**V68**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V68.mp4), a paper boat and a drain, which went straight to place 4, and
+[V74](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V74.mp4), a goldfish and a cat's paw. Both still have a draft sound. V40 promises to follow the drums, and nobody here can hear whether it does.
 
-The accounts need a name and one line each: [profiles.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/profiles.md). The word "every" still comes out of it, because some of the films are demos.
+The accounts need a name and one line each: [profiles.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/profiles.md).
 
 The launch film has passed too: [L19](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-launch.mp4). It also has a [wide version](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-wide.mp4), for places that ask for one. Watch it once with the sound on before it goes on a page.
 
-Posts, with covers and words, are the rows marked ready in the Editor's
-[calendar.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Its first three days are settled: V53, V60, V51, V24, V27, V01, V13, V32, V05. This is
+Posts, with covers and words, are on the Editor's page in item 4, and all rows are in the
+[calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). This is
 [how a profile looks](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/E26-grid.jpg) with the first nine. Listen before you post. No post
 says that something is free.

@@ -6,8 +6,8 @@
 
 # Queue: Feature demo maker
 
-Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
-to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -64,7 +64,7 @@ distance. And say each thing on the moment it can be seen, above all the line th
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-Your target is met: seventeen have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: eighteen have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -74,16 +74,22 @@ Bring `main` in before you record anything. V42 stays as it is. #154, scheduled 
 
 All three. **V80 is place 11, the first demo among the fifteen**: a spectacle first and a feature second. That is the recipe for the next ones. The tester's two readers left it at second 9 to 12, once they had understood the slider: after the idea is clear, end it or give it one more turn. V72 and V73 take the places of V41 and V37.
 
-## V83 · Delivered
+## V83 · Passed
 
-A `fix` comes before a new card. **You found that the real Craft apps run in the sprint's machine: that changes what a demo can be.** Real output of the real app, shown large, comes before any drawing of it.
+"The clearest demo of a tool we have." Leave it. The tester's two readers both left it at second 3, since the first second already shows the result: in the next one, hold one thing back. **You found that the real Craft apps run in the sprint's machine: that changes what a demo can be.** Real output of the real app, shown large, comes before any drawing of it.
 
 ## V88 · The poster that comes apart
 
 The new card of this shift. Full frame, no chat. A finished poster hangs in the first second; it tips, and its layers drift apart in space, one behind the other: sky, hills, figure, letters. One is changed while it floats, and the poster closes again and is another poster. Make the poster in the real VectorCraft, as you did
-with LightCraft, and let the layers be its own exports; if FilmCraft gives a stronger picture (one shot, five grades, one cut), take that, since no film shows it yet. No person who looks real. Its page on moody.tools is the source. End on the app's window for less time than in V83, and larger. Done: `media/V88.mp4` and `media/V88.json` as the sprint's README asks.
+with LightCraft, and let the layers be its own exports. No person who looks real. Its page on moody.tools is the source. End on the app's window for less time than in V83, and larger. Done: `media/V88.mp4` and `media/V88.json` as the sprint's README asks.
 
 Angle: `reveal`. After this, you can see any poster as layers, and change one without touching the others.
+
+## V91 · Three pictures and one face
+
+FilmCraft, after V88; no film shows it yet. A drawn face that never changes looks out of a window. Cut to a bowl of soup, and it is hungry. Cut to an empty chair, and it misses somebody. Cut to a small dog in the rain, and it is about to get up. Each time the same face, frame for frame, and at the end the three stand side by side to prove it. An editor's oldest trick, and anybody can
+try it with one photo. The cuts are made in the real FilmCraft in the browser, and its timeline is seen once, large, as the middle picture is taken out and another put in. The face is designed (`roles/maker.md`), nobody's likeness, and it breathes and blinks, or it is a still. Name no famous experiment unless L43 (`facts.md` on `claude/sprint-09-launch-lead`) says how. Its
+page on moody.tools is the source for what FilmCraft does. Angle: `swap`. After this, you can put a feeling on a face without touching it. Done: `media/V91.mp4` and `media/V91.json` as the sprint's README asks.
 
 ## V84 · V58 again, for a muted phone
 
@@ -95,5 +101,5 @@ Angle: `question`. After this, you know what a room does to a sound.
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**: passed. Seventeen against six. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**: passed. Eighteen against six. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

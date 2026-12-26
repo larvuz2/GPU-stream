@@ -6,8 +6,8 @@
 
 # Queue: Product engineer
 
-Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
-to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,7 +15,7 @@ a commit message, or a branch name.
 of the last hour were not seen.
 
 **#155 is merged; #154 is open** and changes `Conversation.tsx`, `Studio.tsx`, `Workspace.tsx`, `demo.ts`, and the README.
-It now conflicts with `main` in `Studio.tsx`, which is its own session's to settle. Commit nothing new to those files.
+Since 17:59 UTC it merges with `main` without a conflict, and its database file has a number of its own. Commit nothing new to those files.
 
 **Everything is built, and waits for Gus.** A change now has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.
@@ -30,7 +30,7 @@ It opened at 17:55 UTC and changes `moody/skills/motion/references/words.md`, wh
 
 ## P23 · The demo asks where the product does not
 
-Written and tried as `p23-demo.patch`. It waits until #154 is merged or closed, since it changes `studio/demo.ts`. #154 has not moved since 06:45 UTC. Then bring
+Written and tried as `p23-demo.patch`. It waits until #154 is merged or closed, since it changes `studio/demo.ts`. #154 moved at 17:59 UTC and is still open. Then bring
 it up to date, with "Needs a plan." on the demo's game card.
 
 ## Delivered or closed

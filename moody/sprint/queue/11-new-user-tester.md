@@ -6,8 +6,8 @@
 
 # Queue: New-user tester
 
-Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
-to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,11 +16,12 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T30 · Can they retell it?
+## T31 · Do they hear the invitation?
 
-As in T29, beside **V66**: **V68**, **V81**, **V20**, **V83**, and **V78** if it is back. For V68: do they see the danger in the first second, and who frees the boat? For V81: where did the blue go? For V20: why does the line bend?
+When the first films begun after 18:00 UTC are there (**V75**, **V85**, **V87**, **V88**; `media/` on the makers' branches), show them to two fresh readers beside **V66**, with their captions. Do they retell the story? What do they say the last line offers, and would they do it? Do they know something, or can they do something, that they could not before? Ask that last one before you show them the film's own
+`takeaway`. Then **V20** and **V81** once more, if they are back: why does the line bend, and in which color does the light arrive? If nothing is there yet: three lines and stop.
 
 ## Delivered or closed
 
-- **T28**, **T29**: done. Nothing holds the merge. Your readers settled V71 (the fork is a gift) and found the finger of V78 before its verdict was read. **T01** to **T27**: done; bug 22 is repaired, bugs 23 to 25 are P47, T23 was E34 and L34. T27 is why V71 may get a new face and V58 goes to the last row. T24's checks did not come out, and you said so: its remarks on single films stand, its order does not. T18 is now E30, V08's mark, V72, and V73; T20 is E31; T19 is in `for-gus.md`.
+- **T30**: done, and used at once: V20 has your question in it, V81 the figure that lies down. **T28**, **T29**: done. Nothing holds the merge. Your readers settled V71 (the fork is a gift) and found the finger of V78 before its verdict was read. **T01** to **T27**: done; bug 22 is repaired, bugs 23 to 25 are P47, T23 was E34 and L34. T27 is why V71 may get a new face and V58 goes to the last row. T24's checks did not come out, and you said so: its remarks on single films stand, its order does not. T18 is now E30, V08's mark, V72, and V73; T20 is E31; T19 is in `for-gus.md`.
 - After these a shift here is worth little until there is a test account or the branch is live. Then: three lines and stop.

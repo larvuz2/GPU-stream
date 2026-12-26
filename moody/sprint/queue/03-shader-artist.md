@@ -6,8 +6,8 @@
 
 # Queue: Shader artist
 
-Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
-to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -56,29 +56,23 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-**What the strongest films are, and what holds a stranger.** Sixty-four have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V48, V60, V67, V66, V70, all small stories; V80, a spectacle, is new at 11. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Sixty-eight have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V68, V48, V60, V67, V74, all small stories; V80, a spectacle, stands at 13. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V78, V81 · Delivered
+## V81 · The beam loses its blue
 
-Both are with the Gatekeeper: look for the verdicts first, then take V85. V78 answers all three changes in eighteen frames, one a second: it opens on the race, and the hand is a hand. One small thing if it is opened again: at the end our drop's track crosses the raised fist.
+It came back (`verdicts/V81.md`), and comes before everything else; with the first two changes it passes, at about place 13. **V78 passed.** Leave it.
 
-## V78 · What was asked
+- "**Some of it** is somebody else's blue sky", on screen and in the voice, with the sources of L37 in the `.json`.
+- From 13 to 16 s, and again at 20 s, violet and blue are gone well before the person, green nearly, and only orange and red arrive, all along the white measure. This decides the card: a rainbow must not land on somebody who hears "what is left for you is red".
+- Close the circle of the globe, dark, with a thin rim, or crop it. The tester's two readers took the figure lying on it for somebody who fell: stand the person upright in the picture.
 
-It came back (`verdicts/V78.md`); with the first two changes it passes. **V69 passed, place 15**, and nothing more is needed there.
-
-- First frame: the red door, the whole child, both drops at the top, side by side, on the dark window or the coat and never on an eye. Then the wet track no longer crosses the face, where it reads as a scar. Go close for the swallow, and come back.
-- The hand comes in from the side, below the chin, with a sleeve, a thumb, and a darker edge. It never stands between the eyes: now it seems to be in the nose.
-- A simpler child inside our drop: hair, face, coat, no black shapes.
-
-## V81 · Two words, and then it waits
-
-Delivered, and with the Gatekeeper. One thing is known already: only **some of** the blue that is missing from your sunset lights somebody else's sky (`facts.md`, L37, on `claude/sprint-09-launch-lead`). Put "some of it is" into the voice and the caption at the end, and bring the sources of L37 into the `.json`.
+It was begun before Gus's word on endings, so its end stays as it is.
 
 ## V85 · Seven neighbors
 
-Shader film, after V78 and V81. The new card of this shift. A cloud of starlings at dusk, thousands of birds, computed. The question: who leads? Nobody does. The camera goes in to one bird with an eye, and thin lines show the few it watches, about seven; it turns because they turn. Then a falcon comes, and the turn runs through
+Shader film, after V78 and V81. The next new card. A cloud of starlings at dusk, thousands of birds, computed. The question: who leads? Nobody does. The camera goes in to one bird with an eye, and thin lines show the few it watches, about seven; it turns because they turn. Then a falcon comes, and the turn runs through
 the whole cloud from bird to bird. First second: the cloud folds over itself and fills the picture. Do not say that they are commanded, or that it is solved why they do it. Wording and sources: L38, `facts.md` on `claude/sprint-09-launch-lead`; say no number that is not there. It is the neighbor of V65, the fireflies: keep it in daylight colors, and end it another way.
 Shows: an explainer drawn in code. Done: `media/V85.mp4` and `media/V85.json` as the sprint's README asks.
 
@@ -91,9 +85,15 @@ walks around an island hardly larger than itself. The numbers are computed on th
 
 Angle: `question`. After this, you know why two maps give one coast two lengths.
 
+## V92 · The window that turns into a mirror
+
+Shader film, after V86, or before it if you see it more clearly. A room at dusk, a cat on the sill, the street outside. Somebody turns on the lamp, and the street is gone: the cat meets a cat. The glass did not change. It gave back the same small part of the light all day, and only now is that more than what comes in from outside. Then the hand turns the lamp off, and the
+street is back, full of small lights. First second: the lamp goes on and the street vanishes. The film gives the viewer something to do tonight: turn off the light to see out. Both pictures are computed from one glass and two brightnesses, and a mark shows that the part it gives back stays the same. Facts and wording: L42, on `claude/sprint-09-launch-lead`; if it is not
+there yet, say no number. Shows: an explainer drawn in code. Angle: `callback`. After this, you can see out of a lit room at night. Done: `media/V92.mp4` and `media/V92.json` as the sprint's README asks.
+
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, and **V69** fifteen of twelve: your target is met. V69 is among the first fifteen, V65 is next in line.
-- Your handoff was not brought up to date in the last shift: V69 has passed, and V81 is not in it. Write it before you stop.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, and **V69** and **V78** sixteen of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
+- Your handoff is up to date again, and it helped: thank you.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

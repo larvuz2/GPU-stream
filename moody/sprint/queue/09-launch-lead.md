@@ -6,8 +6,8 @@
 
 # Queue: Launch lead
 
-Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
-to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,21 +32,18 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 
 Ads are not yours: they have an owner.
 
-## L40 · Spanish for V71, V70, V65, V59, and V80
+## L42 · Facts for V92, the window that turns into a mirror
 
-And V69, V72, V73: the eight newest in `posts.md` on `claude/sprint-08-editor`. Gus posts them, so this comes first. Change only what is wrong.
+Two sources each: how much light one pane of window glass gives back at a steep look (about 4 percent for each of its two faces, if that holds); that this share is the same by day and by night; and how much brighter a lit room is than a street at night, only as far as a careful wording needs it. With what not to say.
 
-## L38 · Facts for V85, the starlings
+## L43 · Facts for V91, one face and three pictures
 
-Two sources each: that a starling in a flock goes by about the nearest six or seven birds, however far away they are (Ballerini and others, 2008); that no bird leads; what is known, and what is not, about why they do it, and about a falcon's part in it. With what not to say.
+Two sources each: the old experiment in editing that carries Kuleshov's name, what is really known of it (the film is said to be lost), and what later tries of it found. Then one sentence that a film may say without the name, and one with it.
 
-## L39 · Facts for V86, the coast
+## L44 · Ten invitations, before they are spoken
 
-Two sources each: that the measured length of a coast grows as the ruler shrinks; whose finding it is (Richardson, Mandelbrot 1967); and how to say it without "infinite", if that is not fair of a real coast.
-
-## L41 · Facts for V89, Cleopatra
-
-Two sources each: the years of the Great Pyramid, of Cleopatra's life, and of the first landing on the Moon; the two distances, with how sure the first one is; and a wording that stays true for the whole range of dates. With what not to say.
+Each new film ends on a line of its own that invites the viewer to make a video by chatting (`answers.md`, 18:00 UTC; the angles in `moody/sprint/factory/README.md` on `claude/epic-wozniak-o4tvfa`). Once `media/*.json` of the four makers hold a `cta`, read them all beside each other, and say which sounds like an advertisement, promises more than the page does, or
+could stand in another film. Not a list of lines to copy: each line is its maker's. If none is there yet, pass over this card.
 
 ## L22 · The home page and the rest, once the patch is live
 
@@ -54,6 +51,6 @@ Two sources each: the years of the Great Pyramid, of Cleopatra's life, and of th
 
 ## Delivered or closed
 
-- **L01** to **L03**, **L05**, **L09** to **L21**, **L23** to **L29**, **L33** to **L37**: done. **L04**: seven pages passed, one dropped. **L08**: dropped. The launch film, L19, has passed; its 16:9 frame is with the Editor (E25).
+- **L01** to **L03**, **L05**, **L09** to **L21**, **L23** to **L29**, **L33** to **L41**: done. **L04**: seven pages passed, one dropped. **L08**: dropped. The launch film, L19, has passed; its 16:9 frame is with the Editor (E25).
 - **L30**: done, and final: V05 stays, V08 is a spare. **L32**: done, with the warning about "on average". **L31**: done. The building of Indianapolis is a card, V77. The whale is not: a dead animal blown apart. London Bridge waits.
 - After these there is no work here that an answer from Gus does not release. An empty shift is then right: three lines and stop.

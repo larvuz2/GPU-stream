@@ -6,8 +6,8 @@
 
 # Queue: Sound designer
 
-Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
-to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,6 +16,11 @@ of the last hour were not seen.
 
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
+
+## S27 · Four that passed at 18:29 UTC
+
+In this order, on the makers' newest pictures: **V68** (place 4; your bed, and the times in the film maker's handoff), **V83** (no bed; cues in `src/darkroom/film.py` of the demo maker), **V78** (its lines and turns have not moved), and **V74** (`tools/v74.sh`; compare its picture with the film maker's branch first, since one push of the paw may go).
+**V81** and **V20** came back: wait for them. This comes before S29, except that a bed for V75 is worth more than a second look at anything.
 
 ## S29 · Real instruments, from now on
 
@@ -27,15 +32,14 @@ you already have, and say so in the handoff. Of the objects, leave `elec`, `bass
 
 1. **V75 first**, everybody moves up: the film maker cuts it in this shift to the times of your bed. Play it again on a small group (a clarinet, pizzicato, and a woodblock would suit crabs), with the same turns at the same seconds, so that nothing has to be cut again.
 2. Then **V87** (three breaths, each larger, then one small one), **V85** (a flock that folds, a falcon), and **V88** (a poster that comes apart), each on another group of players.
-3. The sixty-four that passed stay as they are. The six waiting films were begun before, so their beds may stay too. V83 has only a draft and no bed: give it players.
+3. The films that passed stay as they are. V68, V74, V78, V81, V20, and V83 were begun before, so their beds may stay too. V83 has only a draft and no bed: give it players.
 4. Write which instruments and recordings are in a film, with their licenses, into its `credits`.
 
 A synthesized voice for the spoken lines is not meant. Leave the voice room: `composer.md`, "Room for the voice".
 
-## S27 · What passes next
+## S30 · Passed files are closed
 
-All sixty-four passed videos have their final sound. Six pictures are with the Gatekeeper or their makers. Once passed: **V74** (`tools/v74.sh`; its times did not move), **V68** (on your bed, with the times in the film maker's handoff), **V83** (cues in `src/darkroom/film.py` of the demo maker), **V20** (cues in the motion designer's handoff), **V81** (on your bed; two words of its end may change),
-**V78**, delivered again at 18:03 UTC: its lines and turns have not moved.
+On the branch of the session that posts for Gus it is written that a film is cleared by its exact file, and that a changed cut needs a new yes. So do not touch the sound of a film whose mix is final, unless Gus asks for it. V05 was the last.
 
 ## S19 · After Gus has listened
 

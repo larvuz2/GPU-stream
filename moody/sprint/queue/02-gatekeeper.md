@@ -6,8 +6,8 @@
 
 # Queue: Gatekeeper
 
-Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
-to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,25 +35,15 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G37 · V74 again
+## G41 · V81 and V20, as they come back
 
-**V74** first (`claude/sprint-05-film-maker`, 17:43 UTC): the fish stays inside the glass now, seen in sixteen frames from 0.8 to 2.8 s, and from 4.5 s it looks at the scratch and up at the window. The cat still slides in at 15.4 s. The tester's two readers both left at second 8, at the paw doing the same thing again (`t29.md`): is that worth one push less?
-
-## G38 · Four new ones
-
-1. **V68**, the paper boat and the drain (`claude/sprint-05-film-maker`, 17:53 UTC). From twenty-four frames the strongest: the danger is there in the first second. Is second 5 to 7.5, the boat at the twig, too long? The street is V27's at another hour.
-2. **V81**, a child who wants to net the sun's blue (`claude/sprint-03-shader-artist`, 17:45 UTC). It tells the fact of V16: can both stand on one account? The end says "somebody else's blue sky"; the Launch lead calls that fair only with "**some of**" (`facts.md`, L37). That is a change to ask for.
-3. **V20**, the straight line over land (`claude/sprint-04-motion-designer`, 17:50 UTC). The bend on the flat map is the moment. Does the first second hold a stranger?
-
-4. **V83**, a flat picture developed (`claude/sprint-06-demo-maker`, 17:54 UTC). The first film with the real LightCraft in it. From twenty-four frames: the app's window is small, and the words over the picture change six times. Does the first second say what is wrong with the picture?
-
-5. **V78** again (`claude/sprint-03-shader-artist`, 18:03 UTC), the race on the window. Its three changes are in, by the frames I looked at: it opens on the race, the hand comes from below the chin, and our drop holds only hair, face, and coat.
-
-Place, and the second at which a stranger would leave.
+Only what you asked for. V20 has one thing more, from the tester's readers (`t30.md` on `claude/sprint-11-new-user-tester`): neither could say **why** the line bends. If the map folds into the globe before their eyes, that may be the answer; look whether it is.
 
 ## G40 · What a new film has to have, besides
 
 Gus's word of 18:00 UTC (`answers.md`), for films **begun** after it: **V75**, **V79**, and **V82** to come, and **V84** to **V90**. The seven above, delivered or half made before, are judged as before. Three more questions, and each "no" is a `fix`, not a `drop`:
+
+First to come are **V75**, **V85**, **V87**, and **V88**.
 
 1. **The invitation.** One line of its own just before "moody.tools", 6 to 16 words, about chatting, over a living picture. `ledger.py check "<line>"` (`moody/sprint/factory/tools/` on `claude/epic-wozniak-o4tvfa`) refuses a copy, but it knows the factory's films only: hold the line against the `cta` of our own newest films too. Could it stand in another film? Then it is a phrase.
 2. **What the viewer takes away.** Does the film give what `takeaway` in its `.json` promises?
@@ -61,13 +51,13 @@ Gus's word of 18:00 UTC (`answers.md`), for films **begun** after it: **V75**, *
 
 The picture may pass while the music is missing. A film whose **final** music is synthesized does not.
 
-## G39 · Final sound
+## G42 · Final sound
 
-V77, V73, and V71 on its new picture, and V05, whose low notes were doubled for a phone speaker: compare, then "Final" on the page. Then the Editor's eight new covers and openings.
+**V68** (place 4), **V83**, **V78**, and **V74** are being mixed: compare, then "Final" on the page.
 
 ## Delivered or closed
 
-- **G01** to **G36**: done, within seven minutes of the start. Your page holds sixty films and the launch film. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
+- **G01** to **G39**: done, within nine minutes of the start. Your page holds sixty-four films and the launch film. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
 - Passed: every card in the table of your handoff. Dropped: **V15**.
 - Your ranking and the tester's scroll test disagree on V55, V29, V30, and V27. Both stay: yours decides which films are among the fifteen, theirs in what order they are posted.
 - Verdicts come before the page, and before trials.
