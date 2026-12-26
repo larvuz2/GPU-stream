@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 13 (26 December, 15:55 UTC). Fifty-five videos have passed; the target was forty. The most valuable first. Links open the file on its branch.
+Brought up to date at hour 14 (26 December, 16:40 UTC). Fifty-nine videos have passed, all with their final sound; the target was forty. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -23,9 +23,9 @@ The small repair it waited for is in. The tester built the newest version and fo
 ([t19.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t19.md)). Of the older bugs, two go with a small patch that waits for #154, one cannot be seen in the demo, and one
 stays, in the demo only. The site builds and its tests pass. The tester has
 read the wording of the last push too, and it holds ([t21.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t21.md)). Billing now tells a free account what it can start.
-One more small push comes in the hour after 16:20 UTC (two films that play at once, one old sentence); then nothing more goes in.
+One more small push is under way (two films that play at once, one old sentence); then nothing more goes in.
 
-It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 15:25 UTC), so whoever reads only
+It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 16:24 UTC), so whoever reads only
 that page never learns that one video is free.
 
 **Recommendation:** open it as soon as item 1 works.
@@ -123,22 +123,23 @@ one. Neither has changed since. I read the names only and ran neither. #154 also
 - **Answers for the first day's mail**: the choices left to you are marked CHOOSE in
   [support.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/support.md).
 
-## 11. Pause four seats, or let them go on
+## 11. Pause four seats now
 
-The Product engineer, the Launch lead, the tester, and the Scout each write that a further shift is worth little until something of yours moves: items 1, 2, and 7, or a test account. Each has one to three small cards for the hour after 16:20 UTC, then none.
+The Product engineer, the Launch lead, the tester, and the Scout each write that a further shift is worth little until something of yours moves: items 1, 2, and 7, or a test account. The Scout has nothing left to do; the others have an hour's small cards.
 
-**Recommendation:** take `09-launch-lead`, `10-product-engineer`, `11-new-user-tester`, and `12-scout` out of `seats` in `launch.json` after 17:15 UTC, unless items 1 or 2 have moved. Let the four makers run to
+**Recommendation:** take `12-scout` out of `seats` in `launch.json` now, and `09-launch-lead`, `10-product-engineer`, and `11-new-user-tester` after 18:15 UTC, unless items 1 or 2 have moved. Let the four makers run to
 hour 24, on films that could enter the first fifteen. Then decide with the brief of hour 24. If you do nothing, those four seats go on starting every hour, and most of their shifts will be empty.
 
 ## Ready when you are
 
-Fifty-five videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). The newest four, V67, V62, V23, and V64, have their final sound, which the page did not have yet at 15:29 UTC.
+Fifty-nine videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V38 and V39, which better ones replaced. The newest four, V71, V70, V65, and V59, got their final sound at 16:33 UTC, after the page was last changed.
 Before V62, V64, or V65 is posted, somebody should open the sources named in its `.json`: no machine here can.
 
-If you watch only five, take **V60** (a robot gives its umbrella away), **V27**, **V32**, **V48**, and [**V66**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V66.mp4) (a shy ghost in an elevator). Then V53, the
-church that drove across town, and V40, which promises to follow the drums: nobody here can hear whether it does. **V67**, a snail that wants a strawberry, passed this hour and is ranked fifth:
-[V67](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V67.mp4). **V71**, a portrait that steals a cake, has no verdict yet, and may be the best joke of all:
-[V71](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V71.mp4), its sound still a draft.
+If you watch only five, take **V27** (a taxi and a dog), **V32** (a night train), [**V71**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V71.mp4) (a portrait that steals a cake, new, and the best joke of all), **V48** (a giant on a wall), and **V60** (a robot
+gives its umbrella away). Then V53, the church that drove across town, [**V70**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V70.mp4), a sheep that will not jump, and [**V65**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V65.mp4), a wood full of fireflies: the last two are new.
+V40 promises to follow the drums, and nobody here can hear whether it does.
+
+The accounts need a name and one line each: [profiles.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/profiles.md). The word "every" still comes out of it, because some of the films are demos.
 
 The launch film has passed too: [L19](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-launch.mp4). It also has a [wide version](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-wide.mp4), for places that ask for one. Watch it once with the sound on before it goes on a page.
 
