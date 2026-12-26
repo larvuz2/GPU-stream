@@ -622,7 +622,7 @@ MAX_AD_ACCOUNTS = 20
 # forgot. Whatever else the column may come to hold is not connected
 AD_ACTIVE = "active"
 AD_FORGOTTEN = "forgotten"
-# Who ads are for on a deployment with Pipeboard's key (`Config.ads_for`): the team alone, or every account
+# Who ads are for on a deployment with Pipeboard's key (`Config.ads_for`): every account, or the team alone
 ADS_FOR_TEAM = "team"
 ADS_FOR_EVERYONE = "everyone"
 # The most a call of an ad platform's tool may carry as its arguments, as JSON
@@ -977,8 +977,8 @@ class Config:
     # Pipeboard's partner key, through which a project connects its Meta Ads and Google Ads accounts and its agent
     # manages them (`pipeboard.py`); unset leaves ads off
     pipeboard_key: str = field(default="", repr=False)
-    # Who ads are for where that key is set (`Sessions.ads_open`): the team (`team_emails`), or every account
-    ads_for: str = ADS_FOR_TEAM
+    # Who ads are for where that key is set (`Sessions.ads_open`): every account, or the team alone (`team_emails`)
+    ads_for: str = ADS_FOR_EVERYONE
     # Signs GitHub's `state` and seals the tokens it grants and a person's own Anthropic key; any long random string
     secret_key: str = field(default="", repr=False)
     # The accounts, by email in lowercase, that may start apps of status `team`
