@@ -1,0 +1,56 @@
+{
+  "card": "V08",
+  "title": "How deep does the ocean go?",
+  "style": "GLSL explainer: one descent at true depths, then the whole water column to scale with Everest stood in it",
+  "feature": "an explainer drawn in code",
+  "claims": [
+    {
+      "text": "by 200 meters, sunlight is almost gone; at 1,000, none",
+      "source": "https://oceanservice.noaa.gov/facts/light_travel.html and https://oceanexplorer.noaa.gov/facts/light-distributed.html (read in search results only)"
+    },
+    {
+      "text": "at 1,000 m an anglerfish brings its own light",
+      "source": "https://ocean.si.edu/ocean-life/fish/meet-tiny-bacteria-give-anglerfishes-their-spooky-glow (bacteria in the lure) and https://news.cornell.edu/node/302036 (anglerfish more than 1,000 m down) (read in search results only)"
+    },
+    {
+      "text": "sperm whales can dive past 2,000 m",
+      "source": "https://adfg.alaska.gov/index.cfm?adfg=spermwhale.main: capable of over 3,050 m; routine dives are about 610 m (read in search results only)"
+    },
+    {
+      "text": "the Titanic lies at 3,800 m",
+      "source": "https://oceanexplorer.noaa.gov/?p=13754 and https://noaa.gov/node/10822 (read in search results only)"
+    },
+    {
+      "text": "octopuses live here too (6,000 m)",
+      "source": "A dumbo octopus filmed at 6,957 m in the Java Trench: https://link.springer.com/article/10.1007/s00227-020-03701-1 and https://www.guinnessworldrecords.com/world-records/83167-deepest-octopus (read in search results only)"
+    },
+    {
+      "text": "the deepest fish ever filmed: 8,300 (8,336 m)",
+      "source": "https://nhm.ac.uk/discover/news/2023/april/deepest-ever-fish-filmed-depth-8336-metres.html (read in search results only)"
+    },
+    {
+      "text": "the bottom, almost 11 kilometers; 10,935 m; amphipods live there",
+      "source": "Greenaway et al. 2021 via https://repository.library.noaa.gov/view/noaa/33477; Hirondellea gigas at 10,897 m, https://pmc.ncbi.nlm.nih.gov/articles/PMC6449124 (read in search results only)"
+    },
+    {
+      "text": "put Mount Everest down here and its peak is still 2 km under water",
+      "source": "Everest 8,849 m (China and Nepal survey, 2020); 10,935 - 8,849 = 2,086 m. https://www.livescience.com/how-deep-is-the-mariana-trench (read in search results only)"
+    },
+    {
+      "text": "to scale: the depths; not the drawings",
+      "source": "v08.glsl: two pixels a meter while descending, one linear scale in the final chart. The animals, the wreck, and the mountain's width are not to scale, and the places are from different seas, put in one column"
+    },
+    {
+      "text": "Drawn in code.",
+      "source": "v08/v08.glsl and v08/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"
+    }
+  ],
+  "credits": [
+    "Hashes from moody/skills/shaders",
+    "Voice: Kokoro af_heart, spoken with the Scout's read_aloud.py",
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V08"
+}
