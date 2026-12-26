@@ -17,6 +17,7 @@
 import { IDLE_SHUTDOWN_MINUTES, catalog } from '../../lib/catalog';
 import { creditCount, usd } from '../../lib/format';
 import type { ContentPage } from '../types';
+import { BEYOND_FREE, FREE_COVER } from './free';
 
 /** How a list reads inside a sentence: “a, b, and c”. */
 const listFormat = new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' });
@@ -1117,7 +1118,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free way to try AI VFX in Moody?',
-        answer: `New accounts start with ${START_CREDITS} free credits and no card for their first pictures; video and machine minutes in Blender, PhotoCraft, FilmCraft, and the Cut Room come with a plan. FilmCraft in your own browser tab costs no credits for the app.`,
+        answer: `New accounts start with ${START_CREDITS} free credits and no card. ${FREE_COVER} ${BEYOND_FREE} FilmCraft in your own browser tab costs no credits for the app.`,
       },
       {
         question: 'Can I composite my own footage?',

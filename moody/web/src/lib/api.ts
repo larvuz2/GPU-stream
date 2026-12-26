@@ -354,6 +354,16 @@ export interface UnrealLicense {
   accepted: boolean;
 }
 
+/** What the free sign-up credits open to an account that is not paid for. */
+export interface FreeAccount {
+  /** The free videos still to make. */
+  clips_left: number;
+  /** The whole minutes of each app's machine still open, by app. */
+  engine_minutes: Record<string, number>;
+  /** Whether its address is at a throwaway mail domain, so it was granted no credits. */
+  throwaway_mail: boolean;
+}
+
 /** The signed-in account. */
 export interface Me {
   /** The account's identifier. */
@@ -362,6 +372,11 @@ export interface Me {
   email: string;
   /** The credit balance, to a thousandth of a credit; shown whole, rounded down. */
   credits: number;
+  /**
+   * What is open to an account that is not paid for, or `null` for one that is; absent from a
+   * control plane that holds none to anything.
+   */
+  free?: FreeAccount | null;
   /** The plan, or `null` without one; absent from a control plane without plans. */
   plan?: AccountPlan | null;
   /** The perks the account has claimed or its plan qualifies for; absent from a control plane without perks. */
@@ -371,6 +386,11 @@ export interface Me {
    * control plane that does not say, which reads as not.
    */
   ads_open?: boolean;
+  /**
+   * Whether cloud engines and video are open to the account: it has a plan, or credits bought or
+   * granted; absent from a control plane that does not say.
+   */
+  engines_open?: boolean;
   /** The person's own Anthropic key, or `null` without one; absent from a control plane that takes none. */
   own_key?: OwnKey | null;
   /** The person's ChatGPT plan; absent from a control plane that offers none. */
@@ -1314,6 +1334,13 @@ export interface TextData {
    * this one, which is how a block appears while it is written.
    */
   block?: string;
+  /**
+   * On a passing `thinking` event, what the turn is doing: `writing` a long input of a call, its
+   * size in `text`, or `running` a command whose last line of output is `text`.
+   */
+  now?: 'writing' | 'running';
+  /** The call a `running` line is of. */
+  call_id?: string;
   /** Whether the block is still being written. */
   partial?: boolean;
 }
@@ -1386,6 +1413,8 @@ export type LibraryData =
   | {
       /** The library's sections, in the order they are shown. */
       sections: string[];
+      /** The project's new kind, where the agent changed it, which the page reads the project again on. */
+      format?: string;
     };
 
 /** An engine of the project was started or changed state. */
@@ -1546,6 +1575,8 @@ export interface GameWorldData {
   look: Record<string, unknown>;
   /** Every thing in the world, each with an `id` and a `shape`. */
   things: Record<string, unknown>[];
+  /** The play settings the game sets, such as its action; left out sets none. */
+  play?: Record<string, unknown>;
 }
 
 /** A script of a game: its name and the file of the manifest's `files` its code is in. */
@@ -1854,12 +1885,12 @@ export type BoardPicture = (typeof BOARD_PICTURES)[number];
 
 /**
  * What a turn can stop at, or a step of it be refused for: one of the person's limits, a balance
- * that ran out, a step that needs a plan (a cloud engine, a video), which the turn goes on past, a
+ * that ran out or whose rest is kept for a free account's video (`video`, `VIDEO_KEPT` in the same file as `time`), a step that needs a plan (a cloud engine, a video), which the turn goes on past, a
  * publish or share of an Unreal game before the person agreed to Epic's license (`unreal_license`),
  * the time a turn may run (`time`, `TIME_REACHED` in `moody/control/turn.py`), which no setting moves,
  * or the usage limit of the person's ChatGPT plan (`chatgpt_plan`), which ChatGPT's settings manage.
  */
-const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'plan', 'unreal_license', 'time', 'chatgpt_plan'] as const;
+const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'video', 'plan', 'unreal_license', 'time', 'chatgpt_plan'] as const;
 
 /** What a turn stopped at. */
 export type StopLimit = (typeof STOP_LIMITS)[number];
@@ -1873,6 +1904,18 @@ export interface ErrorData {
    * plan, Epic's license, its time, or their ChatGPT plan's usage limit.
    */
   limit?: StopLimit;
+  /** What the stopped turn leaves; absent from a control plane that tells none. */
+  progress?: StopProgress;
+}
+
+/** What a turn that stopped at a limit leaves: what it kept, and the plan's steps done and left. */
+export interface StopProgress {
+  /** The names of what it kept in the library. */
+  files: string[];
+  /** The titles of the plan's steps that are done. */
+  done: string[];
+  /** The titles of the plan's steps that are not. */
+  left: string[];
 }
 
 /** Where a subagent stands; `completed`, `failed`, and `stopped` are final. */
@@ -2652,6 +2695,8 @@ export interface AgentModel {
   loops: string[];
   /** Whether the catalog features it, which Settings offers first. */
   featured: boolean;
+  /** Whether it opens with a plan or added credits, so the account cannot choose it now. */
+  locked?: boolean;
 }
 
 /**
@@ -2667,6 +2712,8 @@ export interface AgentModels {
   default_model: string;
   /** The models. */
   models: AgentModel[];
+  /** The line that says what opens the locked models, or `""` where none is locked. */
+  locked_note?: string;
 }
 
 /** One model a video or a picture can be made with, as Settings lists it. */
@@ -3798,9 +3845,18 @@ const isAccountSource: Guard<AccountSource> = (value): value is AccountSource =>
 const isIdea: Guard<Idea> = (value): value is Idea =>
   isRecord(value) && isString(value.label) && isString(value.ask) && arrayOf(isString)(value.from);
 
+/** Checks a value into a {@link FreeAccount}. */
+const isFreeAccount = (value: unknown): value is FreeAccount =>
+  isRecord(value) &&
+  isNumber(value.clips_left) &&
+  isRecord(value.engine_minutes) &&
+  Object.values(value.engine_minutes).every(isNumber) &&
+  isBoolean(value.throwaway_mail);
+
 /** Checks a value into a {@link Me}. */
 export const isMe: Guard<Me> = (value): value is Me =>
   isRecord(value) &&
+  optional(nullable(isFreeAccount))(value.free) &&
   optional(isUnrealLicense)(value.unreal_license) &&
   optional(isAccountUsage)(value.usage) &&
   optional(isAccountSource)(value.source) &&
@@ -3811,12 +3867,17 @@ export const isMe: Guard<Me> = (value): value is Me =>
   optional(nullable(isAccountPlan))(value.plan) &&
   optional(arrayOf(isAccountPerk))(value.perks) &&
   optional(isBoolean)(value.ads_open) &&
+  optional(isBoolean)(value.engines_open) &&
   optional(nullable(isOwnKey))(value.own_key) &&
   optional(isChatGPTPlan)(value.chatgpt) &&
   isNullableNumber(value.max_sessions) &&
   optional(isLimits)(value.limits) &&
   optional(isNullableString)(value.name) &&
   optional(isSettingValues)(value.settings);
+
+/** Checks a value into a {@link StopProgress}. */
+const isStopProgress: Guard<StopProgress> = (value): value is StopProgress =>
+  isRecord(value) && isStrings(value.files) && isStrings(value.done) && isStrings(value.left);
 
 /** Checks a value into a {@link PlanItem}. */
 const isPlanItem: Guard<PlanItem> = (value): value is PlanItem =>
@@ -4403,7 +4464,8 @@ const isSentMessage: Guard<SentMessage> = (value): value is SentMessage =>
 
 /** Checks a value into the data of a piece of the agent's reply or reasoning. */
 const isTextData: Guard<TextData> = (value): value is TextData =>
-  isRecord(value) && isString(value.text) && optional(isString)(value.block) && optional(isBoolean)(value.partial);
+  isRecord(value) && isString(value.text) && optional(isString)(value.block) && optional(isBoolean)(value.partial) &&
+  (value.now === undefined || value.now === 'writing' || value.now === 'running') && optional(isString)(value.call_id);
 
 /** Checks a value into a {@link ToolStartData}. */
 const isToolStart: Guard<ToolStartData> = (value): value is ToolStartData =>
@@ -4709,7 +4771,13 @@ export function parseEvent(value: unknown): StudioEvent | null {
         const { asset } = data;
         return { ...envelope, kind: 'library', data: data.asked === true ? { asset, asked: true } : { asset } };
       }
-      return isStrings(data.sections) ? { ...envelope, kind: 'library', data: { sections: data.sections } } : null;
+      return isStrings(data.sections)
+        ? {
+            ...envelope,
+            kind: 'library',
+            data: isString(data.format) ? { sections: data.sections, format: data.format } : { sections: data.sections },
+          }
+        : null;
     case 'engine':
       return isSession(data.engine) ? { ...envelope, kind: 'engine', data: { engine: data.engine } } : null;
     case 'screen':
@@ -4740,7 +4808,11 @@ export function parseEvent(value: unknown): StudioEvent | null {
       return {
         ...envelope,
         kind: 'error',
-        data: { message: data.message, ...(oneOf(STOP_LIMITS)(data.limit) ? { limit: data.limit } : {}) },
+        data: {
+          message: data.message,
+          ...(oneOf(STOP_LIMITS)(data.limit) ? { limit: data.limit } : {}),
+          ...(isStopProgress(data.progress) ? { progress: data.progress } : {}),
+        },
       };
     default:
       return null;
@@ -5018,7 +5090,9 @@ export function parseAgentModels(body: unknown): AgentModels {
       can: model.can,
       loops: model.loops,
       featured: model.featured,
+      locked: model.locked === true,
     })),
+    locked_note: isString(body.locked_note) ? body.locked_note : '',
   };
 }
 

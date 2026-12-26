@@ -2,20 +2,41 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Moody's Blender tools, for a saved .blend of this machine's project.
+"""Moody's Blender tools, for the files and scripts of this machine's project.
 
-    selkies-modal-blender-tool render FILE [--frame N | --from F --to L | --animation] [--final] [--within SECONDS] [--format png|png16|exr]
-    selkies-modal-blender-tool turntable FILE TARGET... [--seconds S] [--final] [--within SECONDS]
-    selkies-modal-blender-tool orbit FILE [--target NAME]... [--seconds S] [--elevation DEGREES] [--final] [--within SECONDS]
+    selkies-modal-blender-tool run SCRIPT [--file IN.blend] [--save OUT.blend] [--within SECONDS] [--glimpse]
+    selkies-modal-blender-tool convert IN OUT... [--cameras] [--lights] [--glimpse]
+    selkies-modal-blender-tool render FILE [--frame N | --from F --to L | --animation] [--good | --final] [--within SECONDS] [--format png|png16|exr]
+    selkies-modal-blender-tool turntable FILE TARGET... [--seconds S] [--good | --final] [--within SECONDS]
+    selkies-modal-blender-tool orbit FILE [--target NAME]... [--seconds S] [--elevation DEGREES] [--good | --final] [--within SECONDS]
     selkies-modal-blender-tool cameras FILE
     selkies-modal-blender-tool sheet FILE [--count N]
     selkies-modal-blender-tool looks FILE [--frame N] [--looks NAME,...] [--exposures STOPS,...] [--temperatures KELVIN,...]
     selkies-modal-blender-tool health FILE
+    selkies-modal-blender-tool angles FILE [--target NAME]...
+    selkies-modal-blender-tool light FILE [--save OUT.blend]
 
 Every tool that renders also takes `--camera NAME`, `--name NAME` (what the
 result is called, as a file name: lowercase, hyphens), `--clay`,
 `--hide PREFIX...`, `--show COLLECTION...`, `--samples N`, `--engine`,
-`--exposure STOPS`, `--view NAME`, and `--sun-elevation DEGREES`.
+`--exposure STOPS`, `--view NAME`, `--sun-elevation DEGREES`, `--fit` (a
+camera for a file that has none and light for one that has none of its own, in
+this render only; `light_kit.py`), and `--whole` (a lens widened just enough to
+keep the subject in the picture, in this render only; `framing.py`).
+
+`run` executes a Python script in a Blender without a window, on an empty scene
+or on `--file`, and saves the scene (`script_kit.py`): the slow operators are
+done through the data API with the same result (`fast_ops.py`), the script's
+own render is held, what it saves or exports stays in the project folder, a
+line of progress comes every few seconds, and at `--within` seconds
+(`RUN_SECONDS` unless given) it is stopped, what it made is saved, and the
+report says which step took the time. `convert` moves a model between `.blend`,
+GLB, glTF, FBX, OBJ, STL, and USD and reports what each file holds
+(`convert_kit.py`); a GLB or glTF leaves the scene's cameras and lights out
+unless `--cameras` or `--lights` asks. With `--glimpse` either one goes on to the picture: a still
+from the file's camera, or `SHEET_FRAMES` frames across the range on one sheet
+where something in it moves. Neither needs a saved file or a window, so both run
+on a machine with no GPU and no display.
 
 Each runs its part in a Blender without a window on the file as it was last
 saved (`moody_blender.py`), so the Blender on the Screen stays free and the
@@ -34,7 +55,16 @@ display draws without its GPU. `health` notes a file that names another.
 A tool makes a **glimpse** unless told `--final`: the same picture small and
 quick (`GLIMPSE_SIDE`, at most 16 samples, denoised), to be shown and judged
 before anything is rendered in full. The full render is the same command with
-`--final`: the file's own size and samples.
+`--final`: the file's own size and samples. Between the two, `--good` makes a
+clip fit to deliver and post within `--within` seconds (`GOOD_SECONDS` unless
+given): up to 960 pixels on its long side, its real length at the file's rate,
+few samples and the denoiser, as many frames rendered as fit and the ones
+between made from their depth and motion (`moody_blender.smoothed`,
+`between.py`). `renders/<name>-good.mp4`, and the report says `size`,
+`samples`, `rendered`, `filled`, `fps`, and `seconds_long`.
+
+What a camera cuts off is in `cut_off`, one sentence, on a still or on most
+frames of a clip: the subject is everything but wide flat ground.
 
 - `render`: the frame the file was saved on, `--frame N`, or a clip of
   `--from F --to L` (both included) or of the scene's whole range
@@ -57,6 +87,12 @@ before anything is rendered in full. The full render is the same command with
   Blender's own; `--exposures` and `--temperatures` vary one setting. Each
   look reports its brightness and the settings to write into the file once
   one is chosen.
+- `angles`: one object or scene from three sides on one sheet, the flat ground
+  left out of the framing: where holes, slabs, floating and sunken parts show.
+- `light`: the light a glimpse lends a file that has none of its own, written
+  into a copy of it (the one tool here that saves a file).
+- A moving scene's glimpse after `run` or `convert` is a short clip (`video`)
+  and a sheet of four of its frames (`picture`), in one Blender.
 - `health`: what would spoil a render or an export, as `renders/<file>-health.md`.
 
 A glimpse reports `final_render_minutes`, for the person. It ends with a frame
@@ -75,10 +111,14 @@ missing object, a frame that failed.
 
 A full render takes as long as it takes, so it is run as a session job
 (`selkies-modal-job start render -- selkies-modal-blender-tool render ... --final`),
-which the session counts as use while it runs; a glimpse is waited for.
+which the session counts as use while it runs; a glimpse and a good clip are
+waited for. A full clip run outside a job (`SELKIES_MODAL_JOB` unset) stops
+after its first frame where it would outlast `HELD_SECONDS`, says the minutes
+and the job's command, and keeps what it rendered for the job.
 
 Exit status: 0 done, 1 refused (no such file, camera, or object, in the
-tool's words), 3 Blender ended without doing it, 5 ffmpeg failed.
+tool's words, or a script of `run` that raised), 3 Blender ended without doing
+it, 5 ffmpeg failed, 124 a script stopped at its time.
 """
 
 from __future__ import annotations
@@ -87,12 +127,16 @@ import argparse
 import collections
 import json
 import math
+import os
 import re
+import shlex
 import shutil
+import signal
 import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -103,14 +147,30 @@ from render_kit import RESULT_PREFIX, contact_sheet, encode, fail, renders, side
 
 # How a .blend starts: as Blender writes it, or compressed (Zstandard, and gzip before Blender 3.0)
 BLEND_STARTS = (b"BLENDER", b"\x28\xb5\x2f\xfd", b"\x1f\x8b")
+# The variables of the environment a person's script is run without
+SECRET_NAME = re.compile(r"TOKEN|SECRET|KEY|PASSWORD|CREDENTIAL|AUTH", re.IGNORECASE)
 # The part that runs in Blender: where the image puts it, else beside this file
 INSIDE = next((path for path in (Path("/usr/local/share/selkies-modal/blender/moody_blender.py"), HERE / "moody_blender.py") if path.exists()), None)
+# What `convert` reads and writes, as `convert_kit.FORMATS` in Blender has them
+FORMATS = (".blend", ".glb", ".gltf", ".fbx", ".obj", ".stl", ".usd", ".usda", ".usdc", ".usdz")
 # A glimpse's long side in pixels: a still's, and a frame's of a clip or a sheet
 GLIMPSE_SIDE = {"still": 640, "clip": 480, "sheet": 320}
-# How long a clip's glimpse may keep refining, in seconds, unless told
-WITHIN_SECONDS = 90.0
+# How long a clip's glimpse may keep refining, and a good clip may take for its frames, in seconds, unless told
+WITHIN_SECONDS, GOOD_SECONDS = 90.0, 110.0
 # The mean brightness, of 1, under which a picture is called black
 DARK = 0.02
+# How long `run` gives a script unless told, in seconds, and how much longer before Blender is ended where it will not stop
+RUN_SECONDS = 60.0
+HUNG_SECONDS = 90.0
+# How often a quiet Blender is said to be still working, in seconds
+QUIET_SECONDS = 10.0
+# The frames on the sheet that shows a moving scene
+SHEET_FRAMES = 4
+# How long a moving scene's first look may render its clip, in seconds, and the samples a frame of it takes
+CLIP_SECONDS = 26.0
+CLIP_SAMPLES = 2
+# The sides `angles` looks from
+ANGLES, ANGLE_SIDE = 3, 560
 # A frame is odd where it differs from both neighbors by more than this many times what they differ from
 # each other, plus this much of 255, on small gray copies
 ODD_TIMES, ODD_LEVELS = 1.25, 1.0
@@ -127,30 +187,54 @@ MOODS = {
 DEFAULT_MOODS = ("as it is", "punchy", "warm", "cool")
 
 
-def blender(file: Path, tool: str, arguments: dict) -> tuple[dict, float]:
-    """Run one of `moody_blender.TOOLS` on a file in a Blender without a window; its answer, and how long Blender took.
+def said_when_quiet(heard: list[float], done: threading.Event, began: float) -> None:
+    """Print that Blender is still working whenever it has said nothing for `QUIET_SECONDS`, until `done`."""
+    while not done.wait(1.0):
+        now = time.monotonic()
+        if now - heard[0] >= QUIET_SECONDS:
+            heard[0] = now
+            print(f"Blender is still working, {now - began:.0f} s.", file=sys.stderr, flush=True)
 
-    Each frame's line is passed on to standard error as it is rendered, so a job's log shows how far it is.
+
+def blender(file: Path | None, tool: str, arguments: dict, limit: float | None = None) -> tuple[dict, float]:
+    """Run one of `moody_blender.TOOLS` on a file, or on none, in a Blender without a window; its answer, and how long Blender took.
+
+    Each frame's and each script's line of progress is passed on to standard error as it comes, with a line of this
+    process's own while Blender says nothing, so a caller and a job's log show how far it is. With a `limit` in
+    seconds, a Blender still running at it is ended.
 
     Raises:
         SystemExit: 1 where the tool refused or the machine has no Blender, 3 where Blender ended without an answer.
     """
-    command = ["blender", "-b", str(file), "--python-exit-code", "1", "--python", str(INSIDE), "--", json.dumps({"tool": tool, "arguments": arguments})]
+    opened = [str(file)] if file else ["--factory-startup"]
+    command = ["blender", "-b", *opened, "--python-exit-code", "1", "--python", str(INSIDE), "--", json.dumps({"tool": tool, "arguments": arguments})]
     began = time.monotonic()
     try:
-        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", env=scrubbed() if tool == "run" else None)
     except FileNotFoundError:
         fail(1, "This machine has no Blender.")
     answer, said = None, collections.deque(maxlen=40)
+    heard, done = [began], threading.Event()
+    threading.Thread(target=said_when_quiet, args=(heard, done, began), daemon=True).start()
+    ender = threading.Timer(limit, process.kill) if limit else None
+    if ender:
+        ender.daemon = True
+        ender.start()
     for line in process.stdout:
         if line.startswith(RESULT_PREFIX):
             answer = json.loads(line[len(RESULT_PREFIX):])
-        elif line.startswith("FRAME "):
-            print(line[6:].rstrip(), file=sys.stderr, flush=True)
+        elif line.startswith(("FRAME ", "PROGRESS ")):
+            heard[0] = time.monotonic()
+            print(line.split(" ", 1)[1].rstrip(), file=sys.stderr, flush=True)
         else:
             said.append(line.rstrip())
     status = process.wait()
+    done.set()
+    if ender:
+        ender.cancel()
     if answer is None:
+        if limit and time.monotonic() - began >= limit:
+            fail(124, f"Ended after {limit:.0f} s: one step of the script never gave Blender back, and nothing was saved. Find that step and do it with bpy.data or bmesh.")
         # A script that raised: the line of its traceback that names the error, before Blender's own about the script;
         # else what Blender itself reported as an error, as for a file it could not read
         raised = [line for line in said if re.match(r"\w+(\.\w+)*(Error|Exception)\b", line)] or [
@@ -160,6 +244,11 @@ def blender(file: Path, tool: str, arguments: dict) -> tuple[dict, float]:
     if "error" in answer:
         fail(1, answer["error"])
     return answer, time.monotonic() - began
+
+
+def scrubbed() -> dict[str, str]:
+    """The environment a script runs in: this one without its keys and tokens, since the script may be anyone's."""
+    return {name: value for name, value in os.environ.items() if not SECRET_NAME.search(name)}
 
 
 def unsaved(file: Path) -> str:
@@ -265,6 +354,7 @@ def asked_of(options: argparse.Namespace) -> dict:
     return {
         "camera": options.camera, "clay": options.clay, "hide": options.hide, "show": options.show, "samples": options.samples,
         "engine": options.engine, "exposure": options.exposure, "view": options.view, "sun_elevation": options.sun_elevation,
+        "fit": options.fit, "whole": options.whole,
     }
 
 
@@ -274,23 +364,45 @@ def shot_or_clip(file: Path, options: argparse.Namespace, name: str, asked: dict
     A clip's frames stay in a folder named for it; a still's one frame is rendered into a folder of its own
     that goes with the run, so a still never takes a clip's frames of the same name with it.
     """
-    preset = "final" if options.final else "glimpse"
-    asked = {**asked_of(options), **asked, "final": options.final, "side": GLIMPSE_SIDE["clip" if clip else "still"]}
+    preset = preset_of(options)
+    asked = {**asked_of(options), **asked, "final": options.final, "good": options.good, "side": GLIMPSE_SIDE["clip" if clip else "still"]}
     if not clip:
         with tempfile.TemporaryDirectory() as scratch:
             return made_in(Path(scratch), file, options, name, asked, clip)
     folder = renders() / f"{name}-{preset}"
     if options.final:
         asked["resume"] = fresh(folder, file, asked)
+        if not os.environ.get("SELKIES_MODAL_JOB"):
+            asked["held"] = as_a_job(name)
+            signal.signal(signal.SIGTERM, lambda *_: ended(folder, asked["held"]))
     else:
         shutil.rmtree(folder, ignore_errors=True)
-        asked["budget"] = options.within
+        asked["budget"] = options.within or (GOOD_SECONDS if options.good else WITHIN_SECONDS)
     return made_in(folder, file, options, name, asked, clip)
+
+
+def ended(folder: Path, job: str) -> None:
+    """A full clip stopped from outside, as by a command's time limit: say what is saved and how to go on from it."""
+    saved = len(list(folder.glob("frame_*.png")))
+    fail(124, f"Stopped with {saved} frames saved in {folder}. This goes on from them, as a job: `{job}`")
+
+
+def preset_of(options: argparse.Namespace) -> str:
+    """Which of the three qualities was asked for: `glimpse`, `good`, or `final`."""
+    return "final" if options.final else "good" if options.good else "glimpse"
+
+
+def as_a_job(name: str) -> str:
+    """The command that runs this same one as a session job, the file named by its whole path so it runs from anywhere."""
+    words = sys.argv[1:]
+    file = parsed(words).file
+    words = [str(Path(file).absolute()) if word == file else word for word in words]
+    return f"selkies-modal-job start {slug(name)}-final -- selkies-modal-blender-tool {shlex.join(words)}"
 
 
 def made_in(folder: Path, file: Path, options: argparse.Namespace, name: str, asked: dict, clip: bool) -> dict:
     """Render what `shot_or_clip` set up into `folder`, and finish it: a still copied out with its brightness read, a clip encoded and its frames compared."""
-    preset = "final" if options.final else "glimpse"
+    preset = preset_of(options)
     asked["folder"] = str(folder)
     warning = unsaved(file)
     report, seconds = blender(file, "render", asked)
@@ -313,22 +425,25 @@ def made_in(folder: Path, file: Path, options: argparse.Namespace, name: str, as
         # A full render that took up where a stopped one left off rendered only some of its frames in this run
         frames = [{"label": int(path.stem.split("_")[-1]), "file": str(path)} for path in sorted(folder.glob("frame_*.png"))]
         video = renders() / f"{name}-{preset}.mp4"
-        fps = report["fps"] / report["every"]
+        # The rate at which the frames there are last as long as the range does
+        fps = report["fps"] * len(frames) / report["of"]
         encode(folder, fps, video, preset, report.get("sound"))
         result = {
             "video": str(video), **common, "frames": len(frames), "of_frames": report["of"], "every": report["every"], "fps": round(fps, 3),
             "seconds_long": round(report["of"] / report["fps"], 2), "frames_folder": str(folder), "odd_frames": odd_frames(frames),
         }
         if report["every"] > 1:
-            result["note"] = f"A flipbook of one frame in {report['every']}: all of them did not fit in {options.within:g} s. --within gives it longer, --from and --to a part of it."
+            result["note"] = f"A flipbook of one frame in {report['every']}: all of them did not fit in {asked['budget']:g} s. --within gives it longer, --from and --to a part of it."
+        elif "held" in report:
+            result["note"] = f"{report['rendered']} frames were rendered, each held in place of its neighbors: none could be made between them, since {report['held']}."
         if frames and all(brightness(Path(shot["file"]))["mean"] < DARK for shot in frames[:: max(1, len(frames) // 5)]):
             warning = warning or "The frames are black: no light reaches what the camera sees, or the exposure is far too low."
-    if not options.final and shots:
+    if preset == "glimpse" and shots and asked.get("timed", True):
         estimate = final_seconds({**report, "shots": shots}, report["of"] if clip else 1, start)
         result["final_render_minutes"] = max(1, math.ceil(estimate / 60))
         result["final_render_seconds"] = round(estimate)
         result["final"] = report["full"]
-    for key in ("fitted_to", "radius", "camera_distance", "simulation", "sound", "gpu_peak", "timed"):
+    for key in ("rendered", "filled", "cut_off", "widened", "fitted", "fitted_to", "radius", "camera_distance", "simulation", "sound", "gpu_peak", "timed"):
         if key in report:
             result[key] = report[key]
     if warning:
@@ -341,7 +456,7 @@ def sheet_of(file: Path, options: argparse.Namespace, name: str, asked: dict, co
     folder = renders() / name
     shutil.rmtree(folder, ignore_errors=True)
     warning = unsaved(file)
-    report, seconds = blender(file, "render", {**asked_of(options), **asked, "side": GLIMPSE_SIDE["sheet"], "folder": str(folder)})
+    report, seconds = blender(file, "render", {**asked_of(options), "side": GLIMPSE_SIDE["sheet"], **asked, "folder": str(folder)})
     shots = report["shots"]
     entries = [{"name": str(shot["label"]), "picture": shot["file"]} for shot in shots]
     sheet = contact_sheet(entries, renders() / f"{name}.png", cell=tuple(report["size"]), columns=columns)
@@ -349,11 +464,109 @@ def sheet_of(file: Path, options: argparse.Namespace, name: str, asked: dict, co
         "picture": str(sheet), "pictures": entries, "engine": report["engine"], "device": report["device"],
         "samples": report["samples"], "size": report["size"], "render_seconds": round(seconds, 1),
     }
-    if "simulation" in report:
-        result["simulation"] = report["simulation"]
+    for key in ("cut_off", "widened", "fitted", "simulation"):
+        if key in report:
+            result[key] = report[key]
     if warning:
         result["warning"] = warning
     return result
+
+
+def glimpsed(file: Path, moving: bool) -> dict:
+    """The picture that follows a script or a conversion: a clip where something moves, with a sheet of its frames, else one still.
+
+    Its camera and light are fitted where the file has none, and no frame of the full render is timed,
+    which would cost seconds the person is waiting through.
+    """
+    options = parsed(["render", str(file), "--fit"])
+    stem = slug(file.stem)
+    if moving:
+        return first_look(file, options, f"{stem}-glimpse")
+    return shot_or_clip(file, options, stem, {"kind": "frames", "timed": False}, False)
+
+
+def first_look(file: Path, options: argparse.Namespace, name: str) -> dict:
+    """A short clip of a moving scene in one Blender, for the person, and a sheet of its frames, for the agent's own eyes.
+
+    The clip has few samples and the denoiser, and as many frames, evenly spaced, as render in `CLIP_SECONDS`.
+    """
+    folder = renders() / name
+    shutil.rmtree(folder, ignore_errors=True)
+    asked = {**asked_of(options), "kind": "frames", "timed": False, "samples": CLIP_SAMPLES, "clip_budget": CLIP_SECONDS,
+             "side": GLIMPSE_SIDE["still"], "folder": str(folder)}
+    report, seconds = blender(file, "render", asked)
+    shots, fps = report["shots"], report["clip_fps"]
+    video = renders() / f"{name}.mp4"
+    encode(folder, fps, video, "glimpse")
+    picked = sorted({round((len(shots) - 1) * step / (SHEET_FRAMES - 1)) for step in range(SHEET_FRAMES)})
+    entries = [{"name": str(shots[index]["label"]), "picture": shots[index]["file"]} for index in picked]
+    sheet = contact_sheet(entries, renders() / f"{name}.png", cell=tuple(report["size"]), columns=2)
+    result = {
+        "video": str(video), "picture": str(sheet), "engine": report["engine"], "samples": report["samples"], "size": report["size"],
+        "frames": len(shots), "fps": round(fps, 2), "seconds_long": round(len(shots) / fps, 1), "render_seconds": round(seconds, 1),
+        "brightness": brightness(Path(entries[0]["picture"])),
+    }
+    for key in ("cut_off", "fitted", "simulation"):
+        if key in report:
+            result[key] = report[key]
+    return result
+
+
+def script_run(options: argparse.Namespace) -> tuple[dict, int]:
+    """Run a script (`script_kit.run`), glimpse what it made where asked, and give the report and the exit status."""
+    script = Path(options.script).absolute()
+    if not script.is_file():
+        fail(1, f"No script is at {script}.")
+    source = Path(options.input).absolute() if options.input else None
+    if source and not source.is_file():
+        fail(1, f"No file is at {source}.")
+    project = renders().parent
+    default = project / f"{slug(script.stem)}.blend"
+    if source and default == source:
+        default = default.with_name(f"{default.stem}-edited.blend")
+    asked = {
+        "script": str(script), "source": str(source) if source else "", "project": str(project), "save": options.save or "",
+        "default": str(default), "within": options.within, "slow": options.slow,
+    }
+    report, seconds = blender(None, "run", asked, limit=options.within + HUNG_SECONDS)
+    report["total_seconds"] = round(seconds, 1)
+    if options.glimpse and report["objects"]:
+        moving = report["animated"] > 0 and report["frames"][1] > report["frames"][0]
+        report["glimpse"] = glimpsed(Path(report["saved"]), moving)
+    return report, 1 if "script_error" in report else 124 if "stopped" in report else 0
+
+
+def converted(options: argparse.Namespace) -> dict:
+    """Convert a model (`convert_kit.convert`), adding the `.blend` a conversion to another format always comes with."""
+    source = Path(options.source).absolute()
+    if not source.is_file():
+        fail(1, f"No file is at {source}.")
+    outputs = [Path(name).absolute() for name in options.outputs]
+    unknown = [path.name for path in (source, *outputs) if path.suffix.lower() not in FORMATS]
+    if unknown:
+        fail(1, f"Not a format this converts: {', '.join(unknown)}. It takes {', '.join(FORMATS)}.")
+    if source.suffix.lower() != ".blend" and not any(path.suffix.lower() == ".blend" for path in outputs):
+        # Beside the source, under a name that replaces nothing already there
+        beside = source.with_suffix(".blend")
+        outputs.append(beside.with_name(f"{source.stem}-converted.blend") if beside.exists() else beside)
+    asked = {"source": str(source), "outputs": [str(path) for path in outputs], "cameras": options.cameras, "lights": options.lights}
+    report, seconds = blender(None, "convert", asked)
+    report["seconds"] = round(seconds, 1)
+    if options.glimpse:
+        shown = next((path for path in outputs if path.suffix.lower() == ".blend"), source)
+        held = report["source"]
+        report["glimpse"] = glimpsed(shown, held["animated"] > 0 and held["frames"][1] > held["frames"][0])
+    return report
+
+
+def lit(options: argparse.Namespace) -> dict:
+    """Write the light a first look lends into the file, beside it under another name unless `--save` says where."""
+    file = Path(options.file).absolute()
+    if not file.is_file():
+        fail(1, f"No file is at {file}.")
+    save = Path(options.save).absolute() if options.save else file.with_name(f"{file.stem}-lit.blend")
+    report, _ = blender(file, "light", {"save": str(save)})
+    return report
 
 
 def variants(options: argparse.Namespace) -> list[dict]:
@@ -379,8 +592,8 @@ def worded(words: list[str]) -> list[str]:
     return joined
 
 
-def main() -> int:
-    """Run the tool asked for and print what it made."""
+def parsed(words: list[str]) -> argparse.Namespace:
+    """The command line's words as options, with every default."""
     parser = argparse.ArgumentParser(description="Moody's Blender tools, for a saved .blend of this machine's project.")
     commands = parser.add_subparsers(dest="command", required=True)
     picture = argparse.ArgumentParser(add_help=False)
@@ -391,13 +604,17 @@ def main() -> int:
     picture.add_argument("--hide", nargs="*", default=[], metavar="PREFIX", help="leave out objects whose name starts with one of these")
     picture.add_argument("--show", nargs="*", default=[], metavar="COLLECTION", help="render these collections though the file hides them")
     picture.add_argument("--samples", type=int, help="the full render's samples (default: the file's, 128 at most)")
-    picture.add_argument("--engine", default="CYCLES", choices=["CYCLES", "BLENDER_EEVEE"])
+    picture.add_argument("--engine", default="CYCLES", choices=["CYCLES", "BLENDER_EEVEE", "BLENDER_WORKBENCH"])
     picture.add_argument("--exposure", type=float, help="in stops, in place of the file's")
     picture.add_argument("--view", help="the view transform, in place of the file's")
     picture.add_argument("--sun-elevation", type=float, help="degrees, for the world's Sky Texture, in place of the file's")
+    picture.add_argument("--fit", action="store_true", help="bring a camera and a light where the file has none")
+    picture.add_argument("--whole", action="store_true", help="widen the lens just enough to keep the subject in the picture")
     moving = argparse.ArgumentParser(add_help=False)
-    moving.add_argument("--final", action="store_true", help="the full render, not a glimpse")
-    moving.add_argument("--within", type=float, default=WITHIN_SECONDS, help="how long a clip's glimpse may keep refining, in seconds")
+    quality = moving.add_mutually_exclusive_group()
+    quality.add_argument("--good", action="store_true", help="a clip fit to deliver, in about two minutes")
+    quality.add_argument("--final", action="store_true", help="the full render, not a glimpse")
+    moving.add_argument("--within", type=float, help="how long a clip's glimpse may keep refining, or a good clip's frames may take, in seconds")
 
     still = commands.add_parser("render", parents=[picture, moving])
     still.add_argument("--frame", type=int, help="the frame of a still (default: the one the file was saved on)")
@@ -421,7 +638,45 @@ def main() -> int:
     moods.add_argument("--exposures", help="exposures in stops, separated by commas")
     moods.add_argument("--temperatures", help="white balance temperatures in kelvin, separated by commas")
     commands.add_parser("health").add_argument("file", help="the saved .blend")
-    options = parser.parse_args(worded(sys.argv[1:]))
+    around = commands.add_parser("angles", parents=[picture])
+    around.add_argument("--target", action="append", default=[], metavar="NAME", help="what to look round (default: everything but flat ground)")
+    lighting = commands.add_parser("light")
+    lighting.add_argument("file", help="the saved .blend")
+    lighting.add_argument("--save", help="where the lit file goes (default: beside it, as `<name>-lit.blend`)")
+    scripted = commands.add_parser("run", description=(
+        "Run a script in a Blender with no window and save the scene. The script is run as it is, so take no line out of it: "
+        "its own render call is held (the report gives the command that renders), and what it saves or exports stays in the project folder."
+    ))
+    scripted.add_argument("script", help="the Python script to run in Blender")
+    scripted.add_argument("--file", dest="input", help="the .blend to run it on (default: an empty scene)")
+    scripted.add_argument("--save", help="the .blend to save (default: what the script saves, else the script's name)")
+    scripted.add_argument("--within", type=float, default=RUN_SECONDS, help="how long the script may run, in seconds")
+    scripted.add_argument("--glimpse", action="store_true", help="then a picture, or a sheet of frames of a moving scene")
+    scripted.add_argument("--slow", action="store_true", help="leave every operator as it is, to compare")
+    moved = commands.add_parser("convert")
+    moved.add_argument("source", help="the model to read: .blend, .glb, .gltf, .fbx, .obj, .stl, or .usd")
+    moved.add_argument("outputs", nargs="+", help="the files to write, each in the format of its suffix")
+    moved.add_argument("--cameras", action="store_true", help="write the scene's cameras into a GLB or glTF")
+    moved.add_argument("--lights", action="store_true", help="write the scene's lights into a GLB or glTF")
+    moved.add_argument("--glimpse", action="store_true", help="then a picture")
+    return parser.parse_args(worded(words))
+
+
+def main() -> int:
+    """Run the tool asked for and print what it made."""
+    options = parsed(sys.argv[1:])
+    if INSIDE is None:
+        fail(1, "The part of this tool that runs in Blender (moody_blender.py) is not on this machine.")
+    if options.command == "run":
+        report, status = script_run(options)
+        print(json.dumps(report))
+        return status
+    if options.command == "light":
+        print(json.dumps(lit(options)))
+        return
+    if options.command == "convert":
+        print(json.dumps(converted(options)))
+        return 0
 
     file = Path(options.file).absolute()
     if not file.is_file():
@@ -429,12 +684,13 @@ def main() -> int:
     with file.open("rb") as opened:
         if not opened.read(7).startswith(BLEND_STARTS):
             fail(1, f"{file.name} is not a .blend: import it into Blender and save it as one, then render that.")
-    if INSIDE is None:
-        fail(1, "The part of this tool that runs in Blender (moody_blender.py) is not on this machine.")
     stem = slug(getattr(options, "name", "") or file.stem)
 
     if options.command == "render":
         clip = options.animation or options.first is not None or options.last is not None
+        if options.good and options.frame is not None:
+            fail(1, "--good makes a clip: a still is quick in full, so ask for it with --final.")
+        clip = clip or options.good
         if clip and options.frame is not None:
             fail(1, "--frame is a still, and --from, --to, and --animation are a clip: ask for one.")
         asked: dict = {"kind": "frames", "image_format": options.format if options.final and not clip else "png"}
@@ -449,6 +705,10 @@ def main() -> int:
         if options.command == "orbit":
             asked["elevation"] = options.elevation
         result = shot_or_clip(file, options, stem if options.name else f"{stem}-{options.command}", asked, True)
+    elif options.command == "angles":
+        options.fit = True
+        asked = {"kind": "turn", "orbit": True, "target": options.target, "count": ANGLES, "elevation": 18.0, "samples": options.samples or 8}
+        result = sheet_of(file, options, f"{stem}-angles", {**asked, "side": ANGLE_SIDE}, ANGLES)
     elif options.command == "cameras":
         result = sheet_of(file, options, f"{stem}-cameras", {"kind": "cameras"}, 3)
     elif options.command == "sheet":

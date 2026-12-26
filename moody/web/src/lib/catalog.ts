@@ -147,10 +147,23 @@ export interface Discipline {
   /** The library's first sections for a project of the discipline. */
   sections?: string[];
   /**
-   * What an empty project of the discipline offers to start from, each a line put in the composer
-   * to finish and send; the catalog's own where left out ({@link startersFor}).
+   * What an empty project of the discipline offers to start from, by format, with `""` for every
+   * format that has none of its own; the catalog's own where left out ({@link startsFor}).
    */
-  starters?: string[];
+  starts?: Record<string, Start[] | undefined>;
+}
+
+/** One ready thing an empty project offers: pressing it asks for something that shows a result soon. */
+export interface Start {
+  /** What the button says. */
+  label: string;
+  /** The message it sends, or puts beside the file it asks for. */
+  ask: string;
+  /**
+   * The files it works on, as a file input's `accept` (`.py,.blend,.glb`, `image/*`): pressing it
+   * asks for one first. Left out for a start that needs none.
+   */
+  accept?: string;
 }
 
 /** One card of what a shortcut will offer: a tool that may come, and what it is for. */
@@ -477,6 +490,21 @@ export interface AgentCatalog {
   models: FeaturedModel[];
 }
 
+/**
+ * What the free sign-up credits open beyond the agent's own work and pictures (`free.py` in the
+ * control plane holds them to it).
+ */
+export interface FreeTaste {
+  /** How many videos with sound. */
+  clips: number;
+  /** The longest one, in seconds. */
+  clip_seconds: number;
+  /** The resolution they are made at. */
+  clip_resolution: string;
+  /** Minutes of each app's live machine, by app. */
+  engine_minutes: Record<string, number | undefined>;
+}
+
 /** The shape of `catalog.json`. */
 export interface Catalog {
   /** The product's name. */
@@ -490,6 +518,8 @@ export interface Catalog {
   credit_usd: number;
   /** Credits a new account starts with. */
   signup_credits: number;
+  /** What the free sign-up credits open. */
+  free: FreeTaste;
   /**
    * The answers a new account is offered to "How did you find" the product, in the order they are
    * shown (`studio/SourceQuestion.tsx`); the one of id {@link OTHER_SOURCE} asks where.
@@ -499,8 +529,8 @@ export interface Catalog {
   activities: Activity[];
   /** The twelve top-level disciplines, in the order they are shown. */
   disciplines: Discipline[];
-  /** What an empty project offers to start from, in a discipline that names no starters of its own. */
-  starters: string[];
+  /** What an empty project offers to start from, in a discipline that names no starts of its own. */
+  starts: Start[];
   /** The shortcuts into a new project, in the order the sidebar lists them. */
   shortcuts: Shortcut[];
   /** The finer categories, each under a discipline. */
@@ -812,14 +842,16 @@ export function findDiscipline(id: string): Discipline | undefined {
 }
 
 /**
- * What an empty project offers to start from: the words of its discipline where the catalog gives
- * them (a script for a film, a plan for a building), and the catalog's general ones otherwise.
+ * What an empty project offers to start from: its format's ready starts, else its discipline's,
+ * else the catalog's own.
  *
  * @param disciplineId The project's discipline.
- * @returns The lines, each put in the composer to finish and send.
+ * @param format The project's format, or `""`.
+ * @returns The starts.
  */
-export function startersFor(disciplineId: string): string[] {
-  return findDiscipline(disciplineId)?.starters ?? catalog.starters;
+export function startsFor(disciplineId: string, format: string): Start[] {
+  const starts = findDiscipline(disciplineId)?.starts;
+  return starts?.[format] ?? starts?.[''] ?? catalog.starts;
 }
 
 /**
@@ -862,6 +894,24 @@ export function projectGame(project: { discipline: string; format: string }): Ca
   const id = Object.hasOwn(kinds, project.format) ? kinds[project.format]?.app : undefined;
   const app = id === undefined ? undefined : findApp(id);
   return app !== undefined && isGameApp(app) ? app : undefined;
+}
+
+/**
+ * The game app a project made its browser game with before it became one of its discipline's cloud
+ * kinds (`project_kind`): the first its discipline plays in the game frame. Whether it made one is
+ * the log's to say.
+ *
+ * @param project The project's discipline and format.
+ * @returns The app, or `undefined` where the kind is a game's own, is unknown, or has no such sibling.
+ */
+export function formerGame(project: { discipline: string; format: string }): CatalogApp | undefined {
+  const discipline = findDiscipline(project.discipline);
+  if (discipline === undefined || !discipline.formats.includes(project.format) || projectGame(project) !== undefined) {
+    return undefined;
+  }
+  return discipline.formats
+    .map((format) => projectGame({ discipline: project.discipline, format }))
+    .find((app) => app !== undefined);
 }
 
 /**

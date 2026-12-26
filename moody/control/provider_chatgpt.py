@@ -86,6 +86,7 @@ from providers import (
     Began,
     Called,
     Closed,
+    Drafting,
     Ended,
     Grew,
     ImagePart,
@@ -403,6 +404,7 @@ class Reply:
             steps.extend(self.reason(event))
         elif kind == "response.function_call_arguments.delta":
             self.arguments[item] = self.arguments.get(item, "") + str(event.get("delta") or "")
+            steps.append(Drafting(int(event.get("output_index") or 0), str(event.get("delta") or "")))
         elif kind == "response.function_call_arguments.done" and isinstance(event.get("arguments"), str):
             self.arguments[item] = event["arguments"]
         elif kind == "response.output_item.done":
@@ -624,7 +626,7 @@ class ChatGPTProvider:
                 "parameters": tool.input_schema,
                 "strict": False,
             }
-            for tool in sorted(request.tools, key=lambda tool: tool.name)
+            for tool in sorted(request.tools, key=lambda tool: (tool.late, tool.name))
         ]
         tools: list[dict[str, Any]] = []
         if functions and self.grouped:

@@ -278,6 +278,7 @@ held, new information every shot, and a last shot that lands.
 
 | Length | Shots | Whole prompt, characters | Sent back once under |
 |---|---|---|---|
+| 10 s | 2 to 4 | 5,000 to 7,500 | about 4,500 |
 | 15 s | 4 to 6 | 8,000 to 11,000 | about 5,500 |
 | 30 s | 7 to 10 | 13,000 to 17,000 | about 8,800 |
 | 45 s | 10 to 15, 2 to 6 s each | 18,000 to 22,000 | about 12,000 |
@@ -285,7 +286,7 @@ held, new information every shot, and a last shot that lands.
 - **A shot**: 140 to 220 words over `camera`, `frame`, `action`, and `world` (an insert of 2
   seconds or less, 80 or more), and 15 to 30 words of `sound`. A fuller shot holds more things to
   see, never the same thing twice.
-- **The general part**: 1,000 to 1,300 words. With one or two characters, write the staging, the
+- **The general part**: 1,000 to 1,300 words, 400 to 600 for 10 seconds or less. With one or two characters, write the staging, the
   lighting, and the acting toward the top of their sizes.
 - **The most a prompt holds** is 25,000 characters; leave room below it.
 - **A model that takes a short prompt** (an older Kling, Hailuo, or Vidu they chose: 2,000 to

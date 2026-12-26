@@ -30,7 +30,7 @@
         "actores"
       ],
       "steps": [
-        "Show a short brief with the art styles to pick from",
+        "Show a short brief, a picture of its strongest moment, and the art styles to pick from",
         "Put the story, its key picture, and a face for each lead on one card to lock",
         "Make the character sheets, the places, the voices, and a storyboard from what was locked",
         "Make the takes as drafts on your video model, then in 1080p once you like them",
@@ -421,12 +421,11 @@
       "name": "Rough 3D draft, then the film",
       "group": "cinema",
       "what": "Camera, blocking, and timing are settled in a rough 3D draft, then the film is generated with the camera written out in numbers.",
-      "good_for": "Scenes where you want control of the camera and the timing, in the manner of films you like.",
+      "good_for": "Scenes where you want control of the camera and the timing, or a draft in 3D before the film.",
       "asks": [
         "I want control of the camera",
         "Block it out first, then film it",
-        "Make a previs and then the real scene",
-        "Like that film I love"
+        "Make a previs and then the real scene"
       ],
       "words": [
         "previs",
@@ -1208,6 +1207,68 @@
       "status": "live"
     },
     {
+      "id": "social-story",
+      "name": "Social video that hooks at once",
+      "group": "edit and social",
+      "what": "A packed, acted story of 43 seconds for a feed, its hook from what is trending and its first three seconds paying off.",
+      "good_for": "A post about anything, with no footage and no other form named.",
+      "asks": [
+        "Make me a social media video about houseplants",
+        "A TikTok about my bakery",
+        "A reel that uses what is trending"
+      ],
+      "words": [
+        "social media video",
+        "social media",
+        "social video",
+        "tiktok",
+        "reel",
+        "reels",
+        "instagram post",
+        "a tiktok",
+        "un tiktok",
+        "viral",
+        "trending",
+        "trend",
+        "for you page",
+        "video para redes",
+        "redes sociales",
+        "tendencia"
+      ],
+      "steps": [
+        "Read what people search and watch today, and take a hook from it",
+        "Show a short brief with what the first three seconds pay, a picture of its strongest moment, and the art styles to pick from",
+        "Put the story, its key picture, and a face for each lead on one card to lock",
+        "Make the character sheets, the places, the voices, and a storyboard from what was locked",
+        "Make it as one take, a draft first and then in 1080p once you like it, and write the words of the post"
+      ],
+      "skill": "cinematic",
+      "references": [
+        "references/development.md"
+      ],
+      "tools": [
+        "treg_call",
+        "media_route",
+        "generate_image",
+        "show_take",
+        "generate_video"
+      ],
+      "commands": [
+        "cutroom inspect"
+      ],
+      "models": [
+        "kling-draft",
+        "happy-wan",
+        "storyboard",
+        "nano-banana-2"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-26",
+      "status": "live"
+    },
+    {
       "id": "vertical-clips",
       "name": "Vertical clips from a long video",
       "group": "edit and social",
@@ -1414,13 +1475,16 @@
         "spot",
         "promo",
         "launch video",
+        "tiktok ad",
+        "instagram ad",
+        "social media ad",
         "anuncio",
         "comercial",
         "publicidad"
       ],
       "steps": [
         "Confirm the product, the claims, and where it plays",
-        "Show a short brief with the art styles, then lock the script, its key picture, and the faces on one card",
+        "Show a short brief with a picture and the art styles, then lock the script, its key picture, and the faces on one card",
         "Make only the shots needed",
         "Assemble to exact size and length, with logos and copy added in the edit"
       ],

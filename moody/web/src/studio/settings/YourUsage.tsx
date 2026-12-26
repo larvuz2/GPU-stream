@@ -60,6 +60,11 @@ export function YourUsage({ me, topUp }: YourUsageProps) {
     <section className="settings-block">
       <h4 className="section-label mb-3">Your usage</h4>
       <p className="text-base">{pace}</p>
+      {me.free?.throwaway_mail === true ? (
+        <p className="mt-2 text-sm text-muted">
+          Throwaway email addresses get no free credits. Choose a plan or add credits to make things here.
+        </p>
+      ) : null}
 
       {week === null ? null : <WeekRow me={me} now={now} />}
 

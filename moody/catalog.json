@@ -3,6 +3,17 @@
   "untitled": "New project",
   "credit_usd": 0.01,
   "signup_credits": 300,
+  "free": {
+    "clips": 1,
+    "clip_model": "kling-draft",
+    "clip_seconds": 10,
+    "clip_resolution": "480p",
+    "engine_minutes": {
+      "blender": 15
+    },
+    "engine_tier": "t4",
+    "talk_credits": 30
+  },
   "signup_sources": [
     {
       "id": "friend",
@@ -79,10 +90,10 @@
       "label": "Satisfied"
     }
   ],
-  "starters": [
-    "I have something to start from. Here it is:\n\n",
-    "Let\u2019s make it together. The idea is ",
-    "Surprise me with three directions to choose from."
+  "starts": [
+    {"label": "Run my Blender script", "ask": "Run this in Blender, show me a picture of the result, and give me the .blend file.", "accept": ".py,.blend,.glb"},
+    {"label": "Make a low-poly car I can edit in Blender", "ask": "Make a low-poly car I can edit in Blender. Show me a picture of it and give me the .blend file."},
+    {"label": "Make a game I can play now", "ask": "Make a small space shooter I can play in my browser now, with a button to shoot and a score."}
   ],
   "disciplines": [
     {
@@ -137,12 +148,14 @@
         "Environments",
         "Props"
       ],
-      "starters": [
-        "I have a script to share. Here it is:\n\n",
-        "Let\u2019s write it together. The idea is ",
-        "Surprise me with three directions to choose from."
-      ],
       "blurb": "Films, series, ads, and social video, from script to final cut.",
+      "starts": {
+        "": [
+          {"label": "Make a short video with sound", "ask": "Surprise me with one short video with sound."},
+          {"label": "Show my film idea as pictures", "ask": "Surprise me with a short film idea and show it as four storyboard pictures."},
+          {"label": "Turn this picture into a film still", "ask": "Restage this picture as a cinematic film still.", "accept": "image/*"}
+        ]
+      },
       "engines": [
         "filmcraft",
         "cutroom",
@@ -162,6 +175,13 @@
         "Podcast"
       ],
       "blurb": "Songs, soundtracks, podcasts, and soundscapes.",
+      "starts": {
+        "": [
+          {"label": "Compose a short theme", "ask": "Compose a 20-second theme for an adventure and let me hear it."},
+          {"label": "Make a lo-fi beat", "ask": "Make a 30-second lo-fi beat and let me hear it."},
+          {"label": "Make a jingle", "ask": "Make a 10-second jingle for a neighborhood coffee shop and let me hear it."}
+        ]
+      },
       "engines": [
         "soundcraft"
       ]
@@ -176,6 +196,18 @@
         "3D object"
       ],
       "blurb": "Illustration, concept art, and generative pieces.",
+      "starts": {
+        "": [
+          {"label": "One idea in three art styles", "ask": "Surprise me: paint one scene in three very different art styles."},
+          {"label": "Turn this picture into a painting", "ask": "Turn this picture into a painting.", "accept": "image/*"},
+          {"label": "Make a low-poly car I can edit in Blender", "ask": "Make a low-poly car I can edit in Blender. Show me a picture of it and give me the .blend file."}
+        ],
+        "3D object": [
+          {"label": "Run my Blender script", "ask": "Run this in Blender, show me a picture of the result, and give me the .blend file.", "accept": ".py,.blend,.glb"},
+          {"label": "Make a low-poly car I can edit in Blender", "ask": "Make a low-poly car I can edit in Blender. Show me a picture of it and give me the .blend file."},
+          {"label": "Turn this picture into 3D", "ask": "Turn this picture into a 3D model. Show me a picture of it and give me the GLB file.", "accept": "image/*"}
+        ]
+      },
       "engines": [
         "photocraft",
         "comfyui",
@@ -192,6 +224,13 @@
         "Brand system"
       ],
       "blurb": "Posters, identities, covers, and packaging.",
+      "starts": {
+        "": [
+          {"label": "Design a logo", "ask": "Design a logo for a neighborhood coffee shop and show me three directions."},
+          {"label": "Make a concert poster", "ask": "Make a poster for a summer jazz night."},
+          {"label": "Turn this picture into a poster", "ask": "Turn this picture into a bold poster.", "accept": "image/*"}
+        ]
+      },
       "engines": [
         "photocraft",
         "vectorcraft",
@@ -207,6 +246,13 @@
         "Product shot"
       ],
       "blurb": "Portraits, editorials, and product photography.",
+      "starts": {
+        "": [
+          {"label": "Shoot my product", "ask": "Make a studio product shot of the item in this picture.", "accept": "image/*"},
+          {"label": "A portrait in golden light", "ask": "Make a portrait of a gardener in golden evening light."},
+          {"label": "An editorial cover", "ask": "Make a magazine cover photograph about city rooftops."}
+        ]
+      },
       "engines": [
         "photocraft",
         "lightcraft"
@@ -221,6 +267,13 @@
         "Motion graphics"
       ],
       "blurb": "Cartoons, animated films, and motion design.",
+      "starts": {
+        "": [
+          {"label": "Run my Blender script", "ask": "Run this in Blender, show me a picture of the result, and give me the .blend file.", "accept": ".py,.blend,.glb"},
+          {"label": "Make a fox I can animate in Blender", "ask": "Make a low-poly fox I can animate in Blender. Show me a picture of it and give me the .blend file."},
+          {"label": "Make a short animation with sound", "ask": "Surprise me with one short animated video with sound."}
+        ]
+      },
       "engines": [
         "blender",
         "anicraft",
@@ -260,6 +313,28 @@
         }
       },
       "blurb": "Games, interactive worlds, and the assets they need.",
+      "starts": {
+        "": [
+          {"label": "Make a game I can play now", "ask": "Make a small space shooter I can play in my browser now, with a button to shoot and a score."},
+          {"label": "Turn my drawing into a game", "ask": "Make a small browser game starring the character in this drawing.", "accept": "image/*"},
+          {"label": "Make a coin-collecting platformer", "ask": "Make a small platformer I can play in my browser now, where I jump and collect coins."}
+        ],
+        "Unreal Engine game": [
+          {"label": "Show my world in three pictures", "ask": "Show me the world of my game in three pictures. Surprise me."},
+          {"label": "Write a one-page game design", "ask": "Write a one-page design for an adventure game and give me the PDF."},
+          {"label": "Turn this picture into 3D", "ask": "Turn this picture into a 3D model. Show me a picture of it and give me the GLB file.", "accept": "image/*"}
+        ],
+        "World": [
+          {"label": "Show my world in three pictures", "ask": "Show me the world of my game in three pictures. Surprise me."},
+          {"label": "Turn this picture into 3D", "ask": "Turn this picture into a 3D model. Show me a picture of it and give me the GLB file.", "accept": "image/*"},
+          {"label": "Draw a map of my world", "ask": "Draw a map of an island world with five places worth walking to."}
+        ],
+        "Game assets": [
+          {"label": "Turn this picture into 3D", "ask": "Turn this picture into a 3D model. Show me a picture of it and give me the GLB file.", "accept": "image/*"},
+          {"label": "Make a treasure chest for Blender", "ask": "Make a low-poly treasure chest I can edit in Blender. Show me a picture of it and give me the .blend file."},
+          {"label": "Draw a character sheet", "ask": "Draw a character sheet for a young explorer: front, side, and back."}
+        ]
+      },
       "engines": [
         "threejs",
         "blender",
@@ -315,12 +390,14 @@
         "Materials",
         "Views"
       ],
-      "starters": [
-        "I have a plan, a sketch, or photos to start from.",
-        "Let\u2019s design it together. The brief is ",
-        "Show me three directions to choose from."
-      ],
       "blurb": "Buildings, interiors, and industrial design.",
+      "starts": {
+        "": [
+          {"label": "Design a small cabin", "ask": "Design a small cabin in a forest and show me what it looks like."},
+          {"label": "Turn my sketch into a picture", "ask": "Turn this sketch or plan into a realistic picture of the building.", "accept": "image/*"},
+          {"label": "Run my Blender script", "ask": "Run this in Blender, show me a picture of the result, and give me the .blend file.", "accept": ".py,.blend,.glb"}
+        ]
+      },
       "engines": [
         "blender",
         "cadcraft",
@@ -337,6 +414,13 @@
         "Accessory"
       ],
       "blurb": "Collections, textile patterns, and accessories.",
+      "starts": {
+        "": [
+          {"label": "Three looks in pictures", "ask": "Design a three-look summer collection and show me the pictures."},
+          {"label": "Make a textile pattern", "ask": "Make a seamless textile pattern of wild herbs."},
+          {"label": "Put my design on a model", "ask": "Show this design worn by a model in a studio photograph.", "accept": "image/*"}
+        ]
+      },
       "engines": [
         "vectorcraft",
         "texturecraft"
@@ -352,6 +436,13 @@
         "Deck"
       ],
       "blurb": "Screenplays, novels, comics, and pitch decks.",
+      "starts": {
+        "": [
+          {"label": "Write a one-page script", "ask": "Write a one-page comedy script and give me the PDF."},
+          {"label": "Draw a four-panel comic", "ask": "Draw a four-panel comic about a cat who learns to cook."},
+          {"label": "Make a five-slide pitch", "ask": "Make a five-slide pitch deck for a bakery that delivers by bicycle."}
+        ]
+      },
       "engines": [
         "wordcraft",
         "designcraft",
@@ -367,6 +458,13 @@
         "Dashboard"
       ],
       "blurb": "Websites, apps, and visual reports.",
+      "starts": {
+        "": [
+          {"label": "Make a one-page website", "ask": "Make a one-page website for a neighborhood bakery that I can open now."},
+          {"label": "Turn my data into a dashboard", "ask": "Make a dashboard from this spreadsheet.", "accept": ".csv,.tsv,.xlsx"},
+          {"label": "Build a small app", "ask": "Build a tip calculator I can use in my browser now."}
+        ]
+      },
       "engines": [
         "figcraft",
         "gridcraft",
@@ -382,6 +480,13 @@
         "Immersive"
       ],
       "blurb": "Installations, interactive art, and immersive worlds.",
+      "starts": {
+        "": [
+          {"label": "Make an interactive artwork", "ask": "Make an interactive artwork I can play with in my browser now."},
+          {"label": "Make a sound-reactive visual", "ask": "Make a visual that reacts to sound and let me try it."},
+          {"label": "Show my installation idea", "ask": "Show me an installation of light and mirrors in three pictures."}
+        ]
+      },
       "engines": [
         "unreal",
         "craft-anything",
@@ -1201,6 +1306,7 @@
   ],
   "agent": {
     "default_model": "claude-opus-5-6",
+    "free_model": "claude-sonnet-5-6",
     "loops": [
       {
         "value": "claude_sdk",

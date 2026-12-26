@@ -8,7 +8,8 @@ deliverable against the renderer and preserves the different jobs of the
 attached files. A plan suggests the next call. It grants no permission to
 spend and does not replace the selected tool's live preflight.
 
-A video a model makes has a look the person chooses before anything is made.
+A video a model makes has a look the person chooses before any video is made,
+and sees a picture of their idea beside the card that asks it (`LOOK_PICTURE`).
 A plan for a clip, an animation, an explainer, or a production whose look is
 still open (which the caller reads from the project, `Agent.look_unsettled`)
 leads with the look card, ready to send, and names its own next step after it
@@ -73,8 +74,8 @@ WORKFLOWS = {
     "review": "Assess the existing clip. Use cutroom inspect and the review brief. Report evidence and unknowns.",
     "resume": "Check kept files and the previous job state. Rejoin pending work before attempting a new take.",
     "image": "Generate one image or reference-based variation.",
-    "clip": ("The look comes first: where none is chosen, the person picks it on the look card. Then generate one shot, "
-             "preserving the exact anchors and reference roles. Rehearse the camera only on request."),
+    "clip": ("Where no look is chosen, show one picture of their moment with the look card. Once it is picked, generate "
+             "one shot, preserving the exact anchors and reference roles. Rehearse the camera only on request."),
     "speech": "Speak only the displayed words in the authorized voice.",
     "sound": "Make a sound effect.",
     "music": "Make a score or song.",
@@ -82,12 +83,12 @@ WORKFLOWS = {
     "edit": "Use Cut Room for a local change. For a specialized transformation preflight media_edit.",
     "dialogue": "Replace one line in a timeline shot using an approved audio tag and shot_dialogue.",
     "variants": "Keep one approved body and build only the requested hooks with cutroom variants.",
-    "commercial": ("Resolve the product, approved claims, presenter, and placement. Choose the look on the look card, lock "
-                   "the story, its key picture, and the faces on one card, then make the references, the storyboard, and the "
-                   "takes. Rehearse the camera only on request."),
-    "film": ("Choose the look on the look card, lock the story, its key picture, and the faces on one card, then make the "
-             "references, the storyboard, and the takes. Choose finals by dialogue, runtime, and geometry. Rehearse the "
-             "camera only on request."),
+    "commercial": ("Resolve the product, approved claims, presenter, and placement. Show the key picture with the look "
+                   "card, lock the story, that picture, and the faces on one card, then make the references, the "
+                   "storyboard, and the takes (a held video: that clip first). Rehearse the camera only on request."),
+    "film": ("Show the key picture with the look card, lock the story, that picture, and the faces on one card, then "
+             "make the references, the storyboard, and the takes (where one short clip with sound is held for them, that clip "
+             "first). Choose finals by dialogue, runtime, and geometry. Rehearse the camera only on request."),
     "series": "Build a production library for an episode, series or multi-placement campaign.",
     "music_video": "Build shots to the supplied track and cut on its timing.",
     "explainer": "Plan drawn scenes around the narration with motion or code-film.",
@@ -109,17 +110,22 @@ PRODUCTIONS = {"film", "commercial", "series", "music_video"}
 # The library tag of the picture that holds a production's chosen art style
 STYLE_TAG = "@style"
 DEVELOPMENT = ("Read the cinematic skill's references/development.md and nothing else: it holds the opening whole, its "
-               "calls and cards ready to copy. One message has the brief, on a card to read, and the look, on the look card "
-               "(the art style, the light, and the colors), with no picture. Once the look is locked, or at once where they "
-               f"named the style, one message has one picture of their story in it, kept as {STYLE_TAG} with a "
-               f"one-sentence look line; the leads' faces, one each, with {STYLE_TAG} attached (each picture at resolution "
-               "1K with no model named); and one card with the story, "
+               "calls and cards ready to copy. Where the story is yours to make up, first read what is trending with its two "
+               "calls, for the hook. The message after it shows their film before it asks: the brief on a card to "
+               f"read, one picture of their story in it (its strongest moment, kept as {STYLE_TAG} with a one-sentence look "
+               "line, resolution 1K, no model named), and the art style, picked on the look card, whose first style is that "
+               "picture's. Once the look is locked, or at once where they named the style, one message has the leads' faces, "
+               f"one each, with {STYLE_TAG} attached (that picture first, where it is not made), and one card with the story, "
                "that picture, and the faces, which locks them all. Then plan again with developed=true and their tags by "
-               "role, the style picture as style.")
+               "role, the style picture as style. Where one short clip with sound is held for them, that clip is made from the key "
+               "picture before any sheet. A message that already holds the story, the style, and the length is planned with direct=true instead.")
 # What a film developed with its cast and no place is told: production makes its places, since a take is sent its own
 UNPLACED = ("Every take is sent its place, and this film has none yet: make one picture of each place it uses, in one "
             f"message with the character sheets, {STYLE_TAG} attached and the look said in the prompt, and go on. Options of a "
             "place only when the person asks for them.")
+# What a plan whose look is open shows ahead of the look card, so the person sees their idea before they are asked
+LOOK_PICTURE = ("Show their idea before you ask: in the same message, one picture of its strongest moment (resolution 1K) "
+                "in the card's first style, then the card. ")
 # The deliverables whose plan leads with the look card while the look is open
 LOOK_INTENTS = {"clip", "animation", "explainer", *PRODUCTIONS}
 # The deliverables whose plan says what their sound is
@@ -546,7 +552,8 @@ def look_first(plan: dict[str, Any]) -> dict[str, Any]:
     if drawn:
         card["components"]["styles"] = []
     first = {
-        "why": ("No look is chosen for this video yet, and the person chooses it before anything is made. Where their own words "
+        "why": ("No look is chosen for this video yet, and the person chooses it before any video is made. "
+                f"{'' if drawn else LOOK_PICTURE}Where their own words "
                 "already settled it (\"as an anime\", \"you choose\"), show no card: go on to `then`, and give show_take those words "
                 f"as `look`.{' The brief goes before this card, on a card to read.' if production else ''}"),
         "show_ui": card,

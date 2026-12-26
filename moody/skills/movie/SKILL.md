@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make longer work with the person as director, generated shot by shot from the first idea to the cut - a film over three minutes, an episode or a series planned as a whole, a vertical show's season planned as a whole, a commercial with a brand library, the pictures of a music video, or work with a production's own library - the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends longer work here, and as an Animation project's series or a film over a minute begins. A short video is never this skill's - it goes on its short road (the video skill's roads) - nor is a generated, acted film of up to three minutes or a vertical show made episode by episode in long takes, which are the cinematic skill's; the edit is the cutroom skill's and a timeline's work the filmcraft skill's.
+description: Make longer work with the person as director, generated shot by shot from the first idea to the cut - a film over three minutes, an episode or a series planned as a whole, a vertical show's season planned as a whole, a commercial with a brand library, the pictures of a music video, or work with a production's own library - the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends longer work here, and as an Animation project's series or its film over three minutes begins. A short video is never this skill's - it goes on its short road (the video skill's roads) - nor is a generated, acted film of up to three minutes or a vertical show made episode by episode in long takes, which are the cinematic skill's; the edit is the cutroom skill's and a timeline's work the filmcraft skill's.
 disciplines: media, animation
 ---
 
@@ -59,7 +59,7 @@ Your instructions list the engines and their skills; offer one when the film cal
 |---|---|---|---|
 | 1. Brief | The story in a line, the main characters, the art style; then format, length, and audience | You, in conversation | Every answer |
 | 2. Story | Logline, beats, script, breakdown | You; `story` for a draft or a breakdown, `research` for facts | The logline, the beats, the script |
-| 3. Look and cast | The look card, then the film on one card: the story in numbered lines, its key picture, the style line, and one face for each lead, at `resolution="1K"` | You, in one message | The look, then that card |
+| 3. Look and cast | The key picture beside the look card, then the film on one card: the story in numbered lines, its key picture, the style line, and one face for each lead, at `resolution="1K"` | You, in one message | The look, then that card |
 | 4. Library | A sheet for each main character, and one picture for each environment, prop, and logo, as tagged entries, at 2K | You, in one message; `character-design` and `production-design` for more than about six entries at once; `librarian` afterwards | What to change in what they are shown |
 | 5. Animation tests | A few seconds of each main character and key place in motion, at the lowest resolution | `animation` | Whether the look holds in motion |
 | 6. Shot list | Every shot with its references, length, resolution, and sound: who speaks, the music, effects, and ambience (the `studio` skill's `references/sound.md`) | You; `review` before the lock | The lock |
@@ -136,7 +136,7 @@ one and when to stop it are in the `studio` skill.
 ## The opening conversation
 
 When someone says "let's make a movie", settle the story in a question at most, then open as every
-production does: the brief card and the look card, then the film on one card, both written out in the
+production does: the brief card, the key picture, and the look card, then the film on one card, both written out in the
 [opening](../cinematic/references/development.md) of the `cinematic` skill, in under five minutes.
 Skip what they already told you:
 
@@ -151,14 +151,15 @@ Skip what they already told you:
      story.md); they change it there or on the film card.
    - Nothing yet: three loglines that differ in genre and tone, each one a film of this format;
      for an ad, three concepts in the `storytelling` skill's form.
-2. **The brief card and the look card**, in one message: the story, the main characters (two to four
+2. **The brief card, the key picture, and the look card**, in one message: the story, the main characters (two to four
    people: for each a name, an age, one sentence of how they look, and what they want), and the parts;
    then the `look_picker`, with `"scene": "person"`. Neither card where the turn's state names a video
    style or the person already chose a look: the film's own card comes first. Each character's sentence becomes their description in
    the library. The light and the colors picked are fixed for the film and travel with every picture
    and shot; a scene lit differently is fixed under its own name with `scene_look` and named as
    `scene` in its calls.
-3. **The film on one card**, in one message, each picture at `resolution="1K"`: the story's key picture, one face for each main
+3. **The film on one card**, in one message, each picture at `resolution="1K"`: the key picture (made again only where
+   another look was picked), one face for each main
    character made from it, and the card that locks them, kept here as `@look` in Look and each
    character's own entry in Characters. Another face, or options, when they ask.
    Their own story in several looks, only when they ask, is one message of yours too.
@@ -170,7 +171,7 @@ Skip what they already told you:
 What the kind implies you decide yourself and write on the brief card, asking only what stays open:
 
 4. **The kind.** The project's format names it, read from what the person asked. Read its row
-   in the table below; never ask it. An Animation project's short over a minute is read as a
+   in the table below; never ask it. An Animation project's film is read as a
    short film and its series as episodes; its motion graphics are the `motion` skill's, drawn in code with no
    shots.
 5. **Length.** Offer the shortest length that tells this story, and say how many shots it is

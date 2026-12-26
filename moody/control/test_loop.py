@@ -85,10 +85,12 @@ from scripted_api import ScriptedAPI, system_text
 from scripted_loop import Reply
 from service import Sessions
 from proving import PLUGIN_NOTE
-from turn import ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, QUIET_NOTE
+import toolbox
+from turn import ACT_NOTE, ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, LOWERED_EFFORT, QUIET_NOTE
 from test_models import NEWER, NEWER_USD, with_a_newer_claude
 from test_own_loop_chain import CAST, PICTURE, SlowFal, face, of, story_card, style
 from test_api import (
+    all_at_once,
     ALICE,
     CATALOG,
     FakeFal,
@@ -301,6 +303,7 @@ def messages(body: dict[str, Any]) -> list[str]:
 def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_file_or_shell_tools(
     studio, monkeypatch
 ):
+    all_at_once(studio)
     client, model = studio.client, studio.model
     monkeypatch.setenv("SUPABASE_SECRET_KEY", "sb_secret_never")
     monkeypatch.setenv("MOODY_SECRET_KEY", "seals-never")
@@ -473,6 +476,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
 
 
 def test_a_subagents_steps_show_in_the_conversation_each_marked_as_its_own(studio):
+    all_at_once(studio)
     client, model = studio.client, studio.model
     film = new_project(client)
     films = use(
@@ -658,6 +662,7 @@ def test_a_question_ends_the_turn_and_holds_no_process_and_the_answer_resumes_th
 def test_a_deploy_that_changes_the_prompt_or_a_tool_reaches_the_next_turn_of_a_session_begun_before_it(
     studio, monkeypatch
 ):
+    all_at_once(studio)
     client, model = studio.client, studio.model
     film = new_project(client)
     model.script(AGENT, reply(say("One.")))
@@ -947,6 +952,7 @@ def test_a_session_resumes_in_a_fresh_process_that_has_nothing_of_the_first_but_
 def test_a_step_the_person_approves_waits_for_their_answer_and_no_longer_than_configured(
     studio,
 ):
+    all_at_once(studio)
     client, model = studio.client, studio.model
     film = new_project(client, asks=True)
     opened = use("github_pr", title="Lock the script", body="The locked script.")
@@ -1347,7 +1353,9 @@ def test_a_turn_stops_at_its_persons_own_limits_and_says_which(studio):
         "/v1/me", headers=auth("alice-token"), json=changes
     )
     wrong = lambda: [
-        e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "error"
+        {key: value for key, value in e["data"].items() if key != "progress"}
+        for e in events(client, film["id"])["events"]
+        if e["kind"] == "error"
     ]
 
     assert limits(turn_limit=2).status_code == 200
@@ -1391,7 +1399,11 @@ def test_the_program_is_never_told_the_turns_money_and_a_turn_past_its_cap_still
     handed: list[Any] = []
     studio.agent.loop = lambda options: handed.append(options) or sdk_loop(options)
     film = new_project(client)
-    wrong = lambda: [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "error"]
+    wrong = lambda: [
+        {key: value for key, value in e["data"].items() if key != "progress"}
+        for e in events(client, film["id"])["events"]
+        if e["kind"] == "error"
+    ]
 
     assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": 0.0001}).status_code == 200
     model.script(AGENT, reply(say("Listing."), use("library_list")))
@@ -1731,20 +1743,58 @@ def test_with_tools_on_demand_the_program_sends_the_core_ones_and_finds_the_rest
     first, *_, last = model.asked(AGENT)
     names = {tool["name"] for tool in first["tools"] if not tool.get("defer_loading")}
     assert {f"{PREFIX}{name}" for name in CORE_TOOLS} <= names and "ToolSearch" in names
-    assert not {f"{PREFIX}{name}" for name in SPECS if name not in CORE_TOOLS} & names, "the rest are left to be found"
+    start = CORE_TOOLS | toolbox.FILM
+    assert not {f"{PREFIX}{name}" for name in SPECS if name not in start} & names, "the rest are left to be found"
     assert "# Finding a tool" in system_text(first)
     log = events(client, film["id"])["events"]
     started = [event["data"] for event in log if event["kind"] == "tool_start"]
-    assert [call["tool"] for call in started][:1] == ["tool_search"] and started[0]["title"] == "Finding the right tool"
+    assert "tool_search" not in [call["tool"] for call in started], "loading a tool shows the person nothing"
     asked = model.asked(RESEARCH)
     assert len(asked) == 2 and "REPORT: the library is empty." in json.dumps(last["messages"]), "a subagent works as ever"
     assert not any(event["kind"] == "error" for event in log)
 
 
-def test_with_everything_as_shipped_the_program_is_given_every_tool_and_no_search(studio):
+def test_with_tools_all_at_once_the_program_is_given_every_tool_and_no_search(studio):
+    all_at_once(studio)
     client, model = studio.client, studio.model
     film = new_project(client)
     model.script(AGENT, reply(say("Hello.")))
     message(client, film["id"], "Hi")
     names = {tool["name"] for tool in model.asked(AGENT)[0]["tools"]}
     assert f"{PREFIX}generate_video" in names and "ToolSearch" not in names
+
+
+def test_the_program_is_interrupted_out_of_a_long_thought_told_to_act_and_then_asked_at_a_lower_effort(studio):
+    client, model = studio.client, studio.model
+    with_config(studio, agent_think_tokens=100)
+    film = new_project(client)
+    thinking = Reply([{"type": "thinking", "thinking": "Still writing the page. " * 800}], delay=0.01)
+    model.script(AGENT, thinking, thinking, reply(say("Saving it now."), use("library_list")), reply(say("Done.")))
+    started = time.monotonic()
+    message(client, film["id"], "Make a page")
+    log = events(client, film["id"])["events"]
+    asked = model.asked(AGENT)
+    assert [e["data"] for e in log if e["kind"] == "error"] == []
+    assert [e["data"]["title"] for e in log if e["kind"] == "tool_start"] == ["Reading the library"]
+    assert len(asked) == 4 and ACT_NOTE in spoken(asked[1]) and "Make a page" in spoken(asked[1])
+    efforts = [body.get("output_config", {}).get("effort") for body in asked]
+    assert efforts[0] == efforts[1] != LOWERED_EFFORT and efforts[2] == LOWERED_EFFORT, efforts
+    assert time.monotonic() - started < 25, "the two thoughts would have taken 24 seconds whole"
+    model.script(AGENT, reply(say("Here.")))
+    message(client, film["id"], "And now?")
+    assert "Saving it now." in spoken(model.asked(AGENT)[-1]), "the session goes on from what the turn kept"
+
+
+def test_the_program_is_started_with_the_most_output_the_turns_cap_pays_for_and_interrupted_at_it(studio):
+    client, model = studio.client, studio.model
+    with_config(studio, agent_think_tokens=10**7, agent_think_seconds=10**6)
+    assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": 0.15}).status_code == 200
+    film = new_project(client)
+    model.script(AGENT, Reply([{"type": "thinking", "thinking": "Still writing the page. " * 8000}], delay=0.001))
+    message(client, film["id"], "Make a page")
+    log = events(client, film["id"])["events"]
+    (usage,) = [e["data"] for e in log if e["kind"] == "usage"]
+    print(f"real program: charged ${usage['cost_usd']:.4f} of ${0.15 / 1.2:.4f}")
+    assert [e["data"]["limit"] for e in log if e["kind"] == "error"] == ["budget"]
+    assert usage["cost_usd"] < 0.15 / 1.2 + 0.04
+    assert model.asked(AGENT)[0]["max_tokens"] < 7_000

@@ -48,8 +48,7 @@ below.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise the look is the first thing you ask:
-one line and the `style_picker` card (the `cards` skill has its fields), holding four to eight
+you are making and start, with the words shown. Otherwise the one question is the look: one line that already says the video's first sentence, and the `style_picker` card (the `cards` skill has its fields), holding four to eight
 drawn styles from `video_styles` that fit their subject, motion graphics and code films together,
 and no art styles, which are for filmed and animated scenes; that is the one question. Length,
 frame, platform, and audience are decided from the ask and said, never asked.

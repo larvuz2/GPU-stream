@@ -238,15 +238,18 @@ SoundCraft session bounced a WAV imported it once `send` had brought it.
 
 ## Moody's Blender tools
 
-`selkies-modal-blender-tool` runs one of seven tools on a saved `.blend` of the
+`selkies-modal-blender-tool` runs a script (`run`), converts a model
+(`convert`), or runs one of seven tools on a saved `.blend` of the
 project (`blender/blender_tool.py`, its side inside Blender
 `blender/moody_blender.py`), and prints what it made as one line of JSON; one
 that refuses (no such camera, a file that is not a `.blend`, a clip whose
 first frame is after its last) says why in a sentence and ends with status
 1. Each runs in a Blender with no window, on the file as it was last saved,
 so the Blender on the page stays free and the file is never written.
-Everything goes under `renders/` in the project folder. The Blender image
-and the Unreal desktop, which carries Blender too, both have it.
+Everything goes under `renders/` in the project folder. The Blender image,
+the Unreal desktop, which carries Blender too, and the Cut Room's image, which
+is the agent's workspace, all have it (`with_blender_tools`): no window, no
+display, and no GPU are needed.
 
 A tool makes a **glimpse** unless told `--final`: the same picture at 640
 pixels on its long side (480 for a clip, 320 for a frame of a sheet), with at
@@ -343,9 +346,65 @@ that names another.
   subject. An empty that instances a collection counts by what the
   collection holds, where the instance puts it, for `turntable` and `orbit`.
 
+### Scripts and conversions
+
+```bash
+selkies-modal-blender-tool run SCRIPT [--file IN.blend] [--save OUT.blend] [--within SECONDS] [--glimpse]
+selkies-modal-blender-tool convert IN OUT... [--cameras] [--lights] [--glimpse]
+```
+
+`run` executes a Python script on an empty scene or on `--file` and saves the
+scene (`blender/script_kit.py`). Every `bpy.ops` call updates the scene's
+dependency graph, at a cost that grows with the scene, so the operators scripts
+call once per object (mesh primitives, lights, cameras, empties, shading,
+`transform_apply`, deselect, `modifier_add`) are done through the data API
+instead, with the same result (`blender/fast_ops.py`; `test_fast_ops.py` runs a
+script both ways and compares the scenes). A script of 4,200 objects had made
+3,300 of them after 18 minutes with the operators, and ran to its end in 8 to
+12 s without them. The script's own render is held,
+what it saves or exports goes into the project folder, a line of progress comes
+every few seconds, and at `--within` (60 s unless given) it is stopped, the
+scene is saved, and the report names the slowest operator. `--slow` runs it
+with the operators as they are.
+
+`convert` reads and writes `.blend`, GLB, glTF, FBX, OBJ, STL, and USD
+(`blender/convert_kit.py`), adds a `.blend` where none was asked for, and reads
+every file it wrote back to report what each holds. A GLB or glTF leaves the scene's
+cameras and lights out unless `--cameras` or `--lights` asks. `--glimpse`, on either,
+adds a picture: a still, or, where something moves, a clip of at least 32
+frames with a sheet of four of them, both from one Blender
+(`first_look`, `merge_still`: meshes that never move are rendered as one,
+which made a frame of 4,200 objects several times quicker). A camera is fitted
+where the file has none, and light is lent (`blender/light_kit.py`) to a file
+with only the new file's gray world and at most one sun or point lamp: a
+daylight sky for a place, a studio for one object, the exposure checked on a
+thumbnail. `light FILE` writes it into a copy. `angles FILE` shows a model
+from three sides.
+
+On 2 processors with no GPU (`taskset -c 0,1`, 2026-12-26) a 640-pixel glimpse
+with Cycles took 5 s on a scene of 200 objects and 7 s on one of 4,400, in
+1.3 GB of memory; `--engine BLENDER_WORKBENCH` took 1 and 2 s, and EEVEE 16 s.
+A glimpse on the processor stops sampling at 15 s whatever the scene.
+
+`--good` on `render`, `turntable`, and `orbit` is the clip to deliver: up to
+960 pixels, its real length at the file's rate, in about two minutes, some
+frames rendered and the ones between made from their depth and motion
+(`blender/between.py`). `cut_off` says what a camera leaves out and `--whole`
+widens the lens to hold it (`blender/framing.py`). A full clip run outside a
+job and expected to take over 3 minutes stops and names the job command.
+
 A full render that could outlast a command's wait is run as a session job,
 `selkies-modal-job start render -- selkies-modal-blender-tool render FILE
 --final`, which the session counts as use while it runs.
+
+`selkies-modal-pose-tool` poses a rigged character like a reference picture
+(`blender/pose_tool.py`, its side inside Blender `blender/pose_kit.py`, the
+arithmetic `blender/pose_math.py`): the poses the files already hold, the rig
+in words, a gridded reference to read joints from, the reference's camera, a
+solve from the marked joints with a turntable frame or a depth picture for
+what one camera cannot show, a comparison sheet, and the transparent render.
+It reads `.blend`, `.glb`, `.gltf`, and `.fbx`, never writes the file it
+reads, and puts everything under `renders/pose/`.
 
 ## Nuke
 
@@ -1792,6 +1851,11 @@ section's tremolo, plucked, and short notes are read less surely, and are
 within 10 cents in 60 to 96% by the same measure.
 
 ### Proof that a sound is heard, and sounds from public libraries
+
+`cutroom look` opens a web page as the studio opens a published one, on a
+laptop's screen and on a phone's, before and after each `--click`, and lays the
+pictures side by side, with the page's errors, what it was refused, and what
+runs off the phone's side, so a page is seen before the person sees it.
 
 `cutroom listen` proves that a file or a web page is heard, since the agent
 cannot hear: loudness, faults with their times, tempo and key as estimates,

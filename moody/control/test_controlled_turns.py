@@ -24,6 +24,7 @@ from test_soundtrack import scene
 from test_takes import film_with_cast, video_runs
 from test_video_look import blank, harbor
 from turn import ANSWER_FIRST
+import toolbox
 
 # The backends the tests run on, which pytest finds by name in this module
 __all__ = ["fal_catalog", "moody", "studio"]
@@ -219,9 +220,8 @@ def test_with_tools_on_demand_the_agent_starts_with_the_core_ones_and_a_found_on
     )
     message(moody.client, film, "Make Mara say this line")
     first, second, third = moody.provider.requests[-3:]
-    assert set(offered(first)) == CORE_TOOLS | {"engine_list", "Skill", "Read", "Agent", "ToolSearch"}
-    listed = next(tool.description for tool in first.tools if tool.name == "ToolSearch")
-    assert all(f"\n- {name}: " in listed for name in ("media_edit", "generate_video")) and "- ads:" not in listed
+    assert set(offered(first)) == CORE_TOOLS | toolbox.FILM | {"engine_list", "Skill", "Read", "Agent", "ToolSearch"}
+    assert "\n- media_edit: " in first.system and "\n- generate_video: " not in first.system and "\n- ads:" not in first.system
     assert offered(second)[: len(first.tools)] == offered(first), "what is found goes after, so a request begins as the last did"
     assert "media_edit" in offered(second)
     answered = [part for request in (second, third) for part in request.messages[-1]["parts"] if part["type"] == "tool_result"]
@@ -230,7 +230,7 @@ def test_with_tools_on_demand_the_agent_starts_with_the_core_ones_and_a_found_on
         text_part("No tool of yours is near that. Search in other words, or by name.")
     ]
     shown = [event["data"]["title"] for event in events(moody.client, film)["events"] if event["kind"] == "tool_start"]
-    assert shown == ["Finding the right tool"] * 2
+    assert shown == [], "loading a tool shows the person nothing"
 
     moody.provider.script(reply(say("Here."), use("workspace", command="ls")), reply(use("video_frame", tag="@none")), reply(say("Done.")))
     message(moody.client, film, "Go on")

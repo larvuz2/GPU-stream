@@ -207,9 +207,9 @@ MOST_USD = 1000.0
 MOST_TOKENS = 100_000_000
 # The tiers a subagent may run on, the first being the agent's own model (`definitions.AgentSpec`)
 MODEL_TIERS = ("inherit", "balanced", "light")
-# What the operator chooses on the admin page: the default model, and the model of the `balanced` tier, each by the
-# name the choice is stored under
-ROLES = ("default", "balanced")
+# What the operator chooses on the admin page: the default model, the model of the `balanced` tier, and the model of an
+# account that is not paid for (`Sessions.held_model`), each by the name the choice is stored under
+ROLES = ("default", "balanced", "free")
 Read = TypeVar("Read")
 
 
@@ -592,6 +592,7 @@ class Models:
         self.config = config
         self.providers: dict[str, dict[str, Any]] = {entry["id"]: entry for entry in agent["providers"]}
         self.default_id: str = agent.get("default_model", "")
+        self.free_id: str = agent.get("free_model", "")
         loops = [entry["value"] for entry in agent["loops"]]
         if sorted(loops) != sorted(LOOPS):
             raise ValueError(f"catalog.json: agent.loops are {', '.join(loops)}; the loops are {', '.join(LOOPS)}")
@@ -705,6 +706,22 @@ class Models:
                 return model
         offered = self.available()
         return offered[0] if offered else None
+
+    def free(self, chosen: bool = True) -> Model | None:
+        """The model an account that is not paid for runs on, or nothing where the deployment holds it to none.
+
+        The operator's choice where it is on offer, else the catalog's
+        `agent.free_model` where that is, each an Anthropic model, which both
+        loops run; else the default model. With `chosen` false the operator's
+        choice is left out. Nothing where the catalog names none and the
+        operator chose none.
+        """
+        operators = self.choices().get("free") if chosen else None
+        for model_id in (operators, self.free_id):
+            model = self.get(model_id) if model_id else None
+            if model is not None and model.provider == ANTHROPIC:
+                return model
+        return self.default(chosen) if operators or self.free_id else None
 
     def tier_id(self, tier: str, chosen: bool = True) -> str:
         """The id of the Anthropic model of a subagent's `balanced` or `light` tier, or `inherit`.

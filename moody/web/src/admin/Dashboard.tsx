@@ -46,6 +46,7 @@ import {
   type Pricing,
   type SessionRow,
   type SourceCount,
+  type Testers,
   type TurnsPage,
   type UserRow,
 } from './api';
@@ -61,7 +62,7 @@ import { AgentSection } from './AgentSection';
 import { PricingSection } from './PricingSection';
 import { SessionsTable } from './SessionsTable';
 import { TurnsTable } from './TurnsTable';
-import { SourcesTally, UsersTable } from './UsersTable';
+import { SourcesTally, TestersTally, UsersTable } from './UsersTable';
 
 /** The tables, in the order of their tabs. */
 const TABS = ['users', 'turns', 'sessions'] as const;
@@ -111,6 +112,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
   const [users, setUsers] = useState<UserRow[] | null>(null);
   // How the users found the product, or `null` where the control plane records none.
   const [sources, setSources] = useState<SourceCount[] | null>(null);
+  const [testers, setTesters] = useState<Testers | null>(null);
   const [turns, setTurns] = useState<TurnsPage | null>(null);
   const [sessions, setSessions] = useState<SessionRow[] | null>(null);
   const [pricing, setPricing] = useState<Pricing | null>(null);
@@ -190,6 +192,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
           }
           setUsers(readUsers.users);
           setSources(readUsers.sources);
+          setTesters(readUsers.testers);
           setSessions(readSessions);
         }
       })
@@ -570,6 +573,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
                 <p className="admin-empty">Reading the users…</p>
               ) : (
                 <>
+                  {testers === null ? null : <TestersTally testers={testers} />}
                   {sources === null ? null : <SourcesTally sources={sources} />}
                   <UsersTable
                     rows={shownUsers}
