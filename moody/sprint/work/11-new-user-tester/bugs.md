@@ -2,7 +2,7 @@
 
 Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 17, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11, 19, 18.
+the ranking: 13, 14, 17, 20, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11, 19, 18, 21.
 
 Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
 at 42d2f06, plus `p32-studio.patch`) tried against 1 to 16. See `t13.md`. 1 to 8, 10, 11, and 13 to 16 are gone there;
@@ -62,6 +62,38 @@ machine needs a plan). A free account gets 15 minutes of live Blender and no oth
   branch.
 - Shot: `shots/17-linked-pages-first-screen.jpg` (animation, video maker, film maker, home, left to right).
 
+## 20. On small phones the fix branch pushes "Create account" out of the sign-up dialog
+
+**Open, on the fix branch only (9a0fd09). Fix before the merge.** New in shift 11. Live does not have it.
+
+- Did: opened `/#signup` with touch at 375x548 and 320x568 (small iPhones with browser bars), branch with a stand-in
+  sign-up service (Google and email on, as live), then the live site, signed out, nothing sent.
+- Happens: the button's bottom edge is at 577 where the dialog ends at 536 (375x548), and at 601 against 556
+  (320x568): a sliver at most shows. Live: 537 against 536 and 556, so it is in view. Fine on the branch at 360x640,
+  390x664, and on laptops, and after "Get Lite" (its line is shorter).
+- Expected: the button in view, as live.
+- Who: people with the smallest phones who sign up by email. The dialog scrolls, and Google stays in view.
+- Code: `START_FREE` in `web/src/lib/startFree.ts` with `FREE_START` (`site/content/free.ts`) makes a line of five
+  rows where live has two, under the title (`components/AuthDialog.tsx`).
+- Tried: with the line set to "300 free credits: pictures and one short video. No card needed." the button ends at 529
+  on both, and "300 free credits, no card: pictures and one short video. More video needs a plan." ends at 529 and 553.
+  `START_FREE` is also the line under the prompt box on the home page and site pages: give the dialog its own, or
+  shorten both. Web tests not run with either line.
+- Shot: `shots/20-signup-button-hidden.jpg` (live left, branch right, 320x568).
+
+## 21. At 320 wide the sign-up fields run into the dialog's right edge
+
+**Open, live and on the fix branch.** New in shift 11. Small and cosmetic.
+
+- Did: `/#signup` at 320 wide, signed out.
+- Happens: Email, Password, and "Create account" end at the dialog's edge (308), with no margin, while "Continue with
+  Google" ends at 283. All is readable and pressable. Not at 360 or 375.
+- Expected: the same margin on both sides.
+- Who: the narrowest phones only.
+- Code: the magic-link button under the form (`btn btn-quiet w-full` in `web/src/components/AuthDialog.tsx`) cannot
+  wrap (`.btn` has `white-space: nowrap`), is 273 px wide, and stretches the form's one column past its 246 px.
+- Shot: `shots/20-signup-button-hidden.jpg`.
+
 ## 1. The home page invites a film, and a free account cannot make one
 
 **Changed by #155** (shift 7): a free account now makes one video of up to 10 seconds, so the invitation is true once.
@@ -98,7 +130,7 @@ The live home line still names no limit; the fix branch's wording is now wrong (
 
 ## 3. "Create account" is cut off in the dialog shown after the first prompt
 
-**Fixed, waiting for Gus to merge.** In the dialog after the first prompt the button is in view at 390x664, 375x548, 320x568, and 1280x640. With GitHub sign-in turned on too (it is off on live), the plain sign-up dialog cuts it again at 375x548.
+**Fixed, waiting for Gus to merge.** In the dialog after the first prompt the button is in view at 390x664, 375x548, 320x568, and 1280x640. The plain sign-up dialog is another matter: bug 20. With GitHub on, shift 11 sees the same there as without.
 
 - Did: `?demo=guest`, the dialog "Sign in to see the rest".
 - Happens: at 390x664 (a phone with browser bars) the button starts at y=644 of 664, its label half off the screen.
