@@ -30,9 +30,9 @@
         "actores"
       ],
       "steps": [
-        "Show a short brief, then pick the art style from pictures and keep it as @style",
-        "Make the faces in that style, lock them, and make their character sheets",
-        "Choose the places from options, then the structure and a storyboard",
+        "Show a short brief with the art styles to pick from",
+        "Put the story, its key picture, and a face for each lead on one card to lock",
+        "Make the character sheets, the places, the voices, and a storyboard from what was locked",
         "Make the takes on the cinematic model",
         "Cut the takes into shots, separate the sound, lay a score, and change shots by time on request"
       ],
@@ -87,7 +87,7 @@
         "telenovela"
       ],
       "steps": [
-        "Settle the cast, places, and style once and keep them in the library",
+        "Lock the style, the story, and the cast once, and keep them and the places in the library",
         "Plan the episode and its turn at the end",
         "Start the episode from the last frame of the one before",
         "Make the takes and cut them into the episode"
@@ -238,7 +238,7 @@
         "pelicula larga"
       ],
       "steps": [
-        "Agree the story in a line, the cast, and the art style",
+        "Pick the art style, then lock the story and the cast on one card",
         "Write the logline, beats, and script, and lock them",
         "Build the library: every character, place, and prop with an approved picture",
         "Test them in motion, then lock the shot list",
@@ -1426,7 +1426,7 @@
       ],
       "steps": [
         "Confirm the product, the claims, and where it plays",
-        "Pick the art style, show the brief, lock cast and places",
+        "Show a short brief with the art styles, then lock the script, its key picture, and the faces on one card",
         "Make only the shots needed",
         "Assemble to exact size and length, with logos and copy added in the edit"
       ],

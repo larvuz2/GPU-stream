@@ -252,7 +252,7 @@
    "verified": true,
    "source": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image",
    "checked": "2026-12-15",
-   "note": "Moody's `cheap` preset. 2K $0.0525, 4K $0.1185."
+   "note": "2K $0.0525, 4K $0.1185."
   },
   {
    "id": "bytedance/seedream/v5.5/edit",
@@ -270,7 +270,7 @@
    "verified": true,
    "source": "https://fal.ai/models/bytedance/seedream/v5.5/edit",
    "checked": "2026-12-15",
-   "note": "Moody's `cheap` preset with references: $0.03 + $0.012 per input image per output."
+   "note": "$0.03 + $0.012 per input image per output."
   },
   {
    "id": "blackforestlabs/flux-3.1/text-to-image",
@@ -415,6 +415,42 @@
    "source": "https://fal.ai/models/meta/muse-image/text-to-image",
    "checked": "2026-12-15",
    "note": "Price from fal's pricing API only; the page states none."
+  },
+  {
+   "id": "meta/muse-image-2",
+   "name": "Muse Image 2",
+   "kind": "text-to-image",
+   "fal_category": "text-to-image",
+   "item": "images",
+   "released": "2026-12-15",
+   "unit": "images",
+   "unit_price": 0.01,
+   "job": "one image",
+   "job_units": 1,
+   "job_usd": 0.01,
+   "headline": true,
+   "verified": true,
+   "source": "https://fal.ai/models/meta/muse-image-2",
+   "checked": "2026-12-25",
+   "note": "Moody's `quick` preset. About 2.4 megapixels at any aspect ratio."
+  },
+  {
+   "id": "meta/muse-image-2/edit",
+   "name": "Muse Image 2 Edit",
+   "kind": "image-edit",
+   "fal_category": "image-to-image",
+   "item": "images",
+   "released": "2026-12-15",
+   "unit": "images",
+   "unit_price": 0.01,
+   "job": "one image from 1 reference",
+   "job_units": 1,
+   "job_usd": 0.01,
+   "headline": false,
+   "verified": true,
+   "source": "https://fal.ai/models/meta/muse-image-2/edit",
+   "checked": "2026-12-25",
+   "note": "Moody's `quick` preset with references, at most 10."
   },
   {
    "id": "topaz/upscale/image/precision",

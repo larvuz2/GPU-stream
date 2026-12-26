@@ -32,23 +32,21 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 
 | Message | The calls | Saved as |
 |---|---|---|
-| 1. Style | The brief and the look card; once picked, one style frame of the story kept as `@style` (development.md) | `@style` |
-| 2. Faces, voices, score | Three portraits a person (casting.md, "The look"), each with the double reference; a voice clip a speaker; the score at the movie's length; `update_plan`; `cast.md` written | `@mara-look-a`, `@mara-voice`, `@p1-score` |
-| 3. Sheets | The moment the faces are locked: each person's character sheet from their locked face, all at once (casting.md, "The sheet") | `@mara`, `@mara-sheet` |
-| 4. Places | Three options a key place (casting.md, "A location plate"), each with the double reference and the sheets of who is seen there; once picked, the picks kept (development.md) | `@kitchen-night-a`, `@kitchen-night` |
-| 5. Structure, storyboards | The takes shown to be confirmed; one storyboard sheet a take, nine panels, made with the sheets and the places (storyboard.md) | `@p1-c01-board` |
-| 6. Takes | Every take that does not continue the one before it, at once, its beats written from its panels, sent its characters (their sheets), its places, and its voices, never a panel | `@p1-c01`, `@p1-c02` |
-| 7. Bring in, separate | `engine_import` of the takes and the score; `audio_stems` a take, by its tag | `library/p1-c01/01-*.mp4`, `stems/p1-c01-dialogue.wav` |
-| 8. Assemble | One `workspace` command: `add` every take, `stems` every take, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
-| 9. Review | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
-| 10. Show | The glimpse with `preview`: the timeline appears on the Screen | |
+| 1. The look | The brief card and the look card (development.md) | |
+| 2. The film on one card | The key picture, a face for each lead, and the card the person locks, on `quick` (development.md) | `@style`, `@mara` |
+| 3. References | On `best` (casting.md): a character sheet for each lead, one picture a place, each prop a hand holds close, a voice clip a speaker, the score at the movie's length; `cast.md` written; `update_plan`; the takes written out to read (story.md) | `@mara-sheet`, `@kitchen-night`, `@mara-voice`, `@p1-score` |
+| 4. Storyboards | One storyboard sheet a take, nine panels, made with the sheets and the places (storyboard.md) | `@p1-c01-board` |
+| 5. Takes | The take card with every take, its time on it; approved, every take that does not continue the one before it, at once, its beats written from its panels, sent its characters (their sheets), its places, and its voices, never a panel | `@p1-c01`, `@p1-c02` |
+| 6. Bring in, separate | `engine_import` of the takes and the score; `audio_stems` a take, by its tag | `library/p1-c01/01-*.mp4`, `stems/p1-c01-dialogue.wav` |
+| 7. Assemble | One `workspace` command: `add` every take, `stems` every take, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
+| 8. Review | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
+| 9. Show | The glimpse with `preview`: the timeline appears on the Screen | |
 
-Messages 1 to 5 are preproduction (development.md): on the development route the person picks
-the style after message 1, locks the faces after message 2 and the places after message 4, and
-says the structure and the storyboards of message 5 are right before message 6. A camera
-rehearsal, only where they ask for one, comes between messages 5 and 6 (motion-guide.md). On the direct route nothing waits: you pick the style
-and make one face and one sheet a character. After message 10, the full render, inspection, and delivery. Make
-again the takes with confirmed visual failures in one message before message 7.
+The person answers three of them: the look after message 1, the film card after message 2, and the
+take card of message 5. Messages 3 and 4 follow the lock by themselves, each shown as it lands. A
+camera rehearsal, only where they ask for one, comes between messages 4 and 5 (motion-guide.md). On
+the direct route nothing waits: you pick the style, and message 2 has no card. After message 9, the
+full render, inspection, and delivery.
 
 The score is one piece for the whole movie, made as shots.md's "The score" says, with `seconds`
 the movie's length plus about ten and more `[instrumental]` tags in its sheet the longer the
@@ -56,7 +54,7 @@ movie runs.
 
 **The storyboard** is the take's shots as one sheet of nine panels in the film's look, made
 with `@style`, the character sheets, and the plate as references (storyboard.md). It is the plan
-the person approves, never a reference of the take: each panel is written into its shot's beat
+the beats are written from, never a reference of the take: each panel is written into its shot's beat
 (who enters from where, the composition, the size and lens, the camera move). Where the person
 asks to skip the storyboards, the beats are written from the plan alone.
 
@@ -68,7 +66,7 @@ that one is made, so every such link adds a whole take's wait. Continuity comes 
 takes share instead: the same character sheets, places, voice clips, and "take this, ignore
 that" lines, made beforehand. Chain a take from the one before only where an action
 runs through the join (a walk through a door, a fall, a car in motion), and then only that pair
-waits: the rest go out in message 6, and the continuing take after its predecessor lands, from
+waits: the rest go out in message 5, and the continuing take after its predecessor lands, from
 its last lit frame:
 
 ```text
@@ -83,7 +81,7 @@ continues from. Name the same room tone and weather in SOUND on both sides of ev
 
 A vertical show made here is a movie an episode: each its own piece (`p1`, `p2`, ...) and edit,
 in the same `cast.md`, with the same `@style`, locked cast, voices, plates, and look line, so
-only the first episode has a look card and cast cards. An episode is as long as the person asks, often one take of up to
+only the first episode has a look card, and a later one shows a face only for someone new. An episode is as long as the person asks, often one take of up to
 45 seconds. Each episode begins from the last frame of the one before: once that episode is
 made, its last take's last lit frame is the first reference of the next episode's storyboard
 and of its first take ("@p1-end - The last frame of the episode before. Begin from it: the
@@ -97,15 +95,17 @@ video_frame(tag="@p1-c01", save_to={"section": "Frames", "name": "P1 end", "tag"
 
 `generate_video(model="cinematic", ...)` with the prompt in prompt.md's structure,
 `duration_seconds` the take's length, `aspect_ratio` the movie's, and `resolution` left out
-(720p) unless the person asked for 1080p. NO MUSIC in SOUND and CONSTRAINTS: the score is
+(720p) unless the person asked for 1080p, which takes nearly twice as long. NO MUSIC in SOUND and CONSTRAINTS: the score is
 laid in the edit. Save each as `@p1-c02` in a Takes section, its prompt and
 references in its metadata, and write it into `cast.md`'s take row.
 
-Use `library_look` to check the sampled frames for the wrong face, unwanted text, or a missing
-character. For a confirmed fault, remake the take with one change (prompt.md, "Fixing a take")
-and say what changed. Inspect sound and critical lines on the imported clip or the assembled
-glimpse using the checks below. After assembly, use a shot-level repair when the fault is
-confined to one shot.
+**Show each take the moment it lands**, before you check it. Then look at its sampled frames once
+(`library_look`) for the wrong face, unwanted writing, or a missing character, and say in a line
+what is off, with an offer to make it again. Repair only what the person asks for. A take that is
+unusable, its story broken by a missing character or a stranger's face, is the one kind made again
+unasked, with one change (prompt.md, "Fixing a take"), said in a line. Sound and critical lines are
+checked on the imported clip or the assembled glimpse, as below; after assembly, a fault confined to one shot
+is repaired in that shot.
 
 ## Assembly
 
@@ -242,9 +242,15 @@ edit keeper show`. A character whose look changed mid-story is a new entry and a
 
 ## Time
 
-The sheets, the place options, and the storyboards take a minute or two each. At 720p a 45-second
-take takes upward of a quarter of an hour, at 1080p a 21-second one about twenty minutes, and
-takes sent together take about as long as the longest. Assembly is seconds a take, the first glimpse well under a
-minute, and the full render a minute or so for three minutes of movie. A `shot_redo` takes the
-generation's minutes and seconds more. Before message 6, post the beats of every take, one line
-a shot with its seconds and a label, and the usual wait.
+The references, sent together, take about a minute, the score up to two, and the storyboards another
+minute. A 45-second take on the `cinematic` preset takes about 26 minutes at 720p and about 45 at
+1080p, and takes sent together take about as long as the longest. The take card says the time.
+
+**A fast first version** is offered in the line above the take card: the same beats on `long` (Muse
+Video 2, 720p with sound, 4 to 30 seconds a take), ready in a minute or two, so a 45-second film is
+two takes sent at once. It shows whether the story plays before the final is made, and the final is
+made from the same beats and references. It is made only where the person takes the offer.
+
+Assembly is seconds a take, the first glimpse well under a minute, and the full render a minute or
+so for three minutes of movie. A `shot_redo` takes the generation's minutes and seconds more. Before
+message 5, post the beats of every take, one line a shot with its seconds and a label.

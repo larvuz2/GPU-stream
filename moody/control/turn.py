@@ -38,6 +38,22 @@ back into calls of this module.
   waited from their message: for the worker to begin, for the turn's first
   event, and for the agent's first words (`BaseTurn.waited`).
 
+The calls of one message may build on each other: a story's key picture, the
+faces made from it, and the card that shows them are written together, since
+a step of the model between them costs as long as a picture does. Calls that
+may run beside each other start together, so one that takes the file under a
+library tag an earlier call of its message keeps there waits for that call
+(`BaseTurn.link`, `BaseTurn.built_on`). It holds nothing while it waits: no
+lock, no thread, no charge, and no `tool_start`, so its clock starts as it
+runs. Once the other kept its file it runs; where the other ended any other
+way (it failed, was refused or not approved, or was stopped) it is answered
+at once with which tag was not made, since the entry's older file, where
+there is one, is not what the message meant. A call waits only for calls
+written before it, which is all the SDK's loop knows of as a message is still
+being written, and so two calls that each take what the other keeps cannot
+wait on each other. Variations of one entry, each made from it and kept in
+it, are made from the entry as it stood and run side by side.
+
 The person may write while a turn works. Such a message is queued under the
 turn in the log (`service.Sessions.send_message`), with how soon they want it
 read (`PRIORITIES`): at the agent's next step, or at once, cutting short what
@@ -219,6 +235,15 @@ TIME_REACHED = {
 # The summary of a call the person's stop ended, whoever ends it: the only trace a stop leaves in the log, which the
 # admin reports read (`admin.TurnFacts.outcome`)
 STOPPED = "Stopped"
+# What a call is answered that takes a file an earlier call of its message was to keep and did not, and the longest it
+# waits for one, past the longest a tool waits on its provider (`agent.RUN_SECONDS`)
+NOT_MADE = (
+    "This call did not run, and nothing was spent on it: {tags} {was} not made, because the call of this message that was "
+    "to keep {it} there failed or did not run. Make {it} again, or make this call without {it}."
+)
+MAKER_SECONDS = 3600.0
+# What a call that still waits so is answered where the turn is over
+NOT_RUN = "This call did not run: the turn is over."
 
 
 class Unmarked(Exception):
@@ -281,11 +306,12 @@ class ToolSpec:
     """One of Moody's tools as the loop is told of it.
 
     `read_only` says the tool changes nothing; `alongside` that a call of it
-    depends on no other call of its step and none on it, though it may write
-    (a generation: its own provider request, its own charge, its own files).
-    Either lets a loop run the call beside the step's other such calls
-    (`together`). `ends_turn` says a call's result ends the turn, always or
-    where the argument it names is true (`ends`).
+    shares nothing with the calls beside it but the library, though it may
+    write (a generation: its own provider request, its own charge, its own
+    files), so it waits for one of them only where it takes the file that one
+    keeps (`BaseTurn.built_on`). Either lets a loop run the call beside the
+    step's other such calls (`together`). `ends_turn` says a call's result
+    ends the turn, always or where the argument it names is true (`ends`).
     """
 
     name: str
@@ -378,6 +404,9 @@ class Host(Protocol):
         agent_id: str | None,
     ) -> Outcome:
         """Run one of Moody's tools, with its `tool_end` event, and return its result."""
+
+    def builds(self, name: str, arguments: dict[str, Any]) -> tuple[frozenset[str], str | None]:
+        """The library tags whose files a call takes, and the one it keeps its own under, as the input the model wrote says."""
 
     def title(self, turn: Any, name: str, arguments: dict[str, Any]) -> str:
         """A line that says what a call does, for the page."""
@@ -736,11 +765,44 @@ class Call:
     A loop that hears of a call before the block that makes it (the SDK runs
     its hook before a tool as the block is still being reported) waits on
     `seen`, so the call's start follows the words the model wrote before it.
+    `start` is what `BaseTurn.start_call` is given for a call that builds on
+    another of its message, once it runs.
     """
 
     call_id: str
     agent_id: str | None = None
     seen: anyio.Event = field(default_factory=anyio.Event)
+    start: tuple[Any, ...] | None = None
+
+
+@dataclass
+class Link:
+    """A call of a message by what it does to the library, as the calls written after it see it (`BaseTurn.link`).
+
+    `takes` is the tags whose files it is made from, `keeps` the one its own
+    files are kept under (`Host.builds`), and `after` the earlier calls of
+    its message that keep one it takes. `kept` is whether it kept its files,
+    once it is over, and None until then.
+    """
+
+    call_id: str
+    takes: frozenset[str]
+    keeps: str | None
+    after: tuple[Link, ...]
+    kept: bool | None = None
+
+    @property
+    def waits(self) -> bool:
+        """Whether a call it builds on is not over."""
+        return any(maker.kept is None for maker in self.after)
+
+    @property
+    def lost(self) -> list[str]:
+        """The tags it takes that every call which was to keep them ended without keeping."""
+        makers: dict[str, list[bool | None]] = {}
+        for maker in self.after:
+            makers.setdefault(maker.keeps or "", []).append(maker.kept)
+        return [tag for tag, kept in makers.items() if all(one is False for one in kept)]
 
 
 class BaseTurn:
@@ -809,6 +871,11 @@ class BaseTurn:
         self.answered_through = 0
         self.unanswered = False
         self.held: int | None = None
+        # Each call that takes a library file or keeps one, by its id; the newest message of the agent and of each
+        # subagent with those of its calls written so far, in order; and what is set, and made anew, as one ends (`link`)
+        self.links: dict[str, Link] = {}
+        self.writing: dict[str | None, tuple[str, list[Link]]] = {}
+        self.link_ended = anyio.Event()
         # What each call that was started is titled and when it started, for the calls still open
         self.titled: dict[str, tuple[str, float]] = {}
         # The agent's own requests since it last wrote the person something, and how often it was reminded to; how
@@ -1195,6 +1262,58 @@ class BaseTurn:
             self.unanswered = False
             return None
         return ANSWER_FIRST
+
+    # Calls of one message that build on each other (the module's docblock)
+
+    def link(self, message: str, agent_id: str | None, call_id: str, name: str, arguments: dict[str, Any]) -> None:
+        """Note a call as its message has it, in the order written, with the earlier ones it has to wait for (`Link.after`)."""
+        takes, keeps = self.host.builds(name, arguments)
+        if call_id in self.links or not (takes or keeps):
+            return
+        if self.writing.get(agent_id, ("", []))[0] != message:
+            self.writing[agent_id] = (message, [])
+        written = self.writing[agent_id][1]
+        after = tuple(maker for maker in written if maker.keeps in takes and not (maker.keeps == keeps and keeps in maker.takes))
+        self.links[call_id] = Link(call_id, takes, keeps, after)
+        written.append(self.links[call_id])
+
+    def link_over(self, call_id: str, kept: bool) -> None:
+        """Note that a call is over, once, and whether it kept its files; a call that never ran kept none."""
+        link = self.links.get(call_id)
+        if link is None or link.kept is not None:
+            return
+        link.kept = kept
+        self.link_ended.set()
+        self.link_ended = anyio.Event()
+
+    def halted(self) -> bool:
+        """Whether the turn makes no further call: the person stopped it, or its time ran out."""
+        return self.turn.stopped.is_set()
+
+    async def built_on(self, call_id: str) -> str | None:
+        """Wait for the calls of its message a call builds on, and say why it cannot run where one kept nothing, or nothing.
+
+        A tag several earlier calls keep is there once they are over and one
+        of them kept it. The wait ends with the turn (`halted`), which is
+        looked at as often as it is watched, and gives up on a call that has
+        not ended in `MAKER_SECONDS`, so a call whose end is never reported
+        holds nothing up for good.
+        """
+        link = self.links.get(call_id)
+        if link is None or not link.after:
+            return None
+        patience = anyio.current_time() + MAKER_SECONDS
+        while link.waits and not link.lost and not self.halted() and anyio.current_time() < patience:
+            ended = self.link_ended
+            with anyio.move_on_after(min(WATCH_SECONDS, patience - anyio.current_time())):
+                await ended.wait()
+        if self.halted():
+            return NOT_RUN
+        missing = link.lost or sorted({maker.keeps or "" for maker in link.after if maker.kept is None})
+        if not missing:
+            return None
+        one = len(missing) == 1
+        return NOT_MADE.format(tags=" and ".join(missing), was="was" if one else "were", it="it" if one else "them")
 
     async def start_call(
         self,

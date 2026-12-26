@@ -273,7 +273,7 @@ def test_a_production_is_developed_with_the_person_before_anything_is_rendered(i
     assert "art style" in plan["check"] and "developed=true" in plan["check"]
 
 
-def test_the_development_check_keeps_the_chosen_style_as_a_tagged_picture_attached_to_the_faces_and_places():
+def test_the_development_check_keeps_the_chosen_style_as_a_tagged_picture_attached_to_the_faces():
     check = resolve("film", seconds=30)["check"]
     assert check.count(STYLE_TAG) >= 2 and "developed=true" in check
     assert check.index("art style") < check.index("faces") < check.index("developed=true"), "the style is chosen first"
@@ -287,15 +287,19 @@ def test_the_development_answer_sends_the_agent_to_the_skills_reference_before_a
     assert check.index("brief") < check.index("art style"), "the brief is agreed before any style is shown"
 
 
-def test_the_places_are_chosen_from_options_after_the_faces_are_locked_before_the_film_is_developed():
+def test_the_story_its_picture_and_the_faces_are_locked_on_one_card_and_the_places_are_made_after_it():
     check = resolve("film", seconds=30)["check"]
-    places = check.index("place", check.index("faces"))
-    assert "options" in check[check.index("faces"):places + 40], "each place is picked from options of its own"
-    assert places < check.index("developed=true")
+    locked = check.index("one card with the story, that picture, and the faces")
+    assert check.index("on the look card") < check.index("quick") < check.index("the leads' faces, one each") < locked < check.index("developed=true")
+    assert "place" not in check and "options" not in check and "a time" not in check, "nothing else is asked before the take"
     developed = PROPERTIES["developed"]["description"]
-    assert developed.index("faces") < developed.index("places") and "options" in developed[developed.index("faces"):]
+    assert all(said in developed for said in ("locked the card", "story", "faces", "key picture", "art style"))
+    assert "place" not in developed and "options" not in developed
     production = resolve("film", seconds=240, developed=True)["check"]
-    assert production.index("faces") < production.index("places") < production.index("storyboard")
+    assert production.index("faces") < production.index("places on best") < production.index("storyboard") < production.index("nothing to approve")
+    for intent in ("film", "commercial"):
+        said = WORKFLOWS[intent]
+        assert said.index("look card") < said.index("faces on one card") < said.index("references") < said.index("storyboard") < said.index("takes")
 
 
 def test_a_film_with_two_places_plans_again_with_both_place_pictures_and_one_place_stays_a_bare_tag(studio):
@@ -406,7 +410,8 @@ def test_the_catalog_answers_a_link_it_does_not_know_plainly_with_the_closest_wa
 
 def test_a_productions_look_is_picked_on_the_look_card_and_then_made_one_picture_of_its_story():
     check = resolve("film")["check"]
-    assert check.index("the brief") < check.index("on the look card") < check.index("one picture of their story in the look picked")
+    assert check.index("the brief") < check.index("on the look card") < check.index("one picture of their story in it")
+    assert "or at once where they named the style" in check, "a style they brought is not asked for again"
 
 
 def test_a_camera_rehearsal_belongs_to_production_after_the_storyboard_and_only_on_request():
@@ -444,10 +449,16 @@ def test_edits_of_existing_work_and_invalid_briefs_are_not_diverted_to_developme
         resolve("film", developed="yes")
 
 
-def test_a_film_said_developed_with_its_cast_and_no_place_goes_back_to_choosing_its_places():
-    unplaced = resolve("film", seconds=20, developed=True, media={"style": "@style", "cast": ["@lead"]})
-    assert (unplaced["route"], unplaced["reference"]) == ("development", "references/development.md")
-    assert "every take is sent its place" in unplaced["check"]
-    placed = resolve("film", seconds=20, developed=True, media={"style": "@style", "cast": ["@lead"], "location": "@harbor"})
-    assert placed["route"] == "minifilm"
-    assert resolve("film", seconds=20, direct=True, media={"cast": ["@lead"]})["route"] == "minifilm", "made without stopping, as asked"
+def test_a_film_developed_with_its_cast_and_no_place_goes_on_and_is_told_to_make_its_places():
+    cast = {"style": "@style", "cast": ["@lead"]}
+    unplaced = resolve("film", seconds=20, developed=True, media=cast)
+    assert (unplaced["route"], unplaced["skill"]) == ("minifilm", "cinematic")
+    said = unplaced["places"]
+    assert "Every take is sent its place" in said and "one picture of each place" in said and "on best" in said and STYLE_TAG in said
+    assert "Options of a place only when the person asks" in said
+    assert resolve("film", seconds=240, developed=True, media=cast)["places"] == said, "a longer film is told the same"
+    placed = resolve("film", seconds=20, developed=True, media={**cast, "location": "@harbor"})
+    assert placed["route"] == "minifilm" and "places" not in placed
+    direct = resolve("film", seconds=20, direct=True, media={"cast": ["@lead"]})
+    assert direct["route"] == "minifilm" and "places" not in direct, "made without stopping, as asked"
+    assert "places" not in resolve("film", seconds=20, media=cast), "nothing is said of places while the cast is open"

@@ -230,7 +230,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Callable, Collection, Iterator, Protocol
+from typing import TYPE_CHECKING, Any, Callable, Collection, Iterator, Mapping, Protocol
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -1023,6 +1023,8 @@ class Config:
     # The agent's loop (`loop.py`): how hard the model works, whether it thinks, and the model a request falls
     # back to where the agent's own is overloaded or declines; empty for none
     agent_effort: str = "high"
+    # How hard it works while a production's ideas are still being found, where that is less (`agent.opening_effort`)
+    opening_effort: str = "medium"
     agent_thinking: bool = True
     agent_fallback_model: str = ""
     # The most input tokens one request of the agent's may read before its conversation is summarized, on either loop:
@@ -8382,9 +8384,9 @@ class Sessions:
         that locks a card in may have no words of its own, and is never
         queued: a card that waits ends its turn. A card whose style picker
         answers with a style of the library makes it the project's video style
-        (`chosen_style`) before the turn reads the project, and one whose
-        picks choose between library entries marks them approved and rejected
-        (`mark_picks`) the same way. `attachments` are the IDs of
+        (`chosen_style`) before the turn reads the project, and one that
+        chooses between library entries or approves them marks them
+        (`mark_locked`) the same way. `attachments` are the IDs of
         entries of the project's library the message attaches (`attach` makes
         one of a file), kept on its event in the order given, whether it starts
         a turn or is queued; a message of attachments alone may have no words
@@ -8448,29 +8450,29 @@ class Sessions:
             # As for the kind: the turn the pick starts reads the project with its style
             self.store.update("projects", {"video_style": style, "updated_at": now()}, id=f"eq.{project['id']}")
         if locked:
-            self.mark_picks(project, card, locked["value"])
+            self.mark_locked(project, card, locked["value"])
         self.run_turn(project["id"], turn_id)
         self.name_soon(project, text)
         return {"turn_id": turn_id, "queued": False}
 
-    def mark_picks(self, project: dict[str, Any], card: dict[str, Any], value: Any) -> None:
-        """Approve the library entries a locked card's picks chose and reject the others they offered (`approval.pick_statuses`).
+    def mark_locked(self, project: dict[str, Any], card: dict[str, Any], value: Any) -> None:
+        """Give the library entries a locked card approves, chose, or passed over their status (`approval.locked_statuses`).
 
         It runs after the turn is the project's and before its job reads the
         project, as the kind and the style do, so the turn's agent reads the
         library with the person's choice in it. An entry already of the status
         it takes is not written again. A write that fails is logged and the
-        turn still runs: the agent is told the pick in words either way, and
+        turn still runs: the agent is told the answer in words either way, and
         can mark it itself.
         """
         rows = {row["tag"]: row for row in self.project_assets(project) if row["tag"]}
-        marks = approval.pick_statuses(card, value, rows.keys())
+        marks = approval.locked_statuses(card, value, rows.keys())
         try:
             for tag, status in marks.items():
                 if rows[tag]["metadata"].get(approval.STATUS) != status:
                     self.change_asset(project, rows[tag], {"status": status})
         except Exception:
-            log.warning("the picks of card %s in project %s could not be marked", card.get("ui_id"), project["id"], exc_info=True)
+            log.warning("what card %s locked in project %s could not be marked", card.get("ui_id"), project["id"], exc_info=True)
 
     def name_soon(self, project: dict[str, Any], text: str) -> None:
         """Have an unnamed project named from the person's words, beside the turn they start and never before it.
@@ -8632,17 +8634,40 @@ class Sessions:
         _, _, usd = takes.quote(take, fal.price, clips, referenced)
         return None if usd is None or usd <= 0 else self.price("videos", usd)
 
-    def take_preview(self, user: User, project_id: str, ui_id: str, take: Any) -> dict[str, Any]:
-        """A take as the person is editing it on its card: the prompt it would be sent as, what it makes, and its price.
+    def take_said(self, fal: Generator, take: takes.Take, rows: Mapping[str, dict[str, Any]]) -> dict[str, Any]:
+        """What a card says of a take beside the fields the person edits, from its references' entries by tag.
 
-        The card asks this as the person edits, so the exact prompt it shows
-        and its price come from the one assembly (`takes.assemble`) and the one
-        quote (`take_credits`) the generation uses. Nothing is written and
+        The exact prompt it would be sent as, what it makes, its price, how
+        many minutes it is expected to take where its model's pace was measured
+        (`takes.expected_minutes`), and the fast first version offered beside a
+        long one (`takes.fast_first`). The card as it is written
+        (`agent.take_card`) and as the person edits it (`take_preview`) are
+        both answered from here, so neither can say what the other does not.
+        """
+        minutes, fast = takes.expected_minutes(take), takes.fast_first(take, rows)
+        return {
+            "prompt": takes.assemble(take, {tag: str(row.get("name") or tag) for tag, row in rows.items()}),
+            "family": takes.family_for(take.model).name,
+            "headline": takes.headline(take),
+            "model_label": takes.model_label(take.model),
+            "credits": self.take_credits(fal, take, [rows[tag] for tag in take.tags()]),
+            **({"expected_minutes": minutes} if minutes is not None else {}),
+            **({"fast": fast} if fast is not None else {}),
+        }
+
+    def take_preview(self, user: User, project_id: str, ui_id: str, take: Any) -> dict[str, Any]:
+        """A take as the person is editing it on its card: the prompt it would be sent as, what it makes, its price, and its wait.
+
+        The card asks this as the person edits (`take_said`), so the exact
+        prompt it shows and its price come from the one assembly
+        (`takes.assemble`) and the one quote (`take_credits`) the generation
+        uses. Nothing is written and
         nothing is spent. A take that does not read as one is answered with
         what is wrong (`problem`) rather than refused, so the card can say it
         while the person is still typing; so is a take the cinematic route
-        refuses as it stands (`takes.cinematic_refusal`), which the generation
-        would refuse too.
+        refuses as it stands (`takes.cinematic_refusal`), or the long preset
+        cannot make (`takes.long_refusal`), which the generation would refuse
+        too.
 
         Raises:
             Refused: 404 for a project that is not the user's or a card it never showed as takes; 503 where
@@ -8665,17 +8690,8 @@ class Sessions:
         missing = [tag for tag in read.tags() if tag not in assets]
         if missing:
             return {"problem": f"No library entry is tagged {missing[0]}."}
-        refused = takes.cinematic_refusal(read, library)
-        if refused:
-            return {"problem": refused}
-        names = {tag: str(row.get("name") or tag) for tag, row in assets.items()}
-        return {
-            "prompt": takes.assemble(read, names),
-            "family": takes.family_for(read.model).name,
-            "headline": takes.headline(read),
-            "model_label": takes.model_label(read.model),
-            "credits": self.take_credits(fal, read, [assets[tag] for tag in read.tags()]),
-        }
+        refused = takes.cinematic_refusal(read, library) or takes.long_refusal(read, assets)
+        return {"problem": refused} if refused else self.take_said(fal, read, assets)
 
     def answer_approval(self, user: User, project_id: str, approval_id: str, decision: str) -> bool:
         """Record the person's answer to an approval the agent of their project waits on; returns whether it stands.

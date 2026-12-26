@@ -438,7 +438,7 @@ export const designPages: readonly ContentPage[] = [
         heading: 'AI interior design from a photo of your room',
         paragraphs: [
           'Add a photo and the agent looks at it with you: where the windows are, how the light falls, what you want kept. The photo becomes a reference for every picture after it, so the three looks show your room from the doorway, with the window wall where it really is, rather than a showroom somewhere else.',
-          'To restyle the photo itself, the agent passes it as the first reference to an edit model and names in the prompt what must stay (the camera, the walls, each window and door by its place and size) before what should change: the floor, the wall color, the furniture, the lamps. It then shows the before and after side by side and says if anything drifted; the [AI image editor](/ai-image-editor/) page covers edits like this in general. Images run on Google’s Nano Banana Pro, which takes up to 14 reference images, or ByteDance’s Seedream 5.5, which takes up to 10, so your own mood pictures can guide a look too.',
+          'To restyle the photo itself, the agent passes it as the first reference to an edit model and names in the prompt what must stay (the camera, the walls, each window and door by its place and size) before what should change: the floor, the wall color, the furniture, the lamps. It then shows the before and after side by side and says if anything drifted; the [AI image editor](/ai-image-editor/) page covers edits like this in general. Images run on Google’s Nano Banana Pro, which takes up to 14 reference images, or Meta’s Muse Image 2, which takes up to 10, so your own mood pictures can guide a look too.',
         ],
       },
       {
@@ -670,7 +670,7 @@ export const designPages: readonly ContentPage[] = [
       {
         heading: 'Product photos from a reference image',
         paragraphs: [
-          `Start a Photography project in [${brand}’s creative studio](/creative-ai/) with the Product shot format and add a photo of the product: on a plain background, evenly lit, with the whole object in frame, is best. The photo goes into the project’s library under a tag, and every generation names it as the first reference. Images run on Google’s Nano Banana Pro, which takes up to 14 reference images, or ByteDance’s Seedream 5.5, which takes up to 10, so several angles of the product and a mood picture can guide one shot. More on the models is on the [AI image generator](/ai-image-generator/) page.`,
+          `Start a Photography project in [${brand}’s creative studio](/creative-ai/) with the Product shot format and add a photo of the product: on a plain background, evenly lit, with the whole object in frame, is best. The photo goes into the project’s library under a tag, and every generation names it as the first reference. Images run on Google’s Nano Banana Pro, which takes up to 14 reference images, or Meta’s Muse Image 2, which takes up to 10, so several angles of the product and a mood picture can guide one shot. More on the models is on the [AI image generator](/ai-image-generator/) page.`,
           'The prompt states what must not change before what should: the product’s shape and proportions, its colors, its label and every word on it, the cap, the stitching. Then the scene: a marble counter in morning light, a white sweep with a soft shadow, a hand holding it on a busy street. A picture where the product drifted, a lid that changed shape or a label that misspells your brand, is never shown as your product: the agent says what drifted and runs it again with that part named first.',
         ],
       },
@@ -899,7 +899,7 @@ export const designPages: readonly ContentPage[] = [
       {
         heading: 'AI clothing design: a collection from references',
         paragraphs: [
-          'A collection starts with what it is about: the season, the customer, the fabrics, the silhouettes, and the pictures that set its mood. Those references go into the project’s library under tags, and every look is generated with them, on Google’s Nano Banana Pro with up to 14 reference images or ByteDance’s Seedream 5.5 with up to 10, so color, fabric, and attitude carry from one look to the next. The agent proposes directions that differ in idea, you choose, and it develops the chosen one into looks. The models are covered on the [AI image generator](/ai-image-generator/) page.',
+          'A collection starts with what it is about: the season, the customer, the fabrics, the silhouettes, and the pictures that set its mood. Those references go into the project’s library under tags, and every look is generated with them, on Google’s Nano Banana Pro with up to 14 reference images or Meta’s Muse Image 2 with up to 10, so color, fabric, and attitude carry from one look to the next. The agent proposes directions that differ in idea, you choose, and it develops the chosen one into looks. The models are covered on the [AI image generator](/ai-image-generator/) page.',
           'Generated garments are pictures of an idea. A model does not know how a seam is built or how a fabric drapes, so a look can show construction no pattern cutter could make. Treat the images as a design sketch and a mood, and settle construction with a pattern cutter and a sample.',
         ],
       },

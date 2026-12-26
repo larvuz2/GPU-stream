@@ -30,6 +30,7 @@ import pytest
 import generation
 from generation import (
     AUDIO_MODELS,
+    IMAGE_ASPECT_RATIOS,
     IMAGE_MODELS,
     IMAGE_PRESETS,
     MEGABYTE,
@@ -46,10 +47,12 @@ from generation import (
     audio_arguments,
     audio_units,
     call_cost,
+    checked,
     counted_cost,
     endpoint_input,
     fal_url,
     fitted,
+    image_arguments,
     is_endpoint,
     names_for,
     output_files,
@@ -98,6 +101,16 @@ def test_an_endpoint_id_is_held_to_its_form_and_a_url_to_fals_own_hosts():
                 "https://storage.googleapis.com/someone-else/x.png", "https://storage.googleapis.com/falserverless/../x",
                 "data:image/png;base64,AAAA", "file:///etc/passwd"):
         assert not fal_url(bad), bad
+
+
+def test_the_quick_image_model_takes_every_frame_the_tool_offers_and_is_left_to_choose_where_none_is_asked(fal):
+    client, _ = fal
+    for urls, endpoint in (([], IMAGE_MODELS["quick"][0]), (["https://v3.fal.media/files/a.png"], IMAGE_MODELS["quick"][1])):
+        for aspect_ratio in IMAGE_ASPECT_RATIOS:
+            named, arguments = image_arguments("quick", "A lamp", urls, aspect_ratio, 2)
+            sent = checked(client.schema(endpoint), arguments)
+            assert named == endpoint and {**sent, **arguments} == sent, aspect_ratio
+            assert arguments.get("aspect_ratio") == (None if aspect_ratio == "auto" else aspect_ratio)
 
 
 def test_a_request_anywhere_but_fal_is_refused_before_it_is_sent(fal):
