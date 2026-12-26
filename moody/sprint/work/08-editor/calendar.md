@@ -6,7 +6,7 @@
 
 # Calendar: two weeks, three posts a day
 
-64 videos are ready for Gus to watch and post (checked 2026-12-26, about 19:35 UTC): every card that has passed and has final
+66 videos are ready for Gus to watch and post (checked 2026-12-26, about 20:25 UTC): every card that has passed and has final
 sound, but V37, V38, V39, and V41, which left the Gatekeeper's page. The one row marked waiting has no passed video yet. Nobody in
 the sprint can hear, so listen before posting.
 
@@ -46,7 +46,7 @@ the sprint can hear, so listen before posting.
 | 5 | 3 | demo | V35 | c | `V35-c.mp4` | V35 | TikTok, Reels, Shorts, X | ready | `/ai-film-maker/` |
 | 6 | 1 | motion | V62 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V62.mp4` | V62 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 6 | 2 | shader | V69 | b | `V69-b.mp4` | V69 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 6 | 3 | story | V14 | b | `V14-b.mp4` | V14 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 6 | 3 | story | V75 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V75.mp4` | V75 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 7 | 1 | demo | V73 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V73.mp4` | V73 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 7 | 2 | story | V16 | c | `V16-c.mp4` | V16 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 7 | 3 | shader | V65 | c | `V65-c.mp4` | V65 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -83,7 +83,7 @@ the sprint can hear, so listen before posting.
 | 18 | 1 | shader | V12 | c | `V12-c.mp4` | V12 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 18 | 2 | story | V23 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V23.mp4` | V23 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 18 | 3 | shader | V64 | a | `V64-a.mp4` | V64 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 19 | 1 | story | V20 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 19 | 1 | story | V14 | b | `V14-b.mp4` | V14 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 19 | 2 | shader | V03 | c | `V03-c.mp4` | V03 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 19 | 3 | film or 3D | V25 | c | `V25-c.mp4` | V25 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 20 | 1 | demo | V57 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V57.mp4` | V57 | TikTok, Reels, Shorts, X | ready | `/text-to-cad/` |
@@ -94,6 +94,12 @@ the sprint can hear, so listen before posting.
 | 21 | 3 | demo | V83 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V83.mp4` | V83 | TikTok, Reels, Shorts, X | ready | `/ai-photo-editor/` |
 | 22 | 1 | film or 3D | V28 | b | `V28-b.mp4` | V28 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 22 | 2 | film or 3D | V74 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V74.mp4` | V74 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 23 | 1 | story | V20 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 28 | 1 | shader | V81 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V81.mp4` | V81 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+
+V75 has day 6, post 3, early enough to say something about its invitation; V14 moved from there to day 19, and V20,
+not passed, to day 23. V81 and V16 answer the same question, so V81 waits until day 28, three weeks after V16. The
+days from 22 to 28 have open slots for the films still to pass.
 
 ## Why these fifteen first
 
@@ -127,7 +133,7 @@ is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
 ## The invitations
 
 Films begun since 26 December, 18:00 UTC end on a line of their own that invites the viewer to make a video by chatting.
-Once people have watched them, this table is where the angles are compared. V75 has passed and waits for its final sound before it gets a day.
+Once people have watched them, this table is where the angles are compared. V75 is the first, on day 6.
 
 | Film | Angle | Words |
 |---|---|---|
@@ -139,7 +145,7 @@ Read on 2026-12-26, from the HTML, except where a row says otherwise; none was l
 
 | Page | Videos | Does it show or name what the video shows? |
 |---|---|---|
-| `/text-to-animation/` | V77, V80, V69, V65, V70, V71, V64, V62, V67, V06, V08, V25, V32, V53, V61, V63, V66, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55, V68, V78, V74 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
+| `/text-to-animation/` | V75, V81, V77, V80, V69, V65, V70, V71, V64, V62, V67, V06, V08, V25, V32, V53, V61, V63, V66, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55, V68, V78, V74 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
 | `/ai-video-maker/` | V13, V16, V18, V19, V23, V48 | Yes: Map Story, Whiteboard Sketch, Paper Theater, and Shadow Play, with the sky question. It says videos need a plan |
 | `/ai-film-maker/` | V59, V35 | Yes for V35 (two or three style frames) and V59 (a price on each video's card) |
 | `/ai-creative-agent/` | V36, V42 | Yes for V42 (a game in the browser you jump in). No for V36: it does not mention memory |

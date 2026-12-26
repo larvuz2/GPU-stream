@@ -1292,7 +1292,7 @@ Headline: the picture alone; no plate
 > (El video está en inglés.)  
 > moody.tools  
 
-Check: Read against the maker's `.json` and a contact sheet; the final mix was not made yet. Real crabs use snail shells, so never say cups or buckets about them. The study was read only as a search result: open it first. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, final sound, picture identical to the maker's. Read against the `.json` and a contact sheet. Real crabs use snail shells, so never say cups or buckets about them. The study was read only as a search result: open it first. The film speaks its own invitation, so the post does not repeat it.
 
 ## V81 · Why the sun goes red
 
@@ -1311,4 +1311,4 @@ Headline: the video's own words; no plate
 > (El video está en inglés.)  
 > moody.tools  
 
-Check: Read against the maker's `.json` and a contact sheet; the final mix was not made yet. Its sources were read only as search summaries: open them first. It goes out three weeks or more from V16.
+Check: Passed, final sound, picture identical to the maker's. Read against the `.json` and a contact sheet. Its sources were read only as search summaries: open them first. It goes out three weeks or more from V16.
