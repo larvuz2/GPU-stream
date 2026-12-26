@@ -11,9 +11,11 @@
  *
  * The card opens folded, every time and also as the log is read back, on one sentence of what is
  * about to be made (`madeLine` in `take.ts`: "A 45-second video in 9 shots, made with Kling 4.5
- * draft."), how long that takes, and two controls: Generate and View details. Nothing else of
- * a take shows folded, the price included, so the card reads at a glance; the wait does, because
- * the card is approved folded and the wait may be most of an hour.
+ * draft."), how long that takes, a row of small squares of the pictures the video is made from
+ * (`madeFrom`; each opens in the studio's viewer, whose arrows move through the row), and two
+ * controls: Generate and View details. Nothing else of a take shows folded, the price included, so
+ * the card reads at a glance; the wait does, because the card is approved folded and the wait may
+ * be most of an hour.
  *
  * View details unfolds it in place. Each take then shows what it makes (length, model, frame, and
  * resolution, each model bringing its own, and no control where it leaves no choice), how long it
@@ -92,12 +94,19 @@ import { chargeText } from "../../lib/format";
 import { arrayOf, isRecord } from "../../lib/narrow";
 import { AssetThumb, Square } from "../AssetThumb";
 import { readPreference, writePreference } from "../hooks";
-import { entryCover, entryKind, fileKind, type FileKind } from "../kinds";
+import {
+  entryCover,
+  entryKind,
+  filePicture,
+  fileKind,
+  type FileKind,
+} from "../kinds";
 import { useSending } from "../ui/hooks";
 import { describeError } from "../messages";
 import { CopyButton } from "../rich/BlockFrame";
 import { useViewer } from "../viewer/context";
 import { viewerItems } from "../viewer/items";
+import { Viewable } from "../viewer/Viewable";
 import type { Locked } from "../transcript";
 import { useTakeServices } from "./context";
 import {
@@ -109,6 +118,7 @@ import {
   fieldsOf,
   historyOf,
   isTakeFields,
+  madeFrom,
   madeLine,
   namedTags,
   pickable,
@@ -402,7 +412,24 @@ export function TakeCard({
   const made = frozen
     ? takes.filter((take) => answer?.approve.includes(take.take_id) ?? false)
     : chosen;
-  const line = madeLine(made.length > 0 ? made : takes, labelOf);
+  const said = made.length > 0 ? made : takes;
+  const line = madeLine(said, labelOf);
+  const row = madeFrom(said, (tag) => {
+    const picture = pictures.get(tag);
+    const file = picture?.file;
+    if (file?.kind !== "image" && file?.kind !== "video") {
+      return null;
+    }
+    const small = filePicture(file);
+    return small === null
+      ? null
+      : {
+          small,
+          plays: file.kind === "video",
+          media: { ...file, name: picture?.name },
+        };
+  });
+  const rowItems = viewerItems(row.map((each) => each.shows.media));
   const wait = frozen
     ? null
     : waitLine(chosen.map((take) => previewOf(take)?.expected_minutes));
@@ -511,6 +538,27 @@ export function TakeCard({
           )}
         </p>
       </header>
+      {unfolded || row.length === 0 ? null : (
+        <ul className="take-shown" aria-label="Pictures the video is made from">
+          {row.map(({ tag, shows }, index) => (
+            <li key={tag}>
+              <Viewable
+                items={rowItems}
+                index={index}
+                label={`Open ${tag} larger`}
+                title={tag}
+              >
+                <Square
+                  picture={shows.small}
+                  kind={shows.plays ? "video" : "image"}
+                  className="take-shown-square"
+                  plays={shows.plays}
+                />
+              </Viewable>
+            </li>
+          ))}
+        </ul>
+      )}
       {unfolded
         ? takes.map((take, index) => {
             const offered = shown.find((each) => each.take_id === take.take_id);

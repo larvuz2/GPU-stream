@@ -9,7 +9,8 @@
  * functions over {@link TakeFields}, which the card (`TakeCard.tsx`) draws and the answer sends.
  *
  * The card opens folded on one sentence of what is about to be made ({@link madeLine}): the length,
- * the number of shots (a take's beats), and the model, or for a card of several takes their total.
+ * the number of shots (a take's beats), and the model, or for a card of several takes their total,
+ * with the pictures those takes are made from ({@link madeFrom}).
  *
  * Unfolded, a take's beats are one text the person edits as a page ({@link shotsText}): each shot
  * opens on its time, such as `0–3s`, then says what happens, and lines that open on `Camera:` or
@@ -313,6 +314,32 @@ export function madeLine(
   return takes.length === 1
     ? `A ${String(seconds)}-second video in ${shots}, made with ${models}.`
     : `${countOf(takes.length, "video")}, ${countOf(seconds, "second")} and ${shots} in all, made with ${models}.`;
+}
+
+/**
+ * What the takes are made from, to show beside the sentence that says what they make: what each
+ * reference has to look at, in the takes' order, each tag once.
+ *
+ * @param takes The takes to be made.
+ * @param of What a tag, lowercase, has to look at, or `null` for nothing, which leaves it out.
+ * @returns Each tag as first written, with what it shows.
+ */
+export function madeFrom<T>(
+  takes: readonly TakeFields[],
+  of: (tag: string) => T | null,
+): { tag: string; shows: T }[] {
+  const seen = new Set<string>();
+  return takes.flatMap((take) =>
+    take.references.flatMap(({ tag }) => {
+      const key = tag.toLowerCase();
+      if (seen.has(key)) {
+        return [];
+      }
+      seen.add(key);
+      const shows = of(key);
+      return shows === null ? [] : [{ tag, shows }];
+    }),
+  );
 }
 
 /**

@@ -31,6 +31,7 @@ import {
   fastWords,
   historyOf,
   lengthFor,
+  madeFrom,
   madeLine,
   MOST_BEATS,
   pickable,
@@ -191,6 +192,24 @@ check(
     same(
       shorter.beats.map((each) => each.action),
       TAKE.beats.map((each) => each.action),
+    );
+  },
+);
+
+check(
+  "the pictures of what is made come in the takes' order, each tag once, leaving out what has none",
+  () => {
+    const other: TakeFields = {
+      ...TAKE,
+      references: [
+        { tag: "@Mara", role: "character" },
+        { tag: "@voice", role: "voice" },
+        { tag: "@stove", role: "prop" },
+      ],
+    };
+    same(
+      madeFrom([TAKE, other], (tag) => (tag === "@voice" ? null : tag)).map((each) => each.shows),
+      ["@mara", "@kitchen", "@stove"],
     );
   },
 );

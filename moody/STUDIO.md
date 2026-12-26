@@ -2870,7 +2870,10 @@ POST   /v1/billing/webhook                 Stripe's signature, no credential, a 
   again; its viewer opens by itself only where the Screen is out of sight or
   has an engine on it. A click opens the full view the conversation
   opens: a page's viewer, the media viewer for a picture, a video, or a PDF,
-  and focus mode for the rest (`studio/workOpen.ts`). The line under it names
+  and focus mode for the rest (`studio/workOpen.ts`). The media viewer
+  (`studio/viewer/`) leaves room on all four sides of the file, fitted or
+  zoomed, and a press anywhere outside the file closes it, as its X and Escape
+  do. The line under it names
   the piece, says whether the agent is on it or when it was left, and goes
   back to the earlier ones.
 - **The Screen shows the versions with their tracks, with no engine.** v2's
@@ -3748,7 +3751,11 @@ for every model, and for subagents.
 - **Editing.** The page (`web/src/studio/take/TakeCard.tsx`) opens the card
   folded on one sentence of what it makes ("A 43-second video in 9 shots,
   made with Kling 4.5 draft.") and how long that takes ("About 9 minutes
-  to make."), with Generate and View details. The
+  to make."), then small squares of the pictures the video is made from, with
+  Generate and View details. The squares are the references of the takes about
+  to be made, each once, a picture or a video's opening frame (one with nothing
+  to look at, such as a voice, is left out, and with none there is no row); a
+  press opens the media viewer on it, and its arrows go through the rest. The
   details show the settings, each reference as a small picture with its tag,
   and the beats as one text (each shot's time, what happens, and its
   `Camera:` and `Sound:` lines), read back into the same beats; a reference's

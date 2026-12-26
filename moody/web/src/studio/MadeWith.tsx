@@ -33,7 +33,6 @@
  */
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useId,
@@ -46,6 +45,7 @@ import { CopyButton } from '../components/Copy';
 import { Dialog } from '../components/Dialog';
 import type { ControlPlane, MadeWith, MadeWithReference, Media } from '../lib/api';
 import { cx } from '../lib/cx';
+import { playAsItOpens } from './freshAddress';
 import { MediaView } from './MediaView';
 import {
   chipText,
@@ -585,22 +585,6 @@ interface StageProps {
  */
 function Stage({ reference, onClose }: StageProps) {
   const name = reference.name ?? reference.label;
-  const start = useCallback((player: HTMLMediaElement | null) => {
-    if (player === null) {
-      return;
-    }
-    const play = (): void => {
-      player.play().catch(() => {
-        // The browser may refuse to start it; its own controls still can.
-      });
-    };
-    // The player is given its address only once it is checked live (`useLiveSource`).
-    if (player.currentSrc === '') {
-      player.addEventListener('loadedmetadata', play, { once: true });
-    } else {
-      play();
-    }
-  }, []);
   let shown: ReactNode;
   if ((reference.kind === 'audio' || reference.kind === 'video') && reference.url !== undefined) {
     const media: Media = {
@@ -613,7 +597,7 @@ function Stage({ reference, onClose }: StageProps) {
       <MediaView
         media={media}
         className={reference.kind === 'video' ? 'max-h-[50dvh] w-full' : 'border-0'}
-        onPlayer={start}
+        onPlayer={playAsItOpens}
       />
     );
   } else {
