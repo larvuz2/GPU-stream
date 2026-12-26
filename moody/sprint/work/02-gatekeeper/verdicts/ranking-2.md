@@ -36,7 +36,7 @@ Judged on 2026-12-26 from eight frames of each of the forty-two passed films sid
 - **V25 and V43**, days 15 and 17: right for V43, which tells the same kind of fact as V13 and V53, only slower. V25 is too late: it is next in line here, and nothing else shows six looks in one film. Second week.
 - V32 and V55 both happen in falling snow. Keep some days between them.
 
-## Changed at 13:35 UTC
+## Changed at 13:31 UTC
 
 Two films passed since that belong here, so two leave: **V57** and **V05** are now next in line, before V28.
 
