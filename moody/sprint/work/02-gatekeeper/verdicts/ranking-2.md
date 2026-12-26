@@ -23,7 +23,7 @@ Judged on 2026-12-26 from eight frames of each of the forty-two passed films sid
 | 11 | **V51, the soap bubble** (new) | a | The most beautiful single object, and it is about to burst. |
 | 12 | V52, one string | a | One finger shows where every note comes from. |
 | 13 | V13, the island | a | The odd fact is clear with the sound off. |
-| 14 | **V57, one sheet, one table** (new) | a | The only demo that needs no chat to be understood. It waits for its mix. |
+| 14 | **V57, one sheet, one table** (new) | a | The only demo that needs no chat to be understood. |
 | 15 | V05, the city from one equation | a | A whole city, and then the sum behind it. |
 
 **Next in line, if one of these has to wait:** V28, V25, V35.
@@ -33,4 +33,5 @@ Judged on 2026-12-26 from eight frames of each of the forty-two passed films sid
 - **Do not post them in this order.** V27, V32, V55, V30, and V49 are all small stories in the same warm manner. Put a fact or a spectacle between any two: V01, V53, V51, V52, V13, V05, V57.
 - V32 now stands on day 16 and V53 on day 13. Both belong in the first five days.
 - V14, V35, V37, V18, and V41 leave the first fifteen. They are good, and a demo is still useful in the first week for whoever opens the profile after a story: V35 or V37, once, is enough.
+- **V25 and V43**, days 15 and 17: right for V43, which tells the same kind of fact as V13 and V53, only slower. V25 is too late: it is next in line here, and nothing else shows six looks in one film. Second week.
 - V32 and V55 both happen in falling snow. Keep some days between them.
