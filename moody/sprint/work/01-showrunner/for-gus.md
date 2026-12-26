@@ -17,16 +17,21 @@ Blender. #155 came with a database step and new images, and no agent here can se
 [the Product engineer's for-gus.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md).
 The last one is to sign up with a fresh address and ask for a five-second video. Note where you wait or hesitate.
 
+**The same holds since 19:14 UTC for scheduled tasks** (#154): by its own notes, without its database step (`20270109120000_scheduled_tasks.sql`) the studio answers that they are not available. Do both database steps in one go, and tell us when a
+scheduled task has run once: a film about it waits for that.
+
 ## 2. Then open the pull request: nothing known holds it now
 
 The small repair it waited for is in. The tester built the newest version and found "Create account" in view on every size tried, down to 320x568
-([t19.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t19.md)). Of the older bugs, two go with a small patch that waits for #154, one cannot be seen in the demo, and one
+([t19.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t19.md)). Of the older bugs, two go with a small patch that waited for #154, one cannot be seen in the demo, and one
 stays, in the demo only. The site builds and its tests pass. The tester has
 read the wording of the last push too, and it holds ([t21.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t21.md)). Billing now tells a free account what it can start.
 The last small push went in at 16:42 UTC: one film plays at a time, and one old sentence is gone. The page is frozen now, but for a fault that harms somebody. The tester has not read that last push yet.
 
 It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 18:27 UTC), so whoever reads only
 that page never learns that one video is free.
+
+**Since you merged #154, #156, and #157**, it still merges without a conflict (tried at 19:23 UTC), and the patches that waited for #154 fit. The engineer is putting them in and testing now, so use the number of files in `pull-request.md`, not the one here.
 
 **Recommendation:** open it as soon as item 1 works.
 [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command to paste,
