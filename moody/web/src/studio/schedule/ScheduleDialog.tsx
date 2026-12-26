@@ -10,7 +10,8 @@
  * The list has this project's tasks, or every project's, in three sections: what is next, what is
  * paused, and the recent runs by day. A press on a task shows its own page in the same dialog
  * (`TaskPage.tsx`), with an arrow back; "New" and "Edit" show the form (`ScheduleForm.tsx`). A new
- * task is made in the open project.
+ * task is made in the open project, and one left unsaved is there again the next time "New" is
+ * pressed, until it is saved or canceled or another project is opened.
  * @module
  */
 import { useEffect, useId, useRef, useState } from 'react';
@@ -24,6 +25,7 @@ import { ErrorNotice } from '../Notice';
 import { RunLinks, TaskMark, type OpenFile } from './parts';
 import { STATUS_WORDS, networkName } from './words';
 import { ScheduleForm } from './ScheduleForm';
+import type { Form } from './form';
 import type { ScheduleView } from './SchedulePanel';
 import { TaskPage } from './TaskPage';
 import { useSchedule, type Scheduled } from './useSchedule';
@@ -71,6 +73,7 @@ export interface ScheduleDialogProps {
 export function ScheduleDialog(props: ScheduleDialogProps) {
   const { view, onView } = props;
   const ref = useRef<HTMLDialogElement>(null);
+  const [draft, setDraft] = useState<Form | null>(null);
   const titleId = useId();
   const open = view !== null;
   useEffect(() => {
@@ -94,7 +97,7 @@ export function ScheduleDialog(props: ScheduleDialogProps) {
         onView(null);
       }}
     >
-      {view === null ? null : <DialogBody {...props} view={view} titleId={titleId} />}
+      {view === null ? null : <DialogBody {...props} view={view} titleId={titleId} draft={draft} onDraft={setDraft} />}
     </dialog>,
     document.body,
   );
@@ -106,6 +109,10 @@ interface DialogBodyProps extends ScheduleDialogProps {
   view: ScheduleView;
   /** The identifier the title takes. */
   titleId: string;
+  /** The new task left unsaved, or `null`. */
+  draft: Form | null;
+  /** Keeps it, or drops it for `null`. */
+  onDraft: (draft: Form | null) => void;
 }
 
 /**
@@ -115,7 +122,7 @@ interface DialogBodyProps extends ScheduleDialogProps {
  * @returns The content.
  */
 function DialogBody(props: DialogBodyProps) {
-  const { view, onView, titleId, client, project, own, mark, onChanged } = props;
+  const { view, onView, titleId, draft, onDraft, client, project, own, mark, onChanged } = props;
   const [scope, setScope] = useState<Scope>('project');
   const all = useSchedule(client, null, scope === 'all', mark, () => {
     void own.reload();
@@ -198,12 +205,18 @@ function DialogBody(props: DialogBodyProps) {
               scheduled={own}
               client={client}
               socials={props.socials}
+              draft={draft}
+              onDraft={onDraft}
               full={full}
               onSaved={(saved) => {
+                onDraft(null);
                 setScope('project');
                 onView({ view: 'task', id: saved.id });
               }}
-              onCancel={back}
+              onCancel={() => {
+                onDraft(null);
+                back();
+              }}
             />
           ) : task === null ? (
             <p className="sched-empty">{source.schedule === null ? 'Reading…' : 'This task is not here any more.'}</p>

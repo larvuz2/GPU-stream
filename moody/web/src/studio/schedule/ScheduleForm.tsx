@@ -78,6 +78,10 @@ interface ScheduleFormProps {
   client: ControlPlane | null;
   /** The open project's socials. */
   socials: readonly Social[];
+  /** What a form left unsaved held, which this one starts from. */
+  draft?: Form | null;
+  /** Called with what the form holds at each change. */
+  onDraft?: (form: Form) => void;
   /** Whether the account has as many active tasks as it may. */
   full: boolean;
   /** Called once it is saved, with the task. */
@@ -162,15 +166,30 @@ function Choice({ name, type, checked, onChange, children }: ChoiceProps) {
  * @param props The component's props.
  * @returns The form.
  */
-export function ScheduleForm({ task, project, scheduled, client, socials, full, onSaved, onCancel }: ScheduleFormProps) {
+export function ScheduleForm({
+  task,
+  project,
+  scheduled,
+  client,
+  socials,
+  draft,
+  onDraft,
+  full,
+  onSaved,
+  onCancel,
+}: ScheduleFormProps) {
   const now = useNow(true, 30_000);
-  const [form, setForm] = useState<Form>(() => (task === null ? newForm(ownZone(), Date.now()) : formOf(task, Date.now())));
+  const [form, setForm] = useState<Form>(
+    () => draft ?? (task === null ? newForm(ownZone(), Date.now()) : formOf(task, Date.now())),
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ids = useId();
   const choices = useChoices(client, task?.project_id ?? project.id, project.id, socials, task?.may_post ?? []);
   const set = (change: Partial<Form>): void => {
-    setForm((held) => ({ ...held, ...change }));
+    const next = { ...form, ...change };
+    setForm(next);
+    onDraft?.(next);
   };
   // A new task counts against the account's cap, a change of one does not.
   const blocked =
