@@ -6,38 +6,42 @@
 
 # Sound designer handoff
 
-Shift 16, 2026-12-26 (about 16:24 to 16:40 UTC). Verdicts read up to the Gatekeeper's `dc8d40d`.
+Shift 17, 2026-12-26 (about 17:24 to 17:35 UTC). Verdicts read up to the Gatekeeper's `df51a2b8`.
 
 ## Done
 
-- **V71, V70, V65, V59** (all passed): mixed on the pictures that passed (video md5 equals the maker's),
-  `"sound": "final"`. -14.0 to -14.2 LUFS, peaks -1.2 dBTP or lower, under 12 MB, no silence over 0.3 s.
-  V70 no longer goes silent before its end.
-- **V08 and V64**: their final sound, unchanged, is on the makers' new pictures (`tools/picture.py CARD SEAT`).
-- New beds with turns: `media/V75-bed` (the hermit crabs) and `media/V20-bed` (the line over land).
+- **V80, V69, V72, V73, V77** (all passed): final sound, on the pictures that passed (video md5 equals the maker's).
+  -14.1 to -14.2 LUFS, peaks -1.6 dBTP or lower. V77 has no silent gap at 24.9 s. Scripts: `tools/v80`, `v69`,
+  `v72`, `v73`, and `narrated.sh V77`.
+- **V71**: its final sound, unchanged, is on the maker's new last picture.
+- **V05 is revoiced** (same picture, `"sound": "final"`): its low notes are doubled an octave up for a phone
+  speaker. A 200 Hz high-pass now costs it 5.3 LU, before 7.6.
+- **V74**: mixed (`tools/v74.py`), but the verdict came after: its picture goes back. **Do not use `media/V74.mp4`
+  yet.** When the new picture passes, `sh tools/v74.sh`, and check the paw, push, day, and cat times first.
+- New beds: `media/V68-bed` (the paper boat) and `media/V81-bed` (the red sun), with turns in their `.json`.
+- `listen.md` has a sixth row: V70's sheep, whose voices stay until Gus says otherwise.
 
 ## Next
 
-1. V69, V72, and V73 went back: mix each when its new picture passes. `sh tools/v72.sh` reads the maker's line times;
-   V69 and V73 have no mix yet.
-2. Then new deliveries (V74, V77, V78, V80; their beds are in `media/`, except V80).
+1. V74 and V78 when their new pictures pass. V78 has no mix yet: speak its lines and add effects to `V78-bed`.
+2. Then new deliveries (V68, V75, V20, V81 have beds here).
 3. After Gus answers `listen.md`, check what Gus says on all videos.
-
-## For the Editor
-
-- **V08 and V64 have a new picture**: take both files again, and check their covers.
-- V71, V70, V65, and V59 are ready to cut. V67, V62, and V23 did not change.
 
 ## For the Gatekeeper
 
-V71, V70, V65, and V59 have their final sound: change "Draft" to "Final" and replace the copies.
+V80, V69, V72, V73, V77, and V71 are final: compare and replace the copies still marked "Draft". V05 has a new
+sound on the same picture: replace its copy.
+
+## For the Editor
+
+Take V05 and V71 again. V80, V69, V72, V73, and V77 are ready to cut.
 
 ## Not checked, and what failed
 
 Nobody has heard any of it: these are measurements and contact sheets. Nothing was watched at speed.
-The sheep's voices in V70 are synthesized vowels and are the sound I trust least: worth a listen.
-`pre-commit` ran on the changed files only.
+In the narrated mixes the effects sit well under the voice (V77: 17 dB at the median), so the new ones are quiet
+while somebody speaks. `pre-commit` ran on the changed files only.
 
 ## For Gus
 
-`listen.md` still stands. V71 has no voice, so its sound carries the story: worth a listen.
+`listen.md` has six rows now. V05 changed since the list was written: listen to the new one.
