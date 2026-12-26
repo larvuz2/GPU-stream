@@ -23,20 +23,28 @@ runs to 45 seconds and keeps a cast steady across cuts, so it is the default for
 
 ## The prompt, in order
 
-Every take's prompt has the same parts, in the same order, so a retake changes one known thing:
+Every shot of a take is written to the standard of the `cinematic` skill's
+`references/shot-writing.md`: nothing left for the model to invent, three planes, one or two large
+actions told fully, and two or three large things moving by themselves. Every take's prompt has the same parts, in the same order, so a
+retake changes one known thing:
 
 1. **What each reference is for** (from references only): one line a tag, what to take from it
    and what to ignore. "@shark-cut - the shark: its shape, glass skin, skeleton, and organs.
    @hero - the look and the light only; never copy its framing."
-2. **What happens, in time order, with seconds**: "0-2 s:", "2-4 s:", each a line of what is
-   seen moving, in plain verbs. A take from its first frame opens with "The video opens exactly
-   on the start picture and keeps its look throughout."
-3. **Where things are**: each subject's place in the frame and that it stays there, which way
-   it faces, what is in front and behind.
-4. **The camera**: one move a shot, said exactly: "the camera travels alongside at its speed,
-   so the shark holds its place in the frame. No zoom, no cut."
+2. **What happens, in time order, with seconds**: "0-2 s:", "2-4 s:", each a full description of
+   what is seen moving: the main action, a second one in another plane, and the living world around
+   them (dust, steam, water, a passer-by), each with its direction and pace. A take from its first
+   frame opens with "The video opens exactly on the start picture and keeps its look throughout",
+   and does not describe the still again.
+3. **Where things are**: foreground, middle, background; each subject's place in the frame and that
+   it stays there, which way it faces, what is in front and behind.
+4. **The camera**: each shot's move said exactly, with its start, end, and speed, or two phases in
+   order: "the camera travels alongside at its speed, so the shark holds its place in the frame.
+   No zoom, no cut."
 5. **The look**: the family's words and the color line, the same in every take.
-6. **The sound**: what is heard, then "No music, no voice." (unless a voice is the point).
+6. **The sound**: each effect tied to what is seen. A piece that is one take from references is
+   scored inside it, "Music:" by seconds (what plays, where it builds, where it stops); a piece of
+   several takes says "No music" and is scored after. "No voice" unless a voice is the point.
 7. **Constraints, last**: one continuous shot or hard cuts only; shapes and colors kept; the
    family's lock ("keep the painted brushstrokes and paper texture; never turn into 3D or a
    photograph"); "No text, no labels, no lines, no subtitles, no logos, no watermark."
@@ -96,7 +104,7 @@ Change one thing a retake, and say which:
 |---|---|
 | The subject drifted, grew, or turned | Say its place and size again in "Where things are", and "does not turn" in the constraints |
 | The look slid (2D went 3D, colors shifted) | The family's lock and the color line again, in the constraints; from references, the cutout first |
-| Too little moves | Bigger verbs in time order: what moves, how far, how often |
-| Too much moves, or it cuts | "One continuous shot, no cuts"; one camera move, or none |
+| Too little moves | Bigger verbs in time order: what moves, how far, how often; something moving in front of the subject and behind it |
+| Too much moves, or it cuts | "One continuous shot, no cuts"; the main action single and clear, the rest smaller and slower; the camera's move said once |
 | Letters or a logo appeared | Make it again; then draw the words in code afterwards |
-| Music came in | Make it again; music in a take cannot be removed |
+| Music came in where the piece is scored after | Make it again; music in a take is part of its sound |

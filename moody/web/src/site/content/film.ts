@@ -219,7 +219,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'How film craft carries over to AI film',
         paragraphs: [
-          'Generated film still runs on the rules of the cutting room, and the agent plans with them. A dialogue scene gets a master, an over-the-shoulder on each speaker, close-ups of both, an insert, and a reaction cutaway, because one alternative angle per important beat is what lets the edit fix pace. A continuity sheet for each scene records the time and weather, the light, screen direction, eyelines, wardrobe, and props, and it is checked before every shot of that scene is generated. Each shot is one camera setup with at most one motivated move, and screen direction keeps to the 180-degree rule.',
+          'Generated film still runs on the rules of the cutting room, and the agent plans with them. A dialogue scene gets a master, an over-the-shoulder on each speaker, close-ups of both, an insert, and a reaction cutaway, because one alternative angle per important beat is what lets the edit fix pace. A continuity sheet for each scene records the time and weather, the light, screen direction, eyelines, wardrobe, and props, and it is checked before every shot of that scene is generated. Each shot is one camera setup with at most one motivated move, or one in two phases, and screen direction keeps to the 180-degree rule.',
           'Takes are kept like takes. Each one is saved with the prompt, the references, the model, and the seed that made it, so a retake changes one known thing and says which. The takes you pass on are marked rejected rather than deleted, so nothing you might want later is lost.',
         ],
       },

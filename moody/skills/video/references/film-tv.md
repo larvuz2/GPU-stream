@@ -22,6 +22,11 @@ shots, opened by the brief card and the look card below in one message, then by 
 picture, and a face for each lead on one card to lock), an animated story the `animated-short`
 skill's.
 
+A told story of about a minute or less is planned packed: a question in the first 2 seconds, one
+want, a "but", a worse "but", a climax, and a twist or a cliffhanger, told on the brief in two or
+three lines. Its takes are written to the beat map in the `storytelling` skill's
+[packed stories](../../storytelling/references/packed-stories.md): up to 45 seconds is one take.
+
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
 you are making and start, with the words shown. Otherwise one line and the look card, a

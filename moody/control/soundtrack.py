@@ -68,8 +68,9 @@ MUTE_NOTE = (
 # to a recording
 SOUND = (
     "Design the sound with the picture: the voices, the music, the effects, and the ambience of each scene. Make it in the take "
-    "(each beat's `sound`: the place, the effects, each line word for word with its speaker and their voice reference) or with "
-    f"`generate_audio`, kind `music` on {MUSIC_MODEL} for the score, kind `sound` for effects and ambience, kind `speech` for "
+    "(each beat's `sound`: the place, the effects, each line word for word with its speaker and their voice reference; in the "
+    "take's `music` paragraph, the score of a piece that is one take) or with "
+    f"`generate_audio`, kind `music` on {MUSIC_MODEL} for the score of a film of several takes, kind `sound` for effects and ambience, kind `speech` for "
     "lines, laid under the picture in the edit. A model that makes no sound gets its sound that way. Listen to it before it is "
     "delivered, and never deliver it mute."
 )

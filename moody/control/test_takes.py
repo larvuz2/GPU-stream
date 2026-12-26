@@ -13,14 +13,17 @@ from __future__ import annotations
 
 import copy
 import json
+import re
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 import takes
-from agent import MADE_ITEMS, TAKE_FIRST, TAKE_MADE, TAKE_SETTING, credits_said, replace_tags
+from agent import DETAIL_HELD, MADE_ITEMS, TAKE_FIRST, TAKE_MADE, TAKE_SETTING, credits_said, replace_tags
 from generation import VIDEO_MODELS, VIDEO_PRESETS
+from guide_spec import WRITTEN_CAMERA
 from test_api import ALICE, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio, use
 from test_own_loop import moody, on, stand_in
 from models import CLAUDE_SDK, MOODY
@@ -123,6 +126,286 @@ def test_a_take_is_assembled_as_a_timed_shot_list_for_seedance_and_happy_wan_and
     assert "REFERENCES\n@mara - Mara (character). Facial features only.\n@kitchen" in takes.assemble(takes.read_take(noted), NAMES), (
         "what to take from a reference is said on its line"
     )
+
+
+# A take as it was stored before a beat had a frame and a world and before staging and music: every standing paragraph
+# it was shown with in full
+STORED_STANDING = {
+    "look": "Painterly 2D animation, thick gouache, warm lamplight against a cold blue window.",
+    "camera": "One camera move a shot, named after its size and lens and done once, smoothly, at the speed written; a shot "
+    "with no move is locked off. Cut only where a beat begins, as a hard cut with no dissolve, and keep the camera on one "
+    "side of the line between the characters.",
+    "acting": "Natural, motivated movement with weight and follow-through: the eyes lead each turn, eyelines match across "
+    "cuts, and each beat is one clear action with its start and its end. Lips move only on a spoken line, in sync with it.",
+    "continuity": "The same faces, bodies, costumes, props, and place as the references in every shot. Each character keeps "
+    "their side of the frame, and the light stays the place's.",
+    "avoid": "No music. No text, subtitles, logos, or watermarks. No morphing, melting, extra limbs or fingers, flicker, or "
+    "warping. No one speaks but the characters named, and nothing happens that the beats do not say.",
+}
+
+
+def test_a_take_stored_before_frames_worlds_staging_and_music_assembles_to_the_same_text_so_its_approval_stands():
+    stored = door(standing=STORED_STANDING)
+    take = takes.read_take(stored)
+    assert takes.assemble(take, NAMES) == (
+        "[MARA HEARS THE KNOCK - 10s - 3 SHOTS]\n\n"
+        "REFERENCES\n@mara - Mara (character).\n@kitchen - Mara's kitchen at night (place).\n\n"
+        f"LOOK\n{STORED_STANDING['look']}\n\n"
+        f"CAMERA\n{STORED_STANDING['camera']}\n\n"
+        f"ACTING\n{STORED_STANDING['acting']}\n\n"
+        "SHOTS\n"
+        "1. [0-3s] Insert, 100mm macro, locked off. @mara freezes at the counter of @kitchen, her thumb on the locket.\n"
+        "2. [3-7s] Medium close-up, 50mm, slow push-in. She turns her head toward the door; her hand closes on the locket.\n"
+        "3. [7-10s] Wide shot, 24mm, slow pan right. @mara crosses the kitchen to the door and stops with her hand on the latch.\n\n"
+        'SOUND\n[0-3s] A hard knock at the door.\n[7-10s] Mara, quietly: "Who is it?"\n\n'
+        f"CONSTRAINTS\n{STORED_STANDING['continuity']} {STORED_STANDING['avoid']}"
+    )
+    assert takes.content_hash(take, NAMES) == "8ee83fd2f98e9043e765f2344634b61db5b6992ee0c02fb76c4a9761aec0de98"
+    assert takes.content_hash(takes.read_take(take.as_data()), NAMES) == takes.content_hash(take, NAMES)
+
+
+STAGING = "The kitchen: the window frame left, the door frame right, the counter between them, the lamp the key light from the left"
+LIGHTING = "The key is a low warm lamp frame left; the window fills cold from the back right"
+MUSIC = "0-7s: one low cello note, slow. 7-10s: it stops dead on the latch."
+
+
+def written_in_full(**changed: Any) -> dict[str, Any]:
+    """The door's take with every shot written in its five parts, and with its general part."""
+    take = door(standing={"staging": STAGING, "lighting": LIGHTING, "music": MUSIC})
+    for beat, camera, frame, action, world in zip(
+        take["beats"],
+        ("Insert at counter height, 100mm macro, over her left shoulder, a slow push-in from her wrist to the locket, ending sharp on it",
+         "Medium close-up at eye level, 50mm, a slow push-in from her shoulder to her face, the focus racking to her eyes",
+         "Wide shot from the table, 24mm, low, a slow pan right that follows her and settles on the door frame right"),
+        ("Foreground, soft, the rim of a cup at the bottom left; middle, her hand large in the center; background, the door "
+         "small and dim at the top right",
+         "Her face fills the right third, looking right; behind her the window at the top left, soft; the counter edge "
+         "crosses the bottom",
+         "Table corner soft in the foreground left; she walks through the middle from left to right; the door stands tall "
+         "in the right third behind her"),
+        ("@mara freezes at the counter of @kitchen, her thumb stopping on the locket, her breath held, then her fingers curl",
+         "Her eyes move first to the door, then her head turns after them, her hand closes on the locket, her lips part",
+         "@mara crosses the kitchen to the door with three careful steps and stops with her hand resting on the latch"),
+        ("Rain slides down the window from the top to the bottom, the lamp flickers, steam curls slowly to the left",
+         "The curtain breathes inward behind her, a moth circles the lamp, the clock's shadow swings at its own pace",
+         "The lamp light slides across the floor, rain streaks the glass, a coat on its hook sways a beat late"),
+        strict=True,
+    ):
+        beat.update(camera=camera, frame=frame, action=action, world=world)
+    take.update(changed)
+    return take
+
+
+def written_out() -> dict[str, Any]:
+    """The door's take long enough in every part to be shown without being sent back."""
+    take = written_in_full()
+    for beat in take["beats"]:
+        beat["world"] += " and dust drifts through the lamp light" * 20
+    return take
+
+
+def test_a_shots_camera_frame_action_and_world_are_one_paragraph_in_that_order_with_staging_and_music_in_both_families():
+    take = takes.read_take(written_in_full())
+    beat = take.beats[0]
+    assert list(take.as_data()["beats"][0]) == ["start", "end", *takes.BEAT_FIELDS]
+    assert takes.BEAT_FIELDS == ("camera", "frame", "action", "world", "sound")
+    assert takes.STANDING_KEYS == ("look", "staging", "lighting", "camera", "acting", "continuity", "music", "avoid")
+    timed = takes.assemble(take, NAMES)
+    assert f"1. [0-3s] {beat.camera}. {beat.frame}. {beat.action}. {beat.world}.\n" in timed
+    headings = [part.split("\n", 1)[0] for part in timed.split("\n\n")[1:]]
+    assert headings == ["REFERENCES", "LOOK", "STAGING", "LIGHTING", "CAMERA", "ACTING", "SHOTS", "SOUND", "MUSIC", "CONSTRAINTS"]
+    assert f"STAGING\n{STAGING}\n\nLIGHTING\n{LIGHTING}\n\n" in timed and f"MUSIC\n{MUSIC}\n\n" in timed
+    paragraph = takes.assemble(takes.read_take(written_in_full(model="kling/v4/text-to-video")), NAMES)
+    assert f"({beat.camera}): {beat.frame}. {beat.action}. {beat.world}. Sound:" in paragraph
+    assert paragraph.index(STAGING) < paragraph.index(LIGHTING) < paragraph.index(beat.frame) < paragraph.index(f"Music: {MUSIC}") < paragraph.index("Avoid:")
+    stranger = written_in_full()
+    stranger["beats"][0]["world"] = "@jonas passes the window."
+    with pytest.raises(takes.Invalid, match="names @jonas"):
+        takes.read_take(stranger)
+
+
+def test_a_take_with_music_drops_no_music_from_its_avoid_default_and_is_refused_where_it_says_elsewhere_there_is_none():
+    scored = takes.read_take(written_in_full())
+    assert scored.standing_text("avoid") == takes.AVOID_SCORED and "music" not in takes.AVOID_SCORED.lower()
+    assert takes.read_take(door()).standing_text("avoid") == takes.AVOID_QUIET
+    # A card gives the default back as it was shown: written music is not contradicted by it, and emptied music restores it
+    for music, avoid, expected in ((MUSIC, takes.AVOID_QUIET, takes.AVOID_SCORED), ("", takes.AVOID_SCORED, takes.AVOID_QUIET)):
+        assert takes.read_take(door(standing={"music": music, "avoid": avoid})).standing_text("avoid") == expected
+    for avoid in ("No music.", "No titles, captions, speech or music.", "Without any background music."):
+        with pytest.raises(takes.Invalid, match="its Avoid paragraph says no music"):
+            takes.read_take(door(standing={"music": MUSIC, "avoid": avoid}))
+    quiet = door(standing={"music": MUSIC})
+    quiet["beats"][1]["sound"] = "A clock ticks. No speech or music."
+    with pytest.raises(takes.Invalid, match="beat 2's sound says no music"):
+        takes.read_take(quiet)
+    for sound in ('Mara: "No music tonight."', "No one speaks over the music.", "No music until the latch clicks."):
+        quiet["beats"][1]["sound"] = sound
+        assert takes.read_take(quiet).says_sound()
+    # A long text of nothing but the list's own connectors is read at once
+    assert takes.NO_MUSIC.search("no " + "and or no a, " * 1500) is None
+    silent = door(standing={"music": MUSIC})
+    for beat in silent["beats"]:
+        beat["sound"] = ""
+    assert takes.read_take(silent).says_sound(), "a score is something heard"
+
+
+def test_a_thin_take_is_told_every_shot_and_what_each_lacks_in_one_message():
+    beats = [
+        {"start": start, "end": start + 9, "action": "She waits.", "camera": "Medium, 50mm, locked off", "sound": "A clock."}
+        for start in range(0, 45, 9)
+    ]
+    message = takes.thin(takes.read_take(door(model="cinematic", duration_seconds=45, beats=beats)))
+    assert message is not None and message.startswith("Take door: the staging paragraph is missing")
+    assert "5 shots are too few for 45 seconds: write at least 8" in message
+    assert "5 of 5 shots are locked off, and at most 1 may be" in message
+    for number in range(1, 6):
+        assert f"shot {number} (" in message
+    assert "shot 5 (36-45s) has no frame, no world, 6 words over camera, frame, action, and world where it needs at least 160" in message
+    for lacked in ("the lighting paragraph is missing", "the acting paragraph is the house's",
+                   "the note of @mara, @kitchen does not say who or what it is", "short of the 2065 it needs at least"):
+        assert lacked in message
+    assert takes.thin(takes.read_take(written_out())) is None
+    assert takes.thin(takes.read_take(door(model="kling/v4/text-to-video"))) is None, "a model that reads no shot list is not held"
+    moving = [{**beat, "camera": "Locked off for a second, then a slow push-in"} for beat in beats]
+    assert "locked off, and" not in takes.thin(takes.read_take(door(model="cinematic", duration_seconds=45, beats=moving)))
+
+
+def test_one_shot_is_one_beat_and_a_shot_of_three_seconds_needs_no_staging():
+    one = [{"start": 0, "end": 3, "action": "The cat blinks.", "camera": "Close-up", "sound": "A purr."}]
+    message = takes.thin(takes.read_take(door(model="cinematic", duration_seconds=3, beats=one)))
+    assert message is not None and "staging" not in message and "whole prompt" not in message and "at least 72" in message
+
+
+def test_a_take_made_of_the_persons_own_words_passes_as_it_is():
+    words = " ".join(f"word{number}" for number in range(60))
+    one = [{"start": 0, "end": 10, "action": words, "camera": "", "sound": "Rain."}]
+    take = takes.read_take(door(beats=one))
+    assert takes.thin(take) is not None
+    assert takes.thin(take, [f"Make exactly this:\n{words}."]) is None
+    assert takes.thin(take, ["Make me a video of a cat."]) is not None
+    assert takes.thin(takes.read_take(door()), ["@mara freezes at the counter of @kitchen, her thumb on the locket."]) is not None
+
+
+def test_a_take_with_a_written_camera_or_shots_that_say_it_all_in_their_action_passes():
+    guide = door(model="long", standing={"camera": f"{WRITTEN_CAMERA}. Left and right are the viewer's."})
+    assert takes.thin(takes.read_take(guide)) is None
+    spelled = [{"start": 0, "end": 5, "action": "She turns slowly. " * 90, "camera": "Wide, 24mm, a slow push-in", "sound": "Rain."}]
+    assert takes.thin(takes.read_take(door(duration_seconds=5, beats=spelled))) is None
+
+
+def test_a_thin_take_is_sent_back_once_in_a_turn_and_then_shown_as_given(studio):
+    client, model = studio.client, studio.model
+    studio.agent.takes_first = studio.agent.takes_in_full = True
+    film = film_with_cast(studio)
+    model.script(reply(use("show_take", title="The knock", takes=[door()])), reply(use("show_take", title="The knock", takes=[door()])))
+    message(client, film["id"], "Animate Mara hearing the knock")
+    first, second = ended(client, film["id"])
+    assert (first["ok"], first["summary"], second["ok"]) == (False, DETAIL_HELD, True)
+    told = str(model.requests[-1])
+    assert "shot 1 (0-3s) has no frame, no world" in told and "shot 3 (7-10s)" in told
+    assert card_of(studio, film)["takes"][0]["beats"][0]["frame"] == ""
+    # Shown again with its shots unchanged, it is not judged; with a shot rewritten thin, it is held again
+    model.script(reply(use("show_take", title="The knock", takes=[door(title="The knock again")])))
+    message(client, film["id"], "Call it that")
+    assert ended(client, film["id"])[-1]["ok"] is True
+    changed = door()
+    changed["beats"][0]["action"] = "@mara waits."
+    model.script(reply(use("show_take", title="The knock", takes=[changed])), reply(say("Rewriting.")))
+    message(client, film["id"], "Change the first shot")
+    assert ended(client, film["id"])[-1]["summary"] == DETAIL_HELD
+
+
+def test_what_a_take_leaves_out_comes_from_the_one_it_is_like_and_what_it_gives_empty_is_emptied():
+    earlier = takes.read_take(written_in_full()).as_data()
+    assert takes.filled({"take_id": "door"}, earlier) == {key: value for key, value in earlier.items() if value is not None}
+    revised = takes.filled({"take_id": "door", "standing": {"music": "", "staging": None}, "references": [{"tag": "Mara"}],
+                            "beats": [{"start": 3, "sound": ""}]}, earlier)
+    assert revised["standing"]["music"] == "" and revised["standing"]["staging"] == STAGING
+    assert revised["references"] == [{"tag": "Mara", "role": "character", "note": ""}]
+    assert [beat["sound"] for beat in revised["beats"]] == ["A hard knock at the door.", "", 'Mara, quietly: "Who is it?"']
+    assert revised["beats"][1]["frame"] == earlier["beats"][1]["frame"]
+    whole = [{"start": 0, "end": 10, "action": "She waits.", "camera": "Close-up"}]
+    assert len(takes.filled({"take_id": "door", "beats": whole}, earlier)["beats"]) == 1, "beats that cover it are all it has"
+    other = takes.filled({"take_id": "next", "beats": [{"start": 3, "action": "He waits."}]}, earlier)
+    assert other["beats"] == [{"start": 3, "action": "He waits."}] and other["standing"]["lighting"] == LIGHTING
+    assert "resolution" not in takes.filled({"take_id": "next", "model": "draft"}, earlier)
+
+
+def test_a_revision_gives_one_shot_and_keeps_the_persons_edit_and_the_next_episode_takes_the_general_part(studio):
+    client, model = studio.client, studio.model
+    studio.agent.takes_first = True
+    film = film_with_cast(studio)
+    model.script(reply(use("show_take", title="The knock", takes=[written_in_full()])))
+    message(client, film["id"], "Animate Mara hearing the knock")
+    edited = written_in_full(standing={"staging": STAGING, "lighting": LIGHTING, "music": ""})
+    edited["beats"][2]["action"] = "@mara stays where she is."
+    model.script(reply(say("Revising.")))
+    answer = {"action": "revise", "takes": [edited], "approve": [], "note": "Change the first shot."}
+    assert lock(studio, film, card_of(studio, film), answer).status_code == 202
+
+    model.script(reply(use("show_take", title="The knock", takes=[{"take_id": "door", "beats": [{"start": 0, "action": "@mara looks up."}]}])))
+    message(client, film["id"], "Go on")
+    (shown,) = card_of(studio, film)["takes"]
+    assert [beat["action"] for beat in shown["beats"]][::2] == ["@mara looks up.", "@mara stays where she is."]
+    assert shown["beats"][0]["camera"] == edited["beats"][0]["camera"]
+    assert shown["standing"]["music"] == "" and shown["standing"]["staging"] == STAGING, "what the person emptied stays empty"
+
+    # The next episode and a take after it on the same card
+    next_one = {"take_id": "latch", "like": "door", "title": "The latch", "beats": written_in_full()["beats"]}
+    last = {"take_id": "open", "like": "latch", "title": "The door opens"}
+    model.script(reply(use("show_take", title="Episode two", takes=[next_one, last])))
+    message(client, film["id"], "Make the next episode")
+    latch, opened = card_of(studio, film)["takes"]
+    assert latch["standing"] == shown["standing"] and latch["references"] == shown["references"]
+    assert opened["beats"] == latch["beats"] and opened["title"] == "The door opens" and opened["duration_seconds"] == 10
+
+    model.script(reply(use("show_take", title="Lost", takes=[{"take_id": "new", "like": "nothing"}])), reply(say("In full then.")))
+    message(client, film["id"], "Another")
+    assert ended(client, film["id"])[-1]["ok"] is False and "There is no take 'nothing'" in str(model.requests[-1])
+
+
+def test_after_a_thin_refusal_the_rewrite_gives_only_what_was_lacking(studio):
+    client, model = studio.client, studio.model
+    studio.agent.takes_first = studio.agent.takes_in_full = True
+    film = film_with_cast(studio)
+    lacking = {"take_id": "door", "beats": [{"start": beat["start"], "frame": "The table soft in the foreground"} for beat in door()["beats"]]}
+    model.script(reply(use("show_take", title="The knock", takes=[door()])), reply(use("show_take", title="The knock", takes=[lacking])))
+    message(client, film["id"], "Animate Mara hearing the knock")
+    first, second = ended(client, film["id"])
+    assert (first["summary"], second["ok"]) == (DETAIL_HELD, True)
+    (shown,) = card_of(studio, film)["takes"]
+    assert [beat["action"] for beat in shown["beats"]] == [beat["action"] for beat in door()["beats"]]
+    assert shown["beats"][1]["frame"] == "The table soft in the foreground" and shown["title"] == "Mara hears the knock"
+
+
+SKILL_EXAMPLES = (
+    "cinematic/references/shot-writing.md",
+    "cinematic/references/prompt.md",
+    "storytelling/references/packed-stories.md",
+)
+
+
+def takes_within(value: Any) -> list[dict[str, Any]]:
+    """Every object with beats in a JSON value."""
+    if isinstance(value, dict):
+        return [value] if "beats" in value else [take for item in value.values() for take in takes_within(item)]
+    return [take for item in value for take in takes_within(item)] if isinstance(value, list) else []
+
+
+def test_every_take_written_out_in_the_skills_reads_is_written_in_full_and_says_what_is_heard():
+    skills = Path(__file__).resolve().parent.parent / "skills"
+    missing = []
+    for name in SKILL_EXAMPLES:
+        path = skills / name
+        if not path.is_file():
+            missing.append(name)
+            continue
+        for block in re.findall(r"^```json\n(.*?)^```", path.read_text(encoding="utf-8"), re.DOTALL | re.MULTILINE):
+            for raw in takes_within(json.loads(block)):
+                take = takes.read_take(raw)
+                assert takes.thin(take) is None, f"{name}: {takes.thin(take)}"
+                assert take.says_sound(), f"{name}: {take.take_id} says nothing of what is heard"
+    assert not missing, f"missing: {', '.join(missing)}"
 
 
 def film_with_cast(studio: SimpleNamespace) -> dict[str, Any]:

@@ -138,8 +138,11 @@ generate_image(prompt="Close on @slice-cook, a broad man of 55 with olive skin, 
 ### A clip
 
 Every shot but the last picture is a clip, made without asking once the stills pass. A clip
-starts on its still and moves a little. Write the shot's one small motion, then these motion
-rules, word for word in every clip:
+starts on its still and moves a little. The still already shows the picture, so the clip's words
+go to what moves, in every plane: the main motion, small and clear, with its start and end; a
+second behind or before it; and two or three things moving by themselves, each with its direction
+and pace (shot-writing.md, "The living world"). Then these motion rules, word for word in every
+clip:
 
 ```text
 Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody
@@ -153,8 +156,10 @@ runs down the glass; the lamp's flame leans"), with "the camera holds still" so 
 camera does not fight the edit's.
 
 ```text
-generate_video(prompt="He slides the plate across the counter and lifts his eyes to the girl. Slow, small movement,
-  ... No writing appears.",
+generate_video(prompt="He slides the plate across the counter from left to right, stops, and only then lifts his eyes
+  to the girl; her pencil, at the edge of frame, stops a moment later. Steam leans off the coffee urn behind him, drops
+  crawl down the window on their own uneven paths, and the hanging lamp sways barely, its light sliding over the chrome.
+  Slow, small movement, ... No writing appears.",
   references=["@slice-s03"], model="bytedance/seedance-2.5/image-to-video",
   duration_seconds=4, resolution="720p", audio=false, silent_because="@slice-score",
   save_to={"section": "Mini film", "name": "The Extra Slice, s03 clip", "tag": "@slice-s03-clip"})

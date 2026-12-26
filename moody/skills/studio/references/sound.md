@@ -35,7 +35,8 @@ voice or a score. None of them is delivered as the finished work.
 
 `audio: false` on a video carries its reason in `silent_because`: the person's own words asking for no
 sound, or the library tag of the recording the clip is cut to (`@morning-score`). Otherwise leave both
-out and write what is heard in each beat; a backdrop's sound is muted where it plays.
+out and write what is heard in each beat; a film that is one take also has its score in the take's
+`music` paragraph, by seconds. A backdrop's sound is muted where it plays.
 
 ## Make each part
 

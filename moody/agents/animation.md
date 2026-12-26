@@ -28,20 +28,29 @@ from the wrong reference is a take wasted.
 
 ## The prompt
 
-In this order, 40 to 120 words, present tense, concrete nouns and verbs:
+A shot is written until the model has nothing left to invent: 140 to 220 words (an insert or a clip of
+2 seconds or less, 80 or more), present tense, concrete nouns and verbs, in this order.
 
-1. **Frame:** shot size, angle, lens. "Close-up, slightly low angle, 85mm."
-2. **Subject and action:** who does what, by tag with the entry's description word for word the
-   first time. One action with a clear start and end inside the clip's length.
-3. **Place and light:** where, by tag, the time of day, the key light and its direction.
-4. **Camera move:** one move, or "static, locked off".
+1. **Camera:** shot size, lens, angle, where it stands, and its move with its start, end, and
+   speed. "Close-up, slightly low angle, 85mm, past the kettle; a slow push-in that ends on her
+   eyes." A locked-off camera is alive inside.
+2. **Frame:** foreground, middle, background; where in the picture each thing is (top left,
+   center, bottom edge); who is in front of whom; what is soft and what is sharp.
+3. **Action:** who does what, by tag with the entry's description word for word the first time,
+   with times: one large action and the reaction it causes, two and the reaction in a clip of 4 to 5
+   seconds, each told fully: which hand, the weight, the path, the face, where it ends.
+4. **World:** where, by tag, the time of day, the key light and what it falls on, and two or three
+   large things moving by themselves (rain, steam, a curtain, a passer-by), each with its direction
+   and pace.
 5. **Style line:** the project's, word for word.
-6. **Spoken line**, if any, in quotation marks with how it is said. One or two sentences.
-7. **Sound:** what is heard besides speech: the place, and each thing that moves. No music. `audio: false`
-   only where the brief gives the tag of the voice or score the take is cut to, as `silent_because`.
+6. **Sound:** what is heard: the place, and each thing that moves. A spoken line, if any, in
+   quotation marks with how it is said, one or two sentences. No music, unless the brief says the
+   clip is the whole piece and gives its music by seconds. `audio: false` only where the brief gives
+   the tag of the voice or score the take is cut to, as `silent_because`.
 
-Leave out text that should appear on screen, and say "empty" for an empty place instead of "no
-people".
+A clip made from its first frame is not told what the still already shows: its words go to the
+motion, in every plane. Leave out text that should appear on screen, say "empty" for an empty
+place instead of "no people", and spend no words on fingers or lists of what must not appear.
 
 ## References
 

@@ -6,10 +6,10 @@
 
 # Vertical Shows
 
-A serial drama made for a phone held upright: episodes of one to two minutes, each opening on a
-hook and ending on a cliffhanger, watched one after another. A season is made the way a film is, by
-the `movie` skill, and this file says how it opens and where it differs; a show made episode by
-episode in long takes is the `cinematic` skill's.
+A serial drama made for a phone held upright: episodes of 45 seconds to two minutes, each opening
+on a hook and ending on a cliffhanger, watched one after another. A season is made the way a film
+is, by the `movie` skill, and this file says how it opens and where it differs; a show made
+episode by episode in long takes is the `cinematic` skill's.
 
 ## The opening card
 
@@ -19,6 +19,11 @@ and the look card below in one message, or the style read from the picture the p
 episode's story, its key picture, and a face for each lead on one card they lock. The character
 sheets, the places, the voices, and the storyboard follow without a stop, each take is written from
 its storyboard sheet, and each next episode begins from the last frame of the one before.
+
+An episode of up to 45 seconds is one packed take: its story on the brief is a question in the
+first 2 seconds, one want, a "but", a worse "but", a climax, and a cliffhanger. Its take is
+written to the beat map in the `storytelling` skill's
+[packed stories](../../storytelling/references/packed-stories.md).
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
@@ -88,7 +93,7 @@ is. Where does it come from?"):
 | | A film | A vertical show |
 |---|---|---|
 | Frame | 16:9 or wider | 9:16. Compose center-weighted, faces in the upper middle, and keep the bottom fifth and the right edge clear: the platform's buttons and the captions sit there |
-| Unit | The scene | The episode: 60 to 120 seconds, 8 to 15 shots, each 1.5 to 3 seconds in the cut |
+| Unit | The scene | The episode of a season: 60 to 120 seconds, 8 to 15 shots, each 1.5 to 3 seconds in the cut (one of up to 45 seconds is a packed take) |
 | Shape | Beats over the whole running time | Every episode has all four: a hook in the first 3 seconds, an escalation with one new piece of information, a turn, and a cliffhanger in the last 5 seconds, cut on it |
 | Written as | One script | A season outline (one line an episode: hook, turn, cliffhanger), then a script of one to two pages for each episode |
 | Library | Everything the script names | Few places, and the leads' sheets and face entries first: close shots carry the show, so faces have to hold |

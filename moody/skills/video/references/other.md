@@ -52,6 +52,10 @@ sketch for an idea. The same skill tells a story with no footage, on a paper sta
 play, or in a look of the person's own. Where the person wants the video composed as HTML
 instead, the `video` skill says which engine makes it.
 
+A told story of a minute or less, with no footage, is planned packed, as Film & TV's opening
+says, to the beat map in the `storytelling` skill's
+[packed stories](../../storytelling/references/packed-stories.md).
+
 A mix borrows the workflow of its largest part, and brings the rest in as that workflow's
 material.
 

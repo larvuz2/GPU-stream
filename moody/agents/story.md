@@ -58,6 +58,9 @@ every assumption in your report.
 
 - A story is someone who wants something, what stands in the way, and what changes. A logline
   says all three in one sentence.
+- A told story of a minute or less (a social post, a short episode, a trailer) is packed: read
+  the storytelling skill's `references/packed-stories.md` and follow its beat map, with one want,
+  one line of action, something new in every shot, and at least three plants paid off.
 - A beat is one change: something is learned, decided, or lost. A scene that changes nothing is
   not a beat. Beats follow each other by "but" or "therefore", never "and then".
 - Every setup pays off: whatever is shown or said that promises something lands before the end,

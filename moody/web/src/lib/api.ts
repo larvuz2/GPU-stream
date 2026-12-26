@@ -1972,10 +1972,14 @@ export interface TakeBeat {
   start: number;
   /** Where it ends. */
   end: number;
+  /** What the camera does: the shot's size, lens, angle, and move. */
+  camera: string;
+  /** The composition: what is in the foreground, middle, and background, and where; absent reads as empty. */
+  frame?: string;
   /** Who, where, what they do, and how they act it. */
   action: string;
-  /** What the camera does. */
-  camera: string;
+  /** The light and everything that moves by itself; absent reads as empty. */
+  world?: string;
   /** What is heard. */
   sound: string;
 }
@@ -2003,7 +2007,7 @@ export interface TakeFields {
   references: TakeReference[];
   /** Its beats, from 0 to its length with no gap or overlap. */
   beats: TakeBeat[];
-  /** Its standing paragraphs, by key: `look`, `camera`, `acting`, `continuity`, and `avoid`. */
+  /** Its standing paragraphs, by key: `look`, `staging`, `lighting`, `camera`, `acting`, `continuity`, `music`, and `avoid`; a key left out reads as empty. */
   standing: Record<string, string>;
 }
 
@@ -4421,6 +4425,8 @@ const isTakeBeat: Guard<TakeBeat> = (value): value is TakeBeat =>
   isNumber(value.end) &&
   isString(value.action) &&
   isString(value.camera) &&
+  optional(isString)(value.frame) &&
+  optional(isString)(value.world) &&
   isString(value.sound);
 
 /** Checks a value into a {@link TakeModel}. */
