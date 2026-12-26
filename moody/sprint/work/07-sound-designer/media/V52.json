@@ -1,0 +1,31 @@
+{
+  "card": "V52",
+  "title": "Four notes, one string",
+  "style": "GLSL explainer: the shapes of a plucked string, computed, not keyframed",
+  "feature": "an explainer you hear, drawn in code",
+  "claims": [
+    {
+      "text": "one loop 110 Hz, two 220, three 330, four 440",
+      "source": "A string fixed at both ends has modes sin(n pi x / L) at n times its lowest frequency (textbook physics; no page could be opened from this machine, hyperphysics.phy-astr.gsu.edu/hbase/Waves/string.html has it). v52/v52.glsl noteShape()"
+    },
+    {
+      "text": "touch the middle, a third, a quarter: twice, three, four times as fast",
+      "source": "Natural harmonics: a light touch at 1/n of the string keeps only the modes with a still point there. The motion is shown slowed: mode n at 1.25 n cycles a second"
+    },
+    {
+      "text": "now just pluck it. you hear them all",
+      "source": "An ideal pluck at 0.18 of the string holds every harmonic whose still points miss that place, the first four among them: v52/v52.glsl harmonic(). The corner that travels is d'Alembert's solution"
+    },
+    {
+      "text": "Drawn in code.",
+      "source": "v52/v52.glsl and v52/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"
+    }
+  ],
+  "credits": [
+    "Four string notes: the Sound designer's V52-string.flac",
+    "Hash, dither, and color functions from moody/skills/shaders"
+  ],
+  "seconds": 21.5,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V52"
+}
