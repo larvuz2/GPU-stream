@@ -1182,7 +1182,7 @@
   display: grid;
   place-items: center;
   border-radius: inherit;
-  background: linear-gradient(to bottom, transparent 55%, rgb(8 8 8 / 0.85));
+  background: linear-gradient(to bottom, transparent 50%, rgb(8 8 8 / 0.68) 78%, rgb(8 8 8 / 0.88));
 }
 
 .film-play:focus-visible {
