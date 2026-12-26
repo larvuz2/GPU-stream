@@ -3,10 +3,11 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The visualizers' tracks and the films' music, composed here and played by `synth`'s instruments.
 
-    /opt/moody-tools/bin/python tracks.py OUT_FOLDER [V04 V07 V09 V11 V29 V27]
+    /opt/moody-tools/bin/python tracks.py OUT_FOLDER [V04 V07 V09 V11 V29 V27 V30 V12 V52]
 
 The visualizers' are 30 seconds, V29's tune 22, and V27's bed of rain and a distant city 30 and a seamless loop.
-Each is written to `<card>-track.flac` (V27's to `V27-bed.flac`) at -14 LUFS with a `.json` beside it: its tempo, its beat and bar
+Each is written to `<card>-track.flac` (the beds of V27 and V30 to `-bed.flac`, V12's struck tone to `-tone.flac`, V52's notes to
+`-string.flac`, the last two at a -3 dBFS peak) at -14 LUFS with a `.json` beside it: its tempo, its beat and bar
 times, the onset of every note of every part, and `levels`, the low, middle, and high bands' loudness for each
 frame of 30 per second, each scaled to its own loudest. A visualizer moves from those numbers, so what is seen
 is what was played. Every part is collected on its own bus, which is how the onsets and the balance stay per part.
@@ -243,6 +244,67 @@ def rain() -> Track:
     return track
 
 
+def kitchen() -> Track:
+    """V30: a small kitchen at 12 pictures a second: a marimba figure, a knife, a simmering pot, a spoon, a ding.
+
+    At 120 beats a minute a beat is 6 pictures and an eighth note 3, so every knock falls on a drawing. Everything
+    wraps over the end into the start, so the bed repeats without a seam.
+    """
+    track = Track("Little clay kitchen", 120, 4, 20.0, "bed")
+    size = round(track.length * RATE)
+    random = np.random.default_rng(30)
+
+    def add(part: str, sound: np.ndarray, beat: float, gain: float) -> None:
+        bus = track.parts.setdefault(part, np.zeros((size, 2)))
+        np.add.at(bus, (round(track.time(beat) * RATE) + np.arange(len(sound))) % size, gain * sound)
+        track.onsets.setdefault(part, []).append(round(track.time(beat), 4))
+
+    def wood(pitch: float, length: float, pan: float) -> np.ndarray:
+        t = synth.seconds(length)
+        body = synth.sine(pitch, t) * np.exp(-t / 0.09) + 0.3 * synth.sine(pitch * 3.93, t) * np.exp(-t / 0.025)
+        return synth.stereo(body * synth.envelope(length, 0.002, 0.05), pan)
+
+    chords = (("C3", "C5", "E5", "G5"), ("A2", "A4", "C5", "E5"), ("F2", "A4", "C5", "F5"), ("G2", "B4", "D5", "G5"))
+    for bar in range(10):
+        root, *notes = chords[bar % 4] if bar < 8 else chords[(bar - 8) * 3]
+        for beat, note in ((0, 0), (1.5, 1), (2, 2), (3, 1), (3.5, 0)):
+            add("marimba", wood(hz(notes[note]), 0.5, 0.25), bar * 4 + beat, 0.3)
+        for beat in (0, 2):
+            add("bass", synth.sub(hz(root), 0.5, 0.01, 0.2), bar * 4 + beat, 0.22)
+    for bar in (1, 3, 7):
+        for i in range(6):
+            chop = synth.filtered(random.standard_normal(len(synth.seconds(0.08))), synth.HighpassFilter(700)) * np.exp(
+                -synth.seconds(0.08) / 0.008)
+            add("knife", synth.stereo(chop * 0.5, -0.4) + wood(190, 0.08, -0.4), bar * 4 + i * 0.5, 0.35)
+    for at in np.sort(random.uniform(16, 36, 90)):
+        t = synth.seconds(0.06)
+        pitch = random.uniform(250, 700)
+        bubble = synth.sine(pitch * (1 + 9 * t), t) * np.sin(np.pi * t / 0.06)
+        add("pot", synth.stereo(bubble, random.uniform(0.0, 0.7)), float(at), random.uniform(0.04, 0.12))
+    for beat in (21, 21.5, 29, 29.5):
+        add("spoon", synth.bell(hz("E6"), 0.35, 0.4), beat, 0.22)
+    add("ding", synth.bell(hz("C6"), 2.0), 36, 0.45)
+    return track
+
+
+def eclipse() -> Track:
+    """V12: one struck bowl, to start on the picture of totality, fading for 14 seconds."""
+    track = Track("Totality", 60, 4, 14.0, "tone")
+    t = synth.seconds(14.0)
+    wave = sum(a * (synth.sine(146.83 * r, t) + synth.sine(146.83 * r + 0.6, t)) * np.exp(-t / d)
+               for r, a, d in ((1.0, 1.0, 5.0), (2.76, 0.5, 2.8), (5.4, 0.22, 1.3), (8.93, 0.08, 0.6)))
+    track.play("bowl", 0, synth.stereo(wave * synth.envelope(14.0, 0.008, 1.5)))
+    return track
+
+
+def string() -> Track:
+    """V52: one string of 110 Hz plucked whole, then halved, in thirds, and in quarters, 4 seconds apart."""
+    track = Track("One string", 60, 4, 16.0, "string")
+    for part, divided in enumerate((1, 2, 3, 4)):
+        track.play("string", part * 4, synth.pluck(110.0 * divided, 3.9), 0.8)
+    return track
+
+
 # Each card's piece, its reverb's size and level, and the fade at its end.
 TRACKS: dict[str, tuple[Callable[[], Track], float, float, float]] = {
     "V04": (weight, 0.85, 0.22, 1.0),
@@ -251,6 +313,9 @@ TRACKS: dict[str, tuple[Callable[[], Track], float, float, float]] = {
     "V11": (light, 0.75, 0.2, 1.2),
     "V29": (festival, 0.35, 0.12, 0.6),
     "V27": (rain, 0.0, 0.0, 0.0),
+    "V30": (kitchen, 0.0, 0.0, 0.0),
+    "V12": (eclipse, 0.7, 0.2, 1.0),
+    "V52": (string, 0.0, 0.0, 0.1),
 }
 
 
@@ -287,7 +352,12 @@ def render(card: str, folder: Path) -> None:
         # A loop is mastered with a turn on each side and cut out, so the resampler's edges are not at its seam.
         turns = 3 if looped else 1
         soundfile.write(premix, np.tile(sound * 0.3, (turns, 1)), RATE, subtype="FLOAT")
-        lufs, peak = master(premix, flac, ["-c:a", "flac", "-sample_fmt", "s16"])
+        if track.kind in ("tone", "string"):
+            # A lone struck sound keeps its shape: its peak is set, and the film's mix sets the loudness.
+            soundfile.write(flac, sound * 0.7 / np.abs(sound).max(), RATE, subtype="PCM_16")
+            lufs, peak = measure(flac)
+        else:
+            lufs, peak = master(premix, flac, ["-c:a", "flac", "-sample_fmt", "s16"])
         if looped:
             kept = soundfile.read(flac, always_2d=True)[0][len(sound) : 2 * len(sound)]
             soundfile.write(flac, kept, RATE, subtype="PCM_16")
@@ -296,6 +366,7 @@ def render(card: str, folder: Path) -> None:
     facts = {
         "card": card, "title": track.title, "seconds": track.length, "loops": looped, "bpm": track.bpm, "beats_per_bar": track.meter,
         "lufs": lufs, "true_peak_dbtp": peak, "beats": beats, "bars": beats[:: track.meter],
+        **({"notes": [{"time": 4.0 * i, "parts": i + 1, "hz": 110.0 * (i + 1)} for i in range(4)]} if card == "V52" else {}),
         "onsets": {part: sorted(set(times)) for part, times in track.onsets.items()},
         "levels_fps": FPS, "levels": levels(soundfile.read(flac, always_2d=True)[0]),
         "credits": [], "remake": f"/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/tracks.py moody/sprint/work/07-sound-designer/media {card}",
