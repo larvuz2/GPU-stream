@@ -21,7 +21,7 @@ import soundfile
 import synth
 from synth import RATE, hz
 
-LENGTH = 22.133333
+LENGTH = 22.2
 STEP = 0.3125
 
 # The word each section starts on, and its chord from the bass up.

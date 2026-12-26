@@ -1,0 +1,177 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Beds and cue sheets for V16 (whiteboard), V17 (chart), and V18 (paper theater), timed by the voice's words.
+
+    /opt/moody-tools/bin/python story.py CARD voice.motion.json FOLDER
+
+`FOLDER/draft.mp4` gives the length. Each card's `scene.json` anchors what appears to a spoken word plus some
+frames at 30 per second, counting a word's occurrences without case or punctuation, so a cue is written the same way: (effect, word, which occurrence, frames after it,
+gain in dB), and a section of music the same way with its chord. Effects the shared list lacks (a marker, a
+jump, a fall, a splash, crickets) are synthesized here and named by file. Writes `bed.flac` and `cues.json`.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile
+import synth
+from pedalboard import HighpassFilter, LowpassFilter
+from synth import RATE, hz
+
+
+def noise(length: float, low: float, high: float, seed: int) -> np.ndarray:
+    """Noise between two frequencies, in stereo."""
+    raw = np.random.default_rng(seed).standard_normal(round(length * RATE))
+    return synth.stereo(synth.filtered(raw, HighpassFilter(low), LowpassFilter(high)))
+
+
+def scribble(length: float) -> np.ndarray:
+    """A felt marker on a board: a band of noise in short uneven strokes."""
+    t = synth.seconds(length)
+    strokes = 0.35 + 0.65 * np.abs(np.sin(2 * np.pi * (4.5 * t + 0.35 * np.sin(2 * np.pi * 1.7 * t))))
+    return noise(length, 1800, 6500, 31) * (strokes * synth.envelope(length, 0.02, 0.06))[:, None] * 0.25
+
+
+def glide(start: float, end: float, length: float, level: float) -> np.ndarray:
+    """A sine sliding from one pitch to another, for a jump (upward) or a fall (downward)."""
+    t = synth.seconds(length)
+    tone = synth.sine(start * (end / start) ** (t / length), t)
+    return synth.stereo(tone * synth.envelope(length, 0.02, 0.08)) * level
+
+
+def splash() -> np.ndarray:
+    """Water broken by a paw: a burst of noise and a few drops."""
+    t = synth.seconds(0.9)
+    sound = noise(0.9, 500, 5000, 33) * (np.exp(-t / 0.14) * np.minimum(1, t * 300))[:, None] * 0.35
+    for i, at in enumerate((0.12, 0.23, 0.31, 0.46)):
+        synth.place(sound, glide(700 + 150 * i, 1400 + 170 * i, 0.07, 0.18), at)
+    return sound
+
+
+def crickets(length: float) -> np.ndarray:
+    """A night in the desert: two insects chirping in threes."""
+    out = np.zeros((round(length * RATE), 2))
+    t = synth.seconds(0.028)
+    for side, (pitch, every, first) in enumerate(((4300, 0.83, 0.1), (3900, 1.17, 0.5))):
+        chirp = synth.stereo(synth.sine(pitch, t) * np.sin(np.pi * t / 0.028) ** 2, -0.7 + 1.4 * side)
+        for start in np.arange(first, length - 0.3, every):
+            for i in range(3):
+                synth.place(out, chirp, start + 0.045 * i, 0.5)
+    return out
+
+
+# The card's music, a chord from the bass up on the word each section starts on; "" is the first frame.
+SECTIONS = {
+    "V16": [("", 0, ("C2", "E4", "G4", "C5", "E5")), ("sunlight", 0, ("F2", "F4", "A4", "C5", "E5")),
+            ("so", 0, ("G2", "D4", "G4", "B4", "D5")), ("at", 0, ("A1", "C4", "E4", "A4", "C5")),
+            ("the", 3, ("D2", "D4", "F4", "A4", "C5")), ("red", 2, ("F2", "C4", "F4", "A4", "C5")),
+            ("same", 0, ("G2", "D4", "G4", "B4", "D5")), ("draw", 0, ("C2", "E4", "G4", "C5", "E5"))],
+    "V17": [("", 0, ("E2", "B3", "E4", "G4", "B4")), ("mercury", 0, ("C2", "C4", "E4", "G4", "B4")),
+            ("now", 0, ("G2", "B3", "D4", "G4", "B4")), ("uranus", 0, ("D2", "A3", "D4", "F#4", "A4")),
+            ("and", 0, ("A1", "A3", "C4", "E4", "A4")), ("chart", 0, ("E2", "B3", "E4", "G#4", "B4"))],
+    "V18": [("", 0, ("D2", "A3", "D4", "E4", "A4")), ("so", 0, ("B1", "B3", "D4", "F#4", "B4")),
+            ("he", 2, ("G2", "B3", "D4", "E4", "B4")), ("and", 2, ("D2", "A3", "D4", "F#4", "A4")),
+            ("he", 5, ("A1", "A3", "C#4", "E4", "A4")), ("so", 1, ("G2", "B3", "D4", "E4", "A4")),
+            ("some", 0, ("D2", "A3", "D4", "F#4", "B4")), ("tell", 0, ("D2", "A3", "D4", "F#4", "A4"))],
+}
+# Seconds between the plucked notes of each card's figure.
+STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4}
+
+
+def draws(word: str, nth: int, first: int, count: int, apart: int, gain: float = -12) -> list[tuple]:
+    """A marker stroke for each of a run of lines or arrows."""
+    return [("stroke", word, nth, first + i * apart, gain) for i in range(count)]
+
+
+CUES = {
+    "V16": [("write", "why", 0, 0, -8), ("write", "but", 0, 0, -8), ("stroke", "sunlight", 0, -6, -10),
+            ("stroke", "sunlight", 0, 4, -10), ("tick", "sunlight", 0, 12, 0), ("bell", "sunlight", 0, 20, -12),
+            *draws("every", 0, -4, 3, 6), ("write", "air", 0, -2, -12), *draws("scatters", 0, -2, 5, 6, -13),
+            ("stroke", "red", 1, -4, -10), *draws("reaches", 0, -4, 4, 7, -13), ("write", "all", 0, -6, -10),
+            ("whoosh", "sunset", 1, -4, -9), ("tick", "sunset", 1, 16, 0), ("write", "light", 0, 0, -12),
+            *draws("blue", 3, -4, 5, 7, -13), ("stroke", "red", 2, -4, -10), ("write", "same", 0, -2, -8),
+            ("write", "draw", 0, -2, -10), ("write", "moody", 0, -10, -8), ("stroke", "tools", 0, 4, -8),
+            ("bell", "tools", 0, 6, -12)],
+    "V17": [("hit", "on", 0, 0, -12), ("whoosh", "mercury", 0, -16, -12), ("p0", "mercury", 0, 0, -8),
+            ("p1", "venus", 0, 0, -8), ("p2", "earth", 0, 0, -8), ("p3", "mars", 0, 0, -8),
+            ("whoosh", "now", 0, -8, -12), ("p0", "jupiter", 0, 0, -8), ("p1", "saturn", 0, 0, -8),
+            ("p2", "uranus", 0, 0, -8), ("p3", "neptune", 0, 0, -8), ("whoosh", "and", 0, -10, -12),
+            ("hit", "venus", 1, -2, -10), ("tick", "one", 1, 0, 0), ("hit", "two", 1, -2, -12),
+            ("whoosh", "chart", 0, -12, -12), ("bell", "chart", 0, -2, -12), ("tick", "dot", 0, 0, 0)],
+    "V18": [("jump", "wanted", 0, 0, -10), ("jump", "jumped", 0, 0, -10), ("whoosh", "so", 0, -8, -12),
+            ("jump", "climbed", 0, -4, -10), ("jump", "jumped", 1, -2, -9), ("fall", "fell", 0, -2, -9),
+            ("hit", "fell", 0, 18, -12), ("whoosh", "he", 4, -14, -12), ("jump", "landed", 0, 0, -12),
+            ("bell", "there", 0, 0, -14), ("splash", "broke", 0, 0, -5), ("shimmer", "came", 0, -4, -9),
+            ("bell", "some", 0, 0, -14), ("bell", "tell", 0, -2, -12), ("tick", "dot", 0, 0, 0)],
+}
+
+
+def extras() -> dict[str, np.ndarray]:
+    """The cards' own effects by name; `p0` to `p3` are four rising bells for bars that arrive in turn."""
+    shimmer = np.zeros((round(2.2 * RATE), 2))
+    for i, note in enumerate(("D5", "F#5", "A5", "D6")):
+        synth.place(shimmer, synth.bell(hz(note), 1.8), 0.11 * i, 0.5)
+    sounds = {"stroke": scribble(0.3), "write": scribble(1.0), "jump": glide(260, 620, 0.28, 0.3),
+              "fall": glide(900, 190, 0.65, 0.3), "splash": splash(), "shimmer": shimmer}
+    sounds |= {f"p{i}": synth.bell(hz(note), 1.2) for i, note in enumerate(("E5", "G5", "B5", "D6"))}
+    return sounds
+
+
+def bed(card: str, length: float, at) -> np.ndarray:
+    """The music: a plucked figure that starts again, on its chord, with each section, over a soft bass."""
+    plucks, low, beat = (np.zeros((round(length * RATE), 2)) for _ in range(3))
+    step = STEPS[card]
+    starts = [at(word, nth) if word else 0.0 for word, nth, _ in SECTIONS[card]]
+    for number, ((_, _, chord), start, end) in enumerate(zip(SECTIONS[card], starts, [*starts[1:], length - 1.0])):
+        synth.place(low, synth.sub(hz(chord[0]), min(end - start, 2.6), 0.01, 0.4), start, 0.35)
+        order = (1, 3, 2, 4, 3, 2)
+        for i in range(int((end - start - 0.05) / step) + 1):
+            synth.place(plucks, synth.pluck(hz(chord[order[i % 6]]), 1.1, 0.25 * (-1) ** i, 200 + i % 6),
+                        start + i * step, 0.55 if i == 0 else 0.34)
+            if card == "V17":
+                synth.place(beat, synth.hat(0.018, 60 + number), start + i * step, 0.2 if i % 2 else 0.1)
+        if card == "V18":
+            for note in chord[1:4]:
+                synth.place(plucks, synth.pad(hz(note), end - start + 0.5, 0.4, 0.6, 1400), start, 0.07)
+    for i, note in enumerate(SECTIONS[card][-1][2]):
+        synth.place(plucks, synth.pluck(hz(note), 2.0, 0.0, 300 + i), length - 1.0 + 0.02 * i, 0.4)
+    music = synth.room(plucks, 0.45, 0.12) + low + beat
+    if card == "V18":
+        music += crickets(length) * 0.12
+    return music
+
+
+def main() -> None:
+    """Write the bed, the effects, and the cue sheet into the folder named on the command line."""
+    card, folder = sys.argv[1], Path(sys.argv[3])
+    said: dict[str, list[float]] = {}
+    for word in json.loads(Path(sys.argv[2]).read_text(encoding="utf-8")):
+        said.setdefault(word["w"].lower().strip(".,?!:;"), []).append(word["s"])
+    length = float(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration",
+                                   "-of", "csv=p=0", str(folder / "draft.mp4")],
+                                  capture_output=True, text=True, check=True).stdout)
+
+    def at(word: str, nth: int) -> float:
+        return said[word][nth]
+
+    music = bed(card, length, at)
+    soundfile.write(folder / "bed.flac", music / np.abs(music).max() * 0.5, RATE, subtype="PCM_16")
+    own = extras()
+    for name, sound in own.items():
+        synth.write(folder / f"{name}.wav", sound)
+    cues = []
+    for effect, word, nth, frames, gain in CUES[card]:
+        cue = {"file": f"{effect}.wav"} if effect in own else {"effect": effect}
+        lead = synth.EFFECTS[effect][1] if effect in synth.EFFECTS else 0.0
+        cues.append(cue | {"at": round(max(lead, at(word, nth) + frames / 30), 3), "gain": gain})
+    (folder / "cues.json").write_text(json.dumps(cues), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

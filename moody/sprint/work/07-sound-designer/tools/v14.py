@@ -27,6 +27,7 @@ BEAT = 0.3
 # (effect, word, which of its occurrences, frames after it, gain in dB), after the draft's `scene.json`.
 CUES = [("hit", "pineapple", 0, -1, -6), ("hit", "too", 0, -1, -9), ("tick", "now", 0, -1, 0),
         ("bell", "this", 0, -2, -10), ("bell", "this", 1, -2, -10), ("bell", "and", 0, -2, -10),
+        ("tick", "you", 1, -1, 0), ("tick", "you", 1, 3, 0), ("tick", "you", 1, 7, 0),
         ("tick", "harder", 0, -1, 0), ("whoosh", "you", 1, -1, -14), ("tick", "a", 0, -1, 0),
         ("hit", "nineteen", 0, -2, -9), ("hit", "make", 0, -1, -9), ("bell", "moody", 0, 0, -12)]
 
