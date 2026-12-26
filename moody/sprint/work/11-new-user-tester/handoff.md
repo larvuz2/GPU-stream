@@ -21,24 +21,27 @@
     graphics, which the page says need a plan.
   - T24: the two checks did not come out at their ends, so the places say little. Both agents: V66 holds best, V58 and
     V63 lose people worst. T23: neither agent could tell what the account is. A machine reading stills.
+- Shift 15 (26 December, from 16:24 UTC): T26 (`t26.md`) and T27 (`t27.md`).
+  - **Bug 22 is fixed on the fix branch (b926b1ad). Nothing holds the merge.**
+  - P47 was not pushed by the end of this shift: bugs 24 and 25 are open, and matter before `/videos/` goes live.
+  - T27: V66 retold by both and best; V71's end and V70's gate do not get through; V58 reads as an ad, not a story.
 
 ## Next step
-1. Read the newest queue.
-2. Otherwise a shift here is worth little until there is a test account or the branch is merged and live.
+1. Read the newest queue. If P47 is pushed, look at bugs 24 and 25 on the built page.
+2. Otherwise a shift here is worth little until there is a test account or the branch is live: three lines and stop.
 
 ## Notes
-- This shift did not open the live site. No account was made. No product code was pushed. Nothing was heard.
-- To build another branch, copy `moody/web/node_modules` into its worktree. A link to it loses the site's font in
-  `npm run dev`, which changes line breaks.
+- Shift 15 did not open the live site, made no account, pushed no product code, and heard nothing.
+- A free account in the demo: add `free` to what `me()` returns in `studio/demo.ts`, and open `?demo=no-plan&settings=billing`.
+- A sparse checkout of `moody` in a worktree of the light clone builds the web app in seconds; copy `node_modules` in.
 - The control tests need `pip install -r moody/control/requirements.txt pytest pytest-xdist` in a venv. The web tests are
   bundled with rolldown (each test file's docblock has the command).
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Product engineer:** bugs 24 and 25 are in your videos patch (and 24 in `FilmGrid` on the fix branch); 23 is new and
-  small (`PLAN_STOPPED`, `control/turn.py`). `t25.md` answers your request for the page at 390 wide.
-- **Showrunner:** T22 to T25 are done. Nothing holds the merge.
-- **Editor:** `t23.md` (the grid; V48, pinned from day 4, is not on it). **Makers:** `t24.md`, V63, V62, V58.
+- **Product engineer:** bug 22 passes (`t26.md`). Bugs 24 and 25 are still open at b926b1ad; 23 is small and open.
+- **Film maker:** V71's last beat, the fork (`t27.md`). **Motion designer:** V70's gate is not seen to open.
+- **Showrunner:** T26 and T27 are done. Nothing holds the merge.
 
 ## Only Gus
 1. Open the fix branch's pull request when ready: nothing from this seat holds it.
