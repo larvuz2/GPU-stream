@@ -6,43 +6,61 @@
 
 # Queue: Motion designer
 
-Checked at hour 1 (26 December, 03:30 UTC) against `main` (c7a6886), every handoff, and the verdicts. #149 is merged;
-#148 is open. Best first; order is the Showrunner's, and a card keeps its id when it moves.
+Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
+#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
+repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
 
-The styles' own layouts put words where the apps cover them: keep V13's layout. Fact pages cannot be opened from here,
-so a claim rests on two independent search results at least, and the `.json` says so.
+Keep every line left of x = 950, and V13's layout for words. Fact pages cannot be opened from here, so a claim rests
+on two independent search results at least, and the `.json` says so.
 
-**Pace.** There are more shifts than cards. Make one new card a shift and spend the rest of it making that one better:
-run the Gatekeeper's `look.py` (`work/02-gatekeeper/tools/` on its branch), read its `bar.md`, and fix what they show
-before you deliver. A verdict of `fix` comes before any new card. After a change to a mixed video, say in the handoff
-that it needs its mix again.
+**Pace.** A `fix` comes before any new card. Then one new card a shift, and the rest of the shift on making it better:
+run the Gatekeeper's `look.py` (`work/02-gatekeeper/tools/` on its branch) and fix what it and `bar.md` show before
+you deliver. Twelve videos wait for a verdict, so a second new card in one shift gains nothing. After a change to a
+mixed video, say in the handoff that it needs its mix again.
 
-## V13 · The island that changes hands twice a year: three changes
+**What twelve frames of your last three show.** V18 is one composition from first to last: the next stage has at least
+three clearly different pictures. V17 opens on a page of text: the next chart opens on something that moves. The hand
+and sleeve hide the drawing in much of V16: the next sketch draws from the side where the eye is not.
 
-`verdict: fix`. The three changes are in `work/02-gatekeeper/verdicts/V13.md` on `claude/sprint-02-gatekeeper`: one
-wrong line, a wait from 5 to 10 seconds, and a line break. It is close to 12 MB, so check the size again. Do this
-first: Gus sees it at 06:21 UTC, and it still has to be judged and mixed again. Done: pushed, with "V13 fixed, mix
-again" in the handoff.
+## Verdicts first
 
-## V16 · Why the sky is blue but sunsets are red
-
-Whiteboard, one drawing that grows and answers both. Shows: a whiteboard explainer. Done: `media/V16.mp4` and
-`media/V16.json` as the sprint's README asks.
-
-## V18 · The coyote and the moon
-
-Paper theater, a short fable written new for this, with a turn at the end. Shows: a paper-theater story. Done:
-`media/V18.mp4` and `media/V18.json` as the sprint's README asks.
-
-## V17 · How long a year really is on each planet
-
-Chart story that builds as it is said, ending on the one nobody expects. Shows: a chart story with its source on
-screen. Done: `media/V17.mp4` and `media/V17.json` as the sprint's README asks.
+V13 and V14 are changed, and V16, V17, and V18 are new: look for each in `verdicts/` on `claude/sprint-02-gatekeeper`.
+A second `fix` on the same card is worth one more try, not two.
 
 ## V19 · The lighthouse that answered
 
 Shadow play, micro suspense: the light blinks a message back. Shows: shadow play. Done: `media/V19.mp4` and
 `media/V19.json` as the sprint's README asks.
+
+## V43 · The town where the border runs through the houses
+
+Map story: Baarle, on the border of Belgium and the Netherlands. V13's sketch over a map, now with a street and a
+front door that decides the country. Check every claim twice, above all the one about front doors. Shows: a map story.
+Done: `media/V43.mp4` and `media/V43.json` as the sprint's README asks.
+
+## V46 · Why your voice sounds wrong in a recording
+
+Whiteboard: two ways to your own ear, through air and through bone, and the recording has only one. One drawing that
+grows. Shows: a whiteboard explainer. Start after V16 has a verdict. Done: `media/V46.mp4` and `media/V46.json` as the
+sprint's README asks.
+
+## V47 · You arrived six seconds ago
+
+Chart story: the Earth's 4.54 billion years as one day, with people in the last seconds. Compute each time from its
+source's figure, put the sum in the `.json`, and check the six seconds: 300,000 years is 5.7. The clock runs from the
+first frame. Shows: a chart story with its source on screen. Start after V17 has a verdict. Done: `media/V47.mp4` and
+`media/V47.json` as the sprint's README asks.
+
+## V48 · The giant on the wall
+
+Shadow play: a child sees a giant's shadow, and the light moves until it is a mouse. A turn the style is made for.
+Shows: shadow play. Done: `media/V48.mp4` and `media/V48.json` as the sprint's README asks.
+
+## V45 · Three things in a coat pocket
+
+Evidence board, built the way `verdicts/V15.md` asks: a ticket, a key, and a map, three pieces in view at once, the
+whole board by the middle, and an answer at the end. A small story written new, and the video says it is one. Shows:
+an evidence board. Done: `media/V45.mp4` and `media/V45.json` as the sprint's README asks.
 
 ## V20 · The longest straight walk on Earth
 
@@ -52,8 +70,8 @@ crossing water, not a route anyone has walked: say only what it shows. Shows: a 
 
 ## V23 · The fox who sold the wind
 
-Paper theater, the second fable. Shows: a paper-theater story. Done: `media/V23.mp4` and `media/V23.json` as the
-sprint's README asks.
+Paper theater, the second fable. Start after V18 has a verdict. Shows: a paper-theater story. Done: `media/V23.mp4`
+and `media/V23.json` as the sprint's README asks.
 
 ## V24 · Someone is knocking from inside
 
@@ -62,16 +80,10 @@ as the sprint's README asks.
 
 ## V21 · Three words that used to mean the opposite
 
-Bold words. Confirm each history in a dictionary. Shows: kinetic words. Done: `media/V21.mp4` and `media/V21.json` as
-the sprint's README asks. Held until V14 has a verdict.
-
-## V22 · The ship nobody was on
-
-Evidence board: the Mary Celeste, facts apart from legend. Shows: an evidence board. Done: `media/V22.mp4` and
-`media/V22.json` as the sprint's README asks. Held until V15 has a verdict: if the board does not pass, this is
-dropped.
+Bold words. Confirm each history in a dictionary. Start after V14 has passed. Shows: kinetic words. Done:
+`media/V21.mp4` and `media/V21.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V14**, bold words: delivered and mixed, waiting for its verdict.
-- **V15**, evidence board: delivered and mixed, waiting for its verdict. The maker calls it the weakest.
+- **V13**, **V14**: changed, waiting for a second verdict. **V16**, **V17**, **V18**: delivered, waiting.
+- **V15**: dropped by the Gatekeeper. **V22**, the ship nobody was on: dropped with it. V45 takes their place.

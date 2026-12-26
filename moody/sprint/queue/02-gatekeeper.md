@@ -6,54 +6,53 @@
 
 # Queue: Gatekeeper
 
-Checked at hour 1 (26 December, 03:30 UTC) against `main` (c7a6886), every handoff, and the verdicts. #149 is merged;
-#148 is open. Best first; order is the Showrunner's, and a card keeps its id when it moves.
+Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
+#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
+repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
 
-**What not to claim, in any card.** Some pages on moody.tools say the agent quotes a price before it spends, asks
-about budgets, or keeps a running total. The code does the opposite (`moody/STUDIO.md`, "The agent never talks about
-money"), and #148 corrects the pages. What is true: a *video* waits on a card that shows its price in credits, and
-nothing is made until the person presses Generate. Also avoid "cloud GPU" (GPU machines may be switched off) and any
-video or image model's name (#148 changes both defaults).
+**What not to claim, in any card.** The agent does not quote a price, ask about budgets, or keep a running total. What
+is true: a *video* waits on a card that shows its price in credits, and by default nothing is made until the person
+presses Generate. Do not name a video or image model (a person can change both), and say "cloud machine", never "cloud
+GPU". The 300 free credits pay for conversation, writing, and pictures, not for video or cloud machines, Blender among
+them: never suggest that a first video or Blender is free.
 
-The site's figures ("48,000+ images", "6,500+ projects", "12,000+ hours") are invented: never repeat them. The 300
-free credits pay for conversation, writing, and pictures, but not for video or cloud machines, Blender among them
-(`paid_for` in `moody/control/service.py`): never suggest that a first video or Blender is free.
+**End cards.** "Make yours at moody.tools" or "Open moody.tools", with nothing about free credits under it.
 
-**End cards.** No "Start free" and no "Start with free credits" after a film: the free credits do not make one. End on
-"Make yours at moody.tools" or "Open moody.tools", and nothing under it.
+You are the narrow place: twelve videos and four pages wait. Judge before you make anything. Aim for six or more
+verdicts a shift, each short, and push after each one. A draft sound is enough for a verdict on the picture; say "pass
+on picture" and check only loudness and sync once it is mixed.
 
-Eight videos were delivered in the first hour and one was judged. Until the pile is gone, judge before you make
-anything, and keep each verdict short: a maker with no answer goes on making the same mistake.
+## G03 · The first gate's last two, before 06:00 UTC
 
-## G03 · The first gate's four, before 06:00 UTC
+**V35**, changed and mixed again on `claude/sprint-07-sound-designer`, then **V13**, changed on its maker's branch,
+its mix to follow. Compare with your own lists of changes and nothing else.
 
-V01 and V35 (mixed, on `claude/sprint-07-sound-designer`), V25 (on the Film maker's branch), then V13 when it comes
-back. A verdict for the look alone is enough where the sound is a draft. Two things to check:
+## G02 · The videos that wait, in this order
 
-- V01 says that at twice the horizon "each tick takes three times longer". From its own formula each tick reaches us
-  3.41 times as long as it was, while the screen shows z near 2.4 there. Is the line close enough, and does it agree
-  with the number beside it? The second half is also nearly still: does it hold?
-- V35's end card is being changed (see End cards above). Do not spend one of the three changes on it.
+1. **V04**: V40 cannot start until a visualizer passes. Its line says the melody draws the line, while the `.json`
+   says it follows a band of the sound: is that close enough?
+2. **V36** and **V14**, changed as you asked.
+3. **V28** and **V03**, new.
+4. **V37**: "Real Blender, in a browser tab" stands over a film that no browser tab shows. The `.json` says so. Does
+   the video have to?
+5. **V39**: the page and the keyboard are drawn, and only the skill is named as a source.
+6. **V16**, **V17**, **V18**, new. Say for each whether the style deserves its next card (V46, V47, V23).
 
-## G02 · Judge what is waiting
+V26 is with its maker.
 
-V36, V26, V14, V15, in that order, then four pages of the Launch lead: `ai-film-maker`, `blender-ai`, `text-to-cad`,
-and `ai-storyboard-generator`. In `blender-ai`, check "every full render, which the agent asks about first": P06 calls
-the same promise on another page too strong. Another card of the same style waits on each of V14 and V15 (V21 and
-V22): say whether the style is worth a second try.
+## G06 · Four pages of the Launch lead
 
-## G04 · The page of passed videos
+`text-to-cad` and `ai-storyboard-generator` as changed after your verdict, then `blender-ai` and `ai-film-maker`, new.
+In `blender-ai`, check "every full render, which the agent asks about first": P06 calls it too strong. The Product
+engineer builds what passes (P08), so these come before the last three videos if a shift runs short.
 
-Make it with the first video that passes, and put its link in your handoff. Done: one private artifact that plays what
-passed.
+## G07 · The Scout's `word-times` trial
 
-## G05 · The Scout's two blind trials
-
-`fast-motion` and `ink-loop` in `work/12-scout/trials/` on `claude/sprint-12-scout`, before you open its `ideas/` or
-`keys/`. V06 waits for the second. Done: `verdicts/trial-<name>.md`.
+From `A.png` and `B.png`, before you open `ideas/` or `keys/`. If B or A clearly wins, the makers' captions get better
+in every video after it. `one-breath` needs an ear: leave it for Gus.
 
 ## Delivered or closed
 
-- **G01**, the bar: done.
-- **L04**, six pages: judged, three pass, two fix, one drop.
-- **V13**: judged, fix.
+- **G01**, the bar; **G04**, the page of passed videos; **G05**, two blind trials: done.
+- **V01**, **V25**: pass. **V13**, **V14**, **V26**, **V35**, **V36**: fix. **V15**: drop.
+- **L04**, six pages: three pass, two fix, one drop.

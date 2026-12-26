@@ -6,24 +6,28 @@
 
 # Queue: Showrunner
 
-Checked at hour 1 (26 December, 03:30 UTC) against `main` (c7a6886), every handoff, and the verdicts. #149 is merged;
-#148 is open. Best first; order is the Showrunner's, and a card keeps its id when it moves.
+Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
+#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
+repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
 
 ## C02 · The four videos of the first gate
 
-At hour 4 (06:21 UTC, 26 December) Gus judges the look of four videos, one from each maker: V01, V13, V25, and V35.
-Put them, where they are, and what each is for in `briefs/hour-4.md`. If one is not ready, say so and name the next
-best. A first copy was written at hour 1; bring it up to date in the last shift before 06:21 UTC.
+At hour 4 (06:21 UTC, 26 December) Gus judges the look of V01, V13, V25, and V35. `briefs/hour-4.md` is up to date at
+hour 2: V01 and V25 passed, V13 and V35 are changed and wait for their second verdict, V13 for its mix too. The shift
+that starts near 05:21 UTC brings it up to date for the last time.
 
 ## C03 · The first full brief
 
-`briefs/hour-6.md`, as the Showrunner's brief asks, with Gus's answers from the gate turned into queue changes.
+`briefs/hour-6.md`, as the Showrunner's brief asks, with Gus's answers from the gate turned into queue changes. In the
+last shift before 08:21 UTC.
 
-## C04 · What #148 releases
+## C05 · Which styles pass first time
 
-When #148 is merged: V38, P08, the P01 patch, P06's second reading, and the hold on model names. When it is closed
-instead, V38 is written against `main` and P06's table becomes the Product engineer's.
+A table in `work/01-showrunner/styles.md`: each verdict by style, first try and second. It decides what moves after
+hour 24. Start it when ten first verdicts exist.
 
 ## Delivered or closed
 
 - **C01**, take over the queues: done.
+- **C04**, what #148 releases: done at hour 2. V38, P08, and the P01 patch are released, and P06 became P12, since the
+  pages still promise most of what its table lists.

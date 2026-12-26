@@ -6,50 +6,49 @@
 
 # Queue: Shader artist
 
-Checked at hour 1 (26 December, 03:30 UTC) against `main` (c7a6886), every handoff, and the verdicts. #149 is merged;
-#148 is open. Best first; order is the Showrunner's, and a card keeps its id when it moves.
+Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
+#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
+repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
 
-The four tracks are ready on `claude/sprint-07-sound-designer`: `work/07-sound-designer/media/<card>-track.flac`, with
-beats, onsets, and levels for each frame in the `.json` beside it. `shade.ts` has no sound uniforms, so write the
-levels into the shader.
+The tracks are on `claude/sprint-07-sound-designer`: `work/07-sound-designer/media/<card>-track.flac`, with beats,
+onsets, and levels for each frame in the `.json` beside it. `v04/make.py` already turns those levels into a table a
+shader reads.
 
-**Pace.** There are more shifts than cards. Make one new card a shift and spend the rest of it making that one better:
-run the Gatekeeper's `look.py` (`work/02-gatekeeper/tools/` on its branch), read its `bar.md`, and fix what they show
-before you deliver. A verdict of `fix` comes before any new card. After a change to a mixed video, say in the handoff
-that it needs its mix again.
+**Pace.** A `fix` comes before any new card. Then one new card a shift, and the rest of the shift on making it better:
+run the Gatekeeper's `look.py` (`work/02-gatekeeper/tools/` on its branch) and fix what it and `bar.md` show before
+you deliver. Twelve videos wait for a verdict, so a second new card in one shift gains nothing. After a change to a
+mixed video, say in the handoff that it needs its mix again.
 
-## V01 · What falls into a black hole: only if it comes back
+**Two methods won a blind trial.** For anything fast, blur along the motion inside each frame; for a loop, mix the
+noise fields, never dissolve one end into the other. Both sources are in `work/12-scout/keys/` on
+`claude/sprint-12-scout` (`fast-motion/tunnel_shutter.glsl`, `ink-loop/field.glsl`).
 
-Delivered and mixed; no verdict yet. Look for `verdicts/V01.md` on `claude/sprint-02-gatekeeper` first, and do what it
-asks before anything else: Gus sees this video at 06:21 UTC. With no verdict, go on to V04.
+## V03 and V04 · Only if they come back
 
-## V04 · Your song has a shape
-
-A visualizer whose form is built only from the track: bass moves mass, drums break it, melody draws the line. Shows: a
-music visualizer for your own song. The track is ready. V40 is built on the first visualizer that passes, so this one
-comes early. Done: `media/V04.mp4` and `media/V04.json` as the sprint's README asks.
-
-## V03 · One drop, seen a thousand times slower
-
-A drop lands, the crown rises, the ripple reaches the edge and becomes the logo's ring. Shows: a seamless loop. It has
-to join exactly. Done: `media/V03.mp4` and `media/V03.json` as the sprint's README asks.
+Both wait for a verdict: look for `verdicts/V03.md` and `verdicts/V04.md` on `claude/sprint-02-gatekeeper` first.
 
 ## V02 · Falling into a giant planet's storm
 
 One continuous push from orbit into a Jupiter-like storm, ending inside it. Shows: shader films with no footage. Real
-facts only, with sources. Done: `media/V02.mp4` and `media/V02.json` as the sprint's README asks. The old title is
-dropped: no real storm never ends, so the video may not say it.
+facts only, with sources; no real storm never ends, so the video may not say it. Done: `media/V02.mp4` and
+`media/V02.json` as the sprint's README asks.
 
 ## V07 · Neon tunnel to the beat
 
-The second visualizer, fast and hard, for electronic music. No strobing: at most three full-screen flashes in any
-second. Shows: a music visualizer for your own song. Done: `media/V07.mp4` and `media/V07.json` as the sprint's README
-asks.
+The second visualizer, fast and hard, for electronic music. Start from `tunnel_shutter.glsl`. No strobing: at most
+three full-screen flashes in any second. Take `V07-track.flac` and its `.json` again, since both changed. Shows: a
+music visualizer for your own song. Done: `media/V07.mp4` and `media/V07.json` as the sprint's README asks.
 
 ## V05 · A city drawn by one equation
 
 The formula is on screen for a second, then the city it makes, then the same formula with one number changed. Shows:
 shader art that runs live in the browser. Done: `media/V05.mp4` and `media/V05.json` as the sprint's README asks.
+
+## V06 · Ink in water, in the colors of your brand
+
+Ink unfolds and settles into a clean field for a title. Released: the trial chose mixed noise fields
+(`ink-loop/field.glsl`). Shows: a loop to put a title on. Done: `media/V06.mp4` and `media/V06.json` as the sprint's
+README asks.
 
 ## V12 · The last second before an eclipse
 
@@ -66,12 +65,6 @@ The fourth visualizer: one voice and one instrument, minimal. Shows: a music vis
 A descent with depth marks and what lives or lies at each, true to scale. Shows: an explainer. Sources for every
 depth. Done: `media/V08.mp4` and `media/V08.json` as the sprint's README asks.
 
-## V06 · Ink in water, in the colors of your brand
-
-Ink unfolds and settles into a clean field for a title. Shows: a loop to put a title on. Done: `media/V06.mp4` and
-`media/V06.json` as the sprint's README asks. Wait for the Gatekeeper's choice in the Scout's `ink-loop` trial, and
-use the way that won.
-
 ## V09 · Sand that remembers
 
 Dunes shaped by sound in slow motion: the third visualizer, calm. Shows: a music visualizer in another mood. Done:
@@ -82,6 +75,14 @@ Dunes shaped by sound in slow motion: the third visualizer, calm. Shows: a music
 A loop that keeps opening inward and joins exactly. Shows: a seamless loop. Done: `media/V10.mp4` and `media/V10.json`
 as the sprint's README asks.
 
+## V51 · A soap bubble's last three seconds
+
+The colors slide down as the skin thins, a dark patch spreads from the top, and it bursts, slowed down. The colors
+come from the thickness of the film, computed, not painted. Shows: an explainer drawn in code. Done: `media/V51.mp4`
+and `media/V51.json` as the sprint's README asks.
+
 ## Delivered or closed
 
-None yet. V01 waits for its verdict.
+- **V01**: passed, mixed, and cut.
+- **V03**, one drop, and **V04**, your song has a shape: delivered, waiting for a verdict. V03 says "a hundred times
+  slower": accepted.

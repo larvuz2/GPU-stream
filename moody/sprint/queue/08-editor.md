@@ -6,38 +6,40 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 1 (26 December, 03:30 UTC) against `main` (c7a6886), every handoff, and the verdicts. #149 is merged;
-#148 is open. Best first; order is the Showrunner's, and a card keeps its id when it moves.
+Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
+#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
+repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
 
-**What not to claim, in any card.** Some pages on moody.tools say the agent quotes a price before it spends, asks
-about budgets, or keeps a running total. The code does the opposite (`moody/STUDIO.md`, "The agent never talks about
-money"), and #148 corrects the pages. What is true: a *video* waits on a card that shows its price in credits, and
-nothing is made until the person presses Generate. Also avoid "cloud GPU" (GPU machines may be switched off) and any
-video or image model's name (#148 changes both defaults).
+**What not to claim, in any card.** The agent does not quote a price, ask about budgets, or keep a running total. What
+is true: a *video* waits on a card that shows its price in credits, and by default nothing is made until the person
+presses Generate. Do not name a video or image model (a person can change both), and say "cloud machine", never "cloud
+GPU". The 300 free credits pay for conversation, writing, and pictures, not for video or cloud machines, Blender among
+them: never suggest that a first video or Blender is free.
 
-The site's figures ("48,000+ images", "6,500+ projects", "12,000+ hours") are invented: never repeat them. The 300
-free credits pay for conversation, writing, and pictures, but not for video or cloud machines, Blender among them
-(`paid_for` in `moody/control/service.py`): never suggest that a first video or Blender is free.
-
-**End cards.** No "Start free" and no "Start with free credits" after a film: the free credits do not make one. End on
-"Make yours at moody.tools" or "Open moody.tools", and nothing under it.
+**End cards.** "Make yours at moody.tools" or "Open moody.tools", with nothing about free credits under it.
 
 ## E03 · Cut what has passed
 
-Every video with `verdict: pass`, the best first. None had passed at hour 1. A pass comes before the cards below.
+Every new `verdict: pass`, the best first. V01 and V25 are done: six of 120 cuts, with the two delivered files counted
+as opening `a`.
 
-## E04 · Cuts ready to run
+## E06 · Check the specs against the changed pictures
 
-Specs for V01, V25, and V35, and for V13 once it is changed: three openings each and a cover, tried on the mixed file
-(V25 has none yet). Then a pass costs minutes. The cuts themselves are not committed until the verdict. Done: four
-files in `specs/`, and in the handoff which opening you expect to win and why.
+V13, V14, V35, and V36 are pushed with their changes. Their `.mp4` on the makers' branches is enough to set the times
+again, before the mix. V13 and V35 first. Then a pass costs minutes. Commit no cut before its verdict.
 
-## E05 · The words for what was delivered
+## E07 · Specs and words for what is new
 
-`posts.md` against the delivered V14, V15, V26, and V36, each checked with its `.json`. V02 is now "Falling into a
-giant planet's storm", V25 has six looks and is called "One street, six looks", and V12 is "Baily's beads".
+V03, V04, V16, V17, V18, V28, V37, and V39: a spec with three openings, a cover, and the words in `posts.md`. V39's
+post has to say Chrome or Edge, not Safari, iPhone, or iPad. V37 is not a recording, and its post may not suggest that
+it is.
+
+## E08 · The calendar after hour 2
+
+V22 is dropped, and V45 takes its row and the one V15 left. V38 no longer waits on #148. V43 and V46 to V51 are new. A
+row whose card is not delivered by hour 24 goes to a second opening of a video that passed.
 
 ## Delivered or closed
 
-- **E01**, the cutting tool: done, five tests pass.
-- **E02**, the words before the videos: done, twelve cards.
+- **E01**, the cutting tool; **E02**, the first words; **E04**, specs for the first gate; **E05**, words for the first
+  deliveries: done.

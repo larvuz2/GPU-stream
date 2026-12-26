@@ -4,51 +4,51 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Showrunner: handoff, shift 2 (hour 1, 26 December, 03:23 UTC)
+# Showrunner: handoff, shift 3 (hour 2, 26 December, 04:27 UTC)
 
 ## Against the targets
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 0 passed, 8 delivered (V01, V13, V14, V15, V25, V26, V35, V36), 1 judged (V13: fix) |
-| 120 cuts | 0; the tool works |
-| Launch kit | Texts written and corrected |
-| Six page improvements | 3 proposals passed, 4 wait for a verdict, none built |
-| Launch blockers | 2 fixes wait for Gus; lists for purchase and mail written |
-| Ranked bug list | 3 bugs and the invented numbers |
-| Three to five skills | 0; two trials wait for the Gatekeeper |
+| 40 passed videos | 2 passed (V01, V25). 16 delivered: 12 wait for a verdict (V13, V14, V35, V36 a second time; V03, V04, V16, V17, V18, V28, V37, V39 new), V26 is being changed, V15 is dropped |
+| 120 cuts | 6, counting the two delivered files |
+| Launch kit | Texts and first-day answers written |
+| Six page improvements | 3 passed, 4 wait for a verdict, none built |
+| Launch blockers | 5 fixes wait for Gus; #151 is live |
+| Ranked bug list | 6 bugs: 3 have fixes ready, 3 are cards |
+| Three to five skills | 0 written; two trials won, one waits for a verdict, one for Gus's ear |
 
-The Gatekeeper is the narrow place, not the makers.
+The Gatekeeper is still the narrow place: twelve videos and four pages.
 
 ## Done
 
-- Read every handoff, verdict, and `.json`; looked at twelve frames of each of the eight videos. No sound was heard.
-- All twelve queues rewritten, finished cards moved to "Delivered or closed". New: V41, V42, S05, E04, E05, L08 to L10, P08 to
-  P11, T05, T06, G05, K05, K06, C04.
-- `for-gus.md` reordered; a first copy of `briefs/hour-4.md`.
+- Read every handoff and verdict; looked at twelve frames of each of the twelve waiting videos. No sound was heard.
+- All twelve queues rewritten. New: V43, V45 to V51, D01, S06, S07, E06 to E08, L11 to L13, P12 to P15, T07, G06, G07, K07,
+  K08, C05. Dropped: V22 (with V15), K06 (another session changes that file), L08 (the seat dropped it).
+- `for-gus.md`: five fixes, the free-credits sentence, and one line of the pricing page. `briefs/hour-4.md`: two passes.
 
 ## Decided
 
-- No "Start free" or "Start with free credits" on an end card after a film. V35 and V36 change theirs.
-- One new card a shift for makers, the rest of the shift on quality: there are more shifts than cards.
-- V21 waits for V14's verdict and V22 for V15's; V06 waits for the `ink-loop` trial; V40 for a passed visualizer; V38 and P08
-  for #148.
-- V02 loses its old title, a claim that is not true. V36 may go without the "Memory updated" line if the Gatekeeper agrees.
+- What #148 held is released: V38, P08, the P01 patch. The model names stay out of videos, since a person can change them.
+- P06 became P12: eleven of the untrue lines it lists are still on `main`.
+- Next cards of a style wait for the verdict on the last one: V46 on V16, V47 on V17, V23 on V18, V21 on V14.
+- The free-credits sentence: the longer one, against what I recommended an hour ago.
 
 ## Checked
 
-- #149 is merged. #148 conflicts with `main` in `moody/control/agent.py` only (`git merge-tree`). It touches none of the files
-  of P02, P05, or P07.
-- The live home page still showed "48,000+" at about 03:25 UTC.
-- The second shift was already running when this was written: only the Launch lead's new push is taken into account.
-- `codespell` passes on the queues and this folder. `pre-commit` was not run: only notes changed.
+- The live home page and `/ai-video-maker/` no longer show the invented numbers (04:23 UTC).
+- The Product engineer's branch merges into `main` at c9e5402 without a conflict, and `p01-docs.patch` still applies.
+- No open pull requests. Two other sessions are at work: one in `studio/growth/`, `Workspace.tsx`, `studio/demo.ts`, and the
+  split-chat renderer, one in the film and video skills. The queues keep clear of both.
+- The third shift was already running: only the Sound designer's and the Launch lead's new pushes are taken into account.
+- `codespell` ran on the queues and this folder. The other hooks were not run: only notes changed.
 
 ## Next
 
-1. In the last shift before 06:21 UTC bring `briefs/hour-4.md` up to date: verdicts, V13 and V35 as changed, V25 mixed.
-2. Read the new verdicts first. A style that failed twice stops.
-3. At 08:21 UTC `briefs/hour-6.md` (C03). When #148 is merged, C04.
+1. In the shift near 05:21 UTC: `briefs/hour-4.md` for the last time, with V13's and V35's second verdicts and V13's mix.
+2. If fewer than six verdicts came in, tell the makers to spend a shift on their weakest piece and make nothing new.
+3. Before 08:21 UTC: `briefs/hour-6.md` (C03), and `styles.md` (C05) once ten first verdicts exist.
 
 ## Only Gus
 
-See `for-gus.md`. The first three matter most: fal's balance, the two fixes, and #148.
+See `for-gus.md`. The five fixes and the four videos of the gate matter most now.

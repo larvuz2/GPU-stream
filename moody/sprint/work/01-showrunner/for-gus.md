@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 1 (26 December, 03:30 UTC). The most valuable first. Links open the file on its branch.
+Brought up to date at hour 2 (26 December, 04:27 UTC). The most valuable first. Links open the file on its branch.
 
 ## 1. Check that fal has money
 
@@ -16,38 +16,43 @@ video. The steps are list 1 of the Product engineer's
 
 **Recommendation:** do it today, and turn on automatic top-up.
 
-## 2. Let two finished fixes become pull requests
+## 2. Let five finished fixes become pull requests
 
-Both are written, tested, and described in
-[ready.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/ready.md).
-Neither touches a file that #148 changes.
+They are written, tested, and described in
+[ready.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/ready.md),
+sections 2 to 6. They merge into today's `main` without a conflict.
 
-- **The invented numbers** ("48,000+", "6,500+", "12,000+"). The live home page still showed them at 03:25 UTC. The band goes,
-  and comes back in one edit when you have measured figures.
-- **An empty fal account**: the person is told it is Moody's fault and not their credits, and you get an error in the log.
+- **A refused picture or video** is explained to the person as Moody's fault, not theirs, and logged for you.
+- **"Create account" is in view** in the dialog after the first prompt. This is where a visitor becomes a user.
+- **The line about the free credits** says what they do not open. The words are the next decision.
+- **A running machine** is named in the header, on a phone too.
+- **The public demo** shows the real prices, not an offer that does not exist.
 
-**Recommendation:** say yes to both, then merge and deploy the first at once.
+**Recommendation:** say yes to all five, one pull request each. The Product engineer is checking them again on today's `main`.
 
-## 3. Take #148 in before anything is launched
+## 3. The sentence under every prompt box
 
-Its page texts remove promises Moody does not keep, such as the agent quoting a price. It conflicts with `main` in one file,
-`moody/control/agent.py`. One demo video and three improved pages wait for it. We have not reviewed its code.
+The site invites a film, and the free credits do not make one. The tester ranks this as the fault that loses the most people.
 
-**Recommendation:** have its session settle that conflict, then review and merge it.
+- Longer: "Start with 300 free credits for your first pictures, no card needed. Video and engines come with a plan."
+- Shorter: "300 free credits for your first pictures. No card needed."
+
+**Recommendation:** the longer one. We recommended the shorter one an hour ago; the Product engineer is right that it leaves the
+plan unsaid until after the person has signed up.
 
 ## 4. The look of the first four videos, at hour 4 (06:21 UTC, 26 December)
 
-They are in [briefs/hour-4.md](briefs/hour-4.md), and can be watched now.
+They are in [briefs/hour-4.md](briefs/hour-4.md). V01 and V25 have passed and play on the Gatekeeper's
+[page of passed videos](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r).
 
 **Recommendation:** answer each with keep, change, or stop this style. Listen too: no agent here can hear, only measure.
 
-## 5. Say what the free credits buy, where people start
+## 5. One line on the pricing page
 
-The home page says "Describe a film" and "Start free with 300 credits", but those credits do not make video. The tester ranks
-this as the fault that loses the most people. The Product engineer is preparing a line for you to approve.
+The page describes a way to pay that no page gives a price for: bug 6 in the
+[tester's list](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/bugs.md).
 
-**Recommendation:** "300 free credits for your first pictures. No card needed." Both split-chat ads end on "Start free. No card
-needed." right after a film: change that before either runs, and their line "I just typed that." with it.
+**Recommendation:** tell us if it is on sale. Until then the Product engineer prepares the page without it.
 
 ## 6. Can people start GPU machines today?
 
@@ -68,8 +73,14 @@ days. Hacker News is reported not to allow generated text, so that post has to b
 - **X accounts** for the Scout, in `x_handles` of `launch.json`: five to ten that show how they make things. It has none.
 - **Sites the agents may open**, in the environment's network settings: `en.wikipedia.org`, `docs.blender.org`, `ffmpeg.org`,
   `www.producthunt.com`, `news.ycombinator.com`. Facts and rules now rest on search summaries.
+- **Three pairs of voices to listen to**, a minute or so each: which of A and B sounds better?
+  [one-breath](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-12-scout/moody/sprint/work/12-scout/trials/one-breath).
+  The answer changes the voice of every narrated video.
 - **A walk through a new account**, by you, from sign-up to a first film, noting where you hesitate. Everything after sign-in
   has been seen in demo mode only.
+
+- **Answers for the first day's mail**: the Launch lead wrote them and left some choices to you, marked in
+  [support.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/support.md).
 
 ## Ready when you are
 

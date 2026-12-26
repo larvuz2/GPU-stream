@@ -6,21 +6,25 @@
 
 # Queue: New-user tester
 
-Checked at hour 1 (26 December, 03:30 UTC) against `main` (c7a6886), every handoff, and the verdicts. #149 is merged;
-#148 is open. Best first; order is the Showrunner's, and a card keeps its id when it moves.
+Checked at hour 2 (26 December, 04:27 UTC) against `main` (c9e5402), every handoff, and the verdicts. #146, #148,
+#149, and #151 are merged. Best first; order is the Showrunner's, and a card keeps its id when it moves. The
+repository is public: `answers.md` says what not to write in a file, a commit message, or a branch name.
 
-No test account has been supplied, so everything after sign-in is seen in demo mode only.
-
-## T04 · Every link and form a stranger can reach
-
-The 57 pages of the sitemap: broken links, wrong prices or credits against `moody/catalog.json`, pictures that do not
-load, text cut off. One slow pass, a second or more between pages. The false price promises are known (P06): do not
-list them again.
+No test account has been supplied, so everything after sign-in is seen in demo mode only. The invented figures are off
+the site: take that part out of `bugs.md`.
 
 ## T05 · The fixes, seen by the person who found the bugs
 
-Build `claude/sprint-10-product-engineer` and look at the home page and `/ai-video-maker/` without the band (P07),
-then at P05 when it is pushed. Say for each whether the bug is gone, at the sizes where you saw it.
+Build `claude/sprint-10-product-engineer` and look at bugs 1, 3, and 5 at the sizes where you saw them, and at the
+offer in `?demo=no-plan`. Say for each whether it is gone. The Product engineer already names one case that is not:
+"Create account" on a 375x548 phone.
+
+## T07 · What #148 changed, as a stranger sees it
+
+It is merged and changed the film card, the media viewer, Settings, and the texts of many pages. First say whether the
+live site has it. Then, in demo mode at 1366 and 390 wide: open the film's card, press its reference pictures, close
+the viewer each way, and find where a model is chosen in Settings. On the pages: cut text, a claim that contradicts
+another page, a broken picture.
 
 ## T02 · The end of the first film, in demo mode
 
@@ -38,4 +42,5 @@ stop, and does the page tell them before they get there?
 
 ## Delivered or closed
 
-- **T01**, the first minute: done; three bugs, now P05 and P09.
+- **T01**, the first minute, and **T04**, the 57 pages: done. Bugs 1, 3, and 5 have fixes ready (P05, P09), and 2, 4,
+  and 6 are cards P14 and P15.
