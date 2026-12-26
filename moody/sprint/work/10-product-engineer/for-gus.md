@@ -1,0 +1,86 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# For Gus
+
+Four lists. None of them has been tried by an agent: no agent here can reach fal, Stripe, Resend, Modal, or the database.
+Do 1 first: while the fal account is locked, nobody gets a picture or a video.
+
+## 1. The fal account
+
+fal's documentation says an account whose balance falls below its threshold is locked and its requests refused.
+
+1. In Moody, signed in as yourself, ask for one picture. Note the minute.
+   *You should see* a picture. If the tool line speaks of fal denying access, the account is locked or its key is bad.
+2. On fal.ai, open the dashboard with the team or account you think is Moody's, and look at its recent requests or usage.
+   *You should see* that request at that minute. If not, switch to your other fal team and look again: the one that shows
+   it is the one the live service uses. No key has to be copied or shown. A refused request may not be listed, so if step
+   1 failed, compare the balances instead: the negative one is the likely one.
+3. In that account's billing page, add credits.
+   *You should see* a positive balance, and step 1 working. If fal still says locked a while later, write to its support.
+4. On the same page, turn on automatic top-up. fal's credits FAQ gives a threshold of at least $5 and an amount from $10.
+   Pick a threshold above one busy day's spend. fal turns this off, and emails you, after repeated failed charges.
+   *You should see* the threshold, the amount, and the card.
+
+fal's pages could not be opened from here; these limits come from search results of them, so trust the page over this list.
+
+## 2. One real purchase
+
+Two things are not as the card put it. A plan adds **no credits to the balance**: it opens a weekly allowance (Lite is 462
+a week). And a refund in Stripe **takes nothing back in Moody and does not end the plan**; canceling does.
+
+Before you start: the live service holds live keys, and the plans are on sale.
+
+1. Open the admin page, Pricing strategy, and under Stripe press "Sync to Stripe".
+   *You should see* "N in place" and no "failed". It also reports webhook events that are missing.
+2. In Moody, open Settings, then Billing. Note the credits shown, and buy the cheapest plan with your own card. The
+   catalog lists Lite at $20 a month; the page shows any newer price or promotion, and Checkout must show the same.
+   *You should see* Checkout, then Moody again with the plan named and a weekly usage bar. Extra credits have not moved.
+3. Check it settled once. In Stripe, open the subscription: one subscription, one paid invoice. In Workbench, under
+   Webhooks, open the endpoint, choose the `checkout.session.completed` event, and resend it.
+   *You should see* a 200 answer, and nothing change in Billing: same plan, same allowance, same credits.
+4. Ask the agent for something small.
+   *You should see* the weekly bar move and the extra credits stay.
+5. Undo it, in this order. In Stripe, cancel the subscription **immediately**; then refund the invoice's payment in full.
+   *You should see* Billing without a plan and your credits as they were in step 2, and in Modal's logs a WARNING that the
+   charge "reverses invoice ...; no credits move". That warning is expected.
+
+## 3. A renewal, in test mode
+
+Do not put a test key in the live Modal Secret: live customers' events would then be refused until it is changed back,
+and test customers would be written into the live database. It needs its own Modal environment with a Secret `moody`
+holding the sandbox's key and webhook secret, its own Supabase project with every migration, and the site built against
+both. That is real setup work; the scripted Stripe tests already cover a renewal, so you may prefer to watch your first
+real subscriber's renewal instead. If you do set it up:
+
+1. Buy the cheapest plan there with Stripe's test card 4242 4242 4242 4242.
+2. In the Stripe sandbox, open that subscription, press "Run simulation", and advance to just past the renewal date.
+   *You should see* a second paid invoice, and `invoice.paid` and `customer.subscription.updated` answered 200.
+3. Reload Billing. *You should see* the same plan with a renewal date a month later, and the extra credits unchanged: a
+   renewal grants none. With mail on, one more receipt arrives.
+
+Ending a simulation deletes its customer and subscription from the sandbox.
+
+## 4. Turn mail on
+
+About ten minutes of work, plus the wait for DNS. The steps in the README's Mail section match the code.
+
+1. **Database.** Apply `moody/supabase/migrations/20270101000000_mail_sends.sql` if it is not applied yet.
+   *You should see* an empty table `mail_sends`. Without it no mail goes out, only a WARNING in the log.
+2. **Resend.** Make an account, open Domains, add `moody.tools`.
+   *You should see* a list of DNS records.
+3. **DNS.** Add exactly those records where `moody.tools` is managed. If there is no `_dmarc` record, add a TXT record
+   `_dmarc` with `v=DMARC1; p=none;`. *You should see* the domain turn "Verified", in minutes or hours.
+4. **Key.** In Resend, API Keys, make one with sending access only, for that domain. In Modal, Secrets, `moody`, add it as
+   `RESEND_API_KEY`, and add `MOODY_MAIL_FROM` as `Moody <hello@moody.tools>`. Replies go to that address, so make sure
+   someone receives it. `MOODY_SITE_URL` must be there too; it is if payments are on.
+5. **Stripe.** In Workbench, Webhooks, the live endpoint, add `invoice.paid` and `invoice.payment_failed`.
+6. **Restart** by deploying `main`: `addons/modal/selkies-modal modal deploy moody/control/app.py`.
+7. **Check.** Sign up with an address Moody has never seen. *You should see* one welcome, and `Mail welcome sent to
+   account` in Modal's logs. Accounts that already exist get no welcome. The purchase in list 2 then sends one receipt, and
+   resending `invoice.paid` from Stripe sends no second one. If a log line says a mail "was refused", it names the reason.
+
+Doing this before list 2 lets one purchase check both.
