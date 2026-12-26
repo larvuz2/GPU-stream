@@ -19,11 +19,12 @@ stands, with one addition: a film may carry its own start.
 - The studio then shows a signed-out visitor the prompt as sent, and puts it in the message box for a signed-in one
   (`studio/deeplink.ts`).
 - One link to the page from the home page's video section, beside "Browse video styles": **Seen one of our videos?**
-- **The page takes its list from the Editor's calendar** (`work/08-editor/calendar.md`), days 1 to 3, as pushed at
-  13:30 UTC on 26 December: whoever changes those days changes this page too. They hold V27, V01, V48, V32, V53, V29,
-  V30, V52, and V24. V55 is on day 4; its row is under "Spare", for if it moves up.
-- Media in `public/media/seen/`, each the file the calendar posts: for V30 the Editor's `V30-b.mp4`, for the other
-  eight `claude/sprint-07-sound-designer`, `work/07-sound-designer/media/<card>.mp4`. Shrink each:
+- **The page takes its list from the Editor's calendar** (`work/08-editor/calendar.md`), days 1 to 3, as it stood on
+  26 December at about 15:30 UTC: whoever changes those days changes this page too. They hold V53, V60, V51, V24, V27,
+  V01, V13, V32, and V05. V08 is under "Spare": if its counter gets its mark and the calendar gives it a row in those
+  three days, it takes the place of whichever film leaves.
+- Media in `public/media/seen/`, each the file the calendar posts: for all nine,
+  `claude/sprint-07-sound-designer`, `work/07-sound-designer/media/<card>.mp4`. Shrink each:
   `ffmpeg -i V01.mp4 -vf scale=720:1280 -c:v libx264 -crf 26 -preset slow -c:a aac -b:a 128k -movflags +faststart out.mp4`
   Look at the shader films after it: fine grain may need a lower `crf`. Posters: the Editor's
   `media/<card>-cover.jpg`, as WebP; where a card has none, a frame of the video.
@@ -38,7 +39,7 @@ stands, with one addition: a film may carry its own start.
 - lede: `Nine short videos, what each one is, and how it was drawn. Under each is a prompt that starts something like it. Change any word before you send it.`
 - prompt box: discipline `animation`, no format
   - placeholder: `A 20-second explainer on why the Moon shows us one face, drawn in code, with a calm voice`
-  - examples: the prompts under V27, V01, and V29 below
+  - examples: the prompts under V60, V51, and V27 below
 - apps: `cutroom`
 - related: `text-to-animation`, `ai-video-maker`, `ai-film-maker`
 - updated: the day it is built
@@ -55,12 +56,12 @@ frame.
 
 | card | Caption | Prompt under it | Start |
 | --- | --- | --- | --- |
-| V27 | **Who called the taxi?** A 3D film written in C++: a wet street at night, lit by neon. Look after a recipe of C++ 3D Styles by petergpt and contributors (MIT). | A 3D film drawn in code: a taxi waits on a rainy neon street at 3 a.m., and the passenger is a surprise | animation, style `cf-503` |
+| V60 | **A robot, a bird, one umbrella.** A 3D film written in C++: it rains, and only one of them is dry. Staged in the manner of C++ 3D Styles by petergpt and contributors (MIT). | A 3D film drawn in code: it is raining, a little robot has an umbrella, and a bird on a wire has none | animation |
+| V51 | **A soap bubble's last three seconds.** A shader film with a synthetic voice: each color is computed from how thick the bubble's skin is. | A 20-second explainer drawn in code: a soap bubble's last three seconds, slowed down, and where its colors come from | animation |
+| V27 | **Who called the taxi?** A 3D film written in C++: a wet street at night, lit by neon. Look after a recipe of C++ 3D Styles (MIT). | A 3D film drawn in code: a taxi waits on a rainy neon street at 3 a.m., and the passenger is a surprise | animation, style `cf-503` |
 | V01 | **A clock falls into a black hole.** A shader film: one program draws every frame, timed to a synthetic voice. | A 25-second explainer drawn by a shader: why a clock falling into a black hole seems to stop for us, with a calm voice | animation |
 | V32 | **A fox and the night train.** A film painted by C++ in a storybook manner: every night, a fox waits for the train. Staged in the manner of C++ 3D Styles (MIT). | A storybook film drawn in code: every night a fox waits in the snow for the train, and tonight someone on board sees it | animation |
-| V29 | **One paper bird wants out.** A C++ film made to look like papel picado in the wind. Look after a recipe of C++ 3D Styles (MIT). | A film drawn in code in Mexican cut paper: a pink paper bird works itself free and flies off | animation, style `cf-286` |
-| V52 | **Four notes from one string.** A shader explainer: the shapes of a plucked string, computed. | A 20-second explainer drawn in code: one string plays four notes, and I see its shape for each | animation |
-| V30 | **One more pancake.** A 3D film written in C++, made to look like clay. Look after a recipe of C++ 3D Styles (MIT). | A 3D clay film drawn in code: a chef bear adds one pancake too many, and a mouse is underneath | animation, style `cf-4` |
+| V05 | **One equation builds this city.** A shader film: each tower's height comes from one line of math. | A night city drawn by a shader, where one equation sets the height of every tower and then changes | animation |
 
 ### 2. Shadows and maps that move
 
@@ -68,17 +69,17 @@ Motion graphics, drawn in code: each piece moves on cue with the voice or the mu
 
 | card | Caption | Prompt under it | Start |
 | --- | --- | --- | --- |
-| V48 | **There was a giant on the wall.** Shadow Play, with a synthetic voice. | A vertical shadow play: a child sees a giant on the bedroom wall, and a candle shows it is a mouse | animation, Motion graphics, style `mo-shadow` |
 | V53 | **This church drove across town.** Map Story, with a synthetic voice: Kiruna, Sweden, 2025. Map data: Natural Earth. | A vertical map story about a wooden church that was driven across a town in Sweden, and why it had to move | animation, Motion graphics, style `mo-map` |
 | V24 | **Someone is knocking from inside.** Shadow Play, with a synthetic voice. A made-up tale. | A vertical shadow play: something knocks from inside an egg, and later something much bigger knocks at the door | animation, Motion graphics, style `mo-shadow` |
+| V13 | **The island that changes hands.** Map Story, with a synthetic voice. Map data: Natural Earth. | A vertical map story about a river island that two countries take turns to run | animation, Motion graphics, style `mo-map` |
 
 ### Spare
 
-Not on the page. It takes the place of the last film if the calendar moves V55 into days 1 to 3.
+Not on the page.
 
 | card | Caption | Prompt under it | Start |
 | --- | --- | --- | --- |
-| V55 | **Would you wait at this red light?** A 3D film written in C++: a toy robot, an empty snowed street, and a red light. Look after a recipe of C++ 3D Styles (MIT). | A 3D film drawn in code: a little robot waits at a red light in the snow, though no car is coming | animation |
+| V08 | **How deep does the ocean go?** A shader film with a synthetic voice. Depths to scale, drawings not. | A 30-second explainer drawn in code: going down to the deepest sea floor, with Mount Everest standing on it for size | animation |
 
 ## Steps
 
@@ -100,6 +101,6 @@ Not on the page. It takes the place of the last film if the calendar moves V55 i
 - Not seen working: no prompt above was sent to Moody, so none is shown to give a video like the one above it. Before
   the page ships, someone with an account should send the nine and drop the ones that lead nowhere near.
 - A free account has not been seen making a code film or a shader film, so the page says nothing about their cost.
-- V53's facts (Kiruna) were checked against search summaries only, by its maker and the Gatekeeper. Open the sources
-  named in its `.json` before the page is public.
+- The facts of V53 (Kiruna) and V13 (Pheasant Island) were checked against search summaries only. Open the sources
+  named in each `.json` before the page is public.
 - Before it ships, #155's database step must have run (`first-hour.md`).
