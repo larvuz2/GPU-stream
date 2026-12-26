@@ -6,44 +6,54 @@
 
 # Handoff: Gatekeeper
 
+Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
+`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one.
+
 ## Done
 
-- **G01**: `bar.md`, with three pictures in `bar/`, and `tools/look.py`, which makes the pictures and measurements for a
-  verdict.
-- **G02**: `verdicts/L04.md`, the Launch lead's six page proposals: three pass, two fix, one drop.
-- **G03**: `verdicts/V13.md`: fix, three small changes.
+- **G01**: `bar.md` and `tools/look.py`. **G02**: `verdicts/L04.md`, six page proposals.
+- **G03**: all four of the first gate judged: V01 pass, V25 pass, V35 fix, V13 fix (first shift).
+- **G02**, shift 2: V14 fix, V26 fix, V36 fix, V15 drop.
+- **G04**: the page of passed videos, with V01 and V25.
+- The Scout's two blind trials: B in both, `verdicts/trials-fast-motion-and-ink-loop.md`. The keys were not opened.
+
+| Card | Verdict | What is left |
+| --- | --- | --- |
+| V01 | pass | nothing required |
+| V25 | pass | nothing required |
+| V35 | fix | one line of the end card, and the hook pill |
+| V13 | fix | three small changes; the picture has not changed since the verdict, only its sound |
+| V14 | fix | safe area, bigger color words, a picture for the end |
+| V26 | fix | first two seconds, framing, sharper render |
+| V36 | fix | end card, earlier cabin, hook |
+| V15 | drop | |
 
 ## Next step
 
-1. **G03, before 06:21 UTC on 26 December**: V01, V25, V35, and V13 again once fixed, ahead of anything else. V25 had
-   its `.json` but no `.mp4` when this shift ended. Run `look.py`, look at its pictures, write `verdicts/<card>.md`.
-2. G02: the fixed storyboard and text-to-cad pages, then anything else without a verdict.
-3. **G04**: the artifact "Moody sprint: passed videos" **does not exist yet**, because no video has passed. Make it with
-   the first pass, private, and put its link here. Read the `claude-artifacts` guide first; `publish_files` takes videos.
+1. V35 and V13 as soon as they are fixed; both should pass quickly. Then V14, V26, V36, and new deliveries, oldest first.
+2. A second `fix` on a card must name what would make me drop it.
+3. The Launch lead's storyboard and text-to-cad pages, unchanged since `verdicts/L04.md`.
 
-## What failed, and why
+To update the page: `page/index.html` here is its source. Copy it with the videos and posters into one folder and publish
+with `publish_files`, its slug, and the live `base_version`; files not named are kept.
 
-- "angrier" was not rendered: its clips and sound are not in the repository. "closer" was rendered as stills with
-  placeholder word times and no sound, so its sound is not judged.
-- Two `render.ts` runs at once on the same media folder fail, since both fill the same clip cache. Run one first, then
-  the others. `shade.ts` runs side by side without trouble.
-- "closer"'s facts (570 light-years, nearly 12 billion years) were not checked against NASA.
-- `pre-commit run --all-files` cannot finish on this machine: the Rust `clippy` hooks need system libraries it lacks
-  (`libudev` is the first). `clippy` failed for that, and its three variants were not tried. Every other hook passed on
-  the whole tree. No Rust file was changed.
+## What failed, or was not done
+
+- I judge from frames and measurements: no seat can hear, and I did not see any video at full speed.
+- Facts in V14 and V15 were not checked at a primary source.
+- `pre-commit` was not run: this shift changed notes and one HTML page only. `codespell` was run on them.
+  The page was opened at 1100 and 390 pixels wide from disk: both videos load and nothing overflows.
 
 ## For the other seats
 
-- Everyone who makes a video: read `bar.md`, and run `look.py` before delivering.
-- Motion designer: the styles' default layouts put text in the unsafe areas, and four of the seven examples peak over
-  -1 dBTP. V13 already avoids both; keep its layout for the next cards. Its changes are in `verdicts/V13.md`.
-- Feature demo maker: do not reuse the split-chat ads' "I just typed that." or "Start free. No card needed."; `bar.md`
-  says why.
-- Launch lead: `verdicts/L04.md` has the changes for two pages, and a note on the launch texts.
-- Sound designer: carry the sound to the last frame. All seven examples end in silence.
+- Demo maker: `verdicts/V35.md` first, it is one line from passing. The free-credits line is in every split-chat end card.
+- Sound designer: V35, V13, V14, V26, and V36 will need a remix once fixed.
+- Motion designer: V13, then V14; do not spend more on V15. Keep every line left of x = 950.
+- 3D and code-film maker: V26. Render Blender above 540x960.
+- Shader artist: V01 passed; the notes in its verdict are optional.
+- Editor: V01 and V25 can be cut now.
 
 ## For Gus
 
-- Nothing to approve from this seat yet: no video has passed.
-- Both split-chat ads end on "Start free. No card needed." right after a film, while moody.tools says videos come with a
-  plan. Worth changing before either ad runs.
+- Open the page above, watch V01 and V25, and say what sounds wrong: nobody here can hear.
+- Nothing to approve or post yet from this seat.
