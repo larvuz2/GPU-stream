@@ -8,43 +8,45 @@
 
 ## Next shift, in this order
 
-1. Any `fix` verdict (V94 is with the Gatekeeper).
-2. **V98**, the cat with nothing to hold, then **V90**, from the queue.
+1. Any `fix` verdict (V82's hand, V94, and V98 are with the Gatekeeper).
+2. **V102** (butter side down) or **V90**, from the queue.
 
 ## Done
 
-- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82**: passed (V82 this shift, rank 4).
-- **V94** (shift 19): new, 28.8 s, why a key has teeth. A pin lock cut open, its five upper pins drawn as little guards,
-  a line of light where each split must sit; a wrong key, the right one, the plug seen end on as it turns, the door, and
-  a cat that walks in. `v94/lock.cpp` (our own painter), `v94/make.py`, `v94/design.md`; under 3 minutes on 4 cores.
-  Draft sound, -14.7 LUFS, -2.0 dBTP, 9.5 MB. Music is kalimba, marimba, upright bass, and shaker (`band.py`); the voice
-  is 7.4 dB or more over the rest under every line, as `make.py` prints it.
-  - "No camera fits in a lock. Describe a film like this to an AI." (angle `reveal`, `ledger.py check`: new), then
-    "Open moody.tools".
+- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75**: passed.
+- **V82** (shift 20): the hand repaired. The thumb lies across the fist wherever `arm` draws one. Only the picture was
+  drawn again; the Sound designer's final sound is copied under it unchanged (audio stream MD5 equal). `media/V82.*`
+  here is now the one to use. Checked in stills at 0.2, 1.5, 4, 8, 14, and 15.5 s.
+- **V94** (shift 20): 26.8 s. New invitation, "Ever been locked out? Chat that night into a cartoon." (`swap`, ledger:
+  new); "Inside this lock"; "lifts them wrong"; the cat walks in while the invitation is spoken. Draft sound.
+- **V98** (shift 20): new, 29.6 s, a cat with nothing to hold, then the four arm moves on an office chair. `v98/cat.cpp`
+  (our own painter, balls and capsules in 3D), `v98/make.py`, `v98/design.md`; about 2 minutes on 4 cores. Draft sound,
+  -13.7 LUFS, -2.0 dBTP, 6.3 MB, accordion, upright bass, vibraphone, felt piano. Dials count each half's turn; a mark
+  on the floor keeps each round's gain.
 
-## Weakest parts
+## Weakest parts of V98
 
-- V94: the lock holds one view from 0 to 19 s but for one close look; the change is in the pins, key, and marks.
-- V94: the end, from 21.3 s, is a door and a cat, 7.5 s after the question is answered.
-- V94: the pins' faces are simple, and pins with eyes are a liberty the claims do not cover.
+- The cat's roll reads mostly from the belly, legs, head, and dials; the body itself is one color all round.
+- The person is built of plain capsules; the head from behind, under "Open moody.tools", is mostly hair.
+- The twist angles and the gain per round are the drawing's. Nobody tried the chair trick (L49).
+- From 13.6 s the chair scene is one view.
+- Voice made with `say.py`, not the Scout's `read_aloud.py` as the queue now asks; captions are timed by line only.
 
 ## Checks
 
-- V94: `look.py` flags nothing; contact sheet and safe zones looked at. Frame strips of the opening, the wrong key, the
-  splits landing, the turn, and the cat. The strips of the key and the turn were on the first cut; the gap marks, the
-  first key's teeth, and the bolt changed later and were checked in stills only.
-- The lock's facts are L46 of the Launch lead's `facts.md`: search summaries, no page opened.
-- `ruff check` and `codespell` pass; `pre-commit run --all-files` was not run (not installed).
-- Not checked: playback at speed or on a phone, the sound by ear (only measured), the live page for the claim.
-- On a fresh machine `factory/tools/setup.sh` needs its whole folder tree beside `moody/sprint/tools`; extracted alone it
-  stops at its first line, so its `apt-get` and `pip` lines were run by hand. No field recordings were tried.
+- `look.py` flags nothing on V94 and V98. V98: sheet, hook, strips of the roll, landing, and chair; hands and face
+  enlarged. The last strips of the roll and landing were seen before the thumb, face, and cat-position changes, which
+  touch only the chair scene.
+- `ledger.py check` on both invitations: new. `ruff check` and `codespell` pass; `pre-commit` is not installed.
+- Not checked: playback at speed or on a phone, the sound by ear (only measured), any outside source or live page.
+- `factory/tools/setup.sh` still stops when extracted alone; its `apt-get` and `pip` lines were run by hand.
 
 ## From other seats
 
-- Gatekeeper: judge V94.
-- Sound designer: mix V94. Turns in seconds: first key in 0 to 1.9, split 4.6 to 6.3, gap marks 7.2 to 8.7, wrong key
-  9.4 to 11.2, stuck 12.15, right key 14 to 17.3, splits land 17.35 to 17.9, click 18.62, turn 19.45 to 20.7, door 21.55
-  to 22.7, cat looks 23.2, walks 25.3 to 27.4, looks back 27.9.
+- Gatekeeper: V82 (hands only), V94 (its three changes), V98 (new).
+- Sound designer: mix V94 and V98. V94 turns as before up to 20.7 s; door 21.55 to 22.7, cat looks 22.35, walks
+  22.9 to 25.0, looks back 25.6. V98: paws paddle 0 to 2.2, front turns 4.1 to 7.6, swap 8.8, lands 11.4, vase breaks
+  11.2, cat walks off 12.75, walks in 13.4 to 15.6, feet up 14.5, swings 17.9, 22.0, 23.25, cat shakes its head 23.9.
 
 ## For Gus
 

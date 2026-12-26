@@ -375,6 +375,19 @@ static void chair(float t) {
         if (t > when[i]) floor_dir(floor, FACE + ticks[i] * DEG, 325, 366, CREAM, 6);
     floor_dir(floor, FACE + turn, 225, 340, ORANGE, 12);
 
+    // the cat behind the chair, clear of the floor mark, shaking its head
+    Cat c;
+    c.tf = .35f; c.tb = .8f;
+    c.head = std::sin((t - 23.8f) * 13) * .32f * smooth(23.8f, 24.0f, t) * (1 - smooth(24.9f, 25.2f, t));
+    c.look = t < 23.7f ? .9f : track({{23.7f, .1f}, {25.4f, .1f}, {25.8f, .9f}}, t);
+    c.head += -.2f * smooth(25.4f, 25.9f, t) * (1 - .6f * std::sin((t - 25.9f) * 2.6f) * smooth(25.9f, 26.4f, t));
+    c.open = t > 23.9f && t < 24.9f ? 0 : 1;
+    float in = smooth(13.4f, 15.6f, t), x = mix(-330, 140, in);
+    if (in < 1) c.step = in * 17;
+    oval({x + 16, 902}, 150, 22, INK, .28f, 0, 12);
+    View cv{{x, 790}, .7f, 0, 0};
+    cat(cv, c);
+
     for (int i = 0; i < 5; i++) {  // the foot stays on the floor
         float a = i * 2 * PI / 5 + .3f;
         P end{std::sin(a) * 135, 190, std::cos(a) * 135};
@@ -437,18 +450,6 @@ static void chair(float t) {
     ball(v, {0, -259, 84}, 10, SKIN, 5, 58);  // the nose, which shows the way the face points
     flush();
 
-    // the cat beside the chair, shaking its head
-    Cat c;
-    c.tf = .35f; c.tb = .8f;
-    c.head = std::sin((t - 23.8f) * 13) * .32f * smooth(23.8f, 24.0f, t) * (1 - smooth(24.9f, 25.2f, t));
-    c.look = t < 23.7f ? .9f : track({{23.7f, .1f}, {25.4f, .1f}, {25.8f, .9f}}, t);
-    c.head += -.2f * smooth(25.4f, 25.9f, t) * (1 - .6f * std::sin((t - 25.9f) * 2.6f) * smooth(25.9f, 26.4f, t));
-    c.open = t > 23.9f && t < 24.9f ? 0 : 1;
-    float in = smooth(13.4f, 15.6f, t), x = mix(-330, 205, in);
-    if (in < 1) c.step = in * 17;
-    oval({x + 20, 1712}, 180, 24, INK, .28f, 0, 12);
-    View cv{{x, 1592}, .82f, 0, 0};
-    cat(cv, c);
 }
 
 // The two dials: how far each half has turned since it was upside down.
