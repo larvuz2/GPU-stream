@@ -276,6 +276,8 @@ def mine(ctx: Ctx, el: Element) -> Image.Image:
     pen.disc(62, 190, 24, STONE, 6)
     pen.poly([(0, 330), (470, 330), (470, 330 + sag), (330, 330 + sag * 1.3), (210, 330), (0, 330)], SKY)
     pen.d.line([pen.at(0, 330), pen.at(210, 330), pen.at(330, 330 + sag * 1.3), pen.at(470, 330 + sag), pen.at(476, 330), pen.at(W, 330)], fill=INK, width=pen.width(8))
+    if sag > 2:
+        pen.dashed([(196, 330), (490, 330)], 6, 1.0, SHINGLE, 20, 14)
     for x, wall in ((250, (214, 164, 72)), (372, (238, 232, 218)), (850, (214, 164, 72))):
         base = 330 + (sag if x < 470 else 0)
         pen.rect(x - 40, base - 60, x + 40, base, wall, 4)

@@ -4,7 +4,7 @@
  "voice": "voice.wav",
  "timing": "timing.json",
  "voice_start": 0,
- "tail": 1.0,
+ "tail": 0.5,
  "music": null,
  "sounds": "synth",
  "style": "kiruna",
