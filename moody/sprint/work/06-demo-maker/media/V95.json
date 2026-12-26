@@ -1,0 +1,19 @@
+{
+  "card": "V95",
+  "title": "One number, and everything moves",
+  "style": "A drawn desk: a phone too wide for its holder, one number changed, then a tablet and a cat in the same holder",
+  "feature": "CADCraft, the drafting app in Moody: a part tied to a named number",
+  "claims": [
+    {"text": "The slot is 71, the phone is 78; one number is changed", "source": "src/cradle/part.py: CADCraft 0.20.1 draws the part and ties it to the parameter wide. The phone's size is the film's own"},
+    {"text": "The walls move, the feet move, so do the screw holes", "source": "part.py: every width on screen is read back from CADCraft's solution at that whole millimeter"},
+    {"text": "Drawn with a rule, not just lines", "source": "part.py: named parameter and dimensional constraints (wide / 2). moody/skills/cadcraft/SKILL.md: constraints with named parameters. moody.tools/ai-cad/"},
+    {"text": "Here it is in CADCraft", "source": "CADCraft's own PNG export of the part at 79, its lines made thicker for a phone's screen; the yellow dimensions are CADCraft's. Not a picture of its window"},
+    {"text": "Type it in a chat, get a film like this", "source": "the sprint's invitation; moody/skills/motion/SKILL.md. Not tried with a real account"}
+  ],
+  "credits": ["Voice: synthetic, read_aloud.py", "Pictures and effects drawn and made in code"],
+  "takeaway": "After this, you know why makers draw with rules and not with lines.",
+  "cta": {"angle": "callback", "words": "What never fits at home? Type it in a chat, get a film like this.", "at": 21.3},
+  "seconds": 27.4,
+  "sound": "draft",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/cradle/render.sh <empty work folder>"
+}

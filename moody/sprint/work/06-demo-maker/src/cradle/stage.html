@@ -1,0 +1,333 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- V95's picture: `draw(t)` paints the second `t` from `window.shapes`, CADCraft's solutions of the holder. -->
+<html><body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas><script>
+const c = document.getElementById('c').getContext('2d');
+const FLOOR = 1250, MID = 540, TAU = Math.PI * 2;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ramp = (t, a, b) => clamp((t - a) / (b - a));
+const smooth = (x) => x * x * (3 - 2 * x);
+const ease = (t, a, b) => smooth(ramp(t, a, b));
+const mix = (a, b, k) => a + (b - a) * k;
+const wobble = (t, at, size) => (t < at ? 0 : size * Math.exp(-(t - at) * 5) * Math.sin((t - at) * 22));
+
+/** The slot's width at a second, in millimeters. */
+function wide(t) {
+  if (t < 6.9) return 71;
+  if (t < 15.5) return mix(71, 79, ease(t, 6.9, 9.7));
+  if (t < 18.7) return mix(79, 168, ease(t, 15.5, 17.2));
+  return mix(168, 240, ease(t, 18.7, 19.9));
+}
+/** Pixels per millimeter: the holder fills the width, and the camera comes close while it changes. */
+const scaleAt = (t, w) => Math.min(6 + 1.5 * ease(t, 6.3, 6.9) * (1 - ease(t, 10, 10.6)), 990 / (w + 62));
+let S = 6;
+const X = (mm) => MID + mm * S;
+const Y = (mm) => FLOOR - mm * S;
+
+function round(x, y, w, h, r, fill) {
+  c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); }
+}
+function blob(x, y, rx, ry, fill, turn = 0) {
+  c.beginPath(); c.ellipse(x, y, rx, ry, turn, 0, TAU); c.fillStyle = fill; c.fill();
+}
+function shade(x, y, rx, ry, alpha) {
+  c.save(); c.translate(x, y); c.scale(1, ry / rx);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(48,24,60,${alpha})`); g.addColorStop(1, 'rgba(48,24,60,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore();
+}
+
+function room(t) {
+  let g = c.createLinearGradient(0, 0, 1080, 1200);
+  g.addColorStop(0, '#fbeccb'); g.addColorStop(1, '#d9b48f');
+  c.fillStyle = g; c.fillRect(0, 0, 1080, 1920);
+  // the window's light on the wall
+  const drift = 14 * Math.sin(t * 0.35);
+  c.save(); c.filter = 'blur(18px)'; c.fillStyle = 'rgba(255,248,222,.75)';
+  for (const [dx, dy] of [[0, 0], [250, 40]]) {
+    c.beginPath(); c.moveTo(60 + dx + drift, 170 + dy); c.lineTo(270 + dx + drift, 130 + dy);
+    c.lineTo(420 + dx + drift, 760 + dy); c.lineTo(210 + dx + drift, 800 + dy); c.fill();
+  }
+  c.restore();
+  // a plant behind, on the left
+  round(20, 970, 170, 190, 26, '#2f6f7e'); round(10, 960, 190, 40, 14, '#3f8a98');
+  for (let i = 0; i < 11; i++) {
+    const a = -1.45 + i * 0.29 + 0.05 * Math.sin(t * 1.3 + i), len = 190 + 90 * ((i * 7) % 4) / 3;
+    const x = 105 + Math.sin(a) * len, y = 965 - Math.cos(a) * len;
+    c.strokeStyle = '#3d6b45'; c.lineWidth = 9; c.beginPath(); c.moveTo(105, 970); c.quadraticCurveTo(105, y + 60, x, y); c.stroke();
+    blob(x, y, 34, 66, i % 2 ? '#4f8a55' : '#6aa35f', a);
+  }
+  // a mug on the right, with its steam
+  c.lineWidth = 22; c.strokeStyle = '#41506e'; c.beginPath(); c.arc(1010, 1060, 46, -1.4, 1.4); c.stroke();
+  round(880, 990, 140, 165, 22, '#53648a'); blob(950, 998, 68, 12, '#3a2418');
+  c.lineCap = 'round'; c.lineWidth = 12;
+  for (let i = 0; i < 3; i++) {
+    const p = (t * 0.35 + i / 3) % 1;
+    c.strokeStyle = `rgba(255,255,255,${0.7 * Math.sin(p * Math.PI)})`;
+    c.beginPath(); c.moveTo(925 + i * 25, 970 - p * 130);
+    c.bezierCurveTo(955 + i * 25, 935 - p * 130, 895 + i * 25, 910 - p * 130, 925 + i * 25, 875 - p * 130); c.stroke();
+  }
+  // the desk
+  g = c.createLinearGradient(0, 1140, 0, 1920); g.addColorStop(0, '#a46a41'); g.addColorStop(1, '#4e2d20');
+  c.fillStyle = g; c.fillRect(0, 1140, 1080, 780);
+  c.fillStyle = 'rgba(255,224,180,.5)'; c.fillRect(0, 1140, 1080, 5);
+  for (let i = 0; i < 60; i++) {
+    c.strokeStyle = `rgba(50,24,14,${0.1 + 0.12 * ((i * 13) % 5) / 5})`; c.lineWidth = 2 + (i % 3);
+    const y = 1200 + ((i * 97) % 700), x = ((i * 263) % 1100) - 100;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 120, y + 6 * Math.sin(i), x + 260 + (i % 5) * 40, y + 3); c.stroke();
+  }
+  // a pencil and a steel rule, in front
+  c.save(); c.translate(330, 1745); c.rotate(-0.13); shade(0, 24, 290, 26, 0.4);
+  round(-240, -20, 440, 40, 6, '#e8b23a'); round(-240, -20, 440, 13, 4, '#f7cf64'); round(-284, -20, 46, 40, 14, '#d98a93');
+  c.fillStyle = '#e8c79a'; c.beginPath(); c.moveTo(200, -20); c.lineTo(272, 0); c.lineTo(200, 20); c.fill();
+  c.fillStyle = '#2d2838'; c.beginPath(); c.moveTo(250, -6); c.lineTo(272, 0); c.lineTo(250, 6); c.fill(); c.restore();
+  c.save(); c.translate(820, 1680); c.rotate(0.18); shade(0, 40, 250, 26, 0.4); round(-240, -34, 480, 68, 8, '#b9bfc8');
+  c.fillStyle = '#4a4f5c'; for (let i = 0; i < 44; i++) c.fillRect(-224 + i * 10.5, -34, 3, i % 5 ? 18 : 32); c.restore();
+}
+
+/** CADCraft's solution at a width, between the two whole millimeters around it. */
+function shape(w) {
+  const a = window.shapes[Math.floor(w)], b = window.shapes[Math.ceil(w)], k = w - Math.floor(w);
+  const both = (p, q) => p.map((row, i) => row.map((v, j) => mix(v, q[i][j], k)));
+  return { outline: both(a.outline, b.outline), holes: both(a.holes, b.holes) };
+}
+function outline(s, dx = 0, dy = 0) {
+  c.beginPath();
+  s.outline.forEach(([x, y, bulge], i) => {
+    if (i === 0) c.moveTo(X(x) + dx, Y(y) + dy); else if (!s.outline[i - 1][2]) c.lineTo(X(x) + dx, Y(y) + dy);
+    if (bulge) {
+      const [nx] = s.outline[i + 1];
+      c.arc(X((x + nx) / 2) + dx, Y(y) + dy, Math.abs(x - nx) / 2 * S, 0, Math.PI, true);
+    }
+  });
+  c.closePath();
+}
+function holder(t, w) {
+  const s = shape(w);
+  shade(MID, FLOOR + 14, (w / 2 + 40) * S, 34, 0.55);
+  outline(s, 9, 14); c.fillStyle = '#a93524'; c.fill();
+  outline(s);
+  const g = c.createLinearGradient(0, Y(55), 0, Y(0)); g.addColorStop(0, '#ff8a5f'); g.addColorStop(1, '#ee5136');
+  c.fillStyle = g; c.fill(); c.strokeStyle = '#7d2418'; c.lineWidth = 4; c.stroke();
+  for (const [x, y, r] of s.holes) { blob(X(x), Y(y), r * S * 1.15, r * S * 1.15, '#7d2418'); blob(X(x) + 2, Y(y) + 3, r * S * 0.8, r * S * 0.8, '#4a1a14'); }
+}
+
+/** The marks of the change: the old outline dashed, and each part lit as it is named. */
+function marks(t, w) {
+  if (t < 6.9 || t > 12.9) return;
+  const old = shape(71), now = shape(w);
+  c.save(); c.setLineDash([16, 12]); c.strokeStyle = '#3a2440'; c.lineWidth = 5; outline(old); c.stroke();
+  for (const [x, y, r] of old.holes) { c.beginPath(); c.arc(X(x), Y(y), r * S * 1.15, 0, TAU); c.stroke(); }
+  c.restore();
+  const lit = (a, b) => ease(t, a, a + 0.15) * (1 - ease(t, b - 0.15, b));
+  const glow = (alpha, points) => {
+    if (!alpha) return;
+    c.save(); c.globalAlpha = alpha; c.strokeStyle = '#fff6c2'; c.lineWidth = 13; c.lineJoin = 'round';
+    c.shadowColor = '#ffd166'; c.shadowBlur = 30;
+    for (const line of points) { c.beginPath(); line.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.stroke(); }
+    c.restore();
+  };
+  const p = now.outline;
+  glow(lit(7.0, 7.9), [[p[3], p[4], p[5], p[6]], [p[7], p[8], p[9], p[10]]]);
+  glow(lit(7.95, 8.85), [[p[3], p[2], p[1], p[0], p[11], p[10]]]);
+  if (t > 8.9 && t < 10.3) {
+    for (const [x, y] of now.holes) {
+      const k = (t * 2.2) % 1;
+      c.strokeStyle = '#fff6c2'; c.lineWidth = 9; c.beginPath(); c.arc(X(x), Y(y), 22 + 26 * k, 0, TAU); c.stroke();
+    }
+  }
+}
+
+function measure(y, x0, x1, label, color, alpha) {
+  if (!alpha) return;
+  c.save(); c.globalAlpha = alpha; c.strokeStyle = c.fillStyle = color; c.lineWidth = 6;
+  c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
+  for (const [x, d] of [[x0, 1], [x1, -1]]) {
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + 30 * d, y - 13); c.lineTo(x + 30 * d, y + 13); c.fill();
+    c.fillRect(x - 3, y - 34, 6, 68);
+  }
+  c.font = '84px "Archivo Black", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const half = c.measureText(label).width / 2 + 22;
+  round(MID - half, y - 60, half * 2, 120, 26, '#fff7e8');
+  c.fillStyle = color; c.fillText(label, MID, y + 5); c.restore();
+}
+
+/** A phone, 78 mm by 150, standing on the point under its middle. */
+function phone(x, y, turn) {
+  const w = 78 * S, h = 150 * S;
+  c.save(); c.translate(X(x), Y(y)); c.rotate(turn);
+  round(-w / 2 + 7, -h + 9, w, h, 58, '#14101c');
+  round(-w / 2, -h, w, h, 58, '#2d2838');
+  c.save(); round(-w / 2 + 17, -h + 17, w - 34, h - 34, 44); c.clip();
+  const g = c.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, '#154b66'); g.addColorStop(0.62, '#2f9a9f'); g.addColorStop(1, '#f4c27a');
+  c.fillStyle = g; c.fillRect(-w / 2, -h, w, h);
+  blob(w * 0.18, -h * 0.5, 50, 50, '#ffe3a3');
+  for (const [base, tall, fill] of [[-h * 0.2, h * 0.22, '#1d6b72'], [-h * 0.08, h * 0.17, '#10454f']]) {
+    c.fillStyle = fill; c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(-w / 2, base); c.lineTo(-w * 0.18, base - tall); c.lineTo(w * 0.05, base - tall * 0.25);
+    c.lineTo(w * 0.27, base - tall * 0.8); c.lineTo(w / 2, base); c.lineTo(w / 2, 0); c.fill();
+  }
+  c.restore();
+  round(-58, -h + 30, 116, 32, 16, '#14101c'); blob(30, -h + 46, 8, 8, '#33506a');
+  c.fillStyle = 'rgba(255,255,255,.13)'; c.beginPath(); c.moveTo(-w / 2 + 17, -h + 70); c.lineTo(w * 0.1, -h + 17); c.lineTo(-w * 0.12, -h + 17); c.lineTo(-w / 2 + 17, -h + 40); c.fill();
+  c.restore();
+}
+
+/** A tablet, 167 mm by 228, with a pie on its screen. */
+function tablet(x, y) {
+  const w = 167 * S, h = 228 * S;
+  c.save(); c.translate(X(x), Y(y));
+  round(-w / 2 + 7, -h + 9, w, h, 46, '#14101c'); round(-w / 2, -h, w, h, 46, '#3b3f4d');
+  round(-w / 2 + 28, -h + 28, w - 56, h - 56, 22, '#fdf3df');
+  const cy = -h * 0.55;
+  blob(0, cy, w * 0.32, w * 0.32, '#c9813f'); blob(0, cy, w * 0.27, w * 0.27, '#8e2f45');
+  c.strokeStyle = '#e9b266'; c.lineWidth = 26;
+  c.save(); c.beginPath(); c.arc(0, cy, w * 0.29, 0, TAU); c.clip();
+  for (let i = -3; i <= 3; i++) for (const d of [1, -1]) { c.beginPath(); c.moveTo(i * 80 - 320 * d, cy - 320); c.lineTo(i * 80 + 320 * d, cy + 320); c.stroke(); }
+  c.restore();
+  c.strokeStyle = '#d99a52'; c.lineWidth = 30; c.beginPath(); c.arc(0, cy, w * 0.31, 0, TAU); c.stroke();
+  for (let i = 0; i < 3; i++) round(-w * 0.34, -h * 0.25 + i * 56, w * (0.68 - 0.13 * (i === 2)), 22, 11, '#b9a58c');
+  round(-w * 0.34, -h * 0.9, w * 0.45, 40, 20, '#8e2f45');
+  c.restore();
+}
+
+/** The cat, about 200 mm wide, sitting on (x, y); `stretch` above 1 is tall and thin. */
+function cat(t, x, y, stretch, turn) {
+  const u = S, breathe = 1 + 0.012 * Math.sin(t * 2.6);
+  c.save(); c.translate(X(x), Y(y)); c.rotate(turn); c.scale(u / stretch, u * stretch * breathe);
+  const fur = '#3b3345', dark = '#282230', white = '#fbf4ea';
+  // the tail, late after everything else
+  const swish = Math.sin(t * 2.2 - 0.9) * 22 + Math.max(0, Math.sin(t * 0.9)) * 12;
+  c.strokeStyle = fur; c.lineCap = 'round'; c.lineWidth = 25;
+  c.beginPath(); c.moveTo(62, -26); c.bezierCurveTo(128, -20, 122, -78, 106 + swish * 0.4, -112 - swish * 0.5); c.stroke();
+  c.fillStyle = fur; c.beginPath(); c.moveTo(-82, -4); c.bezierCurveTo(-100, -70, -62, -132, 0, -134); c.bezierCurveTo(62, -132, 100, -70, 82, -4); c.closePath(); c.fill();
+  blob(-62, -36, 34, 38, dark); blob(62, -36, 34, 38, dark);
+  c.fillStyle = white; c.beginPath(); c.moveTo(-32, -104); c.quadraticCurveTo(0, -118, 32, -104); c.quadraticCurveTo(38, -50, 14, -18); c.lineTo(-14, -18); c.quadraticCurveTo(-38, -50, -32, -104); c.fill();
+  const knead = (side) => Math.max(0, Math.sin(t * 5 + side * Math.PI)) * 7 * ramp(t, 22.6, 23);
+  for (const side of [0, 1]) {
+    const px = side ? 27 : -27, py = -11 - knead(side);
+    blob(px, py, 23, 14, white); c.strokeStyle = '#cdbfae'; c.lineWidth = 1.6;
+    for (const d of [-7, 7]) { c.beginPath(); c.moveTo(px + d, py + 3); c.lineTo(px + d, py + 12); c.stroke(); }
+  }
+  // the head
+  const tilt = 0.09 * ease(t, 22.2, 22.8) * (1 - ease(t, 25, 25.6));
+  c.translate(0, -152); c.rotate(tilt);
+  const twitch = wobble(t, 21.6, 0.25) + wobble(t, 24.6, 0.25);
+  for (const d of [-1, 1]) {
+    c.save(); c.translate(d * 46, -38); c.rotate(d * 0.1 + (d > 0 ? twitch : 0));
+    c.fillStyle = fur; c.beginPath(); c.moveTo(-28, 12); c.quadraticCurveTo(d * 2, -26, d * 14, -54); c.quadraticCurveTo(d * 30, -18, 28, 14); c.fill();
+    c.fillStyle = '#d98a93'; c.beginPath(); c.moveTo(-13, 4); c.lineTo(d * 11, -35); c.lineTo(15, 6); c.fill(); c.restore();
+  }
+  blob(0, 0, 74, 62, fur);
+  c.fillStyle = white; c.beginPath(); c.moveTo(0, -18); c.quadraticCurveTo(10, 8, 34, 22); c.quadraticCurveTo(24, 52, 0, 52); c.quadraticCurveTo(-24, 52, -34, 22); c.quadraticCurveTo(-10, 8, 0, -18); c.fill();
+  // eyes: a blink now and then, and one slow one for the viewer
+  const blink = Math.max(...[21.2, 23.4, 26.4].map((at) => 1 - Math.abs(t - at) / 0.11), 1 - Math.abs(t - 24.9) / 0.4, 0);
+  const open = 1 - clamp(blink);
+  for (const d of [-1, 1]) {
+    c.save(); c.beginPath(); c.ellipse(d * 31, -7, 17, Math.max(1, 19 * open), 0, 0, TAU); c.clip();
+    blob(d * 31, -7, 17, 19, '#ffc13d'); const look = t < 21.3 ? 0 : -d * 0.5;
+    blob(d * 31 + look, -5, 8 + 2 * Math.sin(t), 15, '#17111f'); blob(d * 31 - 5, -13, 4.5, 4.5, '#fff'); c.restore();
+    c.strokeStyle = dark; c.lineWidth = 3.5; c.beginPath(); c.ellipse(d * 31, -7, 18, Math.max(2, 20 * open), 0, Math.PI, TAU); c.stroke();
+  }
+  c.fillStyle = '#e28f98'; c.beginPath(); c.moveTo(-8, 16); c.lineTo(8, 16); c.lineTo(0, 25); c.fill();
+  c.strokeStyle = '#7a6470'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 25); c.quadraticCurveTo(-2, 35, -13, 33); c.moveTo(0, 25); c.quadraticCurveTo(2, 35, 13, 33); c.stroke();
+  c.strokeStyle = 'rgba(255,250,240,.85)'; c.lineWidth = 1.5;
+  for (const d of [-1, 1]) for (let i = 0; i < 3; i++) {
+    c.beginPath(); c.moveTo(d * 24, 24 + i * 6); c.quadraticCurveTo(d * 60, 16 + i * 9, d * 98, 14 + i * 13 + 2 * Math.sin(t * 3 + i)); c.stroke();
+  }
+  c.restore();
+}
+
+/** The number that drives the part, and at the rule line what hangs from it. */
+function chip(t, w) {
+  const big = 1 + 0.22 * ease(t, 5.5, 5.8) * (1 - ease(t, 9.9, 10.3)) + 0.12 * (ramp(t, 15.4, 15.5) - ramp(t, 17.3, 17.5) + ramp(t, 18.6, 18.7) - ramp(t, 20, 20.2));
+  c.save(); c.translate(MID, 1322); c.scale(big, big);
+  round(-190 + 5, -46 + 8, 380, 92, 46, 'rgba(30,14,20,.4)'); round(-190, -46, 380, 92, 46, '#241d2e');
+  c.font = '54px "DejaVu Sans Mono", monospace'; c.textBaseline = 'middle'; c.textAlign = 'left';
+  c.fillStyle = '#cfc4dc'; c.fillText('wide =', -150, 3); c.fillStyle = '#ffd166'; c.font = 'bold 60px "DejaVu Sans Mono", monospace';
+  c.fillText(String(Math.round(w)), 58, 3); c.restore();
+}
+function rule(t) {
+  const a = ease(t, 10.9, 11.2) * (1 - ease(t, 12.7, 12.9));
+  if (!a) return;
+  c.save(); c.globalAlpha = a; c.font = 'bold 40px "DejaVu Sans Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  // the part's own two expressions: each wall stands half the slot from the middle
+  for (const d of [-1, 1]) {
+    const x = X(d * 39.5), y = Y(32), mid = MID + d * 140;
+    c.strokeStyle = '#fff7e8'; c.lineWidth = 14; c.beginPath(); c.moveTo(MID, y); c.lineTo(x, y); c.stroke();
+    c.strokeStyle = '#241d2e'; c.lineWidth = 6; c.stroke(); blob(x, y, 13, 13, '#241d2e');
+    round(mid - 108, y - 78, 216, 60, 30, '#241d2e'); c.fillStyle = '#ffd166'; c.fillText('wide / 2', mid, y - 47);
+  }
+  c.strokeStyle = '#241d2e'; c.lineWidth = 6; c.beginPath(); c.moveTo(MID, Y(44)); c.lineTo(MID, Y(20)); c.stroke();
+  c.restore();
+}
+
+function scene(t) {
+  const w = wide(t); S = scaleAt(t, w);
+  room(t);
+  holder(t, w);
+  marks(t, w);
+  // the slot and the phone, measured
+  const slot = ease(t, 2.3, 2.6) * (1 - ease(t, 5.3, 5.5));
+  measure(Y(30), X(-35.5), X(35.5), '71', '#3a2440', slot);
+  // the phone: falls, clunks, tips; lifts for the change; drops in; leaves
+  if (t < 15.6) {
+    let x = 0, y = 55, turn = -0.085;
+    if (t < 0.75) { y = 55 + 34 * (1 - ramp(t, 0, 0.75) ** 2); turn = -0.03 - 0.055 * ramp(t, 0.5, 0.75); }
+    else { turn += wobble(t, 0.75, 0.07); y += Math.abs(wobble(t, 0.75, 5)); }
+    const lift = ease(t, 5.4, 6.3);
+    y = mix(y, 72, lift); turn = mix(turn, 0, lift); y += lift * 1.6 * Math.sin(t * 3) * (1 - ramp(t, 10, 10.2));
+    if (t > 10.1) { y = mix(72, 10, ramp(t, 10.1, 10.65) ** 2); if (t > 10.65) y = 10 + Math.abs(wobble(t, 10.65, 3)); }
+    if (t > 15) { x = -260 * ramp(t, 15.15, 15.55) ** 2; y = mix(10, 76, ease(t, 15, 15.3)); turn = -0.3 * ramp(t, 15.15, 15.55); }
+    phone(x, y, turn);
+    if (t > 0.75 && t < 5.4) {
+      // what hangs over: red, and only that
+      const a = ease(t, 0.8, 1.0) * (1 - ease(t, 5.2, 5.4));
+      c.save(); c.globalAlpha = a; c.strokeStyle = '#e02d3c'; c.lineWidth = 9; c.setLineDash([18, 12]);
+      for (const d of [-1, 1]) { c.beginPath(); c.moveTo(X(d * 39), Y(12)); c.lineTo(X(d * 39), Y(76)); c.stroke(); }
+      c.restore();
+    }
+    measure(Y(110), X(-39), X(39), '78', '#e02d3c', ease(t, 3.6, 3.85) * (1 - ease(t, 5.2, 5.4)));
+    if (t > 10.65 && t < 11.3) spark(t - 10.65, 39.5);
+  }
+  if (t >= 16.9 && t < 18.7) {
+    let y = t < 17.6 ? mix(150, 10, ramp(t, 16.9, 17.6) ** 2) : 10 + Math.abs(wobble(t, 17.6, 3));
+    const x = -360 * ramp(t, 18.3, 18.7) ** 2;
+    tablet(x, y);
+    if (t > 17.6 && t < 18.2) spark(t - 17.6, 84);
+  }
+  if (t >= 19.7) {
+    const k = ramp(t, 19.8, 20.5);
+    const x = mix(250, 0, k), y = t < 20.5 ? 10 + 130 * Math.sin(Math.PI * k) * (1 - 0.3 * k) : 10;
+    const stretch = t < 20.5 ? 1 + 0.18 * Math.sin(Math.PI * k) : 1 - wobble(t, 20.5, 0.22);
+    shade(X(x), Y(10), 100 * S, 22, 0.45);
+    cat(t, x, y, stretch, t < 20.5 ? -0.22 * (1 - k) : 0);
+  }
+  rule(t);
+  chip(t, w);
+}
+function spark(since, half) {
+  c.save(); c.globalAlpha = 1 - since / 0.65; c.strokeStyle = '#fff6c2'; c.lineWidth = 9; c.lineCap = 'round';
+  for (const d of [-1, 1]) for (const a of [-0.7, 0, 0.7]) {
+    const x = X(d * half), y = Y(46), r = 30 + since * 120;
+    c.beginPath(); c.moveTo(x + d * Math.cos(a) * r, y + Math.sin(a) * r); c.lineTo(x + d * Math.cos(a) * (r + 40), y + Math.sin(a) * (r + 40)); c.stroke();
+  }
+  c.restore();
+}
+
+window.draw = (t) => {
+  c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'none';
+  if (t < 12.9 || t >= 15) { scene(t); return; }
+  // CADCraft's own picture of the part
+  c.fillStyle = '#222831'; c.fillRect(0, 0, 1080, 1920);
+  const img = window.cad, push = 1 + 0.05 * ramp(t, 12.9, 15), inn = 1 - (1 - ramp(t, 12.9, 13.25)) ** 3;
+  c.save(); c.translate(MID, 800); c.scale(push * mix(0.86, 1, inn), push * mix(0.86, 1, inn));
+  c.drawImage(img, -520, -520 * img.height / img.width, 1040, 1040 * img.height / img.width);
+  c.restore();
+  c.fillStyle = '#ff6b4a'; c.font = '76px "Archivo Black", sans-serif'; c.textAlign = 'center'; c.fillText('CADCraft', MID, 340);
+  c.fillStyle = '#c9cfd8'; c.font = '34px "DejaVu Sans", sans-serif'; c.fillText('its own picture of the part, at 79', MID, 400);
+};
+</script></body></html>
