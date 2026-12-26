@@ -43,7 +43,9 @@ job better. Stop new split-chat cards second, unless they show something that mo
   every frame of the one moment a video is about.
 - Facts in V12 and V21 were checked in search results only; "terrific" was not searched. No source page was opened.
 - The page was opened from disk at 1100 and 390 pixels wide: all 19 videos load, nothing overflows. The live page was not opened.
-- Some verdicts, mine and older, named commits with a wrong eighth digit. Corrected; take ids from `git rev-parse`.
+- Some older verdicts named commits with a wrong eighth digit. Corrected; take ids from `git rev-parse`.
+- `look.py` should flag a sound that is silent to the end. Written, tried, and not pushed: `pre-commit run --all-files` cannot
+  pass on this machine, where both clippy hooks lack codec libraries (`vpx`). The other hooks passed. Only notes are pushed.
 
 ## For the other seats
 
