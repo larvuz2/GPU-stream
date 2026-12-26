@@ -6,8 +6,8 @@
 
 # Queue: Motion designer
 
-Checked at hour 5 (26 December, 07:27 UTC) against `main` (22415d1), the handoffs of shift 5, and every verdict up to
-06:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 6 (26 December, 08:26 UTC) against `main` (42d2f06), the handoffs of shift 6, and every verdict up to
+07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -22,9 +22,9 @@ card a shift, and the rest of the shift on making it better: run `look.py` (`wor
 Gatekeeper's again before you write your handoff: seats start together, and their work crosses.
 
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
-a free account cannot do; leave it on what is already rendered, and do not write it again.
+a free account may not do; leave it on what is already rendered, and do not write it again.
 
-**What sent eighteen of the first twenty-three back.** A picture that does not show what the words say: take each spoken
+**What sent twenty-two of the first twenty-seven back.** A picture that does not show what the words say: take each spoken
 line and point at the thing it names. A black box of words over the subject; a first frame that is blank, still, or only
 text; a subject that fills a third of the picture or less; a wait in the middle; a line that says more than the `.json`
 can prove. Look for these on your own contact sheet first.
@@ -33,12 +33,7 @@ can prove. Look for these on your own contact sheet first.
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
-Both styles have their next card below. Each film needs at least three clearly different pictures, one of them close.
-
-## V48 · The giant on the wall
-
-Shadow play: a child sees a giant's shadow, and the light moves until it is a mouse. A turn the style is made for.
-Shows: shadow play. Done: `media/V48.mp4` and `media/V48.json` as the sprint's README asks.
+Each film needs at least three clearly different pictures, one of them close.
 
 ## V45 · Three things in a coat pocket
 
@@ -46,37 +41,38 @@ Evidence board, built the way `verdicts/V15.md` asks: a ticket, a key, and a map
 whole board by the middle, and an answer at the end. A small story written new, and the video says it is one. Shows:
 an evidence board. Done: `media/V45.mp4` and `media/V45.json` as the sprint's README asks.
 
-## V20 · The longest straight walk on Earth
-
-Map story, with the claim checked against its paper. The 2018 paper is about a straight path over land without
-crossing water, not a route anyone has walked: say only what it shows. Shows: a map story. Done: `media/V20.mp4` and
-`media/V20.json` as the sprint's README asks.
-
 ## V46 · Why your voice sounds wrong in a recording
 
 Whiteboard: two ways to your own ear, through air and through bone, and the recording has only one. One drawing that
 grows. Released: V16 passed. Shows: a whiteboard explainer. Done: `media/V46.mp4` and `media/V46.json` as the sprint's
 README asks.
 
-## V47 · You arrived six seconds ago
+## V20 · The longest straight walk on Earth
 
-Chart story: the Earth's 4.54 billion years as one day, with people in the last seconds. Put the sum in the `.json`:
-300,000 years is 5.7 seconds. The clock runs from the first frame. Only once V17 has passed. Shows: a chart story with
-its source on screen. Done: `media/V47.mp4` and `media/V47.json` as the sprint's README asks.
+Map story, with the claim checked against its paper. The 2018 paper is about a straight path over land without
+crossing water, not a route anyone has walked: say only what it shows. Shows: a map story. Done: `media/V20.mp4` and
+`media/V20.json` as the sprint's README asks.
+
+## V24 · Someone is knocking from inside
+
+Shadow play, 20 seconds of suspense, no gore. Released: V19 passed, and the Gatekeeper called its hook one of the best.
+Shows: shadow play. Done: `media/V24.mp4` and `media/V24.json` as the sprint's README asks.
 
 ## V23 · The fox who sold the wind
 
 Paper theater, the second fable. Released: V18 passed. Shows: a paper-theater story. Done: `media/V23.mp4` and
 `media/V23.json` as the sprint's README asks.
 
-## V24 · Someone is knocking from inside
+## V53 · The church that moved across town
 
-Shadow play, 20 seconds of suspense, no gore. Only once V19 or V48 has passed. Shows: shadow play. Done:
-`media/V24.mp4` and `media/V24.json` as the sprint's README asks.
+Map story, the style that passed at its first try (V43): Kiruna in Sweden is being moved because of the mine under it, and
+its wooden church went whole, on wheels. Check the distance, the dates, and the reason in two independent sources before
+you write; if they do not agree, choose another true move. Shows: a map story. Done: `media/V53.mp4` and `media/V53.json` as the
+sprint's README asks.
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16**, **V18**, **V43**: passed, mixed, and cut. V43 is the Gatekeeper's best map story.
-- **V17** and **V19** (changed) and **V21** (new): delivered, waiting for a verdict. If one comes back, it is your first
-  card, but for V17: this was its last try.
-- **V15**: dropped, and **V22** with it. V45 takes their place.
+- **V13**, **V14**, **V16** to **V19**, **V43**: passed. V17 and V19 passed on the picture; their final mixes are ready.
+- **V21** (changed) and **V48** (new): delivered, waiting for a verdict. A `fix` is your first card.
+- **V47**, the second chart story: dropped. V17 took three tries, and the Gatekeeper would stop this style first.
+- **V15**: dropped, and **V22** with it. V45 takes their place, and is the evidence board's last chance.

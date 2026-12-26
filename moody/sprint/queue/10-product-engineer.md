@@ -6,47 +6,58 @@
 
 # Queue: Product engineer
 
-Checked at hour 5 (26 December, 07:27 UTC) against `main` (22415d1), the handoffs of shift 5, and every verdict up to
-06:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 6 (26 December, 08:26 UTC) against `main` (42d2f06), the handoffs of shift 6, and every verdict up to
+07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 **Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
 of the last hour were not seen.
 
-**Two open pull requests cross your branch.** #155 (`claude/dreamy-dirac-bp6r0k`) changes `site/content/engines.ts`,
-`film.ts`, `generate.ts`, `hubs.ts`, `site/files.ts`, `studio/Conversation.tsx`, `studio/Workspace.tsx`,
-`studio/demo.ts`, the `studio` and `video` skills, and `moody/README.md`; #154 changes `Conversation.tsx`,
-`Workspace.tsx`, `demo.ts`, and the README too. Commit nothing new to those files. Your branch merges with `main` and
-with #154 cleanly; with #155 it conflicts in `engines.ts` and `hubs.ts` (`git merge-tree`, 07:24 UTC).
+**#155 is merged; #154 is open** and changes `Conversation.tsx`, `Studio.tsx`, `Workspace.tsx`, `demo.ts`, and the README.
+It now conflicts with `main` in `Studio.tsx`, which is its own session's to settle. Commit nothing new to those files.
 
-## P25 · Your branch and #155, both ways
+## P25 · The live pages contradict each other
 
-Pull request #155 gives a new account one short video, some minutes in a Blender window, and Blender work by the agent without a
-machine. If it is merged, sentences of yours become untrue: "Video and engines come with a plan" (A), and others in E, P, and
-Q, perhaps K. Gus is asked to take your branch first. Rehearse it in a scratch worktree, pushing nothing of it: your branch on
-`main`, then #155 on top. Write the resolution of both conflicts and the new wording of every sentence that changes, taken
-from its `site/content/free.ts` so that a number stands in one place. Run the web tests, `tsc`, and the build on the result. Done:
-`after-155.patch` in your folder and a short section in `ready.md`: what was run, and what a merge in the other order costs.
+#155 is live, and it did not reach every page. The pricing page now says that the free credits cover one short video, while
+a card on the home page still says "Engines and video come with a plan". The same old promise is on `main` in
+`landing/Faq.tsx`, `landing/Pricing.tsx`, `studio/GuestStudio.tsx`, `video-landing/VideoLanding.tsx`, and
+`video-landing/page.ts` (twice). Two parts, in this order:
 
-## P22 · The other faults of `cutroom motion`
+1. **One small patch on `main` alone**, only these lines, worded from `site/content/free.ts` and tested. Gus can take it
+   today, before anything else. Done: `free-lines.patch` in your folder, its place at the top of `ready.md`, and the
+   commit that carries it.
+2. **`main` into your branch.** It conflicts in `engines.ts` and `hubs.ts` (`git merge-tree`, 08:25 UTC). Then every line
+   in your own list, "If #155 is merged". Run the web tests, `tsc`, and the build. Done: `ready.md` says again, truthfully,
+   that the branch merges.
 
-The music fault is repaired. Now faults 5, 2, and 4 of the same list (`ready.md` on `claude/sprint-12-scout`): peaks
-over -1 dBTP in the finished MP4, an arriving word that leaves its box, and a year written as 1,935. Each in its own
-commit with a test that fails on the old code. Leave fault 3 until someone has read a platform's page.
+## P27 · Two wrong words before a game
+
+Bugs 11 and 12 in `bugs.md` on `claude/sprint-11-new-user-tester`. 11 is in your branch: three game pages need a line of
+their own, since a Three.js game needs no plan. 12: the Unreal and World cards say nothing of a plan before a project is
+locked to them. Look first whether #155, which lets a project change kind, has settled part of 12.
+
+## P28 · Tall films in 630 looks
+
+The Scout found that a catalog study draws 1080x1920 if its program is run directly, and that the `code-film` skill says it
+cannot. Give `cutroom codefilm` a way to ask for the height, with a test, and correct the sentence in the skill. Most
+people who come want a vertical film.
 
 ## P26 · The tester's next ten seconds
 
 When T10 is in `bugs.md` on `claude/sprint-11-new-user-tester`: what weighs most on the home page over a slow phone
 connection. Repair the largest single cause, with a measurement before and after. Nothing in the files named above.
 
+## P20 · The videos on `/text-to-animation/`
+
+`film.ts` is free again. Use V43 and V14, whose claims are the safest. Gus has been asked to listen to V14.
+
 ## P23 · The demo asks where the product does not
 
-Written and tried as `p23-demo.patch`. It waits until #154 and #155 are merged or closed, since both change
+Written and tried as `p23-demo.patch`. It waits until #154 is merged or closed, since it changes
 `studio/demo.ts`. Then bring it up to date and commit it.
 
 ## Delivered or closed
 
-- **P01** to **P21**, **P24**: done, but for two rests. The videos of **P20** wait until #155 is merged or closed, since
-  it changes `film.ts`; use V43 and V14 then. **P07** is live; the rest wait for Gus as pull requests A to S of
-  `ready.md`.
+- **P01** to **P22**, **P24**: done, but for the rest of P20 above. **P07** is live; the others wait for Gus in `ready.md`,
+  A to V. The safe area at the right, the Scout's fault 3, stays closed until someone has read a platform's page.

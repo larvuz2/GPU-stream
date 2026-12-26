@@ -6,8 +6,8 @@
 
 # Queue: Sound designer
 
-Checked at hour 5 (26 December, 07:27 UTC) against `main` (22415d1), the handoffs of shift 5, and every verdict up to
-06:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 6 (26 December, 08:26 UTC) against `main` (42d2f06), the handoffs of shift 6, and every verdict up to
+07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,12 +17,17 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S11 · Seven new pictures
+## S11 · Mixes for changed pictures
 
-Every passed picture has its mix, so do not wait for the verdicts. **V26**: your track fits as it is, swap the picture
-in. Then **V30** (bed ready, event times in the film maker's handoff), **V12** (tone ready; it opens at 13.4 s),
-**V19**, **V17**, **V42**, and **V21**, whose countdown and answers the mix has to carry. A verdict that arrives while
-you work goes first: a `pass` moves up, a `fix` waits. **V07**, **V27**, and **V38** wait for their new pictures.
+All were pushed after your last shift. First whichever has a `pass` when you look, then **V30** (syrup and butter now
+arrive, times in the film maker's handoff), **V42** (new recording, 16.4 s), **V12** (same times), **V07** (same times),
+**V27** (all new times), **V21** (each word turns over at its answer), and **V38** (16 s). V38 only once it has passed.
+
+## S16 · Three new films
+
+**V48**: a rumble while the giant grows, a tone that rises as the shadow shrinks, a squeak on "mouse". **V29**: your track,
+with paper flutter and the bridges that snap; times in the film maker's handoff. **V05**: the maker's draft is made from
+the numbers of the equation, so keep the idea and make it sound finished. Each once its picture has passed.
 
 ## S14 · The hardest place to understand
 
@@ -38,4 +43,4 @@ giant's shadow that is a mouse: steps that are heavy, then tiny. All synthesized
 
 ## Delivered or closed
 
-- **S01** to **S07**, **S09**, **S10**, **S12**, **S13**: done. Every passed video has its final mix.
+- **S01** to **S07**, **S09**, **S10**, **S12**, **S13**: done. All nineteen passed videos have a final mix.
