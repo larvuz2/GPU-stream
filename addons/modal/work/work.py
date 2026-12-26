@@ -31,6 +31,11 @@ folder far larger), so looking takes at most about a fortieth of a core. A new
 file is on the screen two looks and one asking of the page after its writer
 closes it.
 
+Playing a video costs the browser far more than looking does (decode and draw
+in software where there is no GPU, taken from the agent's encodes), and nobody
+may be watching, so the page plays one for three minutes after it appears and
+then rests it on a frame until it is clicked (`page.html`).
+
 **What is served.** `GET /` is the page, `GET /latest` the list, and
 `GET /media/<path>?v=<version>` a listed file, with byte ranges so a video
 loops and seeks. A media request is looked up in the list and never turned

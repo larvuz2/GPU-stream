@@ -11,6 +11,17 @@
   the screen never flashes empty between two. A file the browser cannot decode
   is passed over for the one behind it. With nothing to show it says the
   engine's name and one line.
+
+  Cost. Decoding and drawing a video takes a machine's cores from the agent's
+  encodes, and the screen may have nobody at it, so a video plays for PLAY_MS
+  after it appears and then rests, paused with its picture on the screen; a
+  click plays it for as long again, and a newer file plays as it arrives. Three
+  minutes is a short cut many times over and a longer one at least once, and
+  bounds what a screen nobody watches costs. It pauses in the middle half of
+  the video, where a fade to black is not, or SETTLE_MS later at the latest.
+
+  With the mouse the page offers nothing but that click: no context menu (and
+  so no view of its source or inspector), no text selection, and no dragging.
 -->
 <html lang="en">
 <head>
@@ -21,7 +32,7 @@
 <title>{{name}}</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0d0f; color: #e8e8ea;
-    font-family: Inter, system-ui, sans-serif; }
+    font-family: Inter, system-ui, sans-serif; user-select: none; }
   #stage > * { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   #waiting { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 1.4vh; text-align: center; }
@@ -43,8 +54,22 @@
   const waiting = document.getElementById("waiting");
   const caption = document.getElementById("caption");
   const broken = new Set();
+  const PLAY_MS = 3 * 60 * 1000;
+  const SETTLE_MS = 10 * 1000;
   let shown = "";
   let loading = "";
+
+  // Plays a video, looping, for PLAY_MS from now, then rests it
+  function play(video) {
+    const until = Date.now() + PLAY_MS;
+    video.ontimeupdate = () => {
+      const late = Date.now() - until;
+      if (late < 0) return;
+      const at = video.currentTime / video.duration;
+      if ((at > 0.25 && at < 0.75) || late > SETTLE_MS) video.pause();
+    };
+    video.play().catch(() => {});
+  }
 
   function show(item, element) {
     for (const old of [...stage.children]) if (old !== element) old.remove();
@@ -54,6 +79,7 @@
     caption.textContent = item.name;
     caption.hidden = false;
     waiting.hidden = true;
+    if (element.tagName === "VIDEO") play(element);
   }
 
   function load(item) {
@@ -104,6 +130,12 @@
     setTimeout(poll, 1000);
   }
 
+  for (const type of ["contextmenu", "dragstart", "selectstart"]) {
+    document.addEventListener(type, (event) => event.preventDefault());
+  }
+  stage.addEventListener("click", (event) => {
+    if (event.target.tagName === "VIDEO") play(event.target);
+  });
   poll();
 </script>
 </body>

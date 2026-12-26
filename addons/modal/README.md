@@ -1997,7 +1997,9 @@ commands as they were run).
 The Cut Room and HyperFrames have no application, so their screen is a page the
 session serves to itself: the newest finished picture or video in the project
 folder, whole on a dark background with its file's name under a corner, a video
-muted and looping, and, while there is none, the engine's name with one line.
+muted and looping for three minutes and then paused on a frame until it is
+clicked, so a screen nobody watches stops costing the machine its decode, and,
+while there is none, the engine's name with one line.
 No log, command, or path is on it, and neither image holds a terminal emulator.
 `selkies-modal-work` (`work/work.py`), which each engine's autostart runs,
 serves it on port 3020 of the Sandbox's loopback to requests named for this
