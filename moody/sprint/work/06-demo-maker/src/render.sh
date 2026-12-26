@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# Renders V35, V36, V37, V38, V39, V40, V41, V42, or V54: sh render.sh <v35|v36|v37|v38|v39|v40|v41|v42|v54> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
+# Renders V31, V35, V36, V37, V38, V39, V40, V41, V42, or V54: sh render.sh <v31|v35|v36|v37|v38|v39|v40|v41|v42|v54> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
 # beside itself with this folder's ad and shaders, since it loads an ad from its own folder; the copy
 # is removed afterwards. Needs `npm ci` in moody/web and moody/sprint/tools/setup.py.
 set -eu
@@ -58,7 +58,7 @@ case $card in v35 | v36) printf '.ad-hook { justify-content: flex-start; left: 3
 # V40's cover stands small enough to leave the song's card above it.
 [ "$card" != v40 ] || printf '.ad-card .ui-card img { max-height: 150px; width: auto; margin-inline: auto; }\n' >>"$copy/src/ad.css"
 [ "$card" != v39 ] || printf '.ad-composer .composer { margin-bottom: 0; }\n' >>"$copy/src/ad.css"
-if [ "$card" = v40 ] || [ "$card" = v42 ] || [ "$card" = v54 ]; then
+if [ "$card" = v40 ] || [ "$card" = v42 ] || [ "$card" = v54 ] || [ "$card" = v31 ]; then
   # Word times come from the Scout's reader, which lives on that seat's branch.
   mkdir -p "$work/scout"
   git -C "$here" show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py >"$work/scout/read_aloud.py"
@@ -67,7 +67,15 @@ fi
 cd "$copy"
 # clip <name> <seconds>: renders a shader's clip once.
 clip() { [ -f "$media/clips/$1.mp4" ] || node shade.ts "shaders/$1.glsl" --seconds "$2" --out "$media/clips/$1.mp4" --scale 1; }
-if [ "$card" = v35 ]; then
+if [ "$card" = v31 ]; then
+  # The chair's film, two processes side by side (about 20 minutes).
+  for k in 0 1; do
+    /opt/moody-tools/bin/python -I "$here/chair/chair.py" "$work/frames" $(seq $k 2 491) >"$work/chair$k.log" &
+  done
+  wait
+  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -vf scale=1080:1920:flags=lanczos \
+    -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/chair.mp4"
+elif [ "$card" = v35 ]; then
   for look in paper ink neon; do
     node shade.ts "shaders/$look.glsl" --still 1.5 --out "$media/keys/look_$look.jpg" --scale 0.4
   done
