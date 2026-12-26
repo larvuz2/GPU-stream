@@ -1,0 +1,18 @@
+{
+  "card": "V61",
+  "title": "The shadow that missed the bus",
+  "seconds": 20.0,
+  "turns": {
+    "bus_leaves": 3.0,
+    "night": 5.2,
+    "stranger_sits": 9.4,
+    "bus_back": 14.0,
+    "it_fits": 17.0
+  },
+  "lufs": -14.1,
+  "true_peak_dbtp": -2.0,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/morebeds.py"
+}

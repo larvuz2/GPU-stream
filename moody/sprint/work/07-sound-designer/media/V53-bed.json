@@ -1,0 +1,18 @@
+{
+  "card": "V53",
+  "title": "The church that moved across town",
+  "seconds": 20.0,
+  "turns": {
+    "rolling": 0.0,
+    "beat": 0.833,
+    "bar": 2.5,
+    "tower_high": 12.5,
+    "arrives": 17.5
+  },
+  "lufs": -14.0,
+  "true_peak_dbtp": -3.0,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/morebeds.py"
+}

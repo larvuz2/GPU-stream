@@ -1,0 +1,17 @@
+{
+  "card": "V60",
+  "title": "The robot and the umbrella",
+  "seconds": 20.0,
+  "turns": {
+    "rain": 0.0,
+    "bird_under": 11.0,
+    "thank_you": 16.5,
+    "settle": 17.6
+  },
+  "lufs": -14.2,
+  "true_peak_dbtp": -2.0,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/morebeds.py"
+}
