@@ -5,7 +5,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
   V38's picture: the demo film's two reference pictures over the captures of the studio's take card
-  (shoot.ts), with a cursor, captions, and close-ups of its price, each frame a function of its time through seek(seconds). render.ts copies this page
+  (shoot.ts): its Length control and its Generate button close up in one picture, a bar as long as the video, a cursor, and captions, each frame a function of its time through seek(seconds). render.ts copies this page
   beside the captures.
 -->
 <meta charset="utf-8">
@@ -20,6 +20,8 @@
   #note { left: 20px; width: 360px; top: 366px; text-align: center; font: 500 12px Inter, sans-serif; color: #9a98a3; }
   #panel { left: 0; top: 388px; width: 432px; height: 380px; overflow: hidden; }
   #card { left: 20px; width: 360px; }
+  #bar { left: 38px; top: 236px; height: 40px; border-radius: 10px; background: #d7fb6f; color: #16170f; font: 800 22px/40px "Inter Display", Inter, sans-serif; text-align: center; }
+  #slot { left: 38px; top: 236px; width: 356px; height: 40px; border-radius: 10px; background: #000a; border: 2px solid #ffffff55; }
   #shade { left: 0; top: 388px; width: 432px; height: 380px; background: #0b0b0d; }
   .close { overflow: hidden; border-radius: 16px; box-shadow: 0 10px 40px #000c; }
   #cursor { width: 34px; height: 34px; filter: drop-shadow(0 2px 3px #000a); }
@@ -30,11 +32,14 @@
 <div class="tile" style="left:0"><img id="mara" src="mara.webp"></div>
 <div class="tile" style="left:217px"><img id="house" src="house.webp"></div>
 <div id="fade"></div>
+<div id="slot"></div>
+<div id="bar"></div>
 <div id="caption"></div>
 <div id="note">An example price, from the studio&rsquo;s demo</div>
 <div id="panel"><img id="card"></div>
 <div style="left:0;top:388px;width:432px;height:18px;background:linear-gradient(#0b0b0d,#0b0b0d00)"></div>
 <div id="shade"></div>
+<div class="close" id="lengthBox"><img id="lengthImg"></div>
 <div class="close" id="close"><img id="closeImg"></div>
 <div id="ring"></div>
 <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 11.5-7 .8 4 7.2-3.3 1.6-3.8-7.3L4 20z" fill="#fff" stroke="#111" stroke-width="1.3"/></svg>
@@ -43,10 +48,14 @@
   <div id="address" style="top:108px;font:800 56px 'Inter Display',Inter;color:#d7fb6f">moody.tools</div>
 </div>
 <script>
+/* The Length and Frame controls, in the card's CSS pixels. */
+const LENGTH = { x: 24, y: 145, width: 150, height: 52 };
 /* Stage pixels per CSS pixel of the card, and the captures' pixels per CSS pixel. */
 const K = 360 / 248, DSF = 5;
-const CAPTIONS = [[0, 'See the price before it\u2019s made.'], [2.5, 'It\u2019s ten seconds long.'], [4.6, 'I cut it to five.'], [7.5, 'Now it\u2019s nine credits.'], [9.8, 'Nothing\u2019s made until I press Generate.'], [13.2, '']];
-const PRESSES = [4.9, 5.6];
+const CAPTIONS = [[0, 'See the price before it\u2019s made.'], [2.5, 'It\u2019s ten seconds long.'], [4.6, 'I cut it to five.'], [6.2, 'Now it\u2019s nine credits.'], [8.5, 'Nothing\u2019s made until I press Generate.'], [11.7, '']];
+/* When the length is chosen: the length, the price, and the bar all change on this frame. */
+const CUT = 5.6;
+const PRESSES = [4.9, CUT];
 const $ = (id) => document.getElementById(id);
 let boxes;
 const clamp = (v) => Math.min(1, Math.max(0, v));
@@ -61,13 +70,12 @@ async function use(img, name) {
   await img.decode();
 }
 
-/* The price's button, cut from a capture and shown the width of the frame's safe area, centered on y. */
-async function price(name, y, scale, opacity) {
-  const b = boxes[name].generate, img = $('closeImg');
+/* A part of a capture, given in the card's CSS pixels, shown `wide` stage pixels across from `left`, its middle on `y`. */
+async function cut(box, img, name, part, left, y, wide, scale) {
   await use(img, name);
-  const s = 356 / b.width;
-  Object.assign($('close').style, { left: '22px', top: y - b.height * s / 2 + 'px', width: b.width * s + 'px', height: b.height * s + 'px', transform: `scale(${scale})`, opacity });
-  Object.assign(img.style, { width: img.naturalWidth / DSF * s + 'px', left: -b.x * s + 'px', top: -b.y * s + 'px' });
+  const s = wide / part.width;
+  Object.assign(box.style, { left: left + 'px', top: y - part.height * s / 2 + 'px', width: wide + 'px', height: part.height * s + 'px', transform: `scale(${scale})` });
+  Object.assign(img.style, { width: img.naturalWidth / DSF * s + 'px', left: -part.x * s + 'px', top: -part.y * s + 'px' });
 }
 
 window.load = async (given) => { boxes = given; await document.fonts.ready; await Promise.all([...document.images].filter((i) => i.getAttribute('src')).map((i) => i.decode())); };
@@ -79,28 +87,26 @@ window.seek = async (t) => {
   $('mara').style.transform = `scale(${1.3 - 0.015 * t}) translateX(${3 - 0.25 * t}%)`;
   $('house').style.transform = `scale(${1.04 + 0.016 * t}) translateX(${-1 + 0.25 * t}%)`;
 
-  const name = t < 5.6 ? 'at10' : 'at5';
-  /* The card's top within the panel: at its length, or at the foot with its price. */
-  const atLength = -62 * K;
-  const atFoot = 232 - (boxes.at5.generate.y + boxes.at5.generate.height) * K;
-  const down = ease(t, 6.9, 7.8);
-  const top = mix(atLength, atFoot, down);
+  const name = t < CUT ? 'at10' : 'at5';
   await use($('card'), name);
-  $('card').style.top = top + 'px';
+  $('card').style.top = -62 * K + 'px';
+  $('shade').style.opacity = 0.96;
 
-  /* The price alone, big: at the start, and again once the length is cut. */
-  const first = 1 - ease(t, 2.3, 2.7);
-  const second = ease(t, 7.8, 8.2);
-  const shown = t < 5 ? first : second;
-  const pop = t < 5 ? mix(1.04, 1, ease(t, 0, 0.5)) : mix(0.8, 1, second) * (1 + 0.012 * Math.max(0, t - 8.2));
-  if (shown > 0) await price(t < 5 ? 'at10' : 'at5', 480, pop, shown);
-  else $('close').style.opacity = 0;
-  $('shade').style.opacity = 0.93 * shown;
-  $('note').style.opacity = 1 - ease(t, 13.0, 13.3);
+  /* The length and its price, together for the whole film; the price jumps as the length is chosen. */
+  const after = Math.max(0, t - CUT);
+  const jump = t < CUT ? mix(1.04, 1, ease(t, 0, 0.5)) : 1 + 0.12 * Math.max(0, 1 - after / 0.35);
+  await cut($('lengthBox'), $('lengthImg'), name, LENGTH, 38, 450, 356, 1);
+  await cut($('close'), $('closeImg'), name, boxes[name].generate, 38, 560, 356, jump);
+  $('close').style.boxShadow = t >= CUT && after < 0.6 ? `0 0 ${60 * (1 - after / 0.6)}px #d7fb6f` : '0 10px 40px #000c';
 
-  const b = boxes.at10.length;
-  const length = [20 + (b.x + b.width / 2) * K, 388 + atLength + (b.y + b.height / 2) * K];
-  const path = [[0, 390, 640], [1.7, 300, 530], [2.4, 300, 530], [4.5, ...length], [6.0, ...length], [6.9, 340, 610], [8.4, 370, 620], [9.8, 360, 600], [11.2, 296, 508], [12.0, 296, 508], [13.2, 330, 560], [14.4, 300, 560], [16, 262, 462]];
+  const share = mix(1, 0.5, ease(t, CUT, CUT + 0.25));
+  $('bar').style.width = 356 * share + 'px';
+  $('bar').textContent = t < CUT ? '10 seconds' : '5 seconds';
+  $('note').style.opacity = 1 - ease(t, 11.5, 11.8);
+
+  const b = boxes.at10.length, k = 356 / LENGTH.width;
+  const length = [38 + (b.x + b.width / 2 - LENGTH.x) * k, 450 + (b.y + b.height / 2 - LENGTH.y - LENGTH.height / 2) * k];
+  const path = [[0, 390, 640], [2.4, 300, 520], [4.5, ...length], [6.4, ...length], [8.2, 370, 610], [9.8, 330, 578], [11.0, 320, 574], [12.0, 330, 560], [13.0, 300, 560], [15, 262, 462]];
   let x = path[path.length - 1][1], y = path[path.length - 1][2];
   for (let i = 1; i < path.length; i++) {
     if (t < path[i][0]) {
@@ -111,9 +117,9 @@ window.seek = async (t) => {
     }
   }
   const since = Math.min(...PRESSES.map((p) => (t >= p - 0.05 ? t - p : 9)));
-  Object.assign($('cursor').style, { left: x - 5 + 'px', top: y - 3 + 'px', transform: `scale(${since < 0.14 ? 0.82 : 1})`, opacity: t > 13.2 ? 0 : 1 });
+  Object.assign($('cursor').style, { left: x - 5 + 'px', top: y - 3 + 'px', transform: `scale(${since < 0.14 ? 0.82 : 1})`, opacity: t > 11.7 ? 0 : 1 });
   Object.assign($('ring').style, { left: x - 23 + 'px', top: y - 23 + 'px', opacity: since < 0.45 ? 1 - clamp(since / 0.45) : 0, transform: `scale(${0.3 + since * 2.4})` });
-  $('end').style.opacity = ease(t, 13.1, 13.4);
-  $('address').style.transform = `scale(${mix(0.8, 1, ease(t, 13.2, 13.6)) * (1 + 0.04 * ease(t, 14, 16))})`;
+  $('end').style.opacity = ease(t, 11.6, 11.9);
+  $('address').style.transform = `scale(${mix(0.8, 1, ease(t, 11.7, 12.1)) * (1 + 0.04 * ease(t, 12.5, 15))})`;
 };
 </script>

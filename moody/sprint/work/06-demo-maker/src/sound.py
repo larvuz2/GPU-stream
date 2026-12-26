@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Draft sound of V35, V36, V37, V38, V39, V41, and V42, synthesized here: the voice lines at their times, the effects, and the music.
 
-    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37|v38|v39|v41|v42]
+    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37|v38|v39|v40|v41|v42]
 
 V38 has no split-chat ad to mix it, so its soundtrack is also written whole, as `mix.wav`.
 """
@@ -54,9 +54,17 @@ LINES = {
         (0.1, "See the price before it's made."),
         (2.5, "It's ten seconds long."),
         (4.6, "I cut it to five."),
-        (7.5, "Now it's nine credits."),
-        (9.8, "Nothing's made until I press Generate."),
-        (13.4, "Open moody dot tools."),
+        (6.2, "Now it's nine credits."),
+        (8.5, "Nothing's made until I press Generate."),
+        (11.9, "Open moody dot tools."),
+    ],
+    "v40": [
+        (0.1, "A song, a cover, and a video."),
+        (2.8, "All in one project."),
+        (5.4, "A cover for it."),
+        (9.0, "Then a video that moves to it."),
+        (12.9, "Watch it follow the drums."),
+        (16.3, "Open moody dot tools."),
     ],
     "v41": [
         (0.1, "I described my flat."),
@@ -92,12 +100,12 @@ LINES = {
 def voice(folder: Path, card: str) -> None:
     """Speaks each line and lays it at its time, with the words' times beside it.
 
-    V38's and V42's words are timed by the voice model, through the Scout's `read_aloud.py`, which `render.sh`
+    V38's, V40's, and V42's words are timed by the voice model, through the Scout's `read_aloud.py`, which `render.sh`
     puts beside the audio folder; the other cards' times are `say.py`'s guesses.
     """
     scout = folder.parents[1] / "scout"
     timed = None
-    if card in ("v38", "v42"):
+    if card in ("v38", "v40", "v42"):
         sys.path.insert(0, str(scout))
         import read_aloud
 
@@ -242,7 +250,7 @@ def mix(folder: Path, seconds: float) -> None:
     put(folder / "music" / "bed.wav", 0, -17)
     for at in (4.9, 5.6):
         put(folder / "sfx" / "click.wav", at, -9)
-    for name, at, gain in (("boom_logo", 0.0, -15), ("flip", 6.9, -10), ("card_up", 7.75, -10), ("send", 5.65, -13), ("boom_logo", 13.1, -11)):
+    for name, at, gain in (("boom_logo", 0.0, -15), ("send", 5.6, -7), ("flip", 5.6, -9), ("boom_logo", 11.7, -11)):
         put(folder / "sfx" / f"{name}.wav", at, gain)
     out *= np.minimum(1, (seconds - span(seconds)) / 1.0)
     soundfile.write(folder / "mix.wav", (out / max(1.0, np.abs(out).max())).astype(np.float32), RATE)
@@ -260,7 +268,7 @@ def main() -> None:
     bed = played() if card == "v39" else music(21)
     soundfile.write(folder / "music" / "bed.wav", (bed / np.abs(bed).max() * 0.9).astype(np.float32), RATE)
     if card == "v38":
-        mix(folder, 16.0)
+        mix(folder, 15.0)
 
 
 if __name__ == "__main__":

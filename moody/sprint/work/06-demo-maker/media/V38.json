@@ -21,13 +21,13 @@
       "source": "Examples: the figures the demo studio's own card shows (?demo=take, moody/web/src/studio/demoTake.ts), labeled so on screen. Not a quote; the real price is the control plane's."
     }
   ],
-  "drawn_and_recorded": "The card is the studio's own, photographed in demo mode at a phone's width (src/price/shoot.ts): details open, the written prompt folded away, at ten seconds and again with the Length control set to five. The one edit to it is that the model's name is taken off. The cursor, the scrolling, the switch between the two captures, the large copy of the Generate button, and the captions are drawn by src/price/stage.html. Generate is never pressed. The two reference pictures are the demo film's, from moody/web/public/media. The default is assumed: with 'Generate videos without asking' on, a video is made without the press.",
+  "drawn_and_recorded": "The card is the studio's own, photographed in demo mode at a phone's width (src/price/shoot.ts): details open, the written prompt folded away, at ten seconds and again with the Length control set to five. The one edit to it is that the model's name is taken off. The video shows two parts cut from it close up, the Length control and the Generate button, placed one over the other; on the card itself they stand far apart. They, the bar as long as the video, the cursor, and the captions are put together by src/price/stage.html. Generate is never pressed. The two reference pictures are the demo film's, from moody/web/public/media. The default is assumed: with 'Generate videos without asking' on, a video is made without the press.",
   "credits": [
     "Pictures: the studio demo's own, moody/web/public/media",
     "Voice: Kokoro (Apache-2.0), voice af_heart",
     "Music and effects: synthesized by src/sound.py"
   ],
-  "seconds": 16.0,
+  "seconds": 15.0,
   "sound": "draft",
   "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v38 <scratch folder> --out V38.mp4"
 }
