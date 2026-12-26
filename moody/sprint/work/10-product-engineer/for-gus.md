@@ -6,7 +6,7 @@
 
 # For Gus
 
-Four lists. None of them has been tried by an agent: no agent here can reach fal, Stripe, Resend, Modal, or the database.
+Four lists, then three answers for the launch. None of the lists has been tried by an agent: no agent here can reach fal, Stripe, Resend, Modal, or the database.
 Do 1 first: while the fal account is locked, nobody gets a picture or a video.
 
 ## 1. The fal account
@@ -84,3 +84,22 @@ About ten minutes of work, plus the wait for DNS. The steps in the README's Mail
    resending `invoice.paid` from Stripe sends no second one. If a log line says a mail "was refused", it names the reason.
 
 Doing this before list 2 lets one purchase check both.
+
+## 5. Three answers for the launch
+
+**Stopping the free credits in a hurry.** In Modal, Secrets, `moody`, set `MOODY_SIGNUP_GRANTS_PER_NETWORK` to `0`, and
+deploy `main` (`addons/modal/selkies-modal modal deploy moody/control/app.py`) so that running servers read it. New accounts
+then get none. *You should see* a new sign-up with 0 credits. Four things to know: it is decided once per person, so someone
+who signs up meanwhile gets none later either; credits already given stay; the site goes on promising 300 until it is
+changed and built again; and the replies a visitor gets before signing up are a separate cost, capped by
+`MOODY_GUEST_DAY_USD`. To give credits again, remove the variable and deploy. Read from the code, not tried.
+
+**Unsubscribing from marketing mail.** There is none, because Moody sends no marketing mail. It has three mails: the
+welcome, the receipt, and the failed payment. None has an unsubscribe link, and nothing records who agreed to marketing or
+who left. So do not send the launch email to Moody's accounts from this system. Use a mailing service with its own
+unsubscribe, and only people who agreed to hear from you.
+
+**The public address of the MCP server.** There is one: the API's address with `/mcp` at the end. Going by the README it is
+`https://gus-65846--moody-control-api.us-east.modal.run/mcp`; it was not opened from here. The exact one is in Moody, in
+Settings, Connections, in the command for Claude Code. It needs a key from Settings, API keys. For a directory listing you
+may prefer an address on moody.tools: that one names your Modal account and changes if the service moves.

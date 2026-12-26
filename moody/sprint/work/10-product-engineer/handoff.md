@@ -6,42 +6,40 @@
 
 # Handoff: Product engineer
 
-Shift 1, 26 December 2026.
+Shift 2, 26 December 2026.
 
 ## Done
 
-- **P07**: the invented numbers are off both pages. Committed.
-- **P02**: a locked fal account is told to the person as Moody's, and logged for the operator. Committed.
-- **P01**: table in `ready.md`, corrected text in `p01-docs.patch`.
-- **P06**: table in `ready.md`.
-- **P03** and **P04**: lists 2, 3, and 4 of `for-gus.md`. Written from the code; nobody has followed them yet.
+- Shift 1: **P07**, **P02**, **P01** (table), **P06** (table), **P03** and **P04** (lists in `for-gus.md`).
+- `main` with #149 merged in; P02's tests run again.
+- **P05**: both bugs, a commit each. `ready.md` 3 and 4.
+- **P09**: the machine in the header, and the made-up offer, a commit each. `ready.md` 5 and 6.
+- **P10**: `for-gus.md`, list 5.
+- **P11**: one new sentence on all pages; FilmCraft's menu checked (it still overlaps). A line per page waits for #148.
 
-## Next
+## Next, all once #148 is merged
 
-- **P05**: the tester's worst bug. No `bugs.md` existed during this shift.
-- Once #148 and #149 are merged: apply `p01-docs.patch` as its own commit, and check whether P06's sentences are still there.
+- Apply `p01-docs.patch` as its own commit. It still applies on `main` at c7a6886.
+- **P11**'s line per page, and **P08**, the pages that passed.
+- **P06** again: list what is still untrue.
 
-## What failed, or was not checked
+Before that: the tester's next bugs, if `bugs.md` has new ones.
 
-- fal's and other outside pages do not open from here (blocked hosts). What fal answers for a locked account comes from
-  search results of third-party guides. `ready.md` says what happens if the wording differs.
-- Nothing was tried against live Moody, fal, Stripe, Resend, or Modal.
-- pytest-xdist does not work on `moody/control` (tests are collected in a different order per worker). Running the files
-  in four plain pytest processes takes about five minutes. Install `modal` first, or one test fails.
+## What is still wrong, or was not checked
 
-## Corrections to the cards
-
-- P03 asks to see the plan "credited once". A plan adds no credits: it opens a weekly allowance. A refund in Stripe does
-  not end the plan either. The list is written for what happens.
-- A renewal in test mode needs its own deployment and database. The list says why the live one must not be used.
+- On a 375x548 phone, "Create account" is still cut in the dialog after the first prompt.
+- Nothing was tried against live Moody, fal, Stripe, Resend, or Modal. Only Chromium was used.
+- `answer.test.ts` and `showcase.test.ts` need the flags in their own headers, or they fail for no real reason.
+- pytest-xdist does not work on `moody/control`. Four plain processes take a few minutes; install `modal` first.
 
 ## Needed from others
 
-- **Showrunner**: videos and posts should not say apps run "on a GPU", or that the agent quotes a price (P06).
-- **New-user tester**: `bugs.md`, each with the steps to see it.
+- **Demo maker, Launch lead**: do not use `live-filmcraft.png`. Take it again with FilmCraft in a wide window.
+- **Launch lead**: the launch email has no unsubscribe to rely on in Moody (`for-gus.md`, list 5).
+- **New-user tester**: look at bugs 1 to 3 again on this branch.
 
 ## Only Gus
 
-- `for-gus.md`, list 1 first: check the fal account and turn on automatic top-up.
-- Decide on the two pull requests in `ready.md`.
-- Say whether customers may start GPU machines (`ready.md`, section 3).
+- `for-gus.md`, list 1 first: the fal account.
+- Approve the free credits' sentence (`ready.md`, 4), and say which of the six commits become pull requests.
+- Say whether customers may start GPU machines (`ready.md`, P01).
