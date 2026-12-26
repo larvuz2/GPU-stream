@@ -1,0 +1,26 @@
+{
+  "card": "V80",
+  "title": "This film is a web page",
+  "style": "full screen: a lake town from noon to a sky of lanterns, with the one value that drives it on screen",
+  "feature": "HyperFrames: video written as a web page and rendered frame by frame",
+  "claims": [
+    {
+      "text": "This film is a web page. One number in it is the hour.",
+      "source": "src/lanterns/index.html and scene.js: the film is one HyperFrames composition, and its sky, sun, light, and windows are read from the CSS property --hour, which the box on screen shows. The lanterns run on a second value, not shown."
+    },
+    {
+      "text": "In Moody, switch on HyperFrames.",
+      "source": "https://moody.tools/text-to-animation/ (site/content/film.ts on main): switch on HyperFrames in Settings, under Video editing; the agent then writes the animation as HTML, CSS, and code and renders it frame by frame to MP4."
+    },
+    {
+      "text": "A page written in code, rendered by HyperFrames",
+      "source": "src/lanterns/render.sh: HyperFrames 0.10.75 from npm rendered it, on the sprint's own machine. A sprint agent wrote the page; Moody's agent did not, and no prompt made it. A post must not say otherwise."
+    }
+  ],
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer (tools/v80.py); voice: Kokoro af_heart"
+  ],
+  "seconds": 16.5,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v80.sh"
+}
