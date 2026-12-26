@@ -1,0 +1,23 @@
+{
+  "card": "V49",
+  "title": "A storm in a bottle",
+  "style": "C++ ray tracer: a glass bottle, a height-field sea, rain, and lightning in a lamplit toy room, staged in the manner of C++ 3D Styles",
+  "feature": "Films drawn in code",
+  "claims": [
+    {
+      "text": "Moody draws films in code",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat. This film itself is v49/bottle.cpp."
+    },
+    {
+      "text": "Open moody.tools",
+      "source": "The sprint's one line at the end."
+    }
+  ],
+  "credits": [
+    "C++ 3D Styles by petergpt and contributors (MIT); Archivo Black (OFL); no outside models, textures, or sounds.",
+    "Music: the maker's notes and effects; drums, low figure, and chords synthesized by the Sound designer"
+  ],
+  "seconds": 20,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V49"
+}

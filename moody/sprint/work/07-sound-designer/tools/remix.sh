@@ -2,8 +2,8 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# `sh remix.sh V01`, `V02`, `V03`, `V05`, `V29`, `V33`, `V52`, `V07`, `V12`, `V25`, `V26`, `V27`, `V28`, `V30`, `V35`, `V36`, `V37`, `V38`, `V39`, `V40`, `V41`, `V42`, or `V54`: mix the card again from its maker's branch, laid out as in their tree so that
-# their script finds `say.py`. The draft's picture is copied. Needs setup.py run and the maker's branch fetched (the Scout's too for V12).
+# `sh remix.sh V01`, `V02`, `V03`, `V05`, `V29`, `V33`, `V49`, `V51`, `V52`, `V07`, `V12`, `V25`, `V26`, `V27`, `V28`, `V30`, `V35`, `V36`, `V37`, `V38`, `V39`, `V40`, `V41`, `V42`, or `V54`: mix the card again from its maker's branch, laid out as in their tree so that
+# their script finds `say.py`. The draft's picture is copied. Needs setup.py run and the maker's branch fetched (the Scout's too for V12 and V51).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
@@ -15,6 +15,8 @@ case "$1" in
     V29) seat=05-film-maker; source=v29/make.py ;;
     V33) seat=05-film-maker; source=v33/make.py ;;
     V52) seat=03-shader-artist; source=v52/make.py ;;
+    V49) seat=05-film-maker; source=v49/make.py ;;
+    V51) seat=03-shader-artist; source=v51/make.py ;;
     V02) seat=03-shader-artist; source=v02/make.py ;;
     V07) seat=03-shader-artist; source=v07/make.py ;;
     V25) seat=05-film-maker; source=v25/make.py ;;
@@ -41,7 +43,7 @@ if [ "$1" = V28 ]; then
     git -C "$repo" show "$from:$dir/v28/run.py" > "$work/$dir/v28/run.py"
     git -C "$repo" show "$from:$dir/v28/camera.py" > "$work/$dir/v28/camera.py"
 fi
-if [ "$1" = V12 ]; then
+if [ "$1" = V12 ] || [ "$1" = V51 ]; then
     git -C "$repo" show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py > "$work/read_aloud.py"
 fi
 out="$here/../media/$1.mp4"
@@ -54,7 +56,8 @@ case "$1" in
     V03) "$python" "$here/v03.py" "$work/$dir/$source" "$work/draft.mp4" "$out" ;;
     V27) "$python" "$here/v27.py" "$work/draft.mp4" "$out" ;;
     V12) "$python" "$here/v12.py" "$work/$dir/$source" "$work/read_aloud.py" "$work/draft.mp4" "$out" ;;
-    V05|V29|V33|V52) "$python" "$here/$(echo "$1" | tr V v).py" "$work/draft.mp4" "$out" ;;
+    V51) "$python" "$here/v51.py" "$work/$dir/$source" "$work/read_aloud.py" "$work/draft.mp4" "$out" ;;
+    V05|V29|V33|V49|V52) "$python" "$here/$(echo "$1" | tr V v).py" "$work/draft.mp4" "$out" ;;
     V30) "$python" "$here/v30.py" "$work/draft.mp4" "$out" ;;
     V28) "$python" "$here/v28.py" "$work/$dir/v28" "$work/draft.mp4" "$out" ;;
     *) "$python" "$here/split.py" "$1" "$work/$dir/$source" "$work/draft.mp4" "$out" ;;
