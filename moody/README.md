@@ -628,6 +628,13 @@ as `GET /v1/me`'s `source` does. The operator's users table shows each
 account's row and a tally of the answers (`GET /v1/admin/users`'s `source` and
 `sources`). Without the migration nothing is kept and the page never asks.
 
+[`20270108000000_agent_controls.sql`](supabase/migrations/20270108000000_agent_controls.sql)
+keeps what the operator sets of the agent on the admin page's Agent view
+(`STUDIO.md`, The operator's settings for the agent): one row per save in
+`agent_controls`, which nothing changes or deletes after. Without it the agent
+runs as shipped, and the view shows everything and tries requests but cannot
+save.
+
 **Mail.** Moody mails a customer three times, through Resend
 (`control/mail.py`): a welcome when a new account is first read, if the
 auth server holds its sign-in address confirmed; a receipt for every payment of

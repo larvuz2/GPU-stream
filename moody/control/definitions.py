@@ -58,13 +58,12 @@ from pathlib import Path
 from typing import Any
 
 import memory
+from models import MODEL_TIERS
 from service import STARTABLE, Catalog
 
 HERE = Path(__file__).resolve().parent
 # The `disciplines` a skill or a subagent names to be offered to every project
 EVERY_DISCIPLINE = "all"
-# The model tiers a subagent's definition may name, the first being the agent's own model
-MODEL_TIERS = ("inherit", "balanced", "light")
 # The template an app's operator is made from, and the tools one drives its engine with unless the template says
 OPERATOR_TEMPLATE = "_operator.md"
 OPERATOR_TOOLS = ("engine_*", "preview")
@@ -107,6 +106,8 @@ class Skill:
     upstream: str = ""
     # Whether it is one of the person's own skills, kept in their account rather than in the image (`account_skill`)
     account: bool = False
+    # Whether the operator wrote its description over the file's (`controls.Controls.skills`)
+    redescribed: bool = False
 
 
 @dataclass(frozen=True)

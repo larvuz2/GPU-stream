@@ -70,8 +70,9 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import DECIDE_SECONDS, SPECS, TOOL_NAMES, Agent
+from agent import SPECS, TOOL_NAMES, Agent
 from api import create_app
+from controls import CORE_TOOLS, DIALS_BY_KEY
 from definitions import (
     agents_directory,
     operators,
@@ -84,7 +85,7 @@ from scripted_api import ScriptedAPI, system_text
 from scripted_loop import Reply
 from service import Sessions
 from proving import PLUGIN_NOTE
-from turn import ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, QUIET_NOTE, QUIET_STEPS
+from turn import ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, QUIET_NOTE
 from test_models import NEWER, NEWER_USD, with_a_newer_claude
 from test_own_loop_chain import CAST, PICTURE, SlowFal, face, of, story_card, style
 from test_api import (
@@ -114,6 +115,8 @@ from test_api import (
     write_definitions,
 )
 
+# How many silent steps the agent takes before it is reminded, as shipped
+QUIET_STEPS = DIALS_BY_KEY["quiet_steps"].value
 # What a request's system prompt contains, by whose it is
 AGENT, RESEARCH, OPERATOR = (
     "You are the Moody agent",
@@ -628,7 +631,7 @@ def test_a_question_ends_the_turn_and_holds_no_process_and_the_answer_resumes_th
         "question": "Color or black and white?",
         "options": ["Color", "Black and white"],
         "recommended": "Black and white",
-        "decide_seconds": DECIDE_SECONDS,
+        "decide_seconds": DIALS_BY_KEY["decide_seconds"].value,
     }
     assert not any(e["kind"] == "error" for e in log["events"])
 
@@ -1709,3 +1712,39 @@ if __name__ == "__main__":
         )
     )
 
+
+
+def test_with_tools_on_demand_the_program_sends_the_core_ones_and_finds_the_rest_for_the_agent_and_its_subagents(studio):
+    client, model = studio.client, studio.model
+    studio.store.insert("agent_controls", {"controls": {"dials": {"tool_loading": "on_demand", "helper_effort": "low"}}})
+    film = new_project(client)
+    listing = use("library_list")
+    model.script(
+        AGENT,
+        reply(use("ToolSearch", query="select:mcp__moody__media_edit", max_results=1)),
+        reply(use("Agent", subagent_type="research", description="Survey the library", prompt="List what the library holds.")),
+        reply(say("Done.")),
+    )
+    model.script(RESEARCH, reply(listing), reply(say("REPORT: the library is empty.")))
+    message(client, film["id"], "What do we have?")
+
+    first, *_, last = model.asked(AGENT)
+    names = {tool["name"] for tool in first["tools"] if not tool.get("defer_loading")}
+    assert {f"{PREFIX}{name}" for name in CORE_TOOLS} <= names and "ToolSearch" in names
+    assert not {f"{PREFIX}{name}" for name in SPECS if name not in CORE_TOOLS} & names, "the rest are left to be found"
+    assert "# Finding a tool" in system_text(first)
+    log = events(client, film["id"])["events"]
+    started = [event["data"] for event in log if event["kind"] == "tool_start"]
+    assert [call["tool"] for call in started][:1] == ["tool_search"] and started[0]["title"] == "Finding the right tool"
+    asked = model.asked(RESEARCH)
+    assert len(asked) == 2 and "REPORT: the library is empty." in json.dumps(last["messages"]), "a subagent works as ever"
+    assert not any(event["kind"] == "error" for event in log)
+
+
+def test_with_everything_as_shipped_the_program_is_given_every_tool_and_no_search(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    model.script(AGENT, reply(say("Hello.")))
+    message(client, film["id"], "Hi")
+    names = {tool["name"] for tool in model.asked(AGENT)[0]["tools"]}
+    assert f"{PREFIX}generate_video" in names and "ToolSearch" not in names

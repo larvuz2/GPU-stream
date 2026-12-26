@@ -232,6 +232,8 @@ from claude_agent_sdk import (
     UserMessage,
     create_sdk_mcp_server,
 )
+from claude_agent_sdk.types import McpSdkServerConfig
+from mcp.types import ListToolsResult
 
 from definitions import Skill, skill_document
 from looking import RESULT_PICTURE_BYTES
@@ -263,6 +265,8 @@ warnings.filterwarnings("ignore", category=CanUseToolShadowedWarning)
 # The name Moody's tools are served under, which the loop puts before each tool's own
 SERVER = "moody"
 PREFIX = f"mcp__{SERVER}__"
+# The field of a tool's `_meta` that has the program send its definition with every request, whatever else it leaves to be searched for
+ALWAYS_LOAD = "anthropic/alwaysLoad"
 # The loop's tool that hands a job to a subagent
 SUBAGENT_TOOL = "Agent"
 # How long a call's start waits for the block that makes the call to be reported before it is written anyway
@@ -322,6 +326,8 @@ class Settings:
     effort: str
     # What the agent's turn runs at instead where it starts with a production's ideas being found (`agent.opening_effort`)
     opening_effort: str
+    # What its subagents run at (`agent.helper_effort`)
+    helper_effort: str
     thinking: bool
     fallback_model: str
     budget_usd: float
@@ -478,14 +484,39 @@ def bundled_cli() -> str:
     return str(path)
 
 
-def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str]:
+def carrying(server: McpSdkServerConfig, names: frozenset[str]) -> McpSdkServerConfig:
+    """The in-process server with some of its tools marked to be in every request, where the program would leave each to be searched for.
+
+    The mark is a field of the tool's `_meta` (`ALWAYS_LOAD`), which the
+    program reads and the SDK's own tool definition has no place for, so it
+    is added to what the server lists.
+    """
+    if not names:
+        return server
+    listing = server["instance"].get_request_handler("tools/list")
+
+    async def marked(context: Any, params: Any) -> ListToolsResult:
+        listed = await listing.handler(context, params)
+        return ListToolsResult(
+            tools=[
+                tool.model_copy(update={"meta": {**(tool.meta or {}), ALWAYS_LOAD: True}}) if tool.name in names else tool
+                for tool in listed.tools
+            ]
+        )
+
+    server["instance"].add_request_handler("tools/list", listing.params_type, marked)
+    return server
+
+
+def child_environment(settings: Settings, workspace: Workspace, searching: bool = False) -> dict[str, str]:
     """The variables the loop's process runs with: the Anthropic key, the turn's own directories, and the loop's switches.
 
     The switches follow the SDK's guidance for a process that serves many
     people: no settings or memory read from the machine, no traffic but the
     model's, no work left running behind a turn's back (a subagent runs to
     its end before the step that started it returns), no subagent but the
-    ones defined, and every tool's definition given to the model up front.
+    ones defined, and every tool's definition given to the model up front,
+    unless the turn has some found by search (`searching`).
     The prompt is cached for an hour (the module's docblock). The auto-compact window bounds what a request reads (the module's
     docblock); the program takes no window under 100,000 tokens.
 
@@ -505,7 +536,7 @@ def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str
         "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
         "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
         "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS": "1",
-        "ENABLE_TOOL_SEARCH": "false",
+        "ENABLE_TOOL_SEARCH": "true" if searching else "false",
         "CLAUDE_CODE_AUTO_COMPACT_WINDOW": str(settings.context_tokens),
         "ENABLE_PROMPT_CACHING_1H": "1",
         "CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY": str(CALLS_AT_ONCE),
@@ -583,8 +614,9 @@ class Workspace:
         in the agent's workspace (`definitions.WORKSPACE_SKILLS`) and the
         Read tool cannot show. A vendored skill's `SKILL.md` is written as
         the model reads it, its overlay's text before upstream's
-        (`definitions.skill_document`), and so is a skill of the person's
-        account, which has no directory to copy (`definitions.account_skill`).
+        (`definitions.skill_document`), and so are one the operator described
+        anew (`controls.py`) and a skill of the person's account, which has
+        no directory to copy (`definitions.account_skill`).
         """
         for skill in skills:
             copy = self.skills / skill.name
@@ -592,7 +624,7 @@ class Workspace:
                 copy.mkdir()
             else:
                 shutil.copytree(skill.directory, copy, ignore=shutil.ignore_patterns(*SCRIPT_FILES))
-            if skill.upstream or skill.account:
+            if skill.upstream or skill.account or skill.redescribed:
                 (copy / "SKILL.md").write_text(skill_document(skill))
 
     def launcher(self, cli: str, names: list[str]) -> str:
@@ -693,24 +725,31 @@ class TurnLoop(BaseTurn):
 
         The program takes one effort for a session as it starts, so the turn
         keeps the one its project called for then (`agent.Agent.developing`).
-        A subagent would inherit it, so each is told the configured one.
+        A subagent would inherit it, so each is told its own. Where some tools
+        are found by search, the program lists those by name alone, and gives
+        the model its own search tool, a subagent's among them.
         """
         brief, settings, workspace = self.brief, self.settings, self.brief.workspace
         workspace.offer(brief.skills)
-        variables = child_environment(settings, workspace)
+        searching = any(tool.searched for tool in brief.tools)
+        variables = child_environment(settings, workspace, searching)
+        kept = [built_in.name for name, built_in in BUILT_INS.items() if searching or name != "tool_search"]
+        found = [BUILT_INS["tool_search"].name] if searching else []
         return ClaudeAgentOptions(
-            tools=[SUBAGENT_TOOL, *(built_in.name for built_in in BUILT_INS.values())],
+            tools=[SUBAGENT_TOOL, *kept],
             allowed_tools=[
                 *(loop_name(name) for name in brief.unasked),
                 BUILT_INS["web_search"].name,
                 BUILT_INS["web_fetch"].name,
+                *found,
             ],
             # A step never copies the whole conversation into a subagent: a subagent is handed one job
             disallowed_tools=[f"{SUBAGENT_TOOL}(fork)"],
             system_prompt={"type": "custom", "prompt": brief.system, "snapshot": False},
             mcp_servers={
-                SERVER: create_sdk_mcp_server(
-                    SERVER, tools=[self.served(tool) for tool in brief.tools]
+                SERVER: carrying(
+                    create_sdk_mcp_server(SERVER, tools=[self.served(tool) for tool in brief.tools]),
+                    frozenset(tool.name for tool in brief.tools if searching and not tool.searched),
                 )
             },
             strict_mcp_config=True,
@@ -727,10 +766,11 @@ class TurnLoop(BaseTurn):
                     description=subagent.description,
                     prompt=subagent.prompt,
                     tools=[loop_name(tool) for tool in subagent.tools]
-                    + ([BUILT_INS["read"].name] if subagent.skills else []),
+                    + ([BUILT_INS["read"].name] if subagent.skills else [])
+                    + found,
                     skills=list(subagent.skills) or None,
                     model=subagent.model,
-                    effort=settings.effort,
+                    effort=settings.helper_effort,
                 )
                 for subagent in brief.subagents
             }

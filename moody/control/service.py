@@ -256,6 +256,7 @@ import styles
 import takes
 import thumbs
 import timeline
+from controls import Controls
 from guest import inbox_key, network_key, secret_hash
 from generation import MADE_GROUPS, CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint, top_models
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
@@ -2115,6 +2116,7 @@ class Sessions:
         self.fal_client: Fal | None = None
         # The operator's choice of models as last read from the store (`model_choices`)
         self._model_choices: tuple[float, dict[str, str]] = (0.0, {})
+        self._controls: tuple[float, Controls] = (0.0, Controls())
         # The models the deployment's keys reach, which a person's `agent_model` is one of and a turn runs on
         self.models = models or Models(catalog.data, config)
         # OpenAI's side of a person's own ChatGPT plan, reached only for an account offered it (`chatgpt_offered`); and
@@ -3820,12 +3822,13 @@ class Sessions:
         """What one turn of this person's may spend on the model and how many steps it may take, and where that comes from.
 
         Each limit is the person's own setting where they made one, else the
-        deployment's default, and in either case no more than the deployment's
+        deployment's default, which the operator may set (`controls`), and in
+        either case no more than the deployment's
         ceiling, which also holds a setting made before the ceiling was
         lowered. `own`, `default`, and `max` are the three it is made from,
         for the page that lets the person change it.
         """
-        config = self.config
+        config = self.controls().applied(self.config)
         ceiling = {"turn_budget_usd": config.turn_budget_max_usd, "turn_limit": config.turn_limit_max}
         default = {"turn_budget_usd": min(config.turn_budget_usd, ceiling["turn_budget_usd"]), "turn_limit": min(config.turn_limit, ceiling["turn_limit"])}
         own = {name: profile.get(name) for name in LIMITS}
@@ -4076,6 +4079,33 @@ class Sessions:
                 log.warning("models: the operator's choice could not be read: %r", error)
         self._model_choices = (time.monotonic() + MARGIN_SECONDS, known)
         return known
+
+    def controls(self) -> Controls:
+        """What the operator sets of the agent (`controls.py`): the newest row of the `agent_controls` table.
+
+        What is read is kept for `MARGIN_SECONDS`, as the margins are, so an
+        operator's change reaches every container within that time, and a turn
+        under way keeps what it began with. A database from before the
+        table's migration has nothing set, and a read that fails otherwise
+        keeps what was last read, so a turn is never refused for it.
+        """
+        until, known = self._controls
+        if until > time.monotonic():
+            return known
+        try:
+            rows = self.store.rows("agent_controls", select="controls", order="id.desc", limit="1")
+            known = Controls.read(rows[0]["controls"]) if rows else Controls()
+        except httpx.HTTPError as error:
+            if isinstance(error, httpx.HTTPStatusError) and self.unmigrated(error):
+                known = Controls()
+            else:
+                log.warning("controls: the operator's settings of the agent could not be read: %r", error)
+        self._controls = (time.monotonic() + MARGIN_SECONDS, known)
+        return known
+
+    def forget_controls(self) -> None:
+        """Read the operator's settings afresh at their next use: this container's operator just changed them."""
+        self._controls = (0.0, self._controls[1])
 
     def forget_model_choices(self) -> None:
         """Read the operator's choices afresh at their next use: this container's operator just changed one."""

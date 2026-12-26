@@ -95,6 +95,7 @@ from test_api import (
     write_definitions,
 )
 import agent as agent_module
+from controls import DIALS_BY_KEY
 from generation import IMAGE_MODELS, Fal, GenerationStopped
 from scripted_fal import ScriptedFal
 from transcript import Transcript
@@ -108,14 +109,15 @@ from turn import (
     PICTURE_NOTE,
     PLAN_LIMITED,
     PLAN_REFUSED,
-    PICTURE_REMINDERS,
     QUIET_NOTE,
-    QUIET_REMINDERS,
-    QUIET_STEPS,
     TIME_REACHED,
     engines_note,
 )
 
+# When the agent is reminded to speak and to show its work, and how many times a turn, as shipped
+QUIET_STEPS, QUIET_REMINDERS, PICTURE_REMINDERS = (
+    DIALS_BY_KEY[key].value for key in ("quiet_steps", "quiet_reminders", "picture_reminders")
+)
 # Pieces of the system prompts a request is known by: the agent's, a subagent's, and a summary's
 AGENT_PROMPT, RESEARCH, SUMMARY = "You are the Moody agent", "RESEARCH-PROMPT", SUMMARY_SYSTEM[:40]
 # OpenRouter's list of models as `Models` reads it: one small model that calls tools and reads no pictures
@@ -1406,7 +1408,7 @@ def test_work_in_an_engine_the_person_sees_no_picture_of_reminds_the_agent_to_sh
         return [index for index, request in enumerate(provider.requests[since:]) if PICTURE_NOTE in json.dumps(request.messages[-1])]
 
     # Any time inside an engine's calls is due here, and none outside them
-    monkeypatch.setattr(turn_module, "PICTURE_SECONDS", 1e-9)
+    monkeypatch.setitem(DIALS_BY_KEY, "picture_seconds", replace(DIALS_BY_KEY["picture_seconds"], value=1e-9))
     since = len(provider.requests)
     provider.script(*[reply(use("library_list")) for _ in range(2)], reply(say("Listed.")), reply(say(OPEN)))
     message(client, film["id"], "List the library")
@@ -1426,7 +1428,7 @@ def test_work_in_an_engine_the_person_sees_no_picture_of_reminds_the_agent_to_sh
     message(client, film["id"], "Show me")
     assert reminded(since) == [], "not once a picture was shown"
 
-    monkeypatch.setattr(turn_module, "PICTURE_SECONDS", 3600)
+    monkeypatch.setitem(DIALS_BY_KEY, "picture_seconds", replace(DIALS_BY_KEY["picture_seconds"], value=3600))
     since = len(provider.requests)
     provider.script(reply(use("engine_exec", engine_id=eid, command="ls")), reply(say("Done.")), reply(say(OPEN)))
     message(client, film["id"], "Again")

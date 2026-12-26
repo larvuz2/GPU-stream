@@ -400,6 +400,7 @@ import anyio.from_thread
 import httpx
 from claude_agent_sdk import EffortLevel, SessionKey, get_session_messages_from_store, project_key_for_directory
 
+from controls import AS_SHIPPED, SAME_EFFORT, Controls
 from definitions import (
     AgentSpec,
     Skill,
@@ -1187,6 +1188,7 @@ def system_prompt(
     loop: str = CLAUDE_SDK,
     remembers: bool = False,
     memory_off: bool = False,
+    guidance: str = "",
 ) -> str:
     """The project's system prompt: what does not change with the work.
 
@@ -1409,7 +1411,7 @@ steps, subagents, or minutes of work) they pick it up from that message alone: s
 bold lead-ins, headings only when it is long. A delivery (a video, pictures, a
 document) ends on: at most a card of it, nothing on it to choose; a brief paragraph of what you did; then the
 changes offered in a line, or for long work the next steps in `ask_user`, no `recommended`. A revision, a fix,
-or an answer is no delivery: it ends on its result."""
+or an answer is no delivery: it ends on its result.""" + (f"\n\n{guidance}" if guidance else "")
 
 
 # What each turn's state says of what can be generated (`Agent.state`). Sound has a line of its own, beside the person's
@@ -3917,10 +3919,6 @@ BUILDING = TITLED | {"engine_start", "artifact", "game_script", "shader_check", 
 # What a tool's `approval` says where the person approves each call of it, and what a project's permissions say
 # where they no longer want to be asked
 APPROVAL_ASK = "ask"
-# How long after a question or card that the page could answer as it stands (a recommended option, a card whose
-# untouched lock-in is valid and approves nothing) the page answers it that way on the person's behalf (`decide_seconds`
-# on `ask` and `ui`), unless they touch it first
-DECIDE_SECONDS = 60
 # How an option of a question would say that it is the recommended one, in lowercase, which the page says itself
 RECOMMENDED_MARK = "(recommended"
 ALWAYS = "always"
@@ -4080,6 +4078,11 @@ def opening_effort(config: Config) -> str:
     return max(checked_effort(config), known_effort("MOODY_OPENING_EFFORT", config.opening_effort), key=EFFORTS.index)
 
 
+def helper_effort(config: Config, helper: str) -> str:
+    """The effort the turn's subagents work at: the operator's for them, or the agent's own (`controls.SAME_EFFORT`)."""
+    return checked_effort(config) if helper == SAME_EFFORT else helper
+
+
 def loop_settings(
     config: Config,
     limits: dict[str, Any],
@@ -4087,6 +4090,7 @@ def loop_settings(
     cap: tuple[float, bool],
     own_key: str | None = None,
     known: Callable[[str], Model | None] = lambda model_id: None,
+    helper: str = SAME_EFFORT,
 ) -> Settings:
     """What the deployment configures of the SDK's loop, the turn's model, and its person's limits (`Sessions.limits`).
 
@@ -4095,7 +4099,8 @@ def loop_settings(
     `cap` is what the turn's model may cost and whether the balance sets it
     (`Sessions.turn_cap`). A discovered model is asked for the effort it takes
     that is nearest each configured one. `known` prices what the program cannot
-    (`loop.billed`).
+    (`loop.billed`), and `helper` is the effort of its subagents
+    (`helper_effort`).
 
     Raises:
         ValueError: The configured effort is none the loop knows.
@@ -4108,6 +4113,7 @@ def loop_settings(
         model=model.id,
         effort=taken(checked_effort(config)),
         opening_effort=taken(opening_effort(config)),
+        helper_effort=taken(helper_effort(config, helper)),
         thinking=config.agent_thinking,
         fallback_model=config.agent_fallback_model,
         budget_usd=cap[0],
@@ -4130,6 +4136,7 @@ def own_settings(
     fallback: Model | None,
     cap: tuple[float, bool],
     own_key: bool = False,
+    helper: str = SAME_EFFORT,
 ) -> OwnSettings:
     """What the deployment configures of the Moody loop, the turn's model and fallback, and its person's limits.
 
@@ -4140,7 +4147,8 @@ def own_settings(
     a model on Moody's key. `cap` is what the turn's model may cost and
     whether the balance sets it (`Sessions.turn_cap`). `own_key` is whether
     that provider asks on what the person is billed for elsewhere: their own
-    Anthropic key, or their own ChatGPT plan.
+    Anthropic key, or their own ChatGPT plan. `helper` is the effort of its
+    subagents (`helper_effort`).
 
     Raises:
         ValueError: The configured effort is none the loop knows.
@@ -4150,6 +4158,7 @@ def own_settings(
         fallback=fallback if fallback is not None and fallback.provider == model.provider and fallback.id != model.id else None,
         effort=checked_effort(config),
         opening_effort=opening_effort(config),
+        helper_effort=helper_effort(config, helper),
         thinking=config.agent_thinking,
         budget_usd=cap[0],
         turn_limit=int(limits["turn_limit"]),
@@ -5141,6 +5150,9 @@ class Turn:
         # limits and settings as the turn began
         self.limits: dict[str, Any] = profile["limits"]
         self.settings: dict[str, Any] = profile["settings"]
+        # What the operator sets of the agent, as it was when the turn began, and the configuration with it applied
+        self.controls = sessions.controls()
+        self.config = self.controls.applied(sessions.config)
         # Whether ads are for its person (`Sessions.ads_open`), which each call that reaches a platform asks again
         self.ads_open: bool = profile["ads_open"]
         # What the ad platforms answered this turn, which a figure kept has to be in (`Agent.ads_recorded`)
@@ -5260,6 +5272,10 @@ class Turn:
         self.memory_block: str | None = None
         self.memory_block_at: int | None = None
         self.forgotten = False
+
+    def dial(self, key: str) -> Any:
+        """The value of one of the operator's dials for this turn (`controls.DIALS`)."""
+        return self.controls.dial(key, self.sessions.config)
 
     def took_in(self, source: str) -> None:
         """Note that outside content is about to reach the model, through a tool, a picture's reading, or attached files.
@@ -5876,10 +5892,69 @@ class Agent:
             raise ValueError(f"no model on offer here runs on the {loop} loop, which is the loop this turn is on")
         return loop, model
 
+    def job(
+        self,
+        prompt: list[dict[str, Any]],
+        project: dict[str, Any],
+        loop: str,
+        controls: Controls,
+        ads_open: bool = False,
+        own: Sequence[Skill] = (),
+        remembers: bool = False,
+        memory_off: bool = False,
+    ) -> Job:
+        """What a turn of a project is given, whichever loop runs it, with the operator's settings applied.
+
+        Code decides all of this and the model the rest: which skills, tools,
+        and subagents there are, in what order, and which of the tools a
+        request leaves to be searched for (`controls.py`). `own` are the
+        account's skills, and `remembers` whether its memory is on.
+        """
+        config = controls.applied(self.sessions.config)
+        offered = skills_for(controls.skills(self.skills), self.sessions.catalog, project["discipline"])
+        names = [skill.name for skill in offered]
+        withheld = withheld_tools(config, ads_open) | (frozenset() if remembers else MEMORY_TOOLS) | controls.off("tools")
+        on_demand = controls.on_demand(config)
+        served = {name: definition for name, definition in SPECS.items() if name not in withheld}
+        return Job(
+            system=system_prompt(
+                self.sessions.catalog,
+                project,
+                config.tiers,
+                names,
+                loop,
+                remembers=remembers,
+                memory_off=memory_off,
+                guidance=controls.guidance(names, config),
+            ),
+            prompt=prompt,
+            tools=[
+                ToolSpec(
+                    name,
+                    controls.described(name, definition["description"]),
+                    definition["input_schema"],
+                    definition["activity"],
+                    definition["read_only"],
+                    definition["alongside"],
+                    definition["ends_turn"],
+                    searched=on_demand and not controls.carried(name),
+                )
+                for name, definition in served.items()
+            ],
+            unasked=[
+                name
+                for name, definition in served.items()
+                if (definition["approval"] != APPROVAL_ASK and not controls.asks(name))
+                or (definition["always"] and project["permissions"].get(name) == ALWAYS)
+            ],
+            subagents=self.subagents(project, offered, loop, withheld, controls),
+            skills=[*offered, *own],
+        )
+
     async def work(self, turn: Turn, said: dict[str, Any]) -> None:
         """One turn: the loop and model it runs on, its session, what it is told, and the run itself.
 
-        What a turn is given is one `turn.Job`, whichever loop runs it; the
+        What a turn is given is one `turn.Job` (`job`), whichever loop runs it; the
         loops part in where they keep their sessions and how they run. The
         SDK's works in a directory of the project's own (`Workspace`) and
         keeps its session under that directory's key; Moody's keeps its own
@@ -5897,7 +5972,7 @@ class Agent:
             ValueError: The deployment's configuration leaves the turn no model or no effort to run with.
             RuntimeError: The turn is on the Moody loop and this agent was made without providers.
         """
-        config, catalog, project = self.sessions.config, self.sessions.catalog, turn.project
+        config, project, controls = turn.config, turn.project, turn.controls
         loop, model = self.chosen(turn)
         own_key = turn.own_key if model.provider == ANTHROPIC else None
         turn.on_own_key = own_key is not None or model.provider == CHATGPT
@@ -5909,46 +5984,12 @@ class Agent:
             await anyio.to_thread.run_sync(turn.event, "error", dict(CREDITS_STOPPED))
             return
         turn.developing = await anyio.to_thread.run_sync(self.developing, turn)
-        offered = skills_for(self.skills, catalog, project["discipline"])
         own = account_skills(turn.memory.skills, self.skills) if turn.memory is not None else []
         store = Transcript(self.store, turn.project_id)
-        withheld = withheld_tools(config, turn.ads_open) | (MEMORY_TOOLS if turn.memory is None else frozenset())
-        served = {name: definition for name, definition in SPECS.items() if name not in withheld}
-        unasked = [
-            name
-            for name, definition in served.items()
-            if definition["approval"] != APPROVAL_ASK or (definition["always"] and project["permissions"].get(name) == ALWAYS)
-        ]
         activities = {name: definition["activity"] for name, definition in SPECS.items()}
 
         def job(prompt: list[dict[str, Any]]) -> Job:
-            return Job(
-                system=system_prompt(
-                    catalog,
-                    project,
-                    config.tiers,
-                    [skill.name for skill in offered],
-                    loop,
-                    remembers=turn.memory is not None,
-                    memory_off=turn.memory_off,
-                ),
-                prompt=prompt,
-                tools=[
-                    ToolSpec(
-                        name,
-                        definition["description"],
-                        definition["input_schema"],
-                        definition["activity"],
-                        definition["read_only"],
-                        definition["alongside"],
-                        definition["ends_turn"],
-                    )
-                    for name, definition in served.items()
-                ],
-                unasked=unasked,
-                subagents=self.subagents(project, offered, loop, withheld),
-                skills=[*offered, *own],
-            )
+            return self.job(prompt, project, loop, controls, turn.ads_open, own, turn.memory is not None, turn.memory_off)
 
         if loop == CLAUDE_SDK:
             with Workspace(config.loop_root, turn.project_id) as workspace:
@@ -5964,8 +6005,11 @@ class Agent:
                     ]
 
                 prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, resume, history)
+                settings = loop_settings(
+                    config, turn.limits, model, cap, own_key, self.sessions.models.seen, turn.dial("helper_effort"),
+                )
                 brief = Brief(**vars(job(prompt)), session=session, resume=resume, store=store, workspace=workspace)
-                await TurnLoop(self, turn, brief, loop_settings(config, turn.limits, model, cap, own_key, self.sessions.models.seen), activities).run(self.loop)
+                await TurnLoop(self, turn, brief, settings, activities).run(self.loop)
             return
         if self.providers is None:
             raise RuntimeError("this agent was made without providers, so no turn can run on the Moody loop")
@@ -5974,7 +6018,7 @@ class Agent:
         messages = await conversation.load() if resume else []
         prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, resume, lambda: shaped(messages))
         models = self.sessions.models
-        settings = own_settings(config, turn.limits, model, models.get(config.agent_fallback_model), cap, turn.on_own_key)
+        settings = own_settings(config, turn.limits, model, models.get(config.agent_fallback_model), cap, turn.on_own_key, turn.dial("helper_effort"))
         provider = self.providers(model, own_key, turn.user.id)
         try:
             await OwnTurn(
@@ -6165,8 +6209,8 @@ class Agent:
         project = turn.project
         named = self.sessions.catalog.disciplines.get(project["discipline"], {}).get("opening_skill")
         skill = next((skill for skill in self.skills if skill.name == named), None)
-        offered = skills_for(self.skills, self.sessions.catalog, project["discipline"])
-        if not project.get("format") or skill is None or skill not in offered:
+        offered = skills_for(turn.controls.skills(self.skills), self.sessions.catalog, project["discipline"])
+        if not project.get("format") or skill is None or skill.name not in {one.name for one in offered}:
             return ""
         card = opening_card(skill, project["format"])
         if not card:
@@ -6549,7 +6593,8 @@ class Agent:
             log.warning("the reading of %s could not be kept", item["path"], exc_info=True)
 
     def subagents(
-        self, project: dict[str, Any], offered: list[Skill], loop: str = CLAUDE_SDK, withheld: frozenset[str] = frozenset()
+        self, project: dict[str, Any], offered: list[Skill], loop: str = CLAUDE_SDK, withheld: frozenset[str] = frozenset(),
+        controls: Controls = AS_SHIPPED,
     ) -> list[Subagent]:
         """The subagents a project is offered, as the loop the turn runs on takes them.
 
@@ -6563,7 +6608,8 @@ class Agent:
         model is the tier its definition names: as the deployment maps it for
         the SDK's loop, and by name for Moody's, which maps it on the agent's
         own provider (`Models.tier`). On the SDK's loop it is also told how
-        its tools are named there.
+        its tools are named there. What the operator switched off is left out:
+        a subagent, and of the others the tools (`controls.py`).
 
         Raises:
             ValueError: A definition names a tool there is none of.
@@ -6572,6 +6618,7 @@ class Agent:
         models = {"inherit": "inherit", **{tier: registry.tier_id(tier) for tier in ("balanced", "light")}}
         own = [name for name, definition in SPECS.items() if not definition["main_only"] and not definition["by_name"]]
         named_only = frozenset(name for name in withheld if SPECS.get(name, {}).get("by_name"))
+        off = controls.off("tools")
         named = [*own, *(name for name in BUILT_INS if name in ("web_search", "web_fetch"))]
         return [
             Subagent(
@@ -6579,13 +6626,18 @@ class Agent:
                 title=agent.title,
                 description=agent.description,
                 prompt=f"{agent.prompt}\n\n{SUBAGENT_NAMES if loop == CLAUDE_SDK else ''}{SUBAGENT_NOTE}",
-                tools=tuple(matching(agent.tools, [*named, *(name for name in agent.tools if SPECS.get(name, {}).get("by_name"))]))
+                tools=tuple(
+                    name for name in matching(agent.tools, [*named, *(name for name in agent.tools if SPECS.get(name, {}).get("by_name"))])
+                    if name not in off
+                )
                 if agent.tools else (),
                 skills=agent.skills,
                 model=models[agent.model],
                 tier=agent.model,
             )
-            for agent in agents_for(self.agents, self.derived, offered, self.sessions.catalog, project["discipline"], named_only)
+            for agent in controls.agents(
+                agents_for(self.agents, self.derived, offered, self.sessions.catalog, project["discipline"], named_only)
+            )
         ]
 
     def subagent_name(self, turn: Turn, agent_id: str | None) -> str:
@@ -6756,7 +6808,7 @@ class Agent:
         setting about video says nothing to a project that is not one.
         """
         catalog = self.sessions.catalog
-        offered = {skill.name for skill in skills_for(self.skills, catalog, discipline)}
+        offered = {skill.name for skill in skills_for(self.sessions.controls().skills(self.skills), catalog, discipline)}
         asked = []
         for setting in catalog.settings.values():
             skill = setting_skill(setting, settings.get(setting["id"], setting["default"]))
@@ -7155,11 +7207,16 @@ class Agent:
         `reason`, and a plan with a field that cannot stand, are refused
         before the person is asked anything. A change the person declined, or
         did not answer, is logged as that (`ads_outcome`).
+
+        The operator may have any other tool that changes something ask as
+        well (`controls.Controls.asks`); none that asks here can be made not to.
         """
         definition = SPECS.get(name)
         if definition is None:
             return False, f"There is no tool {name}."
-        if definition["approval"] != APPROVAL_ASK or (name == "http_request" and str(arguments.get("method") or "GET").upper() in relay.READS):
+        if definition["approval"] != APPROVAL_ASK and not turn.controls.asks(name):
+            return True, ""
+        if name == "http_request" and str(arguments.get("method") or "GET").upper() in relay.READS:
             return True, ""
         if name == "ads":
             if self.held(turn, name, agent_id):
@@ -7228,7 +7285,7 @@ class Agent:
             if privacy in ("unlisted", "private"):
                 return f"{'An' if privacy == 'unlisted' else 'A'} {privacy} post{carried}, in your name."
             return f"A post{carried} everyone there sees, in your name."
-        return ""
+        return "This studio asks you before this step."
 
     def treg_item(self, tool: str) -> str:
         """The margin item a treg tool's calls are charged under, by what its catalog entry says it makes (`spending_item`).
@@ -7591,7 +7648,7 @@ class Agent:
         no preference on carries none.
 
         A question with a recommendation carries `decide_seconds`
-        (`DECIDE_SECONDS`): the page sends the recommendation as the answer
+        (the operator's dial `decide_seconds`): the page sends the recommendation as the answer
         once that long has passed with the person not touching it, so a
         production does not stall on a choice the agent could make. A
         `public` question, about something others will see done in the
@@ -7635,9 +7692,9 @@ class Agent:
         """
         if turn.asked:
             raise Refused(409, "Ask one question at a time; ask this one after the person answers.")
-        if turn.questioned and not turn.wrote:
+        if turn.questioned and not turn.wrote and turn.controls.holds("answer_first"):
             raise Refused(409, UNANSWERED)
-        if REFERRING.search(question) and not turn.shown:
+        if REFERRING.search(question) and not turn.shown and turn.controls.holds("show_before_asking"):
             raise Refused(409, UNSHOWN_REFERENT)
         chosen = None if recommended is None else next((option for option in options if option.strip() == recommended.strip()), None)
         if recommended is not None and chosen is None:
@@ -7652,14 +7709,15 @@ class Agent:
                 "An option's text is only the option: take the words that say it is recommended out of it, and name "
                 "that option in recommended. Ask again.",
             )
-        if recommended is None and turn.delivery is not None and not self.told_before(turn, turn.delivery[1]):
+        ends_in_a_line = recommended is None and turn.delivery is not None and turn.controls.holds("short_endings")
+        if ends_in_a_line and not self.told_before(turn, turn.delivery[1]):
             raise Refused(409, *turn.delivery)
         turn.asked = True
         asked: dict[str, Any] = {"question": question, "options": options}
         if chosen is not None:
             asked["recommended"] = chosen
-            if not public:
-                asked["decide_seconds"] = DECIDE_SECONDS
+            if not public and (seconds := turn.dial("decide_seconds")):
+                asked["decide_seconds"] = seconds
         turn.event("ask", asked)
         return Result(
             "The question is with the person now, and this turn is over. Their answer is the next message you get.",
@@ -7700,7 +7758,7 @@ class Agent:
         (`soundtrack.wishes`), which is read here, on the call's own thread,
         since the end of a turn may not wait on the database.
         """
-        if kind == "video" and sound:
+        if kind == "video" and sound and turn.controls.holds("sound_always"):
             turn.mute = sound in reading.MUTE and not soundtrack.wishes(self.persons_words(turn))
 
     def silence_refused(self, turn: Turn, because: str | None) -> str | None:
@@ -7710,6 +7768,8 @@ class Agent:
         files, and it is no voice to speak in; words, where the person sent
         them as a wish for silence that still stands (`soundtrack.unasked`).
         """
+        if not turn.controls.holds("sound_always"):
+            return None
         given = (because or "").strip()
         if not given:
             return soundtrack.refusal()
@@ -7798,13 +7858,14 @@ class Agent:
             turn.words_done = True
             return
         speech = (
-            name == "generate_audio"
+            turn.controls.holds("words_first")
+            and name == "generate_audio"
             and arguments.get("kind") == "speech"
             and (arguments.get("save_to") or {}).get("section") != voices.SECTION
             and voices.is_stock(arguments.get("voice"))
         )
         road = self.cinematic(turn)
-        story = road and not turn.story_shown and not (
+        story = turn.controls.holds("story_first") and road and not turn.story_shown and not (
             name == "generate_image"
             and self.image_model(turn, arguments.get("model"), arguments.get("references"), arguments.get("resolution"))
             in ("quick", *IMAGE_MODELS["quick"])
@@ -7829,7 +7890,8 @@ class Agent:
             return
         why = [f"Show the person first, in your message, {' and '.join(unshown)}."]
         opens_with = self.sessions.catalog.disciplines.get(turn.project["discipline"], {}).get("opening_skill")
-        if speech and not road and opens_with == VIDEO_SKILL and self.look_unsettled(turn):
+        looks_first = turn.controls.holds("look_first")
+        if speech and not road and looks_first and opens_with == VIDEO_SKILL and self.look_unsettled(turn):
             why.append(LOOK_UNSETTLED)
         with turn.holding:
             if turn.held_at is None:
@@ -9332,7 +9394,8 @@ class Agent:
         if model is not None:
             return preset_named(model)
         fits = not resolution and len(references or []) <= IMAGE_REFERENCES["quick"]
-        return "quick" if fits and turn.developing and not self.film_locked(turn) else "best"
+        drafting = turn.controls.holds("draft_pictures") and turn.developing
+        return "quick" if fits and drafting and not self.film_locked(turn) else "best"
 
     def film_locked(self, turn: Turn) -> bool:
         """Whether the person approved a film's picture (`media_route.STYLE_TAG`) and another beside it, a face.
@@ -9588,8 +9651,8 @@ class Agent:
         return self.generated("video", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
 
     def asks_before_video(self, turn: Turn) -> bool:
-        """Whether a video waits for a take the person approved: always, unless they turned it off (`TAKE_SETTING`)."""
-        return self.takes_first and not turn.settings.get(TAKE_SETTING)
+        """Whether a video waits for a take the person approved: always, unless they (`TAKE_SETTING`) or the operator turned it off."""
+        return self.takes_first and turn.controls.holds("take_first") and not turn.settings.get(TAKE_SETTING)
 
     def tool_show_take(self, turn: Turn, title: str, takes: list[dict[str, Any]], look: str = "") -> Result:
         """Show the takes of one video or one sequence on a card the person edits and approves, and end the turn on it.
@@ -9655,7 +9718,7 @@ class Agent:
             raise Refused(400, invalid.message) from None
         references = [(reference.role, reference.tag) for take in proposed for reference in take.references]
         settled_by = {}
-        if self.look_unsettled(turn, references):
+        if turn.controls.holds("look_first") and self.look_unsettled(turn, references):
             problem = video_look.unheard(look, self.persons_words(turn) if look.strip() else [])
             if problem is not None:
                 scene = "person" if any(role == "character" for role, _ in references) else "place"
@@ -9668,7 +9731,7 @@ class Agent:
                 raise Refused(409, silent, SILENCE_HELD)
         unsaid = [take for take in proposed if take.audio is not False and not take.says_sound()]
         unwritten = [take.take_id for take in unsaid if not self.hushed(turn, take)]
-        if unwritten:
+        if unwritten and turn.controls.holds("sound_always"):
             raise Refused(409, soundtrack.unwritten(unwritten), SILENCE_HELD)
         proposed = self.takes_in_look(turn, proposed)
         lowered = {take.take_id: take.resolution for take in proposed if self.unasked_resolution(turn, take)}
@@ -9929,7 +9992,7 @@ class Agent:
         try:
             if preference not in ("quality", "price", "speed") or brief.keys() - media_route.PROPERTIES.keys():
                 raise ValueError("Use media_route's listed fields and a preference of quality, price or speed.")
-            plan = media_route.resolve(intent, **brief)
+            plan = media_route.resolve(intent, **brief, tuned=turn.controls.tuning(self.sessions.config))
         except ValueError as error:
             raise Refused(400, str(error)) from error
         if intent == "catalog":
@@ -9958,7 +10021,7 @@ class Agent:
                 self.store, turn.project_id, task, list(options),
                 reference_mix=sorted({media_route.ROLES[role] for role in media}), preference=preference,
             )
-            pilot = media_outcomes.use_measured_order(turn.project_id, self.sessions.config.media_ranking_percent)
+            pilot = media_outcomes.use_measured_order(turn.project_id, turn.config.media_ranking_percent)
             if len(options) > 1:
                 ranking = {"pilot": pilot, "default": next(iter(options)), "recommended": selection.endpoint,
                            "reason": selection.reason, "preference": preference}
@@ -9968,7 +10031,7 @@ class Agent:
                     plan["endpoints"].sort(key=lambda endpoint: endpoint != selection.endpoint)
                 else:
                     plan["model"] = options[selection.endpoint]
-        look_open = media_route.asks_look(plan) and self.look_unsettled(turn, files)
+        look_open = turn.controls.holds("look_first") and media_route.asks_look(plan) and self.look_unsettled(turn, files)
         if look_open:
             plan = media_route.look_first(plan)
         trace = {key: plan[key] for key in ("intent", "route", "next", "then", "operation", "selection", "rejected") if key in plan}
@@ -13573,7 +13636,7 @@ class Agent:
         one of a short video is noted as such (`delivered`).
 
         A card whose lock-in, pressed before anything is touched, sends an answer the page
-        accepts (`genui.sendable_as_shown`) carries `decide_seconds` (`DECIDE_SECONDS`): its
+        accepts (`genui.sendable_as_shown`) carries `decide_seconds` (the operator's dial `decide_seconds`): its
         starting values are the agent's recommendation, and the page locks it in with them once
         that long has passed untouched. A `public` card, one whose answer has something done in
         the person's name that others see, carries none and waits for them, and so does one that
@@ -13633,7 +13696,8 @@ class Agent:
             for sandbox in engines:
                 self.sessions.launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
         decides = not public and not approved and genui.sendable_as_shown(catalog, data)
-        turn.event("ui", {**data, "media": files, **({"decide_seconds": DECIDE_SECONDS} if decides else {})})
+        seconds = turn.dial("decide_seconds") if decides else 0
+        turn.event("ui", {**data, "media": files, **({"decide_seconds": seconds} if seconds else {})})
         ends = bool(waits)
         # An instant card is locked by the choice itself, any other by its button
         locks = "choose" if data.get("instant") else "lock it in"
@@ -16004,7 +16068,7 @@ class Agent:
             "instant": True,
             "waits": True,
             "media": [],
-            "decide_seconds": DECIDE_SECONDS,
+            **({"decide_seconds": seconds} if (seconds := turn.dial("decide_seconds")) else {}),
         }
         turn.event("ui", data)
         answer = {

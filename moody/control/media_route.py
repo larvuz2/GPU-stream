@@ -215,7 +215,7 @@ def resolve(
     width: int | None = None, height: int | None = None, fps: float | str | None = None,
     preserve: list[str] | None = None, language: str | None = None, output_format: str | None = None,
     direct: bool = False, preview: bool = False, developed: bool = False, silent_because: str | None = None,
-    approach: str | None = None,
+    approach: str | None = None, tuned: approaches.Tuning = approaches.AS_SHIPPED,
 ) -> dict[str, Any]:
     """Return the next step and the constraints it must preserve. Routes never execute a tool.
 
@@ -224,7 +224,8 @@ def resolve(
     `dialogue`). `preview` reaches `cinematic_guide` for a clip, and for a film or commercial
     only when it is `developed`, whatever its length. The plan of a film `developed` with a cast
     and no `location` says under `places` to make them (`UNPLACED`).
-    `approach` is looked up as `approaches.answer` reads it. `audio` false with a
+    `approach` is looked up as `approaches.answer` reads it, weighed as the operator has it
+    (`tuned`). `audio` false with a
     recording's tag as `silent_because` is a video of clips with no sound of their own, delivered
     with that recording; with the person's words, one delivered silent.
     """
@@ -232,8 +233,8 @@ def resolve(
         raise ValueError(f"Give the approach as text of at most {APPROACH_CHARACTERS} characters.")
     if intent == "catalog":
         if approach is not None:
-            return approaches.answer(approach)
-        return {"workflows": WORKFLOWS, "approaches": approaches.catalog(), "operations": {
+            return approaches.answer(approach, tuned)
+        return {"workflows": WORKFLOWS, "approaches": approaches.catalog(tuned), "operations": {
             key: {"roles": spec.required_roles, "one_of": spec.one_of, "controls": spec.required_controls}
             for key, spec in OPERATIONS.items()
         }}
@@ -290,7 +291,7 @@ def resolve(
     }.items() if value is not None}
     plan = {"intent": intent, "media": media, "constraints": constraints, "instruction": WORKFLOWS[intent]}
     if approach is not None:
-        plan["asked"] = approaches.answer(approach)
+        plan["asked"] = approaches.answer(approach, tuned)
     mute = audio is False and not soundtrack.names_recording(silent_because)
 
     if intent in SOUND_INTENTS and not local_only:
@@ -304,7 +305,7 @@ def resolve(
 
     def choose(route: str, tool: str | None = None, **steps: Any) -> dict[str, Any]:
         """Keep delivery constraints and reference roles even when a renderer is ruled out."""
-        fits = approaches.for_plan(intent, route, steps.get("operation"))
+        fits = approaches.for_plan(intent, route, steps.get("operation"), tuned)
         return {**plan, "route": route, "next": tool, **({"approach": fits} if fits else {}), **steps}
 
     if intent in ("prompt", "library", "review", "resume"):
