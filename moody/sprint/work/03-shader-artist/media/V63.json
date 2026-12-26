@@ -10,7 +10,7 @@
     {"text": "in most places, about 10 meters thick", "source": "https://science.nasa.gov/saturn/facts/ : the main rings are typically about 30 feet (10 meters) high (from the maker's knowledge, page not read this shift). Parts are much taller"},
     {"text": "a model as thin as a sheet of paper is 2.8 km wide ('almost 3 kilometers')", "source": "280,000 km / 10 m = 28,000,000; times 0.1 mm = 2.8 km. JPL's booklet 'Those Amazing Rings' makes the same comparison (named by the Showrunner's queue, not read this shift)"},
     {"text": "35 minutes on foot", "source": "2.8 km at 4.8 km/h"},
-    {"text": "not to scale", "source": "The ice sizes and spacing in the cross-section, the house's place beside it, the town, and the line widths are drawn; the radii of the rings, the Earths' size, the 10 m slab against the house, and the paper disk against the town are to scale"},
+    {"text": "not to scale", "source": "The ice sizes and spacing in the cross-section, the house's place beside it, the town with its stadium, park, and river, and the line widths are drawn; the radii of the rings, the Earths' size, the 10 m slab against the house, and the paper disk against the town are to scale"},
     {"text": "Drawn in code.", "source": "v63/v63.glsl and v63/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"}
   ],
   "credits": ["Voice: Kokoro af_heart, spoken with the Scout's read_aloud.py"],

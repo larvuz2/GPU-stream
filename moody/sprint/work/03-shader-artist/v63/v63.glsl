@@ -15,7 +15,7 @@ const float RIM = 2.326;                     // the F ring's radius
 const float S0 = 224.0;                      // frame pixels a unit when the whole system is in view
 const vec2 MID = vec2(540.0, 860.0);
 const float AIM = -2.02;                     // where on the ring line the zoom goes in
-const float ZOOM_AT = 11.6, ZOOM_END = 15.6, TOWN = 18.6;
+const float ZOOM_AT = 11.6, ZOOM_END = 14.4, TOWN = 18.6;
 const float ENTER = 12.0;                    // the ring's tip is out of frame when the cross-section takes over
 const float S_END = 34.0;                    // frame pixels a meter at the end of the zoom
 const vec3 SUNDIR = normalize(vec3(-0.55, 0.42, 0.72));
@@ -144,7 +144,7 @@ vec3 space(vec2 p, float t, float soft) {
     float settle = ease(3.5, 5.0, t);
     float roll = mix(mix(0.80 - 0.26 * ease(-0.6, 4.0, t), 0.10, settle), 0.0, ease(7.0, 10.4, t));
     float push = ease(ZOOM_AT, ZOOM_AT + 1.3, t);
-    float S = mix(S0 * (1.27 + 0.015 * t), S0, settle) * (1.0 + 0.07 * ease(9.6, 11.8, t)) * exp(push * log(ENTER / 1.07));
+    float S = mix(S0 * (1.06 + 0.012 * t), S0, settle) * (1.0 + 0.07 * ease(9.6, 11.8, t)) * exp(push * log(ENTER / 1.07));
     vec2 q = p - MID - vec2(0.0, 95.0 * (1.0 - settle));
     q = mat2(cos(roll), -sin(roll), sin(roll), cos(roll)) * q;
     float aim = AIM * ease(ZOOM_AT, ZOOM_AT + 1.2, t);
@@ -261,13 +261,13 @@ vec3 section(vec2 p, float t, float S, float soft) {
 
 // The town from above: blocks 120 m apart, streets, parks, and a river. `w` is meters.
 vec3 town(vec2 w, float px) {
-    vec3 col = vec3(0.23, 0.25, 0.29);
+    vec3 col = vec3(0.80, 0.78, 0.72);
     vec2 id = floor(w / 120.0), f = w - (id + 0.5) * 120.0;
     float park = step(0.86, h21(id + 4.0));
     float block = cover(box(f, vec2(50.0)), px);
     vec2 lot = floor((f + 50.0) / 25.0), lf = mod(f + 50.0, 25.0) - 12.5;
     float k = h21(id * 7.0 + lot);
-    vec3 ground = vec3(0.20, 0.33, 0.20);
+    vec3 ground = vec3(0.34, 0.52, 0.28);
     vec3 roof = k < 0.35 ? vec3(0.66, 0.30, 0.22) : k < 0.55 ? vec3(0.55, 0.57, 0.62) : k < 0.8 ? vec3(0.74, 0.62, 0.45) : vec3(0.30, 0.42, 0.55);
     vec2 size = vec2(7.0 + 4.0 * h21(lot + id), 7.0 + 4.0 * h21(lot - id));
     float home = cover(box(lf, size), px);
@@ -275,15 +275,30 @@ vec3 town(vec2 w, float px) {
     vec3 yard = mix(ground, ground * 0.55, shadow);
     vec3 built = mix(yard, roof * (lf.y * 0.02 + 0.9), home);
     float tree = cover(length(mod(w + 9.0 * vec2(n2(w / 30.0), n2(w / 30.0 + 9.0)), 18.0) - 9.0) - 6.0, px);
-    vec3 green = mix(ground, vec3(0.10, 0.26, 0.14), tree);
+    vec3 green = mix(vec3(0.42, 0.66, 0.30), vec3(0.20, 0.46, 0.22), tree);
     vec3 fill = mix(built, green, park);
     // Far off, one roof is smaller than a pixel: the block takes its own average.
-    vec3 average = mix(vec3(0.34, 0.33, 0.33), vec3(0.42, 0.34, 0.30), h21(id + 11.0));
-    fill = mix(fill, mix(average, vec3(0.15, 0.30, 0.17), park), smoothstep(1.3, 4.0, px));
+    // From far off a block still shows its rows of roofs.
+    vec3 average = mix(vec3(0.66, 0.53, 0.44), vec3(0.78, 0.45, 0.34), h21(id + 11.0));
+    average *= 0.86 + 0.24 * step(8.0, abs(f.y)) * step(8.0, abs(f.x));
+    fill = mix(fill, mix(average, vec3(0.34, 0.60, 0.28), park), smoothstep(1.3, 4.0, px));
     col = mix(col, fill, block);
     float river = abs(w.y - 0.35 * w.x + 950.0 + 260.0 * sin(w.x / 700.0)) - 90.0;
-    col = mix(col, vec3(0.10, 0.28, 0.45), cover(river, px));
-    return col * (0.85 + 0.3 * n2(w / 900.0));
+    // Two avenues, the river, a park, and a stadium: things whose size is known.
+    col = mix(col, vec3(0.97, 0.94, 0.84), cover(min(abs(w.x - 60.0), abs(w.y + 60.0)) - 22.0, px));
+    col = mix(col, vec3(0.16, 0.52, 0.80), cover(river, px));
+    vec2 g = w - vec2(220.0, -400.0);
+    float park_ = box(g, vec2(210.0, 170.0));
+    float wood = cover(length(mod(g + 14.0 * vec2(n2(g / 40.0), n2(g / 40.0 + 5.0)), 46.0) - 23.0) - 15.0, px);
+    col = mix(col, mix(vec3(0.45, 0.72, 0.30), vec3(0.16, 0.44, 0.20), wood), cover(park_, px));
+    col = mix(col, vec3(0.45, 0.78, 0.92), cover(length((g - vec2(-70.0, 30.0)) * vec2(1.0, 1.7)) - 80.0, px));
+    vec2 s = w - vec2(-330.0, 300.0);
+    float bowl = (length(s / vec2(135.0, 110.0)) - 1.0) * 110.0;
+    col = mix(col, vec3(0.93, 0.93, 0.96), cover(bowl, px));
+    col = mix(col, vec3(0.86, 0.34, 0.30), cover(bowl + 24.0, px));
+    col = mix(col, vec3(0.26, 0.68, 0.28), cover(box(s, vec2(68.0, 45.0)), px));
+    col = mix(col, vec3(1.0), cover(min(abs(box(s, vec2(60.0, 38.0))), box(s, vec2(2.0, 38.0))) - 2.0, px));
+    return col * (0.93 + 0.14 * n2(w / 900.0));
 }
 
 vec3 paper(vec2 p, float t, float soft) {
@@ -318,12 +333,15 @@ vec3 paper(vec2 p, float t, float soft) {
         col = mix(col, vec3(0.78, 1.0, 0.24), cover(dark, soft));
         vec2 at = v - vec2(-500.0 + 1000.0 * walk, 0.0);
         float dot_ = length(at) - 21.0 - 3.0 * sin(t * 18.0);
+        // The way walked, in the walker's color.
+        float trail = max(abs(v.y) - 9.0, max(-500.0 - v.x, v.x - (-500.0 + 1000.0 * walk)));
+        col = mix(col, vec3(1.0, 0.33, 0.26), cover(trail, soft) * step(22.2, t));
         col = mix(col, vec3(0.04, 0.05, 0.09), cover(dot_ - 6.0, soft) * step(22.2, t));
         col = mix(col, vec3(1.0, 0.33, 0.26), cover(dot_, soft) * step(22.2, t));
     }
     // Quiet ground under the words.
-    col *= 1.0 - 0.55 * smoothstep(1300.0, 1460.0, p.y);
-    col *= 1.0 - 0.55 * (1.0 - smoothstep(260.0, 520.0, p.y));
+    col *= 1.0 - 0.38 * smoothstep(1340.0, 1460.0, p.y);
+    col *= 1.0 - 0.5 * (1.0 - smoothstep(320.0, 400.0, p.y));
     return col;
 }
 
@@ -341,7 +359,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float t = iTime, soft = scale;
     vec3 col = t < ZOOM_AT + 1.3 ? space(p, t, soft) : t < TOWN ? section(p, t, sectionScale(t), soft) : paper(p, t, soft);
     vec2 v = p / vec2(1080.0, 1920.0) - 0.5;
-    col *= 1.0 - 0.45 * dot(v, v);
+    col *= 1.0 - (t < TOWN ? 0.45 : 0.15) * dot(v, v);
     col += (h21(fragCoord + fract(t) * 17.0) - 0.5) / 255.0;
     fragColor = vec4(col, 1.0);
 }

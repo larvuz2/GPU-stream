@@ -33,7 +33,7 @@ FPS, SECONDS, RATE = 30, 27.0, 48000
 TEXT_X = 515
 WHITE, LIME, PALE = (255, 255, 255), (198, 255, 61), (185, 200, 230)
 # The shader's zoom: when it goes in and ends, when the town cuts in, and its last scale in pixels a meter.
-ZOOM_AT, ZOOM_END, TOWN, S_END, ENTER = 11.6, 15.6, 18.6, 34.0, 12.0
+ZOOM_AT, ZOOM_END, TOWN, S_END, ENTER = 11.6, 14.4, 18.6, 34.0, 12.0
 # When each line starts, what is said, and the caption, with `|` between its rows.
 LINES = (
     (0.1, "Saturn's rings are about two hundred and eighty thousand kilometers wide.", "Saturn's rings: about|280,000 kilometers wide"),
@@ -41,7 +41,7 @@ LINES = (
     (7.6, "Now look at them from the edge.", "now look at them|from the edge"),
     (10.1, "They all but vanish.", "they all but vanish"),
     (12.1, "Come closer.", "come closer"),
-    (14.9, "In most places, they are about ten meters thick.", "in most places,|about 10 meters thick"),
+    (14.3, "In most places, they are about ten meters thick.", "in most places,|about 10 meters thick"),
     (18.75, "Make a model as thin as a sheet of paper,", "make a model as thin|as a sheet of paper,"),
     (21.6, "and it has to be almost three kilometers wide.", "and it has to be almost|3 kilometers wide"),
     (24.9, "Open moody dot tools.", ""),
@@ -132,7 +132,12 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
     word(TEXT_X, 385, "the rings, shrunk to match", SMALL, PALE, ramp(t, TOWN, 22.0, 0.01 if t < 19 else 0.3))
     wide = ramp(t, 22.3, 99.0, 0.3)
     word(TEXT_X, 300, "2.8 km", BIG, LIME, wide)
-    word(TEXT_X, 400, "35 minutes on foot", SMALL, WHITE, ramp(t, 23.0, 99.0, 0.3))
+    # Beside the walker, at the shader's own pace.
+    at = 40.0 + 1000.0 * min(max((t - 22.3) / 4.6, 0.0), 1.0)
+    word(min(max(at, 420.0), 660.0), 920, "35 minutes on foot", CAPTION, WHITE, ramp(t, 23.0, 99.0, 0.3))
+    # The two landmarks, where the shader's last framing puts them.
+    word(423, 690, "stadium", SMALL, WHITE, ramp(t, 22.4, 99.0, 0.3))
+    word(618, 1097, "park", SMALL, WHITE, ramp(t, 22.4, 99.0, 0.3))
 
     for index, (start, _, caption) in enumerate(LINES):
         if not caption:
