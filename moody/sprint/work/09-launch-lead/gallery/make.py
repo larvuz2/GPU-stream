@@ -27,8 +27,8 @@ SIZE = (1270, 760)
 
 # Slide 2: the studio's demo mode, as (left, top, right, bottom) of the Demo maker's picture, which is already cropped.
 # The cut drops the sidebar, the reply, the composer, and the panel that offers to connect social accounts, and keeps the
-# text legible. The numbers depend on the still, so render the slide again after the Demo maker changes it.
-STUDIO = "origin/claude/sprint-06-demo-maker:moody/sprint/work/06-demo-maker/media/stills/editor.png"
+# text legible. The still is named by its commit, so that a later crop of it does not move the numbers.
+STUDIO = "7222e14eb07c0ad7214b6530a3a5c8944fb97ee9:moody/sprint/work/06-demo-maker/media/stills/editor.png"
 STUDIO_CROP = (210, 96, 2680, 1052)
 STUDIO_TEXT = ("The agent cuts the film beside you", "The studio in demo mode: a scripted example.")
 
