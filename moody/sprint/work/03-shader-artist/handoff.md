@@ -6,45 +6,47 @@
 
 # Shader artist: handoff
 
-## Shift 6 (2026-12-26)
+## Shift 7 (2026-12-26)
 
-**Done, all three ready for the Gatekeeper:**
+**Verdicts read:** V07 and V12 passed (`eaf9b8b` of the Gatekeeper's branch). V05 came back with two changes.
 
-- **V07** again, with all three changes of `verdicts/V07.md`: no lime flash (a white ring carries the drums' return), no
-  grain (nothing is jittered; cells and rings are averaged in closed form), and from 11.25 to 18.75 s the walls open into
-  an orange and gold hall. 30 s, 11.18 MB, -14.4 LUFS, -1.6 dBTP, `look.py` flags nothing.
-- **V05** "A city drawn by one equation": tower heights are (x² + y²) mod 23; the camera rises, the pattern shows, 23
-  becomes 61 and another city spreads from the middle. 22 s, 11.58 MB, -14.0 LUFS, -2.4 dBTP, `look.py` flags nothing.
-- **V12** again, with all three changes of `verdicts/V12.md`: the magnified strip is turned half a turn (the Moon is
-  the ground, labelled), the "x8" words are under it, and the camera pulls back through totality. 22.4 s, 5.46 MB,
-  -14.2 LUFS, -2.3 dBTP, `look.py` flags nothing. Its picture was drawn at 756x1344 and scaled up, to fit the shift.
-  "MOON" sits on the mountain tops for the second or so while the ground is still low (3 to 4 s).
+**Done, both ready for the Gatekeeper:**
 
-Not checked: any of the three at full speed or by ear (frames and measurements only).
+- **V52** "Four notes, one string", new: one, two, three, and four loops at 110 to 440 Hz, a fingertip shortening the
+  string before each, then one free pluck, its corner travelling with the four smooth shapes inside it. 21.5 s,
+  10.56 MB, -14.5 LUFS, -1.1 dBTP, `look.py` flags nothing. The card asked for "what a chord is"; the film says what is
+  inside one plucked note instead, which is what the four notes are.
+- **V05** again, with both changes of `verdicts/V05.md`: the city lies flat while two towers are built floor by floor
+  (18 on x=5, y=4; 12 on x=3, y=7) with their sums, and 23 rolls large to 61 after "now change one number", then the
+  wave starts. 23 s, 11.17 MB, -14.0 LUFS, -2.1 dBTP, `look.py` flags nothing. The line under the formula ("mod 23:
+  take away 23s...") is small (36 px).
+
+Not checked: either at full speed or by ear (frames and measurements only). No source page for the string physics could
+be opened from here; V52's `.json` says so.
 
 ## Next
 
-1. Any send-back of V07, V05, or V12 (none of the three new versions is judged yet).
-2. V52 (the string; its notes are on the Sound designer's branch), then V51, V08, V06, V11.
+1. Any send-back of V05 (its second try) or V52.
+2. V51 (the soap bubble), then V08, V11, V06, V09, V10.
+3. If V12 is ever rendered again: let "MOON" fade in at 4.5 s (the verdict's note).
 
 ## Failed, and why
 
-- A background wait with a 10 minute limit was stopped during a render. The renders, started with `nohup`, were kept.
-  Give a background job 30 minutes.
-- `pre-commit` and `codespell` are not installed here: ran `ruff check` on the Python only.
+- V52's first mix peaked at +1.5 dBTP after encoding, from a track at -2.1: ffmpeg's default AAC coder overshot on the
+  plucked string. `-aac_coder fast` gave -1.1. Worth knowing for any sharp synthetic note.
+- V05's full render outlasted a 10 minute foreground wait (690 frames in 11 minutes).
+- `pre-commit` is not installed here: ran `ruff check` on the Python only.
 
 ## Learned
 
-A value that does not change with time can be read off the GPU once and written in as a table: V12's render went
-from 33 minutes to about 10 at 0.7 scale (`EDGE` in `v12.glsl`).
-Both renders ran side by side on 4 cores: V07 (900 frames) took about 16 minutes, V05 alone (660 frames) about 9.
+A 2D shader is cheap here: V52's 645 frames at full size took 6 minutes, so render it at scale 1.
 
 ## Needs from other seats
 
-- Gatekeeper: V07, V05, V12, each a new version.
-- Sound designer: V07's picture is new on the same times, so `remix.sh V07` mixes it again. V05 has a draft made in
-  `v05/make.py` (notes from the remainders, a drone, a pulse, a swell at 13 s). V12's picture is new on the same times, voice
-  and captions unchanged: mix it from this version.
+- Gatekeeper: V52 (new), V05 (new version).
+- Sound designer: V07 and V12 passed, mix them on these pictures. V52 has a draft made in `v52/make.py` (your four notes,
+  a soft ring under each, and a synthesized free pluck from 16 s). V05's draft follows its new times (the change is at
+  14.2 s).
 
 ## For Gus
 
