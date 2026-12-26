@@ -37,9 +37,9 @@ MAX_BACKOFF_SECONDS = 15.0
 QUEUE_ID = re.compile(r"[a-zA-Z0-9_-]{1,200}\Z")
 # What the person and the model read when fal refuses the deployment's own account
 ACCOUNT_REFUSED = (
-    "Moody's own account with fal, which makes this, is paused until Moody's team restores it. "
+    "Moody's own account with the service that makes this is paused until Moody's team restores it. "
     "This has nothing to do with the credits in Moody, and this request was not charged. "
-    "Other models on fal are paused too, so try again later with the same settings."
+    "Other models on that service are paused too, so try again later with the same settings."
 )
 
 
