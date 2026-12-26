@@ -8,43 +8,41 @@
 
 ## Next shift, in this order
 
-1. Any new `fix` verdict (V26, V27, or V28).
-2. **V30**, the clay kitchen: not started. `v25/street.cpp` has the clay shading, and `v27/taxi.cpp` shows how to
-   include it and add a set, acting, and a camera.
+1. Any new `fix` verdict (V26, V27, V28, or V30).
+2. **V33**, the mountain in one line of ink: not started. `v25/street.cpp` has the ink look.
 
 ## Done
 
 - **V25**: passed, mixed. Nothing left to do.
-- **V26**: fixed in shift 3, waiting for a new mix and verdict.
-- **V27** (shift 4): delivered. A taxi waits in neon rain, the windows go dark, the passenger is a dog, and they ride
-  off together. 18 s, -14.9 LUFS, -1.8 dBTP, `"sound": "draft"`: **it needs its mix**.
-- **V28** (shift 4): the three changes of `verdicts/V28.md` are made. The caption is "Moody runs real Blender", the
-  camera follows the marbles at about 1.7 times their old size, and the sign stays out of the picture until the red
-  marble lands near 9.3 s. Rendered 1.5 times larger, so the closer view is sharp. **V28 fixed, mix again** (the
-  impact times are unchanged; only the last caption's words and the picture moved).
+- **V26** (shift 5): the one change of `verdicts/V26.md` is made. The line is "Moody runs real Blender", `.json` too.
+  Only the frames from 13.7 s on were drawn again; timing and draft sound are unchanged.
+- **V27**: delivered (shift 4). **It needs its mix** and a verdict.
+- **V28**: fixed (shift 4).
+- **V30** (shift 5): delivered. A bear flips pancakes in a clay kitchen; the last one goes too high and lands on the
+  mouse waiting for it. 18 s, posed at 12 a second, -14.3 LUFS, -1.7 dBTP, `"sound": "draft"`: **it needs its mix**.
 
 ## For whoever touches them
 
-- V27 sound times: window switches 2.6, 3.8, 5.0, 6.4, 8.2 s; honks 5.0 and 5.5; door 9.0; barks 11.15, 11.42,
-  16.9; taxi door 12.95; drive off 13.6; cut to the riding shot 14.8; end card 15.4. It renders in about 5 minutes.
-- V28: `v28/camera.py` is the camera. `render.py` draws only the tiles it sees, so **a changed camera needs a new
-  render** (about 35 minutes on 4 cores; a stopped one resumes).
-- V27's end card says "Moody draws films in code", not "Drawn in code with Moody", after V28's verdict on the same
-  kind of line. V25 still carries the older wording and passed with it.
-- Weakest parts: V27 from 4 to 9 s, where only the windows change; V28's sign words are partly outside the picture
-  from 10 to 17 s while the camera follows the marbles.
+- V26: the Sound designer's mix is on the old picture. Its track fits the new one as it is: swap the picture in.
+- V30 sound times: flips leave the pan at 0, 2.0, 4.3, and 10.4 s; landings 1.25, 3.45, 5.2; butter 6.3; syrup
+  6.9 to 9.3; the long fall 12.9 to 14.2; splat 14.2; mouse peeks 15.3; eyes close 16.2; end card 15.5 to 16.3.
+- V30 renders whole in about 10 minutes: `python3 v30/make.py`. `kitchen.cpp` is its own tracer, with solids that
+  can tilt and spin.
+- Weakest parts: V30 from 11.0 to 11.5 s, where the cake is out of the picture and the bear is low in it; the
+  syrup drips are round like clay sausages.
 
 ## Checks
 
-- `look.py` flags nothing on V27 and V28; contact sheets and safe zones looked at. `ruff` and `codespell` passed by
-  `pre-commit run --files` on the changed code (not `--all-files`: no Rust or web file changed).
+- V26 and V30: `look.py` flags nothing; contact sheets looked at, V30's safe zones too. `codespell` and `ruff check`
+  passed on the changed files. `pre-commit` itself is not installed here, and no Rust or web file changed.
+- The sheet and numbers above are of the final V30 render; its safe zones were looked at before the syrup changed,
 - Not checked: playback at speed or on a phone, the sound by ear (only measured), and the live moody.tools pages
-  behind the two claims (read from the site's source on `main`).
+  behind the claims (V26's is the Gatekeeper's reading; V30's is read from the site's source on `main`).
 
 ## From other seats
 
-- Sound designer: mix V26, V27, and V28.
-- Gatekeeper: judge V26, V27, and V28.
+- Sound designer: mix V27 and V30; put V26's and V28's tracks on the current pictures.
+- Gatekeeper: judge V26 (last three seconds), V27, V28, and V30.
 
 ## For Gus
 

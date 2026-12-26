@@ -300,15 +300,18 @@ static Scene build(float t) {
         V tilt = norm(V{.1f, 1, .12f});
         s.disc(crown, .86f + .1f * squash, .11f, .1f, CAKE, tilt);
         s.ball(crown + tilt * .06f, {.66f, .2f, .64f}, CAKE, tilt);
-        s.ball(crown + tilt * .24f, {.6f, .07f, .58f}, SYRUP, tilt);
-        const float da[3] = {.75f, 1.75f, 2.45f}, dl[3] = {.2f, .09f, .16f};
-        for (int i = 0; i < 3; ++i) {
+        // A puddle that reaches over the rim, and runs off it where it is lowest.
+        s.disc(crown + tilt * .2f, .68f, .07f, .065f, SYRUP, tilt);
+        const float da[4] = {.55f, 1.2f, 1.95f, 2.6f}, dl[4] = {.2f, .07f, .24f, .1f};
+        for (int i = 0; i < 4; ++i) {
             V out{std::cos(da[i]), 0, std::sin(da[i])};
-            V lip = crown + out * .84f + V{0, .1f - .1f * out.z - .08f * out.x, 0};
-            s.rod(crown + out * .54f + tilt * .22f, lip, .045f, SYRUP);
-            V end = lip + V{0, -.05f - dl[i] * smooth(LAND, LAND + 1.5f, t), 0} + out * .03f;
-            s.rod(lip, end, .045f, SYRUP);
-            s.ball(end, .06f, SYRUP);
+            V flat = norm(out - tilt * dot(out, tilt));
+            V brim = crown + flat * .64f + tilt * .2f, lip = crown + flat * .87f + tilt * .08f;
+            V end = lip + V{0, -.04f - dl[i] * smooth(LAND, LAND + 1.5f, t), 0} + out * .02f;
+            s.ball(brim, {.16f, .07f, .16f}, SYRUP, tilt);
+            s.rod(brim, lip, .075f, SYRUP);
+            s.rod(lip, end, .05f, SYRUP);
+            s.ball(end, .068f, SYRUP);
         }
         s.ball(MOUSE_AT + V{0, .25f, -.05f}, {.27f, .3f, .25f}, MOUSE);
         for (int a = -1; a <= 1; a += 2) {
