@@ -115,7 +115,8 @@ def finish(video: Path, out: Path, spoken: np.ndarray, rest: np.ndarray, fade: f
         out.parent.mkdir(parents=True, exist_ok=True)
         lufs, peak = master(premix, out, ["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"], video)
     print(f"{out}: {lufs:.1f} LUFS, {peak:.1f} dBTP")
-    print(margin_report(spoken, rest))
+    if spoken.any():
+        print(margin_report(spoken, rest))
 
 
 def main() -> None:

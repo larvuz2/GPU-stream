@@ -1,0 +1,111 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""The final sound of a split-chat card, V35 or V36: the draft's voice and effects on their times, over a fuller bed.
+
+    /opt/moody-tools/bin/python split.py V35|V36 SOUND.py DRAFT.mp4 OUT.mp4
+
+`SOUND.py` is the demo maker's script, read from their branch: it speaks the card's lines and makes the effects,
+which are placed here at the times and levels of its ad, `src/ads/v35.ts` or `v36.ts`. The bed is new: a plucked
+figure at 96 beats a minute with a bass and a kick, loud enough to carry the stretches where nobody speaks, and
+landing on a held chord with three bells on the end card. V35 goes round in A minor; V36 starts there for the
+first project and turns to C where the second one opens.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import synth
+from mix import duck, finish, load, under
+from synth import RATE, hz
+
+AM, F, C, G = ("A2", "A3", "C4", "E4"), ("F2", "A3", "C4", "F4"), ("C2", "G3", "C4", "E4"), ("G2", "G3", "B3", "D4")
+
+
+@dataclass(frozen=True)
+class Card:
+    """What differs between the two cards.
+
+    `effects` are (effect, seconds, gain in dB[, seconds it is cut at]) as the card's ad lists them, `chords`
+    one a bar, and `end` the second the end card lands.
+    """
+
+    length: float
+    end: float
+    chords: tuple[tuple[str, str, str, str], ...]
+    effects: tuple[tuple, ...]
+
+
+CARDS = {
+    "V35": Card(18.4, 14.6, (AM, F, C, G), (
+        ("flip", 0.6, -16), ("flip", 1.3, -16), ("typing", 0.1, -24, 1.8), ("send", 1.95, -14), ("card_up", 2.35, -10),
+        ("hover_tick", 3.45, -10), ("flip", 3.4, -13), ("hover_tick", 4.65, -10), ("flip", 4.6, -13),
+        ("hover_tick", 5.95, -10), ("flip", 5.9, -13), ("click", 7.6, -9), ("flip", 7.4, -13), ("click", 8.6, -8),
+        ("burn", 10.3, -11), ("boom_logo", 14.6, -10), ("click", 16.7, -11))),
+    "V36": Card(17.8, 14.2, (AM, F, C, G, F), (
+        ("typing", 0.1, -24, 1.7), ("send", 1.85, -14), ("hover_tick", 2.25, -12), ("flip", 3.3, -10),
+        ("card_up", 3.6, -12), ("typing", 5.2, -24, 1.4), ("send", 6.65, -14), ("card_up", 7.6, -11),
+        ("burn", 10.1, -11), ("boom_logo", 14.2, -10), ("click", 16.3, -11))),
+}
+
+
+def bed(card: Card) -> np.ndarray:
+    """The music under the whole film."""
+    music = np.zeros((round(card.length * RATE), 2))
+    beat = 60 / 96
+    stop = card.end - 0.1
+    for bar in range(6):
+        start = bar * 4 * beat
+        if start >= stop:
+            break
+        root, *notes = card.chords[bar % len(card.chords)]
+        for step in range(8):
+            if start + step * beat / 2 < stop:
+                synth.place(music, synth.pluck(hz(notes[(0, 1, 2, 1)[step % 4]]) * 2, 0.9, 0.3 * (-1) ** step, 600 + step),
+                            start + step * beat / 2, 0.5)
+        for step in range(4):
+            at = start + step * beat
+            if at < stop:
+                synth.place(music, synth.kick(0.5), at, 0.3 if step % 2 == 0 else 0.18)
+                synth.place(music, synth.hat(0.02, 70 + step), at + beat / 2, 0.35)
+        held = min(4 * beat, card.end - start)
+        synth.place(music, synth.sub(hz(root), held, 0.02, 0.3), start, 0.3)
+        for note in notes:
+            synth.place(music, synth.pad(hz(note), held + 0.3, 0.3, 0.5, 1700), start, 0.13)
+    for note in ("C3", "G3", "C4", "E4", "D5"):
+        synth.place(music, synth.pad(hz(note), card.length - card.end, 0.02, 1.4, 2600), card.end, 0.17)
+    for i, note in enumerate(("E5", "G5", "C6")):
+        synth.place(music, synth.bell(hz(note), 2.5), card.end + 0.4 + i * 0.25, 0.3)
+    return synth.room(music, 0.4, 0.1)
+
+
+def main() -> None:
+    """Make the draft's voice and effects again, and mix them with the bed onto its picture."""
+    name, card = sys.argv[1], CARDS[sys.argv[1]]
+    script, video, out = (Path(a).resolve() for a in sys.argv[2:5])
+    spoken, effects = (np.zeros((round(card.length * RATE), 2)) for _ in range(2))
+    with tempfile.TemporaryDirectory() as folder:
+        work = Path(folder)
+        subprocess.run([sys.executable, "-I", str(script), str(work), name.lower()], check=True, capture_output=True)
+        voice = synth.filtered(load(work / "voice" / "voice.wav"), synth.HighpassFilter(75))
+        level = 0.6 / np.abs(voice).max()
+        synth.place(spoken, voice, 0, level)
+        for effect, at, gain, *cut in card.effects:
+            sound = load(work / "sfx" / f"{effect}.wav")
+            if cut:
+                sound = sound[: round(cut[0] * RATE)]
+            synth.place(effects, sound, at, level * 10 ** (gain / 20))
+        key = work / "key.wav"
+        synth.write(key, spoken)
+        rest = under(duck(bed(card), key, work, 0.025, 4), spoken, 13) + duck(effects, key, work, 0.05, 1.8)
+    finish(video, out, spoken, rest)
+
+
+if __name__ == "__main__":
+    main()
