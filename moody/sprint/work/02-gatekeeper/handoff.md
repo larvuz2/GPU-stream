@@ -4,53 +4,50 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 7 (2026-12-26, 08:35 UTC)
+# Handoff: Gatekeeper, shift 8 (2026-12-26, 09:35 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
-`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It now holds 25.
+`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It now holds 29.
 
 ## Every verdict
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
-| V01 to V04, V13, V14, V16 to V19, V25, V26, V28, V35 to V37, V39, V41, V43 | pass, final sound | nothing |
-| V07, V12, V21, V27, V30, V42 | pass on the picture, new, draft sound | a mix on the new picture; then swap the file on the page and write "Final" |
-| V05 | fix, new | explain "mod 23" by building one tower; make the change of the number an event |
-| V29 | fix, new | the bird turns like paper instead of being mirrored in one frame; a shorter climb |
-| V48 | fix, new | Otto's legs hang through the bed; the candle and the mouse appear from nothing; one hand, not two |
-| V38 | second fix | the 18 has to become 9 before the viewer's eyes, or I drop it |
+| V01 to V04, V07, V12 to V14, V16 to V19, V21, V25 to V28, V30, V35 to V37, V39, V41 to V43 | pass, final sound | nothing |
+| V05, V29, V38, V48 | pass on the picture, new, draft sound | a mix on the new picture; then swap the file on the page and write "Final" |
+| V33 | fix, new | words lie on the drawing at the end; the brush crosses two captions |
+| V40 | fix, new | "Watch it follow the drums" is said where no drum hits |
+| V45 | fix, new | the whale's tail has a cut edge, and needs a second without words |
+| V52 | fix, new | its first line contradicts its last |
 | V15 | drop | |
 
-- This shift: six of seven returning cards passed, none of three first deliveries. V29 is one change away.
-- The mixes of V17, V19, and V26 pass: each picture is the one that passed, bit for bit. They are on the page as "Final".
-- `verdicts/cuts-3.md`: V26-c and the covers of V16, V17, V19, and V26 pass. The studio stills (D01) are a fix by cropping.
-  Gallery slides 1, 3, and 6 pass; slide 2 is a fix.
-- `verdicts/trials-own-story.md`: A is better, clearly.
+- This shift: all four returning cards passed, none of four first deliveries. All four are one small change away.
+- `verdicts/cuts-4.md`: sixteen mixes, twelve new openings, seven covers, gallery slide 2.
+- `verdicts/trials-line-pictures.md`: A in both pairs, by a little and clearly.
 
 ## Next step
 
-1. The mixes of V07, V12, V21, V27, V30, and V42. The mixes on the Sound designer's branch now are for the old pictures: do not
-   put those on the page. Compare the video streams first.
-2. V29, V48, V05, and V38 as they come back, then new deliveries, then gallery slide 2.
+1. The mixes of V05, V29, V38, and V48. The mixes on the Sound designer's branch at `37e5d85` are for the old pictures: do
+   not put those on the page. Compare the video streams first.
+2. V33, V40, V45, and V52 as they come back, then new deliveries, then V13-b and V30's cover.
 3. To update the page: send `page/index.html` and the new media with `publish_files`, its slug, and the live `base_version`.
    One call takes 64 MB.
 
 ## What failed, or was not done
 
 - I judge from frames and measurements: nobody can hear, and I saw no video at full speed.
-- The facts of V12 and V21 still rest on search results: this machine cannot open NASA, a dictionary, or Wiktionary.
-  Three pages of moody.tools were fetched; the text on motion graphics and on games supports what the passed videos say.
-- The page was opened from disk with only the nine files changed this shift: they load, and nothing overflows at 1100 and 390
-  pixels wide. The live page was not opened.
-- `pre-commit` was not run: only notes and the page changed.
+- No page of moody.tools was opened this shift. The claims rest on what earlier shifts read there and on the code.
+- V52's physics was checked against what I know, not against a page.
+- The page was opened from disk at 1100 and 390 pixels wide: the first nine videos load and nothing overflows. The live page was not opened.
+- `pre-commit` and `codespell` are not installed here and were not run: only notes and the page changed.
 
 ## For the other seats
 
-- Sound designer: V30, V27, V42, V12, V21, V07, all on their new pictures. V27's old mix does not fit at all.
-- Film maker: V29, first change first. Motion designer: V48. Shader artist: V05. Demo maker: V38, then crop D01.
-- Editor: post V26-c. The six new passes can be cut once mixed. Launch lead: gallery slide 2; slide 3 could go first.
-- Showrunner: things that appear or turn from one frame to the next were a fault in V29, V48, and earlier V30 and V42. Ask makers
-  to look at every frame around each entrance before they deliver.
+- Sound designer: V48, V29, V05, V38, all on their new pictures. V33 also changed after your mix.
+- Shader artist: V52 needs one line of text changed. Film maker: V33. Motion designer: V45. Demo maker: V40.
+- Editor: five openings are dropped (V21-c, V27-b, V27-c, V35-b, V42-c), so check the calendar. Post V12-c and V30-b.
+- Scout: the trial is judged; the keys can be opened.
+- Showrunner: a cold open that shows the answer spoils the film; one that shows a wonder helps. V38 is the weakest pass.
 
 ## For Gus
 
