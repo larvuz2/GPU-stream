@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Final sound for V20, V82, V86, V91, V92, and V95: voice and music apart, the music turned down under the voice, picture untouched.
+"""Final sound for V20, V82, V86, V91 to V93, V95, and V99: voice and music apart, the music turned down under the voice, picture untouched.
 
-    /opt/moody-tools/bin/python drawnbeds.py V20|V82|V86|V91|V92|V95 <empty work folder>
+    /opt/moody-tools/bin/python drawnbeds.py V20|V82|V86|V91|V92|V93|V95|V99 <empty work folder>
 
 Needs `python3 moody/sprint/tools/setup.py` and the factory's `tools/setup.sh` run once, and a light clone of this
 repository at `/tmp/sprint`, from which the maker's code and picture and the factory's tools are read. The result
@@ -15,7 +15,9 @@ the ant a kalimba, low and then high, over an upright bass and the soundfont's s
 an upright bass play the same four seconds, sample for sample, under each of the three pictures, and the same short
 figure under each turn of the closing game, so that the music, like the face, adds nothing to one that it does not
 add to the others. V92 keeps its maker's sounds, with a few felt piano notes on what is seen. V95 keeps its maker's
-effects: a banjo works on the part, and an accordion holds a chord where the picture rests.
+effects: a banjo works on the part, and an accordion holds a chord where the picture rests. V93 had no music: an
+uneven vibraphone for the star and a held viola for the planet. V99 has none by request: recorded brushes and drums
+where the maker had noise and sines.
 """
 
 from __future__ import annotations
@@ -35,7 +37,10 @@ from scipy.signal import butter, resample_poly, sosfilt
 from makeroom import main as mix
 
 CLONE = "/tmp/sprint"
-SEATS = {"V20": "04-motion-designer", "V82": "05-film-maker", "V86": "03-shader-artist", "V91": "06-demo-maker", "V92": "03-shader-artist", "V95": "06-demo-maker"}
+# `makeroom` dips: V93's held last chord passes the slow gain under its last word
+DIPS = {"V93": ("29.0:-5",)}
+SEATS = {"V20": "04-motion-designer", "V82": "05-film-maker", "V86": "03-shader-artist", "V91": "06-demo-maker", "V92": "03-shader-artist", "V93": "03-shader-artist",
+         "V95": "06-demo-maker", "V99": "06-demo-maker"}
 
 
 def checkout(work: Path, card: str) -> tuple[Path, Path, Path]:
@@ -249,6 +254,99 @@ def v95(maker: Path, work: Path) -> tuple[np.ndarray, np.ndarray]:
     return bed, voice
 
 
+def v93(maker: Path, work: Path) -> tuple[np.ndarray, np.ndarray]:
+    """A trembling vibraphone for the star, a held viola for the planet, recorded brushes, and the maker's voice.
+
+    The music says what the picture says: the star's notes come unevenly and never twice as loud, the planet's one
+    note stays. The maker's sine crickets are left out, as nothing synthesized may pass for music; their breeze stays,
+    quieter.
+    """
+    import band
+
+    sys.path.insert(0, str(maker / "v93"))
+    os.environ["SPRINT_CLONE"] = CLONE
+    make = importlib.import_module("make")
+    said = make.speak(work)[0]
+    random = np.random.default_rng(93)
+    b = band.Band(bpm=60, seed=93, room=0.45, loose=0.8)
+
+    def tremble(start: float, end: float, strength: float) -> None:
+        """High notes at uneven times and strengths from `start` to `end`."""
+        at = start
+        while at < end:
+            b.play("vibraphone", [(at, 0.25, ("E6", "F#6", "D6")[int(random.integers(3))], strength * random.uniform(0.6, 1.3))], pan=-0.3, gain=-4)
+            at += random.uniform(0.12, 0.42)
+
+    tremble(0.05, 2.2, 0.34)
+    b.play("viola", [(1.0, 3.4, "D3", 0.3)], pan=0.3, gain=-6, swell=0.35)
+    # up into the air, then one thread, thrown about
+    b.play("vibraphone", [(4.9 + 0.28 * i, 0.5, n, 0.26 + 0.02 * i) for i, n in enumerate(("A5", "D6", "E6", "A6"))], pan=0.1)
+    tremble(7.4, 10.6, 0.3)
+    # the planet's many threads: the parts come one at a time and then hold together
+    b.play("viola", [(11.1, 5.0, "D3", 0.34), (11.7, 4.4, "A3", 0.3), (12.4, 3.7, "F#3", 0.28)], pan=0.3, gain=-5, swell=0.3)
+    tremble(14.1, 15.0, 0.24)
+    b.play("viola", [(16.4, 2.8, "B2", 0.34)], pan=0.2, gain=-5, swell=0.3)
+    b.play("vibraphone", [(16.7, 1.2, "B5", 0.24), (17.9, 1.2, "F#6", 0.3)], pan=-0.2)
+    # tonight: the steady one
+    b.play("viola", [(19.4, 4.8, "D3", 0.34), (21.0, 3.2, "A3", 0.3)], pan=0.3, gain=-5, swell=0.35)
+    b.play("vibraphone", [(21.05, 2.6, "D6", 0.32)], pan=0.3)
+    b.play("vibraphone", [(24.45 + 0.6 * i, 0.5, n, 0.24) for i, n in enumerate(("D6", "E6", "F#6"))], pan=-0.15)
+    b.play("vibraphone", [(26.45, 1.6, "A6", 0.3)], pan=0.1)
+    b.play("viola", [(27.6, 2.2, "D3", 0.36), (27.6, 2.2, "A3", 0.3), (27.6, 2.2, "F#4", 0.26)], gain=-9, swell=0.2)
+    b.play("vibraphone", [(28.05, 1.8, "D5", 0.24), (28.35, 1.5, "A5", 0.22)])
+    bed = b.render(make.SECONDS)
+
+    count = len(said)
+    t = np.arange(count) / band.RATE
+    air = np.convolve(random.standard_normal(count), np.ones(120) / 120, mode="same") * (0.022 + 0.008 * np.sin(2 * np.pi * t / 7))
+    bed = np.pad(bed, ((0, max(0, count - len(bed))), (0, 0)))[:count] + air[:, None]
+    for at, pitch in ((5.0, 0.8), (16.0, 1.0), (19.3, 0.9)):
+        band.place(bed, band.level(band.hit("perc_swash", pitch, 0.9), -20), at, -12)
+    voice = np.repeat((0.6 * said / np.abs(said).max())[:, None], 2, 1)
+    return bed, voice
+
+
+def v99(maker: Path, work: Path) -> tuple[np.ndarray, np.ndarray]:
+    """No music: the maker's wind, recorded brushes and drums on their cue times, and their lines spoken again."""
+    import assemble
+    import band
+
+    sys.path.insert(0, str(maker / "src/ridge"))
+    film = importlib.import_module("film")
+    cue = film.T
+    count = round(cue["end"] * band.RATE)
+    random = np.random.default_rng(99)
+    t = np.arange(count) / band.RATE
+    wind = np.convolve(random.standard_normal(count), np.ones(90) / 90, mode="same") * (0.6 + 0.4 * np.sin(1.1 * t)) * 0.09
+    bed = np.repeat(wind[:, None], 2, 1)
+
+    def strike(name: str, at: float, pitch: float, seconds: float, gain: float) -> None:
+        band.place(bed, band.level(band.hit(name, pitch, seconds), -20), at, gain)
+
+    # the sheets turn, lose a sky, slide, and shut
+    for at, name, pitch, seconds in (
+        (0.05, "perc_swash", 1.3, 0.4), (cue["open"], "perc_swoosh", 0.9, 0.6), (cue["open"] + 0.5, "perc_swoosh", 0.7, 1.2),
+        (cue["cut"], "perc_swash", 0.7, 1.4), (cue["slide"], "perc_swoosh", 1.0, 1.0), (cue["shut"] - 0.2, "perc_swoosh", 0.8, 1.0),
+    ):
+        strike(name, at, pitch, seconds, -7)
+    # what lands
+    strike("drum_tom_lo_soft", 0.4, 1.0, 0.4, -2)
+    strike("drum_tom_mid_soft", cue["slide"] + 1.15, 1.3, 0.3, -6)
+    strike("drum_tom_lo_soft", cue["shut"] + 0.95, 1.2, 0.4, -3)
+    for i, at in enumerate((0.0, 0.9, 1.6)):
+        strike("perc_snap", cue["app"] + at, 1.2 + 0.15 * i, 0.15, -11)
+    for i in range(3):
+        strike("drum_tom_mid_soft", cue["swap"] + i, 1.5 + 0.2 * i, 0.3, -6)
+
+    voice = np.zeros((count, 2))
+    lines = {"voice": "af_heart", "speed": 1.05, "lines": [{"at": at, "say": say} for at, say, _ in film.LINES]}
+    for line, sound in assemble.spoken(lines, work):
+        band.place(voice, np.repeat(sound[:, None], 2, 1) if sound.ndim == 1 else sound, line["at"])
+    voice = sosfilt(butter(2, 75, "highpass", fs=band.RATE, output="sos"), voice, axis=0)
+    voice *= 0.6 / np.abs(voice).max()
+    return bed, voice
+
+
 def v20(maker: Path, work: Path) -> tuple[np.ndarray, np.ndarray]:
     """A walking bed on the maker's words, and their voice spoken and paused as their `remake.sh` does it."""
     import band
@@ -300,12 +398,12 @@ def main(card: str, work: Path) -> None:
     work = work.resolve()
     maker, factory, film = checkout(work, card)
     sys.path.insert(0, str(factory))
-    bed, voice = {"V20": v20, "V82": v82, "V86": v86, "V91": v91, "V92": v92, "V95": v95}[card](maker, work)
+    bed, voice = {"V20": v20, "V82": v82, "V86": v86, "V91": v91, "V92": v92, "V93": v93, "V95": v95, "V99": v99}[card](maker, work)
     with tempfile.TemporaryDirectory() as name:
         raw_bed, raw_voice = Path(name) / "bed.wav", Path(name) / "voice.wav"
         soundfile.write(raw_bed, bed, 48000, subtype="FLOAT")
         soundfile.write(raw_voice, voice, 48000, subtype="FLOAT")
-        mix(str(film), str(raw_bed), str(raw_voice), str(work / f"{card}.mp4"))
+        mix(str(film), str(raw_bed), str(raw_voice), str(work / f"{card}.mp4"), *DIPS.get(card, ()))
     soundfile.write(work / "voice.wav", voice, 48000, subtype="FLOAT")
     (work / f"{card}.bed.wav").replace(work / "bed.wav")
 

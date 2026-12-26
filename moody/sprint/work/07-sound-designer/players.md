@@ -49,3 +49,16 @@ Free for the next films: accordion, oboe, viola, vibraphone, felt piano, dulcime
 
 Kalimba and marimba are now in V86, V94, and V97: **for the next films** take neither. Free: oboe, viola, vibraphone,
 dulcimer, flute, clarinet.
+
+## Added in shift 22
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V92 | a few felt piano notes over the maker's chain, breeze, birds, and crickets | 16 dB, 0 of 33 | final |
+| V95 | banjo, accordion, upright bass | 14 dB, 0 of 36 | final |
+| V94 | the maker's: kalimba, marimba, upright bass, shaker | not measured apart | final, the maker's score |
+| V99 | none: recorded brushes and drums | 18 dB, 0 of 30 | final |
+| V93 | vibraphone and viola: the star trembles, the planet holds | 15 dB, 1 of 42 (5 dB at 29.0 s) | ready, waits for the picture |
+
+Free for the next films: oboe, flute, clarinet, dulcimer, nylon guitar with something other than cello.
+
