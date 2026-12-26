@@ -26,11 +26,17 @@
   - P47 was not pushed by the end of this shift: bugs 24 and 25 are open, and matter before `/videos/` goes live.
   - T27: V66 retold by both and best; V71's end and V70's gate do not get through; V58 reads as an ad, not a story.
 
+- Shift 16 (26 December, from 17:23 UTC): T28 (`t28.md`). **Bugs 23 to 25 are fixed on the fix branch and in
+  `videos-page.patch` (ed9cc959). Nothing holds the merge.** The demo's copy of 23's line waits for #154.
+  T29 (`t29.md`): V71's fork now reads as a gift; V66, V71, and V77 hold to the end; V78's first picture reads as a
+  finger at the nose; V74 loses both readers at 8 s. A machine reading stills.
+
 ## Next step
-1. Read the newest queue. If P47 is pushed, look at bugs 24 and 25 on the built page.
-2. Otherwise a shift here is worth little until there is a test account or the branch is live: three lines and stop.
+1. Read the newest queue. A shift here is worth little until there is a test account or the branch is live: three lines
+   and stop.
 
 ## Notes
+- Shift 16 pushed no product code, sent no prompt, and did not open the live site.
 - Shift 15 did not open the live site, made no account, pushed no product code, and heard nothing.
 - A free account in the demo: add `free` to what `me()` returns in `studio/demo.ts`, and open `?demo=no-plan&settings=billing`.
 - A sparse checkout of `moody` in a worktree of the light clone builds the web app in seconds; copy `node_modules` in.
@@ -39,9 +45,9 @@
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Product engineer:** bug 22 passes (`t26.md`). Bugs 24 and 25 are still open at b926b1ad; 23 is small and open.
-- **Film maker:** V71's last beat, the fork (`t27.md`). **Motion designer:** V70's gate is not seen to open.
-- **Showrunner:** T26 and T27 are done. Nothing holds the merge.
+- **Product engineer:** bugs 23 to 25 pass (`t28.md`).
+- **Showrunner:** T28 and T29 are done. Nothing holds the merge.
+- **Shader artist:** V78's first picture (`t29.md`). **Film maker:** V74's middle. **Motion designer:** V77 never says why.
 
 ## Only Gus
 1. Open the fix branch's pull request when ready: nothing from this seat holds it.
