@@ -70,11 +70,10 @@ LINES = {
     ],
     "v59": [
         (0.1, "See the price first."),
-        (2.1, "Ten seconds, eighteen credits."),
-        (4.4, "I cut it to five."),
-        (6.0, "Now it's nine."),
-        (7.3, "Nothing's made until I press Generate."),
-        (15.3, "Open moody dot tools."),
+        (1.5, "Ten seconds, eighteen credits."),
+        (3.55, "Five seconds, nine."),
+        (5.0, "Nothing's made until I press Generate."),
+        (13.55, "Open moody dot tools."),
     ],
     "v40": [
         (0.1, "A song, a cover, and a video."),
@@ -307,16 +306,16 @@ def mix(folder: Path, seconds: float, card: str) -> None:
     if card == "v59":
         # The music steps back while the five seconds play, under the sea and the knocks.
         t = span(seconds)
-        out *= 1 - 0.6 * np.clip((t - 9.8) * 3, 0, 1) * np.clip((15.2 - t) * 3, 0, 1)
-        sea = shore(seconds - 9.6)
+        out *= 1 - 0.6 * np.clip((t - 7.1) * 3, 0, 1) * np.clip((13.4 - t) * 3, 0, 1)
+        sea = shore(seconds - 6.9)
         out[len(out) - len(sea) :] += sea * 10 ** (-19 / 20)
     put(folder / "voice" / "voice.wav", 0, 0)
     cues = {
         "v38": (("click", 4.9, -9), ("click", 5.6, -9), ("boom_logo", 0.0, -15), ("send", 5.6, -7), ("flip", 5.6, -9), ("boom_logo", 11.7, -11)),
         "v59": (
-            ("boom_logo", 0.0, -15), ("click", 4.8, -9), ("click", 5.5, -9), ("flip", 5.5, -11), ("send", 9.6, -7),
-            ("card_up", 9.65, -9), ("boom_logo", 10.0, -11), ("knock", 11.85, -4), ("knock", 12.3, -4),
-            ("knock", 12.75, -4), ("click", 13.75, -10), ("boom_logo", 13.8, -13), ("boom_logo", 15.0, -12),
+            ("boom_logo", 0.0, -13), ("flip", 1.0, -12), ("click", 3.2, -9), ("click", 3.8, -9), ("flip", 3.8, -11), ("send", 6.9, -7),
+            ("card_up", 6.95, -9), ("boom_logo", 7.3, -11), ("knock", 9.15, -4), ("knock", 9.6, -4),
+            ("knock", 10.05, -4), ("click", 11.05, -10), ("boom_logo", 11.1, -13), ("boom_logo", 13.3, -12),
         ),
         "v56": (
             ("boom_logo", 0.0, -15), ("flip", 2.95, -12), ("click", 3.6, -12), ("click", 4.2, -12), ("send", 4.7, -12),
@@ -342,7 +341,7 @@ def main() -> None:
     bed = played() if card in ("v39", "v58") else music(23 if card == "v56" else 21)
     soundfile.write(folder / "music" / "bed.wav", (bed / np.abs(bed).max() * 0.9).astype(np.float32), RATE)
     if card in ("v38", "v56", "v59"):
-        mix(folder, {"v38": 15.0, "v56": 22.0, "v59": 18.0}[card], card)
+        mix(folder, {"v38": 15.0, "v56": 22.0, "v59": 16.0}[card], card)
 
 
 if __name__ == "__main__":

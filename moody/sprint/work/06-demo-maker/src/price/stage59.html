@@ -4,8 +4,8 @@
   License, v. 2.0. If a copy of the MPL was not distributed with this
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-  V59's picture, each frame a function of its time through seek(seconds). A pencil sketch of the shot
-  moves above two parts cut from the studio's take card (shoot.ts): its Length control and its Generate
+  V59's picture, each frame a function of its time through seek(seconds). The picture the press buys, the lamp coming on, opens it
+  and drains to a pencil sketch of the shot, which moves above two parts cut from the studio's take card (shoot.ts): its Length control and its Generate
   button. On the press the sketch takes color and the five seconds fill the screen, in the three shots
   and the times the card lists for five seconds. The shot is drawn here on a canvas and is labeled an
   illustration while it plays. render59.ts copies this page beside the captures.
@@ -22,7 +22,7 @@
   .close { overflow: hidden; border-radius: 16px; box-shadow: 0 10px 40px #000c; }
   #bar { left: 38px; top: 378px; height: 26px; border-radius: 8px; background: #d7fb6f; color: #16170f; font: 800 17px/26px "Inter Display", Inter, sans-serif; text-align: center; }
   #slot { left: 38px; top: 378px; width: 340px; height: 26px; border-radius: 8px; background: #0009; border: 2px solid #ffffff55; }
-  #note { left: 20px; width: 360px; top: 601px; text-align: center; font: 500 12px Inter, sans-serif; color: #b4b2bd; }
+  #note { left: 30px; width: 356px; top: 581px; text-align: center; font: 600 14px/19px Inter, sans-serif; color: #dbd9e4; }
   #cursor { width: 34px; height: 34px; filter: drop-shadow(0 2px 3px #000a); }
   #ring { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #fff; }
   #film { left: 0; top: 0; width: 432px; height: 768px; }
@@ -40,7 +40,7 @@
   <div id="panel"></div>
   <div class="close" id="lengthBox"><img id="lengthImg"></div>
   <div class="close" id="close"><img id="closeImg"></div>
-  <div id="note">Example price, studio demo. The sketch is an illustration.</div>
+  <div id="note">Example price, studio demo.<br>The pictures are drawn in code.</div>
 </div>
 <div id="caption"></div>
 <div id="film">
@@ -59,11 +59,11 @@
 /* The Length and Frame controls, in the card's CSS pixels; the captures' pixels per CSS pixel. */
 const LENGTH = { x: 24, y: 144, width: 150, height: 52 };
 const DSF = 5;
-/* The length chosen; Generate pressed; the five seconds, their two cuts, and their end. */
-const CUT = 5.5, PRESS = 9.6, FILM = 10.0, SHOT2 = 11.5, SHOT3 = 13.5, DONE = 15.0;
-const CAPTIONS = [[0, 'See the price first.'], [2.1, 'Ten seconds: 18 credits.'], [4.4, 'I cut it to five.'], [6.0, 'Now it\u2019s 9.'], [7.3, 'Nothing\u2019s made until I press Generate.'], [PRESS + 0.2, '']];
+/* The end of the opening; the length chosen; Generate pressed; the five seconds, their two cuts, the last picture held, and the end. */
+const DRAIN = 1.0, CUT = 3.8, PRESS = 6.9, FILM = 7.3, SHOT2 = 8.8, SHOT3 = 10.8, DONE = 13.3, END = 16.0;
+const CAPTIONS = [[0, 'See the price first.'], [1.5, 'Ten seconds: 18 credits.'], [3.55, 'Five seconds: 9.'], [5.0, 'Nothing\u2019s made until I press Generate.'], [PRESS + 0.25, '']];
 const $ = (id) => document.getElementById(id);
-const g = $('c').getContext('2d');
+let g = $('c').getContext('2d');
 let boxes;
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const ease = (t, a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -242,7 +242,7 @@ function wide(t, lit) {
   grass(t, 1440, 650, 1180, 60, '#355a47', 2);
   ink = PENCIL;
   /* Before the press she comes up to the door, and stands there as it is pressed. */
-  const along = clamp(t / 8.6), walk = 1 - ease(t, 8, 8.6);
+  const along = clamp((t - DRAIN) / (PRESS - 1.0 - DRAIN)), walk = 1 - ease(t, PRESS - 1.6, PRESS - 1.0);
   mara(t, mix(120, 262, along), 1600 - Math.abs(Math.sin(t * 6)) * 12 * walk, 1.5, ease(t, FILM + 0.5, SHOT2), walk);
   ink = FAINT;
   grass(t, 1900, -100, 1180, 150, '#0e1b1a', 3);
@@ -329,7 +329,20 @@ function paint(t) {
   if (t < FILM) {
     const z = 0.8 + 0.035 * ease(t, 0, PRESS);
     sketch = true;
-    view(wide, t, 490, 1100, 540, 740, z);
+    view(wide, t, 490, 1100, 540, 610, z);
+    const bought = 1 - ease(t, DRAIN, DRAIN + 0.45);
+    if (bought > 0) {
+      /* The lamp is coming on in the first frame. */
+      sketch = false;
+      g.globalAlpha = 1;
+      const picture = new OffscreenCanvas(1080, 1920), stage = g;
+      g = picture.getContext('2d');
+      view(over, SHOT3 + 0.34 + t * 1.15, 540, 900, 540, 900, 1.02 + 0.07 * ease(t, 0, 1.45));
+      g = stage;
+      g.globalAlpha = bought;
+      g.drawImage(picture, 0, 0);
+      g.globalAlpha = 1;
+    }
     const spread = ease(t, PRESS + 0.05, FILM);
     if (spread > 0) {
       sketch = false;
@@ -337,7 +350,7 @@ function paint(t) {
       g.beginPath();
       g.arc(540, 1420, spread * 1800, 0, 7);
       g.clip();
-      view(wide, t, mix(490, 540, spread), 1100, 540, mix(740, 960, spread), mix(z, 1, spread));
+      view(wide, t, mix(490, 540, spread), 1100, 540, mix(610, 960, spread), mix(z, 1, spread));
       g.restore();
     }
   } else if (t < SHOT2) {
@@ -349,8 +362,8 @@ function paint(t) {
     view(medium, t, 620, 900, 620, 900, 1 + 0.07 * ease(t, SHOT2, SHOT3));
   } else {
     sketch = false;
-    const z = 1 + 0.08 * ease(t, SHOT3, 18);
-    view(over, Math.min(t, 18), 540, 900, 540, 900, z);
+    const z = 1 + 0.08 * ease(t, SHOT3, END);
+    view(over, t, 540, 900, 540, 900, z);
   }
 }
 
@@ -381,20 +394,27 @@ window.seek = async (t) => {
   const name = t < CUT ? 'at10' : 'at5';
   const after = Math.max(0, t - CUT);
   const jump = t < CUT ? mix(1.04, 1, ease(t, 0, 0.5)) : 1 + 0.1 * Math.max(0, 1 - after / 0.35);
-  await cut($('lengthBox'), $('lengthImg'), name, LENGTH, 38, 486, 340, 1);
   const button = boxes[name].generate;
-  await cut($('close'), $('closeImg'), name, button, 38, 563, 340 * button.width / boxes.at10.generate.width, t >= PRESS && t < PRESS + 0.16 ? 0.95 : jump);
+  /* Generate ends above the small print, and the Length control 14 stage pixels (35 in the film) above it. */
+  const tall = boxes.at10.generate.height * 340 / boxes.at10.generate.width, middle = 572 - tall / 2;
+  const lengthTall = LENGTH.height * 340 / LENGTH.width, lengthMiddle = 572 - tall - 14 - lengthTall / 2;
+  const top = lengthMiddle - lengthTall / 2;
+  $('bar').style.top = $('slot').style.top = top - 38 + 'px';
+  $('panel').style.top = top - 8 + 'px';
+  $('panel').style.height = 768 - top + 8 + 'px';
+  await cut($('lengthBox'), $('lengthImg'), name, LENGTH, 38, lengthMiddle, 340, 1);
+  await cut($('close'), $('closeImg'), name, button, 38, middle, 340 * button.width / boxes.at10.generate.width, t >= PRESS && t < PRESS + 0.16 ? 0.95 : jump);
   const flash = t >= PRESS ? 1 - (t - PRESS) / 0.4 : t >= CUT ? 1 - after / 0.6 : 0;
   $('close').style.boxShadow = flash > 0 ? `0 0 ${60 * flash}px #d7fb6f` : '0 10px 40px #000c';
   const share = mix(1, 0.5, ease(t, CUT, CUT + 0.25));
   $('bar').style.width = 340 * share + 'px';
   $('bar').textContent = t < CUT ? '10 seconds' : '5 seconds';
-  const gone = ease(t, PRESS + 0.18, FILM);
-  $('card').style.transform = `translateY(${gone * 420}px)`;
-  $('card').style.opacity = gone < 1 ? 1 : 0;
+  const gone = ease(t, PRESS + 0.18, FILM), come = ease(t, DRAIN, DRAIN + 0.45);
+  $('card').style.transform = `translateY(${(gone + 1 - come) * 420}px)`;
+  $('card').style.opacity = gone < 1 && come > 0 ? 1 : 0;
 
-  const length = [38 + (boxes.at10.length.x + boxes.at10.length.width / 2 - LENGTH.x) * (340 / LENGTH.width), 486 + (boxes.at10.length.y + boxes.at10.length.height / 2 - LENGTH.y - LENGTH.height / 2) * (340 / LENGTH.width)];
-  const way = [[0, 390, 640], [2.2, 330, 600], [4.4, ...length], [6.4, ...length], [8.0, 360, 620], [9.4, 150, 566], [18, 150, 566]];
+  const length = [38 + (boxes.at10.length.x + boxes.at10.length.width / 2 - LENGTH.x) * (340 / LENGTH.width), lengthMiddle + (boxes.at10.length.y + boxes.at10.length.height / 2 - LENGTH.y - LENGTH.height / 2) * (340 / LENGTH.width)];
+  const way = [[0, 390, 640], [1.6, 370, 640], [3.0, ...length], [4.3, ...length], [5.4, 360, 600], [6.7, 150, middle + 3], [END, 150, middle + 3]];
   let [x, y] = way[way.length - 1].slice(1);
   for (let i = 1; i < way.length; i++) {
     if (t < way[i][0]) {
@@ -404,15 +424,15 @@ window.seek = async (t) => {
       break;
     }
   }
-  const since = Math.min(...[4.8, CUT, PRESS].map((at) => (t >= at - 0.05 ? t - at : 9)));
-  const shown = t < PRESS + 0.2;
+  const since = Math.min(...[3.2, CUT, PRESS].map((at) => (t >= at - 0.05 ? t - at : 9)));
+  const shown = t > DRAIN && t < PRESS + 0.2;
   Object.assign($('cursor').style, { left: x - 5 + 'px', top: y - 3 + 'px', transform: `scale(${since < 0.14 ? 0.82 : 1})`, opacity: shown ? 1 : 0 });
   Object.assign($('ring').style, { left: x - 23 + 'px', top: y - 23 + 'px', opacity: shown && since < 0.45 ? 1 - clamp(since / 0.45) : 0, transform: `scale(${0.3 + since * 2.4})` });
 
-  $('film').style.opacity = ease(t, FILM - 0.1, FILM + 0.15) * (1 - ease(t, DONE, DONE + 0.25));
-  const segments = [[FILM, SHOT2], [SHOT2, SHOT3], [SHOT3, DONE]];
+  $('film').style.opacity = ease(t, FILM - 0.1, FILM + 0.15) * (1 - ease(t, DONE - 0.1, DONE + 0.15));
+  const segments = [[FILM, SHOT2], [SHOT2, SHOT3], [SHOT3, FILM + 5]];
   document.querySelectorAll('.seg i').forEach((fill, n) => { fill.style.width = 100 * clamp((t - segments[n][0]) / (segments[n][1] - segments[n][0])) + '%'; });
   $('end').style.opacity = ease(t, DONE, DONE + 0.3);
-  $('address').style.transform = `scale(${mix(0.8, 1, ease(t, DONE, DONE + 0.5)) * (1 + 0.04 * ease(t, DONE + 0.5, 18))})`;
+  $('address').style.transform = `scale(${mix(0.8, 1, ease(t, DONE, DONE + 0.5)) * (1 + 0.04 * ease(t, DONE + 0.5, END))})`;
 };
 </script>

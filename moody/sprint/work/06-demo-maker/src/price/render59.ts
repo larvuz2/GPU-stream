@@ -23,7 +23,7 @@ const page = await browser.newPage({ viewport: { width: 432, height: 768 }, devi
 page.on('pageerror', (error: Error) => { throw error; });
 await page.goto(`file://${join(shots, 'stage59.html')}`);
 await page.evaluate(`load(${JSON.stringify(boxes)})`);
-const wanted = times ? times.split(',').map(Number) : Array.from({ length: 540 }, (_, n) => n / 30);
+const wanted = times ? times.split(',').map(Number) : Array.from({ length: 480 }, (_, n) => n / 30);
 for (const [n, t] of wanted.entries()) {
   await page.evaluate(`seek(${String(t)})`);
   await page.screenshot({ path: join(frames, `f${String(n).padStart(4, '0')}.png`) });
