@@ -17,12 +17,17 @@ from pathlib import Path
 
 import numpy as np
 import soundfile
-from PIL import Image, ImageDraw
+from PIL import Image
 from scipy.signal import butter, sosfilt
 
 W, H, FPS, RATE = 1080, 1920, 30, 48000
-TIMELINE, TRIPTYCH, CLOSE, END = 12.0, 17.4, 21.6, 27.6
+OPEN, SKIP = 1.5, 0.6
+"""The length of the opening on the face alone, and where FilmCraft's export is taken up after it: in the soup."""
+TIMELINE, TRIPTYCH, CLOSE, END = OPEN + 12.0 - SKIP, 18.3, 22.5, 28.9
 """The second at which the timeline shot, the three side by side, and the closing face begin, and the film's length."""
+GAME, PICTURE = 1.8, 0.7
+"""One turn of the closing game, and how much of it shows the new picture before the face answers."""
+NEW = ("cake", "letter", "suitcase")
 STEPS = ((0.0, 0, "soup"), (1.2, 1, None), (1.9, 2, "chair"), (3.3, 3, None), (4.0, 4, "dog"))
 """Each step of the timeline shot: its second within the shot, the photograph's number, and the clip in the middle."""
 NIGHT = (11, 26, 32)
@@ -47,20 +52,19 @@ class Film:
 
     def __init__(self, folder: Path) -> None:
         """Read what the film is laid out from."""
-        self.cut = frames(folder / "cut.mp4")[:round(TIMELINE * FPS)]
-        self.clips = {name: frames(folder / f"{name}.mp4") for name in ("face", "soup", "chair", "dog")}
+        self.cut = frames(folder / "cut.mp4")[:round(12.0 * FPS)]
+        self.clips = {name: frames(folder / f"{name}.mp4") for name in ("face", "soup", "chair", "dog", *NEW)}
         self.lines = [Image.open(folder / f"ui{n}-Timeline.png").convert("RGB") for n in range(5)]
 
     def timeline(self, t: float) -> Image.Image:
         """The Program monitor's picture above the Timeline, as the middle clip is taken out and another put in."""
-        at, step, name = [s for s in STEPS if s[0] <= t][-1]
+        reached = [s for s in STEPS if s[0] <= t]
+        at, step, name = reached[-1]
+        # The old picture stays in the monitor while its clip is out: the gap shows in the timeline strip alone.
+        shown_at, _, shown = [s for s in reached if s[2]][-1]
         sheet = Image.new("RGB", (W, H), NIGHT)
-        draw = ImageDraw.Draw(sheet)
-        if name:
-            picture = self.clips[name][min(len(self.clips[name]) - 1, round((t - at) * FPS) + 12)]
-            sheet.paste(picture.resize((540, 960), Image.Resampling.LANCZOS), (250, 170))
-        else:
-            draw.rectangle((250, 170, 789, 1129), fill=(0, 0, 0))
+        picture = self.clips[shown][min(len(self.clips[shown]) - 1, round((t - shown_at) * FPS) + 12)]
+        sheet.paste(picture.resize((540, 960), Image.Resampling.LANCZOS), (250, 170))
         # The video track about the middle clip, its neighbors' near ends on both sides.
         band = (700, 262, 1530, 382)
         panel = self.lines[step].crop(band)
@@ -74,27 +78,39 @@ class Film:
         """The three pictures, each over the same face, side by side."""
         sheet = Image.new("RGB", (W, H), NIGHT)
         index = round((0.4 + t) * FPS)
-        face = self.clips["face"][index].crop((215, 340, 885, 1240)).resize((340, 457), Image.Resampling.LANCZOS)
+        face = self.clips["face"][index].crop((215, 340, 885, 1240)).resize((285, 383), Image.Resampling.LANCZOS)
         for column, name in enumerate(("soup", "chair", "dog")):
-            x = 20 + column * 350
+            x = 20 + column * 310
             rise = round(120 * max(0, 1 - (t - column * 0.12) / 0.35) ** 3)
             clip = self.clips[name]
             thing = clip[min(len(clip) - 1, round((t + 0.3) * FPS))].crop((110, 450, 970, 1500))
-            sheet.paste(thing.resize((340, 415), Image.Resampling.LANCZOS), (x, 380 + rise))
+            sheet.paste(thing.resize((285, 348), Image.Resampling.LANCZOS), (x, 440 + rise))
             sheet.paste(face, (x, 830 + rise))
         return push(sheet, 1 + 0.01 * t, W / 2, 860)
 
+    def face(self, since: float) -> Image.Image:
+        """The face, the same stretch of its clip as in FilmCraft's export, `since` seconds after it appears."""
+        clip = self.clips["face"]
+        return clip[min(len(clip) - 1, round((0.4 + since) * FPS))]
+
     def at(self, t: float) -> Image.Image:
         """The picture at a second of the film."""
+        if t < OPEN:
+            return push(self.face(t), 1.42 + 0.05 * t, 550, 790)
         if t < TIMELINE:
-            return self.cut[round(t * FPS)]
+            return self.cut[min(len(self.cut) - 1, round((t - OPEN + SKIP) * FPS))]
         if t < TRIPTYCH:
             return self.timeline(t - TIMELINE)
         if t < CLOSE:
             return self.triptych(t - TRIPTYCH)
-        since = t - CLOSE
-        clip = self.clips["face"]
-        return push(clip[min(len(clip) - 1, round(since * FPS))], 1 + 0.016 * since, 540, 760)
+        turn, since = divmod(t - CLOSE, GAME)
+        if turn < len(NEW):
+            if since < PICTURE:
+                clip = self.clips[NEW[int(turn)]]
+                # Raised, so that the invitation does not cover the new picture.
+                return push(clip[min(len(clip) - 1, round(since * FPS))], 1.2 + 0.03 * since, 540, 1900)
+            return push(self.face(since - PICTURE), 1 + 0.02 * since, 540, 760)
+        return push(self.face(1.1 + since), 1.036 + 0.02 * since, 540, 760)
 
 
 def effects(folder: Path) -> None:
@@ -117,30 +133,32 @@ def effects(folder: Path) -> None:
         sound[start:start + len(body)] += level * body[:, None]
 
     for pair in range(3):
-        knock(pair * 4 + 1.6, 170, 0.12)
-        if pair:
-            knock(pair * 4, 130, 0.12)
+        answer = OPEN - SKIP + pair * 4
+        knock(answer + 1.6, 170, 0.12)
+        knock(max(OPEN, answer), 130, 0.12)
     for at, step, _ in STEPS:
         knock(TIMELINE + at, 420 if step % 2 else 260, 0.16)
     for column in range(3):
         knock(TRIPTYCH + 0.25 + column * 0.12, 200 + 40 * column, 0.12)
-    knock(CLOSE, 130, 0.14)
+        knock(CLOSE + column * GAME, 130, 0.12)
+        knock(CLOSE + column * GAME + PICTURE, 170, 0.12)
     soundfile.write(folder / "effects.wav", sound, RATE, subtype="FLOAT")
 
 
 LINES = [
-    (0.15, "Some soup.", "some *soup*"),
-    (1.8, "This face is hungry.", "this face is|*hungry*"),
-    (4.1, "An empty chair.", "an *empty* chair"),
-    (5.75, "Now it misses someone.", "now it *misses*|someone"),
-    (8.1, "A dog in the rain.", "a dog in the *rain*"),
-    (9.75, "Now this face wants to help.", "now this face|wants to *help*"),
-    (12.15, "Here it is in FilmCraft.", "here it is|in *FilmCraft*"),
-    (14.5, "Only the middle picture changes.", "only the *middle*|picture changes"),
-    (17.65, "The face never did.", "the face|*never did*"),
-    (19.4, "You added the feeling.", "*you* added|the feeling"),
-    (21.8, "Send your photo in a chat, then pick its three pictures.", "send your photo in a chat,|then pick its|*three pictures*"),
-    (25.3, "moody dot tools.", "*moody.tools*"),
+    (0.1, "What is this face feeling?", "what is this face|*feeling?*"),
+    (1.75, "Some soup.", "some *soup*"),
+    (2.75, "This face is hungry.", "this face is|*hungry*"),
+    (5.0, "An empty chair.", "an *empty* chair"),
+    (6.65, "Now it misses someone.", "now it *misses*|someone"),
+    (9.0, "A dog in the rain.", "a dog in the *rain*"),
+    (10.65, "Now this face wants to help.", "now this face|wants to *help*"),
+    (13.05, "Here it is in FilmCraft.", "here it is|in *FilmCraft*"),
+    (15.4, "Only the middle picture changes.", "only the *middle*|picture changes"),
+    (18.55, "The face never did.", "the face|*never did*"),
+    (20.3, "You added the feeling.", "*you* added|the feeling"),
+    (22.8, "Send a photo of a face, and chat it into three films.", "send a photo of a face,|and chat it into|*three films*"),
+    (26.9, "moody dot tools.", "*moody.tools*"),
 ]
 """Each line's second, what is said, and what is shown."""
 

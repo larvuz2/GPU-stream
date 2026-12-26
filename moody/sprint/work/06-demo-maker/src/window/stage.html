@@ -4,7 +4,7 @@
   License, v. 2.0. If a copy of the MPL was not distributed with this
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
-<!-- The four pictures of V91, drawn on a 1080x1920 canvas: `frame(name, t)` draws one and returns it as a JPEG. -->
+<!-- The pictures of V91, drawn on a 1080x1920 canvas: `frame(name, t)` draws one and returns it as a JPEG. -->
 <html lang="en">
 <meta charset="utf-8" />
 <canvas id="c" width="1080" height="1920"></canvas>
@@ -249,6 +249,55 @@ function dog(t) {
   frameOfWindow();
 }
 
-const SCENES = { face, soup, chair, dog };
+// The three pictures of the last game: each is a table by the same window.
+function table(t, light) {
+  far('#0d1f27', '#3a2a22', t);
+  glow(light, 560, 820, '#ffae4a77');
+  fill(`M0 1200H${W}V${H}H0Z`, lin(0, 1200, 0, H, [[0, '#8a5a34'], [1, '#2c1c18']]));
+  for (let y = 1280; y < H; y += 130) line(`M0 ${y}C300 ${y - 14} 700 ${y + 18} ${W} ${y}`, 'rgba(40,18,10,0.4)', 5);
+  soft(30, () => oval(560, 1390, 360, 70, 'rgba(10,20,24,0.7)'));
+}
+
+function cake(t) {
+  table(t, 120);
+  fill('M240 960H840V1330C700 1400 380 1400 240 1330Z', lin(240, 960, 840, 1330, [[0, '#8e4a2c'], [1, '#3d1c2a']]));
+  oval(540, 960, 300, 74, '#f7e6cc');
+  fill('M240 960C250 1090 300 1020 330 1100C360 1190 400 1020 450 1060C500 1180 560 1030 610 1070C660 1200 700 1020 750 1070C790 1140 830 1010 840 960C700 1060 380 1060 240 960Z', '#f7e6cc');
+  line('M540 950V790', '#e8542f', 34);
+  glow(540, 720, 190, '#ffd27aaa');
+  const sway = Math.sin(t * 9) * 7;
+  fill(`M540 790C500 750 ${520 + sway} 700 ${540 + sway} 650C${565 + sway} 700 585 750 540 790Z`, '#ffcf5a');
+  glass(t, 14);
+  frameOfWindow();
+}
+
+function letter(t) {
+  table(t, 960);
+  g.save(); g.translate(540, 1070); g.rotate(-0.09);
+  soft(16, () => fill('M-330 -190H350V250H-330Z', 'rgba(0,0,0,0.45)'));
+  fill('M-340 -210H340V230H-340Z', lin(-340, -210, 340, 230, [[0, '#f8ead0'], [1, '#c9ac86']]));
+  line('M-340 230L0 -10L340 230', 'rgba(120,80,50,0.45)', 6);
+  fill('M-340 -210L0 80L340 -210Z', '#efdcbc'); line('M-340 -210L0 80L340 -210', 'rgba(120,80,50,0.55)', 6);
+  oval(0, 75, 64, 64, '#a52a28'); oval(-6, 68, 46, 46, '#c23b32');
+  line('M0 100c-34 -24 -40 -54 -18 -58c12 -2 18 10 18 16c0 -6 6 -18 18 -16c22 4 16 34 -18 58', '#f2b4a4', 7);
+  g.restore();
+  glass(t, 14);
+  frameOfWindow();
+}
+
+function suitcase(t) {
+  table(t, 120);
+  const hide = lin(240, 800, 840, 1340, [[0, '#d68a48'], [0.5, '#96502c'], [1, '#43283a']]);
+  line('M430 830V770Q430 720 480 720H600Q650 720 650 770V830', '#5c3320', 40);
+  fill('M250 830H830Q870 830 870 870V1320Q870 1360 830 1360H250Q210 1360 210 1320V870Q210 830 250 830Z', hide);
+  for (const x of [330, 750]) line(`M${x} 835V1355`, '#4d2a1c', 46);
+  for (const x of [330, 750]) fill(`M${x - 30} 1050h60v56h-60z`, '#e9c26a');
+  g.save(); g.translate(540, 990); g.rotate(-0.12); fill('M-90 -55H90V55H-90Z', '#8fd6d0'); oval(30, -8, 22, 22, '#ffe2a8'); fill('M-90 55L-30 -10L10 30L40 10L90 55Z', '#1d6b72'); g.restore();
+  g.save(); g.translate(560, 1230); g.rotate(0.1); oval(0, 0, 88, 66, '#e8542f'); oval(0, 0, 62, 44, '#f7e6cc'); g.restore();
+  glass(t, 14);
+  frameOfWindow();
+}
+
+const SCENES = { face, soup, chair, dog, cake, letter, suitcase };
 window.frame = (name, t) => { g.filter = 'none'; g.globalAlpha = 1; SCENES[name](t); return document.getElementById('c').toDataURL('image/jpeg', 0.95).slice(23); };
 </script>
