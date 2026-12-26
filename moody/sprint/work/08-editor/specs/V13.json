@@ -25,14 +25,6 @@
     }
   ],
   "cover": {
-    "at": 1.0,
-    "headline": "Two countries.\nOne tiny island.",
-    "box": [
-      90,
-      180,
-      990,
-      800
-    ],
-    "y": 420
+    "at": 1.0
   }
 }

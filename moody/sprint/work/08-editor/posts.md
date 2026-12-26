@@ -123,7 +123,7 @@ Headline: Could Earth fit inside this? / ¿Cabe la Tierra aquí dentro?
 > Los colores y las nubes están dibujados con código, no son fotos.  
 > moody.tools  
 
-Check: Read against the draft of 04:44 UTC; no verdict yet. Cut nothing before the Gatekeeper has checked the numbers.
+Check: Passed, final sound.
 
 ## V16 · Why the sky is blue but sunsets are red
 
@@ -177,7 +177,7 @@ Headline: Where does the last marble go? / ¿A dónde llega la última canica?
 > Una simulación física en Blender, hecha con código.  
 > moody.tools  
 
-Check: Never say Blender is free. Say one take only if it is one.
+Check: Passed, final sound. Never say Blender is free.
 
 ## V27 · Neon rain, a taxi waits
 
@@ -358,3 +358,23 @@ Headline: Is this a picture or a drawing? / ¿Es una imagen o un plano?
 > moody.tools  
 
 Check: Passed, final sound. Never say it is a recording of the studio, a permit drawing, or that the file opens in a named program.
+
+## V43 · Your front door picks your country
+
+Headline: the video's own title; no plate
+
+**English** (Shorts title: The town where your door picks your country)
+
+> In Baarle, your front door decides which country your home is in.  
+> So people have moved a door to switch.  
+> The map is drawn with code. moody.tools  
+
+**Español** (título de Shorts: El pueblo donde tu puerta elige tu país)
+
+> En Baarle, la puerta de tu casa decide en qué país está. <!-- codespell:ignore tu -->  
+> Por eso hay quien ha movido la puerta para cambiarse. (El video está en inglés.)  
+> El mapa está dibujado con código. moody.tools  
+
+Check: Passed, final sound. The facts were checked in search results only (`V43.json`); if a comment asks about the
+count of 22, one Wikipedia article says 16 by another grouping.
+

@@ -26,8 +26,10 @@ import numpy as np
 from kokoro_onnx import Kokoro
 
 MODEL = Path("/opt/moody-voice")
-NARRATED = {"V13", "V14", "V16", "V18"}
+NARRATED = {"V13", "V14", "V16", "V17", "V18", "V19", "V43"}
 SPLIT = {"V35", "V36", "V37", "V39", "V41"}
+SHADER = {"V01": 1.05, "V02": 1.08}
+"""The shader films with a voice, and the speed each one's ``make.py`` speaks at."""
 FAINT = 0.01
 """The amplitude under which the voice model's padding counts as silence, as the Demo maker's ``sound.py`` has it."""
 PAUSE = 0.25
@@ -69,9 +71,10 @@ def lines(kokoro: Kokoro, card: str) -> list[tuple[float, float, str]]:
     elif card in SPLIT:
         timed = constant(shown("06-demo-maker", "src/sound.py"), "LINES")[card.lower()]
         voice, speed = "af_heart", 1.05
-    elif card == "V01":
-        timed = list(constant(shown("03-shader-artist", "v01/make.py"), "LINES"))
-        voice, speed = "af_heart", 1.05
+    elif card in SHADER:
+        source = shown("03-shader-artist", f"{card.lower()}/make.py")
+        timed = [(entry[0], entry[1]) for entry in constant(source, "LINES")]
+        voice, speed = "af_heart", SHADER[card]
     else:
         return []
     spoken, at = [], 0.0
