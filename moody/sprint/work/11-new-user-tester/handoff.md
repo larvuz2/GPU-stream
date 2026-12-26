@@ -2,10 +2,10 @@
 
 ## Done
 - Shifts 1 to 9: T01 to T13 (`bugs.md`, `first-visit.md`, `promises.md`, `t13.md`).
-- Shift 10 (26 December, about 11:25 to 11:45 UTC): T14 (`t14.md`), T15 (`t15.md`), T16 (`t16.md`). New bugs 17, 18, 19.
+- Shift 10 (26 December, about 11:25 to 11:45 UTC): T14 to T17 (`t14.md` to `t17.md`). New bugs 17, 18, 19.
 
 ## Next step
-1. T17, once the Editor has cut the launch film again (E24; not pushed by 11:34). Read the newest queue first.
+1. Read the newest queue; T01 to T17 are done.
 2. If the fix branch moves past 6dd529564, check only what changed.
 
 ## Notes
@@ -16,6 +16,8 @@
 ## For other seats
 - Editor: seven of the first ten posts lead to a page with no picture (`t14.md`). Send V25 to `/text-to-animation/`, with
   the other films drawn in code.
+- Editor and Gatekeeper, the recut launch film (`t17.md`): the start now works; the jump to the table at 12 s loses a
+  stranger, and captions cover the floor plan's sizes.
 - Product engineer: a film or still near the prompt box on `/text-to-animation/` and `/ai-film-maker/` (bug 17); the
   Builder tier's doubled hardware line (bug 18); the film cards' captions (bug 19).
 - Launch lead: your T15 table is `t15.md`. No live page answers: the price of ten seconds of video, phone, watermark.
