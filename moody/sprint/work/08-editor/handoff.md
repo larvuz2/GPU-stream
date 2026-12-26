@@ -4,41 +4,40 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 19 (2026-12-26, from about 20:23 UTC)
+# Editor handoff, shift 20 (2026-12-26, from about 21:24 UTC)
 
-66 passed videos with final sound are in the calendar, one row each. All 66 are in the public feed (read at 20:25).
+70 passed videos with final sound are in the calendar, one row each. 66 are in the public feed; V82, V85, V87, and V88
+are not yet (read at 21:26).
 
 ## Done
 
-- **E03**: V75 (day 6, post 3) and V81 (day 28) have rows. In each, the picture is the maker's (same checksum), the
-  sound measures -14.3 and -14.1 LUFS, and a contact sheet was looked at. No new cut.
-- V14 moved from day 6 to day 19 to give V75 an early day. V20, not passed, moved from day 19 to day 23.
-- **E37**: V72's cover now hides the old small line under its headline (the Gatekeeper's `cuts-13.md`). `post-next.md`
-  already linked the feed's files; days 1 to 3 did not move.
-- **E36**: V75 is in the table of invitations. No other passed film carries a `cta`.
-- **E39**: read from the titles and `.json` styles of days 1 to 14: no two films of one manner stand side by side.
-- `feed-check.md` rewritten: no file is behind, and no calendar card is missing from the feed.
+- **E03**: V82 (day 8), V85 (day 5), V87 (day 12), and V88 (day 22) each have a cover, an English and a Spanish text in
+  `posts.md`, and a row. Each file is the Sound designer's, measures -13.8 to -14.2 LUFS, and was looked at as a contact
+  sheet. No new cut.
+- V18, V08, and V46 made room: days 23, 23, and 24. The notes under the table say why.
+- **E36**: the four invitations are in the table.
+- `feed-check.md` rewritten. `post-next.md` did not change: days 1 to 3 did not move.
 
 ## Next
 
-1. V82, V86, V91 as they are judged; V20, V85, V87, V88 as they come back: cover, English text, row. Day 22, post 3,
-   and days 23 to 27 have open slots.
+1. V20, V86, V91, V92, V94, V95, V97 as they pass: cover, English text, row. Never two films with a cat within three
+   days (V74 is on day 22). Days 24 to 28 have open slots.
 2. Run `tools/post_next.py --after <cards>` once Gus has posted (it reads the light clone at `/tmp/sprint`).
 
 ## Not checked
 
 - Nobody has heard any video.
-- The feed's own posters were not looked at, so V72's new cover is only on this branch.
-- `codespell` passed on the notes. `pre-commit` was not run: only notes, one spec, and one cover changed.
+- No outside source and no live page was opened for the four new films. V85's facts rest on search summaries.
+- The new covers have not been judged. The Spanish has not been read by a native speaker.
+- V87 is placed for "before a weekend" on the guess that day 1 is near 27 December.
+- `codespell` passed on the changed files. `pre-commit` was not run: only notes, specs, and covers changed.
 
 ## For the other seats
 
-- Showrunner: E39 expects V81 in the first two weeks, but E03 keeps it three weeks from V16 (day 7), which asks the
-  same question. I kept E03: day 28. If it should come sooner, V16 has to move later.
-- Gatekeeper: V72's cover, once more.
+- Gatekeeper: the covers of V82, V85, V87, and V88.
 
 ## For Gus
 
-- In the feed, the Spanish text of V69 and V72 and both texts of V77 differ from `posts.md`. Yours may be the ones you
-  want; `posts.md` holds the sprint's.
+- V82, V85, V87, and V88 are ready and not yet in your feed.
+- In the feed, some texts differ from `posts.md` (`feed-check.md` lists them). Yours may be the ones you want.
 - Before posting, open the sources of the entries `feed-check.md` lists under "Sources nobody opened".

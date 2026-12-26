@@ -6,7 +6,7 @@
 
 # Calendar: two weeks, three posts a day
 
-70 videos are ready for Gus to watch and post (checked 2026-12-26, about 21:40 UTC): every card that has passed and has final
+70 videos are ready for Gus to watch and post (checked 2026-12-26, about 21:26 UTC): every card that has passed and has final
 sound, but V37, V38, V39, and V41, which left the Gatekeeper's page. The one row marked waiting has no passed video yet. Nobody in
 the sprint can hear, so listen before posting.
 
@@ -103,7 +103,7 @@ the sprint can hear, so listen before posting.
 
 V75 has day 6, post 3, early enough to say something about its invitation; V14 moved from there to day 19, and V20,
 not passed, to day 23.
-V82, V85, V87, and V88 are not in the public feed yet (read at 21:40 UTC): until they are, post the files named here.
+V82, V85, V87, and V88 are not in the public feed yet (read at 21:26 UTC): until they are, post the files named here.
 V82 took V18's row on day 8, six days after V27 and eight before V68. V85, the one fact of the newest passes, took V08's
 on day 5. V87 took V46's on day 12, a Thursday or Friday if day 1 is near 27 December. V88, the third demo, is on day 22,
 after V80 and V83. V18 and V08 moved to day 23, V46 to day 24. V81 and V16 answer the same question, so V81 waits until day 28, three weeks after V16. The
