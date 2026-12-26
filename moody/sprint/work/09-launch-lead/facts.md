@@ -162,3 +162,31 @@ Do not say: that anyone can do it (a real sheet runs out long before; say "if yo
 Moon (it goes about 55,000 km past); "tallest building in the world" without the year. The Moon's distance changes, so
 "on average" matters. The stack at 42 is about 440,000 km only for exactly 0.1 mm: at 0.097 mm it is 427,000 km, still
 past the Moon.
+
+# L37 · Facts for V81, the red sun
+
+**No page was opened** (tried 26 December, about 17:25 UTC: the fetch tool could not reach them). Everything here is a
+search summary, and a summary can blur which page said what. The arithmetic is mine and was run.
+
+## Say
+
+| Line | Why it holds | Sources |
+| --- | --- | --- |
+| "Air scatters blue light several times more than red." | Scattering goes as 1 / wavelength to the fourth power. 450 against 650 nm: 4.3 times. 450 against 700: 5.9. 400 against 700: 9.4. A number on screen depends on the two colors chosen; for plain blue and red, say "about four times or more". | https://math.ucr.edu/home/baez/physics/General/BlueSky/blue_sky.html and https://www.scientificamerican.com/article/why-is-the-sky-blue |
+| "At the horizon, sunlight crosses close to 40 times as much air as from straight overhead." | The usual figure is about 38, at sea level, in clean air. | https://en.wikipedia.org/wiki/Air_mass_(astronomy) and https://aty.sdsu.edu/explain/extinction/airmass/intro.html |
+| "Some of the blue missing from your sunset is lighting somebody else's blue sky." | The same beam can redden one place's evening while it helps color the afternoon sky farther west. | https://www.spc.noaa.gov/publications/corfidi/sunset.html and https://hyperphysics.gsu.edu/hbase/atmos/redsun.html |
+
+## The sunset line
+
+Fair with **"some of"**. Without it the line says all of the missing blue ends up as another person's sky, and it does
+not: part of the scattered light leaves for space, and part is absorbed on the way. The NOAA page's example is one beam
+that reddens a sunset over the Appalachians while it adds to the deep blue of late afternoon over the Rockies; the second
+source is for the first half only (blue scattered out of the direct beam).
+
+## Do not say
+
+- "40 times more than at noon": the noon sun is rarely straight overhead, so the ratio to noon is smaller and changes
+  with place and season.
+- That dust or smoke is what makes a sunset red. Clean air does it; particles change how it looks.
+- That the blue is destroyed or gone, or a distance to the other person's sky.
+- One exact ratio of blue to red without the two wavelengths.

@@ -75,7 +75,7 @@ picture and the `.blend` file.
 | V24 | **Someone is knocking from inside.** Shadow Play, with a synthetic voice. A made-up tale. | Make a speckled egg in a dark room in Blender, with one crack that light comes out of. Show me a picture of it and give me the .blend file. | art, 3D object |
 | V13 | **The island that changes hands.** Map Story, with a synthetic voice. Map data: Natural Earth. | Make a small low-poly island in the middle of a river, with a bank on each side, in Blender. Show me a picture of it and give me the .blend file. | art, 3D object |
 
-Under each of the three prompts, in place of no line: `A 3D scene, not the film: free to start. The film's motion graphics need a plan.`
+Under each of the three prompts, in place of no line: `A 3D scene, not the film. The film's motion graphics need a plan.`
 
 ### Spare
 

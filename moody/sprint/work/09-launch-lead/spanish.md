@@ -78,3 +78,20 @@ For the Editor. Read in `posts.md` against its English; no video was watched for
 - **V66:** no change.
 - **V58** names Chrome or Edge in both languages, and leaves out Safari, iPhone, and iPad in both: keep it so.
 - V58 alone of the four lacks "(El video está en inglés.)": it goes with the note on that line above.
+
+# V67, V62, V23, and V64 (L36, 26 December, about 17:25 UTC)
+
+For the Editor. Read in `posts.md` (as of its 16:31 commit) against its English. No native speaker has read it. I looked
+at one frame a second of V67 and watched none of the four.
+
+| Card | Where | Now | Better | Why |
+|---|---|---|---|---|
+| V67 | post line 2 | Mira qué sí. | Mira qué sí funciona. | Cut off at "sí", it sounds unfinished. |
+| V62 | post line 1 | para subir el agua | para que suba el nivel del agua | "Subir el agua" reads as carrying water up. |
+| V62 | post line 2 | En 2009, unos grajos en un laboratorio lo hicieron. | En 2009, en un laboratorio, unos grajos (parientes del cuervo) lo hicieron. | "Grajo" is a rare word, and in parts of Latin America it means body odor. The gloss says which is meant. |
+
+- **V23** and **V64:** no change.
+- **"(El video está en inglés.)"** reads well where it stands, before "moody.tools". All 55 Spanish posts I counted now
+  have it.
+- **V67** has no voice: the only English is its two end lines. The note does no harm; drop it from this one post if the
+  Editor means it for voices only.
