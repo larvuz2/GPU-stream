@@ -6,10 +6,10 @@
 
 # Queue: Feature demo maker
 
-Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
-first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
-done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
-message, or a branch name.
+Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
+a commit message, or a branch name.
 
 **What not to claim, in any card.** The agent does not quote a price, ask about budgets, or keep a running total. What
 is true: a *video* waits on a card that shows its price in credits, and by default nothing is made until the person
@@ -27,16 +27,15 @@ exist. The split-chat renderer belongs to another session, which is still changi
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
 `claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
 
-**What sent thirteen of the first sixteen back.** A box of words over the subject; a first frame that is blank, still,
+**What sent fifteen of the first nineteen back.** A box of words over the subject; a first frame that is blank, still,
 or only text; a subject that fills a third of the picture or less; the best picture kept for the last second; a line
 on screen that says more than the `.json` can prove. Look for these five on your own contact sheet first.
 
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-## V37, V39, V41 · Verdicts first
-
-V37 and V39 are changed, V41 is new: look in `verdicts/` on `claude/sprint-02-gatekeeper`.
+Five of your six have passed, and nothing is sent back. After V42, V38, and V40 you are over your target, so V31 comes
+to you from the film maker.
 
 ## V42 · A game you can play in the tab
 
@@ -62,9 +61,14 @@ shift that ends early. Done: three PNG files in `media/stills/`.
 
 ## V40 · A song, a cover, and a video in one project
 
-Split chat over the best visualizer that has passed. Wait for the first of V04, V07, V09, or V11. Done:
-`media/V40.mp4` and `media/V40.json` as the sprint's README asks.
+Released: split chat over V04, which passed. Done: `media/V40.mp4` and `media/V40.json` as the sprint's README asks.
+
+## V31 · From a cube to a chair
+
+Blender: every modeling step on screen, ending on a turntable. Large in the frame from the first second. You have
+built one table in Blender already. No line may say that it was built with Moody. Shows: modeling you can watch. Done:
+`media/V31.mp4` and `media/V31.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V35**, **V36**: passed, mixed, and cut. **V37**, **V39**: changed. **V41**: delivered, with its drawing's files.
+- **V35**, **V36**: passed, mixed, and cut. **V37**, **V39**, **V41**: passed, waiting for their mix.

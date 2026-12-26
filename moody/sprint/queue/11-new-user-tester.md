@@ -6,10 +6,10 @@
 
 # Queue: New-user tester
 
-Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
-first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
-done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
-message, or a branch name.
+Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
+a commit message, or a branch name.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 

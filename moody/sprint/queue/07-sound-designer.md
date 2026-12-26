@@ -6,24 +6,23 @@
 
 # Queue: Sound designer
 
-Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
-first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
-done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
-message, or a branch name.
+Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
+a commit message, or a branch name.
 
-**What to mix first, from now on.** A picture that has passed; then a second try, since all four so far have passed;
-then what is new. A video with a `fix` its maker has not answered waits. Before you mix, compare the video stream with
-your last one.
+**What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
+mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S03 · What the makers changed or delivered
+## S03 · Six that have passed
 
-1. **V04**, changed picture and words, the same track: check that the camera's moves still meet the hits near 4 and 10
-   s.
-2. **V37** (new times, 16.3 s) and **V39** (voice unchanged; the music is the instrument itself, so keep it).
-3. **V16**, **V17** (new script and voice), **V18**, now 19.2, 23.6, and 25.8 s: carry the sound through the last
-   second, and through V17's gaps near 8 and 12 s.
-4. **V02**, **V19** (a sea, and a soft bell on each blink), **V41**.
-5. **V26** and **V28** last: both still change a line and some pictures. V26's new times are in its maker's handoff.
+1. **V04**: the same track, new picture. Check that the camera's moves still meet the hits near 4 and 10 s.
+2. **V41**, new.
+3. **V37** (new times, 16.3 s) and **V39** (voice unchanged; the music is the instrument itself, so keep it).
+4. **V16** (19.2 s) and **V18** (25.8 s): both drafts fall silent for the last second, and the mix has to carry
+   through it.
+
+**V02**, **V17**, **V19**, **V26**, and **V28** wait for their pictures.
 
 ## S09 · Two pieces of music the film maker needs
 

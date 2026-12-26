@@ -6,10 +6,10 @@
 
 # Queue: Launch lead
 
-Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
-first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
-done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
-message, or a branch name.
+Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
+a commit message, or a branch name.
 
 **What not to claim, in any card.** The agent does not quote a price, ask about budgets, or keep a running total. What
 is true: a *video* waits on a card that shows its price in credits, and by default nothing is made until the person
@@ -24,9 +24,9 @@ Ads are not yours: they have an owner.
 
 ## L10 · The gallery, from what has passed
 
-Seven videos have passed, so this can start. Which picture or clip goes in each Product Hunt slot, its caption, and
-the order, taken from the Gatekeeper's page. Leave a named space for the Demo maker's studio pictures (D01). Done:
-`gallery.md`, with a file path for every slot that can be filled today.
+The first version is pushed. Six more videos have passed since (V04, V16, V18, V37, V39, V41), and V41 shows a real
+drawing: look once whether one of them deserves a slot. Leave a named space for the Demo maker's studio pictures
+(D01).
 
 ## L13 · Examples for the page most videos name
 

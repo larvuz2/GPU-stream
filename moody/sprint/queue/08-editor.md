@@ -6,10 +6,10 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
-first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
-done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
-message, or a branch name.
+Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
+a commit message, or a branch name.
 
 **What not to claim, in any card.** The agent does not quote a price, ask about budgets, or keep a running total. What
 is true: a *video* waits on a card that shows its price in credits, and by default nothing is made until the person
@@ -27,13 +27,14 @@ files counted as opening `a`.
 
 ## E10 · Specs again for changed pictures
 
-V04, V16, V17, V18, V26, V37, and V39 are pushed with their changes, and V17 is now 23.6 s, so it can have a cold
-open. Set the times from the makers' files, before the mix. Commit no cut before its verdict.
+V04, V16, V18, V37, and V39 have passed on their changed pictures. Set the times from the makers' files; the cuts
+follow their mix, which the Sound designer has first in the queue. V26, V28, and V17 after they pass.
 
 ## E09 · Specs and words for what is new
 
-V02, V19, and V41: three openings, a cover, and the words in `posts.md`. V02's post repeats only what its `.json`
-proves. V41's may not say that the file opens in a named program.
+V41, which has passed, then V02 and V19, which are being changed: three openings, a cover, and the words in
+`posts.md`. V02's post repeats only what its `.json` proves. V41's may not say that the file opens in a named program,
+nor call it a permit drawing. V37's may not say "free".
 
 ## E11 · Where each post leads
 

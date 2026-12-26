@@ -6,10 +6,10 @@
 
 # Queue: Shader artist
 
-Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
-first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
-done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
-message, or a branch name.
+Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
+a commit message, or a branch name.
 
 The tracks are on `claude/sprint-07-sound-designer`: `work/07-sound-designer/media/<card>-track.flac`, with beats,
 onsets, and levels for each frame in the `.json` beside it. `v04/make.py` turns those levels into a table a shader
@@ -19,7 +19,7 @@ reads.
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
 `claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
 
-**What sent thirteen of the first sixteen back.** A box of words over the subject; a first frame that is blank, still,
+**What sent fifteen of the first nineteen back.** A box of words over the subject; a first frame that is blank, still,
 or only text; a subject that fills a third of the picture or less; the best picture kept for the last second; a line
 on screen that says more than the `.json` can prove. Look for these five on your own contact sheet first.
 
@@ -30,16 +30,19 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V02 and V04 · Only if they come back
+## V02 · The storm: three changes
 
-Both wait for a verdict in `verdicts/` on `claude/sprint-02-gatekeeper`.
+`verdict: fix`, in `verdicts/V02.md` on `claude/sprint-02-gatekeeper`: the real Earth, from a coarse land mask of
+public domain outlines (Natural Earth), credited; no flat red second near 11; about three seconds less between 18 and
+24. If the outlines cannot be downloaded from here, look for them inside a package that can be installed, and say
+which. Done: pushed, with "V02 fixed" in the handoff.
 
 ## V07 · Neon tunnel to the beat
 
 The second visualizer, fast and hard, for electronic music. Start from the shutter in the page above. No strobing: at
-most three full-screen flashes in any second. V04 was sent back for a middle that repeats one picture: let the tunnel
-change its shape or its colors at each new part of the track. Shows: a music visualizer for your own song. Done:
-`media/V07.mp4` and `media/V07.json` as the sprint's README asks.
+most three full-screen flashes in any second. V04 was sent back once for a middle that repeats one picture: let the
+tunnel change its shape or its colors at each new part of the track. Shows: a music visualizer for your own song.
+Done: `media/V07.mp4` and `media/V07.json` as the sprint's README asks.
 
 ## V12 · The last second before an eclipse
 
@@ -86,4 +89,4 @@ as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V01**, **V03**: passed and cut. **V02**: delivered. **V04**: changed.
+- **V01**, **V03**: passed and cut. **V04**: passed at the second try.

@@ -6,10 +6,10 @@
 
 # Queue: Showrunner
 
-Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
-first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
-done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
-message, or a branch name.
+Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
+a commit message, or a branch name.
 
 ## C03 · The first full brief
 
@@ -18,13 +18,13 @@ In the last shift before 08:21 UTC.
 
 ## C05 · Which styles pass first time
 
-`work/01-showrunner/styles.md` is started, with sixteen first verdicts. Add each new one. It decides what moves after
+`work/01-showrunner/styles.md` is started, with nineteen first verdicts. Add each new one. It decides what moves after
 hour 24.
 
 ## C06 · More than forty
 
-Seven passed in three hours, so forty may be reached near hour 20. If it is, raise the bar instead of the number: at
-hour 12, name the weakest passed videos and queue a better version of each before more new cards.
+Thirteen passed in three hours, so forty may be reached before hour 20. If it is, raise the bar instead of the number:
+at hour 12, name the weakest passed videos and queue a better version of each before more new cards.
 
 ## Delivered or closed
 

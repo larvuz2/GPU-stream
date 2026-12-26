@@ -6,10 +6,10 @@
 
 # Queue: Motion designer
 
-Checked at hour 3 (26 December, 05:27 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict. Best
-first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already calls done is
-done, whatever this page says. The repository is public: `answers.md` says what not to write in a file, a commit
-message, or a branch name.
+Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
+a commit message, or a branch name.
 
 Keep every line left of x = 950, and V13's layout for words. Fact pages cannot be opened from here, so a claim rests
 on two independent search results at least, and the `.json` says so.
@@ -18,19 +18,26 @@ on two independent search results at least, and the `.json` says so.
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
 `claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
 
-**What sent thirteen of the first sixteen back.** A box of words over the subject; a first frame that is blank, still,
+**What sent fifteen of the first nineteen back.** A box of words over the subject; a first frame that is blank, still,
 or only text; a subject that fills a third of the picture or less; the best picture kept for the last second; a line
 on screen that says more than the `.json` can prove. Look for these five on your own contact sheet first.
 
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-**Your last four pictures.** V16 and V17 are much better for their changes. V18 and V19 each stay in one composition
-from the first second to the last: the next stage has at least three clearly different pictures, one of them close.
+**What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
+Both styles have their next card below. Each film needs at least three clearly different pictures, one of them close.
 
-## Verdicts first
+## V17 · Three small changes, and the last try
 
-V16, V17, and V18, changed, and V19, new: look for each in `verdicts/` on `claude/sprint-02-gatekeeper`.
+`verdicts/V17.md` on `claude/sprint-02-gatekeeper`: the small planet in the hook is orange, not blue; "+18 days" stays
+for three seconds, with the time taken from Mercury; the source line and the title move 20 pixels left. It is dropped
+if the answer is still under two seconds.
+
+## V19 · Three changes
+
+`verdicts/V19.md`: she stands on the rock's flat top; the two lines say where she runs; the lighthouse blinks while
+the lantern goes under and she looks at it.
 
 ## V43 · The town where the border runs through the houses
 
@@ -64,8 +71,8 @@ crossing water, not a route anyone has walked: say only what it shows. Shows: a 
 ## V46 · Why your voice sounds wrong in a recording
 
 Whiteboard: two ways to your own ear, through air and through bone, and the recording has only one. One drawing that
-grows. Only once V16 has passed. Shows: a whiteboard explainer. Done: `media/V46.mp4` and `media/V46.json` as the
-sprint's README asks.
+grows. Released: V16 passed. Shows: a whiteboard explainer. Done: `media/V46.mp4` and `media/V46.json` as the sprint's
+README asks.
 
 ## V47 · You arrived six seconds ago
 
@@ -75,7 +82,7 @@ its source on screen. Done: `media/V47.mp4` and `media/V47.json` as the sprint's
 
 ## V23 · The fox who sold the wind
 
-Paper theater, the second fable. Only once V18 has passed. Shows: a paper-theater story. Done: `media/V23.mp4` and
+Paper theater, the second fable. Released: V18 passed. Shows: a paper-theater story. Done: `media/V23.mp4` and
 `media/V23.json` as the sprint's README asks.
 
 ## V24 · Someone is knocking from inside
@@ -85,5 +92,5 @@ Shadow play, 20 seconds of suspense, no gore. Only once V19 or V48 has passed. S
 
 ## Delivered or closed
 
-- **V13**, **V14**: passed, mixed, and cut. **V16**, **V17**, **V18**: changed. **V19**: delivered.
+- **V13**, **V14**: passed, mixed, and cut. **V16**, **V18**: passed at the second try.
 - **V15**: dropped, and **V22** with it. V45 takes their place.
