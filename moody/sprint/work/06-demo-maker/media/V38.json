@@ -1,0 +1,33 @@
+{
+  "card": "V38",
+  "title": "See the price, then press Generate",
+  "style": "split chat over the studio's own take card",
+  "feature": "The video's card: its price in credits before anything is made, and changes kept until you press Generate",
+  "claims": [
+    {
+      "text": "See the price before it's made.",
+      "source": "https://moody.tools/ai-film-maker/ (moody/web/src/site/content/film.ts: \"each video from a card with its price\", \"you press Generate on each video's card unless you turn on 'Generate videos without asking'\")"
+    },
+    {
+      "text": "The card can be opened and closed without making anything.",
+      "source": "moody/web/src/studio/take/TakeCard.tsx: nothing is made until Generate"
+    },
+    {
+      "text": "A change not yet sent is still there after leaving and coming back.",
+      "source": "moody/web/src/studio/take/TakeCard.tsx: \"What the person changed and has not sent is kept in this browser under the card\". Code only: no page on moody.tools says it."
+    },
+    {
+      "text": "18 credits.",
+      "source": "An example: the figure on the demo studio's own card (?demo=take, moody/web/src/studio/demoTake.ts), labeled so on screen. It is not a quote."
+    }
+  ],
+  "drawn_and_recorded": "The card is the studio's own, photographed in demo mode (src/price/shoot.ts) folded, unfolded, with the time of day changed from 'blue hour' to 'sunrise', and again after a real reload of the page. The one edit to it is that the model's name is taken off. The cursor, the scrolling, the unfolding between captures, the close-ups, the 'Video not made yet' box, and the composer under the card are drawn by src/price/stage.html. The two reference pictures are the demo film's, from moody/web/public/media. The default is assumed: with 'Generate videos without asking' on, a video is made without the press.",
+  "credits": [
+    "Pictures: the studio demo's own, moody/web/public/media",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music and effects: synthesized by src/sound.py"
+  ],
+  "seconds": 20.5,
+  "sound": "draft",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v38 <scratch folder> --out V38.mp4"
+}

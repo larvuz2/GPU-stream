@@ -1,9 +1,11 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Draft sound of V35, V36, V37, V39, and V41, synthesized here: the voice lines at their times, the effects, and the music.
+"""Draft sound of V35, V36, V37, V38, V39, and V41, synthesized here: the voice lines at their times, the effects, and the music.
 
-    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37|v39|v41]
+    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37|v38|v39|v41]
+
+V38 has no split-chat ad to mix it, so its soundtrack is also written whole, as `mix.wav`.
 """
 
 import json
@@ -47,6 +49,16 @@ LINES = {
         (10.4, "Blender, in a browser tab."),
         (13.0, "It's on Moody."),
         (14.4, "Go make yours."),
+    ],
+    "v38": [
+        (0.1, "See the price before it's made."),
+        (2.6, "I open the card."),
+        (4.7, "There it is."),
+        (7.5, "Not yet. I close it."),
+        (9.8, "I change the time of day."),
+        (13.0, "I leave, and come back."),
+        (15.4, "The change is still there."),
+        (18.0, "Go make yours."),
     ],
     "v41": [
         (0.1, "I described my flat."),
@@ -181,6 +193,29 @@ def effects() -> dict[str, np.ndarray]:
     }
 
 
+def mix(folder: Path, seconds: float) -> None:
+    """V38's soundtrack: the voice, the music under it, and an effect at each press, keystroke, and arrival."""
+    out = np.zeros(int(seconds * RATE))
+
+    def put(path: Path, at: float, gain: float) -> None:
+        sound, rate = soundfile.read(path)
+        sound = np.interp(np.arange(int(len(sound) * RATE / rate)) * rate / RATE, np.arange(len(sound)), sound)
+        a = int(at * RATE)
+        b = min(len(out), a + len(sound))
+        out[a:b] += sound[: b - a] * 10 ** (gain / 20)
+
+    put(folder / "voice" / "voice.wav", 0, 0)
+    put(folder / "music" / "bed.wav", 0, -17)
+    for at in (2.8, 8.35, 9.85, 15.15, 19.1):
+        put(folder / "sfx" / "click.wav", at, -9)
+    for n in range(7):
+        put(folder / "sfx" / "hover_tick.wav", 11.3 + 0.16 * (n + 1), -16)
+    for name, at, gain in (("card_up", 2.85, -12), ("send", 4.7, -13), ("flip", 13.2, -10), ("card_up", 14.2, -12), ("boom_logo", 18.0, -11)):
+        put(folder / "sfx" / f"{name}.wav", at, gain)
+    out *= np.minimum(1, (seconds - span(seconds)) / 1.0)
+    soundfile.write(folder / "mix.wav", (out / max(1.0, np.abs(out).max())).astype(np.float32), RATE)
+
+
 def main() -> None:
     """Writes voice, effects, and music under the audio folder."""
     folder = Path(sys.argv[1])
@@ -190,8 +225,10 @@ def main() -> None:
     voice(folder / "voice", card)
     for name, sound in effects().items():
         soundfile.write(folder / "sfx" / f"{name}.wav", (sound / np.abs(sound).max() * 0.9).astype(np.float32), RATE)
-    bed = played() if card == "v39" else music(20)
+    bed = played() if card == "v39" else music(21)
     soundfile.write(folder / "music" / "bed.wav", (bed / np.abs(bed).max() * 0.9).astype(np.float32), RATE)
+    if card == "v38":
+        mix(folder, 20.5)
 
 
 if __name__ == "__main__":

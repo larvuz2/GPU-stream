@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# Renders V35, V36, V37, V39, or V41: sh render.sh <v35|v36|v37|v39|v41> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
+# Renders V35, V36, V37, V38, V39, or V41: sh render.sh <v35|v36|v37|v38|v39|v41> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
 # beside itself with this folder's ad and shaders, since it loads an ad from its own folder; the copy
 # is removed afterwards. Needs `npm ci` in moody/web and moody/sprint/tools/setup.py.
 set -eu
@@ -15,6 +15,29 @@ shift
 ads="$here/../../../../marketing/ads"
 copy="$ads/.sprint06-$card"
 media="$work/media"
+if [ "$card" = v38 ]; then
+  # V38 is not a split-chat ad: it photographs the studio's own take card, served here in demo mode.
+  # render.sh v38 <scratch folder> --out <mp4>
+  [ "${1:-}" = --out ] || { echo 'usage: render.sh v38 <scratch folder> --out <mp4>' >&2; exit 1; }
+  export NODE_PATH="$(npm root -g)"
+  /opt/moody-tools/bin/python -I "$here/sound.py" "$work/audio" v38
+  # Vite runs as this shell's own child, so that it, and nothing else, is stopped by its id.
+  out=$(realpath -m "$2")
+  from=$PWD
+  cd "$here/../../../../web"
+  node --experimental-strip-types scripts/engines.ts
+  node_modules/.bin/vite --port 5199 --strictPort >"$work/vite.log" 2>&1 &
+  server=$!
+  trap 'kill $server 2>/dev/null || true' EXIT
+  curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/app/
+  cd "$from"
+  node "$here/price/shoot.ts" "$work/shots" 'http://localhost:5199/app/?demo=take'
+  node "$here/price/render.ts" "$work/shots" "$work/frames"
+  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -i "$work/audio/mix.wav" \
+    -c:v libx264 -crf 23 -pix_fmt yuv420p -af volume=14dB,alimiter=limit=0.8:level=false -ar 48000 -c:a aac -b:a 192k \
+    -shortest -movflags +faststart "$out"
+  exit 0
+fi
 trap 'rm -rf "$copy"' EXIT
 mkdir -p "$copy/ads" "$copy/shaders" "$media/keys" "$media/clips"
 cp -r "$ads"/split-chat/*.ts "$ads"/split-chat/*.json "$ads"/split-chat/*.html "$ads"/split-chat/src "$copy/"
