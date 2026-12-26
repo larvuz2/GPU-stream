@@ -29,7 +29,7 @@ Shift 2, 2026-12-26.
 - V25: one figure, a new instrument for each look, a pass-by on every cut.
 - V26: each object sounds where it lands; the times come from running the maker's `room.py` without rendering.
 - V36 keeps the maker's voice and effects; only the music is new (`tools/split.py`, which now makes V35 too).
-- `ruff check` and `codespell` pass. `pre-commit` is not installed here, so its hooks did not run as a whole.
+- `pre-commit` hooks for this folder's files pass (`uvx pre-commit run --files ...`): ruff and codespell; the rest skip.
 - Nobody has heard any of it, and this shift did not watch the new mixes against the picture: sync rests on the
   films' own code and frame sheets.
 
