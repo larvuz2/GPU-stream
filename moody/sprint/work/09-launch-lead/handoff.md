@@ -1,34 +1,32 @@
-# 09 Launch lead: handoff, shift 6 (2026-12-26)
+# 09 Launch lead: handoff, shift 7 (2026-12-26)
 
 ## Done
-- **L15.** `free-account.md`: what 300 free credits reach, row by row, from `main` at `22415d1`. New: a shader rendered
-  to a video and a 3D film drawn in code ask no plan in the code. Nobody has tried either. Product Hunt, Show HN notes,
-  press kit, `support.md`, and `L01-facts.md` now say "video models and apps on cloud machines need a plan".
-- **G12 (slide 3 sent back).** Now six touching strips. Slides 1 and 6 have the Gatekeeper's two smaller changes.
-  Rendered and looked at.
-- **L16.** `first-hour.md`: the visitor's path, on `main`, on the engineer's branch, and the live sign-up form signed out.
-- Every card in the queue is done or dropped, except D01's slide 2 (L10).
+- **L17.** #155 is merged, and the live pricing and Blender pages say what it gives. `free-account.md` is rewritten from
+  `main` at `42d2f06`; Product Hunt, Show HN notes, press kit, `support.md` (with the three new questions), `L01-facts.md`,
+  directories, and launch day follow it. The page proposals carry a note: take cost sentences from `free.ts`.
+- **L10.** Slide 2 from D01's `editor.png`, cropped, marked as demo mode. Rendered and looked at.
+- **L18.** `first-hour.md`, walked again against the new `main`.
+- **L19.** `L19-launch-video.md`: a 46 s cut from V35, V37, V41, and V25.
 
 ## Next step
-Gatekeeper's verdict on slides 1, 3, 6, and 7. When D01 arrives, add it as slide 2 in `gallery/make.py`. If neither has
-happened and the queue is unchanged, a shift here is not worth running.
+The Gatekeeper's verdicts on slides 1, 2, 3, and 6. If there are none and the queue is unchanged, a shift here is not
+worth running.
 
 ## What failed, or was not checked
-No account was made, so nothing after sign-up was tried. The local site has no sign-in service, so the engineer's
-sign-up form was read from code. Directory, Product Hunt, and HN rules are still second-hand. The iPad page's source is
-still unopened. `pre-commit` was not run (notes and a slide script); `ruff` passes on the script and `codespell`
-on this folder.
+No account was made, so nothing the free offer promises has been seen working. L19 was chosen from still frames; nothing
+was watched at speed or heard. The times in it are approximate. `pre-commit` was not run (notes and a slide script);
+`ruff check` passes on the script and `codespell` on this folder.
 
 ## Needed from other seats
-- Gatekeeper: judge slides 1, 3, 6, 7 (run `gallery/make.py`).
-- Demo maker: D01, the real studio pictures.
-- Product engineer: the "Free to start, not to render" line on `/text-to-animation/` (end of `free-account.md`).
-- Editor and makers: use the table in `free-account.md`; promise no free video yet.
+- Product engineer: `free-account.md`, end: the home page and the video landing page still say video comes with a plan;
+  `/blender-mcp/` offers free minutes that an API key cannot open (`Sessions.free_engine`).
+- Gatekeeper: judge slides 1, 2, 3, 6 (`gallery/make.py`; it now also reads the Demo maker's branch).
+- Editor: `L19-launch-video.md`. Your notes that call Blender never free are out of date.
 
 ## For Gus
-1. Walk one real free account: sign up, ask for a shader video, a film drawn in code, and a floor plan. It decides what
-   every launch text may promise (`first-hour.md`).
-2. Before a date: the engineer's pull requests A, B, H, F, and M live, or the whole branch.
+1. Walk one real free account: a video, a second video, the Blender window, a floor plan (`first-hour.md`). It decides
+   what every launch text may promise.
+2. The home page says less than the pricing page about what is free. Fix it before a date.
 3. Read `support.md` and make its CHOOSE calls: goodwill credits, refunds, who deletes accounts and how.
 4. Decide: who signs; the date (recommended: not before 2027-01-12); no launch discount; $0 on directories at first;
    whether any of Moody is public code; the two daily limits in the launch-day plan (recommended: leave them).
