@@ -440,8 +440,8 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
         </>
       ) : (
         <div className="text-center">
-          <MoodyLogo className="mx-auto h-11" />
-          <h2 id={titleId} className="display mt-4 text-[1.6rem] leading-tight">
+          <MoodyLogo className="mx-auto -my-3 h-11" />
+          <h2 id={titleId} className="display mt-2 text-[1.6rem] leading-tight">
             {guest.title}
           </h2>
           <p id={ledeId} className="lede mx-auto mt-2 max-w-[21rem] text-[0.9375rem]">
@@ -482,7 +482,7 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
         ) : null}
 
         {providers && ways.email ? (
-          <div className="my-5 flex items-center gap-3 text-xs font-medium tracking-wider text-faint uppercase">
+          <div className="my-4 flex items-center gap-3 text-xs font-medium tracking-wider text-faint uppercase">
             <span className="h-px flex-1 bg-line" />
             or with email
             <span className="h-px flex-1 bg-line" />
