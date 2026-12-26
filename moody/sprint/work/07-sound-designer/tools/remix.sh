@@ -31,6 +31,7 @@ if [ "$1" = V39 ]; then
 fi
 if [ "$1" = V28 ]; then
     git -C "$repo" show "$from:$dir/v28/run.py" > "$work/$dir/v28/run.py"
+    git -C "$repo" show "$from:$dir/v28/camera.py" > "$work/$dir/v28/camera.py"
 fi
 out="$here/../media/$1.mp4"
 case "$1" in

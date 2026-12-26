@@ -192,6 +192,8 @@ def festival() -> Track:
         for beat, note in line:
             track.play("tune", bar * 4 + beat, synth.pluck(hz(note), 1.4, 0.3, 850), 0.4)
             track.play("tune", bar * 4 + beat, synth.bell(hz(note), 0.6, 0.3), 0.16)
+    for note in ("G3", "B3", "D4", "G4"):
+        track.play("chord", 40, synth.pad(hz(note), 2.0, 0.05, 0.6, 2000), 0.14)
     for beat, seed in ((0, 41), (15, 42), (31, 43)):
         track.play("gust", beat, synth.whoosh(1.8, seed), 0.45)
     return track

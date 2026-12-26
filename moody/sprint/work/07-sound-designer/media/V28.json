@@ -30,10 +30,9 @@
     }
   ],
   "credits": [
-    "Blender (GPL); Archivo Black (OFL); no outside models, textures, or sounds.",
-    "Music and effects: synthesized for this video by the Sound designer from the maker's simulation"
+    "Blender (GPL); Archivo Black (OFL); no outside models, textures, or sounds."
   ],
   "seconds": 22,
   "sound": "final",
-  "remake": "python3 moody/sprint/tools/setup.py && git fetch origin claude/sprint-05-film-maker && sh moody/sprint/work/07-sound-designer/tools/remix.sh V28"
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V28"
 }
