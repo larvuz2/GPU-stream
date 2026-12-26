@@ -5,8 +5,9 @@
   "seconds": 20.87,
   "loops": true,
   "lufs": -20.0,
-  "true_peak_dbtp": -5.9,
-  "share_300_to_3000_hz": 0.03,
+  "true_peak_dbtp": -2.2,
+  "share_300_to_3000_hz": 0.34,
+  "share_above_200_hz": 0.59,
   "credits": [
     "Synthesized for this sprint by the Sound designer (tools/beds.py)"
   ],

@@ -7,6 +7,7 @@
   "lufs": -20.0,
   "true_peak_dbtp": -9.9,
   "share_300_to_3000_hz": 0.38,
+  "share_above_200_hz": 0.4,
   "credits": [
     "Synthesized for this sprint by the Sound designer (tools/beds.py)"
   ],

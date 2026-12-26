@@ -1,11 +1,12 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The four visualizer tracks, 30 seconds each, composed here and played by `synth`'s instruments.
+"""The visualizers' tracks and the films' music, composed here and played by `synth`'s instruments.
 
-    /opt/moody-tools/bin/python tracks.py OUT_FOLDER [V04 V07 V09 V11]
+    /opt/moody-tools/bin/python tracks.py OUT_FOLDER [V04 V07 V09 V11 V29 V27]
 
-Each track is written to `<card>-track.flac` at -14 LUFS and `<card>-track.json`: its tempo, its beat and bar
+The visualizers' are 30 seconds, V29's tune 22, and V27's bed of rain and a distant city 30 and a seamless loop.
+Each is written to `<card>-track.flac` (V27's to `V27-bed.flac`) at -14 LUFS with a `.json` beside it: its tempo, its beat and bar
 times, the onset of every note of every part, and `levels`, the low, middle, and high bands' loudness for each
 frame of 30 per second, each scaled to its own loudest. A visualizer moves from those numbers, so what is seen
 is what was played. Every part is collected on its own bus, which is how the onsets and the balance stay per part.
@@ -22,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import soundfile
 import synth
-from mix import master
+from mix import master, measure
 from synth import RATE, hz
 
 LENGTH = 30.0
@@ -32,9 +33,9 @@ FPS = 30
 class Track:
     """A piece being written: a bus and a list of onsets for each part, placed by the beat."""
 
-    def __init__(self, title: str, bpm: float, meter: int) -> None:
-        """An empty piece of `LENGTH` seconds at `bpm`, `meter` beats to the bar."""
-        self.title, self.bpm, self.meter = title, bpm, meter
+    def __init__(self, title: str, bpm: float, meter: int, length: float = LENGTH, kind: str = "track") -> None:
+        """An empty piece of `length` seconds at `bpm`, `meter` beats to the bar; `kind` ends its file names."""
+        self.title, self.bpm, self.meter, self.length, self.kind = title, bpm, meter, length, kind
         self.parts: dict[str, np.ndarray] = {}
         self.onsets: dict[str, list[float]] = {}
 
@@ -44,7 +45,7 @@ class Track:
 
     def play(self, part: str, beat: float, sound: np.ndarray, gain: float = 1.0) -> None:
         """Puts a sound on a part's bus at a beat, and records its onset."""
-        bus = self.parts.setdefault(part, np.zeros((round(LENGTH * RATE), 2)))
+        bus = self.parts.setdefault(part, np.zeros((round(self.length * RATE), 2)))
         synth.place(bus, sound, self.time(beat), gain)
         self.onsets.setdefault(part, []).append(round(self.time(beat), 4))
 
@@ -160,12 +161,94 @@ def light() -> Track:
     return track
 
 
+def festival() -> Track:
+    """V29: G major at 120, a plucked dance with its own tune, a shaker, a soft drum, and gusts for the paper."""
+    track = Track("Paper festival", 120, 4, 22.0)
+    g, c, d, e = ("G2", "B3", "D4", "G4"), ("C3", "C4", "E4", "G4"), ("D3", "A3", "D4", "F#4"), ("E3", "B3", "E4", "G4")
+    for bar, (root, *notes) in enumerate((g, g, c, d, g, e, c, d, c, d, g)):
+        start = bar * 4
+        last = bar == 10
+        for i in range(1 if last else 8):
+            if i % 2:
+                for n, note in enumerate(notes):
+                    track.play("guitar", start + i * 0.5 + n * 0.02, synth.pluck(hz(note), 0.5, -0.4, 800 + n), 0.16)
+            track.play("shaker", start + i * 0.5, synth.hat(0.03, 90 + i), 0.5 if i % 2 else 0.25)
+        for beat in (0,) if last else (0, 2):
+            track.play("bass", start + beat, synth.sub(hz(root) * (1 if beat == 0 else 1.498), 0.4, 0.01, 0.15), 0.4)
+            track.play("drum", start + beat, synth.kick(0.5), 0.35)
+    # The tune, a line to a bar: the beat within the bar and the note.
+    tune = (((0, "D5"), (0.5, "G5"), (1.5, "B5"), (2, "A5"), (3, "G5")),
+            ((0, "A5"), (1, "D5"), (2.5, "E5"), (3, "G5")),
+            ((0, "E5"), (0.5, "G5"), (1.5, "C6"), (2, "B5"), (3, "G5")),
+            ((0, "A5"), (1.5, "F#5"), (2, "A5"), (3, "B5")),
+            ((0, "D6"), (1, "B5"), (1.5, "G5"), (2.5, "A5"), (3, "B5")),
+            ((0, "G5"), (1, "E5"), (2, "B5"), (3.5, "A5")),
+            ((0, "C6"), (0.5, "B5"), (1.5, "G5"), (2, "E5"), (3, "C6")),
+            ((0, "D6"), (1, "A5"), (2, "F#5"), (2.5, "A5"), (3, "D6")),
+            ((0, "E6"), (1, "C6"), (1.5, "G5"), (2.5, "C6"), (3, "E6")),
+            ((0, "D6"), (0.5, "A5"), (1, "F#5"), (2, "A5"), (2.5, "B5"), (3, "C6"), (3.5, "A5")),
+            ((0, "G5"), (0.12, "B5"), (0.24, "D6"), (0.36, "G6")))
+    for bar, line in enumerate(tune):
+        for beat, note in line:
+            track.play("tune", bar * 4 + beat, synth.pluck(hz(note), 1.4, 0.3, 850), 0.4)
+            track.play("tune", bar * 4 + beat, synth.bell(hz(note), 0.6, 0.3), 0.16)
+    for beat, seed in ((0, 41), (15, 42), (31, 43)):
+        track.play("gust", beat, synth.whoosh(1.8, seed), 0.45)
+    return track
+
+
+def band(noise: np.ndarray, low: float, high: float, tilt: float) -> np.ndarray:
+    """Noise between two frequencies, at unit loudness; filtered round the whole length, so it loops."""
+    spectrum = np.fft.rfft(noise, axis=0)
+    f = np.fft.rfftfreq(len(noise), 1 / RATE)
+    keep = np.clip(f / low - 0.5, 0, 1) * np.clip(2 - f / high, 0, 1) * (np.maximum(f, low) / low) ** -tilt
+    out = np.fft.irfft(spectrum * keep[:, None], len(noise), axis=0)
+    return out / np.sqrt(np.mean(out**2))
+
+
+def rain() -> Track:
+    """V27: steady rain, drops close by, a city far off with cars passing on the wet road, and two low chords.
+
+    Everything wraps over the end into the start, so the bed repeats without a seam.
+    """
+    track = Track("Rain over the city", 60, 4, LENGTH, "bed")
+    size = round(track.length * RATE)
+    random = np.random.default_rng(27)
+    t = np.arange(size) / RATE
+    breathe = 1 + 0.15 * np.sin(2 * np.pi * 3 * t / track.length)
+
+    def add(part: str, sound: np.ndarray, at: float, gain: float) -> None:
+        """Puts a sound on a part, its tail carrying over the loop's end."""
+        bus = track.parts.setdefault(part, np.zeros((size, 2)))
+        np.add.at(bus, (round(at * RATE) + np.arange(len(sound))) % size, gain * sound)
+        track.onsets.setdefault(part, []).append(round(at, 4))
+
+    track.parts["rain"] = band(random.standard_normal((size, 2)), 500, 8000, 0.45) * breathe[:, None] * 0.11
+    track.parts["city"] = band(random.standard_normal((size, 2)), 60, 420, 0.8) * (1.3 - 0.3 * breathe)[:, None] * 0.09
+    for at in np.sort(random.uniform(0, track.length, 150)):
+        pitch = random.uniform(900, 3200)
+        s = synth.seconds(0.05)
+        drop = synth.sine(pitch * (1 + 6 * s), s) * np.exp(-s / 0.008)
+        add("drops", synth.stereo(drop, random.uniform(-0.9, 0.9)), float(at), random.uniform(0.02, 0.09))
+    for at, side in ((4.0, -1), (13.5, 1), (23.0, -1)):
+        s = synth.seconds(4.0)
+        swell = (np.sin(np.pi * s / 4.0) ** 3)[:, None]
+        pan = np.column_stack([1 - side * (s / 4 - 0.5), 1 + side * (s / 4 - 0.5)])
+        add("cars", band(random.standard_normal((len(s), 2)), 250, 2600, 0.6) * swell * pan, at, 0.07)
+    for at, chord in ((0.0, ("D3", "A3", "F4")), (15.0, ("A#2", "F3", "D4"))):
+        for note in chord:
+            add("pad", synth.pad(hz(note), 17.0, 3.0, 3.0, 800), at, 0.035)
+    return track
+
+
 # Each card's piece, its reverb's size and level, and the fade at its end.
 TRACKS: dict[str, tuple[Callable[[], Track], float, float, float]] = {
     "V04": (weight, 0.85, 0.22, 1.0),
     "V07": (neon, 0.3, 0.06, 0.15),
     "V09": (sand, 0.9, 0.3, 2.5),
     "V11": (light, 0.75, 0.2, 1.2),
+    "V29": (festival, 0.35, 0.12, 0.6),
+    "V27": (rain, 0.0, 0.0, 0.0),
 }
 
 
@@ -185,32 +268,42 @@ def render(card: str, folder: Path) -> None:
     """Writes one card's track and its timing, and prints what it measures."""
     compose, size, wet, fade = TRACKS[card]
     track = compose()
-    dry = sum(bus for name, bus in track.parts.items() if name in ("kick", "bass"))
+    dry = sum((bus for name, bus in track.parts.items() if name in ("kick", "bass")), np.zeros((round(track.length * RATE), 2)))
     sent = sum(bus for name, bus in track.parts.items() if name not in ("kick", "bass"))
-    sound = synth.filtered(dry + synth.room(sent, size, wet), synth.HighpassFilter(28))
+    looped = track.kind == "bed"
+    # A loop takes no reverb, whose tail would be missing at its start, and its filter runs in over a turn before it.
+    mixed = dry + (synth.room(sent, size, wet) if wet else sent)
+    sound = synth.filtered(np.tile(mixed, (2 if looped else 1, 1)), synth.HighpassFilter(28))[-len(mixed) :]
     # The reverb's two sides differ enough on a sparse piece to pull it off center.
     sides = np.sqrt(np.mean(sound**2, axis=0))
     sound *= sides.mean() / sides
-    sound[-round(fade * RATE) :] *= np.linspace(1, 0, round(fade * RATE))[:, None] ** 1.5
-    flac = folder / f"{card}-track.flac"
+    if fade:
+        sound[-round(fade * RATE) :] *= np.linspace(1, 0, round(fade * RATE))[:, None] ** 1.5
+    flac = folder / f"{card}-{track.kind}.flac"
     with tempfile.TemporaryDirectory() as name:
         premix = Path(name) / "premix.wav"
-        soundfile.write(premix, sound * 0.3, RATE, subtype="FLOAT")
+        # A loop is mastered with a turn on each side and cut out, so the resampler's edges are not at its seam.
+        turns = 3 if looped else 1
+        soundfile.write(premix, np.tile(sound * 0.3, (turns, 1)), RATE, subtype="FLOAT")
         lufs, peak = master(premix, flac, ["-c:a", "flac", "-sample_fmt", "s16"])
-    beats = [round(track.time(i), 4) for i in range(int(LENGTH * track.bpm / 60))]
+        if looped:
+            kept = soundfile.read(flac, always_2d=True)[0][len(sound) : 2 * len(sound)]
+            soundfile.write(flac, kept, RATE, subtype="PCM_16")
+            lufs, peak = measure(flac)
+    beats = [round(track.time(i), 4) for i in range(int(track.length * track.bpm / 60))]
     facts = {
-        "card": card, "title": track.title, "seconds": LENGTH, "bpm": track.bpm, "beats_per_bar": track.meter,
+        "card": card, "title": track.title, "seconds": track.length, "loops": looped, "bpm": track.bpm, "beats_per_bar": track.meter,
         "lufs": lufs, "true_peak_dbtp": peak, "beats": beats, "bars": beats[:: track.meter],
         "onsets": {part: sorted(set(times)) for part, times in track.onsets.items()},
         "levels_fps": FPS, "levels": levels(soundfile.read(flac, always_2d=True)[0]),
         "credits": [], "remake": f"/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/tracks.py moody/sprint/work/07-sound-designer/media {card}",
     }
-    (folder / f"{card}-track.json").write_text(json.dumps(facts, separators=(",", ":")) + "\n", encoding="utf-8")
+    (folder / f"{card}-{track.kind}.json").write_text(json.dumps(facts, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{flac.name}: {track.bpm:g} bpm, {lufs:.1f} LUFS, {peak:.1f} dBTP")
 
 
 def main() -> None:
-    """Render the named cards' tracks, or all four."""
+    """Render the named cards' tracks, or all of them."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=Path)
     parser.add_argument("cards", nargs="*", default=list(TRACKS))
