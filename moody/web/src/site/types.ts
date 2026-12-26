@@ -84,6 +84,8 @@ export interface ContentPage {
   lede: string;
   /** What the prompt box opens. */
   start: PageStart;
+  /** The line under the prompt box, where the page's job needs a plain one of its own instead of `START_FREE`. */
+  startLine?: string;
   /** The catalog apps the page's job runs in (`catalog.json`, `apps[].id`), the most central first. */
   apps: readonly string[];
   /** The body, in reading order: four to seven sections. */

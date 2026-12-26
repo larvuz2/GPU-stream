@@ -116,6 +116,12 @@ const REGION_CHOICES = or.format(namedRegions.map((region) => region.name));
 /** The credits a new account starts with, written as a number. */
 const START_CREDITS = creditCount(catalog.signup_credits);
 
+/** The price of the cheapest plan, which is the first to open a cloud machine. */
+const FROM_PRICE = usd(catalog.plans[0]?.usd ?? 0);
+
+/** The line under the prompt box of a page about running Blender: a visitor there wants a machine, not a picture. */
+const BLENDER_START = `${START_CREDITS} free credits, no card. Starting Blender needs a plan.`;
+
 /** What one credit is worth. */
 const CREDIT_VALUE = usd(catalog.credit_usd);
 
@@ -290,12 +296,13 @@ export const enginePages: readonly ContentPage[] = [
     slug: 'blender-on-ipad',
     cluster: 'engines',
     keyword: 'blender on ipad',
-    title: `Blender on iPad: Full Blender in Safari | ${brand} AI`,
+    title: `Blender on iPad: Run Desktop Blender in Safari | ${brand} AI`,
     description:
-      'Use the real Blender on an iPad: it runs on a cloud machine and streams to Safari. What touch, keyboard, trackpad, and Apple Pencil can and cannot do there.',
+      'Run desktop Blender on an iPad, in Safari, from a cloud machine. What it costs, what touch and Apple Pencil can do, and what they cannot.',
     eyebrow: 'Blender on iPad',
     h1: 'Blender on iPad, through Safari and a cloud machine',
-    lede: `You can use Blender on an iPad by running it somewhere else: ${brand} runs the desktop release of Blender on a cloud machine and streams it to Safari, so the iPad only plays the picture and sends your touches and keys. Add a keyboard and a trackpad or mouse for hands-on modeling, or describe what you want and let ${brand}’s agent build it while you watch.`,
+    lede: `Yes, you can use Blender on an iPad, but not as an installed app: here Blender runs on a cloud machine and streams to Safari. ${brand}’s cloud machines need a plan, from ${FROM_PRICE} a month; the ${START_CREDITS} free credits of a new account do not start one. A keyboard and a trackpad make modeling much easier, and an Apple Pencil works as a pointer, without pressure.`,
+    startLine: BLENDER_START,
     start: {
       discipline: 'art',
       format: '3D object',
@@ -376,6 +383,14 @@ export const enginePages: readonly ContentPage[] = [
     ],
     faq: [
       {
+        question: 'Do I need a computer at home?',
+        answer: 'No. The machine Blender runs on is in the cloud, and the iPad only shows its picture and sends your input.',
+      },
+      {
+        question: 'What happens if my Wi-Fi drops?',
+        answer: `The picture stops and the cloud machine keeps running, so a render goes on; open the project again to return to it. A machine with no input for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops, once any render has finished.`,
+      },
+      {
         question: 'Do I need to install anything on my iPad?',
         answer:
           'No. Blender runs on the cloud machine, and the iPad uses Safari or another current browser to show it. There is nothing to download and nothing that needs an iPad with a particular chip.',
@@ -410,22 +425,24 @@ export const enginePages: readonly ContentPage[] = [
       'blender-on-chromebook',
       'blender-ai',
       'cloud-blender',
+      'blender-render-farm',
       'cloud-workstation',
       'ai-3d-model-generator',
       'pricing',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-26',
   },
   {
     slug: 'blender-on-chromebook',
     cluster: 'engines',
     keyword: 'blender on chromebook',
-    title: `Blender on Chromebook, No Install Needed | ${brand} AI`,
+    title: `Blender on a Chromebook: No Linux, No Install | ${brand} AI`,
     description:
-      'Run the full Blender on any Chromebook in Chrome: it runs on a cloud machine with a GPU when you need one, with tips for Chromebook keyboards and touchpads.',
+      'Run desktop Blender in a Chrome tab on a cloud machine, with no Linux setup. What it costs, and the keyboard and touchpad settings that matter.',
     eyebrow: 'Blender on Chromebook',
     h1: 'Blender on Chromebook, in Chrome, with nothing to install',
-    lede: `${brand} puts Blender on a Chromebook without installing it: Blender ${BLENDER.version} runs on a cloud machine and streams into a Chrome tab, so the Chromebook’s processor and graphics never limit what you can build or render. You work in Blender with the keyboard and touchpad, or ask ${brand}’s agent to build and render the scene while you watch.`,
+    lede: `Yes, you can use Blender on a Chromebook without installing anything: Blender ${BLENDER.version} runs on a cloud machine and streams into a Chrome tab, so it does not depend on the Chromebook’s processor. ${brand}’s cloud machines need a plan, from ${FROM_PRICE} a month; the ${START_CREDITS} free credits of a new account do not start one.`,
+    startLine: BLENDER_START,
     start: {
       discipline: 'animation',
       format: 'Short',
@@ -444,6 +461,16 @@ export const enginePages: readonly ContentPage[] = [
         paragraphs: [
           'Installing Blender inside a Chromebook’s Linux environment works on some models, and how well depends on the model’s processor, memory, and graphics. A school or work Chromebook often has that environment turned off entirely.',
           `${brand} needs none of it. Blender runs on a Linux machine in the cloud and Chrome shows its window, so the same Blender opens on a budget Chromebook as on a workstation, and Cycles renders on a cloud GPU rather than on the laptop. It is the same setup as [Blender online](/blender-online/) on any computer.`,
+        ],
+      },
+      {
+        heading: 'Install it, or run it in the cloud?',
+        paragraphs: [
+          'If your Chromebook runs Blender well enough by itself, use that: it is free. The cloud is for when it cannot.',
+        ],
+        bullets: [
+          'Blender in the Chromebook’s Linux environment: free. It needs a model that supports Linux and permission to turn it on, and its speed depends on the Chromebook.',
+          'Blender on a cloud machine: a plan, whose credits the machine spends by the minute. It needs a steady connection, and its speed depends on the machine size you pick.',
         ],
       },
       {
@@ -536,10 +563,11 @@ export const enginePages: readonly ContentPage[] = [
       'blender-render-farm',
       'cloud-blender',
       'blender-ai',
+      'cloud-workstation',
       'ai-game-maker',
       'pricing',
     ],
-    updated: '2026-12-25',
+    updated: '2026-12-26',
   },
   {
     slug: 'cloud-blender',
@@ -796,12 +824,13 @@ export const enginePages: readonly ContentPage[] = [
     slug: 'blender-mcp',
     cluster: 'engines',
     keyword: 'blender mcp',
-    title: `Blender MCP Server, Hosted on a Cloud GPU | ${brand} AI`,
+    title: `Hosted Blender MCP Server, Nothing to Install | ${brand} AI`,
     description:
       'A hosted Blender MCP server: connect Claude or any MCP client with an API key and it starts Blender in the cloud, runs Python in it, and checks screenshots.',
     eyebrow: 'Blender MCP',
     h1: 'Blender MCP, with Blender already running in the cloud',
-    lede: `${brand} is a hosted Blender MCP server: connect Claude Code or any MCP client with an API key, and the AI can start Blender ${BLENDER.version} on a cloud machine, run Python inside it, look at screenshots of the result, and stop the machine when it is done. Nothing is installed on your computer, and you watch the same Blender in your browser.`,
+    lede: `${brand} is a hosted Blender MCP server: connect Claude Code or any MCP client with an API key, and the AI can start Blender ${BLENDER.version} on a cloud machine, run Python inside it, look at screenshots of the result, and stop the machine when it is done. You watch the same Blender in your browser. Starting a cloud machine needs a plan, from ${FROM_PRICE} a month; the ${START_CREDITS} free credits of a new account do not start one.`,
+    startLine: BLENDER_START,
     start: {
       discipline: 'art',
       format: '3D object',
@@ -837,6 +866,16 @@ export const enginePages: readonly ContentPage[] = [
         bullets: MCP_TOOLS.map((tool) => `${tool.name}: ${tool.summary}`),
       },
       {
+        heading: 'A first session, in your own words',
+        paragraphs: ['Once the client is connected, ask it for these, one at a time:'],
+        bullets: [
+          `“List the ${brand} apps and machine sizes.”`,
+          '“Start a Blender session on the cheapest size that fits, and give me the link.”',
+          '“Make a 2 m table with four legs, then take a screenshot.”',
+          '“Stop the session.”',
+        ],
+      },
+      {
         heading: 'Or skip the setup: the agent inside the studio',
         paragraphs: [
           `Inside a ${brand} project you need no MCP client at all. The project’s agent already drives Blender: it runs scripts in the Blender you are watching, reads back sizes and positions as numbers, renders quick glimpses and full renders with tools on the machine, and shows them in the conversation, asking you at each decision. That path is described on [AI in Blender](/blender-ai/).`,
@@ -853,7 +892,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Keys, links, and what persists',
         paragraphs: [
-          `Each API key acts for your account and can be revoked in Settings at any time. A session’s link controls that session, so share it as you would a password. Sessions spend credits while they run, at the rate list_apps reports for each machine size; they stop themselves after ${IDLE_SHUTDOWN_MINUTES} idle minutes and restart after eight hours, and stop_session ends one sooner. Files in the workspace persist between sessions, and Blender reopens the scene it had. New accounts start with ${START_CREDITS} free credits; plans are on [pricing](/pricing/).`,
+          `Each API key acts for your account and can be revoked in Settings at any time. A session’s link controls that session, so share it as you would a password. Sessions spend credits while they run, at the rate list_apps reports for each machine size; they stop themselves after ${IDLE_SHUTDOWN_MINUTES} idle minutes and restart after eight hours, and stop_session ends one sooner. Files in the workspace persist between sessions, and Blender reopens the scene it had. Plans are on [pricing](/pricing/).`,
         ],
       },
     ],
@@ -893,7 +932,12 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'Is Blender MCP free?',
-        answer: `MCP is an open protocol and Blender is free. Running Blender on a ${brand} machine comes with a plan and spends credits by the minute.`,
+        answer: `MCP is an open protocol and Blender is free. A ${brand} cloud machine is not: it needs a plan and spends credits by the minute. If you want it free, run a Blender MCP add-on beside a Blender on your own computer.`,
+      },
+      {
+        question: 'Hosted or local: which Blender MCP server should I use?',
+        answer:
+          'Local, if you have a capable computer, want the model to work on the files there, and do not mind installing it. Hosted, if you want to install nothing, need a bigger machine than you own, or do not want a model’s code running on your computer.',
       },
       {
         question: 'Can it control the Blender on my own computer?',
@@ -905,8 +949,8 @@ export const enginePages: readonly ContentPage[] = [
           'Yes. The screenshot tool returns a picture of the session’s screen, and the model uses it to check the viewport after a script runs.',
       },
     ],
-    related: ['blender-ai', 'blender-online', 'cloud-blender', 'unreal-engine-online', 'ai-creative-agent', 'ai-3d-model-generator', 'pricing'],
-    updated: '2026-12-09',
+    related: ['blender-ai', 'blender-online', 'cloud-blender', 'blender-render-farm', 'unreal-engine-online', 'ai-creative-agent', 'ai-3d-model-generator', 'pricing'],
+    updated: '2026-12-26',
   },
   {
     slug: 'blender-ai',

@@ -112,7 +112,7 @@ export function SitePage({ site, view }: SitePageProps) {
           </div>
           <div className="animate-rise [animation-delay:180ms]">
             <PromptBox start={page.start} />
-            <p className="mt-3 text-sm text-faint">{START_FREE}</p>
+            <p className="mt-3 text-sm text-faint">{page.startLine ?? START_FREE}</p>
           </div>
         </div>
       </section>
