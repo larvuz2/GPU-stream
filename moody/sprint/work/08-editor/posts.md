@@ -6,7 +6,8 @@
 
 # Post text, drafts
 
-Written before the videos exist. When a video passes, read its `.json` and contact sheet, cut any line the video does
+V01, V13, V14, V25, V26, V35, and V36 were checked against the delivered or draft files; the rest were written before
+their videos existed. When a video passes, read its `.json` and contact sheet again, cut any line the video does
 not show, and only then move the text into the calendar. Spanish is Mexican (tú), and not yet read by a native speaker.
 Copy from the rendered page: the source carries spell-checker comments on some Spanish lines.
 
@@ -23,70 +24,70 @@ Headline: Watch this clock slow down / Mira cómo este reloj se frena
 **English** (Shorts title: A clock falls into a black hole)
 
 > Drop a clock into a black hole and keep watching it.  
-> From far away it seems to run slower, and slower.  
+> From far away its ticks arrive further apart, and redder. It never arrives.  
 > Drawn with code, using the tools Moody ships. moody.tools  
 
 **Español** (título de Shorts: Un reloj cae en un agujero negro)
 
 > Avienta un reloj a un agujero negro y no lo pierdas de vista.  
-> Desde lejos parece que va cada vez más lento.  
+> Desde lejos, cada tic tarda más en llegar y se ve más rojo. Nunca llega.  
 > Dibujado con código, con las herramientas de Moody. moody.tools  
 
-Check: Say 'falling' or 'held still' exactly as the video does.
+Check: Read against the delivered file.
 
 ## V13 · The island that changes hands twice a year
 
-Headline: This island changes hands twice a year / Esta isla cambia de manos dos veces al año
+Headline: Two countries. One tiny island. / Dos países. Una isla diminuta.
 
 **English** (Shorts title: The island that changes hands)
 
-> There is a river island that two countries take turns holding.  
-> Twice a year it changes hands. Here is how.  
+> There is a river island that two countries take turns running.  
+> Twice a year it changes hands, and nobody fires a shot.  
 > The map is drawn with code. moody.tools  
 
 **Español** (título de Shorts: La isla que cambia de manos)
 
-> Hay una isla en un río que dos países se turnan.  
-> Dos veces al año cambia de manos. Así funciona.  
+> Hay una isla en un río que dos países se turnan para gobernar.  
+> Dos veces al año cambia de manos, sin un solo disparo.  
 > El mapa está dibujado con código. moody.tools  
 
-Check: Dates and treaty must match the video; the text names none.
+Check: The Gatekeeper asked for a changed line; cut again from the fixed, mixed file.
 
-## V25 · The same street in six materials
+## V25 · One street, six looks
 
-Headline: Same street. Which material is yours? / La misma calle. ¿Con cuál te quedas? <!-- codespell:ignore calle,te -->
+Headline: Same street. Which one is yours? / La misma calle. ¿Cuál es la tuya? <!-- codespell:ignore calle -->
 
-**English** (Shorts title: One street, many materials)
+**English** (Shorts title: One street, six looks)
 
-> One street, rebuilt again and again: clay, neon rain, ink, paper.  
+> One street, six looks: clay, neon rain, ink, cut paper, blueprint, pixels.  
 > Which one would you walk down?  
-> Made with code. moody.tools  
+> Drawn with code. moody.tools  
 
-**Español** (título de Shorts: Una calle, muchos materiales) <!-- codespell:ignore calle -->
+**Español** (título de Shorts: Una calle, seis estilos <!-- codespell:ignore calle -->)
 
-> Una sola calle, hecha una y otra vez: plastilina, lluvia de neón, tinta, papel. <!-- codespell:ignore calle -->  
+> Una sola calle en seis estilos: plastilina, lluvia de neón, tinta, papel picado, plano y pixeles. <!-- codespell:ignore calle -->  
 > ¿Por cuál caminarías?  
-> Hecha con código. moody.tools  
+> Dibujada con código. moody.tools  
 
-Check: Count the materials delivered and name only those.
+Check: Read against the draft; no voice in the video.
 
-## V35 · Pick the look before you pay for the film
+## V35 · Pick the look before the film
 
-Headline: Pick the look first / Primero escoge el estilo
+Headline: Three looks. Which one? / Tres estilos. ¿Cuál?
 
 **English** (Shorts title: Choose the look before the film)
 
-> Three looks of the same shot. You choose before the film is paid for.  
-> Then you see the one you picked.  
+> Three looks of the same shot. You choose before the film is made.  
+> Then you see the one you picked. The chat in this video is illustrated.  
 > moody.tools  
 
 **Español** (título de Shorts: Escoge el estilo antes del video)
 
-> La misma toma en tres estilos. Escoges antes de pagar el video.  
-> Luego ves el que elegiste.  
+> La misma toma en tres estilos. Escoges antes de que se haga el video.  
+> Luego ves el que elegiste. El chat de este video es una ilustración.  
 > moody.tools  
 
-Check: Never say free. Source: the feature on main, as the card says.
+Check: The video says nothing about price; neither does the post.
 
 ## V03 · One drop, a thousand times slower
 
@@ -226,8 +227,62 @@ Headline: Plug in a keyboard and play it / Conecta un teclado y tócalo
 
 **Español** (título de Shorts: Toca el instrumento con tu teclado MIDI)
 
-> Moody hace el instrumento. Tú lo tocas con tu teclado MIDI.  
+> Moody hace el instrumento. Tú lo tocas con tu teclado MIDI. <!-- codespell:ignore hace -->  
 > Funciona en Chrome y Edge.  
 > moody.tools  
 
 Check: Laptop, never a phone or iPad.
+
+## V36 · Say it once
+
+Headline: I only said it once / Solo lo dije una vez
+
+**English** (Shorts title: Say your style once)
+
+> Tell it your style once.  
+> In the next project, it already knows. The chat in this video is illustrated.  
+> moody.tools  
+
+**Español** (título de Shorts: Dile tu estilo una sola vez)
+
+> Dile tu estilo una sola vez.  
+> En el siguiente proyecto, ya lo sabe. El chat de este video es una ilustración.  
+> moody.tools  
+
+Check: Source: moody.tools/privacy, account memory. Promise no more than the video does.
+
+## V14 · You read this word before you knew it
+
+Headline: Don't read the next word / No leas la siguiente palabra
+
+**English** (Shorts title: Try not to read this)
+
+> Try not to read the next word.  
+> Then say the color, not the word. It is harder than it should be.  
+> Words timed with code. moody.tools  
+
+**Español** (título de Shorts: Intenta no leer esto)
+
+> Intenta no leer la siguiente palabra.  
+> Luego di el color, no la palabra. Cuesta más de lo que debería. (El video está en inglés.)  
+> Palabras animadas con código. moody.tools  
+
+Check: The test only works in English; the Spanish post says the video is in English. No headline covers the words.
+
+## V26 · A room that builds itself
+
+Headline: Watch a room build itself / Mira un cuarto armarse solo
+
+**English** (Shorts title: A room builds itself in Blender)
+
+> From a flat plan to a lamp on at night.  
+> Floor, walls, furniture, every book: built in Blender by script.  
+> moody.tools  
+
+**Español** (título de Shorts: Un cuarto se arma solo en Blender)
+
+> De un plano a una lámpara encendida de noche.  
+> Piso, paredes, muebles y cada libro: armado en Blender con un script.  
+> moody.tools  
+
+Check: Never say Blender is free.

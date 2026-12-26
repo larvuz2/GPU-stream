@@ -1,0 +1,37 @@
+{
+  "card": "V25",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "Same street.\nWhich one is yours?",
+      "until": 2.0,
+      "box": [
+        90,
+        300,
+        990,
+        540
+      ],
+      "y": 300
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 18.0,
+        "seconds": 3.0
+      }
+    }
+  ],
+  "cover": {
+    "at": 10.5,
+    "headline": "One street,\nsix looks",
+    "box": [
+      90,
+      300,
+      990,
+      540
+    ]
+  }
+}

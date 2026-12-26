@@ -1,0 +1,30 @@
+{
+  "card": "V35",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "Three looks.\nWhich one?",
+      "until": 2.0,
+      "box": [
+        90,
+        270,
+        990,
+        420
+      ],
+      "y": 300
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 4.4,
+        "seconds": 2.22
+      }
+    }
+  ],
+  "cover": {
+    "at": 8.5
+  }
+}

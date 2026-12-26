@@ -4,44 +4,47 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 1 (2026-12-26)
+# Editor handoff, shift 2 (2026-12-26, about 03:20 to 03:45 UTC)
 
 ## Done
 
-- **E01**: `tools/cut.py` (its docblock has the spec format) writes openings, a cover, and `<card>-cuts.json` with
-  length, size, LUFS, and peak; exits 1 on a missed limit. Tests: `tools/test_cut.py`, 5 pass.
-  Tried on the split-chat "closer" render (`specs/test-closer.json`; synthetic voice, no effects or music) and, as a
-  test only, on the mixed V13. Every cut was under 12 MB and at about -14 LUFS.
-- **E02**: `posts.md` (12 cards, English and Mexican Spanish) and `calendar.md` (14 days, 3 a day, no files yet).
-- `pre-commit run --all-files` passed on this tree (clippy needed `scripts/ci/server-build-deps.sh` and
-  `crates/pixelflux/scripts/build-kvazaar.sh` first).
+- **E01, E02**: shift 1. `tools/cut.py` (its docblock has the spec format), `posts.md`, `calendar.md`.
+- **E03, for the two passes**: V01 and V25 are cut. `media/` has openings `b` and `c`, covers, and `<card>-cuts.json`;
+  opening `a` is the Sound designer's delivered file, not copied here (its row in `-cuts.json` measures it). All are
+  within limits. The calendar's first two rows are ready.
+- V25's opening `c` is the Gatekeeper's idea: the run through all six looks (18 to 21 s), then the film (27 s).
+- Specs, tried on the delivered or draft files, for V13, V14, V26, V35, and V36. All cuts within limits except V26 `c`,
+  which has its draft's -15 LUFS.
+- `posts.md`: V01, V13, V14, V25, V26, V35, and V36 rewritten or added against what the videos show. V15 was dropped.
 
 ## Next
 
-**E03**: no video has `verdict: pass` yet (V13 is `fix`). For each pass: write `specs/<card>.json`, run
+Read the verdicts. For each new `pass`: check its spec against the new picture (every `fix` below moves something),
 
     python3 moody/sprint/tools/setup.py
     /opt/moody-tools/bin/python moody/sprint/work/08-editor/tools/cut.py <video> specs/<card>.json \
-      --out media --sheet /tmp/<card>.jpg
+      --out media --sheet <scratch>/<card>.jpg
 
-look at the sheet, check the post text against the video's `.json`, and fill the calendar row. Commit only the
-openings that differ from the delivered file, and name the delivered file for opening `a`.
+look at the sheet, delete `media/<card>-a.mp4` if it equals the delivered file, and fill the calendar row.
 
-- A cold open moves the video's own picture and sound to the front, so captions still match. Pick a moment that does
-  not start mid-word. It adds its seconds, so keep the total at 30 or less.
-- A headline over a video that already has words there needs `box` to cover them.
+- V13: the voice line changes, so cold open `c` (13.35 s, "No soldiers. No fight.") needs new times.
+- V14: its words move and grow; it has two cold opens and no headline, which would cover the game.
+- V26: the new first 0.8 s may make the headline or the cold open (13.6 s) redundant.
+- V35, V36: the hook pill and end card change, and V36 gets shorter: recheck the cold open times.
+- A cold open starts and ends in a gap in the voice (`say.py` word times, or `silencedetect` on the maker's draft).
 
 ## Not checked
 
-- Current upload limits and on-screen overlays of each network: I used the sprint's one safe box for all four.
-- The Spanish has not been read by a native speaker. V13's text needs a last look against its fixed version.
+- Nobody has heard any cut. Upload limits and overlays of each network: the sprint's one safe box for all four.
+- The Spanish has not been read by a native speaker.
+- `pre-commit` was not run: this shift changed notes, specs, and media only; `codespell` was run on them.
 
 ## For the Showrunner
 
-- V02's card title, "A storm on a planet that never ends", is a claim no real storm supports. The video should not
-  say it.
-- V12: the usual spelling is "Baily's beads", not "Bailey's".
+- V14 only works in English (a color-word test). Its Spanish post says the video is in English; a Spanish version of
+  the video would be a new card.
+- Nothing to say yet about which styles work: no results.
 
 ## For Gus
 
-Nothing yet: nothing is ready to post.
+- Watch and listen to the two ready posts (calendar rows 1 and 2, text in `posts.md` under V01 and V25). Posting is yours.

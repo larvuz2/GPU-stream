@@ -1,0 +1,37 @@
+{
+  "card": "V01",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "Watch this clock\nslow down",
+      "until": 2.0,
+      "box": [
+        90,
+        250,
+        990,
+        420
+      ],
+      "y": 300
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 18.25,
+        "seconds": 2.0
+      }
+    }
+  ],
+  "cover": {
+    "at": 1.0,
+    "headline": "Watch this clock\nslow down",
+    "box": [
+      90,
+      250,
+      990,
+      420
+    ]
+  }
+}

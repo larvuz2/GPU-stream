@@ -6,7 +6,8 @@
 
 # Calendar: two weeks, three posts a day
 
-Nothing has passed yet (checked 2026-12-26), so no row has a file and **nothing here is ready to post**.
+Two videos have passed (checked 2026-12-26, 03:40 UTC): **V01 and V25 are ready for Gus to watch and post**. Every other
+row is waiting. Nobody in the sprint can hear, so listen to a file once before posting it.
 
 - A post is one video with one opening, sent to all four networks. Day 1 is the first day Gus posts. No hour of day is
   set: there are no results to choose one from.
@@ -15,13 +16,14 @@ Nothing has passed yet (checked 2026-12-26), so no row has a file and **nothing 
   repeats it to the same followers.
 - "Card" is the plan from the makers' queue order. When a card passes it takes the earliest open row of its style, the
   strongest first; a dropped card's row goes to the next of that style. V38 waits on #148.
-- "File" is what `tools/cut.py` wrote under `media/`; "Text" points into `posts.md`.
+- "File" is under `media/` (what `tools/cut.py` wrote) unless it names another branch, where the delivered file stays;
+  "Text" points into `posts.md`. Covers are `media/<card>-cover.jpg`.
 
 | Day | Slot | Style | Card | Opening | File | Text | Networks | State |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 1 | shader | V01 | a | — | — | TikTok, Reels, Shorts, X | waiting |
-| 1 | 2 | story | V13 | b | — | — | TikTok, Reels, Shorts, X | waiting |
-| 1 | 3 | film or 3D | V25 | c | — | — | TikTok, Reels, Shorts, X | waiting |
+| 1 | 1 | shader | V01 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V01.mp4` | V01 | TikTok, Reels, Shorts, X | ready |
+| 1 | 2 | film or 3D | V25 | c | `V25-c.mp4` | V25 | TikTok, Reels, Shorts, X | ready |
+| 1 | 3 | story | V13 | b | — | — | TikTok, Reels, Shorts, X | waiting |
 | 2 | 1 | demo | V35 | b | — | — | TikTok, Reels, Shorts, X | waiting |
 | 2 | 2 | shader | V03 | c | — | — | TikTok, Reels, Shorts, X | waiting |
 | 2 | 3 | story | V16 | a | — | — | TikTok, Reels, Shorts, X | waiting |
@@ -44,7 +46,7 @@ Nothing has passed yet (checked 2026-12-26), so no row has a file and **nothing 
 | 8 | 2 | film or 3D | V31 | c | — | — | TikTok, Reels, Shorts, X | waiting |
 | 8 | 3 | demo | V38 | a | — | — | TikTok, Reels, Shorts, X | waiting |
 | 9 | 1 | shader | V12 | c | — | — | TikTok, Reels, Shorts, X | waiting |
-| 9 | 2 | story | V15 | a | — | — | TikTok, Reels, Shorts, X | waiting |
+| 9 | 2 | story | new (V15 dropped) | a | — | — | TikTok, Reels, Shorts, X | waiting |
 | 9 | 3 | film or 3D | V29 | b | — | — | TikTok, Reels, Shorts, X | waiting |
 | 10 | 1 | shader | V04 | a | — | — | TikTok, Reels, Shorts, X | waiting |
 | 10 | 2 | story | V20 | b | — | — | TikTok, Reels, Shorts, X | waiting |

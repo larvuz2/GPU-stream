@@ -1,0 +1,30 @@
+{
+  "card": "V36",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "I only said it once",
+      "until": 2.0,
+      "box": [
+        90,
+        270,
+        990,
+        420
+      ],
+      "y": 300
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 7.5,
+        "seconds": 2.28
+      }
+    }
+  ],
+  "cover": {
+    "at": 9.0
+  }
+}

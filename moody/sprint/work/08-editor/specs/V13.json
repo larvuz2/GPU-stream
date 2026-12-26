@@ -1,0 +1,38 @@
+{
+  "card": "V13",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "Two countries.\nOne tiny island.",
+      "until": 2.0,
+      "box": [
+        90,
+        230,
+        990,
+        800
+      ],
+      "y": 420
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 13.35,
+        "seconds": 1.55
+      }
+    }
+  ],
+  "cover": {
+    "at": 1.0,
+    "headline": "Two countries.\nOne tiny island.",
+    "box": [
+      90,
+      230,
+      990,
+      800
+    ],
+    "y": 420
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "card": "V26",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "b",
+      "headline": "Watch a room\nbuild itself",
+      "until": 2.0,
+      "box": [
+        90,
+        285,
+        990,
+        430
+      ],
+      "y": 300
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 13.6,
+        "seconds": 1.2
+      }
+    }
+  ],
+  "cover": {
+    "at": 17.0
+  }
+}
