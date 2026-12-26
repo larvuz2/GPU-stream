@@ -565,8 +565,8 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
         guest={{
           title: written ? 'Sign in to see the rest' : 'Sign in to start your project',
           lede: written
-            ? `Your project is waiting. New accounts get free credits for their ${FREE_FIRST}.`
-            : `${brand} is ready to start on this. New accounts get free credits for their ${FREE_FIRST}.`,
+            ? `Your project is waiting. Free credits cover ${FREE_FIRST}.`
+            : `${brand} is ready to start on this. Free credits cover ${FREE_FIRST}.`,
           returnTo: demo ? window.location.href : returnAddress(carried),
           onSignedIn: () => {
             onSignedIn(carried);
