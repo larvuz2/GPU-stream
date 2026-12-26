@@ -1,0 +1,270 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.2,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "dragon",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The dragon's birthday"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "party",
+   "kind": "party",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "grew": {
+     "word": "grew",
+     "nth": 0,
+     "off": 0
+    },
+    "so": {
+     "word": "so",
+     "nth": 0,
+     "off": 0
+    },
+    "gently": {
+     "word": "gently",
+     "nth": 0,
+     "off": 0
+    },
+    "now": {
+     "word": "now",
+     "nth": 0,
+     "off": 0
+    },
+    "sighed": {
+     "word": "sighed",
+     "nth": 0,
+     "off": 0
+    },
+    "worse": {
+     "word": "worse",
+     "nth": 0,
+     "off": 0
+    },
+    "then": {
+     "word": "then",
+     "nth": 0,
+     "off": 0
+    },
+    "looked": {
+     "word": "looked",
+     "nth": 0,
+     "off": 0
+    },
+    "lifted": {
+     "word": "lifted",
+     "nth": 0,
+     "off": 0
+    },
+    "blew": {
+     "word": "blew",
+     "nth": 1,
+     "off": 0
+    },
+    "sword2": {
+     "word": "sword",
+     "nth": 1,
+     "off": 0
+    },
+    "perfect": {
+     "word": "perfect",
+     "nth": 0,
+     "off": 0
+    },
+    "cake": {
+     "word": "cake",
+     "nth": 0,
+     "off": 0
+    },
+    "who": {
+     "word": "who",
+     "nth": 0,
+     "off": 0
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "they",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "A dragon tried to blow out his candles."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "they",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "so",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "They grew twice as tall."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "now",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "So he blew very, very gently."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "now",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "he",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "Now they touched the roof."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "then",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "He sighed. That was worse."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "he",
+    "nth": 2,
+    "off": -5
+   },
+   "text": "Then a knight came in, sword drawn."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 2,
+    "off": -2
+   },
+   "until": {
+    "word": "he",
+    "nth": 3,
+    "off": -5
+   },
+   "text": "He looked at the candles."
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 3,
+    "off": -2
+   },
+   "until": {
+    "word": "and",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "He lifted his visor, and blew."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "and",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "who",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "And the sword was perfect for cake."
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "at": {
+    "word": "who",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Who has a birthday coming? Chat their party into a film like this."
+  },
+  {
+   "id": "c10",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "card": "V87",
+ "title": "The dragon's birthday",
+ "style": "theater",
+ "feature": "Motion graphics: the Paper Theater style",
+ "claims": [
+  {
+   "text": "Chat their party into a film like this. Open moody.tools.",
+   "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: the Cut Room's styles)"
+  }
+ ],
+ "cta": {"angle": "swap", "words": "Who has a birthday coming? Chat their party into a film like this.", "at": 22.0},
+ "credits": [
+  "Story: written for this video, from the sprint's story list (Scout)",
+  "Voice: Kokoro (Apache-2.0), bm_george",
+  "Font: IM Fell English (OFL)",
+  "Picture: the Cut Room's motion graphics; dragon, knight, cake, and cave drawn in motion/styles/dragon.py",
+  "Instruments: MuseScore General soundfont (MIT), played by the factory's band.py",
+  "Objects: Sonic Pi samples (CC0)"
+ ],
+ "seconds": 29.0,
+ "sound": "draft",
+ "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V87 (needs fluidsynth, musescore-general-soundfont, sonic-pi-samples, and mido and scipy in /opt/moody-tools)"
+}
