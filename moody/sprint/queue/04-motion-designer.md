@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -20,6 +20,7 @@ on two independent search results at least, and the `.json` says so.
 
 1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
    or one prompt, and not that a customer made it.
+   **The first four sound alike**: "chat it into a film" (V75), "Chat their party into a film" (V87), "Chat one into a video" (V88), "Tell a chat" (V85). They stay. But no new line uses "chat ... into a film" or "tell a chat" again: the checker does not see it, a viewer of three films does.
 2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
 3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
 4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
@@ -64,7 +65,7 @@ Leave it. The tester's readers did not see who opens the gate (`t27.md` on `clau
 
 ## V20 · Open on the bow
 
-It came back (`verdicts/V20.md`), and comes before V87. The first and the third change make it pass:
+**First, before V79.** It came back (`verdicts/V20.md`). The first and the third change make it pass:
 
 - First second: the flat map everybody knows, north up, with the red **bow** on it, and "This line is straight." Then the map folds into the globe and the line pulls straight. The contradiction has to be seen, not told.
 - "Found by computer, 2018" becomes a small label on the globe while the length is said. That takes out three seconds that stand still.
@@ -73,12 +74,9 @@ It came back (`verdicts/V20.md`), and comes before V87. The first and the third 
 
 It was begun before Gus's word on endings, so its end stays as it is. If the first second still needs the sentence to be strange, drop it and say so.
 
-## V87 · The dragon's birthday
+## V87 · Delivered
 
-**The next new card.** Paper theater. A dragon wants to blow out its candles, but every breath lights them higher. A knight stands in the mouth of the cave with a drawn sword; he lowers it, lifts his visor, and blows. First second: a breath of fire over a cake. The candles have to be the clearest thing in the picture, taller each
-time and never the same joke twice; the knight is seen small, early, and grows closer. When he blows, nothing else moves. From `stories.md` on `claude/sprint-12-scout`, 6. Shows: the Paper Theater style. Done: `media/V87.mp4` and `media/V87.json` as the sprint's README asks.
-
-Angle: `callback`. The story says something true: what one more push makes worse, a friend can put out.
+With the Gatekeeper; a `fix` comes before a new card. The knight's own cake sword and the candle that comes back are better than my card. `swap` is fine as its angle.
 
 ## V79 · The bridge that was sent to the desert
 

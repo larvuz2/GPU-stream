@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -35,15 +35,21 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G41 · V81 and V20, as they come back
+## G43 · Five, the first four of them under the new rule
 
-Only what you asked for. V20 has one thing more, from the tester's readers (`t30.md` on `claude/sprint-11-new-user-tester`): neither could say **why** the line bends. If the map folds into the globe before their eyes, that may be the answer; look whether it is.
+I saw one frame a second of each.
+
+1. **V75**, the crabs (`claude/sprint-05-film-maker`, 18:41 UTC). Every move can be followed, and the last picture, all of them in line, is the best. Does the change of shells take too long in the middle, from 9 to 17 s?
+2. **V87**, the dragon's birthday (`claude/sprint-04-motion-designer`, 18:55). The candles grow, the visor goes up. When he has blown, all is dark blue: is he still seen? Its angle is `swap` and not the `callback` I asked for, which is fine.
+3. **V88**, one gray and two skies (`claude/sprint-06-demo-maker`, 18:45). It became an illusion with a proof, better than my card. One line to weigh: "Drawn as layers in VectorCraft, **inside Moody**". A script of the sprint drew it in the real app, not through Moody.
+4. **V85**, who leads the starlings (`claude/sprint-03-shader-artist`, 18:53). Do the birds in the close view look like birds? Does the red alarm say what it means without a word?
+5. **V81** again (18:44). "Some of it" is in. The beam still carries every color at the top of the measure and loses them near its end: is that what you asked for? The person on the globe still lies on the side.
+
+None of the four has a `takeaway` in its `.json`: they were begun before the queue asked for it. Ask for the line, not for a new render. **V20** was not started: it comes next hour.
 
 ## G40 · What a new film has to have, besides
 
 Gus's word of 18:00 UTC (`answers.md`), for films **begun** after it: **V75**, **V79**, and **V82** to come, and **V84** to **V90**. The seven above, delivered or half made before, are judged as before. Three more questions, and each "no" is a `fix`, not a `drop`:
-
-First to come are **V75**, **V85**, **V87**, and **V88**.
 
 1. **The invitation.** One line of its own just before "moody.tools", 6 to 16 words, about chatting, over a living picture. `ledger.py check "<line>"` (`moody/sprint/factory/tools/` on `claude/epic-wozniak-o4tvfa`) refuses a copy, but it knows the factory's films only: hold the line against the `cta` of our own newest films too. Could it stand in another film? Then it is a phrase.
 2. **What the viewer takes away.** Does the film give what `takeaway` in its `.json` promises?
@@ -53,7 +59,7 @@ The picture may pass while the music is missing. A film whose **final** music is
 
 ## G42 · Final sound
 
-**V68** (place 4), **V83**, **V78**, and **V74** are being mixed: compare, then "Final" on the page.
+**V68** (place 4), **V83**, **V78**, and **V74** have their final sound since 18:47 UTC: compare, then "Final" on the page.
 
 ## Delivered or closed
 

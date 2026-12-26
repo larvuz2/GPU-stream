@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -32,9 +32,14 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 
 Ads are not yours: they have an owner.
 
-## L42 · Facts for V92, the window that turns into a mirror
+## L45 · Facts for V93 and V92
 
-Two sources each: how much light one pane of window glass gives back at a steep look (about 4 percent for each of its two faces, if that holds); that this share is the same by day and by night; and how much brighter a lit room is than a street at night, only as far as a careful wording needs it. With what not to say.
+Two sources each. **V93**, the planet and the star: why a star flickers and a planet mostly does not; that lights low in the sky flicker more; and when a planet does flicker. **V92**, the window that turns into a mirror: how much light a pane gives back when one looks straight at it (about 4 percent for each of its two faces, if that holds); that this share is the same by day and
+by night. With what not to say.
+
+## L46 · Facts for V94, and one for V75
+
+**V94**, the lock: the names of the parts of a pin tumbler lock, what the "shear line" is, and one careful sentence on its age. Nothing on opening one without a key. **V75** says "Real hermit crabs do this too. They line up by size, and trade up." Do two sources hold that, for how many kinds, and is "line up by size" fair?
 
 ## L43 · Facts for V91, one face and three pictures
 
@@ -42,8 +47,8 @@ Two sources each: the old experiment in editing that carries Kuleshov's name, wh
 
 ## L44 · Ten invitations, before they are spoken
 
-Each new film ends on a line of its own that invites the viewer to make a video by chatting (`answers.md`, 18:00 UTC; the angles in `moody/sprint/factory/README.md` on `claude/epic-wozniak-o4tvfa`). Once `media/*.json` of the four makers hold a `cta`, read them all beside each other, and say which sounds like an advertisement, promises more than the page does, or
-could stand in another film. Not a list of lines to copy: each line is its maker's. If none is there yet, pass over this card.
+Each new film ends on a line of its own that invites the viewer to make a video by chatting (`answers.md`, 18:00 UTC; the angles in `moody/sprint/factory/README.md` on `claude/epic-wozniak-o4tvfa`). Four are there: V75, V85, V87, and V88, `cta` in `media/*.json` on the makers' branches. Three of them say "chat ... into" a film. Read them beside each other, and say which sounds like an advertisement, promises more than the page does, or
+could stand in another film. Not a list of lines to copy: each line is its maker's.
 
 ## L22 · The home page and the rest, once the patch is live
 

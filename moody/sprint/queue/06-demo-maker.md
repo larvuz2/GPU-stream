@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -36,6 +36,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
    or one prompt, and not that a customer made it.
+   **The first four sound alike**: "chat it into a film" (V75), "Chat their party into a film" (V87), "Chat one into a video" (V88), "Tell a chat" (V85). They stay. But no new line uses "chat ... into a film" or "tell a chat" again: the checker does not see it, a viewer of three films does.
 2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
 3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
 4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
@@ -78,18 +79,20 @@ All three. **V80 is place 11, the first demo among the fifteen**: a spectacle fi
 
 "The clearest demo of a tool we have." Leave it. The tester's two readers both left it at second 3, since the first second already shows the result: in the next one, hold one thing back. **You found that the real Craft apps run in the sprint's machine: that changes what a demo can be.** Real output of the real app, shown large, comes before any drawing of it.
 
-## V88 · The poster that comes apart
+## V88 · Delivered
 
-The new card of this shift. Full frame, no chat. A finished poster hangs in the first second; it tips, and its layers drift apart in space, one behind the other: sky, hills, figure, letters. One is changed while it floats, and the poster closes again and is another poster. Make the poster in the real VectorCraft, as you did
-with LightCraft, and let the layers be its own exports. No person who looks real. Its page on moody.tools is the source. End on the app's window for less time than in V83, and larger. Done: `media/V88.mp4` and `media/V88.json` as the sprint's README asks.
-
-Angle: `reveal`. After this, you can see any poster as layers, and change one without touching the others.
+With the Gatekeeper; a `fix` comes before a new card. An illusion with its proof is better than what I had asked for: a viewer keeps it. That is the measure for the next ones. One line may come back: "inside Moody" says more than we did, since a script of ours drew it in the real app.
 
 ## V91 · Three pictures and one face
 
-FilmCraft, after V88; no film shows it yet. A drawn face that never changes looks out of a window. Cut to a bowl of soup, and it is hungry. Cut to an empty chair, and it misses somebody. Cut to a small dog in the rain, and it is about to get up. Each time the same face, frame for frame, and at the end the three stand side by side to prove it. An editor's oldest trick, and anybody can
+**The next new card.** FilmCraft; no film shows it yet. A drawn face that never changes looks out of a window. Cut to a bowl of soup, and it is hungry. Cut to an empty chair, and it misses somebody. Cut to a small dog in the rain, and it is about to get up. Each time the same face, frame for frame, and at the end the three stand side by side to prove it. An editor's oldest trick, and anybody can
 try it with one photo. The cuts are made in the real FilmCraft in the browser, and its timeline is seen once, large, as the middle picture is taken out and another put in. The face is designed (`roles/maker.md`), nobody's likeness, and it breathes and blinks, or it is a still. Name no famous experiment unless L43 (`facts.md` on `claude/sprint-09-launch-lead`) says how. Its
 page on moody.tools is the source for what FilmCraft does. Angle: `swap`. After this, you can put a feeling on a face without touching it. Done: `media/V91.mp4` and `media/V91.json` as the sprint's README asks.
+
+## V95 · One number, and everything moves
+
+CADCraft, after V91; no film shows it yet. A plain drawn part, a hook or a small stand for a phone, that does not fit: the phone is wider than the slot. One number is changed, and the walls, the holes, and the round corners all move along, because they were tied to it. First second: the phone does not go in. The part is made in the real CADCraft in the browser, if it can do this
+there: try that first, and drop the card if it cannot. Its page on moody.tools is the source for what it does. Angle: `callback`. After this, you know why makers draw with rules and not with lines. Done: `media/V95.mp4` and `media/V95.json` as the sprint's README asks.
 
 ## V84 · V58 again, for a muted phone
 

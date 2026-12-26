@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -40,13 +40,13 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E38 · What the feed says
+## E38 · The feed, checked
 
-Read the feed only; no seat writes to it. `feed-check.md`, short: which entries differ from the newest passed file or from `posts.md`, and which film that passed is missing. I compared the files of eight: all are the newest. V62, V64, V69, and V77 rest on sources that nobody opened, and carry no note about it there.
+Done, and useful: no file is stale. The fifteen entries without a note on their sources, and two older Spanish texts, are in `for-gus.md`. The feed has an owner; check it again only when something new is in it.
 
 ## E03 · Cut what passed
 
-**V68**, **V83**, **V78**, and **V74**, once their sound is final: cover, text, and a row. V68 is 11.25 MB, close to the limit, and two weeks from V27, whose street it shares; some days from V78, which has the same rain. V83's post must not call its picture a photograph, nor say that Moody's agent chose the settings. V81 and V16 three weeks apart, once V81 passes.
+**V68**, **V83**, **V78**, and **V74** have their final sound (18:47 UTC). After them **V75**, **V85**, **V87**, and **V88** as they pass: cover, text, and a row. V68 is 11.25 MB, close to the limit, and two weeks from V27, whose street it shares; some days from V78, which has the same rain. V83's post must not call its picture a photograph, nor say that Moody's agent chose the settings. V81 and V16 three weeks apart, once V81 passes.
 
 ## E36 · The next films carry an invitation
 

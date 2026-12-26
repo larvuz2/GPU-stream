@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -17,15 +17,22 @@ of the last hour were not seen.
 `x_handles` in `launch.json` is empty, so there are no posts to read. #155 is merged and changed
 forty skill files, `blender` most: bring `main` in before you touch a skill.
 
-## K27 · Six invitations, read by strangers
+## K27 · The invitation: which kind works?
 
-New from Gus (`answers.md`, 18:00 UTC): every new film invites the viewer, in a line of its own, to make a video like it by chatting. Six angles are in `moody/sprint/factory/README.md` on `claude/epic-wozniak-o4tvfa`. You had stopped before this card was written; it is worth a shift. Take **three** passed films of different kinds (V27, V13, V80), write one line of each angle for each, eighteen in
-all, and ask fresh readers, who see the film's stills first, two things: what is being offered, and does it sound like a friend or like an advertisement? Write the rule before you ask, and say so if it settles nothing. What makers need is short: which angles are understood, and three faults to avoid, in `invitations.md`. The films themselves
-stay as they are.
+New from Gus (`answers.md`, 18:00 UTC): every new film invites the viewer, in a line of its own, to make a video like it by chatting. The first four are spoken:
+
+- V75, `swap`: "Name who needs a bigger home, and chat it into a film."
+- V85, `question`: "What would you fill a sky with? Tell a chat."
+- V87, `swap`: "Who has a birthday coming? Chat their party into a film like this."
+- V88, `reveal`: "No camera ever met this fox. Chat one into a video of your own."
+
+To me three of them sound like one. Write the rule before you ask, then let fresh readers see the stills of each film first and its line after them, against two lines of yours for the same film, of other angles. Two questions: what is being offered, and does it sound like a friend or like an advertisement? What makers need is half a page, `invitations.md`: which angles are
+understood, three faults to avoid, and three ways to say "by chatting" without the word "chat". Say so if it settles nothing. The films themselves stay as they are.
 
 ## K28 · Your additions beside #156
 
-Another session's pull request #156 changes `moody/skills/motion/SKILL.md`, `references/pipeline.md`, and `references/words.md`, which two of your additions change too. Try your commands with it merged in a fresh clone, and say in `for-gus.md` whether the order matters. Change nothing on its branch.
+The Product engineer found that the three open pull requests fit with the page branch in any order (`ready.md`, 18:32 UTC). Yours were not in that trial, and #156 changes `SKILL.md`, `references/pipeline.md`, and `references/words.md` of `moody/skills/motion`, which two of yours change too. Try your commands with it merged, in a fresh clone, and say in `for-gus.md` whether the order matters.
+Change nothing on its branch.
 
 ## K02 · The first reading
 

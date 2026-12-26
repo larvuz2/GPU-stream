@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -24,14 +24,11 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 P47 is done and checked by the tester (`t28.md`): bugs 23 to 25 are repaired, and nothing holds the merge. The pull request is frozen. Work only on a fault that harms somebody, found by the tester (T28), or once #154 or #156 moves, or once Gus answers. Otherwise three lines and stop.
 
-## P49 · One look at #156
 
-It opened at 17:55 UTC and changes `moody/skills/motion/references/words.md`, which our frozen pull request changes too. Run the commands of `pull-request.md` once more with #156 merged first, in a fresh clone, and write one line there: does it clash, and what then? #157 changes only CI and `docs/`. Nothing else, and then stop.
 
-## P23 · The demo asks where the product does not
+## P23 · Written, and complete
 
-Written and tried as `p23-demo.patch`. It waits until #154 is merged or closed, since it changes `studio/demo.ts`. #154 moved at 17:59 UTC and is still open. Then bring
-it up to date, with "Needs a plan." on the demo's game card.
+`p23-demo.patch` applies to `main`, to your branch, and to #154, and all open pull requests fit together in any order. Good work, and nothing is left of it until one of them is merged.
 
 ## Delivered or closed
 

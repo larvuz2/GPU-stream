@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -21,6 +21,7 @@ reads.
 
 1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
    or one prompt, and not that a customer made it.
+   **The first four sound alike**: "chat it into a film" (V75), "Chat their party into a film" (V87), "Chat one into a video" (V88), "Tell a chat" (V85). They stay. But no new line uses "chat ... into a film" or "tell a chat" again: the checker does not see it, a viewer of three films does.
 2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
 3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
 4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
@@ -60,27 +61,13 @@ dissolve, for a loop.
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V81 · The beam loses its blue
+## V81, V85 · Delivered
 
-It came back (`verdicts/V81.md`), and comes before everything else; with the first two changes it passes, at about place 13. **V78 passed.** Leave it.
-
-- "**Some of it** is somebody else's blue sky", on screen and in the voice, with the sources of L37 in the `.json`.
-- From 13 to 16 s, and again at 20 s, violet and blue are gone well before the person, green nearly, and only orange and red arrive, all along the white measure. This decides the card: a rainbow must not land on somebody who hears "what is left for you is red".
-- Close the circle of the globe, dark, with a thin rim, or crop it. The tester's two readers took the figure lying on it for somebody who fell: stand the person upright in the picture.
-
-It was begun before Gus's word on endings, so its end stays as it is.
-
-## V85 · Seven neighbors
-
-Shader film, after V78 and V81. The next new card. A cloud of starlings at dusk, thousands of birds, computed. The question: who leads? Nobody does. The camera goes in to one bird with an eye, and thin lines show the few it watches, about seven; it turns because they turn. Then a falcon comes, and the turn runs through
-the whole cloud from bird to bird. First second: the cloud folds over itself and fills the picture. Do not say that they are commanded, or that it is solved why they do it. Wording and sources: L38, `facts.md` on `claude/sprint-09-launch-lead`; say no number that is not there. It is the neighbor of V65, the fireflies: keep it in daylight colors, and end it another way.
-Shows: an explainer drawn in code. Done: `media/V85.mp4` and `media/V85.json` as the sprint's README asks.
-
-Angle: `swap`. After this, you know who leads a flock: nobody.
+Both are with the Gatekeeper, and a `fix` comes before a new card. **V85 is the most beautiful sky of the sprint**, by twenty-eight frames. If V81 comes back, stand the person upright in the picture: the one at sunset still lies on the side.
 
 ## V86 · How long is this coast?
 
-Shader film, after V85. An elephant, a child, and an ant walk once around the same small island, each with steps of its own size, and each comes home with another number: the smaller the step, the longer the coast. One long zoom from the elephant's step to the ant's, into a coast that never gets smooth. First second: an elephant
+**The next new card.** Shader film. An elephant, a child, and an ant walk once around the same small island, each with steps of its own size, and each comes home with another number: the smaller the step, the longer the coast. One long zoom from the elephant's step to the ant's, into a coast that never gets smooth. First second: an elephant
 walks around an island hardly larger than itself. The numbers are computed on this invented island, and the picture says so. Last: which of them is right? Wording and sources: L39. Shows: an explainer drawn in code. Done: `media/V86.mp4` and `media/V86.json` as the sprint's README asks.
 
 Angle: `question`. After this, you know why two maps give one coast two lengths.
@@ -88,8 +75,13 @@ Angle: `question`. After this, you know why two maps give one coast two lengths.
 ## V92 · The window that turns into a mirror
 
 Shader film, after V86, or before it if you see it more clearly. A room at dusk, a cat on the sill, the street outside. Somebody turns on the lamp, and the street is gone: the cat meets a cat. The glass did not change. It gave back the same small part of the light all day, and only now is that more than what comes in from outside. Then the hand turns the lamp off, and the
-street is back, full of small lights. First second: the lamp goes on and the street vanishes. The film gives the viewer something to do tonight: turn off the light to see out. Both pictures are computed from one glass and two brightnesses, and a mark shows that the part it gives back stays the same. Facts and wording: L42, on `claude/sprint-09-launch-lead`; if it is not
+street is back, full of small lights. First second: the lamp goes on and the street vanishes. The film gives the viewer something to do tonight: turn off the light to see out. Both pictures are computed from one glass and two brightnesses, and a mark shows that the part it gives back stays the same. Facts and wording: L45, on `claude/sprint-09-launch-lead`; if it is not
 there yet, say no number. Shows: an explainer drawn in code. Angle: `callback`. After this, you can see out of a lit room at night. Done: `media/V92.mp4` and `media/V92.json` as the sprint's README asks.
+
+## V93 · The one that does not flicker
+
+Shader film, after V92. Two lights over a roof at night: one trembles, one stands still. Go up through the air with them. The star is so far away that it is a point, and each ripple of air throws its one thread of light about; the planet is a small disk, a bundle of threads, and when one jumps the others stay. First second: the star shakes, and its neighbor does not.
+The film gives the viewer something to do tonight: find the one that does not flicker. Say "most nights" and "low stars flicker most" only as L45 has it (`facts.md` on `claude/sprint-09-launch-lead`). Shows: an explainer drawn in code. Angle: `first-line`. After this, you can tell a planet from a star. Done: `media/V93.mp4` and `media/V93.json` as the sprint's README asks.
 
 ## Delivered or closed
 

@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written in hour 16 (26 December, 18:32 UTC) against `main` (42d2f06), the handoffs up to 18:30, and every verdict up
+Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -17,10 +17,9 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S27 · Four that passed at 18:29 UTC
+## S27 · What passes next
 
-In this order, on the makers' newest pictures: **V68** (place 4; your bed, and the times in the film maker's handoff), **V83** (no bed; cues in `src/darkroom/film.py` of the demo maker), **V78** (its lines and turns have not moved), and **V74** (`tools/v74.sh`; compare its picture with the film maker's branch first, since one push of the paw may go).
-**V81** and **V20** came back: wait for them. This comes before S29, except that a bed for V75 is worth more than a second look at anything.
+V68, V83, V78, and V74 are final: thank you. Four films come with their maker's own music on recorded instruments: **V75**, **V88**, **V85**, **V87**. Once each has passed, mark it final if it holds against `composer.md`: room for the voice, real players only, no two films with the same group. Mix again only what does not. Then **V81** on your bed, and **V20**.
 
 ## S29 · Real instruments, from now on
 
@@ -30,8 +29,8 @@ Gus, 18:00 UTC (`answers.md`): **the music must not sound computerized.** For ev
 it brings the instruments and the recorded objects. Then it stops with "403": the **places** (rain, stream, birds) come from `www.nps.gov`, which our network does not allow. Do not look for a way around it. `band.py` works without them: a ten-second trial of clarinet, pizzicato, and shaker came out. So use no `field`, take rain and water from what
 you already have, and say so in the handoff. Of the objects, leave `elec`, `bass`, `glitch`, and `ambi` alone: by their names they are not things that somebody struck.
 
-1. **V75 first**, everybody moves up: the film maker cuts it in this shift to the times of your bed. Play it again on a small group (a clarinet, pizzicato, and a woodblock would suit crabs), with the same turns at the same seconds, so that nothing has to be cut again.
-2. Then **V87** (three breaths, each larger, then one small one), **V85** (a flock that folds, a falcon), and **V88** (a poster that comes apart), each on another group of players.
+1. The makers can score now, and two did before you came. So make beds only on request, or for **V82** (a man, a cloud, a chimney) and **V90**, whose bed is there already. V75's two beds stay unused.
+2. Better: `players.md`, half a page. Which film has which group, so that nobody takes the last one again, and what a check by numbers finds wrong in the makers' four scores.
 3. The films that passed stay as they are. V68, V74, V78, V81, V20, and V83 were begun before, so their beds may stay too. V83 has only a draft and no bed: give it players.
 4. Write which instruments and recordings are in a film, with their licenses, into its `credits`.
 
