@@ -33,8 +33,9 @@
 ## Checks
 
 - V75: `look.py` flags nothing. One-a-second, two-a-second, safe-zone, and every-other-frame strips of the bucket, the
-  first two hops, and the newcomer looked at, **on the cut before the last three changes** (the hand, the newcomer's
-  path, the shorter end). Those three were checked in stills and a two-a-second sheet, not frame by frame.
+  first two hops, and the newcomer looked at, **on the cut before the last changes** (the hand, the newcomer's
+  path, the shorter end). The first two were checked in stills and a two-a-second sheet, not frame by frame; the end
+  captions, moved up last so the line of crabs shows, only in one still and `look.py`.
 - `ruff check` and `codespell` pass on the new files; `pre-commit` is not installed.
 - Not checked: playback at speed or on a phone, the sound by ear (only measured), the live page for the claim, and the
   hermit crab study itself (read as search results only).

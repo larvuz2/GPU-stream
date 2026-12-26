@@ -33,9 +33,9 @@ W, H, FPS, SECONDS, RATE = 1080, 1920, 30, 25.0, 48000
 SPOKEN = ("Real hermit crabs line up like this, too.", "Name who needs a bigger home,", "and chat it into a film.",
           "Moody dot tools.")
 VOICE_AT = 17.3
-CAPTIONS = [(17.3, 19.45, "Real hermit crabs line up", 360, 58), (17.3, 19.45, "like this, too.", 462, 58),
-            (19.55, SECONDS, "Name who needs a", 360, 58), (20.4, SECONDS, "bigger home, and", 462, 58),
-            (21.45, SECONDS, "chat it into a film.", 564, 58), (22.65, SECONDS, "Open moody.tools", 672, 68)]
+CAPTIONS = [(17.3, 19.45, "Real hermit crabs line up", 280, 54), (17.3, 19.45, "like this, too.", 368, 54),
+            (19.55, SECONDS, "Name who needs a", 260, 48), (20.4, SECONDS, "bigger home, and", 338, 48),
+            (21.45, SECONDS, "chat it into a film.", 416, 48), (22.65, SECONDS, "Open moody.tools", 500, 60)]
 HOPS = (7.5, 8.9, 10.3, 11.7, 13.1)
 
 _spec = importlib.util.spec_from_file_location("v25", HERE.parent / "v25" / "make.py")
