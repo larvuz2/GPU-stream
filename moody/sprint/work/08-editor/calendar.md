@@ -6,7 +6,7 @@
 
 # Calendar: two weeks, three posts a day
 
-51 videos are ready for Gus to watch and post (checked 2026-12-26, about 15:30 UTC): every card that has passed and has final sound. Rows marked waiting have no passed video yet. Nobody in the sprint can hear, so listen before posting.
+55 videos are ready for Gus to watch and post (checked 2026-12-26, about 16:40 UTC). V71, V70, V65, and V59 have passed and wait for their sound: every card that has passed and has final sound. Rows marked waiting have no passed video yet. Nobody in the sprint can hear, so listen before posting.
 
 - A post is one video with one opening, sent to all four networks. Day 1 is the first day Gus posts. No hour of day is
   set: there are no results to choose one from.
@@ -37,10 +37,10 @@
 | 4 | 1 | story | V48 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V48.mp4` | V48 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 4 | 2 | demo | V57 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V57.mp4` | V57 | TikTok, Reels, Shorts, X | ready | `/text-to-cad/` |
 | 4 | 3 | film or 3D | V66 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V66.mp4` | V66 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 5 | 1 | shader | V52 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V52.mp4` | V52 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 5 | 2 | film or 3D | V49 | c | `V49-c.mp4` | V49 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 5 | 1 | shader | V08 | a | `V08-a.mp4` | V08 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 5 | 2 | film or 3D | V67 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V67.mp4` | V67 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 5 | 3 | demo | V35 | c | `V35-c.mp4` | V35 | TikTok, Reels, Shorts, X | ready | `/ai-film-maker/` |
-| 6 | 1 | film or 3D | V30 | b | `V30-b.mp4` | V30 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 6 | 1 | motion | V62 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V62.mp4` | V62 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 6 | 2 | shader | V02 | c | `V02-c.mp4` | V02 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 6 | 3 | story | V14 | b | `V14-b.mp4` | V14 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 7 | 1 | demo | V37 | c | `V37-c.mp4` | V37 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
@@ -50,7 +50,7 @@
 | 8 | 2 | story | V18 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V18.mp4` | V18 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 8 | 3 | demo | V36 | c | `V36-c.mp4` | V36 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 9 | 1 | film or 3D | V26 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V26.mp4` | V26 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
-| 9 | 2 | film or 3D | V29 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V29.mp4` | V29 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 9 | 2 | film or 3D | V29 | a | `claude/sprint-12-scout`: `moody/sprint/work/12-scout/media/V29-shorter.mp4` | V29 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 9 | 3 | story | V19 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V19.mp4` | V19 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 10 | 1 | demo | V41 | c | `V41-c.mp4` | V41 | TikTok, Reels, Shorts, X | ready | `/ai-floor-plan-generator/` |
 | 10 | 2 | film or 3D | V33 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V33.mp4` | V33 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -60,35 +60,43 @@
 | 11 | 3 | story | V61 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V61.mp4` | V61 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 12 | 1 | demo | V54 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V54.mp4` | V54 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 12 | 2 | story | V46 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V46.mp4` | V46 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 12 | 3 | shader | V04 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V04.mp4` | V04 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 12 | 3 | shader | V63 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V63.mp4` | V63 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 13 | 1 | demo | V42 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V42.mp4` | V42 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 13 | 2 | story | V17 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V17.mp4` | V17 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 13 | 3 | shader | V03 | c | `V03-c.mp4` | V03 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 13 | 3 | film or 3D | V30 | b | `V30-b.mp4` | V30 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 14 | 1 | demo | V38 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V38.mp4` | V38 | TikTok, Reels, Shorts, X | ready | `/ai-film-maker/` |
 | 14 | 2 | shader | V07 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V07.mp4` | V07 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 14 | 3 | demo | V58 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V58.mp4` | V58 | TikTok, Reels, Shorts, X | ready | `/` |
 | 15 | 1 | shader | V06 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V06.mp4` | V06 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 15 | 2 | shader | V08 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V08.mp4` | V08 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 15 | 2 | shader | V52 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V52.mp4` | V52 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 15 | 3 | film or 3D | V31 | c | `V31-c.mp4` | V31 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 16 | 1 | demo | V56 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V56.mp4` | V56 | TikTok, Reels, Shorts, X | ready | `/ai-logo-generator/` |
 | 16 | 2 | film or 3D | V28 | b | `V28-b.mp4` | V28 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
-| 16 | 3 | shader | V63 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V63.mp4` | V63 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 16 | 3 | shader | V04 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V04.mp4` | V04 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 17 | 1 | story | V43 | c | `V43-c.mp4` | V43 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 17 | 2 | story | V21 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V21.mp4` | V21 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 17 | 3 | film or 3D | V67 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 17 | 3 | film or 3D | V49 | c | `V49-c.mp4` | V49 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 18 | 1 | story | V65 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
-| 18 | 2 | story | V23 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
-| 18 | 3 | shader | V64 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 18 | 2 | story | V23 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V23.mp4` | V23 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
+| 18 | 3 | shader | V64 | a | `V64-a.mp4` | V64 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 19 | 1 | story | V20 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 19 | 2 | shader | V03 | c | `V03-c.mp4` | V03 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 19 | 3 | story | V71 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 20 | 1 | story | V70 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 20 | 2 | shader | V65 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 20 | 3 | demo | V59 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
 
 ## Why these fifteen first
 
 The nine of days 1 to 3 are the Showrunner's (queue card E30), from the Gatekeeper's ranking
 (`verdicts/ranking-2.md`) and the tester's scroll test (`t18.md`, a machine reading stills). They have not moved for the
-change of 14:31, which took V08 and V13 out of the fifteen and put V66 (5) and V61 (12) in. V66 is on day 4, in V30's
-row, and V30 is on day 6. V61 waits for day 11, a week after V48 and nine days after V24, which are shadow plays too.
+change of 14:31, which took V08 and V13 out of the fifteen and put V66 (5) and V61 (12) in. V66 is on day 4. V67, new and fifth in the ranking, has
+V49's row on day 5, and V62, eleventh, is on day 6 beside a story. V30, also food and a small animal, waits for day 13. V08, its arrow passed, is on day 5 and
+V52 has its row on day 15. V61 waits for day 11, a week after V48 and nine days after V24, which are shadow plays too.
 V35 is early for whoever opens the profile after a story. V55, with the same robot as V60, is on day 11. V58 has V39's
-row, and V39 is not posted: it is the same keyboard, smaller.
+row, and V39 is not posted: it is the same keyboard, smaller. V71, the portrait and the cake, is third in
+the newest ranking: give it an early row of the second week as soon as it has its mix, and V59 the row of V38. V70 is
+quiet: post it in an evening.
 
 **Days 1 to 3 do not move** until Gus has said something: the page of videos is written from them.
 
@@ -98,6 +106,8 @@ row, and V39 is not posted: it is the same keyboard, smaller.
 is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
 
 - **Pin V53 and V27 once posted, and V48 on day 4:** a map, a 3D film, and a shadow story.
+- V29 is the shorter cut of the paper bird, which the Gatekeeper asked for in place of the whole one. It is 12.6 s, under
+  the 15 s a video needs elsewhere in the sprint.
 - Upload each cover where the network takes a picture. Where it only takes a frame of the video, a headline drawn on
   a cover (V01, V32) is not there.
 
@@ -107,8 +117,8 @@ Read on 2026-12-26, from the HTML, except where a row says otherwise; none was l
 
 | Page | Videos | Does it show or name what the video shows? |
 |---|---|---|
-| `/text-to-animation/` | V06, V08, V25, V32, V53, V61, V63, V66, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
-| `/ai-video-maker/` | V13, V16, V18, V19, V48 | Yes: Map Story, Whiteboard Sketch, Paper Theater, and Shadow Play, with the sky question. It says videos need a plan |
+| `/text-to-animation/` | V64, V62, V67, V06, V08, V25, V32, V53, V61, V63, V66, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
+| `/ai-video-maker/` | V13, V16, V18, V19, V23, V48 | Yes: Map Story, Whiteboard Sketch, Paper Theater, and Shadow Play, with the sky question. It says videos need a plan |
 | `/ai-film-maker/` | V35, V38 | Yes for V35 (two or three style frames) and V38 (a price on each video's card) |
 | `/ai-creative-agent/` | V36, V42 | Yes for V42 (a game in the browser you jump in). No for V36: it does not mention memory |
 | `/text-to-cad/` | V57 | Not read: it answered on 2026-12-26, and its source on `main` names the DXF cutting file |

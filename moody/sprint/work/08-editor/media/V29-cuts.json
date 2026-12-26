@@ -2,10 +2,12 @@
   {
     "opening": "a",
     "file": "V29-a.mp4",
-    "seconds": 20.0,
-    "bytes": 10638945,
-    "lufs": -14.1,
-    "peak_dbtp": -3.0,
-    "misses": []
+    "seconds": 12.6,
+    "bytes": 11118337,
+    "lufs": -13.7,
+    "peak_dbtp": -2.0,
+    "misses": [
+      "not 15 to 30 s"
+    ]
   }
 ]

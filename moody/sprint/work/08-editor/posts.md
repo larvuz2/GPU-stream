@@ -942,3 +942,77 @@ Headline: the video's own words; no plate
 > Las teclas y las notas están dibujadas, no es una grabación. moody.tools  
 
 Check: Read against the final mix and its `.json`. Keep the browser line and the "drawn" line in every network's text.
+
+## V67 · The snail and the strawberry
+
+Headline (opening `b`): Too high for a snail? / ¿Muy alta para un caracol? (only the English plate is cut)
+
+**English** (Shorts title: A snail wants a strawberry)
+
+> One small snail, one very high strawberry.  
+> Stretching does not work. Watch what does. A clay film with no clay, drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Un caracol quiere una fresa)
+
+> Un caracol chiquito y una fresa muy alta.  
+> Estirarse no funciona. Mira qué sí. Un corto de plastilina sin plastilina, dibujado con código.  
+> moody.tools  
+
+Check: Read against the final mix, its `.json`, and a contact sheet. The film has no voice.
+
+## V62 · The thirsty crow
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: The crow and the pitcher, tried by real birds)
+
+> A crow drops stones in a jar to raise the water. An old fable. Could a real bird do that?  
+> In 2009, rooks in a lab did. Drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: El cuervo y la jarra, con aves de verdad)
+
+> Un cuervo echa piedras en una jarra para subir el agua. Es una fábula antigua. ¿Podría hacerlo un ave de verdad?  
+> En 2009, unos grajos en un laboratorio lo hicieron. Dibujado con código. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix, its `.json`, and a contact sheet. No seat has opened the pages the study's facts come
+from; somebody should before this is posted.
+
+## V23 · The fox who sold the wind
+
+Headline: A fox sold the wind / Un zorro vendió el viento
+
+**English** (Shorts title: The fox who sold the wind)
+
+> A fox sold the wind. One girl paid a coin to fly her kite.  
+> Then the real wind came. A made-up story in paper theater.  
+> moody.tools  
+
+**Español** (título de Shorts: El zorro que vendió el viento)
+
+> Un zorro vendía el viento. Una niña pagó una moneda para volar su papalote.  
+> Luego llegó el viento de verdad. Un cuento inventado, en teatro de papel. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix, its `.json`, and a contact sheet.
+
+## V64 · Your rainbow is not my rainbow
+
+Headline: Your rainbow is not my rainbow / Tu arcoíris no es el mío <!-- codespell:ignore tu -->
+
+**English** (Shorts title: Your rainbow is not my rainbow)
+
+> Two friends, one shower, two rainbows. Hers comes down by the tree, his on the haystack.  
+> Each one is made of different drops. Drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Tu arcoíris no es el mío) <!-- codespell:ignore tu -->
+
+> Dos amigos, una misma lluvia, dos arcoíris. El de ella cae junto al árbol; el de él, en el montón de paja.  
+> Cada uno está hecho de gotas distintas. Dibujado con código. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the new picture, the final mix's `.json`, and a contact sheet. The sources in the `.json` were seen as
+search results only; no page was opened.
