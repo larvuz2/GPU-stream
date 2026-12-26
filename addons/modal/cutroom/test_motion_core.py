@@ -286,6 +286,20 @@ def test_music_plays_on_after_the_voice_ends(project: Path):
     assert np.sqrt(np.mean(after**2)) > 0.001, "the music is heard between the voice's end and its own fade"
 
 
+@needs_ffmpeg
+def test_the_encoded_sound_peaks_under_minus_one_db_with_a_beat_under_the_voice(project: Path):
+    folder = write_scene(project / "motion" / "beat", [], length=8, music={"file": "beat.wav", "gain": 1})
+    beat = "0.9*sin(2*PI*55*t)*exp(-8*mod(t,0.5))+0.7*(random(0)*2-1)*exp(-40*mod(t+0.25,0.5))"
+    for name, wave_of, seconds in (("voice", "0.02*sin(2*PI*220*t)", 6), ("beat", beat, 8)):
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"aevalsrc='{wave_of}':s=48000:d={seconds}", folder / f"{name}.wav"], check=True)
+    mixed = sound.mix(spec.load(folder), folder / "mix.wav")
+    plain = folder / "plain.m4a"
+    subprocess.run(["ffmpeg", "-v", "error", "-i", mixed, "-c:a", "aac", "-b:a", "192k", plain], check=True)
+    assert sound.true_peak(plain) > -1.0, "the encoder adds to this mix's peaks"
+    peak = sound.true_peak(sound.encode(mixed, folder / "sound.m4a"))
+    assert -3.0 < peak < -1.0, f"the encoded sound peaks at {peak} dBTP"
+
+
 def test_a_nested_cue_on_a_word_never_said_is_a_problem_not_a_crash(project: Path):
     folder = write_scene(
         project / "motion" / "n",

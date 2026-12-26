@@ -23,7 +23,7 @@ loads the scene from its folder, draws
 its range, reports its count in a small file, and pipes raw frames to its
 own FFmpeg, which encodes them as one H.264 segment (libx264, yuv420p). The
 segments are joined without re-encoding (the concat demuxer) and the sound
-is muxed in as AAC at 192k with the index at the front (`+faststart`).
+is muxed in as `sound.encode` made it, with the index at the front (`+faststart`).
 Nothing holds more than a frame and the cache, so a video of any length
 renders in the same memory. Before the workers start, a few frames are
 timed and the minutes it should take are printed, then a progress line
@@ -1014,6 +1014,7 @@ def render(folder: str | Path, *, glimpse: bool = False, workers: int | None = N
         audio = tmp / "mix.wav"
         try:
             sound.mix(scene, audio, log)
+            encoded = sound.encode(audio, tmp / "sound.m4a")
         except RuntimeError as e:
             raise RenderError(str(e)) from e
         started = time.perf_counter()
@@ -1034,7 +1035,7 @@ def render(folder: str | Path, *, glimpse: bool = False, workers: int | None = N
         listing.write_text("".join(f"file '{s.name}'\n" for s in segments), encoding="utf-8")
         joined = tmp / "joined.mp4"
         _ffmpeg(["-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", str(joined)])
-        mux = ["-i", str(joined), "-i", str(audio), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k"]
+        mux = ["-i", str(joined), "-i", str(encoded), "-map", "0:v", "-map", "1:a", "-c", "copy"]
         written(target, lambda temp: _ffmpeg([*mux, "-t", f"{scene.frames / scene.fps:.3f}", "-movflags", "+faststart", str(temp)]))
         log(f"frames {scene.frames}/{scene.frames} (100%) in {(time.perf_counter() - started) / 60:.1f} min")
         return target
