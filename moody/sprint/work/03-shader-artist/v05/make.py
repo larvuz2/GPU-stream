@@ -23,15 +23,23 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
 MEDIA = HERE.parent / "media"
 SHADE = ROOT / "moody/marketing/ads/split-chat/shade.ts"
-FPS, SECONDS, TURN, RATE = 30, 22.0, 13.0, 48000
+FPS, SECONDS, TURN, RATE = 30, 23.0, 14.2, 48000
 CENTER_X = 515
 WHITE, LIME = (255, 255, 255), (198, 255, 61)
 CAPTIONS = (
     (-1.0, 3.1, "one equation builds|this whole city"),
-    (3.3, 7.6, "each tower is one|square, x and y"),
-    (7.9, 12.6, "from above, the|arithmetic shows"),
-    (12.9, 16.3, "now change|one number"),
-    (16.5, 18.9, "a different city"),
+    (8.8, 12.2, "from above, the|arithmetic shows"),
+    (12.4, 16.6, "now change|one number"),
+    (17.0, 19.8, "a different city"),
+)
+# Each step of the two sums: when it shows, when it goes, its line, and what it says.
+SUMS = (
+    (3.6, 6.3, 0, "x = 5,  y = 4"),
+    (4.4, 6.3, 1, "25 + 16 = 41"),
+    (5.0, 6.3, 2, "41 − 23 = 18 floors"),
+    (6.35, 8.5, 0, "x = 3,  y = 7"),
+    (6.6, 8.5, 1, "9 + 49 = 58"),
+    (6.9, 8.5, 2, "58 − 23 − 23 = 12 floors"),
 )
 
 
@@ -43,6 +51,7 @@ def font(name: str, size: int) -> ImageFont.FreeTypeFont:
 
 FORMULA, CAPTION, ADDRESS = font("IBM Plex Mono:bold", 57), font("Archivo Black", 64), font("Archivo Black", 76)
 NOTE = font("IBM Plex Mono", 36)
+SUM, ROLL = font("IBM Plex Mono:bold", 54), font("IBM Plex Mono:bold", 230)
 
 
 def ramp(t: float, on: float, off: float, fade: float = 0.25) -> float:
@@ -86,15 +95,20 @@ def overlay(t: float) -> Image.Image:
         lines = text.split("|")
         for index, line in enumerate(lines):
             word(1425 - 40 * (len(lines) - 1) + 80 * index, line, CAPTION, WHITE, ramp(t, on, off))
-    end = ramp(t, 19.1, 30.0)
+    for on, off, line, text in SUMS:
+        word(1318 + 90 * line, text, SUM, LIME if line == 2 else WHITE, ramp(t, on, off, 0.12))
+    word(445, "mod 23: take away 23s, keep the rest", NOTE, WHITE, ramp(t, 4.6, 8.5))
+    end = ramp(t, 20.2, 30.0)
     word(1380, "This city was drawn in code.", NOTE, WHITE, end)
     word(1465, "open moody.tools", ADDRESS, LIME, end)
 
-    lead, number = "height = (x² + y²) mod ", "23" if t < TURN else "61"
+    roll = max(0.0, min(1.0, (t - 13.4) / (TURN - 13.4)))
+    lead, number = "height = (x² + y²) mod ", str(23 + round(38 * roll * roll * (3 - 2 * roll)))
+    word(610, number, ROLL, LIME, ramp(t, 12.9, 15.2))
     left = CENTER_X - FORMULA.getlength(lead + number) / 2
     changed = ramp(t, TURN, TURN + 3.3, 0.1)
     draw.text((left, 355), lead, font=FORMULA, fill=WHITE, anchor="lm")
-    draw.text((left + FORMULA.getlength(lead), 355), number, font=FORMULA, fill=LIME if t >= 12.6 else WHITE, anchor="lm")
+    draw.text((left + FORMULA.getlength(lead), 355), number, font=FORMULA, fill=LIME if t >= 12.4 else WHITE, anchor="lm")
     if changed > 0:
         right = left + FORMULA.getlength(lead)
         draw.rectangle((right, 390, right + FORMULA.getlength(number), 397), fill=(*LIME, int(255 * changed)))
@@ -133,7 +147,7 @@ def sound(path: Path) -> None:
         thump = np.sin(2 * np.pi * (45 * local + 2.2 * (1 - np.exp(-local * 30)))) * np.exp(-local * 11) * 0.35
         left[first : first + length] += thump
         right[first : first + length] += thump
-    rise = np.clip((time - 11.0) / 2.0, 0, 1) ** 2 * (time < TURN) + np.exp(-np.maximum(time - TURN, 0) * 2.2) * (time >= TURN)
+    rise = np.clip((time - (TURN - 2.0)) / 2.0, 0, 1) ** 2 * (time < TURN) + np.exp(-np.maximum(time - TURN, 0) * 2.2) * (time >= TURN)
     noise = np.random.default_rng(5).standard_normal(n)
     noise = np.convolve(noise, np.ones(24) / 24, mode="same")
     left += noise * rise * 0.35
@@ -163,7 +177,7 @@ def main() -> None:
         encoder = subprocess.Popen(
             ["ffmpeg", "-v", "error", "-y", "-i", clip, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "1080x1920", "-r", str(FPS), "-i", "-", "-i", work / "draft.wav",
              "-filter_complex", "[0:v]scale=1080:1920:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt709[bg];[bg][1:v]overlay=format=auto,format=yuv420p[v];[2:a]loudnorm=I=-14:TP=-2:LRA=11,aresample=48000[a]",
-             "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-maxrate", "3900k", "-bufsize", "7800k",
+             "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-maxrate", "3650k", "-bufsize", "7300k",
              "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", str(SECONDS), "-movflags", "+faststart", MEDIA / "V05.mp4"],
             stdin=subprocess.PIPE,
         )

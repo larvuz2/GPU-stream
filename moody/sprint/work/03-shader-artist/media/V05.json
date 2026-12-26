@@ -4,13 +4,32 @@
   "style": "GLSL film: a raymarched night city whose tower heights are one formula",
   "feature": "shader art drawn in code",
   "claims": [
-    {"text": "height = (x² + y²) mod 23, then mod 61", "source": "v05/v05.glsl height() and share(): each tower's height above a low base is its remainder, scaled so the largest remainder is equally tall before and after"},
-    {"text": "one equation builds this whole city / each tower is one square, x and y", "source": "v05/v05.glsl: one box per grid square, sized only by the formula; windows and light are artwork"},
-    {"text": "now change one number / a different city", "source": "v05/v05.glsl: FIRST = 23, SECOND = 61, a wave from the middle at 13 s"},
-    {"text": "This city was drawn in code.", "source": "v05/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"}
+    {
+      "text": "height = (x² + y²) mod 23, then mod 61",
+      "source": "v05/v05.glsl height() and share(): each tower's height above a low base is its remainder, scaled so the largest remainder is equally tall before and after"
+    },
+    {
+      "text": "x = 5, y = 4: 25 + 16 = 41, 41 − 23 = 18 floors; x = 3, y = 7: 9 + 49 = 58, 58 − 23 − 23 = 12 floors",
+      "source": "arithmetic; v05/v05.glsl floorsOf() builds 18 and 12 lit bands on those two squares, one a unit of the remainder"
+    },
+    {
+      "text": "mod 23: take away 23s, keep the rest",
+      "source": "the definition of the remainder, v05/v05.glsl share()"
+    },
+    {
+      "text": "now change one number / a different city",
+      "source": "v05/v05.glsl: FIRST = 23, SECOND = 61, a wave from the middle at 13 s"
+    },
+    {
+      "text": "This city was drawn in code.",
+      "source": "v05/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"
+    }
   ],
-  "credits": ["Grid traversal after Amanatides and Woo, 1987 (the method, written anew)", "Hash, dither, and color functions from moody/skills/shaders"],
-  "seconds": 22,
+  "credits": [
+    "Grid traversal after Amanatides and Woo, 1987 (the method, written anew)",
+    "Hash, dither, and color functions from moody/skills/shaders"
+  ],
+  "seconds": 23,
   "sound": "draft",
   "remake": "/opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v05/make.py"
 }

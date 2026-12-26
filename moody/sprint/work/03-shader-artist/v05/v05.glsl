@@ -4,11 +4,17 @@
 // V05: a city from one equation. The tower on the square (x, y) of a grid is as high as the remainder of
 // x*x + y*y after N. Nothing else places or sizes a building. N is 23, then a wave from the middle makes it
 // 61. The grid is walked cell by cell (Amanatides and Woo's traversal) and each cell's one box is hit in
-// closed form, so no tower is missed however far the ray runs.
+// closed form, so no tower is missed however far the ray runs. Before the view from above, the city lies flat
+// and two towers are built by the rule, one floor for each unit of the remainder: 41 - 23 = 18 floors on
+// (5, 4), then 58 - 23 - 23 = 12 on (3, 7).
 
 const float FIRST = 23.0;
 const float SECOND = 61.0;
-const float TURN = 13.0;
+const float TURN = 14.2;
+const ivec2 ONE = ivec2(5, 4);
+const ivec2 TWO = ivec2(3, 7);
+const float FLOOR = 4.2 / (FIRST - 1.0);
+const vec3 MARK = vec3(0.55, 1.0, 0.05);
 const float TALL = 4.2;
 const float TOP = TALL + 0.2;
 
@@ -23,9 +29,29 @@ float share(ivec2 c) {
     return mix(old, next, ease(0.0, 0.55, iTime - TURN - r * 0.045));
 }
 
+// How far the city is laid flat so that single towers can be built.
+float focus() { return ease(3.2, 4.1, iTime) * (1.0 - ease(8.1, 9.0, iTime)); }
+
+// The floors standing on a chosen tower's square.
+float floorsOf(ivec2 c) {
+    if (c == ONE) return 18.0 * clamp((iTime - 5.0) / 1.2, 0.0, 1.0);
+    if (c == TWO) return 12.0 * clamp((iTime - 6.9) / 0.9, 0.0, 1.0);
+    return 0.0;
+}
+
+// The light on the squares walked to reach a tower: x along one axis, then y along the other.
+float path(ivec2 c, ivec2 goal, float from) {
+    int step = -1;
+    if (c.y == 0 && c.x >= 0 && c.x <= goal.x) step = c.x;
+    if (c.x == goal.x && c.y > 0 && c.y <= goal.y) step = goal.x + c.y;
+    if (step < 0) return 0.0;
+    return ease(0.0, 0.15, iTime - from - float(step) * 0.07);
+}
+
 float height(ivec2 c) {
     float grow = mix(0.3, 1.0, ease(0.0, 1.0, (iTime + 0.5 - length(vec2(c)) * 0.07) / 1.6));
-    return 0.12 + TALL * share(c) * grow;
+    float built = c == ONE || c == TWO ? 0.12 + floorsOf(c) * FLOOR : 0.12;
+    return mix(0.12 + TALL * share(c) * grow, built, focus());
 }
 
 vec3 ramp(float v) {
@@ -82,18 +108,19 @@ float walk(vec3 ro, vec3 rd, int steps, out vec3 nor, out ivec2 cell) {
 
 // Elevation, turn, distance, and the height looked at, along the film.
 void shot(float t, out float el, out float az, out float dist, out float aim) {
-    float up = ease(7.6, 11.0, t);
-    float down = ease(17.0, 20.5, t);
+    float up = ease(8.4, 11.4, t);
+    float down = ease(18.0, 21.3, t);
     el = mix(mix(0.50 - 0.04 * ease(0.0, 7.0, t), 1.5655, up), 0.36, down);
-    az = 0.62 + 0.085 * min(t, 7.6) + (0.785 * 2.0 - 0.62 - 0.085 * 7.6) * up + 0.055 * clamp(t - 10.0, 0.0, 7.0) + 0.06 * max(t - 17.0, 0.0);
-    dist = mix(mix(29.0 - 1.35 * min(t, 7.6), 80.0 + 2.2 * max(t - 11.0, 0.0), up), 27.0 + 0.7 * max(t - 20.0, 0.0), down);
+    az = 0.62 + 0.085 * min(t, 3.2) + 0.012 * clamp(t - 3.2, 0.0, 5.2);
+    az += (0.785 * 2.0 - az) * up + 0.055 * clamp(t - 10.8, 0.0, 7.2) + 0.06 * max(t - 18.0, 0.0);
+    dist = mix(mix(29.0 - 1.35 * min(t, 3.2) - 0.1 * clamp(t - 3.2, 0.0, 5.2), 80.0 + 2.2 * max(t - 11.4, 0.0), up), 27.0 + 0.7 * max(t - 21.0, 0.0), down);
     aim = mix(mix(1.2, 0.0, up), 2.4, down);
 }
 
 vec3 look(vec2 uv) {
     float el, az, dist, aim;
     shot(iTime, el, az, dist, aim);
-    vec3 ta = vec3(0.0, aim, 0.0);
+    vec3 ta = mix(vec3(0.0, aim, 0.0), vec3(2.8, 1.1, 3.6), focus());
     vec3 back = vec3(cos(el) * sin(az), sin(el), cos(el) * cos(az));
     vec3 ro = ta + back * dist;
     vec3 ww = -back;
@@ -108,6 +135,8 @@ vec3 look(vec2 uv) {
     if (t > 9e4) return sky;
     vec3 p = ro + rd * t;
     float h = height(cell);
+    float f = focus();
+    bool chosen = cell == ONE || cell == TWO;
     float v = share(cell);
     vec3 hue = ramp(v);
     vec3 sun = normalize(vec3(-0.55, 0.72, 0.42));
@@ -136,6 +165,19 @@ vec3 look(vec2 uv) {
         col = hue * (0.03 + 0.17 * lit) * (0.35 + 0.65 * p.y / h);
         col += mix(hue, vec3(1.0, 0.72, 0.4), 0.55) * glow * 1.0;
         col += hue * 0.8 * ease(h - 0.09, h - 0.03, p.y);
+    }
+    col *= mix(1.0, 0.09, f);
+    if (chosen && floorsOf(cell) > 0.0 && p.y > 0.02) {
+        // One lit band a floor, so that they can be counted.
+        float band = fract((p.y - 0.12) / FLOOR);
+        float slab = ease(0.12, 0.24, band) * (1.0 - ease(0.82, 0.94, band));
+        vec3 built = MARK * (nor.y > 0.5 ? 0.9 : mix(0.015, 0.34 + 0.4 * lit, slab));
+        col = mix(col, built, f);
+    }
+    if (p.y < 0.2) {
+        float inside = 1.0 - ease(0.36, 0.42, max(abs(q.x), abs(q.y)));
+        float walked = max(path(cell, ONE, 3.9) * (1.0 - 0.7 * ease(6.3, 6.6, iTime)), path(cell, TWO, 6.3));
+        col += MARK * 0.3 * walked * inside * f;
     }
     return mix(sky, col, exp(-max(t - dist, 0.0) * 0.028));
 }
