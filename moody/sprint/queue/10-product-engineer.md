@@ -6,8 +6,8 @@
 
 # Queue: Product engineer
 
-Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
-to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -26,7 +26,7 @@ Bugs 23, 24, and 25 (`bugs.md` and `t25.md` on `claude/sprint-11-new-user-tester
 
 - **24**: a second film starts while the first plays on, and both sound at once. One film at a time, on `/videos/` and wherever `FilmGrid` stands; so in the pull request too, with a test.
 - **23**: an older step still says "a plan or with credits added" (`PLAN_STOPPED`, `control/turn.py`). One sentence.
-- **25**: three of the nine buttons start motion graphics, which need a plan. The Launch lead writes the new words (L35); put them in the patch, in this shift or the next.
+- **25**: three of the nine buttons start motion graphics, which need a plan. The Launch lead has written the new words: section 2 of `pages/videos.md` on `claude/sprint-09-launch-lead`, with one line changed by the Gatekeeper (`texts-11.md` on `claude/sprint-02-gatekeeper`). Put them in the patch.
 
 Then correct the count of files in `pull-request.md`, and freeze it: nothing more goes into it but a fault that harms somebody. Gus should not have to read a page that moves.
 

@@ -6,8 +6,8 @@
 
 # Queue: Editor and publisher
 
-Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
-to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,13 +32,10 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 ## E03 · Cut what passed
 
-**V67** first: it takes V49's row on day 5, and V49 goes to the second week. Then **V62**, between days 4 and 7, beside a story; **V23**; **V64** (its picture still changes by one caption: wait for the new mix). V63 goes from day 16 to the row of V04. V30 goes to the second week, a week from V67.
-**V29-shorter** has passed, and the Gatekeeper would post it in place of the whole film: take it. `verdicts/cuts-10.md` has the rest. **V08** takes V52's row on day 5 once its arrow has passed. V59, V72, V70, and V71 are with the Gatekeeper.
+**V71**, **V70**, **V65**, and **V59** are mixed on the pictures that passed (`claude/sprint-07-sound-designer`, 16:33 UTC). V65: a shader row of the first ten days, not beside V51. V59: V38's row; the post says that the price is an example, and quotes no number.
+**V71** goes into the first week, on a day without V66 and not into days 1 to 3; its last four seconds may still change, with the sound as it is. **V70** goes into an evening slot, away from V48 and V61. V69, V72, and V73 are back with their makers.
 
-## E34 · Four covers of the first nine
-
-`t23.md` on `claude/sprint-11-new-user-tester`: two readers looked at the grid. The films stay; these covers can be better. **V13**: the label "France / Spain" is cut off at the top. **V51**: "0.84 s left" until what? **V05**: a formula as a headline; the city alone says more. **V53**: the names of
-other countries on the map confuse a story set in Sweden; choose a frame in which the church itself is large. Look at each at 200 pixels wide.
+**V58** goes to the last row. The tester's readers held it worst twice (`t24.md`, `t27.md`), and muted it is not understood.
 
 ## E22 · Fewer bytes
 
@@ -46,6 +43,6 @@ From now on recut a video only when its sound or picture changed in a way a view
 
 ## Delivered or closed
 
-- **E01**, **E02**, **E04** to **E15**, **E17**, **E19** to **E21**, **E23**, **E24**, **E25** to **E33**, and **L19**: done. A strong shift.
+- **E01**, **E02**, **E04** to **E15**, **E17**, **E19** to **E21**, **E23**, **E24**, **E25** to **E34**, and **L19**: done. A strong shift.
 - The voices of V13, V17, V18, and V19 end with an invitation to make your own. They stay. The post beside them must not
   say free.

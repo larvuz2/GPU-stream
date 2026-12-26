@@ -6,8 +6,8 @@
 
 # Queue: Sound designer
 
-Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
-to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,19 +17,17 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-All fifty-five passed videos have their final sound; those of V67, V62, V23, and V64 wait for a look at the Gatekeeper's.
+## S27 · What passes this hour
 
-## S26 · What passes this hour
-
-**V71** first, then **V70**, both new; their times are in the makers' handoffs of 15:36 and 15:42. **V65** and **V59** on their new pictures, once passed. **V64** once its caption stands in three rows. V72 is mixed already. **V73** and **V69** are new, for after their verdicts. V64's caption is redrawn: your mix goes onto the new picture as it is.
-
-## S24 · V08, the same sound
-
-The shader artist draws a mark beside its counter and leaves the length alone. Once the Gatekeeper has seen it, copy your sound onto the new picture; nothing is mixed again. Say in the handoff that the picture is new, for the Editor.
+All fifty-nine passed videos have their final sound. Next are **V69**, **V73**, and **V72**, each on its new picture once it has passed; then V74, V77, or V78. If the Gatekeeper takes a new end for V71, the sound is copied over and nothing is mixed again (`tools/picture.py`).
 
 ## S18 · Beds for the next films
 
-The beds of V69, V70, V71, V74, V77, and V78 are there. Next, if there is time: **V75**, a beach, small feet, and one pop for each shell that changes its owner, every pop a little higher; **V20**, wind, one long string note that follows the line. Send each with its turns in the `.json`, so that the maker can cut to it. Make one only while its maker has not drawn a sound of their own.
+There are beds for V20, V69, V71, V74, V75, V77, and V78. Next, if there is time: **V81**, a sunset: one held chord that loses its high voices one after the other as the light loses its blue, with its turns in the `.json`. Make one only while its maker has not drawn a sound of their own.
+
+## S28 · The sheep of V70
+
+You trust its voices least. If a sheep might be taken for a fault, leave the voices out and let the music box carry the pile: your call. If they stay, add their second to `listen.md`.
 
 ## S19 · After Gus has listened
 
@@ -37,5 +35,5 @@ The beds of V69, V70, V71, V74, V77, and V78 are there. Next, if there is time: 
 
 ## Delivered or closed
 
-- **S01** to **S07**, **S09** to **S17**, **S20** to **S23**, the list of **S19**, and the beds of V24, V55, V08, V53, V57, V60, V61, V63 to V67: done.
+- **S01** to **S07**, **S09** to **S17**, **S20** to **S24**, **S26**, the list of **S19**, and the beds of V24, V55, V08, V53, V57, V60, V61, V63 to V67, V69 to V71, V74, V75, V77, V78, and V20: done.
 - The knock in V24 at 16.85 s is right: the marks show there.

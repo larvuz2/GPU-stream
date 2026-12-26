@@ -6,8 +6,8 @@
 
 # Queue: Shader artist
 
-Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
-to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,26 +43,19 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-**What the strongest films are, and what holds a stranger.** Fifty-five have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V48, V60, V67, V66, all small stories. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Fifty-nine have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V48, V60, V67, V66, V70, all small stories. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V65, V64, V69 · Delivered: the verdicts first
+## V69 · The arrival
 
-All three are with the Gatekeeper since 16:05 UTC. A `fix` comes before a new card. **V78 comes next.** What follows is what was asked.
+It came back (`verdicts/V69.md`), and with the first change it enters the fifteen. This is worth the whole shift.
 
+- At fold 42 ride up with the ant: the Moon comes down past it, large, and its eyes follow. Then pull back for the measure, and let the ant do one thing there.
+- Hold the count for half a second at 14, 23, and 27, and take each line away within two folds.
+- From second 14 to 16 there is only a white bar on black. The Gatekeeper expects a stranger to leave there: let the ant hold on at the edge of the picture, or shorten it.
 
-- **V65** came back (`verdicts/V65.md`): the great flash has to fill the frame, "wrong" has to be seen in the first second, and the words have to stand on their picture. With the first two it enters the fifteen, as one of the few spectacles there. This is worth the whole shift.
-- **V64** has passed. One caption is left: "for him, / it comes down / on the haystack", three rows, with `--clip`. Ten minutes; then tell the Sound designer.
-
-**V08** is delivered, with its arrow. If the Gatekeeper sends it back: the number and the arrow run into the jellyfish at about 4.5 s.
-
-## V69 · Fold it forty-two times
-
-A sheet of paper, 0.1 mm thin, is folded in half, and again. A counter of folds and the height of the stack carry it, as the depth carries V08. Pure arithmetic: 0.1 mm times two to the power of the folds. After 23 folds 839 m,
-after 27 folds 13.4 km, after 30 folds 107 km, after 42 folds about 440,000 km, and the Moon is about 384,400 km away. Say "if you could fold it": nobody can. The heights, with two sources each, and the wording are in `facts.md` on
-`claude/sprint-09-launch-lead`, last section: Burj Khalifa, Everest, the Moon "on average", and the sheet "about" 0.1 mm. First second: the paper is already folding itself. The turn: for a long time nothing much happens, then everything does; let the camera lose the race. Keep it apart from V63,
-which also ends with a sheet of paper. Shows: an explainer. Done: `media/V69.mp4` and `media/V69.json` as the sprint's README asks.
+The bed's times move with it: tell the Sound designer the new fold times.
 
 ## V78 · The race on the window
 
@@ -70,8 +63,14 @@ Rain on a car window, and a child behind it who wants the smallest drop to win. 
 drops: they run faster on wet glass, lose water to their track, and swallow what they meet. First second: a drop as large as a face, with a child's eye behind it. First turn, early: a neighbor swallows the small one, and it comes out larger. From `stories.md`
 on `claude/sprint-12-scout`, 7. No claim about physics on screen. Shows: a film drawn by a shader. Done: `media/V78.mp4` and `media/V78.json` as the sprint's README asks.
 
+## V81 · Why the sun goes red
+
+After V69 and V78. The list is short of spectacles that are also true. Sunlight starts out with all its colors; the lower the sun, the more air it crosses, and the blue is scattered away first. Compute it: a sky with real scattering, the sun sinking through the film, and beside it the path through the air
+growing longer, with the colors that fall out of it. First second: a huge sun already touching the sea. The question: where did the blue go? The turn: the same light, seen from above, is somebody else's blue sky. Wording and sources come from the Launch lead (L37, `facts.md`); say no number that is not there. Keep it apart from V64,
+which is about light too. Shows: an explainer drawn in code. Done: `media/V81.mp4` and `media/V81.json` as the sprint's README asks.
+
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63** and **V64** thirteen of twelve: your target is met.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, and **V65** fourteen of twelve: your target is met. V65 is among the first fifteen.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: dropped now too. Two visualizers are among the five weakest films that passed, and V69 takes its hour.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

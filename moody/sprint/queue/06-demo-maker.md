@@ -6,8 +6,8 @@
 
 # Queue: Feature demo maker
 
-Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
-to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -51,29 +51,28 @@ distance. And say each thing on the moment it can be seen, above all the line th
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-Your target is met: thirteen have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: fourteen have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V59, V72, V73 · The verdicts first
+## V73, V72 · Two repairs before anything new
 
-All three are with the Gatekeeper, V59 for the second time. **V80 comes next.** A `fix` comes before a new card. If V72 comes back for its second half, where the plan is finished at second 9 and then stands: let one last wish change it (a wall moves, and the sizes move with it), if that is something Moody does, or let it end there.
+Both came back; each has three small changes in its verdict, and each lets a weaker film leave the page.
 
-## V73 · The table that puts itself together
+- **V73** (`verdicts/V73.md`) first: no leg through the wood in the first second, checked frame by frame; the table goes on turning to the end; the small print freed. V37 then leaves.
+- **V72** (`verdicts/V72.md`): on "Now it's a plan, drawn to scale" go into the bathroom until its measures can be read, and come out again; a shorter end; the names off the walls. V41 then leaves.
 
-A new version of V37, second from last in the same test: a still table over a chat panel, while its best moment, the legs flying together, waits until second 3. Full frame, no chat: begin with the legs in the air, then each spoken wish
-changes the table under the viewer's eyes, a round top, evening light, a vase. The same scene and sources; the wishes are heard and stand on screen as words, so that nobody takes it for a slide show. Shows: Blender online. Done: `media/V73.mp4` and
-`media/V73.json` as the sprint's README asks. It takes V37's place.
+**V59** has passed and takes V38's place. **V80 comes next.**
 
 ## V80 · One thing no film has shown yet
 
-After V72 and V73. Go through the apps marked `available` in `moody/catalog.json` on `main`, and strike out those that a passed film already shows. Of what is left take the one whose result is the best picture, read its page on moody.tools and its skill, and
+After those two. Go through the apps marked `available` in `moody/catalog.json` on `main`, and strike out those that a passed film already shows. Of what is left take the one whose result is the best picture, read its page on moody.tools and its skill, and
 say in the handoff which you took and why. Full frame, no chat, the result in the first second, then the one wish that made it. Not Unreal, nothing marked `soon` or `team`. If nothing left makes a picture that a stranger would stop for, drop the card and say so.
 Done: `media/V80.mp4` and `media/V80.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**: passed. Thirteen against six. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**: passed. Fourteen against six. **D01** and **D02**: passed.
 - No new split chats. **V57** is the only demo in or near the first fifteen, and it has none. V58 to V73 replace four weak films and do not count twice.

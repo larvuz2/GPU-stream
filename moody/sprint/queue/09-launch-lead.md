@@ -6,8 +6,8 @@
 
 # Queue: Launch lead
 
-Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
-to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,19 +32,17 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L34 · One line that says what this account is
+## L34 · One word out of the bio
 
-`t23.md` on `claude/sprint-11-new-user-tester`: two readers saw the first nine covers and could not say what the account is. If the launch kit has a name and a bio, read them again for that: one sentence that ties a church, a robot, and a soap bubble together, such as "Every video here is drawn with code",
-and where to go. Not "Make yours". For each of the four networks, inside its limit, in both languages.
+The Gatekeeper's `texts-11.md`: take out "every" in `profiles.md`, in both languages; the exact lines stand there. The calendar also holds demos. It need not be seen again. In section 2 of `pages/videos.md`, "free to start" becomes the line written there.
 
-## L35 · Three buttons that need a plan
+## L36 · Four more Spanish posts
 
-Bug 25 (`bugs.md`, same branch): three of the nine prompts on `/videos/` start motion graphics, and the page itself says that those need a plan. A new visitor meets that after the click. For each of the three write a prompt for something a free account may start, by `free.ts` and the catalog, that still fits its film;
-if none fits, a short honest line beside the button. The Product engineer builds it (P47).
+V67, V62, V23, and V64 (`posts.md` on `claude/sprint-08-editor`), and the note "in English" that a script put under thirty others: does it read well at the end of each? Change only what is wrong.
 
-## L33 · Four Spanish posts
+## L37 · Facts for V81, the red sun
 
-V66, V61, V63, and V58 (`posts.md` on `claude/sprint-08-editor`) have had no second read. V58's must name Chrome or Edge in both languages.
+Two sources each, in `facts.md`: that air scatters blue light more than red, and by roughly how much; that sunlight at the horizon crosses many times the air of noon, and roughly how many; and whether "the blue that is missing from your sunset is somebody else's blue sky" is fair to say, or only pretty. With what not to say.
 
 ## L22 · The home page and the rest, once the patch is live
 
@@ -52,6 +50,6 @@ V66, V61, V63, and V58 (`posts.md` on `claude/sprint-08-editor`) have had no sec
 
 ## Delivered or closed
 
-- **L01** to **L03**, **L05**, **L09** to **L21**, **L23** to **L29**: done. **L04**: seven pages passed, one dropped. **L08**: dropped. The launch film, L19, has passed; its 16:9 frame is with the Editor (E25).
+- **L01** to **L03**, **L05**, **L09** to **L21**, **L23** to **L29**, **L33**, **L35**: done. **L04**: seven pages passed, one dropped. **L08**: dropped. The launch film, L19, has passed; its 16:9 frame is with the Editor (E25).
 - **L30**: done, and final: V05 stays, V08 is a spare. **L32**: done, with the warning about "on average". **L31**: done. The building of Indianapolis is a card, V77. The whale is not: a dead animal blown apart. London Bridge waits.
 - After these there is no work here that an answer from Gus does not release. An empty shift is then right: three lines and stop.
