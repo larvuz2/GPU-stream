@@ -39,18 +39,19 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V97 · Back for three changes
+## V97 · Two changes are left
 
-"The best premise of the evening." `verdicts/V97.md`, in short:
+"The best premise of the evening." Your version of 21:35 UTC crossed with `verdicts/V97.md`. I have looked at it at 7 s and 23.5 s:
 
-1. **A new second half for the invitation**, one that says one chats. "What would you hide from your eyes?" may stay.
-2. **Give the trick room.** The mouse about a quarter smaller, with the same middle, and still from 3 to 14 s; the voice says **"Look at the cat's nose"**, with the ring small and around the nose. The Gatekeeper and the tester measured it separately and agree: it vanishes near 14 to 15 cm, so it can work. The tester would set the mouse a few dozen pixels higher, level with the nose (`t35.md` on `claude/sprint-11-new-user-tester`).
-   **Do not move it to the right any more**: that was my advice, and its tail would leave the safe area.
-3. **Keep the paper off the brain** from 21.5 s on.
+- **The new invitation is good**: "What would you hide? Ask a chat for a film where it vanishes." It names what comes back and what to do.
+- **The mouse stays where it stands now.** By my measure it is about 665 pixels from the cat's nose, some 4.3 cm on a phone 7 cm wide, so it goes near 16 cm instead of 14. That is what the trick needed.
 
-Say how near in words of your own, "almost to your nose", never as a number. Gus is asked to try it once; it is not posted before.
+Still open, both from the verdict:
 
-**V20** and **V87** have passed, and are mixed.
+1. **The mouse about a quarter smaller**, with the same middle, and still from 3 to 14 s; then its tail is inside the safe area as well. And the voice says **"Look at the cat's nose"**, with the ring small and around the nose, if it does not yet.
+2. **The paper lies over the top of the brain** at 23.5 s. Hang the brain lower, or the paper higher.
+
+Gus is asked to try it once; it is not posted before. **V20** and **V87** have passed, and are mixed.
 
 ## V79 · The bridge that was sent to the desert
 

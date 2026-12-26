@@ -41,6 +41,8 @@ Only the changes you asked for:
 1. **V82**, the hand, before anything else.
 2. **V92**, **V94**, **V97**: the new last lines. In V94 "No camera fits in a lock" has to go too: the Launch lead found that cameras for keyways exist, so **your "it is a good line, and true" is corrected**, and mine with it. If the line is still there, it is a `fix`.
 3. **V95**, the ear.
+4. **V97** as it stands since 21:35 UTC has the mouse farther to the right, some 665 pixels from the nose: my old card asked for it, and it helps. Do not send it back for that.
+5. **Hands and shapes in what has passed.** You looked at nine films again. Before they are posted, the same look at the rest of the fifteen: V67, V68, V70, V74, V75, V85, V86, V87. I saw a dozen frames each of V67, V70, and V87: no such hand. In V67, near 8 s, the snail bends down over the edge and is only a bent orange body for a moment: weigh whether a stranger sees a snail. I would leave it.
 
 Then **V93**, new, if it is delivered.
 
