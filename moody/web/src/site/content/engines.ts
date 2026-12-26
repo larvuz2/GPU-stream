@@ -1142,7 +1142,7 @@ export const enginePages: readonly ContentPage[] = [
         heading: 'Unreal Engine online: time, cost, and limits',
         paragraphs: [
           `A machine takes about two minutes to be ready, Unreal Engine answers about a minute after it starts, and its shaders go on compiling for minutes after that. Unreal Engine saves everything and quits when the machine stops, whether after ${IDLE_SHUTDOWN_MINUTES} idle minutes, at your word, or at eight hours, and the next start reopens what was open.`,
-          `Machines spend credits by the minute at the rate the studio shows before one starts. Unreal Engine’s machine needs a plan or added credits, since a new account’s ${START_CREDITS} free credits do not start it; the [pricing page](/pricing/) has the plans. The machine runs Linux, so Windows builds of your game are still packaged on your own computers.`,
+          `Machines spend credits by the minute at the rate the studio shows before one starts. Unreal Engine’s machine needs a plan, since a new account’s ${START_CREDITS} free credits do not start it; the [pricing page](/pricing/) has the plans. The machine runs Linux, so Windows builds of your game are still packaged on your own computers.`,
         ],
       },
     ],

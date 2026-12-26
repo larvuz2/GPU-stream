@@ -75,7 +75,7 @@ def test_the_picker_locks_every_model_above_the_free_one_and_says_what_opens_the
     free_account(studio)
     listed = studio.client.get("/v1/me/agent/models", headers=auth("alice-token"))
     listed = listed.json() if listed.status_code == 200 else studio.sessions.agent_models(ALICE)
-    assert listed["default_model"] == FREE and listed["locked_note"] == "Opens with a plan or added credits."
+    assert listed["default_model"] == FREE and listed["locked_note"] == "Opens with a plan."
     assert {row["id"] for row in listed["models"] if not row["locked"]} == {FREE}
     paid(studio)
     assert not any(row["locked"] for row in studio.sessions.agent_models(ALICE)["models"])

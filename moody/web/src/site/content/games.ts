@@ -178,7 +178,7 @@ export const gamePages: readonly ContentPage[] = [
       },
       {
         question: 'Should I make my game in Three.js or Unreal Engine?',
-        answer: 'Pick Three.js for a game that plays at once in a browser and shares as a link, with no machine of its own to rent while you work on it. Pick Unreal Engine for bigger worlds, Unreal’s templates and tools, or a team’s existing project, on a cloud machine billed by the minute, which needs a plan or added credits. The [guide to making a game with AI](/make-a-game-with-ai/) walks through the Three.js path step by step.',
+        answer: 'Pick Three.js for a game that plays at once in a browser and shares as a link, with no machine of its own to rent while you work on it. Pick Unreal Engine for bigger worlds, Unreal’s templates and tools, or a team’s existing project, on a cloud machine billed by the minute, which needs a plan. The [guide to making a game with AI](/make-a-game-with-ai/) walks through the Three.js path step by step.',
       },
       {
         question: 'Can I bring my own art or 3D models?',
@@ -539,7 +539,7 @@ export const gamePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free pixel art generator?',
-        answer: `New accounts start with ${FREE_CREDITS} and no card. Each generated picture is priced as it runs, and the machines the cleanup uses are billed by the minute while they run. PhotoCraft’s needs a plan or added credits. When the starting credits run out, ${PLANS_FROM}.`,
+        answer: `New accounts start with ${FREE_CREDITS} and no card. Each generated picture is priced as it runs, and the machines the cleanup uses are billed by the minute while they run. PhotoCraft’s needs a plan. When the starting credits run out, ${PLANS_FROM}.`,
       },
       {
         question: 'Can AI make sprite sheets?',

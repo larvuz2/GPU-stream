@@ -2510,7 +2510,7 @@ class Sessions:
         if not user.by_key or (profile := free.held(self, user.id)) is None or self.runs_on_own_key(profile):
             return
         raise Refused(
-            402, "An API key runs the agent once the account has a plan or added credits. Use the free credits on the site."
+            402, "An API key runs the agent once the account has a plan. Use the free credits on the site."
         )
 
     def free_engine(self, user: User, profile: dict[str, Any], app: str, tier: str) -> bool:
@@ -3895,7 +3895,7 @@ class Sessions:
             ],
             "default_loop": self.config.agent_loop,
             "default_model": default.id if default is not None else "",
-            "locked_note": "Opens with a plan or added credits." if held is not None else "",
+            "locked_note": "Opens with a plan." if held is not None else "",
             "models": [
                 described(model)
                 for model in [*self.models.available(), *self.fresh_plan_models(user.id).values()]

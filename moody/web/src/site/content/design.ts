@@ -117,7 +117,7 @@ export const designPages: readonly ContentPage[] = [
         heading: 'Is AI CAD free? Your browser tab or a cloud machine',
         paragraphs: [
           `CADCraft runs in two places. In your own browser tab it costs nothing to run: it works while your ${brand} tab is in front, and saves the open drawing with your project, as DXF, a few seconds after each change. A cloud machine is for what the tab cannot do (writing DWG, tracing over a PDF, working while you are away), charged by the minute at its tier’s price, and an engine left idle for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down.`,
-          `What you pay for is the agent’s work and any machine time. Every account starts with ${FREE_CREDITS} and no card; after that, plans start at ${PLANS_FROM} a month. [Pricing](/pricing/) lists what credits cover. CADCraft on a cloud machine needs a plan or added credits.`,
+          `What you pay for is the agent’s work and any machine time. Every account starts with ${FREE_CREDITS} and no card; after that, plans start at ${PLANS_FROM} a month. [Pricing](/pricing/) lists what credits cover. CADCraft on a cloud machine needs a plan.`,
         ],
       },
     ],
@@ -740,7 +740,7 @@ export const designPages: readonly ContentPage[] = [
       },
       {
         question: 'Is AI product photography free?',
-        answer: `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Each image’s cost shows with its result; LightCraft runs in your tab at no cost, and PhotoCraft runs on a cloud machine, which is charged by the minute and needs a plan or added credits.`,
+        answer: `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Each image’s cost shows with its result; LightCraft runs in your tab at no cost, and PhotoCraft runs on a cloud machine, which is charged by the minute and needs a plan.`,
       },
       {
         question: 'Will the AI change my product or its label?',

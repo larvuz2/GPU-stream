@@ -70,7 +70,7 @@ function said(limit: CardLimit, me: Me | null, open: boolean): [string, string] 
       ? 'A top-up lets the agent go on from here.'
       : 'A plan gives you credits every week to go on from here, and opens cloud engines and video.';
     return limit === 'plan'
-      ? ['This step needs a plan', 'Cloud engines and video like this open with a plan or added credits.']
+      ? ['This step needs a plan', 'Cloud engines and video like this open with a plan.']
       : ['You are out of credits', way];
   }
   if (limit === 'video') {

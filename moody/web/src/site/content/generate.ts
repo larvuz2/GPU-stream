@@ -901,7 +901,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'Script to video: a sequence of shots',
         paragraphs: [
-          'A story needs more than one clip, which takes a plan or added credits. Bring a script, or write one with the agent (see the [AI script writer](/ai-script-writer/)), and the production runs in order:',
+          'A story needs more than one clip, which takes a plan. Bring a script, or write one with the agent (see the [AI script writer](/ai-script-writer/)), and the production runs in order:',
         ],
         bullets: [
           'Breakdown: every character, place, and prop the script names.',

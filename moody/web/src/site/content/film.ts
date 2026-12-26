@@ -661,7 +661,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free text to animation tool?',
-        answer: `Free to start. A new account gets ${START_CREDITS} free credits and no card. ${FREE_VIDEO} ${AGENT_BLENDER} Motion graphics made in the Cut Room need a plan or added credits.`,
+        answer: `Free to start. A new account gets ${START_CREDITS} free credits and no card. ${FREE_VIDEO} ${AGENT_BLENDER} Motion graphics made in the Cut Room need a plan.`,
       },
       {
         question: 'Can I make a 3D animation without knowing Blender?',
@@ -1014,7 +1014,7 @@ export const filmPages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free AI video editor?',
-        answer: `FilmCraft in your own browser tab runs on no machine and costs no credits for the app; the agent’s turns are charged as usual. Every account starts with ${START_CREDITS} free credits and no card. The Cut Room and FilmCraft on a cloud machine are charged by the minute and need a plan or added credits.`,
+        answer: `FilmCraft in your own browser tab runs on no machine and costs no credits for the app; the agent’s turns are charged as usual. Every account starts with ${START_CREDITS} free credits and no card. The Cut Room and FilmCraft on a cloud machine are charged by the minute and need a plan.`,
       },
       {
         question: 'Can AI edit my videos automatically?',

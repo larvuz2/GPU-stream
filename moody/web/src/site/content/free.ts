@@ -48,14 +48,14 @@ export const AGENT_BLENDER =
 /** What a free account gets of video. */
 export const FREE_VIDEO =
   CLIPS === ''
-    ? 'Video comes with a plan or added credits.'
-    : `A free account makes ${CLIPS}; more video comes with a plan or added credits.`;
+    ? 'Video comes with a plan.'
+    : `A free account makes ${CLIPS}; more video comes with a plan.`;
 
 /** What a free account gets of a live Blender machine. */
 export const FREE_MACHINE =
   WINDOW === ''
-    ? 'A live machine comes with a plan or added credits.'
-    : `A free account gets ${WINDOW}; more machine time comes with a plan or added credits.`;
+    ? 'A live machine comes with a plan.'
+    : `A free account gets ${WINDOW}; more machine time comes with a plan.`;
 
-/** What needs a plan or added credits, for a page that names apps besides Blender. */
-export const BEYOND_FREE = `More video, and machine time${WINDOW === '' ? '' : ` beyond the free Blender minutes`}, come with a plan or added credits.`;
+/** What needs a plan, for a page that names apps besides Blender. */
+export const BEYOND_FREE = `More video, and machine time${WINDOW === '' ? '' : ` beyond the free Blender minutes`}, come with a plan.`;
