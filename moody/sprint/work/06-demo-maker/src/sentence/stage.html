@@ -73,8 +73,15 @@ function camera(t) {
     s = mix(s, scale, k);
     y = mix(y, middle, k);
   }
-  return { s: s * (1 + 0.008 * ease((t - 10) / 6)), x: 498, y };
+  s *= 1 + 0.008 * ease((t - 10) / 6);
+  // "Drawn to scale": into the bathroom until it and its 2200 fill the width, then back out for the sizes.
+  const near = zoom(t);
+  const close = 0.205;
+  return { s: mix(s, close, near), x: mix(498, 498 - (6800 - 3900) * close, near), y: mix(y, 930 - (4550 - 5300) * close, near) };
 }
+
+/** How far into the bathroom the camera stands, 0 for the whole flat and 1 for the closest. */
+function zoom(t) { return ease((t - lines[4].from) / 0.75) * (1 - ease((t - lines[5].from + 0.45) / 0.65)); }
 
 /** A drawing point on the screen. */
 function at(cam, x, y) { return [cam.x + (y - 3900) * cam.s, cam.y + (x - 5300) * cam.s]; }
@@ -198,7 +205,10 @@ window.draw = (t) => {
     const k = ease((t - phases[phase][0]) / 0.7);
     if (!k) continue;
     const [ax, ay] = at(cam, x0, y0), [bx, by] = at(cam, x1, y1);
-    ctx.globalAlpha = k * (0.22 - 0.1 * ease((t - lines[4].from) / 1.0));
+    // Under the end card the rooms light once more, one after another.
+    const again = t - lines[6].from - 0.35 - 0.3 * (phase - 1);
+    const flash = again > 0 ? Math.sin(Math.PI * clamp(again / 0.8)) : 0;
+    ctx.globalAlpha = k * (0.22 - 0.1 * ease((t - lines[4].from) / 1.0) + 0.3 * flash);
     ctx.fillStyle = COLORS[phase];
     ctx.fillRect(ax + (bx - ax) * (1 - k) / 2, ay + (by - ay) * (1 - k) / 2, (bx - ax) * k, (by - ay) * k);
     ctx.globalAlpha = 1;
@@ -237,7 +247,7 @@ window.draw = (t) => {
         const along = y < 0 || y > 8000;
         ctx.globalAlpha = ease(part * 2 - 1);
         text(shape.text, ...at(cam, x, y), {
-          size: (phase === 0 ? 40 : 27) + 9 * agreed, weight: 800, color: agreed ? '#b35f00' : '#7a5000',
+          size: ((phase === 0 ? 40 : 27) + 9 * agreed) * (1 + 1.1 * zoom(t)), weight: 800, color: agreed ? '#b35f00' : '#7a5000',
           turn: along ? -Math.PI / 2 : 0, halo: 10,
         });
         ctx.globalAlpha = 1;
@@ -254,8 +264,11 @@ window.draw = (t) => {
       const big = name === 'LIVING / KITCHEN' ? [4600, 1900] : name === 'BATH' ? [4550, 5750] : shape.at;
       const [x, y] = at(cam, ...(name === 'BEDROOM 1' ? [7750, 5200] : name === 'BEDROOM 2' ? [1800, 5200] : big));
       const short = name.replace(' / ', ' + ').replace(/ \d/, '');
-      text(short, x, y - 19, { size: 31, weight: 900, halo: 10 });
-      text(area.replace('m2', 'm²'), x, y + 19, { size: 30, weight: 600, halo: 10 });
+      const grown = name === 'BATH' ? 1 + 1.1 * zoom(t) : 1;
+      // The bedrooms' names stand clear of the wall on their left.
+      const right = name.startsWith('BEDROOM') ? 40 : 0;
+      text(short, x + right, y - 19 * grown, { size: 31 * grown, weight: 900, halo: 10 });
+      text(area.replace('m2', 'm²'), x + right, y + 19 * grown, { size: 30 * grown, weight: 600, halo: 10 });
       ctx.globalAlpha = 1;
     }
   }
@@ -273,6 +286,14 @@ window.draw = (t) => {
     text(value, 500, y + (1 - k) * 16, { size, weight: 800, halo: 14 });
     ctx.globalAlpha = 1;
   };
+  // Close up, the words and the small print stand on paper of their own, clear of the rooms under them.
+  const near = zoom(t);
+  if (near) {
+    ctx.globalAlpha = near;
+    ctx.fillStyle = PAPER;
+    ctx.beginPath(); ctx.roundRect(50, 1378, 900, 104, 30); ctx.roundRect(210, 1512, 580, 50, 18); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
   caption("Now it's a plan, drawn to scale.", lines[4].from, lines[5].from - 0.3, 1430);
   caption('Moody draws it once', lines[5].from, lines[6].from - 0.4, 1400);
   caption('you agree the sizes.', lines[5].words[4][1], lines[6].from - 0.4, 1468);

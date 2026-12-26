@@ -23,7 +23,7 @@
     "Voice: Kokoro (Apache-2.0), voice af_heart",
     "Music and effects: synthesized by src/sentence/sound.py"
   ],
-  "seconds": 16.2,
+  "seconds": 15.5,
   "sound": "draft",
   "remake": "sh moody/sprint/work/06-demo-maker/src/sentence/render.sh <scratch folder> moody/sprint/work/06-demo-maker/media/V72.mp4"
 }

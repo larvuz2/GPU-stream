@@ -30,7 +30,7 @@ LINES = [
     "Open moody dot tools.",
 ]
 GAPS = [0.05, 0.55, 0.9, 0.85, 1.25, 0.45, 0.6]
-TAIL = 1.6
+TAIL = 0.9
 RNG = np.random.default_rng(72)
 
 
