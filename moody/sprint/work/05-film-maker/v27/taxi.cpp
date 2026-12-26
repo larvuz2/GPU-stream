@@ -2,10 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
-// V27, "Neon rain, a taxi waits": a taxi idles under the windows of a sleeping house, the lights go out one by one,
-// the door opens, and the passenger is a dog in a red raincoat. The ray tracer (boxes, capsules, sky, facade-free
+// V27, "Neon rain, a taxi waits": a taxi splashes to a stop under the windows of a sleeping house, the lights go out
+// faster and faster, the door opens, and the passenger is a dog in a red raincoat. The ray tracer (boxes, capsules, sky, facade-free
 // hits) is V25's `street.cpp`, included as it stands; this file is the set, the acting, and the night shading. The
 // wet street follows recipe 503 of C++ 3D Styles (petergpt and contributors, MIT).
+//
+// Two clocks run. `t` is the film's; the windows, the arrival, the honks and the rain follow it. `u` is the story's,
+// which the camera, the door, the dog and the drive off follow: it is squeezed before the door and then runs two
+// seconds ahead, so the door opens at 7 s.
 //
 //   taxi FIRST COUNT WIDTH > frames.rgb     (30 fps, 9:16, packed RGB)
 #define main street_main
@@ -16,20 +20,27 @@ namespace night_taxi {
 
 // Parts that are told apart by id, whatever their tracer material.
 enum Id { BRICK = 1000, FRAME, DOORWAY, LEAFDOOR, STEP, BODY, CABIN, PANE, ROOF, TAIL, FRONT, FUR, RAINCOAT, NOSE,
-          KNOB, NEON = 1100, WINDOW = 1200 };
+          KNOB, SPLASH = 1090, NEON = 1100, WINDOW = 1200 };
 
 static const float DOOR_X = 1.55f, WALL_Z = -8.6f, TAXI_Z = -3.9f;
 // Seconds at which each window goes dark; the last is the one over the door.
-static const float OFF[6] = {2.6f, 3.8f, 99.f, 5.0f, 6.4f, 8.2f};
+static const float OFF[6] = {1.8f, 3.3f, 99.f, 4.5f, 5.4f, 6.1f};
 
 // From here the camera rides beside the taxi: it stands still and the street slides past.
 static const float RIDE = 14.8f;
 
-static float taxi_x(float t) {
-    if (t >= RIDE) return -1.25f;
-    float go = std::max(0.f, t - 13.6f);
-    return -1.25f - 2.1f * go * go;
+// The film time at which the taxi stands still after rolling in from the right.
+static const float STOP = .85f;
+
+static float story(float t) { return t < 7.f ? t * 9.f / 7.f : t + 2.f; }
+
+static float taxi_x(float t, float u) {
+    if (u >= RIDE) return -1.25f;
+    float in = 1 - clamp01(t / STOP), go = std::max(0.f, u - 13.6f);
+    return -1.25f + 2.4f * in * in - 2.1f * go * go;
 }
+
+static float honk(float t) { return (t > .9f && t < 1.1f) || (t > 1.25f && t < 1.5f) || (t > 6.35f && t < 6.65f) ? 1.f : 0.f; }
 
 static float key(float t, const float* times, const float* values, int n) {
     if (t <= times[0]) return values[0];
@@ -58,7 +69,7 @@ static void dog(Scene& s, V at, float yaw, float phase, float stride, float wag)
     s.rod(p(-.46f, .6f + bob, 0), p(-.66f, .9f + bob, std::sin(wag) * .2f), .05f, SKIN, FUR);
 }
 
-static Scene set(float t) {
+static Scene set(float t, float u) {
     Scene s;
     // The house: a wall, five windows, a door with its step, and two neighbors.
     s.box({.2f, 4.6f, WALL_Z - .6f}, {3.9f, 4.6f, .6f}, .1f, TRUNK, BRICK);
@@ -69,7 +80,7 @@ static Scene set(float t) {
         s.box({wx[i], wy[i] - .9f, WALL_Z + .08f}, {.76f, .08f, .14f}, .03f, POLE, FRAME);
     }
     s.box({DOOR_X, 1.45f, WALL_Z + .02f}, {.82f, 1.45f, .05f}, .04f, GLASS, DOORWAY);
-    float open = smooth(9.0f, 9.8f, t);
+    float open = smooth(9.0f, 9.8f, u);
     V hinge{DOOR_X - .8f, 0, WALL_Z + .14f}, free = hinge + V{std::cos(open * 1.9f), 0, std::sin(open * 1.9f)} * 1.55f;
     for (int i = 0; i <= 14; ++i) {
         V foot = mix(hinge, free, .05f + i * .064f);
@@ -85,12 +96,12 @@ static Scene set(float t) {
     s.rod({3.4f, 0, -6.0f}, {3.4f, 4.6f, -6.0f}, .07f, POLE);
     s.ball({3.2f, 4.65f, -6.0f}, .22f, LAMP);
 
-    if (t >= RIDE) {
+    if (u >= RIDE) {
         const size_t house = s.prims.size();
         for (size_t i = 0; i < house; ++i)
             for (int copy = 1; copy >= 0; --copy) {
                 Prim p = i < s.prims.size() ? s.prims[i] : Prim{};
-                V move{(t - RIDE) * 4.5f - copy * 10.4f, 0, 0};
+                V move{(u - RIDE) * 4.5f - copy * 10.4f, 0, 0};
                 p.c = p.c + move; p.lo = p.lo + move; p.hi = p.hi + move;
                 if (p.cap == 1) p.b = p.b + move;
                 if (copy) s.prims.push_back(p); else s.prims[i] = p;
@@ -98,13 +109,23 @@ static Scene set(float t) {
     }
 
     // The taxi faces left, and shivers while it idles.
-    float x = taxi_x(t), shiver = t < 13.6f ? .008f * std::sin(t * 55) : 0, y = shiver;
-    float dip = t > 13.0f && t < 13.5f ? -.06f * std::sin((t - 13.0f) * 6.283f) : 0;
+    float x = taxi_x(t, u), shiver = u < 13.6f ? .008f * std::sin(t * 55) : 0, y = shiver;
+    float dip = u > 13.0f && u < 13.5f ? -.06f * std::sin((u - 13.0f) * 6.283f) : 0;
+    if (t > STOP - .15f && t < STOP + .45f) dip = -.09f * std::sin((t - STOP + .15f) / .6f * 6.283f);
     y += dip;
+    // The splash: water thrown ahead of both near wheels as it brakes.
+    for (int i = 0; i < 90; ++i) {
+        float age = t - .45f - .4f * hash(i, 1);
+        float up = (2.2f + 3.0f * hash(i, 2)) * age - 7.5f * age * age;
+        if (age <= 0 || up <= 0) continue;
+        float wheel = i & 1 ? 1.18f : -1.18f;
+        s.ball({taxi_x(.45f + .4f * hash(i, 1), 0) + wheel - (.4f + 2.2f * hash(i, 3)) * age, up, TAXI_Z + .9f + 1.4f * hash(i, 4) * age},
+               .02f + .035f * hash(i, 5), GLASS, SPLASH);
+    }
     s.box({x, .68f + y, TAXI_Z}, {1.85f, .34f, .82f}, .24f, TAXI, BODY);
     s.box({x + .2f, 1.22f + y, TAXI_Z}, {1.05f, .36f, .74f}, .28f, TAXI, CABIN);
     for (int a = -1; a <= 1; a += 2) s.box({x + .2f + a * .46f, 1.24f + y, TAXI_Z}, {.4f, .23f, .755f}, .09f, GLASS, PANE);
-    float blink = (t > 5.0f && t < 5.25f) || (t > 5.5f && t < 5.75f) ? 1.f : 0.f;
+    float blink = honk(t);
     s.box({x + .1f, 1.68f + y, TAXI_Z}, {.3f, .11f, .14f}, .05f, SIGN, ROOF);
     for (int b = -1; b <= 1; b += 2) {
         for (int a = -1; a <= 1; a += 2) s.rod({x + b * 1.18f, .36f, TAXI_Z + a * .68f}, {x + b * 1.18f, .36f, TAXI_Z + a * .86f}, .36f, TYRE);
@@ -113,29 +134,29 @@ static Scene set(float t) {
     }
 
     // The dog: out of the door, along the step, round the back of the taxi, and in at the near door.
-    if (t > 9.7f && t < 12.95f) {
+    if (u > 9.7f && u < 12.95f) {
         const float ts[] = {9.7f, 10.5f, 11.1f, 11.8f, 12.45f};
         const float px[] = {DOOR_X, DOOR_X + .05f, 1.5f, 1.0f, -.55f}, pz[] = {-9.0f, -7.6f, -5.4f, -2.7f, -2.75f};
-        float ax = key(t, ts, px, 5), az = key(t, ts, pz, 5);
-        float dx = key(t + .12f, ts, px, 5) - ax, dz = key(t + .12f, ts, pz, 5) - az;
+        float ax = key(u, ts, px, 5), az = key(u, ts, pz, 5);
+        float dx = key(u + .12f, ts, px, 5) - ax, dz = key(u + .12f, ts, pz, 5) - az;
         float moving = clamp01(std::hypot(dx, dz) * 5);
         float yaw = moving > .15f ? std::atan2(dx, dz) : .15f;
-        float hop = smooth(12.6f, 12.9f, t);
-        if (t > 12.5f) yaw = 3.14159f;
+        float hop = smooth(12.6f, 12.9f, u);
+        if (u > 12.5f) yaw = 3.14159f;
         float up = (ax > .9f && az < -7.6f ? .16f : 0) + .85f * hop;
         dog(s, {ax, up, az - .55f * hop}, yaw, t * 13, moving, t * 16);
     }
-    if (t >= 13.0f) { // and looks out of the rear window
+    if (u >= 13.0f) { // and looks out of the rear window
         V h{x + .66f, 1.3f + y, TAXI_Z + .78f};
         s.ball(h, .21f, SKIN, FUR);
         s.rod(h + V{-.04f, -.05f, .1f}, h + V{-.2f, -.07f, .14f}, .085f, SKIN, FUR);
         s.ball(h + V{-.29f, -.05f, .15f}, .05f, TYRE, NOSE);
         for (int a = -1; a <= 1; a += 2) {
             s.ball(h + V{-.07f + a * .09f, .05f, .2f}, .032f, TYRE, NOSE);
-            float flap = t >= RIDE ? .12f + .05f * std::sin(t * 14 + a) : 0;
+            float flap = u >= RIDE ? .12f + .05f * std::sin(t * 14 + a) : 0;
             s.rod(h + V{a * .17f, .17f, 0}, h + V{a * .25f + flap, -.08f + flap * .6f, .02f}, .065f, BOOT, NOSE + 40);
         }
-        if (t >= RIDE) s.rod(h + V{-.17f, -.13f, .17f}, h + V{-.19f, -.22f - .015f * std::sin(t * 9), .2f}, .04f, COAT, RAINCOAT);
+        if (u >= RIDE) s.rod(h + V{-.17f, -.13f, .17f}, h + V{-.19f, -.22f - .015f * std::sin(t * 9), .2f}, .04f, COAT, RAINCOAT);
     }
     return s;
 }
@@ -143,20 +164,21 @@ static Scene set(float t) {
 static void frame(int n, int W, std::vector<uint8_t>& out) {
     int H = W * 16 / 9;
     float t = n / 30.f;
-    Scene s = set(t);
+    float u = story(t);
+    Scene s = set(t, u);
     const float ts[] = {0, 4.5f, 7.6f, 9.6f, 11.6f, 13.4f, 15.2f};
     const float ox[] = {-1.6f, -.6f, .3f, 1.1f, -.2f, -.6f, .1f}, oy[] = {2.3f, 2.9f, 3.4f, 2.4f, 2.1f, 2.3f, 3.2f};
     const float oz[] = {4.4f, 4.9f, 5.3f, 3.3f, 3.4f, 4.0f, 7.2f};
     const float ax[] = {-1.5f, -.6f, .2f, 1.4f, -.25f, -.8f, -.2f}, ay[] = {1.6f, 2.8f, 3.5f, 1.7f, 1.1f, 1.3f, 2.8f};
     const float az[] = {-5, -6, -7, -8, -4.5f, -4.5f, -6};
     Cam c;
-    c.o = {key(t, ts, ox, 7), key(t, ts, oy, 7), key(t, ts, oz, 7)};
-    V target{key(t, ts, ax, 7), key(t, ts, ay, 7), key(t, ts, az, 7)};
+    c.o = {key(u, ts, ox, 7), key(u, ts, oy, 7), key(u, ts, oz, 7)};
+    V target{key(u, ts, ax, 7), key(u, ts, ay, 7), key(u, ts, az, 7)};
     c.f = norm(target - c.o);
     c.r = norm(V{-c.f.z, 0, c.f.x});
     c.u = {c.r.y * c.f.z - c.r.z * c.f.y, c.r.z * c.f.x - c.r.x * c.f.z, c.r.x * c.f.y - c.r.y * c.f.x};
-    if (t >= RIDE) {
-        float near = smooth(RIDE, 18.f, t);
+    if (u >= RIDE) {
+        float near = smooth(RIDE, 19.f, u);
         c.o = {-.2f - .15f * near, 1.75f, -.55f - .35f * near};
         target = {-.7f, 1.36f, TAXI_Z};
         c.f = norm(target - c.o);
@@ -168,8 +190,8 @@ static void frame(int n, int W, std::vector<uint8_t>& out) {
     for (const Prim& p : s.prims) all.push_back(&p);
 
     V pink = rgb(0xff2d7a), teal = rgb(0x18e0d0), amber = rgb(0xffb000), warm = rgb(0xffc56e);
-    float doorlight = smooth(9.0f, 9.8f, t) * (1 - .75f * smooth(13.0f, 14.0f, t));
-    float tx = taxi_x(t);
+    float doorlight = smooth(9.0f, 9.8f, u) * (1 - .75f * smooth(13.0f, 14.0f, u));
+    float tx = taxi_x(t, u);
     auto shade = [&](const Hit& q, V dir) {
         V sky = mix(rgb(0x2a1244), rgb(0x05060f), clamp01(dir.y * 3));
         if (q.mat == SKY) return sky;
@@ -197,14 +219,14 @@ static void frame(int n, int W, std::vector<uint8_t>& out) {
         }
         if (id >= WINDOW) {
             int i = id - WINDOW;
-            float on = t >= RIDE ? float(i % 3 != 1) : 1 - smooth(OFF[i], OFF[i] + .12f, t);
+            float on = u >= RIDE ? float(i % 3 != 1) : 1 - smooth(OFF[i], OFF[i] + .12f, t);
             float fx = q.p.x + 2.3f - (i % 3) * 1.95f, fy = q.p.y - (i < 3 ? 6.9f : 4.4f);
             V glow = (i == 2 ? rgb(0x7fb8ff) * (.55f + .12f * noise(t * 9, 1)) : warm * .95f) * (1 - .25f * fy);
             V dark = rgb(0x151a33) + teal * .03f;
             col = mix(dark, glow, on);
             if (std::fabs(fx) < .035f || std::fabs(fy) < .035f) col = col * .3f;
         }
-        if (id == DOORWAY) col = mix(rgb(0x070812), warm * (1.05f - .22f * q.p.y), smooth(9.0f, 9.6f, t));
+        if (id == DOORWAY) col = mix(rgb(0x070812), warm * (1.05f - .22f * q.p.y), smooth(9.0f, 9.6f, u));
         if (id >= NEON && id < WINDOW) {
             float flick = hash(int(t * 14), id) > .06f ? 1.f : .35f;
             float bar = std::fmod(q.p.y * 4.5f + 100, 1.f) < .62f || id != NEON ? 1.f : .25f;
@@ -215,7 +237,8 @@ static void frame(int n, int W, std::vector<uint8_t>& out) {
         if (id == KNOB) col = rgb(0xffc56e);
         if (id == NOSE) col = rgb(0x08080c) + V{.5f, .55f, .7f} * std::pow(clamp01(q.n.y), 6.f);
         if (q.mat == LAMP) col = rgb(0xffe2a8) * 1.6f;
-        if (id == FRONT) col = rgb(0xfff2c8) * ((t > 5.0f && t < 5.25f) || (t > 5.5f && t < 5.75f) ? 2.2f : 1.3f);
+        if (id == FRONT) col = rgb(0xfff2c8) * (1.3f + 1.2f * honk(t));
+        if (id == SPLASH) col = rgb(0xbfe0ff) * .95f;
         if (id == TAIL) col = rgb(0xff2030) * 1.3f;
         if (id == ROOF) col = warm * (std::fmod(q.p.x - tx + 9, .2f) < .12f ? 1.2f : .7f);
         if (q.mat == TAXI) {

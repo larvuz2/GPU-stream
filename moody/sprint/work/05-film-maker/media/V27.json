@@ -16,7 +16,7 @@
  "credits": [
   "C++ 3D Styles by petergpt and contributors (MIT); Archivo Black (OFL); no outside models, textures, or sounds."
  ],
- "seconds": 18,
+ "seconds": 17,
  "sound": "draft",
  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v27/make.py"
 }
