@@ -41,24 +41,25 @@ clip; the neon city is the best. The smoke looked like rock, because its agent l
 
 ## To make one pull request of the four
 
-Run in a fresh clone on 26 December, against `main` at 42d2f06, and pushed nowhere: 16 files, 724 lines added, 13 removed since the last change to two pages. The repository's hooks passed on these files, and so did 280 tests, none skipped: the shader, Blender, and
-code-film ones, and those of `test_api.py` on skills. The 197 shader tests that could not run before ran this time. After the last change only 67 were run again: those of `test_shaders.py`, and those of `test_api.py` on skills, motion, and references.
+These commands work before and after the Product engineer's pull request, in either order, and undo nothing of it. Both ways were tried in fresh clones on 26 December, up to the commit, and pushed nowhere.
 
 ```sh
-git clone https://github.com/larvuz2/gpu-stream moody-four && cd moody-four
-git fetch origin claude/sprint-12-scout
+git clone --filter=blob:none https://github.com/larvuz2/gpu-stream moody-four && cd moody-four
 git switch -c moody-four-recipes origin/main
-git checkout FETCH_HEAD -- \
-  moody/skills/shaders/CREDITS.md moody/skills/shaders/SKILL.md moody/skills/shaders/references/fast-motion-and-loops.md \
-  moody/skills/blender/SKILL.md moody/skills/blender/references/quality.md moody/skills/blender/references/rendering.md \
-  moody/skills/code-film/CREDITS.md moody/skills/code-film/SKILL.md moody/skills/code-film/references/story.md \
-  moody/skills/motion/SKILL.md moody/skills/motion/references/acting-word.md \
-  moody/skills/motion/references/pipeline.md moody/skills/motion/references/words.md \
-  moody/control/test_shaders.py moody/control/test_blender_moving_parts.py moody/control/test_api.py
+git diff --binary origin/main...origin/claude/sprint-12-scout -- moody/skills moody/control | git apply --3way --index
+git diff --cached --stat | tail -1
 git commit -m "Moody skills: fast motion and loops, a quicker still-camera clip, a vertical story of your own, and words that act"
 git push -u origin moody-four-recipes
 ```
 
-The last two lines were not run. If `main` has changed one of these files since 42d2f06, this would undo that change: `git diff 42d2f06 origin/main --stat -- moody/skills/shaders
-moody/skills/blender moody/skills/code-film moody/skills/motion moody/control` has to print nothing first. To take only some, keep only their lines (`test_shaders.py` goes
-with the first, `test_blender_moving_parts.py` with the second, `test_api.py` with the fourth).
+*You should see* "16 files changed, 723 insertions(+), 10 deletions(-)" after the fourth line. If the third line says "with conflicts", `main` has moved: stop, and this seat brings the branch up to date.
+
+**To take only some**, put these in place of `moody/skills moody/control` in the third line, for each one you want:
+
+1. `moody/skills/shaders moody/control/test_shaders.py`
+2. `moody/skills/blender moody/control/test_blender_moving_parts.py`
+3. `moody/skills/code-film`
+4. `moody/skills/motion moody/control/test_api.py`
+
+In both clones 78 tests passed, none skipped: the shader, Blender, and code-film ones, and those of `test_api.py` on skills, motion, and references. The 185 of
+`test_shader_studies.py` ran an hour earlier, before the last words were changed, and passed; they do not read these pages.
