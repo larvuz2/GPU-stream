@@ -329,6 +329,11 @@
     "word": "wet",
     "off": -4,
     "nth": 0
+   },
+   "bend": {
+    "word": "bends",
+    "off": 6,
+    "nth": 0
    }
   },
   {

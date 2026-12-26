@@ -234,9 +234,9 @@ def flat_sheet(view: tuple) -> tuple:
 
 @kind(arrive="cut", sound="none", moves=True)
 def flat(ctx: Ctx, el: Element) -> None:
-    """The same line on a flat map. Fields: `rule`, the cue the straight segment is ruled from; `splash`, the cue
+    """The same line on a flat map. The line arrives straight, standing where the last view of the globe left it,
+    and bends into its curve. Fields: `bend`, the cue the curve is complete on; `rule`, the cue the straight segment is ruled from; `splash`, the cue
     its wet stretches are called on and the map closes in on them."""
-    age = (ctx.f - el.at) / ctx.fps
     close = ease((ctx.f - ctx.cue(el.get("splash"))) / (0.7 * ctx.fps))
     wide, near = (7.0, 54.0, 36.0), (17.0, 12.0, 40.0)
     scale = wide[0] * (near[0] / wide[0]) ** close
@@ -244,11 +244,17 @@ def flat(ctx: Ctx, el: Element) -> None:
     view = (scale, wide[1] + (near[1] - wide[1]) * mix, wide[2] + (near[2] - wide[2]) * mix)
     art, mask = flat_sheet(view)
     panel = art.copy()
-    curve = mercator(*lonlat(along(np.linspace(0, LENGTH, 900))), view)
-    stroke(panel, curve[: max(2, int(len(curve) * ease(age / 1.45)))], RED, 13)
+    km = np.linspace(0, LENGTH, 900)
+    curve = mercator(*lonlat(along(km)), view)
+    bent = ease((ctx.f - ctx.cue(el.get("bend"))) / (1.0 * ctx.fps) + 1)
+    if bent < 1:
+        standing = np.stack([np.full(len(km), 500.0), 1060 - 520 * np.sin((km - LENGTH / 2) / EARTH_KM) - FLAT_TOP], -1)
+        curve = standing + (curve - standing) * bent
+    stroke(panel, curve, RED, 13)
     a, b = curve[0], curve[-1]
-    if age > 1.45 and close == 0:
-        dot = tuple(curve[int((age - 1.45) * 0.7 % 1 * (len(curve) - 1))].astype(int))
+    since_bent = (ctx.f - ctx.cue(el.get("bend"))) / ctx.fps
+    if since_bent > 0 and close == 0:
+        dot = tuple(curve[int(since_bent * 0.7 % 1 * (len(curve) - 1))].astype(int))
         cv2.circle(panel, dot, 19, SHEET, -1, cv2.LINE_AA)
         cv2.circle(panel, dot, 12, INK, -1, cv2.LINE_AA)
     done = ease((ctx.f - ctx.cue(el.get("rule"))) / (0.9 * ctx.fps))
@@ -279,8 +285,9 @@ def flat(ctx: Ctx, el: Element) -> None:
     image = Image.fromarray(panel)
     draw = ImageDraw.Draw(image)
     for p, name in ((a, "Portugal"), (b, "China")):
-        if 0 < p[0] < 1080:
-            words(draw, min(max(p[0], 140), 830), p[1] + 70, name, 36, card=SHEET)
+        if 0 < p[0] < 1080 and since_bent > -0.1:
+            size = int(36 * (0.6 + 0.4 * ease((since_bent + 0.1) * 4)))
+            words(draw, min(max(p[0], 140), 830), p[1] + 70, name, size, card=SHEET)
     words(draw, 440, 70, "THE SAME LINE", 40, fill=SHEET, card=RED)
     if done >= 1:
         words(draw, 440, 860, "RULED STRAIGHT: WET", 44, fill=SHEET, card=WET if ctx.f >= ctx.cue(el.get("splash")) else INK)

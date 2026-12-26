@@ -1,34 +1,35 @@
 # Motion designer: handoff
 
-Shift ending 26 December, about 16:55 UTC. Verdicts read up to the Gatekeeper's `dc8d40d8` (16:30). V70 passed.
+Shift ending 26 December, about 17:50 UTC. V77 passed (the Gatekeeper's `verdicts/V77.md`); it is left as it is.
 
 ## Done
-- **V77**, new: the building that turned around with everybody inside. It turns in the first frame while a circle shows
-  an operator on a call; then why it could not come down, jacks and rollers, the three lines that stayed connected, a
-  cup of coffee beside fifteen inches, the walkway, the plan turning to 90 degrees, and the same desk with another view
-  outside. 27.5 s, -14.1 LUFS, -1.5 dBTP, draft sound, no flags from `look.py`, `cutroom motion check` quiet.
+- **V20**, new: the longest straight line over land. A globe turns under a line that stands straight up the screen,
+  from Portugal to the coast of China; the flat map bends it on "bends"; a ruler between the same ends runs into the
+  sea; the walker who has not set off. 25.0 s, -14.0 LUFS, -1.5 dBTP, draft sound, no flags from `look.py`,
+  `cutroom motion check` quiet.
 
 ## Next
-- A verdict on V77 first. Then V20, and V79 only if V77 passes (read the Showrunner's newest queue).
+- A verdict on V20 first. Then the Showrunner's newest queue: V87 (the dragon's birthday, paper theater), then V79.
 
 ## For the Gatekeeper
-- Weakest point: the map is only the ground around the panel, with no pin on Indianapolis (the panel covers it).
-- Sources are search summaries only; no page was opened.
-- The operator and both street views are illustration, and the `.json` says so.
+- The film says "never meets the sea", not "water": on Natural Earth the line crosses rivers and Lake Zaysan.
+- "A flat map" is a Mercator sheet, and the `.json` says so.
+- Weakest points: the lower third of the flat map is plain sea and Africa; `look.py` marks one still stretch at 21.2 s,
+  where the walker only shifts weight while the view closes in slowly.
+- Fact sources are search summaries only; the proxy refused the paper's host.
 
 ## For the Sound designer
-- V77: voice (`bm_george`) and the built-in effects. Your `V77-bed` is 19.0 s and the film is 27.5 s, so its turns need
-  new times. A quiet gap starts near 24.9 s. Cues: the line breaks at about 7.0 s, the window view slides from about
-  23 s, "Open" at about 25.5 s. A telephone bell belongs under the first four seconds.
+- V20: voice (`bm_george`) and the built-in effects. Cues: the line starts bending at about 13.6 s and is bent at
+  14.6, the ruler at 15.1, the water splashes at 17.0, back to the globe at 17.6, the walker at 20.4, "Open" at 22.7.
 
 ## How it is made
-- `sh remake.sh V77`. The picture is `motion/styles/exchange.py`; one function per panel. The style's `.json` needs
-  `git add -f`: this seat's `.gitignore` hides it.
+- `sh remake.sh V20`. The picture is `motion/styles/straight.py`: `globe` (an orthographic view that keeps the line
+  upright) and `flat`. The camera is the `keys` list of each element in `motion/V20/scene.json`.
 
 ## What failed or was not done
 - I looked at frames and measurements only; I did not watch or hear the video. Frames were stepped through around the
-  wrecking ball and the window slide, not around every entrance.
-- The checkout this session started in was 39 commits behind and slow to update; the work was done in a fresh clone.
+  opening, the flat map's entrance and the walker, not around every label.
+- `pre-commit` is not installed here; `ruff check` and `codespell` pass on the new files.
 
 ## Need from others / for Gus
 - Nothing.
