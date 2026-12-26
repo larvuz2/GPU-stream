@@ -41,8 +41,8 @@ LINES = (
     (5.3, "At one thousand, none. This fish brings its own.", "at 1,000, none.|this fish brings its own"),
     (8.6, "Sperm whales can dive past two thousand.", "sperm whales can|dive past 2,000"),
     (11.6, "The Titanic lies at thirty-eight hundred.", "the Titanic lies|at 3,800"),
-    (14.55, "Octopuses live here too.", "octopuses live|here too"),
-    (16.3, "The deepest fish ever filmed: eighty-three hundred.", "the deepest fish|ever filmed: 8,300"),
+    (14.85, "Octopuses live here too.", "octopuses live|here too"),
+    (16.55, "The deepest fish ever filmed: eighty-three hundred.", "the deepest fish|ever filmed: 8,300"),
     (19.6, "The bottom. Almost eleven kilometers.", "the bottom.|almost 11 kilometers"),
     (22.9, "Put Mount Everest down here,", "put Mount Everest|down here,"),
     (24.65, "and its peak is still two kilometers under water.", "and its peak is still|2 kilometers under water"),
@@ -107,9 +107,9 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         bottom = CHART_TOP + (summit - CHART_TOP) * grown
         draw = ImageDraw.Draw(picture)
         for y in (CHART_TOP + 3, bottom):
-            draw.line((650, y, 730, y), fill=(*LIME, 255), width=7)
-        draw.line((690, CHART_TOP + 3, 690, bottom), fill=(*LIME, 255), width=7)
-        word(748, (CHART_TOP + summit) / 2, "2 km", ADDRESS, LIME, grown, "lm")
+            draw.line((625, y, 705, y), fill=(*LIME, 255), width=7)
+        draw.line((665, CHART_TOP + 3, 665, bottom), fill=(*LIME, 255), width=7)
+        word(722, (CHART_TOP + summit) / 2, "2 km", ADDRESS, LIME, grown, "lm")
 
     for index, (start, _, caption) in enumerate(LINES):
         if not caption:

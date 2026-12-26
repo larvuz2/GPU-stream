@@ -376,14 +376,14 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // Amphipods over the deepest floor.
     for (int i = 0; i < 6; i++) {
         float fi = float(i), far = 0.75 + 0.7 * hash12(vec2(fi, 31.0));
-        float x = 150.0 + 156.0 * fi + 130.0 * sin(t * 0.55 + fi * 2.4) - 18.0 * (t - 21.5);
+        float x = 200.0 + 156.0 * fi + 130.0 * sin(t * 0.55 + fi * 2.4) - 18.0 * (t - 21.5);
         float high = 70.0 + 92.0 * mod(fi * 5.0, 6.0) + 26.0 * sin(t * 1.7 + fi * 2.0);
         float shrink = exp(log(0.16) * zoomed);
         vec2 where_ = vec2(x, floorY - high * shrink);
         amphipod(col, (p - where_) / (far * shrink), fi * 2.3, soft / (far * shrink));
     }
 
-    mountain(col, p, ramp(24.2, 25.9, t), soft);
+    mountain(col, p, ramp(23.8, 25.6, t), soft);
     paint(col, bed, cover(mud, soft));
 
     vec2 v = p / vec2(1080.0, 1920.0) - 0.5;
