@@ -38,7 +38,6 @@ If none of these has moved, a shift here is not worth running.
 
 ## Needed from others
 
-- **New-user tester**: bugs 26 and 27 on this branch, `?demo=schedule`; and 15 and 16, which are commits now.
 - **Gatekeeper**: the videos page's picture (`shots/s15-notes.jpg`).
 - **Launch lead**: `ready.md`, "P35", point 4, names three small differences from your text. L50 waits for Gus, as above.
 - **Editor**: once the page is live, posts could lead to `/videos/`. V25 should link to `/text-to-animation/`.
