@@ -144,11 +144,12 @@ V snailBody(Stage&d,float t,const Pose&p){
     if(cheek>0||p.fat>.05f)pressed(d,head+face*.08f+V{0,-.04f,0}+mix(Z*.2f,side2*.19f,p.fat)*cheek,
       V{.07f,.05f,.04f}*(1+1.3f*p.fat),rgb(0xf5857a),{},14);
   }
-  // mouth
+  // mouth, drawn back to the skin when the head is turned to us, or it floats and shades the neck
+  float proud=p.turn>.3f?.35f:1.f;
   float curve=.035f*p.smile-.035f*max(droop,flop)+.012f;
   V mf=norm(face+toCam*.6f*p.fat);
-  d.tube(CLAY,12,6,[&](float u){float q=u*2-1;return head+mf*(.17f+.05f*q+.08f*p.fat)+V{0,-.09f+curve*q*q*1.6f,.165f-.02f*q};},rgb(0x7a3426),.017f);
-  if((p.reach>.3f&&t<2.3f)||p.wide>.4f)pressed(d,head+mf*(.18f+.08f*p.fat)+V{0,-.09f,.15f},{.05f,.065f,.045f},rgb(0x7a3426),{},12);
+  d.tube(CLAY,12,6,[&](float u){float q=u*2-1;return head+mf*(.17f+.05f*q+.08f*p.fat*proud)+V{0,-.09f+curve*q*q*1.6f,.165f*proud-.02f*q};},rgb(0x7a3426),.017f);
+  if((p.reach>.3f&&t<2.3f)||p.wide>.4f)pressed(d,head+mf*(.18f+.08f*p.fat*proud)+V{0,-.09f,.15f*proud},{.05f,.065f,.045f},rgb(0x7a3426),{},12);
   // eyestalks
   V gaze=norm(p.look-head);
   gaze=norm(mix(gaze,V{0,-.3f,1},droop*.8f));
@@ -226,7 +227,8 @@ void act(Stage&d,float t){
   if(t>8.9f)p.look={0,2.f,9.f};
 
   V mouth{};
-  if(T<drop){
+  // out of the picture, it is not built: its shadow would still cross the far hill
+  if(t<fling+.55f){
     size_t from=d.verts.size();
     mouth=snailBody(d,t,p);
     if(t>fling){
