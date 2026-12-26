@@ -241,7 +241,7 @@ static void arm(V sh, V hand, float bend, C col) {
     limb(sh, el, 33, 25, col);
     limb(el, hand, 25, 19, col);
     disc(hand, 27, SKIN, 1, 6);
-    limb(hand, hand + unit(hand - el) * 14 + V{4, -30}, 12, 9, SKIN, 4);
+    limb(hand + V{-15, -7}, hand + V{13, 2}, 11, 9, SKIN, 4);  // the thumb lies across the fist, never up
 }
 
 static void face(V c, const Man &m) {
