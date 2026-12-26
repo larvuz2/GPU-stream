@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make longer work with the person as director, generated shot by shot from the first idea to the cut - a film over three minutes, an episode or a series planned as a whole, a vertical show's season planned as a whole, a commercial with a brand library, the pictures of a music video, or work with a production's own library - the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends longer work here, and as an Animation project's series or a film over a minute begins. A short video is never this skill's - it goes on its short road (the video skill's roads) - nor is a generated, acted film of up to three minutes or a vertical show made episode by episode in long takes, which are the cinematic skill's; the edit is the cutroom skill's and a timeline's work the filmcraft skill's.
+description: Make longer work with the person as director, generated shot by shot from the first idea to the cut - a film over three minutes, an episode or a series planned as a whole, a vertical show's season planned as a whole, a commercial with a brand library, the pictures of a music video, or work with a production's own library - the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends longer work here, and as an Animation project's series or its film over three minutes begins. A short video is never this skill's - it goes on its short road (the video skill's roads) - nor is a generated, acted film of up to three minutes or a vertical show made episode by episode in long takes, which are the cinematic skill's; the edit is the cutroom skill's and a timeline's work the filmcraft skill's.
 disciplines: media, animation
 ---
 
@@ -170,7 +170,7 @@ Skip what they already told you:
 What the kind implies you decide yourself and write on the brief card, asking only what stays open:
 
 4. **The kind.** The project's format names it, read from what the person asked. Read its row
-   in the table below; never ask it. An Animation project's short over a minute is read as a
+   in the table below; never ask it. An Animation project's film is read as a
    short film and its series as episodes; its motion graphics are the `motion` skill's, drawn in code with no
    shots.
 5. **Length.** Offer the shortest length that tells this story, and say how many shots it is
