@@ -35,7 +35,8 @@
 
 - V26 and V30: `look.py` flags nothing; contact sheets looked at, V30's safe zones too. `codespell` and `ruff check`
   passed on the changed files. `pre-commit` itself is not installed here, and no Rust or web file changed.
-- The sheet and numbers above are of the final V30 render; its safe zones were looked at before the syrup changed,
+- The sheet and numbers are of the final V30 render. Its safe zones were looked at before the last syrup change,
+  which moved no text.
 - Not checked: playback at speed or on a phone, the sound by ear (only measured), and the live moody.tools pages
   behind the claims (V26's is the Gatekeeper's reading; V30's is read from the site's source on `main`).
 
