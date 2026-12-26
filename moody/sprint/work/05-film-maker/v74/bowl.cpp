@@ -166,7 +166,7 @@ static float along(float t) {
     return s;
 }
 struct Spot { float x, y, k; };   // the foot of the bowl, and its size with the distance
-static Spot spot(float s) { return {mixf(520, 645, s), mixf(1500, 1012, s), mixf(1.04f, .76f, s)}; }
+static Spot spot(float s) { return {mixf(520, 645, s), mixf(1450, 1012, s), mixf(1.04f, .76f, s)}; }
 static const float RAD = 268;
 // The days that pass between the pushes, as daylight from 0 to 1.
 static float day(float t) {
@@ -311,15 +311,15 @@ struct Fish { float x, y, angle, tumble, face, size, wide, gazeX, gazeY, blink, 
 // Its pose at `t`, relative to the middle of the bowl, in the bowl's own units.
 static Fish fish(float t) {
     Fish f{};
-    f.x = key(t, {{0, 20}, {.55f, 25}, {1.25f, 105}, {2.6f, 112}, {3.0f, 100}, {3.45f, -40}, {4.0f, 20}, {4.7f, 100}, {7.7f, 95},
-                  {8.4f, -40}, {9.0f, -105}, {9.4f, -100}, {9.9f, 40}, {10.6f, 100}, {15.6f, 95}, {16.6f, 40}});
+    f.x = key(t, {{0, 20}, {.55f, 25}, {1.25f, 105}, {2.6f, 112}, {3.0f, 100}, {3.45f, -40}, {4.0f, 20}, {4.7f, 100}, {7.1f, 95},
+                  {7.9f, -40}, {8.6f, -105}, {9.4f, -100}, {9.9f, 40}, {10.6f, 100}, {15.6f, 95}, {16.6f, 40}});
     f.y = key(t, {{0, -10}, {.55f, -5}, {1.25f, 75}, {2.6f, 82}, {3.0f, 70}, {3.5f, -20}, {4.0f, 25}, {4.7f, 5}, {6.0f, 20}, {6.6f, 60},
-                  {7.7f, 55}, {8.4f, 25}, {9.4f, 40}, {9.9f, -55}, {10.6f, 0}, {15.6f, 5}, {16.6f, 15}});
+                  {7.1f, 55}, {7.9f, 25}, {9.4f, 40}, {9.9f, -55}, {10.6f, 0}, {15.6f, 5}, {16.6f, 15}});
     f.x += 5 * std::sin(t * 2.3f);
     f.y += 7 * std::sin(t * 3.1f) + 5 * std::sin(t * 41) * pulse(1.2f, 1.4f, 2.4f, 2.7f, t);
     // +1 faces the window side, -1 the paw.
-    f.face = key(t, {{.55f, 1}, {.85f, -1}, {3.9f, -1}, {4.3f, 1}, {8.0f, 1}, {8.4f, -1}, {9.7f, -1}, {10.1f, 1}});
-    f.angle = key(t, {{0, -.14f}, {.6f, -.14f}, {1.2f, .2f}, {3.0f, .1f}, {4.3f, 0}, {4.7f, -.22f}, {6.0f, -.18f}, {6.6f, .08f}, {8.4f, 0},
+    f.face = key(t, {{.55f, 1}, {.85f, -1}, {3.9f, -1}, {4.3f, 1}, {7.35f, 1}, {7.75f, -1}, {9.7f, -1}, {10.1f, 1}});
+    f.angle = key(t, {{0, -.14f}, {.6f, -.14f}, {1.2f, .2f}, {3.0f, .1f}, {4.3f, 0}, {4.7f, -.22f}, {6.0f, -.18f}, {6.6f, .08f}, {7.9f, 0},
                       {9.0f, .15f}, {9.9f, -.1f}, {10.6f, -.2f}, {15.6f, -.2f}, {16.6f, -.12f}});
     // The first push tumbles it head over tail.
     f.tumble = 2 * PI * smooth(3.02f, 3.75f, t);
@@ -328,9 +328,9 @@ static Fish fish(float t) {
     f.wide = std::max({pulse(.6f, .85f, 2.6f, 3.0f, t), .6f * pulse(3.6f, 3.9f, 5.5f, 6.0f, t), pulse(15.5f, 16.2f, 30, 31, t)});
     f.gazeX = key(t, {{0, .7f}, {.5f, .7f}, {.8f, .5f}, {4.4f, .5f}, {4.8f, .7f}});
     f.gazeY = key(t, {{0, -.5f}, {.6f, -.5f}, {1.0f, -.8f}, {2.7f, -.6f}, {3.0f, 0}, {4.4f, -.3f}, {9.0f, 0}, {10.4f, -.5f}});
-    f.blink = std::max({pulse(.3f, .36f, .4f, .48f, t) * 0, pulse(4.05f, 4.12f, 4.16f, 4.25f, t), pulse(7.5f, 7.58f, 7.64f, 7.74f, t),
-                        pulse(6.3f, 6.5f, 7.3f, 7.5f, t), pulse(17.2f, 17.28f, 17.34f, 17.44f, t), pulse(19.0f, 19.08f, 19.14f, 19.24f, t)});
-    f.happy = std::max(pulse(8.6f, 8.9f, 9.3f, 9.5f, t), pulse(10.6f, 10.9f, 15.2f, 15.5f, t));
+    f.blink = std::max({pulse(4.05f, 4.12f, 4.16f, 4.25f, t), pulse(7.5f, 7.58f, 7.64f, 7.74f, t),
+                        pulse(6.2f, 6.4f, 6.9f, 7.1f, t), pulse(17.2f, 17.28f, 17.34f, 17.44f, t), pulse(19.0f, 19.08f, 19.14f, 19.24f, t)});
+    f.happy = std::max(pulse(8.1f, 8.4f, 9.3f, 9.5f, t), pulse(10.6f, 10.9f, 15.2f, 15.5f, t));
     f.sea = smooth(15.3f, 16.4f, t);
     f.beat = t * 7 + 9 * pulse(1.0f, 1.4f, 2.6f, 3.2f, t) * t * .25f;
     return f;
@@ -433,9 +433,9 @@ static void bowlBack(float t, float cx, float cy, float k) {
     }
     world();
 }
-static void bubbles(float t, float cx, float cy, float k, const Fish& f) {
+static void bubbles(float t, float cx, float cy, float k) {
     local(cx, cy, 0, k, k);
-    const float starts[] = {.9f, 1.05f, 3.2f, 3.3f, 3.45f, 4.9f, 5.2f, 8.7f, 8.95f, 10.0f, 12.9f, 14.2f, 16.9f, 18.6f};
+    const float starts[] = {.9f, 1.05f, 3.2f, 3.3f, 3.45f, 4.9f, 5.2f, 8.2f, 8.5f, 10.0f, 12.9f, 14.2f, 16.9f, 18.6f};
     int i = 0;
     for (float a : starts) {
         ++i;
@@ -448,7 +448,6 @@ static void bubbles(float t, float cx, float cy, float k, const Fish& f) {
         paint(x - r - 2, y - r - 2, x + r + 2, y + r + 2, [=](float px, float py) { return std::fabs(std::hypot(px - x, py - y) - r) - 1.8f; }, flat(hex(0xe4fbff)), .85f);
         oval(x - r * .35f, y - r * .35f, r * .25f, r * .25f, hex(0xffffff));
     }
-    (void)f;
 }
 static void bowlFront(float t, float cx, float cy, float k) {
     local(cx, cy, 0, k, k);
@@ -496,7 +495,7 @@ static Paw paw(float t) {
         // From the first touch on it goes with the bowl, and draws back between pushes.
         float back = 0;
         if (t < 7.0f) back = smooth(3.6f, 4.6f, t);
-        else if (t < 9.4f) back = key(t, {{7.15f, 1}, {7.85f, .5f}, {8.3f, .58f}, {9.25f, 0}});
+        else if (t < 9.4f) back = key(t, {{6.6f, 1}, {7.35f, .46f}, {7.85f, .58f}, {8.5f, .34f}, {8.8f, .42f}, {9.3f, 0}});
         else {
             for (int i = 1; i < 5; ++i) {
                 float next = i < 4 ? PUSH[i + 1] : 100;
@@ -651,7 +650,7 @@ static void frame(float t) {
     Fish f = fish(t);
     bowlBack(t, cx, cy, k);
     drawFish(f, cx, cy, k, t);
-    bubbles(t, cx, cy, k, f);
+    bubbles(t, cx, cy, k);
     bowlFront(t, cx, cy, k);
     drawPaw(t);
     drawCat(t);
