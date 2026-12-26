@@ -6,18 +6,24 @@
     /opt/moody-tools/bin/python room.py OUT_DIR [--frames 0,60,120] [--range FIRST END] [--samples 16]
 
 The whole scene is made by this script in Blender and every object's arrival is a function of time, so a frame is
-drawn alone: `pose(t)` places everything, then Cycles renders `OUT_DIR/f0000.png` at 540x960. 18 s at 15 fps.
+drawn alone: `pose(t)` places everything, then Cycles renders `OUT_DIR/f0000.png` at 810x1440. 17 s at 15 fps.
+
+The film's clock and the build's clock differ (`script_time`): the film opens on the finished evening room, then
+draws the plan in half a second. The opening and the held tail repeat frames drawn elsewhere (`drawn_as`), and a
+frame already in `OUT_DIR` is not drawn again, so a stopped render resumes.
 """
 
 import argparse
 import math
 import random
 import sys
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
-FPS, SECONDS = 15, 18
+FPS, SECONDS = 15, 17
+OPENING, PLAN, SETTLED = 0.8, 0.5, 16.1
 items: list[tuple[object, float, str, Vector, Vector]] = []
 
 
@@ -89,6 +95,9 @@ def build() -> None:
     random.seed(26)
     # The plan, drawn in white lines on the slab, gone once the floor covers it.
     box((0, 0, -0.16), (5.4, 5.4, 0.2), 0x1d3f7a, -1, "still")
+    # The display plinth under the slab, which fills the foot of the upright frame.
+    box((0, 0, -0.56), (5.0, 5.0, 0.6), 0x6b4028, -1, "still", 0.08)
+    box((0, 0, -1.01), (5.3, 5.3, 0.3), 0x2b2b30, -1, "still", 0.08)
     lines = [((0, 2.5), (5, 0.04)), ((0, -2.5), (5, 0.04)), ((-2.5, 0), (0.04, 5)), ((2.5, 0), (0.04, 5)),
              ((-0.6, 1.95), (2.3, 0.025)), ((-0.6, 1.05), (2.3, 0.025)), ((-1.75, 1.5), (0.025, 0.9)), ((0.55, 1.5), (0.025, 0.9)),
              ((-0.6, 0.55), (1.2, 0.025)), ((-0.6, -0.15), (1.2, 0.025)), ((-1.2, 0.2), (0.025, 0.7)), ((0.0, 0.2), (0.025, 0.7)),
@@ -186,6 +195,20 @@ def smooth(a: float, b: float, t: float) -> float:
     return u * u * (3 - 2 * u)
 
 
+def script_time(t: float) -> float:
+    """The build's clock at film time `t`, for `t` after the opening: the plan is hurried, the rest runs true."""
+    if t < OPENING + PLAN:
+        return (t - OPENING) / PLAN * 1.8
+    return t + 0.9
+
+
+def drawn_as(frame: int) -> int:
+    """The frame whose picture `frame` shows: the opening borrows the evening push-in, the tail holds still."""
+    if frame < round(OPENING * FPS):
+        return frame + round(14.2 * FPS)
+    return min(frame, round(SETTLED * FPS))
+
+
 def pose(t: float, camera: bpy.types.Object, sun: bpy.types.Light, sky: bpy.types.Node, lamp: bpy.types.Light, window: bpy.types.Light) -> None:
     """Put every object, the camera, and the lights where they are at `t` seconds."""
     for obj, at, how, home, scale in items:
@@ -211,9 +234,9 @@ def pose(t: float, camera: bpy.types.Object, sun: bpy.types.Light, sky: bpy.type
             obj.scale = (scale.x * max(0.01, u), scale.y, scale.z) if long_x else (scale.x, scale.y * max(0.01, u), scale.z)
     # From straight above the plan, round to three quarters, then in close as the lamp comes on.
     swing, close = smooth(2.0, 5.5, t), smooth(13.0, 17.0, t)
-    elevation = math.radians(88 - 58 * swing - 9 * close)
+    elevation = math.radians(88 - 49 * swing - 9 * close)
     azimuth = math.radians(-90 + 40 * swing + 10 * smooth(5.5, 13, t) - 14 * close)
-    distance = 19.0 - 1.2 * swing - 3.4 * close
+    distance = 13.5 + 0.7 * swing - 0.2 * close
     target = Vector((0, 0, 0.2)).lerp(Vector((0, 0.15, 0.95)), swing).lerp(Vector((-0.5, 0.9, 0.85)), close)
     offset = Vector((math.cos(elevation) * math.cos(azimuth), math.cos(elevation) * math.sin(azimuth), math.sin(elevation)))
     camera.location = target + offset * distance
@@ -236,11 +259,11 @@ def stage(samples: int) -> tuple:
     scene.cycles.device = "CPU"
     scene.cycles.samples = samples
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.03
+    scene.cycles.adaptive_threshold = 0.05
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 4
     scene.render.use_persistent_data = True
-    scene.render.resolution_x, scene.render.resolution_y = 540, 960
+    scene.render.resolution_x, scene.render.resolution_y = 810, 1440
     camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     camera.data.lens = 55
     camera.data.sensor_fit = "VERTICAL"
@@ -273,14 +296,17 @@ def main() -> None:
     parser.add_argument("out")
     parser.add_argument("--frames")
     parser.add_argument("--range", nargs=2, type=int, default=[0, FPS * SECONDS])
-    parser.add_argument("--samples", type=int, default=16)
+    parser.add_argument("--samples", type=int, default=8)
     arguments = parser.parse_args(sys.argv[1:])
     staged = stage(arguments.samples)
     build()
-    frames = [int(f) for f in arguments.frames.split(",")] if arguments.frames else range(*arguments.range)
-    for frame in frames:
-        pose(frame / FPS, *staged)
-        bpy.context.scene.render.filepath = f"{arguments.out}/f{frame:04d}.png"
+    asked = [int(f) for f in arguments.frames.split(",")] if arguments.frames else range(*arguments.range)
+    for frame in sorted({drawn_as(f) for f in asked}):
+        path = Path(arguments.out) / f"f{frame:04d}.png"
+        if path.exists():
+            continue
+        pose(script_time(frame / FPS), *staged)
+        bpy.context.scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
         print("done", frame, flush=True)
 

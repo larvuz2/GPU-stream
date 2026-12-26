@@ -1,7 +1,7 @@
 {
  "card": "V26",
  "title": "A room that builds itself",
- "style": "Blender (Cycles), isometric build from a floor plan to evening",
+ "style": "Blender (Cycles), isometric build from a floor plan to evening; rendered at 810x1440, animated at 15 fps",
  "feature": "Moody drives real Blender by script",
  "claims": [
   {
@@ -16,7 +16,7 @@
  "credits": [
   "Blender (GPL); no outside models, textures, or sounds."
  ],
- "seconds": 18,
+ "seconds": 17,
  "sound": "draft",
  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v26/make.py"
 }
