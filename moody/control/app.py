@@ -142,6 +142,7 @@ MODULES = (
     "loop.py",
     "turn.py",
     "tool_search.py",
+    "toolbox.py",
     "controls.py",
     "workings.py",
     "own_loop.py",
@@ -200,6 +201,9 @@ MODULES = (
     "shot_dialogue.py",
     "fal_queue.py",
     "fal_jobs.py",
+    # What the free sign-up credits open, with the disposable mail domains it grants none to (`free.py`)
+    "free.py",
+    "disposable_domains.txt",
     "treg.py",
     "brand.py",
     "relay.py",

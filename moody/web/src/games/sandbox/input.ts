@@ -6,18 +6,22 @@
 
 /**
  * The player's controls: keyboard, mouse, gamepad, and touch, gathered into one stick, one look,
- * and two buttons that the loop reads once a frame.
+ * and the buttons that the loop reads once a frame.
  *
  * - Keyboard: W A S D or the arrows move (a full push, so the character runs), Alt held walks,
  *   Space jumps, Shift dashes. Keys are read by their position (`code`), so every layout plays the
  *   same, and a held key's repeats are ignored.
- * - Mouse: a drag anywhere turns the camera.
+ * - Mouse: a drag anywhere turns the camera. In a game with an action ({@link Controls.arm}) a
+ *   click takes the pointer (where the frame may lock it), so the mouse looks and the button fires,
+ *   held for an automatic one; where it cannot be locked, a click that did not drag fires. The
+ *   right button or Z zooms, F or Enter fires, and R reloads.
  * - Gamepad (the standard mapping): the left stick moves, with how far it is pushed choosing walk
  *   or run, the right stick turns the camera, A jumps, B or X dashes. Gamepads are polled only
- *   once one has connected.
+ *   once one has connected. With an action the right trigger fires, the left zooms, and Y reloads.
  * - Touch: a joystick appears where the left thumb lands on the left half of the screen, a drag
  *   on the right half turns the camera, and two buttons at the lower right jump and dash. The
- *   touch controls show on a touch screen, or from the first touch.
+ *   touch controls show on a touch screen, or from the first touch. With an action there is a
+ *   Fire button, which also aims when dragged, and a Zoom button where it has a zoom.
  *
  * Every pointer is captured on its own (`setPointerCapture`) and tracked by its id, and whatever it
  * held is let go on `pointerup`, `pointercancel`, or `lostpointercapture`, so no direction or
@@ -39,14 +43,21 @@ const TOUCH_TURN = 0.0065;
 const PAD_TURN = 2.8;
 
 /** What a captured pointer is doing. */
-type PointerRole = 'stick' | 'look' | 'jump' | 'dash';
+type PointerRole = 'stick' | 'look' | 'jump' | 'dash' | 'fire' | 'zoom';
 
 /** One captured pointer: its role and where it last was. */
 interface Held {
   role: PointerRole;
   x: number;
   y: number;
+  /** How far it has moved since it landed, and when it landed, which tell a click from a drag. */
+  moved: number;
+  since: number;
 }
+
+/** How far a mouse may move, in pixels, and how long it may stay down, in milliseconds, and still be a click. */
+const CLICK_MOVE = 7;
+const CLICK_MS = 400;
 
 /**
  * Brings a stick's raw position out of its dead zone, keeping its direction and scaling the rest
@@ -75,6 +86,23 @@ export class Controls {
   moveY = 0;
   /** Whether the jump button is held. */
   jumpHeld = false;
+  /** How much a drag turns the view, less when zoomed in. */
+  sensitivity = 1;
+  /** Whether the game has an action to fire. */
+  private armed = false;
+  private firePressed = false;
+  private reloadPressed = false;
+  /** Whether the mouse's button, the right button, or a trigger is down. */
+  private mouseFire = false;
+  private mouseZoom = false;
+  private padFire = false;
+  private padZoom = false;
+  private padReload = false;
+  private readonly jumpButton: HTMLElement;
+  private readonly dashButton: HTMLElement;
+  private readonly fireButton: HTMLElement;
+  private readonly zoomButton: HTMLElement;
+  private readonly surface: HTMLElement;
 
   /** Camera turn gathered since the last {@link Controls.takeTurn}, in radians. */
   private turnYaw = 0;
@@ -117,6 +145,7 @@ export class Controls {
    */
   constructor(surface: HTMLElement, onFirstInput: () => void) {
     this.onFirst = onFirstInput;
+    this.surface = surface;
     this.touchLayer = document.createElement('div');
     this.touchLayer.className = 'touch';
     this.stickBase = document.createElement('div');
@@ -126,7 +155,13 @@ export class Controls {
     this.stickBase.append(this.stickKnob);
     const jump = this.button('Jump', 'jump');
     const dash = this.button('Dash', 'dash');
-    this.touchLayer.append(this.stickBase, dash, jump);
+    this.jumpButton = jump;
+    this.dashButton = dash;
+    this.fireButton = this.button('Fire', 'fire');
+    this.zoomButton = this.button('Zoom', 'zoom');
+    this.fireButton.hidden = true;
+    this.zoomButton.hidden = true;
+    this.touchLayer.append(this.stickBase, dash, jump, this.zoomButton, this.fireButton);
     document.body.append(this.touchLayer);
     if (window.matchMedia('(pointer: coarse)').matches) {
       this.showTouch();
@@ -152,6 +187,33 @@ export class Controls {
     window.addEventListener('gamepadconnected', () => {
       this.padSeen = true;
     });
+    document.addEventListener('mousemove', (event) => {
+      if (document.pointerLockElement === surface) {
+        this.look(event.movementX, event.movementY, MOUSE_TURN * 0.6);
+      }
+    });
+    window.addEventListener('mouseup', (event) => {
+      if (event.button === 2) {
+        this.mouseZoom = false;
+      } else {
+        this.mouseFire = false;
+      }
+    });
+    surface.addEventListener('pointerup', (event) => {
+      const held = this.pointers.get(event.pointerId);
+      // Without the lock, a click that did not drag fires.
+      if (
+        this.armed &&
+        event.pointerType === 'mouse' &&
+        event.button === 0 &&
+        document.pointerLockElement !== surface &&
+        held !== undefined &&
+        held.moved < CLICK_MOVE &&
+        performance.now() - held.since < CLICK_MS
+      ) {
+        this.firePressed = true;
+      }
+    });
     surface.addEventListener('contextmenu', (event) => {
       event.preventDefault();
     });
@@ -169,13 +231,30 @@ export class Controls {
   }
 
   /**
+   * Writes the touch buttons' words.
+   *
+   * @param words The words for Fire, Jump, Dash, and Zoom.
+   */
+  label(words: { fireText: string; jumpText: string; dashText: string; zoomText: string }): void {
+    for (const [button, word] of [
+      [this.fireButton, words.fireText],
+      [this.jumpButton, words.jumpText],
+      [this.dashButton, words.dashText],
+      [this.zoomButton, words.zoomText],
+    ] as const) {
+      button.textContent = word;
+      button.setAttribute('aria-label', word);
+    }
+  }
+
+  /**
    * Builds a touch button that holds its role while pressed.
    *
    * @param label The word on the button.
    * @param role What it presses.
    * @returns The button.
    */
-  private button(label: string, role: 'jump' | 'dash'): HTMLElement {
+  private button(label: string, role: 'jump' | 'dash' | 'fire' | 'zoom'): HTMLElement {
     const element = document.createElement('div');
     element.className = `pad ${role}`;
     element.textContent = label;
@@ -184,16 +263,29 @@ export class Controls {
     element.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       element.setPointerCapture(event.pointerId);
-      this.pointers.set(event.pointerId, { role, x: event.clientX, y: event.clientY });
+      this.pointers.set(event.pointerId, { role, x: event.clientX, y: event.clientY, moved: 0, since: performance.now() });
       element.classList.add('down');
       if (role === 'jump') {
         this.jumpPressed = true;
         this.jumpHeld = true;
-      } else {
+      } else if (role === 'dash') {
         this.dashPressed = true;
+      } else if (role === 'fire') {
+        this.firePressed = true;
       }
       this.first();
     });
+    // A thumb on Fire or Zoom aims by dragging from there.
+    if (role === 'fire' || role === 'zoom') {
+      element.addEventListener('pointermove', (event) => {
+        const held = this.pointers.get(event.pointerId);
+        if (held !== undefined) {
+          this.look(event.clientX - held.x, event.clientY - held.y, TOUCH_TURN);
+          held.x = event.clientX;
+          held.y = event.clientY;
+        }
+      });
+    }
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
       element.addEventListener(type, (event) => {
         element.classList.remove('down');
@@ -201,6 +293,52 @@ export class Controls {
       });
     }
     return element;
+  }
+
+  /**
+   * Gives the controls the game's action, or takes it away.
+   *
+   * @param armed Whether there is an action.
+   * @param zooms Whether it has a zoom.
+   */
+  arm(armed: boolean, zooms: boolean): void {
+    this.armed = armed;
+    this.fireButton.hidden = !armed;
+    this.zoomButton.hidden = !armed || !zooms;
+    this.touchLayer.classList.toggle('armed', armed);
+    if (!armed && document.pointerLockElement !== null) {
+      document.exitPointerLock();
+    }
+  }
+
+  /** Whether the fire button is held. */
+  get fireHeld(): boolean {
+    return this.armed && (this.mouseFire || this.padFire || this.keys.has('KeyF') || this.keys.has('Enter') || this.holding('fire'));
+  }
+
+  /** Whether zoom is held. */
+  get zoomHeld(): boolean {
+    return this.armed && (this.mouseZoom || this.padZoom || this.keys.has('KeyZ') || this.holding('zoom'));
+  }
+
+  /** Takes a press of fire since the last read. */
+  takeFire(): boolean {
+    const pressed = this.firePressed;
+    this.firePressed = false;
+    return pressed && this.armed;
+  }
+
+  /** Takes a press of reload since the last read. */
+  takeReload(): boolean {
+    const pressed = this.reloadPressed;
+    this.reloadPressed = false;
+    return pressed && this.armed;
+  }
+
+  /** Turns the view by a drag. */
+  private look(dx: number, dy: number, turn: number): void {
+    this.turnYaw -= dx * turn * this.sensitivity;
+    this.turnPitch += dy * turn * this.sensitivity;
   }
 
   /** Shows the touch controls. */
@@ -238,6 +376,10 @@ export class Controls {
       if (down && !event.repeat) {
         this.dashPressed = true;
       }
+    } else if ((code === 'KeyF' || code === 'Enter') && down && !event.repeat) {
+      this.firePressed = true;
+    } else if (code === 'KeyR' && down && !event.repeat) {
+      this.reloadPressed = true;
     } else if (code.startsWith('Arrow') || code === 'AltLeft' || code === 'AltRight') {
       // Arrows would scroll a page around the frame, and Alt would open a window menu.
       event.preventDefault();
@@ -272,8 +414,22 @@ export class Controls {
         this.stickBase.classList.add('on');
       }
     }
-    surface.setPointerCapture(event.pointerId);
-    this.pointers.set(event.pointerId, { role, x: event.clientX, y: event.clientY });
+    if (this.armed && event.pointerType === 'mouse') {
+      if (event.button === 2) {
+        this.mouseZoom = true;
+      } else if (document.pointerLockElement === surface) {
+        this.firePressed = true;
+        this.mouseFire = true;
+      } else {
+        this.lock();
+      }
+    }
+    try {
+      surface.setPointerCapture(event.pointerId);
+    } catch {
+      // A pointer the lock holds cannot be captured as well, and needs no capture.
+    }
+    this.pointers.set(event.pointerId, { role, x: event.clientX, y: event.clientY, moved: 0, since: performance.now() });
     this.first();
   }
 
@@ -287,6 +443,10 @@ export class Controls {
     if (held === undefined) {
       return;
     }
+    if (document.pointerLockElement === this.surface) {
+      return;
+    }
+    held.moved += Math.hypot(event.clientX - held.x, event.clientY - held.y);
     if (held.role === 'stick') {
       let dx = event.clientX - this.stickX;
       let dy = event.clientY - this.stickY;
@@ -299,12 +459,23 @@ export class Controls {
       this.stickDY = dy;
       this.stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
     } else if (held.role === 'look') {
-      const turn = event.pointerType === 'touch' ? TOUCH_TURN : MOUSE_TURN;
-      this.turnYaw -= (event.clientX - held.x) * turn;
-      this.turnPitch += (event.clientY - held.y) * turn;
+      this.look(event.clientX - held.x, event.clientY - held.y, event.pointerType === 'touch' ? TOUCH_TURN : MOUSE_TURN);
     }
     held.x = event.clientX;
     held.y = event.clientY;
+  }
+
+  /** Asks for the pointer, which a frame may refuse; the drag keeps looking then. */
+  private lock(): void {
+    try {
+      // Newer engines answer with a promise, which rejects where the lock is refused.
+      const asked: unknown = this.surface.requestPointerLock();
+      if (asked instanceof Promise) {
+        asked.catch(() => undefined);
+      }
+    } catch {
+      // No pointer lock here.
+    }
   }
 
   /**
@@ -348,6 +519,10 @@ export class Controls {
     this.keys.clear();
     this.jumpPressed = false;
     this.dashPressed = false;
+    this.firePressed = false;
+    this.reloadPressed = false;
+    this.mouseFire = false;
+    this.mouseZoom = false;
     this.turnYaw = 0;
     this.turnPitch = 0;
     for (const id of this.pointers.keys()) {
@@ -414,6 +589,18 @@ export class Controls {
       radialDeadZone(axes[0] ?? 0, -(axes[1] ?? 0), this.stick);
       const jump = pad.buttons[0]?.pressed ?? false;
       const dash = (pad.buttons[1]?.pressed ?? false) || (pad.buttons[2]?.pressed ?? false);
+      const fire = pad.buttons[7]?.pressed ?? false;
+      const reload = pad.buttons[3]?.pressed ?? false;
+      this.padZoom = pad.buttons[6]?.pressed ?? false;
+      if (fire && !this.padFire) {
+        this.firePressed = true;
+        this.first();
+      }
+      if (reload && !this.padReload) {
+        this.reloadPressed = true;
+      }
+      this.padFire = fire;
+      this.padReload = reload;
       if (jump && !this.padJump) {
         this.jumpPressed = true;
         this.jumpHeld = true;

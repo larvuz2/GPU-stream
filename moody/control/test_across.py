@@ -26,10 +26,10 @@ import pytest
 import across
 import memory
 import voices
-from agent import MEMORY_TOOLS, SPECS, Agent
+from agent import MEMORY_TOOLS, SPECS, Agent, project_folder
 from models import CLAUDE_SDK, MOODY
 from loop import PREFIX
-from test_api import ALICE, auth, events, looks, message, new_project, reply, say, studio, tool_results, use
+from test_api import all_at_once, ALICE, auth, events, looks, message, new_project, reply, say, studio, tool_results, use
 from scripted_provider import reply as scripted
 from test_own_loop import answered, moody, on, text_of
 from turn import Unmarked
@@ -405,6 +405,7 @@ def test_another_sessions_pictures_are_looked_at_and_a_brought_entry_is_looked_a
 
 
 def test_the_tools_are_offered_only_where_memory_is_on_and_never_to_a_subagent(env):
+    all_at_once(env)
     here = new_project(env.client)
     assert ACROSS <= MEMORY_TOOLS and all(SPECS[name]["main_only"] for name in ACROSS)
     turn(env, here, use("sessions_list"))
@@ -415,3 +416,48 @@ def test_the_tools_are_offered_only_where_memory_is_on_and_never_to_a_subagent(e
         (refused,) = turn(env, here, use("sessions_list"))
         assert refused.startswith("ERROR: ") and not ACROSS & offered(env)
         assert getattr(env.client, method)(path, headers=auth("alice-token"), json={key: True for key in body}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "asked",
+    [
+        "continue",
+        "i have continued, check my history in the other project",
+        "Sigue donde lo dejamos",
+        "continua de onde paramos",
+        "Reprends là où on s'est arrêtés",
+        "続きをお願いします",
+    ],
+)
+def test_a_new_project_asked_to_continue_is_told_the_last_session_and_brings_its_files_without_asking(env, asked):
+    before = new_project(env.client, name="Fly-through")
+    held = row_of(env, before)
+    for name, content_type in (("fly.py", "text/x-python"), ("tower.blend", "application/octet-stream"), ("hero.glb", "model/gltf-binary")):
+        row = env.sessions.tagged_entry(held, "Attachments", name, name.split(".")[0], "", {})
+        env.sessions.store_media(held, row, b"file bytes", content_type, name)
+    entry(env, before, "@pose", "Pose reference", section="Attachments")
+    held["plan"] = [{"id": "1", "title": "Build the city", "status": "done"}, {"id": "2", "title": "Render the flight", "status": "active"}]
+    spoke(env, before, "Run my script and render the flight.")
+    spoke(env, before, "You ran out of credits, so this turn stopped.", "error", limit="credits")
+    held["updated_at"] = "2999-01-01T00:00:00+00:00"
+    here = new_project(env.client)
+
+    listed, read = turn(
+        env, here, use("sessions_list"), use("session_read", session="Fly-through"), words=asked,
+    )
+    assert listed.split("\n")[1].startswith('- "Fly-through"'), "the last worked in comes first"
+    assert "Its last turn stopped before it was done" in read and "[active] Render the flight" in read
+    assert all(tag in read for tag in ("@fly", "@tower", "@hero", "@pose")) and project_folder(before["id"]) in read
+    (brought,) = turn(env, here, use("session_bring", session="Fly-through", tags=["@fly", "@tower", "@hero", "@pose"]))
+    assert not brought.startswith("ERROR"), brought
+    kept = {row["tag"]: [item["name"] for item in row["media"]] for row in library(env, here)}
+    assert kept == {"@fly": ["fly.py"], "@tower": ["tower.blend"], "@hero": ["hero.glb"], "@pose": ["pose-0.png"]}
+
+
+def test_a_session_whose_work_went_on_after_a_refused_step_is_not_told_as_stopped(env):
+    before = new_project(env.client, name="Went on")
+    spoke(env, before, "Make it.")
+    spoke(env, before, "This step needs more credits.", "error", limit="credits")
+    spoke(env, before, "Here is what I made without it.", "text")
+    (read,) = turn(env, new_project(env.client), use("session_read", session="Went on"))
+    assert "stopped before it was done" not in read

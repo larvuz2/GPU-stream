@@ -276,6 +276,16 @@ def test_one_shot_is_one_beat_and_a_shot_of_three_seconds_needs_no_staging():
     assert message is not None and "staging" not in message and "whole prompt" not in message and "at least 72" in message
 
 
+def test_a_shot_a_few_words_short_is_near_enough_and_one_well_short_is_not():
+    def shot(words: int) -> takes.Take:
+        written = {"camera": "Wide, 24mm, slow push-in", "frame": "A pier, near to far", "world": "Rain drifts across the lamps"}
+        action = " ".join(["word"] * (words - sum(len(text.split()) for text in written.values())))
+        return takes.read_take(door(model="cinematic", duration_seconds=3, beats=[{"start": 0, "end": 3, **written, "action": action, "sound": "Rain."}]))
+
+    assert takes.thin(shot(68)) is None, "72 is the floor of three seconds"
+    assert "50 words" in takes.thin(shot(50))
+
+
 def test_a_take_made_of_the_persons_own_words_passes_as_it_is():
     words = " ".join(f"word{number}" for number in range(60))
     one = [{"start": 0, "end": 10, "action": words, "camera": "", "sound": "Rain."}]

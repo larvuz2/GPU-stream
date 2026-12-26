@@ -29,7 +29,9 @@
  * model the engine does not run, or that the control plane no longer offers, is never rewritten
  * here, since the person may switch the engine back and the control plane already gives such a
  * turn the default: a notice beside the list says which model the turns use instead. A search
- * that also matches models of another engine says how many, and which engine runs them.
+ * that also matches models of another engine says how many, and which engine runs them. A model
+ * the account cannot choose now (`locked`) is listed dimmed and saves nothing, under one line that
+ * says what opens it (`locked_note`).
  *
  * The list is a listbox. The Tab key reaches it once, on the model chosen; the arrow keys, Home,
  * and End move between the models, Enter or Space chooses one, and a letter typed goes back to
@@ -333,7 +335,8 @@ function ModelPicker({ labelId, helpId, value, busy, offer, loop, onChange }: Mo
    */
   function choose(id: string): void {
     const settings = modelChoice(offer, loop, id);
-    if (!busy && (id !== value || Object.keys(settings).length > 1)) {
+    const locked = offer.models.some((model) => model.id === id && model.locked === true);
+    if (!busy && !locked && (id !== value || Object.keys(settings).length > 1)) {
       onChange(settings);
     }
   }
@@ -379,6 +382,9 @@ function ModelPicker({ labelId, helpId, value, busy, offer, loop, onChange }: Mo
             Manage usage
           </a>
         </p>
+      ) : null}
+      {offer.locked_note !== undefined && offer.locked_note !== '' && offer.models.some((model) => model.locked === true) ? (
+        <p className="mt-3 text-sm text-muted">{offer.locked_note}</p>
       ) : null}
       <PickerSearch ref={search} label="Search models" query={query} onQuery={setQuery} onKeyDown={onSearchKey} />
       <div className="model-list thin-scroll mt-2">
@@ -462,8 +468,9 @@ function ModelRow({ id, label, model, chosen, stop, busy, onNode, onFocus, onCho
       role="option"
       className="model-row"
       aria-selected={chosen}
-      aria-disabled={busy}
-      aria-label={model === undefined ? label : `${label}, ${figuresText(model)}`}
+      aria-disabled={busy || model?.locked === true}
+      data-locked={model?.locked === true ? '' : undefined}
+      aria-label={model === undefined ? label : `${label}, ${figuresText(model)}${model.locked === true ? ', locked' : ''}`}
       tabIndex={stop ? 0 : -1}
       onFocus={() => {
         onFocus(id);

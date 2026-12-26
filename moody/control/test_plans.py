@@ -42,6 +42,11 @@ def without_plan(studio: SimpleNamespace) -> dict:
     return new_project(studio.client)
 
 
+def clip_made(studio: SimpleNamespace) -> None:
+    """Record the account's free video as made, so every video after it needs a plan."""
+    studio.store.insert("free_clips", {"user_id": ALICE.id, "slot": 1, "claimed_at": moment().isoformat(), "made_at": moment().isoformat()})
+
+
 def selling(studio: SimpleNamespace, sells: bool = True) -> None:
     """Have the studio's deployment sell plans, as one with Stripe's keys does, or sell none."""
     keys = (STRIPE_KEY, WEBHOOK_SECRET) if sells else ("", "")
@@ -57,6 +62,7 @@ def test_a_cloud_engine_and_a_video_refuse_without_a_plan_and_run_with_one(studi
     client, model, launcher, fal = studio.client, studio.model, studio.launcher, studio.fal
     film = without_plan(studio)
     assert client.get("/v1/me", headers=auth("alice-token")).json()["has_plan"] is False
+    clip_made(studio)
     for path, body in ((f"/v1/projects/{film['id']}/engines", {"app": "blender", "tier": "cpu"}), ("/v1/sessions", {"app": "blender", "tier": "cpu"})):
         refused = client.post(path, headers=auth("alice-token"), json=body)
         assert refused.status_code == 402 and refused.json()["detail"] == PLAN_NEEDED, "the status the page brings up its plans on"
@@ -69,7 +75,7 @@ def test_a_cloud_engine_and_a_video_refuse_without_a_plan_and_run_with_one(studi
     assert results[engine["id"]]["content"] == PLAN_NEEDED_CALL and results[video["id"]]["content"] == PLAN_NEEDED_CALL
     assert launcher.started == [] and fal.calls == [], "nothing reached a machine or a video model"
     assert limits_shown(studio, film["id"]) == ["plan"], "the page is shown the plan once a turn, and the turn goes on"
-    assert "Cloud machines and video: not open for this account yet" in turn_state(model.requests[0])
+    assert "their video is one short clip of at most 10 seconds, and it is already used" in turn_state(model.requests[0])
     assert "Your workspace: open" in turn_state(model.requests[0])
 
     studio.store.profiles[ALICE.id].update(plan="lite", plan_status="active")
@@ -143,7 +149,7 @@ def test_the_no_plan_and_out_of_credits_results_carry_no_money_wording_for_the_a
         "a machine the balance cannot pay a minute of, whatever the page is told")
     for text in (PLAN_NEEDED_CALL, OUT_OF_CREDITS_CALL):
         assert not any(word in text.lower() for word in PAGE_MONEY_WORDS), text
-        assert "waiting on them" in text
+        assert "shows why" in text and "no confirmation or answer" in text and "waiting on them" not in text, "the agent never says it waits for one"
     # A plan's refusal is said once and plainly, with what is done instead
     for said in ("Say so once, in one plain sentence", "what you will do instead", "need a plan"):
         assert said in PLAN_NEEDED_CALL, said
@@ -193,6 +199,7 @@ def test_sign_up_credits_alone_open_the_workspace_but_not_a_cloud_engine_or_a_vi
     client, model, launcher, fal = studio.client, studio.model, studio.launcher, studio.fal
     film = without_plan(studio)
     signed_up(studio)
+    clip_made(studio)
     me = client.get("/v1/me", headers=auth("alice-token")).json()
     assert (me["has_plan"], me["engines_open"]) == (False, False)
     work = use("workspace", command="python3 make_pdf.py", description="Making the PDF")
@@ -205,7 +212,7 @@ def test_sign_up_credits_alone_open_the_workspace_but_not_a_cloud_engine_or_a_vi
     assert results[engine["id"]]["content"] == PLAN_NEEDED_CALL and results[video["id"]]["content"] == PLAN_NEEDED_CALL
     assert [session["app"] for session, _, _ in launcher.started] == ["workspace"] and fal.calls == []
     (shown,) = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "error"]
-    assert shown == PLAN_STOPPED and "sign-up credits" in shown["message"] and "plan" in shown["message"]
+    assert shown == PLAN_STOPPED and "kept" in shown["message"] and "plan" in shown["message"]
     refused = client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     assert refused.status_code == 402 and refused.json()["detail"] == PLAN_NEEDED
     assert "PDF" in PLAN_NEEDED_CALL and "workspace is open" in PLAN_NEEDED_CALL, "the agent is told its own files do not wait"

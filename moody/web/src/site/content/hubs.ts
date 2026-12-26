@@ -29,6 +29,7 @@ import {
 } from '../../lib/catalog';
 import { contextText, creditCount, usd } from '../../lib/format';
 import type { ContentPage } from '../types';
+import { AGENT_BLENDER, BEYOND_FREE, FREE_COVER } from './free';
 
 /** Joins names into prose: "A, B, and C". */
 const allOf = new Intl.ListFormat('en-US', { type: 'conjunction' });
@@ -276,7 +277,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'What creative AI costs in Moody',
         paragraphs: [
-          `Moody runs on credits, and every new account starts with ${SIGNUP} free credits for its first pictures and no card; engines and video come with a plan. One credit is worth ${CREDIT_VALUE}. The same balance pays for the agent’s work, for what it generates, and for cloud machines by the minute while they run. A machine with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not keep spending, and apps that run inside your tab use no machine time.`,
+          `Moody runs on credits, and every new account starts with ${SIGNUP} free credits and no card. ${FREE_COVER} ${BEYOND_FREE} One credit is worth ${CREDIT_VALUE}. The same balance pays for the agent’s work, for what it generates, and for cloud machines by the minute while they run. A machine with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not keep spending, and apps that run inside your tab use no machine time.`,
           `When the starting credits run out, a plan gives credits every week: ${PLANS}. On a plan you can top up at any time with extra credits, used after the week’s allowance. The [Moody pricing](/pricing/) page has every figure, and the models page explains how a generation is charged.`,
         ],
       },
@@ -787,7 +788,7 @@ export const hubPages: readonly ContentPage[] = [
     description: `Moody pricing: ${SIGNUP} free credits to start, then a monthly or annual plan from ${FROM_PRICE} a month with credits every week for the AI agent, generation, and GPU time.`,
     eyebrow: 'Pricing',
     h1: 'Moody pricing: plans, credits, and what they pay for',
-    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits for its first pictures and no card, one credit is worth ${CREDIT_VALUE}, and engines and video come with a plan, billed monthly or yearly, from ${FROM_PRICE} a month, which gives credits every week. Credits pay for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
+    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits and no card, one credit is worth ${CREDIT_VALUE}, and plans, billed monthly or yearly from ${FROM_PRICE} a month, give credits every week. Credits pay for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
     start: {
       discipline: 'design',
       format: 'Poster',
@@ -840,6 +841,7 @@ export const hubPages: readonly ContentPage[] = [
         ],
         bullets: [
           `${SIGNUP} credits when you sign up, with no card.`,
+          `${FREE_COVER} ${AGENT_BLENDER}`,
           `Apps in your browser tab use no machine time: ${allOf.format([...TAB_APP_NAMES, 'the Three.js game'])}. The agent’s work in them still uses credits.`,
           'Keeping projects, their libraries, and their versions uses no credits.',
           'With your own Anthropic key, Claude turns use no credits; Anthropic bills you for them.',
@@ -847,7 +849,7 @@ export const hubPages: readonly ContentPage[] = [
       },
     ],
     steps: [
-      { title: 'Sign up', body: `Start with ${SIGNUP} free credits for your first pictures, and no card.` },
+      { title: 'Sign up', body: `Start with ${SIGNUP} free credits and no card.` },
       {
         title: 'Make something',
         body: 'Describe a project; a video shows its price before it is made, and each result shows what it cost.',
@@ -959,7 +961,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Moody AI pricing in brief',
         paragraphs: [
-          `Every account starts with ${SIGNUP} free credits for its first pictures and no card. One credit is worth ${CREDIT_VALUE}. Engines and video come with a plan: ${PLANS}. On a plan, a credit pack adds extra credits, used after the week’s allowance: ${PACKS}. Credits pay for the agent, for generation, and for cloud machines by the minute, and a machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The [pricing page](/pricing/) has the rest.`,
+          `Every account starts with ${SIGNUP} free credits and no card. ${FREE_COVER} One credit is worth ${CREDIT_VALUE}. ${BEYOND_FREE} The plans are ${PLANS}. On a plan, a credit pack adds extra credits, used after the week’s allowance: ${PACKS}. Credits pay for the agent, for generation, and for cloud machines by the minute, and a machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The [pricing page](/pricing/) has the rest.`,
         ],
       },
       {

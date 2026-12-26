@@ -46,6 +46,8 @@ render is Blender's. Draw the vector part here and hand it over (see [Hand-offs]
 
 ## The loop: propose, decide, draw, look
 
+In the first turn, show rough marks of your recommendation before you ask anything.
+
 1. **Propose.** Two to four options, your recommendation first, each
    with one line of why, in the language of the brief ("reads at 16 px", "owns the letter M", "no
    competitor uses green"), never in adjectives.
@@ -82,7 +84,8 @@ and role (`metadata`); each typeface with its styles and where it is used.
 
 ## The questions to ask first
 
-A logo answers a brief. Ask these, one at a time, with options where options help, and skip what
+Show first: from what they said, draw two or three rough marks and show them, your reading of the brief in a line. A
+logo answers a brief: ask these, one at a time and with your answer recommended, with options where options help, and skip what
 the conversation already answered. The full interview and how to turn answers into design
 criteria are in identity-design.md.
 

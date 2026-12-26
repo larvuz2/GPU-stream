@@ -1,6 +1,6 @@
 ---
 name: video
-description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, a generated, acted film of up to three minutes by the cinematic skill, which is also how a social post with no footage is told, as a packed 43-second story, an animated short, their own footage edited by code, or by the movie skill work over three minutes, episodes and series, and work from a production's own library), to open with at most one question (the look, on the look card), to show the script, and to make the video; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you choose topics or moments from what is rising on a platform.
+description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, a generated, acted film of up to three minutes by the cinematic skill, which is also how a social post with no footage is told, as a packed 43-second story that pays off in its first three seconds, an animated short, their own footage edited by code, or by the movie skill work over three minutes, episodes and series, and work from a production's own library), to open with at most one question (the look, on the look card), to show the script, and to make the video; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you write a hook or choose a topic or a moment, from what is trending now.
 disciplines: media, animation
 ---
 
@@ -26,8 +26,8 @@ about the kind is a question.
 ## First decide what changes
 
 Keep a prompt, critique or library request to the requested result. A clip whose look is
-settled is one take ([One clip](#one-clip)); one whose look is open starts on the look card
-([The opening](#the-opening)), before a library entry, a picture, or a take. A supplied photograph might define a product, cast member
+settled is one take ([One clip](#one-clip)); one whose look is open shows a picture of its moment beside the look card ([The opening](#the-opening)), before a library
+entry or a take. A supplied photograph might define a product, cast member
 or opening frame. Infer its purpose from the request. Ask only if getting it wrong would
 materially change the result.
 
@@ -56,7 +56,7 @@ only when the person asks for one: `preview=true`, after the storyboard for a fi
 | A revision at a time | Find that shot. Edit timing, score, titles and framing locally. Use `shot_dialogue` for a changed line and `shot_redo` for a new performance. Keep other takes and tracks. |
 | A transformation of existing media | Preserve the input roles with `media_edit`. Preflight a novel combination before submission. |
 | Several openings on one approved ending | Follow [variants](references/variants.md). Produce the body once. Keep independent IDs for each opening and rebuild only changed outputs. |
-| A single commercial or custom cut | Read [commercials](references/commercials.md) for an ad. Plan only the shots needed. Generate a single shot where possible. Assemble to exact size and duration with `cutroom edit` and put approved lettering and logos in the edit. |
+| A single commercial or custom cut | Read [commercials](references/commercials.md) for an ad, and the `studio` skill's `references/one-piece.md` before its plan. Plan only the shots needed. Generate a single shot where possible. Assemble to exact size and duration with `cutroom edit` and put approved lettering and logos in the edit. |
 | A compatible whole film | Use the roads below. A visual style informs the shot design within the selected route. |
 
 For example, an eight-second horizontal packshot uses the photograph for product identity and
@@ -71,7 +71,7 @@ where a failure would invalidate later work. Keep that take in the finished cut.
 |---|---|---|
 | A short video of a place, a moment, a person, a thing, or a mood, with no story told and no lesson: "a short video of a lighthouse in a storm" | Generated as one take, or a few, in the art style picked ([One clip](#one-clip)) | this one |
 | "Explain X", how something works, a lesson, a tip, facts or numbers, a map, a quote; a short drawn explanation with no actors | Drawn in code in a look from the style catalog. Motion graphics where words, maps, charts, a whiteboard, or paper puppets carry it; a 3D film drawn in code in one of 630 looks where a subject is shown | `motion`; `code-film` |
-| A social media video with no footage and no other form named: "make me a social media video about X" | A packed 43-second story in the genre the ask suggests, chosen by you and said (`intent="film"`); a length they name wins | `cinematic` |
+| A social media video with no footage and no other form named: "make me a social media video about X" | A packed 43-second story in the genre the ask suggests, chosen by you and said (`intent="film"`), its hook from what is trending ([Made for a feed](#made-for-a-feed)); a length they name wins | `cinematic` |
 | A cinematic story or film, a short drama, a trailer, an acted scene with dialogue, an episode of a vertical show: a generated, acted movie of up to three minutes | Generated in long acted takes, in the art style they brought or picked from pictures, vertical unless asked: the default way of `cinematic` | `cinematic` |
 | Short shots or subtitles asked for, a mini film, or the style `mf-photoreal` | Generated short shots with subtitles, in the style chosen (photoreal in `mf-photoreal`) | `cinematic` |
 | An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | `animated-short` |
@@ -87,6 +87,28 @@ that teaches one idea before it sells (a lesson and then the product) is the Par
 other short ad is made on the road its look takes, with the product and its claims as
 [references/commercials.md](references/commercials.md) says.
 
+## Made for a feed
+
+Every video here is made to be posted, so it is judged by a thumb: unless the person says it plays
+somewhere else (a cinema, a class, a wedding, a site), these hold on every road.
+
+- **It pays at once.** The first three seconds show something happening and its result, and a small
+  payoff follows every few seconds, while one large question stays open to the end. No logo, title,
+  greeting, or introduction comes first, save the set opening of a lesson series
+  ([education](references/education.md)). [first-seconds.md](references/first-seconds.md), "The
+  payoff comes at once", has the rule and its test.
+- **Its hook comes from what people are watching now.** Where the subject, the story, or the angle
+  is yours to choose, make the two reads of [radar.md](references/radar.md), "What is trending now,
+  for a hook", in the same message as `media_route` and before any card; they add seconds. Take the
+  situation, the question, the format, or the feeling people respond to, join it to the subject in
+  one plain sentence, and say in a line the hook and what you read. It is never a question to the
+  person.
+- **What is theirs stays theirs.** Their script, story, footage, or approved line is not bent to a
+  trend: offer a trending hook for it once, in a line. One clip of a thing or a place makes no
+  reads; it opens on its strongest instant.
+- **Nothing is forced or invented.** Where no trend fits or a read fails, write the strongest hook
+  of your own, and never say something trends that you did not read.
+
 ## The opening
 
 The `studio` skill's "A video" holds for every video; for a short one in a Media project it
@@ -100,9 +122,10 @@ comes to this. The person says what they want, and your first reply does one of 
    named even where you chose them, so the person knows what they are about to see, and the video
    is made in the frame named: vertical, 9:16, unless they ask for 16:9 or 21:9 or the material
    is plainly made for a wide screen.
-2. **Otherwise: one question, the look.** It is the first thing you ask, before a
-   library entry, a picture, or a take (`media_route` hands you the same card where you plan first):
-   one line, then the look card (the `cards` skill has its fields), holding the looks this video can take ([Which looks](#which-looks-the-card-offers)):
+2. **Otherwise: show, then ask one question, the look.** In one message: one line, one picture of their strongest moment in
+   the card's first style (`generate_image`, `resolution="1K"`; none for a video drawn in code), then the look card
+   (`media_route` hands you the same card where you plan first). No library entry or take comes before the pick, and another
+   pick redraws the picture. The card is the one (the `cards` skill has its fields), holding the looks this video can take ([Which looks](#which-looks-the-card-offers)):
    a `look_picker` with a style, a light, and a palette for filmed or animated scenes, a
    `style_picker` for a video drawn in code. The person takes what is picked already, changes any
    of it, or gives their own (a picture or a description). Their pick is the start.
@@ -119,7 +142,7 @@ one question, first option "Use your own voice", asked with the script as the `s
 Where the message names no subject at all, that is the one question, asked in a line in place of
 the card, and you choose the look from the answer.
 
-A cinematic production's first reply is its brief on a card to read, in place of the line, then the
+A cinematic production's first reply is its brief on a card to read, in place of the line, then its key picture and the
 same look card in the same message, and it waits for the pick (the `cinematic` skill's opening),
 unless they brought the style or asked for it made without stopping.
 
@@ -212,7 +235,8 @@ A format this table does not list is read as Other.
   have to specify; the `studio` skill's "Keeping the project moving" has the rule and its limits.
 - **Longer work asks more**, one card or question a turn, each easy to answer and with your
   `recommended` option, as the `movie` skill and the kind's reference say.
-- **Choose what to make from the platform's numbers.** Before you pitch topics for a channel, a
+- **Choose what to make from the platform's numbers.** A hook starts from what is trending
+  ([Made for a feed](#made-for-a-feed)). Before you pitch topics for a channel, a
   moment of someone's video, or the questions an explainer answers, read what is rising on the
   topic, a channel's uploads, a video's transcript, and what viewers ask:
   [references/radar.md](references/radar.md) has each as a treg call.

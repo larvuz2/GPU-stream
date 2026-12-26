@@ -1720,7 +1720,7 @@ def create_app(
 
         @app.get("/v1/admin/users")
         def admin_users(admin: Operator, days: int = DEFAULT_PERIOD) -> dict[str, Any]:
-            return admin.users(days)
+            return admin.users(days, service())
 
         @app.get("/v1/admin/turns")
         def admin_turns(admin: Operator, days: int = DEFAULT_PERIOD, user: str | None = None, limit: int = TURN_ROWS) -> dict[str, Any]:

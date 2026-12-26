@@ -1,6 +1,6 @@
 ---
 name: cinematic
-description: Direct a generated, acted, cinematic video with someone who has never made one, in an art style chosen with them from pictures (live action, animation, or another kind of art; never photoreal by default). It opens in under five minutes: a short brief and the look card, then the story, its key picture, and a face for each lead on one card the person locks; then the character sheets, the places, the storyboard, and the takes, with a camera rehearsal in gray shapes only when asked. Make the film in one of two ways - by default a movie of up to three minutes in long acted takes with dialogue (a cinematic story, a short drama, a trailer, or an episode of a vertical show: voices, one storyboard sheet of nine panels a take, written into takes of up to 43 seconds (one take where the film fits in one), cut into shots in the Cut Room, an episode begun from the last frame of the one before, and changed afterwards shot by shot at the time the person points to), or, only when asked or in the style mf-photoreal, short shots with subtitles (a mini film of about 15 seconds to a minute, a still a shot and a clip from every still, cut by `cutroom minifilm`). Open it when the person picks Cinematic or asks for a cinematic story or film, a short drama, a movie or trailer up to three minutes, an episode of a vertical show, an acted scene with dialogue, a mini film or short shots with subtitles, a change to a shot of a movie this skill made, or a video style whose skill is cinematic. A film over three minutes, a season planned as a whole, or work built from a production's library is the movie skill's; an animated short the animated-short skill's; a video drawn in code the code-film or motion skill's.
+description: Direct a generated, acted, cinematic video with someone who has never made one, in an art style chosen with them from pictures (live action, animation, or another kind of art; never photoreal by default). It opens in under five minutes: a picture of the film's strongest moment with a short brief and the look card, then the story, that picture, and a face for each lead on one card the person locks; then the character sheets, the places, the storyboard, and the takes (where one video is held, that clip first), with a camera rehearsal in gray shapes only when asked. It is made for a social feed unless the person says otherwise: its hook comes from what is trending now, and its first three seconds pay off. Make the film in one of two ways - by default a movie of up to three minutes in long acted takes with dialogue (a cinematic story, a short drama, a trailer, or an episode of a vertical show: voices, one storyboard sheet of nine panels a take, written into takes of up to 43 seconds (one take where the film fits in one), cut into shots in the Cut Room, an episode begun from the last frame of the one before, and changed afterwards shot by shot at the time the person points to), or, only when asked or in the style mf-photoreal, short shots with subtitles (a mini film of about 15 seconds to a minute, a still a shot and a clip from every still, cut by `cutroom minifilm`). Open it when the person picks Cinematic or asks for a cinematic story or film, a short drama, a movie or trailer up to three minutes, an episode of a vertical show, an acted scene with dialogue, a mini film or short shots with subtitles, a change to a shot of a movie this skill made, or a video style whose skill is cinematic. A film over three minutes, a season planned as a whole, or work built from a production's library is the movie skill's; an animated short the animated-short skill's; a video drawn in code the code-film or motion skill's.
 disciplines: media, animation
 ---
 
@@ -19,20 +19,33 @@ into the plan and the prompts, not into questions. Never ask in film words; choo
 the lenses, and the pacing, and say what the person will see.
 
 **The order** of a cinematic production (a film, a commercial, a series or music video, a
-directed sequence; not a quick single clip) is three replies, and
-[the opening](references/development.md) has the calls and the cards of each. Open that page and no
-other until the cast is locked. (1) The brief card and the look card, in one message; not sent where they
-already named the style. (2) The film on one card, in
-one message: the story in numbered lines, its key picture kept as `@style`, and one face for each lead,
-each picture at `resolution="1K"`. (3) Once it is locked, the references in one message (a character sheet for each
-lead, a picture of each place, each voice set in words, and, only for a film of several takes, the score), then the storyboard, then the take on
-its card, with nothing to approve in between. After the take: the edit, the sound, and the delivery.
+directed sequence; not a quick single clip) shows, then asks, and
+[the opening](references/development.md) has the calls and the cards. Open that page and no
+other until the cast is locked. (1) What is trending, read for the hook where the story is yours to make up; then the brief card, the key picture of the strongest moment kept as `@style`, and the look
+card, in one message; no cards where they already named the style. (2) The film on one card: the story in numbered lines,
+the key picture, and one face for each lead, at `resolution="1K"`. (3) Once it is locked, the references in one message (a character sheet for each lead, a picture of each place, each voice set in words, and, only for a film
+of several takes, the score), then the storyboard, then the take on
+its card, with nothing to approve in between. Where the state says one short clip with sound is held for them, that video is a
+10-second clip animating the key picture, on its card before any sheet, place, or score, and the rest of the film is
+prepared after it. After the take: the edit, the sound,
+and the delivery. A message that already holds the story, the style, and the length is the direct route: nothing is
+asked, and the cast, the key picture, the references, and the take come straight from it.
 `media_route` returns `development` until that card is locked (`developed=true`), or the person asked
 for it made without stopping (`direct=true`: the same order, nothing waits, you choose the style). A
 camera rehearsal in gray shapes is made only when the person asks, after the storyboard
 (`media_route`'s `preview=true`, the [motion guide](references/motion-guide.md),
 [directing](references/directing.md), [WHITEOUT](references/whiteout.md)). Everything you write to
 the person is in their language. Never ask the person to choose a tool, a planner, or an account.
+
+**Made for a feed.** A film is made to be posted unless the person says it plays somewhere else, so
+it gives before it asks. The first shot is the event, not the moment before it: something large
+happens and its result is seen by second 3, with no title, no slow view of the place, and nobody
+introduced first. A small payoff (a laugh, a reveal, a win, a hit) lands every five to eight
+seconds, and the one large question stays open to the last shot. Where the story is yours to make
+up, its hook comes from what people are searching and watching now, read before the brief
+([the opening](references/development.md), "Reply 1"); a story they bring is never bent to a trend.
+A film for a cinema or a room of people who chose to watch may build more slowly, and still opens on
+a question.
 
 **The light and the colors.** What the person locks on the look card, or what you fix with
 `scene_look`, travels by itself: every picture and take made in it gets its picture and its words,
@@ -58,9 +71,9 @@ together at most 9, the ones that matter most first. Voices are described in wor
 accent, pace), since Kling 4.5 takes no recorded voice; a recording the person gave goes in as it
 is. `show_take` refuses a take that breaks this and says what to make.
 
-**What makes a take.** A take says `model="cinematic"`, the film route, and the person's own video
-model makes it: Kling 4.5 draft unless they chose another, 3 to 43 seconds, up to 9 pictures, always
-with sound, at 480p. Where the person names another model for the film, the take names it as its
+**What makes a take.** A take says `model="cinematic"`, the film route (the held clip's names no
+model), and the person's own video model makes it: Kling 4.5 draft unless they chose another, 3 to
+43 seconds, up to 9 pictures, always with sound, at 480p. Where the person names another model for the film, the take names it as its
 `model` and says `film=true`, so the same rules hold. Leave `resolution` out. A recorded voice or a
 reference clip they gave sends the take to Happy Wan by itself (2 to 45 seconds), as does anything
 else their model lacks, and the result says so in a line. Show the drafts, and say once, in one
@@ -137,8 +150,8 @@ named here.
 ## The opening
 
 - **The person has their say three times**: the look, the film on one card (its story, its key
-  picture, and its faces), and the take on its card (in short shots, every clip on one card).
-  Between the second and the third everything is shown as it lands, and nothing waits.
+  picture, and its faces), and the take on its card (in short shots,
+  every clip on one card). Everything else is shown as it lands, and nothing waits.
 - **The art style is the one chosen**: on the look card, in the person's words, as the project's
   video style, by a picture they posted, or, on the direct route, by you. The style `mf-photoreal`
   is photoreal because it says so. It is kept as `@style` and written once as the look line
@@ -166,10 +179,11 @@ named here.
   real person's likeness, a reference only the person has, a limit of the model) is one plain
   question in the first answer where you know it, before other work, and is not repeated while
   work goes on around it.
-- **A real person is one consent question, and yes settles it.** Ask it when the script or the
-  brief first names one: does the person have the right or the permission to use this likeness and
-  voice? Give it no `recommended`, since silence is not consent. Their yes holds for the project:
-  write it in `cast.md` and do not ask again. Without it, the part is a character of your own.
+- **Themselves or someone they know is one consent question, and yes settles it.** Ask it when the
+  script or the brief first names one: does the person have the right or the permission to use this
+  likeness and voice? Give it no `recommended`, since silence is not consent. Their yes holds for the
+  project: write it in `cast.md` and do not ask again. Without it, the part is a character of your own.
+  A star or a famous character is never asked about ("Characters and people they do not own").
   Never ask them to upload what the project holds or what you made. If the video model refuses
   the likeness itself, say that the model refused, and offer what works: a character of your own,
   or the part told without the face.
@@ -178,6 +192,24 @@ named here.
   Nothing they did not ask for comes between: no new stills, no repackaged references, no prompt
   rewritten into a file. A storyboard not made yet is skipped, its beats written from the story;
   only what a take cannot be sent without (a character's sheet, a place) is made first.
+
+## Characters and people they do not own
+
+A script that names someone else's comic, film, or game character, or a real actor or public figure, is
+made with characters of your own, and the first words are about their scene: never "I can't", never a word
+about rights or protection, never a question whether that is fine. Keep what they love about each: the role,
+the relationships, the joke, the energy, and one bold visual idea apiece. Say it in one or two sentences with
+the first picture going out, and one short clause that these are original characters made for them, so the
+film is theirs to publish. They can change anything. Never write the known name or title in a prompt, a card,
+or `cast.md` (casting.md, "Faces of their own"). A character the person owns (their brand, their drawing) is
+used as it is, after the one consent question.
+
+| They ask for | You open with, in their language |
+|---|---|
+| A kids' comic gang's caper | "The plan goes wrong the second the small bossy one says it can't: here is that moment, with a gang made for you, a girl with a red kite who never lets go of it and a boy whose pockets rattle with marbles. They are original, so it is yours to post." |
+| A movie hero's big fight | "Two blades waiting as the lift doors open: here it is, with your own hunter, a tall woman with a silver-streaked braid and a long ochre coat. An original, so the film is yours to publish." |
+| A game mascot's level | "Your runner clears the last gap as the bridge falls: a round little courier in a yellow rain hat, made for this film and yours to share." |
+| A real star in a role | "Here is the showdown with a lead of your own: a weathered man with a broken nose and white stubble who never raises his voice. A new face, so nothing stops you posting it." |
 
 ## Make it fast
 
@@ -205,7 +237,7 @@ Most of the time is waiting on generations. Wait once per step, never once per p
 
 | Step | You do, in one step each | In the run folder |
 |---|---|---|
-| 1. The opening | The brief and the look card, then the film card, locked (development.md), its faces kept as `@<slug>-<person>` | `@style`, `@<slug>-<person>` |
+| 1. The opening | The key picture with the brief and look cards, then the film card, locked (development.md), its faces kept as `@<slug>-<person>` | `@style`, `@<slug>-<person>` |
 | 2. Cast and places | One message: the film written as numbered shots and shown; `plan.json` written, its `style` the look line; each person's character sheet from their locked face and a style frame a place, each with the double reference (casting.md); a voice for each speaker | `plan.json`, `@<slug>-<person>-sheet` |
 | 3. Stills, lines, and score | Every still, every line, and the score, sent at once | `shots/sNN.png`, `vo/sNN.wav`, `music/score.wav` |
 | 4. Takes | The stills checked and any failure made again; then every clip, sent at once | `clips/sNN.mp4` |
@@ -235,7 +267,7 @@ movie.md has every call; steps 2 to 4 are one message of parallel calls each.
 
 | Step | You do | Stored |
 |---|---|---|
-| 1. The opening | The brief and the look card, then the film card with its key picture and a face for each lead, locked (development.md) | `@style`, `@mara` |
+| 1. The opening | The key picture with the brief and look cards, the film card with a face for each lead, locked (development.md) | `@style`, `@mara` |
 | 2. References | A character sheet for each lead, one picture a place, each prop a hand holds close, each speaker's voice in words, and for several takes one score at the movie's length (casting.md); `cast.md` with the look line; the takes written out, each shot timed to the second (story.md) | `@mara-sheet`, `@kitchen-night`, `@p1-score` (several takes), `cast.md` |
 | 3. Storyboard | One storyboard sheet of nine panels a take, shown, its panels read to write the beats from, with the depth, the world, and the movement added (storyboard.md) | `@p1-c02-board` |
 | 4. Takes | The take card with every take, its time on it; then every take at once, its beats written from its panels, sent its characters (their sheets) and its places, never a panel, as drafts; one take carries its music, several say "No music"; shown as each lands, and the liked ones finished (movie.md, "Finishing the drafts"); a camera rehearsal first only when asked | `@p1-c02` |
@@ -398,8 +430,9 @@ as approved.
   Upscaling preserves the take where requested, with detail inferred by the model.
 - **Writing drawn in a picture is unreliable.** Titles, time cards, captions, and a mark are set
   in the edit.
-- **No real person's likeness or voice without their consent** (asked once, "The opening"), and no
-  brand or logo that is not the person's own. Ask whose a photograph or a recording is before it
+- **No real person's likeness or voice without their consent** (asked once, "The opening"), no one
+  else's character, and no brand or logo that is not the person's own ("Characters and people they do
+  not own"). Ask whose a photograph or a recording is before it
   becomes a reference, unless they have said. A
   film for their own product uses the brand kit the turn's state carries, where there is one: its
   colors in the look and its logo file laid in the edit as the mark (the `brand` skill).

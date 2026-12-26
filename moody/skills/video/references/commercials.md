@@ -23,14 +23,16 @@ the product arriving as the turn by the halfway point.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise one line and the look card, a
-`look_picker` (the `cards` skill has its fields), before anything else is made; that is the one
-question. It offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first,
-then three to five more, with lights and colors, that suit the product, with `"scene": "place"`.
-An ad drawn in code offers drawn styles from `video_styles` on a `style_picker` instead. An ad
-with a story of its own shows its brief first, on a card to read, in place of the line (the
-`cinematic` skill's opening). Length, frame, platform, and audience are decided from the
-ask and said, never asked.
+you are making and start, with the words shown. Otherwise show, then ask, in one message: one
+line, one picture of their strongest moment in the card's first style (`generate_image`,
+`resolution="1K"`), and the look card, a `look_picker` (the `cards` skill has its fields). That
+is the one question, no video is made before the pick, and another pick redraws the picture. It
+offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three
+to five more, with lights and colors, that suit the product, with `"scene": "place"`. An ad
+drawn in code offers drawn styles from `video_styles` on a `style_picker` instead. An ad with a
+story of its own shows its brief first, on a card to read, in place of the line (the
+`cinematic` skill's opening). Length, frame, platform, and audience are decided from the ask
+and said, never asked.
 
 A campaign with a brand library, many placements, or the product rebuilt in its every view is
 longer work, the `movie` skill's, and learns the rest in the order below.
@@ -97,10 +99,11 @@ longer work, the `movie` skill's, and learns the rest in the order below.
 | | A film | A commercial |
 |---|---|---|
 | First in the library | The characters | The product and the brand: sections Products and Brand lead the list. A real product is never redesigned: its uploaded photo is the reference, and `production-design` builds its views from it |
-| Length | About right | Exact. The script is written against a clock (second by second: picture, sound, words on screen), and the shot list's cut lengths add up to the length |
+| Length | About right | Exact. The script is written against a clock (second by second: picture, sound, words on screen), the finished voice then moves those seconds, and the shot list's cut lengths add up to the length |
 | The first seconds | A scene can build | The hook is in the first 3 seconds and opens a question; the product is never the hook and has appeared, as the turn, by the halfway point ([first-seconds.md](first-seconds.md)) |
 | Words on screen | Titles in the edit | Every claim, price, and date is the person's, typed by them and read back letter by letter before the final export. Say only what the brand can stand behind |
 | Labels and logos | Generated as concepts | Never generated into a shot. The real logo's own file is the end card, a clip of the cut; a real label or logo over a shot is laid in FilmCraft, so plan pack shots with room for them |
+| The product's own screen | Rarely in it | Part of the story where the product is software: a press on it changes the film on that frame, beside or over the picture, never a slide between two shots. The real one, readable on a phone (the `studio` skill's `references/one-piece.md`, which also has how the words of the voice time the whole ad) |
 | Voice and music | The shots' own sound and lines, and one score over the cut | A voice-over and a music bed made with `generate_audio`; the `sound` subagent makes versions to compare |
 | Versions | One | One per placement and per length: generate the hero shots in each aspect ratio, and reframe the rest in the edit |
 

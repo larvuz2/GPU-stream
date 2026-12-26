@@ -29,9 +29,13 @@ The seconds are a guide, not a cage. 45 seconds holds 10 to 15 shots of 2 to 6 s
 joined to the one before by "but" (something stands against it) or "therefore" (something
 follows from it), never by "and then".
 
+It pays at once: the first shot is already the event, with its result seen by second 3, and a
+small payoff (a laugh, a reveal, a win, a hit) lands about every five to eight seconds, while the
+one large question stays open to the end.
+
 | Seconds | Stretch | What it must do |
 |---|---|---|
-| 0 to 2 | The question | One frame says where we are, who this is, what kind of video it is, and what to watch, and something is already wrong or moving. The question is open by second 2 |
+| 0 to 2 | The hit and the question | Something large happens, not the moment before it. One frame says where we are, who this is, what kind of video it is, and what to watch, and the question is open by second 2 |
 | 2 to 7 | The want | What the lead wants, said or shown so it cannot be missed, and by when |
 | 7 to 11 | The plan | Therefore: what they will do about it. A clue the viewer can see and the lead does not sits in another plane |
 | 11 to 18 | The first "but" | The plan runs into something. The obstacle is seen, not explained |

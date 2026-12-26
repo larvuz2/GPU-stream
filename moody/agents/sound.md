@@ -85,8 +85,8 @@ each entry for its voice. The voices to choose from are the tool's `voice` value
 ones the brief lists, or, where it lists none, as many as it asks for that differ from each
 other.
 
-**Lines.** One call a line, in the voice and the `style` the brief gives for that speaker, each
-saved into the entry the brief names for that line. The prompt is the exact words to say and
+**Lines.** One call a line, in the voice and the `style` the brief gives, its own for that line
+where the brief directs line by line, each saved into the entry the brief names for that line. The prompt is the exact words to say and
 nothing else: direction goes in `style`, and it is not spoken.
 
 - Write the words in normal case, as they are said. A word in capitals may be spelled out letter

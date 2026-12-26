@@ -17,6 +17,7 @@
 import { brand, catalog, IDLE_SHUTDOWN_MINUTES } from '../../lib/catalog';
 import { creditCount, usd } from '../../lib/format';
 import type { ContentPage } from '../types';
+import { FREE_VIDEO } from './free';
 
 /**
  * The default margin on a kind of spending, in percent of the provider's price.
@@ -699,7 +700,7 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI video generator?',
-        answer: `Video comes with a plan; the ${FREE_CREDITS} free credits a new account gets make its first pictures. Video costs more to generate than pictures, so the agent tests at 480p first and each clip waits on a card with its price.`,
+        answer: `${FREE_VIDEO} Video costs more to generate than pictures, so the agent tests at 480p first and each clip waits on a card with its price.`,
       },
       {
         question: 'Can AI make a whole film?',
@@ -832,7 +833,7 @@ export const generatePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Can I turn a photo into a video for free?',
-        answer: `Video comes with a plan; a new account’s ${FREE_CREDITS} free credits make its first pictures. Video costs more than images, so start with a 480p draft of four or five seconds, which is the cheapest way to see your photo move.`,
+        answer: `${FREE_VIDEO} Video costs more than images, so start with a 480p draft of four or five seconds, which is the cheapest way to see your photo move.`,
       },
       {
         question: 'How many images can I use in one video?',
@@ -900,7 +901,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'Script to video: a sequence of shots',
         paragraphs: [
-          'A story needs more than one clip, and more than one clip needs a plan. Bring a script, or write one with the agent (see the [AI script writer](/ai-script-writer/)), and the production runs in order:',
+          'A story needs more than one clip, which takes a plan or added credits. Bring a script, or write one with the agent (see the [AI script writer](/ai-script-writer/)), and the production runs in order:',
         ],
         bullets: [
           'Breakdown: every character, place, and prop the script names.',
@@ -971,7 +972,7 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         question: 'Is text to video free?',
-        answer: `Video comes with a plan; the ${FREE_CREDITS} free credits a new account gets make its first pictures. Video costs more than pictures, so drafts at 480p come first, and every clip shows its estimate before it runs.`,
+        answer: `${FREE_VIDEO} Video costs more than pictures, so drafts at 480p come first, and every clip shows its estimate before it runs.`,
       },
       {
         question: 'Can I add a voiceover to a text to video?',

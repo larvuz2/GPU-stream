@@ -150,7 +150,10 @@
   `POST /v1/projects/{id}/web/publish` (a publish runs the project's own machine command in a job, never in the
   request, and calls a build live only once that job sees it on the workspace Volume), and `POST`/`DELETE /v1/projects/{id}/game/share`, answer the project's owner alone; `GET
   /v1/play/{share}` gives anyone with a link the project's name, the play site's address of its build, and whether
-  the game is made with Unreal Engine (`unreal`, for the credit Epic's license asks for).
+  the game is made with Unreal Engine (`unreal`, for the credit Epic's license asks for). A project that was a
+  Three.js game before it became an Unreal one gives the link its last browser game, under the same file checks,
+  until an Unreal build is live. The owner's agent may change its project's kind (`project_kind`) among the
+  discipline's own, never past the account's gate for cloud engines.
 - Moody's signed file links (`moody/control/service.py`, `Sessions.fresh_link`, `Sessions.picture_link`, `held_path`):
   `POST /v1/projects/{id}/links` signs again the file of the project an earlier Storage link names, and
   `POST /v1/projects/{id}/links/picture` signs that file's small picture beside it (`thumbs.path_of`), or answers
@@ -582,6 +585,14 @@
   from the skill's `kit.md` (`with_world_kit`, `addons/modal/skills/world_kit.py`), root's and read-only; the agent
   copies it into the project and runs it as any of the account's commands, and its build reads `three` and `esbuild`
   from the same pinned lock.
+- Blender on the workspace (`addons/modal/blender`, in the Cut Room's image through `with_blender_tools`) runs
+  Python that may be anyone's: a script the person attached or pasted is run as written by
+  `selkies-modal-blender-tool run`, on the person's own workspace, with the reach of any command of theirs there, the
+  project's files and the network through the machine's proxy among it. The tool starts that Blender without the
+  environment variables named like a key, token, secret, password, or credential, so the script is handed neither the
+  account's secrets nor the relay's token; that is a narrowing and not a sandbox, since a process of the same user can
+  read them from its parent. A `.blend` it opens runs no script of its own (Blender's `-b` leaves auto-execution off),
+  and a model it converts is read by Blender's importers there.
 - Moody's shaders (`moody/control/shaders.py`, `shader_inputs.py`, `shader_raster.py`, `shader_player.html`; the
   agent's `shader_check` and `shader_render`; the Modal function `shader_segment`): GLSL the model writes, which a
   person's words or a file it read can steer, is bundled with the vendored library of `moody/skills/shaders`,
@@ -686,7 +697,15 @@
   what runs) nor was ever bought or granted credits (`Sessions.funded`: its ledger's `purchase`, `grant`, and `plan`
   rows, written only by the control plane from a paid checkout, the admin's grant, or an old plan invoice, add up to
   more than nothing), checked in the service and the agent before anything is started or charged (`paid_for`), so
-  the free sign-up credits never pay for a GPU machine or a video. The agent's own workspace, a machine without a
+  the free sign-up credits pay for a GPU machine or a video only as far as the catalog's `free` opens them
+  (`moody/control/free.py`): a fixed number of short videos by `generate_video`, each claimed as a row of
+  `free_clips` keyed by account and number before anything is submitted, so two calls cannot take one; the full
+  quality of that clip where the balance covers it; and a fixed number of minutes of each app named, on one tier,
+  one machine at a time (the database's account seat), stopped by the reconciler when they are used, never started
+  with an API key. Such an account runs on the free model on Moody's keys, subagents and fallback no dearer, and an
+  API key drives its agent only on its own Anthropic key or ChatGPT plan. An address at a disposable mail domain
+  (the vendored list and the service role's `blocked_mail_domains`) is granted no sign-up credits, decided in the one
+  call that grants them. The agent's own workspace, a machine without a
   GPU, is open to any account whose balance pays a minute of it, sign-up credits included, under the per-account
   and pool caps (`Config.workspace_per_account`, `Config.workspace_capacity`) and the minute charge every machine
   pays; browser-tab engines and the in-browser game are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
@@ -1041,8 +1060,8 @@ project carries (a `numpy.py`) is never imported in place of a library.
   its `LIBRARIES` table lists, over https, at a public address, and holds each step of a redirect to the same; a
   download stops at 200 MB and 10 minutes, is checked to be a sound before it is kept, and is named from its cleaned
   title and a hash of its id, never from a name the library sends. Titles and authors are strangers' text, printed on
-  one line without markup or control characters. `cutroom listen --page` runs a page's own code in Chrome: a file in a
-  sandboxed frame with no origin and the policy a published page has, its library files served from a loopback port
+  one line without markup or control characters. `cutroom listen --page` and `cutroom look` run a page's own code in
+  Chrome: a file in a sandboxed frame with no origin and the policy a published page has, its library files served from a loopback port
   that answers for those names alone and closes with the command; an address, as any browser opens it. Where Chrome's
   own sandbox cannot start (as root, or on a machine that lets no user make namespaces), it runs without one, and what
   holds such a page is the session's container.

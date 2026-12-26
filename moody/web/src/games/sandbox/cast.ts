@@ -18,12 +18,13 @@
  * name, size, and a hash of their content.
  * @module
  */
-import { Group, Material, type Camera, type Object3D, type Scene, type WebGLRenderer } from 'three';
+import { Group, Material, type Camera, type Object3D, type Scene, type Vector3, type WebGLRenderer } from 'three';
 import type { CharacterTier, GameCharacter, GameFile } from '../bridge';
 import { isMesh, isTexture, type Figure, type Motion } from './figure';
 import { loadModel } from './model';
 import { cutOut, Picture } from './picture';
-import { StandIn } from './standin';
+import { PersonFigure } from './people';
+import { outfitLook, type PersonLook } from './things';
 
 /** How an `apply` settled. */
 export interface Settled {
@@ -60,7 +61,7 @@ export class Cast {
   /** The figure shown. */
   private figure: Figure;
   /** The figure every game starts with, kept for when a character is taken away. */
-  private readonly standIn = new StandIn();
+  private readonly standIn = new PersonFigure(outfitLook('explorer'));
   /** The key of the file the figure shows, or `null` for the stand-in. */
   private shown: string | null = null;
   /** Files that failed, by key, with what was said about them; the last {@link FAILURES_KEPT}. */
@@ -101,6 +102,31 @@ export class Cast {
   /** The clips the figure plays. */
   get clips(): string[] {
     return [...this.figure.clips];
+  }
+
+  /**
+   * Dresses the figure every game starts with.
+   *
+   * @param look How it looks.
+   * @returns Whether it changed.
+   */
+  dress(look: PersonLook): boolean {
+    return this.standIn.dress(look);
+  }
+
+  /** Whether the figure shown takes things into its own hands. */
+  get holds(): boolean {
+    return this.figure === this.standIn;
+  }
+
+  /**
+   * Keeps the hands on what is held.
+   *
+   * @param right Where the right hand holds, in the figure's coordinates, or `null`.
+   * @param left Where the left hand holds, or `null`.
+   */
+  hold(right: Vector3 | null, left: Vector3 | null): void {
+    this.standIn.hold(right, left);
   }
 
   /**
