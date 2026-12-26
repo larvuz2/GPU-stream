@@ -76,7 +76,7 @@ over 510 sounds, which `say.py` splits. Moody's product speaks through another s
 
 ## Waiting for a choice
 
-`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `trials/acting-word-2/` waits for the Gatekeeper. `line-pictures` showed no
+`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `trials/acting-word-2/` is judged: the version in the skill won, about four to one, so nothing changes. `line-pictures` showed no
 difference, and nothing comes of it.
 
 ## For `addons/`: faults of `cutroom motion`, described and not changed

@@ -28,14 +28,16 @@ page also found out how to draw upright.
 ![Five moments of the robot at a red light](gus/code-film.jpg)
 
 **4. Videos of words: a word that does what it means.** "Shrinks" shrinks, "half" splits, "fall" falls, where today every word slams in and stays. *Trial: clearly better in both pairs, two and three to one.* It hid nothing, since anyone sees
-which version acts. The limits the Gatekeeper asked for are in. A word that splits now breaks between two letters, since it could not be read before; that newer version was not judged again. `gus/acting-word.mp4` has it moving, with sound. Two small rules come along, for told stories: what the ending needs is in the picture from the start, and a count or a comparison is drawn, such as last year's height left on the door (better in three pairs of three, from three to two up to four to one).
+which version acts. The limits the Gatekeeper asked for are in. A word that splits now breaks between two letters, since it could not be read before; the Gatekeeper then preferred that newer version by about four to one. `gus/acting-word.mp4` has it moving, with sound. Two small rules come along, for told stories: what the ending needs is in the picture from the start, and a count or a comparison is drawn, such as last year's height left on the door (better in three pairs of three, from three to two up to four to one).
 
 ![Three words that act](gus/acting-word.jpg)
 
-**Tried by agents that had never seen them, all four additions**: six agents got only the skills and a request. All six found the right page by themselves, and five made a good
-clip; the paper boat below is the best. The smoke looked like rock, because its agent left the recipe. What confused them is repaired. `fresh-agents.md` has it all.
+**Tried by agents that had never seen them, all four additions**: nine agents got only the skills and a request, and made ten clips. All nine found the right page by themselves. Seven clips are good, two are fair, and one failed: smoke that looked like rock. A later agent's smoke is smoke.
+The paper boat and the snail below are the best. What confused them is repaired. `fresh-agents.md` has it all.
 
 ![Ten moments of a paper boat stuck in a gutter at night](trials/fresh-agents/c1.jpg)
+
+![Ten moments of a clay snail that wants a strawberry](trials/fresh-agents/c2.jpg)
 
 **Not known**: whether a person using Moody gets better films from them. Nobody has tried them in the live product.
 

@@ -27,7 +27,7 @@ small, with new space above and below them. Three things follow, and one still s
 
 In the wet street (503) that is one line of `city.hpp`: `horiz=.534f, lens=.796f, eyeY=.63f` became `horiz=.66f, lens=1.45f,
 eyeY=.9f`, and the tram went from a fifth of the width to two thirds. In other studies look for `focal`,
-`fov`, `aim(`, or `eye`. Constants fitted to the frame (`.28f*H`) can need the same shift: look for a light or fog that
+`fov`, `aim(`, `eye`, or `view(` (style 4's takes the width of the world it shows). Constants fitted to the frame (`.28f*H`) can need the same shift: look for a light or fog that
 stops at a straight line.
 
 For a feed at 1080 by 1920, words and faces keep out of the top 250, the right 130, and the bottom 370 pixels.
@@ -84,6 +84,7 @@ draw function your `t` and write the subject as a function of it.
   each frame, or keep the camera and move the subject.
 - **Something you can see through blends only with what is drawn already**, and hides what is drawn after. 503 lays its
   road after everything else, so a clear wave over it came out as a dark blob: draw such a thing after the ground.
+- **A `tube` or a `loft` can be open at its ends** (style 4's are): close what shows with a ball.
 - **Change a copy.** `cp -r src/126 src/tall` before editing a header, and build with `-I src/tall`.
 
 ## The story, before the code
@@ -139,7 +140,8 @@ with tempfile.TemporaryDirectory() as folder:
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", f"{folder}/parts.txt", "-c", "copy", film], check=True)
 cover = film[:-4] + ".jpg"                     # the middle frame; name a better one with -ss
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(count / 48), "-i", film, "-frames:v", "1", "-q:v", "2", cover], check=True)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", film, "-vf", f"select='not(mod(n,{max(1, count // 10)}))',scale=216:-2,tile=5x2", "-frames:v", "1", "-fps_mode", "vfr", film[:-4] + "-sheet.jpg"], check=True)
+ten = "+".join(f"eq(n,{i * (count - 1) // 9})" for i in range(10))           # ten moments, the first and the last frame among them
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", film, "-vf", f"select='{ten}',scale=216:-2,tile=5x2", "-frames:v", "1", "-fps_mode", "vfr", film[:-4] + "-sheet.jpg"], check=True)
 opening = subprocess.run(["ffmpeg", "-v", "error", "-i", film, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout
 if sum(opening) / len(opening) < 24:
     sys.exit(f"{film} opens at {sum(opening) / len(opening):.0f} of 255, near black: light its first frame.")

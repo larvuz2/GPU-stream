@@ -17,9 +17,12 @@ In a Bold Words video (`words`), a large word can act: "grow" grows, "shrinks" s
 - **Not on every line.** Keep at least one line in the video that only stands there: by the fourth act in a row it tires.
 - **Whole first.** The word stands complete for half a second before it acts (`wait`, 15 frames at 30 a second), so the
   line has to leave it time: about a second and a half from the word to the next line. Where the voice leaves less,
-  shorten `wait` to no less than 10 and `dur` a little, or let the word only stand.
+  shorten `wait` to no less than 10 and `dur` a little, or let the word only stand. (`grow` is the exception: it arrives small, and stands afterwards.)
+- **Without a voice**, `cutroom motion time --seconds N` spreads the words evenly and gives the acting ones no room, the last one least of all. Move the times in
+  `timing.json` by hand until each has its second and a half.
 - **The word is the largest thing on the screen** once it has grown, and before it shrinks. Where the rest of the line comes out as large, make that smaller.
 - **In the middle of a sentence** ("say *less* than you can do") the word stands between the two parts of the line, in reading order.
+- **Leave `split` between the letters.** A word cut across its middle looks cleverer on a still and cannot be read: a reviewer comparing the two ways could read both halves here, and neither strip there.
 - **Never end the video on a shrunk word.** It leaves an empty screen. A fall is a good last picture.
 
 ## The kind

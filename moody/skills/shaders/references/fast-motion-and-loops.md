@@ -116,7 +116,9 @@ Render it with `seconds` equal to `LOOP_SECONDS` and **without** `loop`, which w
 - **For smoke, keep this `density`** and light it from the difference between two places: folded `fbm` gives veils and wisps.
   `billowFbm` in its place gives hard lumps that look like rock.
 - **Watch the brightness.** Different parts of the noise pass through the frame, so the whole picture can grow lighter and darker once a loop, which shows behind
-  text. Compare the mean brightness of several frames; where it swings by more than a third, add a constant to `q` for another part of the noise, or draw smaller folds.
+  text. Compare the mean brightness of several frames; where it swings by more than a third, draw smaller folds, so that more
+  of them even each other out: multiplying `uv` by 1, 1.6, 2.4, and 3.2 made the brightest frame 2.0, 1.7, 1.5, and 1.2 times the darkest. A constant added to `q` gives another
+  part of the noise, but that is luck: six of them gave from 1.5 to 2.3.
 - **It reads the noise twice.** On a heavy field, drop an octave before giving up the loop.
 - **Not for this:** an object, a creature, a camera's path, or a plume that rises from a source. Give those whole turns, or
   `loop: true`.

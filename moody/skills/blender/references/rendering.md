@@ -145,7 +145,7 @@ cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && ffmp
 
 **`cut_off`** (any render) is a sentence such as `the top of the subject is above the picture on 14 of
 15 frames`; the subject is everything but wide flat ground. `--whole` widens the lens just enough, for
-that render only (a room seen from inside is cut off on every side as it should be: its walls count as subject); use it on the glimpse, the good clip, and the full render alike. A file with no light
+that render only (a room seen from inside is cut off on every side as it should be: its walls count as subject, so look yourself at the frames where what moves is farthest out); use it on the glimpse, the good clip, and the full render alike. A file with no light
 of its own is lent the same light in all three (`fitted`).
 
 **A full clip** is the same command with `--final`, as a job. Run outside a job, one expected to pass
@@ -157,6 +157,9 @@ takes up where it left off**: started again, the same command renders only the f
 missing. Run twice, a 3-frame clip rendered 3 frames, then none; with one frame deleted, that one. A
 frame is under its name only once it is whole, so a render stopped while it wrote one renders that one
 again. Save the file, or change the command, and it starts over.
+
+**A loop that goes out and comes back the same way needs half its frames.** For a lamp that swings as a cosine over 48 frames, from one end at frame 1, render 1 to 25 (`--from 1 --to 25
+--final`), and copy 24 down to 2 as 26 to 48 before making the clip. Only where everything that moves does so, and never with a simulation.
 
 A moving camera needs fewer samples than a still: `--samples 32` with the denoiser held up in a full
 clip. Judge one frame as a still first (`render FILE --camera Walk --frame 48`).
