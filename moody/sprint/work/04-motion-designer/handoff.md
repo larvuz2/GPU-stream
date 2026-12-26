@@ -34,7 +34,7 @@ Shift ending 26 December, about 22:05 UTC.
 
 ## What failed or was not done
 - I looked at frames and measurements only; nobody watched or heard either video at speed.
-- `pre-commit` was not run.
+- `pre-commit` was not run; `ruff check` and `codespell` pass on this folder.
 
 ## Need from others / for Gus
 - For Gus: try V97's trick once on a phone before it is posted.

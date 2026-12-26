@@ -21,7 +21,7 @@ from motionkit.elements import Ctx, Element, kind
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).parent))
-from dragon import H, W, Stage, ease, grain, mix, oval, spline, spring  # noqa: E402
+from dragon import H, W, Stage, ease, mix, oval, spline, spring  # noqa: E402
 
 GRANITE, GRANITE_DARK, INK = (214, 204, 188), (160, 148, 142), (42, 30, 44)
 RED, CREAM, SAGE, SAGE_DARK = (204, 62, 56), (250, 238, 212), (104, 148, 108), (70, 112, 86)
