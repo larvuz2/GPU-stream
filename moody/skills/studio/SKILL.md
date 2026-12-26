@@ -685,6 +685,12 @@ In short:
 
 ## Exact work on picture and sound
 
+[references/one-piece.md](references/one-piece.md) is how a short piece with a voice holds together:
+the voice made first and every cut, press, caption, and effect tied to its words, where a cut goes and
+what a transition means, one place kept across shots, a product's own screen that moves the story, and
+the page that draws a film and a moving screen as one picture. Read it before you plan or cut an ad, a
+social video, or anything where a voice, shots, and a screen have to land together.
+
 [references/footage.md](references/footage.md) has the method for work on picture and sound
 that already exist: a stretch of footage changed by a model and put back in its place, a label,
 a card, or a wipe drawn over a clip, generated pieces joined into one file, a result checked
