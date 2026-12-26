@@ -1198,3 +1198,79 @@ Headline (opening `b`): About 600 people are inside / Adentro hay unas 600 perso
 > moody.tools  
 
 Check: Read against the final mix's `.json` and contact sheets. The operator and both views from the window are drawn, not a record. No source page has been opened.
+
+## V68 · The paper boat and the drain
+
+Headline: the picture alone; no plate
+
+**English** (Shorts title: A paper boat heads for the drain)
+
+> One paper boat. One gutter. One whirlpool in the way.  
+> Watch the twig. A film drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Un barco de papel va directo a la coladera)
+
+> Un barquito de papel. La orilla de la calle. Y un remolino en el camino. <!-- codespell:ignore un -->  
+> No pierdas de vista la ramita. Una película dibujada con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final `.json` and a contact sheet. It shares V27's street, so it goes out weeks after it.
+
+## V83 · This came out flat
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Fixing a flat picture, one setting at a time)
+
+> This picture came out flat. Watch what each setting gives back.  
+> Drawn in code, developed in LightCraft in a browser tab. The original never changes.  
+> moody.tools  
+
+**Español** (título de Shorts: Cómo levantar una imagen plana, ajuste por ajuste)
+
+> Esta imagen salió plana. Mira lo que le devuelve cada ajuste.  
+> Dibujada con código y revelada en LightCraft, en una pestaña del navegador. El original nunca cambia.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final `.json`. The picture is not a photograph, and Moody's agent did not choose the settings.
+
+## V78 · The race on the window
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: A raindrop race, and the small one is losing)
+
+> First to the bottom wins. You know this race.  
+> Stay for the move the small drop makes. A film drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Carrera de gotas, y la chiquita va perdiendo)
+
+> Gana la que llegue primero abajo. Tú conoces esta carrera.  
+> Quédate a ver la jugada de la gota chiquita. Una película dibujada con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final `.json` and a contact sheet. Keep the winner out of your replies.
+
+## V74 · The goldfish and the paw
+
+Headline (cover): Every night, the cat comes back / Cada noche, el gato regresa (only the English plate is cut)
+
+**English** (Shorts title: Every night, a paw at the fishbowl)
+
+> Every night the cat comes back to the bowl.  
+> Count the marks on the floor, and stay for what it was after. A film drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Cada noche, una pata en la pecera)
+
+> Cada noche el gato regresa a la pecera.  
+> Cuenta las marcas en el piso y quédate a ver qué buscaba. Una película dibujada con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final `.json` and a contact sheet.
