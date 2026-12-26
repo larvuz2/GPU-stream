@@ -96,3 +96,13 @@ One enters, V75, so V53 leaves. The order now: V27, V32, V71, V68, V48, V60, **V
 - No fact is left among the fifteen, except the one line at the end of V75. Keep V53, V62, V69, and V81 in the first two weeks of the calendar, between the stories.
 - V75 is the first film with an invitation of its own. V81 and V16 share a subject: three weeks between them.
 - Once they are changed, V87 may enter at about 9 and V85 at about 10. V88 will not: it is the third demo to post, after V80 and V83.
+
+## Changed at 20:30 UTC
+
+Three enter, V82, V87, and V85, so V30, V80, and V01 leave. The order now: V27, V32, V71, **V82** (the cloud), V68, V48, V60, V75, V67, V74, **V87** (the dragon's birthday), **V85** (the starlings), V66, V70, V55.
+
+- **Next in line:** V30, V80, V01, V53, V62, V69, V81, V65, V29, V64, V51, V78, V77, V49, V23, V24.
+- V30, V80, and V01 are as good as before. Keep V80 as the first demo to post and V01 as the first spectacle: fourteen of these fifteen are stories, and fifteen posts of one kind are not a plan.
+- V85 is a fact among the fifteen again. Put it early.
+- V82, V68, and V78 all have rain, and V82 and V27 a street: some days between any two of them.
+- V88 passed and is not among the fifteen: the third demo to post, after V80 and V83. V91 may take the second place, V86 may enter at about 12, and V20 is next in line, once they are changed.
