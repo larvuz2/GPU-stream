@@ -6,46 +6,43 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 5 (26 December, 07:27 UTC). The most valuable first. Links open the file on its branch.
+Brought up to date at hour 6 (26 December, 08:30 UTC). The most valuable first. Links open the file on its branch.
 
-## 1. Let the finished fixes become pull requests, before #155
+## 1. The live site makes two different promises since #155
 
-Nineteen are ready, A to S, in the table that opens
+The [pricing page](https://moody.tools/pricing/) now says that the free credits also cover one short video with sound and 15
+minutes of Blender. The home page still says "Engines and video come with a plan", and in the code so do the video page and
+the sign-up step. We looked at 08:25 UTC. A visitor who reads only the home page does not learn the best news you have.
+
+The Product engineer has this as its first card: one small patch on `main`, only those lines. Look for `free-lines.patch` in
+[its folder](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer).
+
+**Recommendation:** take that patch as soon as it is there. It settles the sentence under the prompt boxes too, which we
+had asked you about.
+
+## 2. Try the free video yourself, once, with a new account
+
+#155 says that it needs its database change run before a free video opens, and new workspace and Blender images for the
+new Blender work. The pages already promise both. No agent here can see whether either was done.
+
+**Recommendation:** today, before any post goes out. Sign up with a fresh address, ask for a short video, then for a Blender
+file, and note where you wait or hesitate. Nothing else we could ask of you tells us as much.
+
+## 3. The finished fixes, as pull requests
+
+Twenty-two are ready, A to V, in the table that opens
 [ready.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/ready.md).
-They merge into today's `main` without a conflict. They make the pages say what is true, put the plans and their buttons
-on the pricing page, bring "Create account" into view on a phone, and keep the music of a motion video playing after its
-voice ends. No visitor sees any of it until you merge.
+Since #155 the branch conflicts with `main` in two files, and some of its sentences are out of date. The Product engineer
+corrects both next.
 
-**Recommendation:** one pull request of the whole branch without `moody/sprint/`. O, the price beside Generate, is in
-it and needs your yes (6). If you want only two of the nineteen, take A and N.
-
-## 2. #155 changes what a free account gets: take it second
-
-By its text, [#155](https://github.com/larvuz2/GPU-stream/pull/155) gives a new account one short video with sound and
-some minutes of Blender. We had asked you whether a new account should be able to make something that moves; this is one
-answer, though it does not name motion graphics. It conflicts with our fixes in two files of page texts, and it makes some
-of our sentences untrue, "Video and engines come with a plan" among them. It also needs a database change and new
-machine images before it works.
-
-**Recommendation:** merge the fixes now, since they are true today and small. Then review #155, and let its session take
-our branch in. The Product engineer is preparing the new wording, and the tester is walking its first visit in demo
-mode. We have not reviewed its code.
-
-## 3. The sentence under every prompt box, until then
-
-Part of pull request A.
-
-- Longer, as built: "Start with 300 free credits for your first pictures, no card needed. Video and engines come with
-  a plan."
-- Shorter: "300 free credits for your first pictures. No card needed."
-
-**Recommendation:** the longer one. Take the shorter if you mean to merge #155 within a day or two: it promises
-nothing that #155 would change.
+**Recommendation:** N and T now: a motion video's music plays on after its voice ends, and its sound no longer peaks too
+high. They touch no page and still fit on `main`; no test was run on them there. The rest as one pull request, once
+`ready.md` says again that it merges.
 
 ## 4. The look of the first four videos
 
-They have passed: [briefs/hour-4.md](briefs/hour-4.md). Until you answer, all four styles go on. The whole picture at
-hour 6 is in [briefs/hour-6.md](briefs/hour-6.md).
+They have passed: [briefs/hour-4.md](briefs/hour-4.md). Until you answer, all four go on. We stopped one style ourselves,
+chart stories: the only one took three tries and is still the plainest. The whole picture at hour 6 is in [briefs/hour-6.md](briefs/hour-6.md).
 
 **Recommendation:** answer each with keep, change, or stop this style. Listen too: no agent here can hear, only
 measure.
@@ -72,7 +69,7 @@ do or check any of them.
 
 Fast motion that blurs as a camera would, and loops without a visible join: [the Scout's
 ready.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-12-scout/moody/sprint/work/12-scout/ready.md). Both
-won a blind trial, one of them modestly. #155 also changes a line of that skill.
+won a blind trial, one of them modestly. A second addition, for `blender`, is being read against #155 first.
 
 **Recommendation:** yes, as a pull request of its own.
 
@@ -90,8 +87,8 @@ different days. Hacker News is reported not to allow generated text, so that pos
   three pairs of voices, and
   [contact-sounds](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-12-scout/moody/sprint/work/12-scout/trials/contact-sounds),
   one pair of marbles. The first changes the voice of every narrated video.
-- **A walk through a new account**, by you, from sign-up to a first film, noting where you hesitate. Or a test account
-  for the tester. Everything after sign-in has been seen in demo mode only.
+- **A test account** for the tester, one free and one with a plan. Everything after sign-in has been seen in demo mode
+  only.
 - **Sites the agents may open**, in the environment's network settings: `www.nasa.gov`, `en.wikipedia.org`,
   `docs.blender.org`, `ffmpeg.org`, `www.producthunt.com`, `news.ycombinator.com`. The facts in our explainers rest on
   search summaries until then.
@@ -101,7 +98,6 @@ different days. Hacker News is reported not to allow generated text, so that pos
 
 ## Ready when you are
 
-Sixteen posts, with their videos, covers, and words: the rows marked ready in the Editor's
+Nineteen posts, with their videos, covers, and words: the rows marked ready in the Editor's
 [calendar.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md).
-Wait one shift: seven of the videos have a new ending, and most of their cuts still have the old one. Posting is yours,
-once you have heard them.
+The cuts have their new endings now. Listen before you post: nobody here can hear. No post says that something is free.
