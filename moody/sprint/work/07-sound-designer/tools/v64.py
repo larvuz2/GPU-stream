@@ -66,6 +66,10 @@ def bed() -> np.ndarray:
     synth.place(out, synth.bell(hz("D4"), 1.8, -0.2), 23.5, 0.28)
     for i, (note, pan) in enumerate((("D5", -0.5), ("F#5", 0.5), ("G5", -0.2), ("B5", 0.2))):
         synth.place(out, synth.bell(hz(note), 2.2, pan), 24.6 + 0.14 * i, 0.26)
+    # The frame splits: hers above, his below.
+    synth.place(out, synth.whoosh(0.6, 642), 24.05, 0.3)
+    for note, pan in (("G3", -0.5), ("B3", 0.5)):
+        synth.place(out, synth.pluck(hz(note), 1.8, pan, 730), 24.25, 0.35)
     return synth.room(out, 0.75, 0.2)
 
 

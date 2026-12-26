@@ -1,7 +1,7 @@
 {
   "card": "V64",
   "title": "Your rainbow is not my rainbow",
-  "style": "GLSL story: one shower seen from two places, then from behind with every drop",
+  "style": "GLSL story: one shower seen from two places, then from behind with every drop, ending on both bows",
   "feature": "shaders and video made from code",
   "claims": [
     {
@@ -23,6 +23,10 @@
     {
       "text": "In the picture: sun 12 degrees up, a thin curtain of rain 30 m ahead, the two 8 m apart (about ten steps), lit drops from 40.5 to 42.6 degrees. A real shower has depth, so a real bow has no single spot on the ground.",
       "source": "moody/sprint/work/03-shader-artist/v64/v64.glsl; the tree and haystack are placed where each computed bow meets the curtain's foot."
+    },
+    {
+      "text": "The last frame shows the two story views at once, one above the other: her bow by the tree, his on the haystack.",
+      "source": "v64/make.py puts together frames of the two computed views."
     }
   ],
   "credits": [

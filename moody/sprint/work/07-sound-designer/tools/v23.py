@@ -24,6 +24,7 @@ import synth
 from mix import duck, finish, load, under
 from synth import RATE, hz
 from v55 import flap, noise, swept
+from v67bed import squeak
 
 LENGTH = 18.6
 
@@ -99,6 +100,12 @@ def main() -> None:
     for delay, gain in ((0.0, 0.6), (0.16, 0.3), (0.27, 0.15)):
         synth.place(sounds, synth.bell(hz("E7"), 0.5, -0.3), landed + delay, gain)
     synth.place(sounds, swept(400, 800, 0.2, -0.3), cue("back"), 0.18)
+    # The mill turns from the wind's line to the end, a dry creak on every turn, and the fox pads back on.
+    for i, at in enumerate(np.arange(cue("then", 6), LENGTH - 0.3, 0.72)):
+        synth.place(sounds, squeak(150 + 12 * (i % 2), 105, 0.22), float(at), 0.07)
+    for i in range(4):
+        synth.place(sounds, synth.tick(590 + i), cue("never", -4) + 0.13 * i, 0.45)
+    synth.place(sounds, synth.whoosh(0.7, 594), cue("back"), 0.25)
 
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
