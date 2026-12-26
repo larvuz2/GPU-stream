@@ -120,6 +120,7 @@ from generation import (
 )
 from scripted_api import ScriptedKeys
 from test_chatgpt_plan import JWKS, signed
+import scripted_fal
 from scripted_fal import (
     EDIT, FILES, HAPPY_WAN, IMAGE_TO_3D, MESH, MUSIC, QUICK, REALTIME, RETIRED, STORYBOARD, STORYBOARD_EDIT, SUNBURST, TEXT_TO_3D,
     TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
@@ -2463,6 +2464,10 @@ class FakeFal:
         """No catalog: a test that reads one sets the scripted provider (`fal_catalog`)."""
         raise CatalogUnreachable("there is no catalog")
 
+    def schema(self, endpoint: str) -> Any:
+        """No schema either, so nothing is known of what an endpoint leaves a call to."""
+        raise CatalogUnreachable("there is no catalog")
+
     def cost(self, model: str, units: dict[str, float]) -> float | None:
         if model in {endpoint for pair in VIDEO_MODELS.values() for endpoint in pair}:
             return round(0.473 * units["second"], 4) if "second" in units else None
@@ -2514,7 +2519,7 @@ def config(**changes: Any) -> Config:
 # defaults in the test below.
 CONFIG_SHOWN = {
     "supabase_url", "site_url", "agent_model", "agent_loop", "github_app_client_id", "github_app_slug", "epic_client_id",
-    "discord_client_id", "turnstile_site_key", "api_url", "play_url", "agent_effort", "agent_fallback_model",
+    "discord_client_id", "turnstile_site_key", "api_url", "play_url", "agent_effort", "opening_effort", "agent_fallback_model",
     "agent_model_balanced", "agent_model_light", "anthropic_base_url", "loop_root", "loop_cli", "mail_from",
 }
 
@@ -4556,6 +4561,28 @@ def test_a_covered_generation_runs_at_no_balance_while_the_perk_has_room(studio,
     assert [row["endpoint"] for row in store.tables["perk_usage"].values()] == [endpoint]
 
 
+def test_a_perk_on_a_model_no_preset_runs_covers_the_calls_that_name_it_and_never_the_quick_presets(studio, fal_catalog, monkeypatch):
+    client, model, store = studio.client, studio.model, studio.store
+    seedream = generation.SEEDREAM[0]
+    monkeypatch.setitem(scripted_fal.ENDPOINTS, seedream, {
+        **scripted_fal.ENDPOINTS[TEXT_TO_IMAGE], "entry": ("Seedream 5.5", "text-to-image", "Pictures from words.", "active"),
+    })
+    migrate(store)
+    bring_key(studio)
+    made = perk(studio, endpoints=list(generation.SEEDREAM), day_cap=5, period_cap=5, unit_usd=0.03)
+    film = new_project(client)
+    store.profiles[ALICE.id].update(plan="plus", plan_status="active", credits=0)
+    week_spent(store, ALICE, "plus")
+    named, quick = use("generate_image", prompt="A lamp", model=seedream), use("generate_image", prompt="A lamp", model="quick")
+    model.script(reply(named), reply(quick), reply(say("Done.")))
+    message(client, film["id"], "A lamp on Seedream")
+    told = tool_results(model.requests[-2])[named["id"]]
+    assert not told.get("is_error"), told
+    assert tool_results(model.requests[-1])[quick["id"]]["is_error"], "the quick preset is another model"
+    assert [row["endpoint"] for row in store.tables["perk_usage"].values()] == [seedream]
+    assert ended(client, film["id"])[0]["perk"] == made
+
+
 def test_every_offer_admin_route_needs_the_password_and_is_never_stored(offering):
     client = offering.client
     promotion, made = promote(offering), perk(offering)
@@ -5747,7 +5774,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     # fal was asked for the right models, the references as positional names and signed links
     (sheet_model, sheet), (still_model, still), (shot_model, shot) = fal.calls
     assert sheet_model == IMAGE_MODELS["nano-banana-2"][0] and "image_urls" not in sheet and sheet["num_images"] == 2
-    assert still_model == IMAGE_MODELS["quick"][1] and still["image_size"] == "portrait_16_9"
+    assert still_model == IMAGE_MODELS["quick"][1] and still["aspect_ratio"] == "9:16"
     assert still["prompt"] == "@Image1 at the lamp\n\n@Image1 is Mara."
     assert shot_model == VIDEO_MODELS["standard"][1] and shot["duration"] == "6" and shot["resolution"] == "720p"
     assert shot["prompt"] == "Wide shot: @Image1 climbs the stairs.\n\n@Image1 is Mara."
@@ -8947,8 +8974,8 @@ def test_the_loops_process_is_started_with_the_key_and_the_turns_own_directories
     monkeypatch.setenv("MODAL_TOKEN_SECRET", "as-never")
     monkeypatch.setenv("FAL_KEY", "fal-never")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.test:3128")
-    settings = Settings(key="sk-ant-test", model="claude-fable-5-2", effort="high", thinking=True, fallback_model="", budget_usd=1.0,
-                        turn_limit=10, context_tokens=150_000, base_url="http://127.0.0.1:9", passed=frozenset({"HTTPS_PROXY", "NOT_SET_ANYWHERE"}), cli="")
+    settings = Settings(key="sk-ant-test", model="claude-fable-5-2", effort="high", opening_effort="medium", thinking=True,
+                        fallback_model="", budget_usd=1.0, turn_limit=10, context_tokens=150_000, base_url="http://127.0.0.1:9", passed=frozenset({"HTTPS_PROXY", "NOT_SET_ANYWHERE"}), cli="")
     with Workspace(str(tmp_path / "loop"), "project-1") as workspace:
         variables = child_environment(settings, workspace)
         assert variables["ANTHROPIC_API_KEY"] == "sk-ant-test" and variables["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:9"
@@ -14665,7 +14692,7 @@ def test_words_the_person_typed_and_a_casts_voice_clip_are_voiced_without_being_
 def test_a_story_film_shows_its_numbered_story_before_its_first_picture_is_made(studio):
     client, fal, model = studio.client, studio.fal, studio.model
     film = new_project(client, style="mf-photoreal")
-    first, again = (use("generate_image", prompt="Mara at the lamp, night", aspect_ratio="9:16") for _ in range(2))
+    first, again = (use("generate_image", prompt="Mara at the lamp, night", aspect_ratio="9:16", model="best") for _ in range(2))
     story = "The story:\n1. Mara lights the lamp.\n2. A boat drifts close.\n3. MARA: \"Come home.\"\n4. The boat turns to the light."
     model.script(reply(first), reply(say(story), again), reply(say("The first picture.")))
     message(client, film["id"], "A short drama about a lighthouse keeper")
@@ -14677,7 +14704,7 @@ def test_a_story_film_shows_its_numbered_story_before_its_first_picture_is_made(
 def test_a_story_films_picture_made_again_with_no_story_shown_is_held_once_more_and_then_runs(studio):
     client, fal, model = studio.client, studio.fal, studio.model
     film = new_project(client, style="mf-photoreal")
-    first, again, third = (use("generate_image", prompt="Mara at the lamp, night", aspect_ratio="9:16") for _ in range(3))
+    first, again, third = (use("generate_image", prompt="Mara at the lamp, night", aspect_ratio="9:16", model="best") for _ in range(3))
     model.script(reply(first), reply(again), reply(third), reply(say("The first picture.")))
     message(client, film["id"], "A short drama about a lighthouse keeper")
     assert tool_results(model.requests[1])[first["id"]]["is_error"]
@@ -14692,7 +14719,7 @@ def test_a_story_films_story_shown_on_a_card_lets_its_first_picture_run(studio):
     parts = ["1. Mara lights the lamp.", "2. A boat drifts close.", "3. The boat turns to the light."]
     brief = use("show_ui", title="The Keeper's Light", components={"type": "stack", "children": [
         {"type": "text", "text": "A keeper brings the last boat home."}, *({"type": "text", "text": part} for part in parts)]})
-    picture = use("generate_image", prompt="Mara at the lamp, night", aspect_ratio="9:16")
+    picture = use("generate_image", prompt="Mara at the lamp, night", aspect_ratio="9:16", model="best")
     model.script(reply(brief), reply(picture), reply(say("The first picture.")))
     message(client, film["id"], "A short drama about a lighthouse keeper")
     assert not tool_results(model.requests[2])[picture["id"]].get("is_error") and len(fal.calls) == 1, "a card's lines are shown words"

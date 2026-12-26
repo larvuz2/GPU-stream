@@ -32,4 +32,5 @@ Words that helped:
 - A move with its end: "ends on a knees-up shot, no closer".
 
 Never send the gray video as a reference here: a model may hand the shapes back. Where the person
-wants the draft's exact motion, use `cinematic`'s handoff (`motion="clip"`, made on `happy-wan`, 2 to 45 seconds).
+wants the draft's exact motion, use `cinematic`'s handoff (`motion="clip"`, made on `happy-wan`, 2
+to 45 seconds).

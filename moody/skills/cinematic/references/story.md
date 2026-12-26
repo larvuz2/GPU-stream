@@ -14,8 +14,9 @@ what happens and their lines stay as they wrote them, sharpened only where they 
 Write one film, not a menu: from their ask, find a few stories in your head that differ in place
 and feeling, and write the strongest one out. The person meets it first as the brief
 (development.md): the story in two or three lines, the characters as keywords, the structure.
-The film written out is shown once the style is picked (short shots with their cast sheet, a
-movie with its locked cast), and changed again after it is made.
+They lock it on the film card with its key picture and its faces, and the film written out goes in
+the message that makes the references, to read while they are made: a change they ask for then is
+one edit of it, and nothing waits.
 
 ## Short shots
 
@@ -38,7 +39,7 @@ Five parts, in this order, in the shots the length allows:
    pie, a folded drawing. It comes back at the end, so show it clearly the first time.
 4. **The turn of time or place** (1 or 2 shots). An empty chair, a wall of photographs older
    each time, or a small italic time card ("thirty years later"). The same place, older faces:
-   that is what the cast sheet's two ages are for.
+   that is what the two ages of one person are for (casting.md).
 5. **The answer** (4 or 5 shots, then the last line). The first moment again with the roles
    reversed: the same object, often the same words. The last line is a callback or a single
    word that changes everything, then a held picture while the score ends. No moral, nothing
@@ -98,7 +99,7 @@ THE EXTRA SLICE. 14 shots, about 48 seconds.
 ```
 
 The film never says the diner was for sale: the stacked stools and the last line tell it. Show
-the film like this, with its running time, in the message that starts the cast, and go on.
+the film like this, with its running time, in the message that makes the character sheets, and go on.
 Asked for about 15 seconds, the same story is six shots: 2, 3, 7, 10, 12, and 14.
 
 ### A film for the person's app or product
@@ -118,8 +119,8 @@ It goes in the post's words, and `"title": true` on the last shot sets it on scr
 
 1. **The frame**, decided from the ask and named in the brief: vertical, 9:16, unless they ask
    for horizontal or the material is plainly made for a wide screen (a trailer for a cinema,
-   "widescreen", "like a cinema film"): 16:9, or 21:9 for a wide scope look. Every style option,
-   storyboard, and take is made in the frame named. The look is the style picked from pictures
+   "widescreen", "like a cinema film"): 16:9, or 21:9 for a wide scope look. The key picture and every
+   storyboard and take are made in the frame named. The look is the one locked on the look card
    (development.md).
 2. **The premise in a line**, offered: their idea, written back sharper, or one of your own. A
    vertical drama's premise names the hook (what the first three seconds show) and the last
@@ -133,9 +134,9 @@ It goes in the post's words, and `"title": true` on the last shot sets it on scr
    plainly, one line a take: where, who, what changes, how many seconds, its lines of dialogue,
    and its shots numbered with their starts in seconds. Never pad a take, never squeeze a beat
    to fit one. prompt.md ("Timing a take") has the timing.
-5. **Show it**, every line in full, with the locked cast, and have it confirmed before the
-   storyboards (development.md, step 5); on the direct route, in the message that starts the
-   work.
+5. **Show it**, every line in full, in the message that makes the references (development.md,
+   "Reply 3"), and go on to the storyboards; the person reads the beats again on the take card,
+   where they can edit them. On the direct route, show it in the message that starts the work.
 
 Start `cast.md` (casting.md, "The cast list") with the premise, the frame, the look line, and
 the take list. The next episode of a show adds its takes to the same `cast.md` and begins from

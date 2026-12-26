@@ -226,6 +226,7 @@ and set:
 | `MOODY_AGENT_MODEL_BALANCED`, `MOODY_AGENT_MODEL_LIGHT` | The models a subagent runs on when its definition says `model: balanced` or `light`, `claude-sonnet-5-6` and `claude-haiku-5-5` unless set; `inherit` is the agent's own. The builder model picked in the admin page comes before `..._BALANCED` |
 | `MOODY_AGENT_FALLBACK_MODEL` | A model the loop asks instead where the agent's own is overloaded or declines a request; none unless set |
 | `MOODY_AGENT_EFFORT` | How hard the model works on each step: `low`, `medium`, `high`, `xhigh`, or `max`; `high` unless set |
+| `MOODY_OPENING_EFFORT` | How hard it works, instead, while a film's, commercial's, series', or music video's ideas are still being found, in the same words; `medium` unless set, and never above `MOODY_AGENT_EFFORT` |
 | `MOODY_AGENT_THINKING` | `false` to run the agent without thinking; unset, it thinks as much as a step needs and the conversation shows a summary |
 | `MOODY_TURN_BUDGET_USD` | What one turn may spend on the model, in dollars as the loop prices it, for an account that has not set its own in the app; `15` unless set. Generation and engines are not in it |
 | `MOODY_TURN_LIMIT` | The most steps one turn may take, for an account that has not set its own; `200` unless set |

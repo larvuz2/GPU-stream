@@ -31,15 +31,13 @@ Moody's, then the one that takes what the others cannot, the first that fits
 what the call gives (`fits`). A film with a recorded voice, a reference clip,
 over nine pictures, or no sound goes to Happy Wan by itself, and the agent is
 told so in one line. A resolution the model lacks never changes the model: its
-own is used, and said.
+own is used, and said. Neither does a length it does not make, short of its
+longest: the next one up is made, and said (`Offer.length`).
 
 An `Offer` is what a model takes and makes. A preset's is written in the
 preset (`preset_offer`, no network); an endpoint's is read from its schema
 (`endpoint_offer`). A take's card holds offers as `Offer.as_data` (the models
 it may be switched to), and `Offer.from_data` reads them back.
-
-Neither does a length it does not make, short of its longest: the next one up
-is made, and said (`Offer.length`).
 
 **What a generation tool's line prints** on the page passes `shown`, which
 names models where an endpoint id stood and says nothing of the provider. Any
@@ -167,7 +165,7 @@ FEATURED = {
     ),
     "image": (
         "nano-banana-2", "best", "storyboard", "quick", "openai/gpt-image-2.6/sunburst/text-to-image",
-        "google/nano-banana-lite", "ideogram/v4.6", "blackforestlabs/flux-3.1/text-to-image", "meta/muse-image-2",
+        "google/nano-banana-lite", "ideogram/v4.6", "blackforestlabs/flux-3.1/text-to-image",
     ),
 }
 # The families the presets stand for, which are not listed a second time
@@ -175,7 +173,7 @@ PRESET_FAMILIES = {
     "video": frozenset({
         "kling/v4.5-preview", "alibaba/happy-wan", "meta/muse-video-2", "bytedance/seedance-2.5", "bytedance/seedance-2.5/flash",
     }),
-    "image": frozenset({"fal-ai/nano-banana-pro", "fal-ai/nano-banana-2", "bytedance/seedream/v5.5", "google/nano-banana-3"}),
+    "image": frozenset({"fal-ai/nano-banana-pro", "fal-ai/nano-banana-2", "meta/muse-image-2", "google/nano-banana-3"}),
 }
 # What a preset's row says under its name
 NOTES = {"kling-draft": "Quick drafts, finished in 1080p", "kling": "1080p"}
@@ -183,7 +181,7 @@ ONE_PICTURE, WORDS_ONLY, FROM_PICTURES = "Takes one picture", "Words only", "Sta
 # Who makes each preset
 PRESET_MAKERS = {
     "kling-draft": "Kuaishou", "kling": "Kuaishou", "happy-wan": "Alibaba", "long": "Meta", "standard": "ByteDance",
-    "fast": "ByteDance", "draft": "ByteDance", "nano-banana-2": "Google", "best": "Google", "quick": "ByteDance",
+    "fast": "ByteDance", "draft": "ByteDance", "nano-banana-2": "Google", "best": "Google", "quick": "Meta",
     "storyboard": "Google",
 }
 
@@ -419,13 +417,17 @@ def fits(offer: Offer, need: Need) -> str | None:
             return f"takes at most {most} {noun}" if most > 1 else f"takes one {noun.removesuffix('s')} at most"
         if noun != "pictures" and offer.pictures and not offer.clips and not offer.sounds:
             return "takes pictures only"
+        if noun == "clips" and offer.pictures and offer.sounds:
+            return "takes only pictures and sounds as references"
         return f"takes no {noun}"
     if need.seconds is not None and offer.length(need.seconds) is None:
         return f"makes at most {offer.seconds[1]} seconds"
     if need.shape not in (None, "auto") and offer.shapes and need.shape not in offer.shapes:
         return "keeps the picture's own shape" if offer.opens and offer.shapes == ("auto",) else f"does not make {need.shape}"
+    if need.shape == "auto" and offer.id in PRESETS["video"] and offer.shapes and "auto" not in offer.shapes:
+        return "makes no auto frame"
     if need.silent and not offer.silent:
-        return "always makes sound" if offer.id in PRESETS["video"] else "has no switch for its sound"
+        return "always has sound" if offer.id in PRESETS["video"] else "has no switch for its sound"
     return None
 
 

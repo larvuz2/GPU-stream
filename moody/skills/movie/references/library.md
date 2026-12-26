@@ -14,7 +14,7 @@ written; the wording of prompts is in prompting.md.
 
 ## Sections
 
-Set them once the brief is settled, in the order the person should see them:
+Set them once the film card is locked, in the order the person should see them:
 
 ```text
 set_library_sections(sections=["Characters", "Environments", "Props", "Logos", "Look", "Tests", "Shots", "Archive"])
@@ -26,10 +26,10 @@ set_library_sections(sections=["Characters", "Environments", "Props", "Logos", "
 | Environments | Each place at each time of day the story uses, and its reverse angle |
 | Props | Objects the story turns on. A commercial has Products instead, first in the list |
 | Logos | The title, the production's mark, and marks that appear in the film's world. A commercial has Brand: the real logo files, colors, and type |
-| Look | The style frames and the approved style line (`@look`) |
+| Look | The key picture and the approved style line (`@look`) |
 | Tests | Stills and clips that test entries together and in motion |
 | Shots | Every kept take |
-| Archive | Candidates that were not chosen and looks that were replaced, so the person can find them again |
+| Archive | Options that were not picked and looks that were replaced, so the person can find them again |
 
 Add a section when the work needs one: Wardrobe when costumes change, Music for the score
 and its cues, References for what research found. A section that still has entries stays in
@@ -44,12 +44,12 @@ reused for something else, and fixed once made: no tool changes a tag.
 |---|---|---|
 | A character | the name | `@mara` |
 | A view or variant of one | the base, then what differs | `@mara-face`, `@mara-wet`, `@mara-age8` |
-| A candidate look | the base, `-look-`, a letter | `@mara-look-b` |
+| An option of a face, where the person asked to choose | the base, a letter | `@mara-b` |
 | An environment | the place, then the time | `@kitchen-night` |
 | Its reverse angle | the base, `-reverse` | `@kitchen-night-reverse` |
 | A prop or product | the name | `@locket`, `@bottle` |
 | A logo | `logo-`, then which | `@logo-title` |
-| The style | `@look`; a candidate direction `@look-`, then its name | `@look-noir` |
+| The style | `@look`; a direction to compare `@look-`, then its name | `@look-noir` |
 | A test | `test-`, then what it tests | `@test-mara-kitchen` |
 | A take | scene, shot, take | `@s01-sh20-t2` |
 
@@ -84,7 +84,7 @@ library_upsert(section="Characters", name="Mara", tag="@mara",
 **Generate a picture into an entry:**
 
 ```text
-generate_image(prompt="...", references=["@mara-look-b"], aspect_ratio="16:9", save_to={"tag": "@mara"})
+generate_image(prompt="...", references=["@mara", "@look"], aspect_ratio="16:9", save_to={"tag": "@mara"})
   -> Generated 1 image. Saved to @mara (Characters) as its newest media.
      {"model": "...", "saved_to": "@mara", "seed": ...}
 ```
@@ -96,8 +96,8 @@ generate_image(prompt="...", references=["@mara-look-b"], aspect_ratio="16:9", s
   entry replaces its reference. So keep `count` at 1 for anything saved: with more, all of them
   land in one entry and only the last can be referenced.
 - `aspect_ratio`, the `model` choices, and the most references a call takes are in the tool's
-  parameters. The default model is for anything that becomes a reference; `model: "quick"` is for
-  exploration that will be thrown away.
+  parameters. Leave `model` out: the person's image model. `resolution: "1K"` is for what the person has
+  not locked yet, shown at once; left out (2K), for the references made from what they locked.
 
 What a refusal looks like, and what to do:
 
@@ -116,8 +116,8 @@ nothing cropped. It ends with the film's style line, like every prompt, and atta
 reference for its style only, so the picture and the words both carry the style.
 
 - **A character:** a turnaround sheet (front, three-quarter, profile, and back in one 16:9
-  image, full body, the same clothes in every view) is the entry's reference. A face close-up
-  (1:1) is an entry of its own, for close shots.
+  image, full body, the same clothes in every view) is the entry's reference. No other angle is a
+  picture of its own. A face close-up (1:1) is an entry of its own only where close shots need it.
 - **An environment:** the empty establishing wide at the film's aspect ratio, with the time of
   day and the key light stated. The reverse angle, for scenes shot both ways, is an entry of its
   own made with the first as its reference.
@@ -126,74 +126,62 @@ reference for its style only, so the picture and the words both carry the style.
 - **A logo:** the mark flat and centered on plain white or black, no mock-up. It is a concept:
   see [Logos](#logos).
 
-## A character, from description to approved reference
+## A character, from the locked face to the reference
 
-Each step is one checkpoint or one call. The same order makes an environment or a prop, with the
-views above.
+The same order makes an environment or a prop, with the views above: one picture each, made from its
+description in the message with the sheets.
 
-1. **Describe.** Write the entry with its one-sentence description and no status yet
-   (`library_upsert`, as above). The sentence was settled with the person in the brief.
-2. **Candidates.** Two to four looks that differ within the description (the face, the hair, the
-   bearing), each in its own call and its own entry, so the pick has a tag of its own:
-
-   ```text
-   generate_image(prompt="<portrait prompt>", aspect_ratio="3:4",
-     save_to={"section": "Archive", "name": "Mara, look A", "tag": "@mara-look-a"})
-   generate_image(prompt="<portrait prompt>", aspect_ratio="3:4",
-     save_to={"section": "Archive", "name": "Mara, look B", "tag": "@mara-look-b"})
-   ```
-
-3. **The pick.** Show the candidates as a gallery card the person picks from (`show_ui` with
-   `waits: true`; the `cards` skill has the components), or ask with `ask_user` and the tags as
-   options. None of them: change the description with the person and make new candidates.
-4. **The sheet.** With the pick as the only reference, generate the turnaround sheet into the
-   character's own entry, with `look: true` so you can check that every view is there and no
+1. **The face** the person locked on the film card (the `cinematic` skill's
+   [opening](../../cinematic/references/development.md)) is in the character's own entry, `@mara`, with
+   its one-sentence description. A character the breakdown adds later gets theirs the same way: one
+   face at `resolution="1K"`, made with `@look`, shown on a card whose `approves` names them.
+2. **The sheet.** With the face and `@look` as references, generate the turnaround sheet at 2K
+   into the character's own entry, with `look: true` to see that every view is there and no
    garment carries a maker's mark (the `cinematic` skill's casting.md, "Clothes no maker is known
    by", says how to keep one off and how to take one off). It is now what `@mara` sends to every
-   prompt, and its `view` is `sheet` (step 6), which a take on `model="cinematic"` requires of
-   every character:
+   prompt, and its `view` is `sheet`, which a take on `model="cinematic"` requires of every
+   character:
 
    ```text
-   generate_image(prompt="Character turnaround sheet of @mara-look-b, the same woman as the reference, ...",
-     references=["@mara-look-b"], aspect_ratio="16:9", save_to={"tag": "@mara"})
+   generate_image(prompt="Character turnaround sheet of @mara, the same woman as the reference, ...",
+     references=["@mara", "@look"], aspect_ratio="16:9", look=true, scene="none",
+     save_to={"tag": "@mara", "status": "approved", "metadata": {"view": "sheet"}})
    ```
 
-5. **The face**, as its own entry made from the sheet:
+3. **The close-up**, only where the shot list has close shots of them, as its own entry made from the
+   sheet:
 
    ```text
    generate_image(prompt="Close-up portrait of @mara, the same woman as the reference, ...", references=["@mara"],
-     aspect_ratio="1:1", save_to={"section": "Characters", "name": "Mara, face", "tag": "@mara-face"})
+     aspect_ratio="1:1", scene="none", save_to={"section": "Characters", "name": "Mara, face", "tag": "@mara-face",
+     "status": "approved", "metadata": {"variant_of": "@mara", "view": "portrait"}})
    ```
 
-6. **Approval.** Ask the person whether this is Mara. On yes:
+The sheets of all the characters go out in one message with the environments and the props, as
+your own calls, and are shown as they land. More than about six entries at once go to the
+`character-design` and `production-design` subagents, one per entry, several at once: give each the
+entry's tag, name, and description, the style line, the aspect ratio, and the stage (sheets from
+the locked face, or faces at `resolution="1K"`).
 
-   ```text
-   library_upsert(section="Characters", name="Mara", tag="@mara", status="approved",
-     metadata={"picked_from": "@mara-look-b", "view": "sheet"})
-   library_upsert(section="Characters", name="Mara, face", tag="@mara-face", status="approved",
-     metadata={"variant_of": "@mara", "view": "portrait"})
-   library_upsert(section="Archive", name="Mara, look A", tag="@mara-look-a", status="rejected")
-   ```
+**Where the person asks for options**, three at `resolution="1K"` that differ within the description (the
+face, the hair, the build, never the mood), each in its own entry in Archive (`@mara-a`, `-b`, `-c`), on
+a card with a `pick`. The one picked goes into `@mara` (`library_upsert(section="Characters",
+name="Mara", tag="@mara", media_from="@mara-b", status="approved")`) and its sheet is made from it.
+Where they want another altogether, change the description with them and make one.
 
-   On no: say what you will change, generate the sheet again into the same entry (the new one
-   becomes the reference), and ask again.
-
-Steps 2, 4, and 5 are the job of the `character-design` subagent (`production-design` for a
-place, a prop, or a logo), one per entry, several at once. Steps 1, 3, and 6 are yours, because
-they are the person's decisions. Give a design subagent the entry's tag, name, and description,
-the style line, the aspect ratio, the stage (candidates, or sheets from a named pick), and how
-many images it may make.
+**Feelings** are the shot's action, in words. A character whose close-ups need them held gets one
+emotion sheet, a single picture (the `cinematic` skill's casting.md, "The emotion sheet"), never a
+picture for each.
 
 ## Variants
 
-A variant is the same subject with one thing changed: wardrobe, age, an injury, an expression,
-the time of day. Make it from the approved entry as the reference, change one thing, and say
-what stays:
+A variant is the same subject with one thing changed: wardrobe, age, an injury, the time of day.
+Make it from the approved entry as the reference, change one thing, and say what stays:
 
 ```text
 generate_image(prompt="@mara, the same woman, same hair and face, now soaked from rain, ...", references=["@mara"],
-  save_to={"section": "Characters", "name": "Mara, soaked", "tag": "@mara-wet"})
-library_upsert(section="Characters", name="Mara, soaked", tag="@mara-wet", metadata={"variant_of": "@mara", "view": "costume"})
+  save_to={"section": "Characters", "name": "Mara, soaked", "tag": "@mara-wet",
+  "metadata": {"variant_of": "@mara", "view": "costume"}})
 ```
 
 Never save a variant into the base entry: it would become the base's reference. `variant_of` is
@@ -223,9 +211,9 @@ likeness or a brand's mark, ask whose it is and whether they may use it.
 
 ## Metadata by kind
 
-Every entry has a `status` once it is decided (`library_upsert`'s `status`: `approved` once the
-person approves its reference image, `rejected` for a candidate not chosen, `proposed` for one
-still open; an older `approved` flag is kept in step with it) and `scenes` (where it appears,
+Every entry has a `status` once it is decided (`save_to`'s or `library_upsert`'s `status`: `approved`
+for what the person locked and what is made from it, `rejected` for an option not picked, `proposed`
+for one still open; an older `approved` flag is kept in step with it) and `scenes` (where it appears,
 once the breakdown exists). A variant has `variant_of`. The rest, by kind:
 
 **Character:**

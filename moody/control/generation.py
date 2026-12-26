@@ -18,11 +18,15 @@ the agent makes per call:
   (`fal-ai/nano-banana-2`, its `/edit` with up to 14 reference images), the
   default (`DEFAULT_IMAGE_MODEL`); `best`, Google's Nano Banana Pro, from a
   prompt (`fal-ai/nano-banana-pro`) or guided by up to 14 reference images
-  (its `/edit`); `quick`, ByteDance's Seedream 5.5 (`bytedance/seedream/v5.5/...`),
-  faster, which takes up to 10 and a size class where the other takes an
-  aspect ratio. Its older name, `cheap`, which the conversations and records
-  of earlier projects hold, is read as `quick` (`PRESET_ALIASES`) and never
-  offered.
+  (its `/edit`); `quick`, Meta's Muse Image 2 (`meta/muse-image-2`, its `/edit`
+  with references), a picture in about ten seconds, which takes up to 10
+  references and any aspect ratio from 1:4 to 4:1, at a size of its own. An
+  `auto` aspect ratio is left out of a quick call, since its field takes only
+  a ratio and the model chooses the frame where none is sent. Its older name,
+  `cheap`, which the conversations and records of earlier projects hold, is
+  read as `quick` (`PRESET_ALIASES`) and never offered. ByteDance's Seedream
+  5.5 (`SEEDREAM`) is an endpoint like any other, called by its id, and named
+  by its maker in the records of the pictures it made.
 - Video (`VIDEO_MODELS`): `standard`, ByteDance's Seedance 2.5, from words
   alone (its `us/text-to-video`, the words-only endpoint fal lists and
   prices) or guided by up to 30 references (its `reference-to-video`);
@@ -262,8 +266,10 @@ DEFAULT_IMAGE_MODEL = "nano-banana-2"
 IMAGE_MODELS = {
     "nano-banana-2": ("fal-ai/nano-banana-2", "fal-ai/nano-banana-2/edit"),
     "best": ("fal-ai/nano-banana-pro", "fal-ai/nano-banana-pro/edit"),
-    "quick": ("bytedance/seedream/v5.5/text-to-image", "bytedance/seedream/v5.5/edit"),
+    "quick": ("meta/muse-image-2", "meta/muse-image-2/edit"),
 }
+# ByteDance's Seedream 5.5, from words and with references, which no preset runs: named for its records and its perks
+SEEDREAM = ("bytedance/seedream/v5.5/text-to-image", "bytedance/seedream/v5.5/edit")
 IMAGE_REFERENCES = {"nano-banana-2": 14, "best": 14, "quick": 10}
 # The names a preset was called by before, each read as the one it is called now: a call or a record of an earlier
 # project that names one still works, and no description lists it
@@ -290,8 +296,8 @@ VIDEO_ASPECT_RATIOS = ("auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16")
 # The frame a video on a preset is made in where the call names none and, on standard, fast, and draft, has no picture
 # to follow (`agent.Agent.tool_generate_video`): vertical, the movies' default; widescreen and ultra-wide only when asked
 VIDEO_FRAME = "9:16"
-# Seedream takes a size class, not a ratio: each ratio's nearest
-SEEDREAM_SIZES = {
+# The size class nearest each ratio, for an endpoint that takes a class (`image_size`) where others take a ratio
+SIZE_CLASSES = {
     "auto": "auto_2K",
     "21:9": "landscape_16_9",
     "16:9": "landscape_16_9",
@@ -654,9 +660,10 @@ KLING = "kling/v4.5-preview/reference-to-video"
 KLING_WORDS = "kling/v4.5-preview/text-to-video"
 KLING_FRAME = "kling/v4.5-preview/image-to-video"
 KLING_FINISH = "kling/v4.5-preview/draft-to-video"
-# How long Kling takes on fal as measured: a take about 120 s and 7 s a second made, at 480p (15 s: 135 to 218 s; 45 s:
-# 420 s) and straight at 1080p (7 s: 188 s) alike; and finishing a draft about 30 s and 11 s a second
-KLING_PACE = (120.0, 7.0)
+# How long Kling takes on fal as measured, a take at 480p and straight at 1080p alike, and finishing a draft about 30 s
+# and 11 s a second. A take starts at 180 s and not the 120 s of its median, so that a card does not promise less than
+# the person will wait: nine drafts in ten came within 180 s and 7 s a second made
+KLING_PACE = (180.0, 7.0)
 KLING_FINISH_PACE = (30.0, 11.0)
 # How long enlarging a draft to 1080p takes, as measured: about 13 s and 1 s a second of film
 ENLARGE_PACE = (13.0, 1.0)
@@ -764,7 +771,8 @@ MODEL_NAMES = {
     KLING_FINISH: "Kling 4.5",
     IMAGE_MODELS["nano-banana-2"][0]: "Nano Banana 2",
     IMAGE_MODELS["best"][0]: "Nano Banana Pro",
-    IMAGE_MODELS["quick"][0]: "Seedream 5.5",
+    IMAGE_MODELS["quick"][0]: "Muse Image 2",
+    **dict.fromkeys(SEEDREAM, "Seedream 5.5"),
     IMAGE_PRESETS["storyboard"].plain: "Nano Banana 3",
     VIDEO_MODELS["standard"][0]: "Seedance 2.5",
     VIDEO_MODELS["fast"][0]: "Seedance 2.5 Flash",
@@ -916,12 +924,15 @@ def image_arguments(
 ) -> tuple[str, dict[str, Any]]:
     """The model and the input of an image generation, its references given as URLs.
 
-    `resolution` is the best model's (`IMAGE_RESOLUTIONS`); the quick one
-    takes a size class in its place.
+    `resolution` is one of `IMAGE_RESOLUTIONS`, for every preset but the quick
+    one, which has a size of its own and is sent an aspect ratio only where one
+    is chosen (module docblock).
     """
     plain, edit = IMAGE_MODELS[choice]
     if choice == "quick":
-        arguments: dict[str, Any] = {"prompt": prompt, "num_images": count, "image_size": SEEDREAM_SIZES[aspect_ratio]}
+        arguments: dict[str, Any] = {"prompt": prompt, "num_images": count}
+        if aspect_ratio != "auto":
+            arguments["aspect_ratio"] = aspect_ratio
     else:
         arguments = {"prompt": prompt, "num_images": count, "aspect_ratio": aspect_ratio, "resolution": resolution}
     arguments["output_format"] = "png"
@@ -1526,7 +1537,7 @@ def placed(schema: Schema, role: str, value: Any) -> tuple[str, Any] | None:
         if field is None:
             raise Unfit(f"{schema.endpoint} takes no aspect ratio: leave it out, or give its own size field in input.")
         if field.name == "image_size" and value != "auto":
-            value = SEEDREAM_SIZES.get(value, value)
+            value = SIZE_CLASSES.get(value, value)
     elif role == "duration_seconds" and field is not None:
         seconds = value * 1000 if field.name.endswith("_ms") else value
         scale = 1000 if field.name.endswith("_ms") else 1
@@ -1569,7 +1580,7 @@ def endpoint_input(
     choices (`placed`): a count of one, an `auto` aspect ratio, and an
     instrumental that is false are left to the endpoint where it has no field
     for them or its field does not take `auto`; an aspect ratio goes to an
-    `image_size` as the size class nearest it (`SEEDREAM_SIZES`); seconds go
+    `image_size` as the size class nearest it (`SIZE_CLASSES`); seconds go
     to a field in milliseconds (`_ms`) as milliseconds, refused in a sentence
     past the field's bounds; and a resolution
     matches its choice whatever its case. `extra` is the call's own `input`,

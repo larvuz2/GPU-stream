@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 import media_edit
-from agent import Result, Turn
+from agent import TAKE_MADE, Result, Turn
 from generation import Fal, Schema, Unfit, checked, schema_of
 from models import CLAUDE_SDK, MOODY
 from scripted_fal import ENDPOINTS, FILE, FILES, PROMPT, REFERENCE_URLS, ScriptedFal, openapi
@@ -452,6 +452,8 @@ def test_media_edit_preflight_and_submission_share_validated_bindings(studio, ed
     assert paid_end["media_edit"]["bindings"] == {"start_frame": "image_url", "end_frame": "end_image_url"}
     assert "@closed" not in json.dumps(paid_end["media_edit"])
     assert paid_end["media"][0]["made_with"]
+    handed = tool_results(studio.model.requests[3])[paid["id"]]["content"]
+    assert TAKE_MADE in str(handed), "an edited video is handed over as any finished one is"
 
 
 def test_voice_change_needs_confirmed_permission_before_paid_submission(studio, edit_catalog):

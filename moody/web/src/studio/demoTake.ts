@@ -15,11 +15,14 @@
  *   on Happy Wan, one of whose references is a sound with no picture and one an entry with no file
  *   yet.
  * - `take-answered`: the first shot's card already answered with Generate, and the video made.
+ * - `take-acted`: the first shot at twenty seconds on Happy Wan, long enough to make that the card
+ *   offers its fast first version, which it switches to; past thirty seconds the offer is two takes,
+ *   which the agent is asked for.
  *
  * Generate answers with the made video beside the card, and "Ask for changes" with the take shown
  * again on a fresh card. The prompt and the price the card asks for as it is edited are this
  * module's stand-in for the control plane's (`demoTakePreview`): the same sections, in the same
- * order, as `takes.TimedFamily` writes them, at the demo's own prices.
+ * order, as `takes.TimedFamily` writes them, at the demo's own prices and waits (`waitOf`).
  * The film's library carries statuses in this scene (`takeLibrary`), so the card's chips and its
  * "Add from the library" picker show the approved entries first and leave a rejected one out.
  * @module
@@ -28,6 +31,7 @@ import {
   assetStatus,
   type Asset,
   type AssetStatus,
+  type FastFirst,
   type ShownTake,
   type TakeFields,
   type TakePreview,
@@ -37,7 +41,13 @@ import {
   type UiMedia,
 } from "../lib/api";
 import { SECOND, type Scheduled, type Script } from "./demoKit";
-import { answerWords, fieldsOf, readAnswer, secondsSaid } from "./take/take";
+import {
+  answerWords,
+  fieldsOf,
+  readAnswer,
+  secondsSaid,
+  setDuration,
+} from "./take/take";
 
 /** The scene of one take, unanswered. */
 const TAKE_SCENE = "take";
@@ -48,6 +58,9 @@ const SEQUENCE_SCENE = "take-sequence";
 /** The scene of a card already answered. */
 const ANSWERED_SCENE = "take-answered";
 
+/** The scene of an acted take that is long to make. */
+const ACTED_SCENE = "take-acted";
+
 /**
  * Whether a scene is one this module plays.
  *
@@ -56,7 +69,10 @@ const ANSWERED_SCENE = "take-answered";
  */
 export function isTakeScene(scene: string | null): boolean {
   return (
-    scene === TAKE_SCENE || scene === SEQUENCE_SCENE || scene === ANSWERED_SCENE
+    scene === TAKE_SCENE ||
+    scene === SEQUENCE_SCENE ||
+    scene === ANSWERED_SCENE ||
+    scene === ACTED_SCENE
   );
 }
 
@@ -113,7 +129,7 @@ const OFFERS = {
   kling: { seconds: [3, 43], shapes: SHAPES, pictures: 9, clips: 0, sounds: 0, silent: false },
   wan: { seconds: [2, 45], shapes: SHAPES, pictures: 50, clips: 10, sounds: 10, silent: true },
   seedance: { seconds: [4, 30], shapes: SHAPES, pictures: 30, clips: 3, sounds: 3, silent: true },
-  muse: { seconds: [4, 30], shapes: SHAPES, pictures: 20, clips: 0, sounds: 5, silent: false },
+  muse: { seconds: [4, 30], shapes: SHAPES.filter((shape) => shape !== "auto"), pictures: 20, clips: 0, sounds: 5, silent: false },
 };
 
 /** The models a card may be switched to, in the order the control plane offers them. */
@@ -145,6 +161,19 @@ const MODEL_RATE: Readonly<Record<string, number>> = {
   draft: 0.4,
   long: 0.8,
 };
+
+/** The demo's minutes of waiting a second of Happy Wan, by resolution. */
+const WAIT_PER_SECOND: Readonly<Record<string, number>> = {
+  "480p": 0.36,
+  "720p": 0.57,
+  "1080p": 1.02,
+};
+
+/** The demo's minutes of waiting for a take on Muse Video 2, whatever its length. */
+const FAST_MINUTES = 2;
+
+/** The minutes past which the demo's card offers a fast first version. */
+const LONG_MINUTES = 10;
 
 /**
  * The models that take a take's references, by kind and count, as the control plane lists them for
@@ -270,6 +299,64 @@ const SEQUENCE: TakeFields[] = [
     ],
   },
 ];
+
+/** The first shot at twenty seconds on Happy Wan, which the `take-acted` scene shows. */
+const ACTED: TakeFields = {
+  ...setDuration(TAKE, 20),
+  model: "happy-wan",
+  resolution: "720p",
+};
+
+/**
+ * The demo's minutes of waiting for a take. A Kling take takes three minutes and seven seconds for
+ * each second sent, which counts the second or two its reference pictures take at the front.
+ *
+ * @param take The take.
+ * @returns The minutes, rounded up, or `undefined` where the model's pace was not measured.
+ */
+function minutesOf(take: TakeFields): number | undefined {
+  if (take.model === "long") {
+    return FAST_MINUTES;
+  }
+  if (take.model === "kling-draft" || take.model === "kling") {
+    const pictures = take.references.filter((reference) => reference.role !== "voice").length;
+    const sent = take.duration_seconds + (pictures > 6 ? 2 : 1);
+    return Math.ceil((180 + 7 * sent) / 60);
+  }
+  const each = take.model === "happy-wan" ? WAIT_PER_SECOND[take.resolution] : undefined;
+  return each === undefined ? undefined : Math.ceil(each * take.duration_seconds);
+}
+
+/**
+ * The demo's wait for a take, and the fast first version offered beside a long one: this module's
+ * stand-in for `takes.expected_minutes` and `takes.fast_first`.
+ *
+ * @param take The take.
+ * @returns Both, each absent where the control plane would send none.
+ */
+function waitOf(
+  take: TakeFields,
+): Pick<ShownTake, "expected_minutes" | "fast"> {
+  const minutes = minutesOf(take);
+  if (minutes === undefined) {
+    return {};
+  }
+  if (take.model === "long" || minutes <= LONG_MINUTES) {
+    return { expected_minutes: minutes };
+  }
+  const parts = Math.ceil(take.duration_seconds / 30);
+  const fast: FastFirst = {
+    model: "long",
+    takes: parts,
+    expected_minutes: FAST_MINUTES,
+    switch:
+      parts === 1 &&
+      take.audio !== false &&
+      take.aspect_ratio !== "auto" &&
+      modelsFor(take).some((model) => model.id === "long"),
+  };
+  return { expected_minutes: minutes, fast };
+}
 
 /**
  * The demo's price of a take.
@@ -417,6 +504,7 @@ function shownTake(take: TakeFields, library: readonly Asset[]): ShownTake {
     prompt: promptOf(take, names),
     family: "timed",
     credits: priceOf(take),
+    ...waitOf(take),
   };
 }
 
@@ -498,7 +586,9 @@ export function takeOpening(
 ): Scheduled[] {
   const turn = "turn-take";
   const sequence = scene === SEQUENCE_SCENE;
-  const takes = sequence ? [TAKE, ...SEQUENCE] : [TAKE];
+  const takes = sequence
+    ? [TAKE, ...SEQUENCE]
+    : [scene === ACTED_SCENE ? ACTED : TAKE];
   const card = takeCard(sequence ? "take-cold-open" : "take-knock", takes, library);
   const opening: Scheduled[] = [
     {
@@ -521,7 +611,7 @@ export function takeOpening(
         data: {
           text: sequence
             ? "Here is the cold open before I make it: three takes, drafts on Kling 4.5, and Happy Wan for the one with Cog’s recorded chime. Look them over, then press Generate."
-            : "Here is the first shot before I make it: ten seconds, three beats. Change anything, then press Generate.",
+            : `Here is the first shot before I make it: ${String(takes[0]?.duration_seconds)} seconds, three beats. Change anything, then press Generate.`,
         },
       },
     },
@@ -709,5 +799,7 @@ export function demoTakePreview(
     headline: shown.headline,
     model_label: shown.model_label,
     credits: shown.credits,
+    expected_minutes: shown.expected_minutes,
+    fast: shown.fast,
   };
 }

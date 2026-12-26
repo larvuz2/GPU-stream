@@ -27,20 +27,22 @@ One picture in the piece's shape that the whole piece looks like. Its prompt, in
    watermark."
 
 ```text
-generate_image(prompt="<the hero prompt>", aspect_ratio="9:16", resolution="2K", count=3,
+generate_image(resolution="1K", prompt="<the hero prompt>", aspect_ratio="9:16",
   save_to={"section": "Look", "name": "Hero keyframe", "tag": "@hero"}, look=true)
 ```
 
-The person's image model makes it, Nano Banana 2 unless they chose another (leave `model` out; up
-to 14 references, 1K, 2K, or 4K). Three
-directions in one call; the person picks one, and the others are marked
-`metadata.status: "rejected"`. Where the person brought a picture of their own (a character, a
+One, on the person's image model (leave `model` out: Nano Banana 2 unless they chose another), at
+`resolution="1K"`, shown as it lands and made again from the person's word. Where they ask to compare,
+three directions go out in one message under tags of their own (`@hero-a`, `-b`, `-c`), and the one
+picked is `@hero` (`library_upsert`'s `media_from`). A piece whose first frame is the keyframe has it
+made once more at 2K (`resolution` left out), with `@hero` as its reference and the same prompt.
+Where the person brought a picture of their own (a character, a
 product, a drawing), it is the first reference and the prompt says what to keep of it.
 
-Look at each one closely before you show it: which way the subject faces, whether it fits the
+Look at it closely before anything is made from it: which way the subject faces, whether it fits the
 frame, whether the anatomy, the product, or the character is right, whether any letters crept
-in. Make it again with the fault named first ("head on the RIGHT side of the frame") rather
-than showing a picture you would have to explain.
+in. A fault the sheet or a take would inherit is made again with it named first ("head on the RIGHT
+side of the frame"), said in a line.
 
 ## Cutouts
 

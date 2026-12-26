@@ -71,12 +71,11 @@ const FEATURED_IMAGE: readonly Row[] = [
   ['nano-banana-2', 'Nano Banana 2', 'Google'],
   ['best', 'Nano Banana Pro', 'Google'],
   ['storyboard', 'Nano Banana 3', 'Google'],
-  ['quick', 'Seedream 5.5', 'ByteDance'],
+  ['quick', 'Muse Image 2', 'Meta'],
   ['openai/gpt-image-2.6/sunburst/text-to-image', 'GPT Image 2.6 Sunburst', 'OpenAI'],
   ['google/nano-banana-lite', 'Nano Banana Lite', 'Google'],
   ['ideogram/v4.6', 'Ideogram 4.6', 'Ideogram'],
   ['blackforestlabs/flux-3.1/text-to-image', 'Flux 3.1', 'Black Forest Labs'],
-  ['meta/muse-image-2', 'Muse Image 2', 'Meta'],
 ];
 
 /** The other image models, newest first. */
@@ -84,6 +83,7 @@ const MORE_IMAGE: readonly Row[] = [
   ['blackforestlabs/flux-3.1/fast/text-to-image', 'Flux 3.1 Fast', 'Black Forest Labs'],
   ['speridlabs/iris-z/small/text-to-image', 'Iris Z Small', ''],
   ['speridlabs/iris-z/text-to-image', 'Iris Z', ''],
+  ['bytedance/seedream/v5.5/text-to-image', 'Seedream 5.5', 'ByteDance'],
   ['bytedance/seedream/v5/pro/text-to-image', 'Seedream 5 Pro', 'ByteDance'],
   ['recraft/v4.1/flash/v2/text-to-image', 'Recraft 4.1 Flash 2', 'Recraft', 'Words only'],
   ['microsoft/mai-image-2.7/flash/text-to-image', 'MAI Image 2.7 Flash', 'Microsoft'],

@@ -131,8 +131,8 @@ steps from the scroll to the share, each rule with its source, the concept form
 every pitch takes, and the story check the `story` agent writes to and `review`
 scores; a story the person brings stays theirs.
 `moody/skills/movie` is the production
-before the edit: the opening questions (the story, the main characters, the art
-style), the library, prompting with references, animation tests, and the shots,
+before the edit: the opening (the look, then the story, its key picture, and the main
+characters on one card), the library, prompting with references, animation tests, and the shots,
 all of it generated with no engine running, for work over about a minute.
 `moody/skills/seeing` is how a posted picture is read, which the control plane
 does before the turn (Reading what a person posts, below).
@@ -140,10 +140,10 @@ does before the turn (Reading what a person posts, below).
 the default, wherever Cinematic is picked or a cinematic story or film is asked
 for with no way named: a story acted in chunks with dialogue, each one
 generation as long as its beat needs, in the art style the person brought
-(photoreal where they brought none), its cast locked by the person on cards,
-its voices cast, each chunk staged on one storyboard sheet of nine panels that
-is cut into panels and made from them with the cast pictures and voice clips,
-all kept in the library and named in every prompt; a show is made episode by
+or picked on the look card, its story, key picture, and faces locked by the person on
+one card, its voices cast, each chunk staged on one storyboard sheet of nine panels that
+is written into its beats, the take sent its characters' sheets and its places and its voices said
+in words, all kept in the library and named in every prompt; a show is made episode by
 episode, each beginning from the last frame of the one before. Short shots
 with subtitles, photoreal, a still a shot and a clip from every still, cut by
 `cutroom minifilm`, are made when the person asks for them or picks the style
@@ -907,7 +907,9 @@ PATCH  /v1/projects/{pid}/library/{aid}    {section?, name?, tag?, description?,
                                            `status` is approved, proposed, or rejected and is kept in
                                            `metadata.status` (400 for another word); a pick on a card whose
                                            options are library tags marks the chosen one approved and the rest
-                                           rejected. The studio's Library shows the approved entries first,
+                                           rejected, and a card's `approves` (the tags it lists) are approved
+                                           as it is locked in, unless a text field of it holds a change
+                                           (`approval.locked_statuses`). The studio's Library shows the approved entries first,
                                            one tile per character and place, and the rest under Proposals
 DELETE /v1/projects/{pid}/library/{aid}    204
 GET    /v1/catalog?q=&kind=&pack=&limit=&offset=
@@ -1452,6 +1454,19 @@ every step re-reads the whole session; the next turn resumes from the summary.
   reserves fal's estimate against the balance before it is submitted, so
   calls started together are refused where they would have been one after
   another, and files kept at once into one library entry are all kept.
+- **What is made from what, in one step.** A call that takes a library tag an
+  earlier call of the same step saves to waits until that call has kept its
+  file (`BaseTurn.built_on`), on both loops: a story's key picture, the faces
+  made from it, and the card that shows them all are written in one message
+  and take as long as two pictures. A waiting call holds no place among the
+  ten, and its clock and its charge begin when it runs. One whose picture was
+  not made is refused at once, with the tag and what to do; a card names what
+  it lacks, so the next step can show the rest. A call looks only at calls
+  written before it, so nothing waits on itself or in a circle, and the edit
+  of an entry's own picture takes the one it has.
+- **An entry is written with its file.** `save_to` takes the `status` and
+  `metadata` of `library_upsert`, so a sheet or a face is written once, by the
+  call that makes it.
 - **Looking.** The agent is told what a tool made, not shown it: a file's
   facts cost nothing on the turns that follow, and its pixels would. Where it
   has to judge a result itself it asks to look, and is handed one small
@@ -1514,7 +1529,12 @@ every step re-reads the whole session; the next turn resumes from the summary.
 - **Generation on fal, any model.** `generate_image`, `generate_video`, and
   `generate_audio` take a preset (`best`, `quick`, and the like, each mapped
   to one endpoint; `quick`'s older name, `cheap`, is still read as it) or any
-  endpoint id of fal's catalog in `model`. A video preset runs its
+  endpoint id of fal's catalog in `model`. A picture whose call names no model
+  is made on the person's image model, wherever in a project it is made: what
+  they chose in Settings, else Nano Banana 2, at the resolution the call asks
+  for. A picture is not held for a story the person was not shown while a
+  production's ideas are being found (`turn.developing`), or on `quick`, since
+  the story is on the card after the picture in the same message. A video preset runs its
   words-only endpoint from words alone and its reference endpoint with
   references, as an image preset runs its edit, and why fal refused or failed
   a call is said as fal's own sentences, never a repr of its validation list
@@ -1588,9 +1608,12 @@ every step re-reads the whole session; the next turn resumes from the summary.
   any endpoint id runs on, with Moody's own settings kept in
   `generation.CatalogPreset`: the resolution, the form a prompt names
   references in, the counts and limits an endpoint states only in its
-  documentation, and the pace a call is waited for (at least 20 minutes and at
-  most 45, `CatalogPreset.wait_seconds` and `agent.VIDEO_WAIT_CEILING`, never
-  past the time the turn has left). A name an earlier record holds,
+  documentation, and its measured pace (`CatalogPreset.pace`). A call is waited
+  for twice what its pace says, at least 20 minutes and at most 45
+  (`CatalogPreset.wait_seconds` and `agent.VIDEO_WAIT_CEILING`), and never past
+  the time the turn has left (Time, above). A take's text is bounded as a whole,
+  by the 25,000 characters Happy Wan's schema takes as a prompt
+  (`takes.PROMPT_CHARACTERS`), and a card's takes by 150,000. A name an earlier record holds,
   `cinematic`, is read as `happy-wan`. A tag written in a prompt reaches Happy
   Wan and the storyboard as `Image 1`, `Video 1`, `Audio 1`, and any other
   model as `@Image1`, by its place among the references of its kind. Happy
@@ -2221,7 +2244,7 @@ approval         {approval_id, tool, title, detail, always?}   the agent waits f
                                             `ads` change or plan)
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html" | "unreal_templates" | "take", spec?, html?, height?, submit: string | null,
-                 waits, instant?, media: [{name, kind, url, thumb_url?}], decide_seconds?}
+                 waits, instant?, approves?: [tag], media: [{name, kind, url, thumb_url?}], decide_seconds?}
                                             an interactive card. `spec` is a tree of the components
                                             `moody/ui.json` defines; `html` is a document the page
                                             runs in a sandboxed frame, opened on the control
@@ -2230,10 +2253,13 @@ ui               {ui_id, title, kind: "components" | "html" | "unreal_templates"
                                             button's label, null for a card with nothing to send
                                             back; a `components` card with a `submit` and no input
                                             is refused, so a delivery card only shows. `media` are the files the card shows, signed for
-                                            each reading of the log. `decide_seconds` (60) is on a
+                                            each reading of the log. `approves` are the library
+                                            entries its lock-in approves (`PATCH .../library/{aid}`
+                                            above). `decide_seconds` (60) is on a
                                             `components` card with a `submit` whose untouched lock-in
                                             the page accepts (every required input opens on a value;
-                                            `genui.sendable_as_shown`) and that is not `public`: the
+                                            `genui.sendable_as_shown`) and that is not `public` and
+                                            has no `approves`: the
                                             page counts down and, untouched, locks it in as it opened.
                                             Nothing on the control plane answers on its own: with no
                                             page open, a question waits
@@ -2316,6 +2342,14 @@ calls differs.
   tried once (`MOODY_AGENT_FALLBACK_MODEL`, where it is the same provider's),
   then the person is told. A refusal, a step limit, and a spending limit end
   the turn with the same words as on the SDK's loop.
+- **The effort.** The agent's requests ask for `MOODY_AGENT_EFFORT` (`high`), and
+  for `MOODY_OPENING_EFFORT` (`medium`, never above the other) while a production's
+  ideas are being found: from a plan on the `development` route ("Cinematic
+  development and camera rehearsals") until one that is `developed` or `direct`, a
+  take on its card, or a step on a machine or of code (`Agent.developing`). Subagents
+  keep the agent's own effort throughout, and nothing outside a production is thought
+  about less. The Moody loop changes it between two requests of a turn; the SDK's sets
+  it as a turn starts, so there it follows the state the turn began in.
 - **The conversation** of the Moody loop is `moody/control/history.py`: rows
   of `agent_transcripts` under the project key `moody`, appended and never
   edited, since a provider checks that replayed reasoning belongs to the
@@ -3061,45 +3095,46 @@ when reverting a worker revision.
 
 ## Cinematic development and camera rehearsals
 
-A film, commercial, series, or music video has a preproduction, worked out with the
-person in pictures, before a production that animates it. `media_route` returns the
-`development` route until the brief says `developed`. Its answer names the cinematic
-skill's [development reference](skills/cinematic/references/development.md) and tells the
-agent to read it before anything is made and to take its steps one at a time, each
-agreed in pictures on a card, starting with the brief:
+A film, commercial, series, or music video opens with the person, in pictures and in under
+five minutes, before a production that animates it. `media_route` returns the `development`
+route until the brief says `developed`. Its answer names the cinematic skill's
+[development reference](skills/cinematic/references/development.md), which holds the whole
+opening with its calls and cards, so the agent reads that page and no other until the cast is
+locked. The person has their say three times:
 
-1. The look comes first, its art style, light, and colors picked on the look card after
-   the brief ("Contract: a generated video's look comes before its take"), which
-   `media_route` hands for a production as for a clip. The light and the colors are the
-   film's from then on ("Contract: a scene's look is fixed once").
-2. One picture of the person's own story in that style is kept in the library under
-   the tag `@style` (`media_route.STYLE_TAG`), with a one-sentence line of its look.
-   A person who wants to compare their own story in several styles gets three or four
-   such pictures on a card, and the one they pick is kept instead:
-   `library_upsert(tag="@style", description=..., media_from="@style-c")` gives the
-   entry the picked option's newest picture as its own, copied inside Storage, with
-   no machine, no generation, and no charge.
-3. The characters' faces are made in that style, picked on a card, and locked.
-4. Once the faces are locked, each key place is offered as options in that style,
-   picked on a card of its own, and locked. A film with several places passes them
-   all: `location` takes one library tag or a list of them.
+1. The look: the brief on a card to read and the look card in one message, with no picture
+   ("Contract: a generated video's look comes before its take"). `media_route` hands the look
+   card for a production as for a clip. The light and the colors picked are the film's from then
+   on ("Contract: a scene's look is fixed once").
+2. The film on one card: the story in numbered lines, one picture of its telling moment, and one
+   face for each lead, all made in one message at `resolution: "1K"` (about ten seconds a picture
+   from words and twelve from a reference, however many go at once), and locked together. The
+   picture is kept under the tag `@style` (`media_route.STYLE_TAG`) with a one-sentence line of its
+   look, and each face in its character's own entry. A change remakes only what was named. More than
+   one candidate of anything, and their own story in several styles, are made only when the person
+   asks; the option they pick is given to its entry with `library_upsert(tag="@style",
+   description=..., media_from="@style-c")`, copied inside Storage, with no machine, no generation,
+   and no charge.
+3. The take, on its card.
 
-Every picture of steps 3 and 4 is made with a double reference: `@style` attached
-as a reference and its look said in the prompt. When the project has a `@style`
-entry and a `generate_image` call's references leave it out, the result the agent
-reads ends with a reminder to attach it and say the look; nothing is refused,
-attached, or charged differently for it. With the faces and the places locked, the
-agent plans again with `developed=true` and their tags by role, the style picture
-as `style`.
+Between the second and the third nothing is asked. With the card locked the agent plans again
+with `developed=true` and the tags by role, the style picture as `style`, and makes at 2K, in
+one message, a character sheet for each lead, one picture of each place, the props, and the score,
+with each voice set in words, then the storyboard, then the take card. `location` takes one library
+tag or a list of them. A plan with a cast and no place goes on, and says under `places` to make them
+(`media_route.UNPLACED`), since `show_take` refuses a film's take with no place among its
+references. A person who asks for it made without stopping to agree first (`direct`) has the same
+order with no card that waits.
 
-With the brief developed, the shots are storyboarded from those pictures, the last
-step of preproduction, and production then makes the takes. A person who asks for it made without stopping to
-agree first (`direct`) skips preproduction.
+Every picture after the key picture is made with a double reference: `@style` attached as a
+reference and its look said in the prompt. When the project has a `@style` entry and a
+`generate_image` call's references leave it out, the result the agent reads ends with a reminder
+to attach it and say the look; nothing is refused, attached, or charged differently for it.
 
 A camera rehearsal belongs to production and is optional, made only when the person
 asks for one (`preview`): a silent C++ render of gray shapes for camera and timing,
 with a shot sheet, never the first thing shown. For a film or commercial it comes
-after the storyboard is approved; a single directed clip can be rehearsed on its own.
+after the storyboard; a single directed clip can be rehearsed on its own.
 The [cinematic skill](skills/cinematic/references/motion-guide.md) covers the workflow,
 and the [Cut Room commands](skills/cutroom/SKILL.md#cinematic-rehearsals) cover local
 rendering and revision. A scene plan is validated JSON. Cut Room runs its installed
@@ -3602,7 +3637,7 @@ says in its docblock how, and what the rules rest on.
   frames picked, the last dropped first where the model has no room, and never at
   the cost of a reference the call names itself. A look's picture is never what a
   video starts from, what is edited, or what sets a video's frame: a model that
-  takes one picture alone gains the sentences, as a take on `cinematic` does.
+  takes one picture alone gains the sentences, as a film take does.
   Naming `@look-<scene>`, in a call or on a take's card, means the first frame of
   that scene's look, whichever entry holds the file, so the card shows what is
   sent. While only the film has a look, a call that names no scene is
@@ -3663,6 +3698,34 @@ for every model, and for subagents.
   `timed` (the presets, the cinematic skill's shot list) and
   `paragraph` (any other endpoint). `credits` is the price `generate_video`
   charges for it (`Sessions.take_credits`, the same quote the charge uses).
+- **The wait.** A take also carries `expected_minutes`, how long it is expected
+  to take, from the paces measured in `generation.py` (`CatalogPreset.pace`:
+  Kling, Happy Wan, and Muse Video 2) over the seconds that are sent, a Kling
+  take's opening board among them, rounded up; it is absent for a model nobody
+  measured, and the card then says nothing. Folded, the card says the longest of
+  the takes it is about to make, since they are made at the same time; unfolded,
+  each take says its own beside its model and resolution, and it follows both and
+  the length as the person changes them. The agent reads the same figure in
+  `show_take`'s answer and in the line that tells it a take was approved
+  (`takes.expected_time`). A resolution over 720p that makes a take longer than
+  ten minutes, that nothing in the person's messages asks for
+  (`takes.asks_sharper`), and that no card of theirs raised it to, is shown at
+  720p where the take's model makes it, and `show_take`'s answer says so
+  (`lowered`, `lowered_note`): the person can raise it on the card. A Kling take
+  is never touched, since a draft is 480p.
+- **A fast first version.** A film take on any model but `long` that is expected
+  to take more than ten minutes, in practice a long one on Happy Wan, carries
+  `fast`, such as `{"model": "long", "takes": 2, "expected_minutes": 2, "switch":
+  false}`: the same take on `long` (Muse Video 2), in `takes` takes made at the
+  same time, of at most 30 seconds each, in `expected_minutes`. The card offers it
+  in one line with one button. With `switch`, which is only where Muse Video 2 is
+  among the models the card lists for that take, the button switches the take's
+  model on the card, as the Model control does, and Generate makes it; the line
+  that tells the agent of the approval says it is a first version, so the full one
+  is offered after it. Without `switch`, the button sends the request as a
+  `revise` note and the agent writes the takes. What a model does not take is
+  refused with why (`media_models.fits`), by `show_take` and as the preview's
+  `problem`.
 - **The cinematic route.** `cinematic` names a route and no model: the agent's
   `model: "cinematic"` is settled to the model that makes it, the person's own
   or Kling 4.5 draft, and the take keeps that model with `film` set, so an
@@ -3679,17 +3742,19 @@ for every model, and for subagents.
   is never sent. A character with no sheet is refused with what to make. No
   storyboard panel or style picture is sent (a prop is, with role `prop`): the one `frame` a take takes is
   a picture `video_frame` kept, which its media item marks
-  (`video_frame: {of, seconds}`). Every take names a place. Several cinematic
+  (`video_frame: {of, seconds}`). Every take names a place. Several film
   takes on one card that together run no longer than one take of their model
   are refused as one take (`takes.card_refusal`).
 - **Editing.** The page (`web/src/studio/take/TakeCard.tsx`) opens the card
-  folded on one sentence of what it makes ("A 45-second video in 9 shots,
-  made with Happy Wan (cinematic)."), with Generate and View details. The
+  folded on one sentence of what it makes ("A 43-second video in 9 shots,
+  made with Kling 4.5 draft.") and how long that takes ("About 9 minutes
+  to make."), with Generate and View details. The
   details show the settings, each reference as a small picture with its tag,
   and the beats as one text (each shot's time, what happens, and its
   `Camera:` and `Sound:` lines), read back into the same beats; a reference's
   role is sent back as the card received it. As the person edits, the page asks
-  `POST /v1/projects/{pid}/takes/preview {ui_id, take} -> {prompt, family, headline, model_label, credits}`,
+  `POST /v1/projects/{pid}/takes/preview {ui_id, take} -> {prompt, family, headline, model_label, credits,
+  expected_minutes?, fast?}` (`Sessions.take_said`, which the card is written from too),
   or `{problem}` for a take that does not read as one.
   The route answers the project's owner (404 otherwise, and for a card that
   is no take card of the project), writes nothing, spends nothing, and is 503
@@ -3715,6 +3780,10 @@ for every model, and for subagents.
   asking. A subagent cannot show a card: it reports the take, which the agent
   shows, or makes one already approved. Person-directed redos
   (`shot_redo`, `shot_dialogue`) are not held to it.
+- **Once it is made.** The result of every generated or edited video ends on what the
+  agent does with it (`agent.TAKE_MADE`): say it is ready, name at most one flaw worth
+  fixing, in one line with an offer, and repair only what the person asks for. The work
+  they approved goes on: the other takes, the edit that joins them, and their sound.
 - **The setting.** `video_without_asking` (catalog `settings`, a toggle, off
   by default): on, videos are made as soon as the agent has written them, as
   before.

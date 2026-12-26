@@ -21,23 +21,24 @@ it, and that it is listened to before it is delivered. One asked for with
 (`soundtrack.REASON`), which `Agent.silence_refused` holds to being one.
 
 A production (`PRODUCTIONS`) is developed with the person in pictures before
-anything is animated. The look comes first, picked on the look card, and
-one picture of the person's own story in it is kept in the library as
-`STYLE_TAG` with a line of its look. The characters'
-faces are then made in that style and the person locks them; once they are
-locked, each key place is offered as options of its own in that style, and the
-person picks and locks those. Every such picture has the style picture attached
-and its look said in the prompt. Then the shots are storyboarded, and only then
-does production make the takes. Until the brief says `developed`, a production
-routes to `development`, whose answer sends the agent to the cinematic skill's
-reference for those steps rather than standing in for it, unless the person
-asked for it made without stopping (`direct`). A film can have several places,
-so `location` takes one library tag or a list of them (`ONE_OR_MANY`). A film said `developed` with its
-cast and no place is not: it routes back to `development` for the places (`UNPLACED`), since every take of
-a film is sent its place. A camera rehearsal in gray shapes
+anything is animated, in two short stops. The first is the look, picked on the
+look card beside the brief. The second is one card with the story, a face for
+each lead, and one picture of the story in that look, kept in the library as
+`STYLE_TAG` with a line of its look, all made at 1K, on the person's image
+model, in one message and locked together. Production then makes everything
+else from what was locked, with nothing to approve until the take: the
+character sheets, the places, the props, the voices, and the storyboard, each
+picture with the style picture attached and its look said in the prompt. Until
+the brief says `developed`, a production routes to `development`, whose answer
+sends the agent to the cinematic skill's reference for those replies rather
+than standing in for it, unless the person asked for it made without stopping
+(`direct`). A film can have several places, so `location` takes one library tag
+or a list of them (`ONE_OR_MANY`). Every take of a film is sent its place, so
+the plan of one `developed` with its cast and no place says to make them
+(`UNPLACED`, under `places`) and goes on. A camera rehearsal in gray shapes
 (`cinematic_guide`) belongs to production: it is made only when the person asks
 for one (`preview`), for a film or commercial once it is `developed`, after its
-storyboard is approved.
+storyboard.
 
 The plan also names the way of working it is one of (`approach`), from the
 list `approaches` holds of every way Moody makes video, film, animation, and
@@ -82,10 +83,11 @@ WORKFLOWS = {
     "dialogue": "Replace one line in a timeline shot using an approved audio tag and shot_dialogue.",
     "variants": "Keep one approved body and build only the requested hooks with cutroom variants.",
     "commercial": ("Resolve the product, approved claims, presenter, and placement. Choose the look on the look card, lock "
-                   "the faces in that style, choose the places from options, storyboard, then make the takes. Rehearse the "
-                   "camera only on request."),
-    "film": ("Choose the look on the look card, lock the faces in that style, choose the places from options, storyboard, "
-             "then make the takes. Choose finals by dialogue, runtime, and geometry. Rehearse the camera only on request."),
+                   "the story, its key picture, and the faces on one card, then make the references, the storyboard, and the "
+                   "takes. Rehearse the camera only on request."),
+    "film": ("Choose the look on the look card, lock the story, its key picture, and the faces on one card, then make the "
+             "references, the storyboard, and the takes. Choose finals by dialogue, runtime, and geometry. Rehearse the "
+             "camera only on request."),
     "series": "Build a production library for an episode, series or multi-placement campaign.",
     "music_video": "Build shots to the supplied track and cut on its timing.",
     "explainer": "Plan drawn scenes around the narration with motion or code-film.",
@@ -106,18 +108,18 @@ GUIDE_INTENTS = {"clip", "film", "commercial"}
 PRODUCTIONS = {"film", "commercial", "series", "music_video"}
 # The library tag of the picture that holds a production's chosen art style
 STYLE_TAG = "@style"
-DEVELOPMENT = ("Read the cinematic skill's references/development.md before making anything, and take its steps one at a "
-               "time, each agreed with the person on a card: the brief; the look, on the look card (the art style, the "
-               "light, and the colors); one picture of "
-               f"their story in the look picked, kept as {STYLE_TAG} with a one-sentence look line; the characters' faces "
-               "in that style; then, once the faces are locked, three options for each key place in that style, on a card "
-               f"of their own. Attach {STYLE_TAG} to each picture and say the look in its prompt. Then plan again with "
-               "developed=true and their tags by role, the style picture as style.")
-# What a film said developed with its cast and no place is told: the places come before any take
-UNPLACED = ("A film is developed once its places are chosen too: every take is sent its place. Make three options of "
-            "each key place in the art style, with the style picture attached, show them on a card, lock the ones the "
-            "person picks (the cinematic skill's references/development.md), then plan again with their tags as "
-            "location.")
+DEVELOPMENT = ("Read the cinematic skill's references/development.md and nothing else: it holds the opening whole, its "
+               "calls and cards ready to copy. One message has the brief, on a card to read, and the look, on the look card "
+               "(the art style, the light, and the colors), with no picture. Once the look is locked, or at once where they "
+               f"named the style, one message has one picture of their story in it, kept as {STYLE_TAG} with a "
+               f"one-sentence look line; the leads' faces, one each, with {STYLE_TAG} attached (each picture at resolution "
+               "1K with no model named); and one card with the story, "
+               "that picture, and the faces, which locks them all. Then plan again with developed=true and their tags by "
+               "role, the style picture as style.")
+# What a film developed with its cast and no place is told: production makes its places, since a take is sent its own
+UNPLACED = ("Every take is sent its place, and this film has none yet: make one picture of each place it uses, in one "
+            f"message with the character sheets, {STYLE_TAG} attached and the look said in the prompt, and go on. Options of a "
+            "place only when the person asks for them.")
 # The deliverables whose plan leads with the look card while the look is open
 LOOK_INTENTS = {"clip", "animation", "explainer", *PRODUCTIONS}
 # The deliverables whose plan says what their sound is
@@ -164,8 +166,8 @@ PROPERTIES = {
     "local_only": {"type": "boolean", "description": "Keep original pixels or tracks. No generative edit."},
     "direct": {"type": "boolean", "description": "The person asked for it made without stopping to agree first."},
     "preview": {"type": "boolean", "description": "The person asked for a camera rehearsal."},
-    "developed": {"type": "boolean", "description": "True once the person has chosen the art style, locked the faces made "
-                  "in it, and then chosen and locked the places from options made in it."},
+    "developed": {"type": "boolean", "description": "True once the person has locked the card with the story, the "
+                  "cast's faces, and the key picture in the art style they chose."},
     "approach": {"type": "string", "description": "A way of making video, film, animation, or music the person points to: "
                  "an approach's id, a creator's name, a tutorial's link, or what they said. Answers its steps, the skill to "
                  "open, and where it comes from."},
@@ -241,8 +243,8 @@ def resolve(
     A production that is neither `developed` nor `direct` returns `development` once the brief is
     valid, after the routes that only edit or extend existing work (`variants`, `local_only`,
     `dialogue`). `preview` reaches `cinematic_guide` for a clip, and for a film or commercial
-    only when it is `developed`, whatever its length. A film `developed` with a cast and no
-    `location` returns `development` too, for its places (`UNPLACED`).
+    only when it is `developed`, whatever its length. The plan of a film `developed` with a cast
+    and no `location` says under `places` to make them (`UNPLACED`).
     `approach` is looked up as `approaches.answer` reads it. `audio` false with a
     recording's tag as `silent_because` is a video of clips with no sound of their own, delivered
     with that recording; with the person's words, one delivered silent.
@@ -350,18 +352,18 @@ def resolve(
                       check="Verify voice rights, exact words, stems and sync.")
     if intent in PRODUCTIONS and not (developed or direct):
         return choose("development", "Skill", skill="cinematic", reference="references/development.md",
-                      check=DEVELOPMENT + (" The camera rehearsal belongs to production, after the storyboard is approved."
+                      check=DEVELOPMENT + (" The camera rehearsal belongs to production, after the storyboard."
                                            if preview else ""))
-    if intent == "film" and developed and not direct and "cast" in media and "location" not in media:
-        return choose("development", "Skill", skill="cinematic", reference="references/development.md", check=UNPLACED)
+    if intent == "film" and not direct and "cast" in media and "location" not in media:
+        plan["places"] = UNPLACED
     if intent in ("series", "music_video") or (
         intent in ("commercial", "film") and seconds and seconds > GUIDE_SECONDS and not preview
     ):
         return choose("production", "Skill", skill="movie", check=(
             "Preserve the requested delivery and selected model." if direct else
-            "With the art style chosen, the faces locked in it, and then the places chosen from options "
-            "and locked, storyboard each sequence, then make its takes. Preserve the requested delivery. Rehearse the "
-            "camera only on request."
+            "With the art style chosen and the story, the key picture, and the faces locked, make the character sheets and "
+            "the places, storyboard each sequence, then make its takes, with nothing to approve until the first. "
+            "Preserve the requested delivery. Rehearse the camera only on request."
         ))
     if intent in ("explainer", "animation"):
         return choose(intent, "Skill", skill="motion" if intent == "explainer" else "animated-short")

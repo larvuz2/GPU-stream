@@ -95,8 +95,9 @@
  * left while the person was away, and `away-crew` one with a note and a take card too (`demoAway.ts`), and `shapes` the film
  * with a last turn that cut the teaser as a vertical, a wide, a square, and an ultra-wide video
  * (`demoShapes.ts`), `take` the film with a last turn that showed its first shot as a take card
- * before making it, `take-sequence` the cold open's three shots on one card, and `take-answered`
- * the first shot's card answered and made (`demoTake.ts`), and `viewer` the film with a last turn that shows every kind of file the
+ * before making it, `take-sequence` the cold open's three shots on one card, `take-answered`
+ * the first shot's card answered and made, and `take-acted` that shot as a long acted take, whose
+ * card offers a fast first version (`demoTake.ts`), and `viewer` the film with a last turn that shows every kind of file the
  * media viewer opens, a board on a card as a session in production showed one, a gallery card, a
  * video, and a PDF (`demoViewer.ts`), and `work` a project for each thing the Screen shows of where
  * one was left (`demoWork.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
@@ -2232,7 +2233,7 @@ const DEMO_MOODY: readonly MoodyGroup[] = [
     id: 'images',
     name: 'Images',
     detail: 'Pictures from words or from references.',
-    models: ['Nano Banana 2', 'Nano Banana Pro', 'Seedream 5.5', 'Nano Banana 3'],
+    models: ['Nano Banana 2', 'Nano Banana Pro', 'Muse Image 2', 'Nano Banana 3'],
   },
   {
     id: 'video',

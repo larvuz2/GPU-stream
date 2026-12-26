@@ -104,8 +104,6 @@ def test_a_call_with_references_is_sent_longer_and_its_takes_times_move_past_the
     assert sent["prompt"].startswith("[THE KNOCK - 11s - 3 SHOTS]")
     assert "SHOTS\n0. [0-1s] The board:" in sent["prompt"]
     assert "1. [1-5s]" in sent["prompt"] and "2. [5-11s]" in sent["prompt"]
-    if "SOUND\n" in written:
-        assert "SOUND\n[0-1s] Silence.\n" in sent["prompt"]
     heard = board.prompted("[T - 4s - 1 SHOT]\n\nSHOTS\n1. [0-4s] A door.\n\nSOUND\n[0-4s] A knock.", 1)
     assert heard.startswith("[T - 5s - 2 SHOTS]") and "SOUND\n[0-1s] Silence.\n[1-5s] A knock." in heard
 

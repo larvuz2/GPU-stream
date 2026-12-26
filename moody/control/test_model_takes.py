@@ -21,7 +21,7 @@ from scripted_fal import UPSCALE
 from test_api import (
     ALICE, auth, ended, events, fal_catalog, media_entry, message, new_project, picture_entry, reply, say, studio, use,
 )
-from test_takes import card_of, film_with_cast, generate, lock
+from test_takes import card_of, entry, film_with_cast, generate, lock
 
 # The backends the tests run on, which pytest finds by name in this module
 __all__ = ["fal_catalog", "studio"]
@@ -169,6 +169,30 @@ def test_a_card_and_an_approval_from_before_the_film_route_had_models_are_made_o
     assert lock(studio, film, card, value).status_code == 202
     assert ended(studio.client, film["id"])[-1]["ok"] is True
     assert [endpoint for endpoint, _ in fal_catalog.runs] == [HAPPY_WAN]
+
+
+def test_a_take_that_names_happy_wan_with_film_true_is_held_to_the_films_rules(studio, fal_catalog):
+    asking(studio, True)
+    film = film_with_cast(studio)
+    named = rain(model="happy-wan", film=True, references=[{"tag": "@mara", "role": "character"}, {"tag": "@kitchen", "role": "place"}])
+    face = next(row for row in studio.store.tables["assets"].values() if row["tag"] == "@mara")
+    sheet = entry(studio, film, "@mara-sheet", "Mara, turnaround", {"variant_of": "@mara", "view": "sheet"})
+    unplaced = {**named, "references": named["references"][:1], "beats": [{"start": 0, "end": 10, "action": "Rain runs down the glass.", "camera": "Wide shot", "sound": "Rain."}]}
+
+    (refused,) = run(studio, film, use("show_take", title="Rain", takes=[unplaced]))
+    assert refused["ok"] is False and "this one has none: add the place's tag with role place" in refused["summary"]
+
+    studio.model.script(reply(use("show_take", title="Rain", takes=[named])))
+    message(studio.client, film["id"], "A film on Happy Wan")
+    card = card_of(studio, film)
+    (take,) = card["takes"]
+    assert (take["model"], take["film"], take["references"][0]["sends"]) == ("happy-wan", True, "@mara-sheet")
+    studio.model.script(reply(use("generate_video", take="rain")), reply(say("Made.")))
+    assert lock(studio, film, card, generate(take)).status_code == 202
+    assert ended(studio.client, film["id"])[-1]["ok"] is True
+    ((endpoint, sent),) = fal_catalog.runs
+    sent_picture = sent["reference_image_urls"][0]
+    assert endpoint == HAPPY_WAN and sheet["media"][0]["path"] in sent_picture and face["media"][0]["path"] not in sent_picture
 
 
 @pytest.mark.parametrize("extra", ["voice", "clip", "pictures"])

@@ -26,14 +26,12 @@ remains pinned. Inspect the live schema before using a new model. A route reserv
 - For a single image, clip or sound with no special operation use the matching generation tool.
   When using cast, wardrobe or location references, name every tag and what it controls in
   the prompt. Keep role-specific media on distinct tags when an entry holds several types.
-- A fresh cinematic production runs preproduction first
-  ([preproduction](../../cinematic/references/development.md)): the look picked on
-  the look card, its style kept as `@style`, then the cast and the places made in it and locked, then the
-  structure and the storyboard, before any take. Every picture of it attaches `@style` and says
-  the look line. A camera rehearsal in gray shapes
-  ([motion guide](../../cinematic/references/motion-guide.md)) is a production step, made only
-  when the person asks for one after the storyboard is approved; it sets the staging and timing
-  of the takes.
+- A fresh cinematic production runs its [opening](../../cinematic/references/development.md) first:
+  the look picked on the look card, then the story, its key picture kept as `@style`, and the faces
+  locked on one card; then the sheets, the places, and the storyboard,
+  before any take. Every picture of it attaches `@style` and says the look line. A camera rehearsal
+  in gray shapes ([motion guide](../../cinematic/references/motion-guide.md)) is made only when the
+  person asks for one, after the storyboard; it sets the staging and timing of the takes.
 - For two anchors, use an explicit transition. For one opening, use `animate`. A character
   portrait can guide identity without dictating the first frame. For an ordered mix of
   reference pictures, clips and audio, use `multimodal_reference`. Retain the order of each
@@ -143,8 +141,8 @@ again with `fal_models` before you trust a row.
 
 | Job | Search | Endpoints |
 |---|---|---|
-| An image from words | `text-to-image` | `fal-ai/nano-banana-2` (Nano Banana 2, the default), `fal-ai/nano-banana-pro` (the `best` preset), `bytedance/seedream/v5.5/text-to-image` (`quick`), `openai/gpt-image-2.6/flare/text-to-image`, `google/nano-banana-2.1` |
-| An image changed, or guided by references | `image-to-image` | `fal-ai/nano-banana-2/edit` (the default with references), `fal-ai/nano-banana-pro/edit` (`best` with references), `bytedance/seedream/v5.5/edit` (`quick`), `openai/gpt-image-2.6/flare/edit` and `openai/gpt-image-2.5/flare/edit` (fal: "changes only what's asked"), `blackforestlabs/flux-3/edit-image`, `google/nano-banana-2.1/edit` |
+| An image from words | `text-to-image` | `fal-ai/nano-banana-2` (Nano Banana 2, the default), `fal-ai/nano-banana-pro` (the `best` preset), `meta/muse-image-2` (`quick`), `openai/gpt-image-2.6/flare/text-to-image`, `google/nano-banana-2.1` |
+| An image changed, or guided by references | `image-to-image` | `fal-ai/nano-banana-2/edit` (the default with references), `fal-ai/nano-banana-pro/edit` (`best` with references), `meta/muse-image-2/edit` (`quick`), `openai/gpt-image-2.6/flare/edit` and `openai/gpt-image-2.5/flare/edit` (fal: "changes only what's asked"), `blackforestlabs/flux-3/edit-image`, `google/nano-banana-2.1/edit` |
 | Upscale | `upscale` in `image-to-image`, `video-to-video` | a picture: `topaz/upscale/image/precision`, `fal-ai/seedvr/upscale/image`; a clip: `topaz/upscale/video/precision`, `fal-ai/seedvr/upscale/video` |
 | Background removal | `background` in `image-to-image` | `fal-ai/bria/background/remove`, `fal-ai/birefnet/v2`, `pixelcut/background-removal` |
 | A clip from words | `text-to-video` | `kling/v4.5-preview/text-to-video` (`kling-draft`, the default, and `kling`), `bytedance/seedance-2.5/us/text-to-video` (`standard` and `draft` from words alone), `bytedance/seedance-2.5/flash/text-to-video` (`fast`), `kling/v4/text-to-video`, `minimax/h3-max/text-to-video`, `fal-ai/veo3.1` |
@@ -183,9 +181,9 @@ for at least 720 pixels on each side and 23 frames a second: for a smaller or sl
   nothing of them, and the result comes in when it is made.
 - **A call that takes minutes is announced first**, never run in silence: what it will make (a
   video's timed, labeled beats), what it references, and the usual wait. A picture takes seconds;
-  a video from about two minutes up: a Kling 4.5 draft about two minutes and seven seconds more
-  for each second of video, finishing it about half a minute and eleven seconds a second, and a
-  Happy Wan take up to a quarter of an hour for 45 seconds at 720p. The call's line shows the wait
+  a video from about two minutes up: a Kling 4.5 draft three to eight minutes by its length,
+  finishing it about half a minute and eleven seconds a second, and a Happy Wan take about 26
+  minutes for 45 seconds at 720p. The call's line shows the wait
   as it runs. Several such calls,
   or one beside other work, go to subagents in one step so they run together.
 - **Nothing runs that the person did not ask for**: a second model "to compare", a render to feed

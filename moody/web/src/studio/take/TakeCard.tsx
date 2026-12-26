@@ -11,24 +11,35 @@
  *
  * The card opens folded, every time and also as the log is read back, on one sentence of what is
  * about to be made (`madeLine` in `take.ts`: "A 45-second video in 9 shots, made with Kling 4.5
- * draft.") and two controls: Generate and View details. Nothing else shows folded, the price
- * included, so the card reads at a glance.
+ * draft."), how long that takes, and two controls: Generate and View details. Nothing else of
+ * a take shows folded, the price included, so the card reads at a glance; the wait does, because
+ * the card is approved folded and the wait may be most of an hour.
  *
  * View details unfolds it in place. Each take then shows what it makes (length, model, frame, and
- * resolution) and its price in credits, the library entries it names as small square pictures
- * each with its tag and nothing more (a press opens the studio's viewer), its time as a bar drawn
- * to scale, and its shots as one text the person edits like a page (`shotsText` and `readShots`):
- * each shot's time, what happens, and its `Camera:` and `Sound:` lines. The standing paragraphs
- * every take keeps (look, camera, acting, continuity, and what to avoid) are a fold below, and
- * below that the exact prompt it would be sent as, in full view with a button that copies the whole
- * of it, since the card is where the person reads the prompt. Undo walks back through every edit.
+ * resolution, each model bringing its own, and no control where it leaves no choice), how long it
+ * takes, which follows each of those as it is changed, and its price in credits, the library
+ * entries it names as small square pictures each with its tag and nothing more (a press opens the
+ * studio's viewer), its time as a bar drawn to scale, and its shots as one text the person edits
+ * like a page (`shotsText` and `readShots`): each shot's time, what happens, and its `Camera:` and
+ * `Sound:` lines. The standing paragraphs every take keeps (look, camera, acting, continuity, and
+ * what to avoid) are a fold below, and below that the exact prompt it would be sent as, in full
+ * view with a button that copies the whole of it, since the card is where the person reads the
+ * prompt. Undo walks back through every edit.
  *
  * The roles the references play are not edited here: the answer carries each as the card received
  * it, so what the control plane reads (`takes.read_answer`) is the same as when the card edited
  * them. A text that does not read as shots, or a timeline with a gap, says why in place of the
  * price, and Generate waits for it.
  *
- * The prompt and the price are the control plane's, never the page's: the card shows what the
+ * A film take that is long to make comes with a fast first version the person can see their film
+ * move in before they wait for it (`takes.fast_first`), in one line with one button, folded as
+ * unfolded. Where one take holds it, the button switches the take to the fast model on the card:
+ * that is the Model control's own edit, so Undo and that control take it back, the wait and the
+ * price follow it, and Generate makes it with no turn of the agent between. Where it needs more
+ * takes than the card has, or leaves out something the take uses, the takes are the agent's to
+ * write, and the button sends that request as "Ask for changes" would.
+ *
+ * The prompt, the price, and the wait are the control plane's, never the page's: the card shows what the
  * agent wrote until the person changes something, then asks for the take as it stands
  * ({@link TakeServices.preview}), which assembles and prices it the way the generation will. A take
  * the control plane would refuse says why instead, and Generate waits for it.
@@ -62,6 +73,7 @@ import {
   Redo2,
   RotateCcw,
   Undo2,
+  Zap,
 } from "lucide-react";
 import {
   cardMedia,
@@ -90,7 +102,10 @@ import type { Locked } from "../transcript";
 import { useTakeServices } from "./context";
 import {
   addReference,
+  askFastWords,
   entryTagged,
+  fastFirst,
+  fastWords,
   fieldsOf,
   historyOf,
   isTakeFields,
@@ -107,6 +122,9 @@ import {
   shotsText,
   timelineProblem,
   undone,
+  waitLine,
+  waitText,
+  type FastOffer,
   type History,
 } from "./take";
 import "./take.css";
@@ -355,6 +373,8 @@ export function TakeCard({
       null,
   );
   const chosen = takes.filter((take) => approve.has(take.take_id));
+  const previewOf = (take: TakeFields): TakePreview | undefined =>
+    previews[takes.indexOf(take)];
   const total = takes.reduce(
     (sum, take, index) =>
       sum + (approve.has(take.take_id) ? (previews[index]?.credits ?? 0) : 0),
@@ -372,10 +392,9 @@ export function TakeCard({
     onSubmit(value);
   };
   const labelOf = (take: TakeFields): string => {
-    const index = takes.indexOf(take);
     const offered = shown.find((each) => each.take_id === take.take_id);
     return (
-      previews[index]?.model_label ??
+      previewOf(take)?.model_label ??
       offered?.models.find((each) => each.id === take.model)?.label ??
       take.model
     );
@@ -384,6 +403,48 @@ export function TakeCard({
     ? takes.filter((take) => answer?.approve.includes(take.take_id) ?? false)
     : chosen;
   const line = madeLine(made.length > 0 ? made : takes, labelOf);
+  const wait = frozen
+    ? null
+    : waitLine(chosen.map((take) => previewOf(take)?.expected_minutes));
+  const fast =
+    frozen || !live
+      ? null
+      : fastFirst(
+          chosen.map((take) => ({ take, fast: previewOf(take)?.fast })),
+        );
+  /** The model a take may be switched to by its id, as its card offers it. */
+  const modelFor = (take: TakeFields, id: string): TakeModel | undefined =>
+    shown
+      .find((each) => each.take_id === take.take_id)
+      ?.models.find((each) => each.id === id);
+  const fastLabel =
+    fast?.of[0] === undefined
+      ? ""
+      : (modelFor(fast.of[0], fast.model)?.label ?? fast.model);
+  /** Takes the fast first version: switched to here where the card can, else asked of the agent. */
+  const takeFast = (offer: FastOffer): void => {
+    if (!offer.switch) {
+      send({
+        action: "revise",
+        takes: takes.map(fieldsOf),
+        approve: [],
+        note: askFastWords(offer, fastLabel, chosen.length),
+      });
+      return;
+    }
+    const of = new Set(offer.of.map((take) => take.take_id));
+    setHistory((current) =>
+      pushed(
+        current,
+        current.present.map((take) => {
+          const model = modelFor(take, offer.model);
+          return of.has(take.take_id) && model !== undefined
+            ? setModel(take, model)
+            : take;
+        }),
+      ),
+    );
+  };
   const state = frozen
     ? answer?.action === "revise"
       ? "Changes asked"
@@ -440,7 +501,15 @@ export function TakeCard({
             (single?.title ?? ui.title)
           )}
         </h3>
-        <p className="take-made">{line}</p>
+        <p className="take-made">
+          {line}
+          {wait === null ? null : (
+            <>
+              {" "}
+              <span className="take-wait">{wait}</span>
+            </>
+          )}
+        </p>
       </header>
       {unfolded
         ? takes.map((take, index) => {
@@ -450,7 +519,7 @@ export function TakeCard({
                 key={take.take_id}
                 take={take}
                 shown={offered}
-                preview={previews[index] ?? null}
+                preview={previews[index] ?? {}}
                 problem={problems[index] ?? null}
                 shots={draftOf(take)?.text ?? shotsText(take.beats)}
                 standing={ui.standing ?? []}
@@ -493,6 +562,22 @@ export function TakeCard({
             );
           })
         : null}
+      {fast === null ? null : (
+        <div className="take-fast">
+          <p>{fastWords(fast, fastLabel, chosen.length)}</p>
+          <button
+            type="button"
+            className="ui-default"
+            disabled={sending}
+            onClick={() => {
+              takeFast(fast);
+            }}
+          >
+            <Zap className="size-3.5" aria-hidden="true" />
+            {fast.switch ? "Switch to the fast version" : "Ask for the fast version"}
+          </button>
+        </div>
+      )}
       <footer className="ui-lockbar take-bar">
         {frozen ? (
           <>
@@ -634,23 +719,25 @@ export function TakeCard({
 }
 
 /**
- * Keeps each take's prompt and price as the control plane gives them for the take as it stands.
+ * Keeps each take's prompt, price, and wait as the control plane gives them for the take as it stands.
  *
  * A take as the agent wrote it reads its own; a take the person changed is asked for a moment
- * after the last change, and keeps the last answer until a newer one arrives.
+ * after the last change, and keeps the last answer, or at its first change the agent's own, until a
+ * newer one arrives: the price does not pass through nothing, and no line leaves the card and comes
+ * back as the person types.
  *
  * @param uiId The card.
  * @param takes The takes as they stand.
  * @param opened The takes as the card opened.
  * @param shown The takes as the agent wrote them, with their prompts and prices.
- * @returns Each take's prompt and price, in order.
+ * @returns Each take's prompt, price, and wait, in order.
  */
 function usePreviews(
   uiId: string,
   takes: readonly TakeFields[],
   opened: readonly TakeFields[],
   shown: readonly ShownTake[],
-): (TakePreview | null)[] {
+): TakePreview[] {
   const services = useTakeServices();
   // Each answer by the take's words it answers, in the order they arrived, with the take it is of.
   const [answers, setAnswers] = useState<
@@ -707,12 +794,7 @@ function usePreviews(
   return wanted.map((each) => {
     const original = shown.find((take) => take.take_id === each.take.take_id);
     if (each.same && original !== undefined) {
-      return {
-        prompt: original.prompt,
-        credits: original.credits,
-        headline: original.headline,
-        model_label: original.model_label,
-      };
+      return original;
     }
     const exact = answers.get(each.said);
     if (exact !== undefined) {
@@ -722,9 +804,11 @@ function usePreviews(
     const earlier = [...answers.values()]
       .filter((answer) => answer.take === each.take.take_id)
       .at(-1);
-    return earlier === undefined
-      ? null
-      : { ...earlier.preview, problem: undefined };
+    return {
+      ...(earlier?.preview ?? original),
+      problem: undefined,
+      model_label: undefined,
+    };
   });
 }
 
@@ -734,8 +818,8 @@ interface TakeViewProps {
   take: TakeFields;
   /** The take as the agent wrote it, with the models it may switch to. */
   shown: ShownTake | undefined;
-  /** Its prompt and price as the control plane last gave them, or `null` while asked for. */
-  preview: TakePreview | null;
+  /** Its prompt, price, and wait as the control plane last gave them, each absent while first asked for. */
+  preview: TakePreview;
   /** What keeps it from being made, or `null`. */
   problem: string | null;
   /** Its shots as the one text the person edits. */
@@ -809,7 +893,7 @@ function TakeView({
   const lengths = [...new Set([take.duration_seconds, ...offered])].sort(
     (a, b) => a - b,
   );
-  const label = preview?.model_label ?? model?.label ?? take.model;
+  const label = preview.model_label ?? model?.label ?? take.model;
   const frames =
     model?.shapes === undefined || model.shapes.length === 0
       ? aspects
@@ -847,90 +931,63 @@ function TakeView({
           />
           <span
             className="take-credits"
-            data-pending={preview === null ? true : undefined}
+            data-pending={preview.credits === undefined ? true : undefined}
           >
-            {preview?.credits === undefined
+            {preview.credits === undefined
               ? "…"
               : chargeText(preview.credits)}
           </span>
         </div>
       ) : null}
       <div className="take-specs">
-        <Spec label="Length">
-          <select
-            aria-label="Length"
-            value={take.duration_seconds}
-            disabled={frozen}
-            onChange={(event) => {
-              const seconds = Number(event.target.value);
-              onEdit((each) => setDuration(each, seconds));
-            }}
-          >
-            {lengths.map((seconds) => (
-              <option key={seconds} value={seconds}>
-                {seconds}s
-              </option>
-            ))}
-          </select>
-        </Spec>
-        <Spec label="Model">
-          <select
-            aria-label="Model"
-            value={take.model}
-            disabled={frozen || models.length < 2}
-            onChange={(event) => {
-              const picked: TakeModel | undefined = models.find(
-                (each) => each.id === event.target.value,
-              );
-              if (picked !== undefined) {
-                onEdit((each) => setModel(each, picked));
-              }
-            }}
-          >
-            {models.length === 0 ? (
-              <option value={take.model}>{label}</option>
-            ) : null}
-            {models.map((each) => (
-              <option key={each.id} value={each.id}>
-                {each.label}
-              </option>
-            ))}
-          </select>
-        </Spec>
-        <Spec label="Frame">
-          <select
-            aria-label="Frame"
-            value={take.aspect_ratio}
-            disabled={frozen}
-            onChange={(event) => {
-              const aspect = event.target.value;
-              onEdit((each) => ({ ...each, aspect_ratio: aspect }));
-            }}
-          >
-            {[...new Set([take.aspect_ratio, ...frames])].map((aspect) => (
-              <option key={aspect} value={aspect}>
-                {aspect}
-              </option>
-            ))}
-          </select>
-        </Spec>
-        {resolutions.length === 0 ? null : (
-          <Spec label="Resolution">
-            <select
-              aria-label="Resolution"
-              value={take.resolution}
-              disabled={frozen}
-              onChange={(event) => {
-                const resolution = event.target.value;
-                onEdit((each) => ({ ...each, resolution }));
-              }}
-            >
-              {resolutions.map((resolution) => (
-                <option key={resolution} value={resolution}>
-                  {resolution}
-                </option>
-              ))}
-            </select>
+        <Choice
+          label="Length"
+          value={String(take.duration_seconds)}
+          options={lengths.map((seconds) => [String(seconds), `${String(seconds)}s`])}
+          disabled={frozen}
+          onPick={(value) => {
+            const seconds = Number(value);
+            onEdit((each) => setDuration(each, seconds));
+          }}
+        />
+        <Choice
+          label="Model"
+          value={take.model}
+          options={[
+            ...(model === undefined ? [[take.model, label]] : []),
+            ...models.map((each) => [each.id, each.label]),
+          ]}
+          disabled={frozen}
+          onPick={(value) => {
+            const picked = models.find((each) => each.id === value);
+            if (picked !== undefined) {
+              onEdit((each) => setModel(each, picked));
+            }
+          }}
+        />
+        <Choice
+          label="Frame"
+          value={take.aspect_ratio}
+          options={[...new Set([take.aspect_ratio, ...frames])].map((aspect) => [aspect, aspect])}
+          disabled={frozen}
+          onPick={(aspect) => {
+            onEdit((each) => ({ ...each, aspect_ratio: aspect }));
+          }}
+        />
+        <Choice
+          label="Resolution"
+          value={take.resolution}
+          options={resolutions.map((resolution) => [resolution, resolution])}
+          disabled={frozen}
+          onPick={(resolution) => {
+            onEdit((each) => ({ ...each, resolution }));
+          }}
+        />
+        {preview.expected_minutes === undefined ? null : (
+          <Spec label="Wait">
+            <output className="take-spec-value">
+              {waitText(preview.expected_minutes)}
+            </output>
           </Spec>
         )}
       </div>
@@ -1023,12 +1080,12 @@ function TakeView({
           <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
           The full prompt
         </summary>
-        {preview?.prompt === undefined ? null : (
+        {preview.prompt === undefined ? null : (
           <span className="take-prompt-copy">
             <CopyButton text={preview.prompt} label="Copy the prompt" />
           </span>
         )}
-        <pre className="mono">{preview?.prompt ?? "Putting it together…"}</pre>
+        <pre className="mono">{preview.prompt ?? "Putting it together…"}</pre>
       </details>
     </article>
   );
@@ -1127,6 +1184,56 @@ function Spec({ label, children }: SpecProps) {
       <span className="take-spec-label">{label}</span>
       {children}
     </span>
+  );
+}
+
+/** Props of {@link Choice}. */
+interface ChoiceProps {
+  /** What is chosen, which also names the control. */
+  label: string;
+  /** The chosen value, one of the options' where there are any. */
+  value: string;
+  /** Each option's value and the words it shows. */
+  options: readonly (readonly string[])[];
+  /** Whether the choice is only read. */
+  disabled: boolean;
+  /** Called with the value picked. */
+  onPick: (value: string) => void;
+}
+
+/**
+ * Renders one of what a take makes as far as its model leaves it open: a control where there are
+ * two options or more, the one there is as words, and nothing where the model has no such choice.
+ *
+ * @param props The component's props.
+ * @returns The spec, or nothing.
+ */
+function Choice({ label, value, options, disabled, onPick }: ChoiceProps) {
+  const [only] = options;
+  if (only === undefined) {
+    return null;
+  }
+  return (
+    <Spec label={label}>
+      {options.length === 1 ? (
+        <output className="take-spec-value">{only[1]}</output>
+      ) : (
+        <select
+          aria-label={label}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => {
+            onPick(event.target.value);
+          }}
+        >
+          {options.map(([each, words]) => (
+            <option key={each} value={each}>
+              {words}
+            </option>
+          ))}
+        </select>
+      )}
+    </Spec>
   );
 }
 

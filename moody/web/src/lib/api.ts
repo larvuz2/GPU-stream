@@ -2032,6 +2032,21 @@ export interface TakeModel {
   silent?: boolean;
 }
 
+/**
+ * The fast first version offered beside a take that is long to make, as `takes.fast_first` in
+ * `moody/control/takes.py` works it out.
+ */
+export interface FastFirst {
+  /** The model it is made on, one of the take's {@link ShownTake.models}. */
+  model: string;
+  /** How many takes it is made in, at the same time. */
+  takes: number;
+  /** How many minutes it is expected to take. */
+  expected_minutes: number;
+  /** Whether the take itself can be switched to it; else the agent writes it. */
+  switch: boolean;
+}
+
 /** A take as its card shows it: its fields, with what it makes and costs as the agent wrote it. */
 export interface ShownTake extends TakeFields {
   /** What it makes, in plain words: "A 10-second video on Seedance 2.5, 9:16 at 720p". */
@@ -2046,6 +2061,10 @@ export interface ShownTake extends TakeFields {
   family: string;
   /** Its price in credits. */
   credits: number;
+  /** How many minutes it is expected to take, or absent where its model's pace was not measured. */
+  expected_minutes?: number;
+  /** The fast first version offered beside it, or absent where it is not long to make. */
+  fast?: FastFirst;
 }
 
 /** A standing paragraph of a take card: its key, its label, and the house's words for it. */
@@ -2075,6 +2094,10 @@ export interface TakePreview {
   model_label?: string;
   /** Its price in credits. */
   credits?: number;
+  /** How many minutes it is expected to take, or absent where its model's pace was not measured. */
+  expected_minutes?: number;
+  /** The fast first version offered beside it, or absent where it is not long to make. */
+  fast?: FastFirst;
 }
 
 /**
@@ -4454,6 +4477,10 @@ const isTakeModel: Guard<TakeModel> = (value): value is TakeModel =>
 const isWordsByKey: Guard<Record<string, string>> = (value): value is Record<string, string> =>
   isRecord(value) && Object.values(value).every(isString);
 
+/** Checks a value into a {@link FastFirst}. */
+const isFastFirst: Guard<FastFirst> = (value): value is FastFirst =>
+  isRecord(value) && isString(value.model) && isNumber(value.takes) && isNumber(value.expected_minutes) && isBoolean(value.switch);
+
 /** Checks a value into a {@link ShownTake}. */
 const isShownTake: Guard<ShownTake> = (value): value is ShownTake =>
   isRecord(value) &&
@@ -4472,7 +4499,9 @@ const isShownTake: Guard<ShownTake> = (value): value is ShownTake =>
   arrayOf(isTakeModel)(value.models) &&
   isString(value.prompt) &&
   isString(value.family) &&
-  isNumber(value.credits);
+  isNumber(value.credits) &&
+  optional(isNumber)(value.expected_minutes) &&
+  optional(isFastFirst)(value.fast);
 
 /** Checks a value into a {@link TakeStanding}. */
 const isTakeStanding: Guard<TakeStanding> = (value): value is TakeStanding =>
@@ -4486,7 +4515,9 @@ const isTakePreview: Guard<TakePreview> = (value): value is TakePreview =>
   optional(isString)(value.family) &&
   optional(isString)(value.headline) &&
   optional(isString)(value.model_label) &&
-  optional(isNumber)(value.credits);
+  optional(isNumber)(value.credits) &&
+  optional(isNumber)(value.expected_minutes) &&
+  optional(isFastFirst)(value.fast);
 
 /** Checks a value into a {@link UiMedia}. */
 const isUiMedia: Guard<UiMedia> = (value): value is UiMedia =>

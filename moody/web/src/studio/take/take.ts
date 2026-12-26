@@ -30,6 +30,7 @@
  */
 import type {
   Asset,
+  FastFirst,
   TakeBeat,
   TakeFields,
   TakeModel,
@@ -312,6 +313,114 @@ export function madeLine(
   return takes.length === 1
     ? `A ${String(seconds)}-second video in ${shots}, made with ${models}.`
     : `${countOf(takes.length, "video")}, ${countOf(seconds, "second")} and ${shots} in all, made with ${models}.`;
+}
+
+/**
+ * How long a take is expected to take, as the card says it.
+ *
+ * @param minutes The minutes.
+ * @returns Words such as "About 26 minutes".
+ */
+export function waitText(minutes: number): string {
+  return `About ${countOf(minutes, "minute")}`;
+}
+
+/**
+ * How long the person waits for the takes a card is about to make, which is its longest, since they
+ * are made at the same time.
+ *
+ * @param minutes Each take's minutes, `undefined` where its model's pace was not measured.
+ * @returns The sentence, saying the wait may be more where a take's is unknown, or `null` where all are.
+ */
+export function waitLine(
+  minutes: readonly (number | undefined)[],
+): string | null {
+  const known = minutes.filter(isNumber);
+  if (known.length === 0) {
+    return null;
+  }
+  const more = known.length < minutes.length ? " or more" : "";
+  return `${waitText(Math.max(...known))}${more} to make.`;
+}
+
+/** The fast first version a card offers of the takes that are long to make, as one offer. */
+export interface FastOffer extends FastFirst {
+  /** The takes it is of. */
+  of: TakeFields[];
+}
+
+/**
+ * The one offer a card makes of a fast first version, from what the control plane offers beside
+ * each take. It is a switch on the card only where every take it is of can be switched.
+ *
+ * @param offered The takes to be made, each with its own offer; one already on the offer's model has taken it.
+ * @returns The offer, or `null` where no take has one.
+ */
+export function fastFirst(
+  offered: readonly { take: TakeFields; fast: FastFirst | undefined }[],
+): FastOffer | null {
+  return offered.reduce<FastOffer | null>((offer, { take, fast }) => {
+    if (fast === undefined || fast.model === take.model) {
+      return offer;
+    }
+    return offer === null
+      ? { ...fast, of: [take] }
+      : {
+          model: offer.model,
+          takes: offer.takes + fast.takes,
+          expected_minutes: Math.max(
+            offer.expected_minutes,
+            fast.expected_minutes,
+          ),
+          switch: offer.switch && fast.switch,
+          of: [...offer.of, take],
+        };
+  }, null);
+}
+
+/** The takes a fast version is made in, where they are more than the takes it is of; else nothing. */
+const inParts = (offer: FastOffer): string =>
+  offer.takes > offer.of.length
+    ? `, in ${countOf(offer.takes, "take")} made at the same time`
+    : "";
+
+/** The titles of the takes an offer is of. */
+const titlesOf = (offer: FastOffer): string =>
+  listText(offer.of.map((take) => take.title));
+
+/**
+ * The line a card offers a fast first version in.
+ *
+ * @param offer The offer.
+ * @param model Its model's name.
+ * @param chosen How many takes the card is about to make.
+ * @returns The line, naming the takes where the card has others.
+ */
+export function fastWords(
+  offer: FastOffer,
+  model: string,
+  chosen: number,
+): string {
+  const what = chosen === 1 ? "it" : titlesOf(offer);
+  const parts = inParts(offer);
+  return `Want to see ${what} move first? A fast version on ${model}${parts}${parts === "" ? "" : ","} takes about ${countOf(offer.expected_minutes, "minute")}, and the full one can follow.`;
+}
+
+/**
+ * What the person's answer asks of the agent where the card cannot switch to the fast version itself.
+ *
+ * @param offer The offer.
+ * @param model Its model's name.
+ * @param chosen How many takes the card is about to make.
+ * @returns The request, in the person's words.
+ */
+export function askFastWords(
+  offer: FastOffer,
+  model: string,
+  chosen: number,
+): string {
+  const what = chosen === 1 ? "" : ` of ${titlesOf(offer)}`;
+  return `A fast version${what} first, on ${model}${inParts(offer)}. Leave out what it cannot take.`;
 }
 
 /**

@@ -697,7 +697,7 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'Consistent characters in every storyboard frame',
         paragraphs: [
           'Before any panel is drawn, each character, place, and prop in the breakdown gets a library entry with an approved reference image and one sentence of how it looks. A frame is then generated with Nano Banana 2, the model of the [AI image generator](/ai-image-generator/) unless you choose another, from the tags of what is in it, up to 14 references a picture, with each description repeated word for word, so the detective in panel one is the detective in panel forty. A style line settled from pictures keeps the whole board in one look, whether that is pencil, ink and wash, or color frames close to the final film.',
-          'Frames are kept in the library in a section of their own, each tagged by its shot. A frame you want changed is drawn again with one thing changed, and the old one moves to the Archive. Seedream 5.5 suits rough boards with many quick variations at a lower price.',
+          'Frames are kept in the library in a section of their own, each tagged by its shot. A frame you want changed is drawn again with one thing changed, and the old one moves to the Archive. Muse Image 2 suits rough boards with many quick variations at a lower price.',
         ],
       },
       {
@@ -745,7 +745,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI storyboard generator?',
-        answer: `New accounts get ${START_CREDITS} free credits with no card. Each frame is charged at the image model’s price, and its result says about what it cost; the cheaper Seedream 5.5 suits rough boards with many variations.`,
+        answer: `New accounts get ${START_CREDITS} free credits with no card. Each frame is charged at the image model’s price, and its result says about what it cost; the cheaper Muse Image 2 suits rough boards with many variations.`,
       },
       {
         question: 'Can I choose the storyboard style?',

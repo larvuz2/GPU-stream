@@ -692,7 +692,7 @@ export const hubPages: readonly ContentPage[] = [
         bullets: [
           'Nano Banana 2, from Google: the default, from a prompt alone or guided by up to 14 reference images, at 2K.',
           'Nano Banana Pro, from Google: guided by up to 14 reference images.',
-          'Seedream 5.5, from ByteDance: cheaper, guided by up to 10 reference images, for drafts and many variations.',
+          'Muse Image 2, from Meta: quick, guided by up to 10 reference images, for drafts and many variations.',
         ],
       },
       {

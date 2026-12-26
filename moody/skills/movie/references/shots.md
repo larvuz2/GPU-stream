@@ -33,7 +33,7 @@ generate_video(prompt="...", references=["@mara", "@kitchen-night"], duration_se
 
 ## The first animation tests
 
-Run them as soon as one main character and one place are approved, before the shot list. Their
+Run them as soon as one main character and one place are made, before the shot list. Their
 question is whether the look holds when it moves; a pretty test is not the goal.
 
 1. **A still of them together**, which takes seconds and fails first if the entries do not sit
@@ -41,7 +41,7 @@ question is whether the look holds when it moves; a pretty test is not the goal.
 
    ```text
    generate_image(prompt="@mara standing at the counter of @kitchen-night, medium shot, ...",
-     references=["@mara", "@kitchen-night"], aspect_ratio="9:16", model="quick",
+     references=["@mara", "@kitchen-night"], aspect_ratio="9:16", resolution="1K",
      save_to={"section": "Tests", "name": "Still test: Mara in the kitchen", "tag": "@test-mara-kitchen-still"})
    ```
 
@@ -124,7 +124,7 @@ Per scene, checked before every shot of it is generated and again in the assembl
 
 Check the list yourself, or hand it to the `review` subagent with this list as its standard:
 
-- Every tag under References is a library entry that has an image and `approved: true`.
+- Every tag under References is a library entry that has an image and is `approved`.
 - Each shot's references are only what is in its frame, four at most.
 - `Gen s` is the cut length plus a second of handle each side, no shorter than the tool's
   shortest clip and no longer than the model's longest.

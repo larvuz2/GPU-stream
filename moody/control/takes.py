@@ -80,6 +80,15 @@ its film opens on, `board`), so the number on the card is the number charged.
 Approval is keyed by the take's content
 (`content_hash`): an approved take that the agent later shows changed is not
 approved until the person approves it again.
+
+What a take costs in time is on the card too (`expected_minutes`), wherever
+its model's pace was measured, since an acted take runs from minutes to most
+of an hour by its length and its resolution, and the person choosing both is
+the one who waits. Two things follow from it where a take is long to make
+(`LONG_WAIT`): a resolution over `USUAL_RESOLUTION` that nobody asked for
+comes down to it as the card is written (`long_for_sharpness`), and a film's
+take is offered as a fast first version (`fast_first`), so the person sees
+their film move before they wait for it.
 """
 
 from __future__ import annotations
@@ -88,6 +97,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Protocol
@@ -156,6 +166,13 @@ CARD_CHARACTERS = 150_000
 TITLE_CHARACTERS = 120
 # The most references one take uses
 MOST_REFERENCES = 50
+# The preset of a fast first version, Muse Video 2
+LONG = "long"
+# How long a take may be expected to take, in seconds, before it is long to wait for: a resolution nobody asked for comes
+# down (`long_for_sharpness`) and a faster way to see it first is offered (`fast_first`)
+LONG_WAIT = 600
+# The resolution a take is made at unless the person asks for a sharper one
+USUAL_RESOLUTION = "720p"
 # A beat's fields the person edits, in the order the card shows them
 BEAT_FIELDS = ("action", "camera", "sound")
 
@@ -375,15 +392,15 @@ def check_timeline(beats: list[Beat], duration: int) -> None:
 def read_take(raw: Any, where: str = "The take", offers: Sequence[Mapping[str, Any]] = ()) -> Take:
     """A take from JSON, as the agent writes one or the person's answer sends one back, checked whole.
 
-    Its length, frame, and resolution are held to its model's (`offer_of`,
-    with `offers`), a length to one the model makes (`Offer.length`); a frame or resolution left out is the model's own. The
-    model `cinematic` is read as a film on Happy Wan (module docblock).
-    Standing paragraphs left out or empty take their house default
-    (`STANDING_DEFAULTS`). Every tag written in a beat is one of the take's
-    references, so nothing is sent that the card did not show. The text is
-    bounded as a whole, by the prompt it assembles to (`PROMPT_CHARACTERS`),
-    since that is what the model bounds: how it is divided among the beats
-    is the writer's.
+    Its length, frame, and resolution are held to its model's (`offer_of`, with
+    `offers`), a length to one the model makes (`Offer.length`); a frame or
+    resolution left out is the model's own. The model `cinematic` is read as a
+    film on Happy Wan (module docblock). Standing paragraphs left out or empty
+    take their house default (`STANDING_DEFAULTS`). Every tag written in a beat
+    is one of the take's references, so nothing is sent that the card did not
+    show. The text is bounded as a whole, by the prompt it assembles to
+    (`PROMPT_CHARACTERS`), since that is what the model bounds: how it is
+    divided among the beats is the writer's.
 
     Raises:
         Invalid: with what to fix.
@@ -615,6 +632,15 @@ def stand_ins(tags: list[str], library: list[dict[str, Any]]) -> dict[str, dict[
     return found
 
 
+def film_stand_ins(film: bool, model: str, tags: list[str], library: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """What a call on `model` sends in place of each of these tags: in a film, a character's sheet for the character (`stand_ins`).
+
+    Muse Video 2 (`LONG`) is sent each character's own picture instead, since it
+    reads references best that show one thing each (the previs-film skill).
+    """
+    return stand_ins(tags, library) if film and model != LONG else {}
+
+
 def approval_status(metadata: Mapping[str, Any]) -> Any:
     """The status an entry's metadata carries, as `approval` stores it."""
     return settled_metadata(metadata).get(STATUS)
@@ -677,8 +703,8 @@ def cinematic_refusal(take: Take, library: list[dict[str, Any]]) -> str | None:
     if not any(reference.role == "place" for reference in take.references):
         return (
             "A take of a film is sent its place, and this one has none: add the place's tag with role place. Where the film "
-            "has no place yet, make three options of each key place in the film's style and let the person pick them on a "
-            "card (the cinematic skill's development.md, the places), then show the take again."
+            "has no place yet, make one picture of it, in the film's style, and show the take again with it; make "
+            "options only where the person asks for them."
         )
     return None
 
@@ -700,6 +726,35 @@ def card_refusal(proposed: list[Take], offers: Sequence[Mapping[str, Any]] = ())
                 "into the fewest that hold it, each cut where a scene changes."
             )
     return None
+
+
+def model_refusal(take: Take, sent: Sequence[Mapping[str, Any]], offers: Sequence[Mapping[str, Any]] = ()) -> str | None:
+    """Why a take's model does not take the take as it stands, and what to do about it, or nothing where it does.
+
+    What a model does not take is `media_models.fits`'s to say, and a model's
+    endpoint would say it only when the video is asked for, after the person
+    approved the take, so the card says it first. `sent` are the entries whose
+    files the take is sent, in the order of its references (a film's characters
+    by their sheets), and `offers` what the take's model takes where it is no
+    preset (`offer_of`).
+    """
+    offer = offer_of(take.model, offers)
+    pictures, clips, sounds = reference_counts(sent)
+    unfit = media_models.fits(offer, Need(
+        "video", pictures=pictures, clips=clips, sounds=sounds, shape=take.aspect_ratio, silent=take.audio is False,
+    ))
+    if unfit is None:
+        return None
+    subject, remedy = offer.label, "choose another model, or change the take's references"
+    if clips > offer.clips:
+        clip = next(tag for tag, row in zip(take.tags(), sent) if reference_counts([row])[1])
+        subject, remedy = f"{clip} is a video, and {offer.label}", "leave it out, or choose another model"
+    elif pictures <= offer.pictures and sounds <= offer.sounds:
+        if take.aspect_ratio == "auto" and offer.shapes and "auto" not in offer.shapes:
+            remedy = f"choose {VIDEO_FRAME}, 16:9, or another by name"
+        elif take.audio is False and not offer.silent:
+            remedy = "choose another model, or mute it in the edit"
+    return f"{subject} {unfit}: {remedy}."
 
 
 # Prompt families
@@ -917,19 +972,103 @@ def headline(take: Take) -> str:
     return f"{made}, with no sound of its own" if take.audio is False else made
 
 
-def expected_seconds(take: Take) -> float | None:
-    """How long a take usually takes to make (`CatalogPreset.expected_seconds`), or nothing where its model's pace was not measured."""
+def pictured(take: Take) -> int:
+    """How many reference pictures a take is taken to send, where its library entries are not at hand: every reference but a voice."""
+    return sum(reference.role != "voice" for reference in take.references)
+
+
+def expected_seconds(take: Take, pictures: int | None = None) -> float | None:
+    """How long a take usually takes to make (`CatalogPreset.expected_seconds`), or nothing where its model's pace was not measured.
+
+    The seconds are those that are sent: a Kling film's with the board its
+    `pictures` reference pictures open it on (`board.lead`), which are
+    `pictured` where the caller has not counted them.
+    """
     preset = video_preset(take.model, take.resolution)
-    return None if preset is None else preset.expected_seconds(take.duration_seconds, take.resolution)
-
-
-def expected_time(take: Take) -> str | None:
-    """`expected_seconds` in the words the person is told: `about 24 minutes`, rounded up so that it never says less."""
-    seconds = expected_seconds(take)
-    if seconds is None:
+    if preset is None:
         return None
-    minutes = math.ceil(seconds / 60)
-    return f"about {minutes} minute{'' if minutes == 1 else 's'}"
+    pictures = pictured(take) if pictures is None else pictures
+    lead = board.lead(pictures) if endpoint_of(take.model, pictures > 0) == KLING else 0
+    return preset.expected_seconds(take.duration_seconds + lead, take.resolution)
+
+
+def expected_minutes(take: Take, pictures: int | None = None) -> int | None:
+    """`expected_seconds` in the whole minutes the person is told, rounded up so that it never says less."""
+    seconds = expected_seconds(take, pictures)
+    return None if seconds is None else math.ceil(seconds / 60)
+
+
+def expected_time(take: Take, pictures: int | None = None) -> str | None:
+    """`expected_minutes` in words, as the agent tells the person: `about 24 minutes`."""
+    minutes = expected_minutes(take, pictures)
+    return None if minutes is None else f"about {minutes} minute{'' if minutes == 1 else 's'}"
+
+
+def long_to_make(take: Take, pictures: int | None = None) -> bool:
+    """Whether a take is expected to take longer than `LONG_WAIT`; never where its model's pace was not measured."""
+    return (expected_seconds(take, pictures) or 0) > LONG_WAIT
+
+
+def fast_first(take: Take, sent: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """The fast first version a card offers beside a film take that is long to make, or nothing.
+
+    It is the same take on the long preset, in as many takes made at the same
+    time as its length needs, with how many minutes they take. Where one holds
+    it and the long preset takes it as it stands (`model_refusal`, over the
+    entries it is `sent`), the person's own card can switch to it (`switch`):
+    its beats, its references, and its standing paragraphs are the same data on
+    either model, so the switch is a change of model like any other on the
+    card, priced and timed by the same preview, and Generate makes it with no
+    turn of the agent between. One take cannot hold more than its longest
+    without squeezing the beats, and the card holds the takes it was shown with
+    and no new ones, so a longer piece, or one with something Muse Video 2 is
+    not sent, is the agent's to write: the page sends the request as the
+    person's answer.
+    """
+    pictures = reference_counts(sent)[0]
+    if not take.film or take.model == LONG or not long_to_make(take, pictures):
+        return None
+    shortest, longest = offer_of(LONG).seconds
+    parts = math.ceil(take.duration_seconds / longest)
+    seconds = max(shortest, math.ceil(take.duration_seconds / parts))
+    fast = replace(take, model=LONG, resolution=USUAL_RESOLUTION, duration_seconds=seconds)
+    return {
+        "model": LONG, "takes": parts, "expected_minutes": expected_minutes(fast, pictures),
+        "switch": parts == 1 and model_refusal(fast, sent) is None,
+    }
+
+
+# How a person asks for a sharper video than `USUAL_RESOLUTION`, in the languages most requests come in: the lines or the
+# name of a format, or a high resolution, definition, or quality. "HD" alone is what 720p is
+SHARPER = re.compile(
+    r"(?<!\d)(?:1080|1440|2160)(?!\d)|\b[48] ?k\b|\b(?:full|ultra)[ -]?hd\b|\bf?uhd\b|\bfhd\b|\bhi-?res\b|"
+    r"\b(?:high|higher|highest|best|max|maximum|top|full)[ -](?:possible |available )?(?:res|resolution|definition|quality)\b|"
+    r"\b(?:alta|altísima|mayor|máxima|mejor|melhor|maior|massima|migliore|maggiore) (?:posible )?"
+    r"(?:resoluci[oó]n|definici[oó]n|calidad|resoluç[aã]o|definiç[aã]o|qualidade|risoluzione|definizione|qualità)\b|"
+    r"\b(?:calidad|resolución|qualidade|resolução|qualità|risoluzione|qualité|résolution) (?:m[aá]xima|massima|maximale)\b|"
+    r"\b(?:haute|meilleure|plus haute) (?:résolution|définition|qualité)\b|"
+    r"\b(?:hohe[rn]?|höhere[rn]?|höchste[rn]?|beste[rn]?|maximale[rn]?) (?:auflösung|qualität)\b|\bhochauflösend\w*|"
+    r"\b(?:высок\w+|лучш\w+|максимальн\w+) (?:разрешени\w+|качеств\w+)|高画質|高解像度|高清|超清|高分辨率|고화질|고해상도",
+    re.IGNORECASE,
+)
+
+
+def asks_sharper(said: Sequence[str]) -> bool:
+    """Whether any of the person's messages names a quality over `USUAL_RESOLUTION` (`SHARPER`)."""
+    return any(SHARPER.search(" ".join(unicodedata.normalize("NFC", text).split())) for text in said)
+
+
+def long_for_sharpness(take: Take) -> bool:
+    """Whether a take names a sharper resolution than `USUAL_RESOLUTION` and is long to make at it, so that coming down saves a wait.
+
+    One that is long at either resolution counts, since its pixels are most of
+    what is waited for: 45 acted seconds take about 26 minutes at 720p and 46
+    at 1080p. Whether the person asked for the sharper one is the caller's to
+    say (`Agent.unasked_resolution`).
+    """
+    lines = take.resolution.lower().removesuffix("p")
+    sharper = lines.isdigit() and int(lines) > int(USUAL_RESOLUTION.removesuffix("p"))
+    return sharper and USUAL_RESOLUTION in offer_of(take.model).resolutions and long_to_make(take)
 
 
 # The card and its answers
@@ -944,12 +1083,18 @@ NOTE_CHARACTERS = 4000
 
 @dataclass(frozen=True)
 class Answer:
-    """The person's answer to a take card: what it does, every take as they left it, the takes approved, and their words."""
+    """The person's answer to a take card: what it does, every take as they left it, the takes approved, and their words.
+
+    `fast` holds the film takes the card showed on another model and the person
+    switched to the fast first version of (`fast_first`), each with the model
+    it was shown on.
+    """
 
     action: str
     takes: tuple[Take, ...]
     approve: tuple[str, ...]
     note: str
+    fast: tuple[tuple[str, str], ...]
 
 
 def read_answer(value: Any, card: dict[str, Any]) -> Answer:
@@ -988,7 +1133,12 @@ def read_answer(value: Any, card: dict[str, Any]) -> Answer:
     if value["action"] == "generate" and not approve:
         raise Invalid("Approve at least one take to generate.")
     note = _text(value.get("note"), "What to change", NOTE_CHARACTERS)
-    return Answer(value["action"], tuple(edited), tuple(dict.fromkeys(approve)), note)
+    fast = tuple(
+        (take.take_id, was) for take in edited
+        if take.film and take.model == LONG
+        and (was := CINEMATIC_WAS if (was := str(shown[take.take_id].get("model") or "")) == CINEMATIC else was) != LONG
+    )
+    return Answer(value["action"], tuple(edited), tuple(dict.fromkeys(approve)), note, fast)
 
 
 def answer_line(title: str, answer: Answer) -> str:
@@ -997,7 +1147,9 @@ def answer_line(title: str, answer: Answer) -> str:
     It names what to do next in the call it asks for, says how long each
     approved take is expected to take to make (`expected_time`), so the agent
     can tell the person before it begins, and carries the takes as the person
-    left them, which a revision starts from.
+    left them, which a revision starts from. A take switched to its fast first
+    version is said to be one, so the full one is offered after it and not
+    forgotten, or made unasked.
     """
     edited = json.dumps([take.as_data() for take in answer.takes], ensure_ascii=False)
     if answer.action == "generate":
@@ -1006,13 +1158,21 @@ def answer_line(title: str, answer: Answer) -> str:
         rest = f" Not approved yet: {', '.join(held)}." if held else ""
         times = [f"{take.take_id} {said}" for take in answer.takes if take.take_id in answer.approve and (said := expected_time(take))]
         rest += f" Expected to take, from when it is sent: {', '.join(times)}." if times else ""
+        for shown_on in dict.fromkeys(model for take_id, model in answer.fast if take_id in answer.approve):
+            fast = [take_id for take_id, model in answer.fast if model == shown_on and take_id in answer.approve]
+            rest += (
+                f" {', '.join(fast)} {'is a fast first version' if len(fast) == 1 else 'are fast first versions'} of the take you "
+                f"showed on {shown_on}: once it is made, offer the full version in one line, and show it again on {shown_on} when "
+                "they want it."
+            )
         return (
             f"[The person approved the takes {approved} on the card {title}, as they edited them: call generate_video with "
             f"take set to each, all in one step, and nothing else beside it.{rest} The takes as they stand: {edited}]"
         )
     return (
         f"[The person asks for changes to the takes on the card {title}: {json.dumps(answer.note)}. Revise them from how "
-        f"they left them and show them again with show_take, the same take_ids. The takes as they left them: {edited}]"
+        f"they left them and show them again with show_take, the same take_ids, and a new one for a take you add. The takes as "
+        f"they left them: {edited}]"
     )
 
 

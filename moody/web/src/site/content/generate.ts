@@ -89,9 +89,9 @@ export const generatePages: readonly ContentPage[] = [
     slug: 'ai-image-generator',
     cluster: 'generate',
     keyword: 'ai image generator',
-    title: `AI Image Generator: Nano Banana and Seedream | ${brand} AI`,
+    title: `AI Image Generator: Nano Banana and Muse Image | ${brand} AI`,
     description:
-      'Generate images from text with Nano Banana 2, Nano Banana Pro, or Seedream 5.5, guided by reference images, then finish them in layers or make them move.',
+      'Generate images from text with Nano Banana 2, Nano Banana Pro, or Muse Image 2, guided by reference images, then finish them in layers or make them move.',
     eyebrow: 'AI images',
     h1: 'An AI image generator with a studio around it',
     lede: `${brand} is an AI image generator inside a creative studio: describe a picture, or attach up to 14 reference images, and its agent generates it with Google’s Nano Banana 2, or another image model you choose, then carries it on into PhotoCraft for layers and retouching, or into a video, a storyboard, or a 3D scene.`,
@@ -115,8 +115,8 @@ export const generatePages: readonly ContentPage[] = [
         bullets: [
           'Nano Banana 2, from Google: the default. It makes pictures about 2,000 pixels on the long side, as PNG, and takes up to 14 reference images.',
           'Nano Banana Pro, from Google: takes up to 14 reference images.',
-          'Seedream 5.5, from ByteDance: the cheaper one, for drafts, directions, and many variations. It takes up to 10 reference images.',
-          'One to four images per request, at 21:9, 16:9, 3:2, 4:3, 5:4, 1:1, 4:5, 3:4, 2:3, or 9:16, or at a shape the model picks. Seedream works in size classes, so it takes the nearest of square, 4:3, and 16:9, either way up, rather than the exact ratio.',
+          'Muse Image 2, from Meta: the quick one, for drafts, directions, and many variations. It takes up to 10 reference images.',
+          'One to four images per request, at 21:9, 16:9, 3:2, 4:3, 5:4, 1:1, 4:5, 3:4, 2:3, or 9:16, or at a shape the model picks.',
           'Any other image model, a FLUX or a GPT Image model for instance: choose it from the long, searchable list in Settings, or name it. The catalog behind it holds over a thousand models and changes every week, so the agent can search it live, read a model’s inputs, and run it with your prompt and references.',
         ],
       },
@@ -195,12 +195,12 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         question: `Which AI image model does ${brand} use?`,
-        answer: `Google’s Nano Banana 2, unless you choose another under Models in Settings, from a long, searchable list. You can also name one in your message, such as Nano Banana Pro or ByteDance’s Seedream 5.5. The [models page](/models/) says more.`,
+        answer: `Google’s Nano Banana 2, unless you choose another under Models in Settings, from a long, searchable list. You can also name one in your message, such as Nano Banana Pro or Meta’s Muse Image 2. The [models page](/models/) says more.`,
       },
       {
         question: 'Can I use my own photos as references?',
         answer:
-          'Yes. Attach them to a message and each becomes a library entry with a tag. Nano Banana 2 takes up to 14 references in one picture and Seedream 5.5 up to 10. The agent writes each tag into the prompt and says what to take from it, such as the face from one photo and the light from another.',
+          'Yes. Attach them to a message and each becomes a library entry with a tag. Nano Banana 2 takes up to 14 references in one picture and Muse Image 2 up to 10. The agent writes each tag into the prompt and says what to take from it, such as the face from one photo and the light from another.',
       },
       {
         question: 'Can an AI image generator put text in the picture?',

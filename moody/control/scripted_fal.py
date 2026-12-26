@@ -14,7 +14,8 @@ their descriptions; Kling 4.5's four (`KLING`, `KLING_WORDS`, `KLING_FRAME`, and
 draft it can be finished from, at either resolution as on fal, and billed by
 the published second weighted by resolution, a finish by its draft's length);
 Nano Banana 2 and its edit; the storyboard's priced as fal prices it, $1 a bare unit
-of cost, its edit billed the 0.0846 units a real 2K grid was), Tripo's text-to-3D and
+of cost, its edit billed the 0.0846 units a real 2K grid was), the `quick` preset's two
+(`DRAFT`, `DRAFT_EDIT`), Tripo's text-to-3D and
 image-to-3D, the character service a Three.js game builds with (`IDOL`,
 answering in the shape a real call of it answered, with its links and its
 timings made up), and the service its props are built with (`PROP`, the same,
@@ -87,6 +88,8 @@ KLING_FINISH = "kling/v4.5-preview/draft-to-video"
 UPSCALE = "topaz/upscale/video/precision"
 NANO_BANANA_2 = "fal-ai/nano-banana-2"
 NANO_BANANA_2_EDIT = "fal-ai/nano-banana-2/edit"
+DRAFT = "meta/muse-image-2"
+DRAFT_EDIT = "meta/muse-image-2/edit"
 # The dates the catalog gives the entries that have one, newest entries first in the list of models
 DATES = {KLING: "2026-12-21", KLING_WORDS: "2026-12-21", KLING_FRAME: "2026-12-21", NANO_BANANA_2: "2026-02-26"}
 SIZE_CLASSES = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
@@ -114,6 +117,16 @@ NANO_BANANA_3_INPUTS = {
     "resolution": {"type": "string", "enum": ["1K", "2K", "4K", "8K"], "default": "1K", "description": "The resolution of the image to generate."},
 }
 REFERENCE_URLS = {"type": "array", "items": {"type": "string"}}
+MUSE_IMAGE_INPUTS = {
+    "prompt": {"type": "string", "minLength": 1, "description": "The text prompt used to generate or edit the image."},
+    "image_size": {"anyOf": [{"$ref": "#/components/schemas/ImageSize"}, {"type": "string", "enum": SIZE_CLASSES}, {"type": "null"}],
+                   "description": "Exact output size in pixels, or a preset. Takes precedence over `aspect_ratio`."},
+    "aspect_ratio": {"anyOf": [{"type": "string", "pattern": "^[1-9][0-9]{0,4}:[1-9][0-9]{0,4}$"}, {"type": "null"}],
+                     "description": "Any custom output aspect ratio as \"width:height\", between 1:4 and 4:1. If omitted, the model chooses."},
+    "num_images": {"type": "integer", "minimum": 1, "maximum": 10, "default": 1, "description": "The number of images to generate."},
+    "output_format": {"type": "string", "enum": ["jpeg", "png", "webp"], "default": "webp"},
+    "sync_mode": SYNC,
+}
 GPT_INPUTS = {
     "prompt": PROMPT,
     "num_images": {"type": "integer", "minimum": 1, "maximum": 10, "default": 1, "description": "Number of images to generate"},
@@ -313,6 +326,16 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
             ["prompt"],
             {"images": IMAGES, "description": {"type": "string"}},
         ),
+    },
+    DRAFT: {
+        "entry": ("Muse Image 2", "text-to-image", "Photographs, illustrations, and posters from written prompts.", "active"),
+        "price": (0.01, "images"), "estimate": 0.01,
+        "schema": (MUSE_IMAGE_INPUTS, ["prompt"], {"images": IMAGES}),
+    },
+    DRAFT_EDIT: {
+        "entry": ("Muse Image 2 Edit", "image-to-image", "Combines elements from up to ten reference images.", "active"),
+        "price": (0.01, "images"), "estimate": 0.01,
+        "schema": ({**MUSE_IMAGE_INPUTS, "image_urls": {**REFERENCE_URLS, "minItems": 1, "maxItems": 10}}, ["prompt", "image_urls"], {"images": IMAGES}),
     },
     VIDEO: {
         "entry": ("Kling 4 Text to Video", "text-to-video", "A clip with sound from words.", "active"),
