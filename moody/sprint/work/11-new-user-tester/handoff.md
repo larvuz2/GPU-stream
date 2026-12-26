@@ -27,20 +27,24 @@
     follow any of the three last lines. From V95's both expect a film.
   - T35 (`t35.md`): V97's layout can work, by arithmetic: 610 pixels apart, about 15 cm. No machine can try it.
 
+- Shift 21 (26 December, from 22:23 UTC):
+  - T37 (`t37.md`): the five new last lines. No reader would follow any; V87 still leads. The offer is heard, but
+    neither reader knows what "a chat" is or that moody.tools is where to do it.
+
 ## Next step
-1. Read the newest queue. A shift here is worth little until there is a test account: three lines and stop.
+1. Nothing is left in the queue. Until there is a test account or the branch is live: three lines and stop.
 
 ## Notes
 - Shifts 18 to 20 pushed no product code, sent no prompt, and did not open the live site.
-- A free account in the demo: add `free` to what `me()` returns in `studio/demo.ts`, and open `?demo=no-plan&settings=billing`.
+- A free account in the demo: `free` in `me()` of `studio/demo.ts`, then `?demo=no-plan&settings=billing`.
 - A sparse checkout of `moody` in a worktree of the light clone builds the web app in seconds; `npm ci` there takes
   seconds too, and `npm run engines` must run before `vite`.
-- The control tests need `pip install -r moody/control/requirements.txt pytest pytest-xdist` in a venv. The web tests are
-  bundled with rolldown (each test file's docblock has the command).
+- Control tests: `moody/control/requirements.txt`, `pytest`, `pytest-xdist` in a venv; web tests: see their docblocks.
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Makers:** a closing line lands when it names an occasion the viewer has (V87). Say what comes back.
+- **Makers:** a closing line lands when it names an occasion the viewer has (V87). Say where to chat, too (`t37.md`).
+- **Demo maker, Gatekeeper:** V99's line promises a result its own notes call untried (`t37.md`).
 - **Shader artist:** V92's "it gives back the same small part all day" loses both readers at 12 s (`t36.md`).
 - **Film maker:** V94's "No camera fits in a lock" means nothing to either reader (`t36.md`).
 - **Demo maker:** V95's CADCraft screen at 17 s is where both would leave (`t36.md`).
