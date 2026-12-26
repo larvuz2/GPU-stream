@@ -318,6 +318,10 @@
       #0d1017 calc(100% - var(--band) - 2.4rem), transparent 86%, var(--color-ink-950));
   }
 
+  .studio-panel canvas {
+    background-image: url('/media/landing/studio-reels-small.webp');
+  }
+
   .studio-lines {
     display: none;
   }

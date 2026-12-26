@@ -12,6 +12,7 @@
  *
  * The film has two sizes. On a narrow screen the panels stand in arcs above and below the form,
  * about 75 pixels wide at most on a phone, so it fetches the small film: a quarter of the bytes.
+ * Its first frame has a small copy too (studio-stage.css), and the windows name the copies of their screenshots.
  * @module
  */
 import { useEffect, useRef, useState } from 'react';
@@ -54,17 +55,37 @@ const REELS: readonly Placement[] = [
   [53, 1, 5.5, 5, 4],
 ];
 
+/** A window that passes in front of the reels. */
+interface StageWindow {
+  /** Its name in studio-stage.css. */
+  id: string;
+  /** The picture in it. */
+  src: string;
+  /** The picture's smaller copies, where it has them. */
+  srcSet?: string;
+  /** Where it stands. */
+  at: Placement;
+}
+
 /** Editors and completed pieces that pass in front of the reels. */
-const WINDOWS = [
-  { id: 'edit', image: SHOTS.filmcraft.src, at: [10.5, 48, 22.8, -4, 2.5] },
-  { id: 'audio', image: SHOTS.audio.src, at: [89.5, 46, 22.6, 4, 5] },
-  { id: 'model', image: ENGINE_ART.blender.src, at: [16, 83, 18, 6, 1] },
-  { id: 'paint', image: ENGINE_ART.images.src, at: [84, 82, 18, -6, 9] },
-  { id: 'project', image: SHOTS.studio.src, at: [65, 3, 13, 5, 7] },
-  { id: 'timeline', image: ENGINE_ART.filmcraft.src, at: [34, 96, 15, 5, 9] },
-  { id: 'anime', image: '/media/landing/art-anime-480.webp', at: [83, 24, 8.5, 7, 3] },
-  { id: 'cinema', image: '/media/landing/art-cinematic-480.webp', at: [11, 23, 8, -9, 10] },
-] satisfies { id: string; image: string; at: Placement }[];
+const WINDOWS: readonly StageWindow[] = [
+  { id: 'edit', src: SHOTS.filmcraft.src, srcSet: SHOTS.filmcraft.srcSet, at: [10.5, 48, 22.8, -4, 2.5] },
+  { id: 'audio', src: SHOTS.audio.src, srcSet: SHOTS.audio.srcSet, at: [89.5, 46, 22.6, 4, 5] },
+  { id: 'model', src: ENGINE_ART.blender.src, at: [16, 83, 18, 6, 1] },
+  { id: 'paint', src: ENGINE_ART.images.src, at: [84, 82, 18, -6, 9] },
+  { id: 'project', src: SHOTS.studio.src, srcSet: SHOTS.studio.srcSet, at: [65, 3, 13, 5, 7] },
+  { id: 'timeline', src: ENGINE_ART.filmcraft.src, at: [34, 96, 15, 5, 9] },
+  { id: 'anime', src: '/media/landing/art-anime-480.webp', at: [83, 24, 8.5, 7, 3] },
+  { id: 'cinema', src: '/media/landing/art-cinematic-480.webp', at: [11, 23, 8, -9, 10] },
+];
+
+/**
+ * How wide a window is shown, as an `<img>`'s `sizes`: at most 40 of studio-stage.css's units on a narrow
+ * screen, a unit being a hundredth of its width up to 6 pixels, and its own share of a wide one.
+ */
+function windowSizes([, , width]: Placement): string {
+  return `(max-width: 600px) 40vw, (max-width: 960px) 15rem, ${String(width)}vw`;
+}
 
 /** The central gap stays clear even at the nearest point of each pass. */
 function placement([x, y, width, roll, offset]: Placement) {
@@ -257,9 +278,9 @@ export default function StudioStage({ paused }: { paused: boolean }) {
             <canvas width={162} height={288} style={{ backgroundPosition: `${(i % 6) * 20}% ${Math.floor(i / 6) * 100 / 3}%` }} />
           </div>
         ))}
-        {WINDOWS.map(({ id, at, image }) => (
+        {WINDOWS.map(({ id, at, src, srcSet }) => (
           <div key={id} className="studio-panel studio-window" style={placement(at)} data-tool={id}>
-            <img alt="" src={image} />
+            <img alt="" srcSet={srcSet} sizes={srcSet === undefined ? undefined : windowSizes(at)} src={src} />
             {id === 'edit' && <video src="/media/preview-cut.mp4" muted playsInline loop preload="none" />}
             {(id === 'audio' || id === 'edit' || id === 'timeline') && <span className="studio-playhead" />}
           </div>

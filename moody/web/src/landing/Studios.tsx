@@ -50,6 +50,9 @@ interface Studio {
   tint: string;
 }
 
+/** How wide the two cards with a screenshot that has smaller copies are shown: half the page. */
+const SHOT_SIZES = '(min-width: 1280px) 35.5rem, (min-width: 640px) 47vw, 90vw';
+
 /** The studios, in reading order. */
 const STUDIOS: readonly Studio[] = [
   {
@@ -181,7 +184,7 @@ interface StudioCardProps {
  */
 function StudioCard({ studio }: StudioCardProps) {
   const picture = (
-    <Picture file={studio.picture} fallback={studio.fallback} alt={studio.alt} className="studio-image" />
+    <Picture file={studio.picture} fallback={studio.fallback} alt={studio.alt} sizes={SHOT_SIZES} className="studio-image" />
   );
   if (studio.compact === true) {
     return (

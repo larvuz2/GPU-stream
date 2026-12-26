@@ -70,13 +70,29 @@ function art(name: string): PictureFile {
   return { ...landing(name, 1200, 1500), srcSet: artSrcSet(name) };
 }
 
+/**
+ * A screenshot with its two smaller copies, `<stem>-480.webp` for the panels around the prompt box and
+ * `<stem>-1200.webp` for a phone's full width, each made from the full file with
+ * `ffmpeg -i <stem>.webp -vf scale=<width>:-2:flags=lanczos -quality 80 -compression_level 6`.
+ *
+ * @param name The file's stem under `public/media/landing`.
+ * @param width The full file's width in pixels.
+ * @param height The full file's height in pixels.
+ * @returns The file.
+ */
+function shot(name: string, width: number, height: number): PictureFile & { srcSet: string } {
+  const file = landing(name, width, height);
+  const copies = [480, 1200].map((small) => `/media/landing/${name}-${String(small)}.webp ${String(small)}w`);
+  return { ...file, srcSet: [...copies, `${file.src} ${String(width)}w`].join(', ') };
+}
+
 /** The real screenshots of the product and of the studios running on a Moody machine. */
 export const SHOTS = {
-  studio: landing('shot-studio', 2880, 1800),
-  chat: landing('shot-chat', 1530, 1800),
-  library: landing('shot-library', 2880, 1800),
-  filmcraft: landing('shot-filmcraft', 2880, 1800),
-  audio: landing('shot-audio', 1920, 1050),
+  studio: shot('shot-studio', 2880, 1800),
+  chat: shot('shot-chat', 1530, 1800),
+  library: shot('shot-library', 2880, 1800),
+  filmcraft: shot('shot-filmcraft', 2880, 1800),
+  audio: shot('shot-audio', 1920, 1050),
   blender: landing('shot-blender', 1280, 720),
   unreal: landing('shot-unreal', 1080, 608),
 } as const satisfies Record<string, PictureFile>;

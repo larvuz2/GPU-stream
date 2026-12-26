@@ -28,6 +28,8 @@ interface ShotFrameProps {
   file: PictureFile;
   /** What the screenshot shows. */
   alt: string;
+  /** How wide it is shown, as an `<img>`'s `sizes`. */
+  sizes: string;
   /** Extra classes for the frame. */
   className?: string;
 }
@@ -38,7 +40,7 @@ interface ShotFrameProps {
  * @param props The component's props.
  * @returns The frame.
  */
-export function ShotFrame({ file, alt, className }: ShotFrameProps) {
+export function ShotFrame({ file, alt, sizes, className }: ShotFrameProps) {
   return (
     <div className={cx('shot-frame', className)}>
       <div className="shot-window">
@@ -48,7 +50,7 @@ export function ShotFrame({ file, alt, className }: ShotFrameProps) {
           <span />
         </div>
         <div className="shot-canvas" style={{ aspectRatio: `${String(file.width)} / ${String(file.height)}` }}>
-          <Picture file={file} alt={alt} />
+          <Picture file={file} alt={alt} sizes={sizes} />
         </div>
       </div>
     </div>
@@ -61,6 +63,8 @@ interface PairShot {
   file: PictureFile;
   /** What it shows. */
   alt: string;
+  /** How wide it is shown, as an `<img>`'s `sizes`. */
+  sizes: string;
   /** Its one line. */
   caption: string;
 }
@@ -70,11 +74,13 @@ const PAIR: readonly PairShot[] = [
   {
     file: SHOTS.chat,
     alt: 'A conversation with the agent, with the pictures and clips it made in the thread',
+    sizes: '(min-width: 1280px) 24.5rem, (min-width: 768px) 31vw, 90vw',
     caption: 'It asks about the big choices. Pick an option, or say it your way.',
   },
   {
     file: SHOTS.library,
     alt: 'The library panel, full of images, clips, sounds, and 3D models',
+    sizes: '(min-width: 1280px) 46rem, (min-width: 768px) 59vw, 90vw',
     caption: 'Every image, clip, and sound lands in your library, ready to use again.',
   },
 ];
@@ -99,7 +105,7 @@ export function Product() {
           <ShotFrame
             file={SHOTS.studio}
             alt="The studio: the chat with the agent, the app it is working in, and the project's panels"
-           
+            sizes="(min-width: 1280px) 72rem, 94vw"
             className="shot-hero"
           />
           <figcaption className="mt-6 text-center text-[0.9375rem] text-muted">
@@ -113,6 +119,7 @@ export function Product() {
                 <ShotFrame
                   file={shot.file}
                   alt={shot.alt}
+                  sizes={shot.sizes}
                   className={index === 0 ? 'shot-drift-slow' : 'shot-drift-fast'}
                 />
                 <figcaption className="mt-5 text-[0.9375rem] text-muted">{shot.caption}</figcaption>
