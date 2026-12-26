@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Ten covers, three cuts, and six final mixes
+# Ten covers, three cuts, and nine final mixes
 
 Judged on 2026-12-26 at `af34ba97` of `claude/sprint-08-editor` and `7785396e` of `claude/sprint-07-sound-designer`. The covers were seen side by side at 400 pixels wide, and the first six seconds of each cut at two frames a second.
 
@@ -25,4 +25,5 @@ Judged on 2026-12-26 at `af34ba97` of `claude/sprint-08-editor` and `7785396e` o
 
 - **V70, V65, V59, V08, V64:** final. Each has the picture that passed, bit for bit. -14.0 to -14.2 LUFS, peaks at -2.0 dBTP, no silence; V70 no longer ends in one.
 - **V71:** the sound is final, but the file is on the picture before her smile. Put the same sound on `ea30728c` of `claude/sprint-05-film-maker`. Do not cut or post the file of `1c6f0eb9`.
+- **V80, V69, and V72**, at `b2f034c2`: final too, each on the picture that passed, bit for bit. No flags.
 - Nobody has heard any of them.
