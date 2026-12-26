@@ -10,7 +10,7 @@
   {"text": "Make your own word video at moody.tools", "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Bold Words among the Cut Room's styles)"}
  ],
  "credits": ["Voice: Kokoro (Apache-2.0), am_michael", "Fonts: the Cut Room's OFL fonts"],
- "seconds": 23.8,
+ "seconds": 25.6,
  "sound": "draft",
  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V21"
 }

@@ -60,9 +60,9 @@ def scene() -> dict:
         if back:
             add(f"field{i}", "backdrop", begin, end, color=back, arrive="cut", sound="none")
         big(f"w{i}", begin, end, word, 270, 690, ink)
-        text(f"m{i}", cue("high", -3) if i == 2 else cue(start, 12), end, now, 750, 96, ink)
+        text(f"m{i}", (cue(start, 12), cue("awful", 0), cue("high", -3))[i], end, now, 750, 96, ink)
         ask = cue(answer, -36)
-        text(f"q{i}", cue("and" if i == 2 else start, -3 if i == 2 else 22, 1 if i == 2 else 0), ask, "?", 1160, 660, hot)
+        text(f"q{i}", (cue(start, 22), cue("before", -3), cue("and", -3, 1))[i], ask, "?", 1160, 660, hot)
         for n, off in enumerate((-36, -25, -14)):
             text(f"c{i}{n}", cue(answer, off), cue(answer, off + 11) if n < 2 else told, str(3 - n), 1160, 660, hot)
         text(f"was{i}", told, end, "it meant", 905, 76, ink)

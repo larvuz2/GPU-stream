@@ -693,8 +693,8 @@
    "id": "m1",
    "kind": "text",
    "at": {
-    "word": "egregious",
-    "off": 12,
+    "word": "awful",
+    "off": 0,
     "nth": 0
    },
    "until": {
@@ -718,8 +718,8 @@
    "id": "q1",
    "kind": "text",
    "at": {
-    "word": "egregious",
-    "off": 22,
+    "word": "before",
+    "off": -3,
     "nth": 0
    },
    "until": {
