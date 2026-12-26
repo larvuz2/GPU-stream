@@ -21,8 +21,8 @@
   "credits": [
     "Picture: canvas drawing written for this sprint (src/logo/stage.html)",
     "Voice: Kokoro (Apache-2.0), voice af_heart",
-    "Music and effects: synthesized by src/sound.py",
-    "Type: Archivo Black (OFL)"
+    "Type: Archivo Black (OFL)",
+    "Music and effects: synthesized in code by the Sound designer"
   ],
   "seconds": 22.0,
   "sound": "final",
