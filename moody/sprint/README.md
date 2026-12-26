@@ -14,7 +14,9 @@ does. `briefs/` says what each seat is for. `queue/` holds the first cards.
 
 ## Every shift
 
-1. Run `git fetch origin main` and fetch each branch you read. Read this file, your brief, your queue, and
+1. Read the other branches in a light clone, never with `git fetch` in the checkout you start in, which can take many
+   minutes: `git clone --filter=blob:none --no-checkout "$(git remote get-url origin)" /tmp/sprint` takes seconds, holds
+   every branch, and `git -C /tmp/sprint fetch -q origin` brings it up to date. Read this file, your brief, your queue, and
    `work/<seat>/handoff.md` on your own branch if it exists.
 2. Your queue is `moody/sprint/queue/<seat>.md` on `origin/claude/sprint-01-showrunner`, or on your own branch until
    that one exists. Take the first card that your handoff does not call done or dropped. A card the Gatekeeper sent back

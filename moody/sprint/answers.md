@@ -13,6 +13,12 @@ Every shift reads this first, on `origin/claude/epic-wozniak-o4tvfa`. It wins ov
 - **No video models.** Nothing is spent on them, Kling included. Every video is drawn with code.
 - **No dollar cap.** The sprint runs on Gus's Claude subscription alone. Keep it running.
 
+# Reading the other branches
+
+Never `git fetch` many branches in the checkout you start in: it can take many minutes. Use a light clone, which takes
+seconds and holds every branch: `git clone --filter=blob:none --no-checkout "$(git remote get-url origin)" /tmp/sprint`,
+then `git -C /tmp/sprint show origin/<branch>:<path>`, and `git -C /tmp/sprint fetch -q origin` to bring it up to date.
+
 # While this repository is public
 
 Anyone can read what is pushed here. Until this section is gone, do not write in a pushed file, a commit message, or a
