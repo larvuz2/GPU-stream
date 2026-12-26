@@ -608,7 +608,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'What text-to-animation costs',
         paragraphs: [
-          `Motion graphics and Blender cost machine minutes, plus any voice or music you generate. Generated clips cost the video model’s price per second, shown on each video’s card before you press Generate, and tests run at the lowest resolution first so a look that will not hold in motion is found cheaply. Every account starts with ${START_CREDITS} free credits and no card; see [pricing](/pricing/) for the plans.`,
+          `Motion graphics and Blender run on a cloud machine, which needs a plan or bought credits; they cost its minutes, plus any voice or music you generate. Generated clips cost the video model’s price per second, shown on each video’s card before you press Generate, and tests run at the lowest resolution first so a look that will not hold in motion is found cheaply. The ${START_CREDITS} free credits for new accounts cover the conversation, writing, and pictures; see [pricing](/pricing/) for the plans.`,
         ],
       },
     ],
@@ -637,7 +637,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free text to animation tool?',
-        answer: `Moody starts every account with ${START_CREDITS} free credits and no card. A motion-graphics video costs only the machine’s minutes and any generated voice, while generated animated clips are charged per second at the model’s price, shown on each video’s card.`,
+        answer: `Free to start, not to render. A new account gets ${START_CREDITS} free credits and no card for the conversation, writing, and pictures. Making the animation, as motion graphics, in Blender, or as generated clips, needs a plan or bought credits.`,
       },
       {
         question: 'Can I make a 3D animation without knowing Blender?',
@@ -662,7 +662,7 @@ export const filmPages: readonly ContentPage[] = [
       'image-to-video',
       'text-to-video',
     ],
-    updated: '2026-12-25',
+    updated: '2026-12-26',
   },
   {
     slug: 'ai-storyboard-generator',
