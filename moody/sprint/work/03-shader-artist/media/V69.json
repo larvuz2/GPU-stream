@@ -1,19 +1,46 @@
 {
   "card": "V69",
   "title": "Fold it forty-two times",
-  "style": "GLSL explainer: an ant that wants the Moon rides a folding sheet; one side view at true heights, the camera only zooming out",
+  "style": "GLSL explainer: an ant that wants the Moon rides a folding sheet at true heights; the camera loses it, climbs with it close up as the Moon comes down past, and pulls back to the measure",
   "feature": "an explainer drawn in code",
   "claims": [
-    {"text": "if you could fold paper, it would double every time", "source": "Arithmetic. Nobody can fold a sheet this many times, hence 'if you could'"},
-    {"text": "the counter: 0.1 mm times 2 to the number of folds", "source": "Arithmetic. 0.1 mm is a round figure for office paper (80 g/m2): https://www.qinprinting.com/paper-weight-and-paper-thickness/ (read in search results only, by the Launch lead, facts.md L32)"},
-    {"text": "14 folds: about as tall as you (1.6 m)", "source": "Arithmetic: 0.1 mm x 2^14 = 1.64 m"},
-    {"text": "23 folds: a skyscraper (839 m, past Burj Khalifa, 828 m, labeled on screen)", "source": "Arithmetic: 839 m. Burj Khalifa's 828 m: facts.md L32 (read in search results only)"},
-    {"text": "27 folds: above Everest (8.8 km)", "source": "Arithmetic: 13.4 km. Everest 8,849 m, China and Nepal survey, 2020 (read in search results only)"},
-    {"text": "42 folds: past the Moon; 439,805 km; the Moon, 384,400 km; 55,000 km past it", "source": "Arithmetic, and the Moon's mean distance of 384,400 km, facts.md L32 (read in search results only): https://www.scientificamerican.com/article/how-many-paper-folds-would-get-you-to-the-moon/"},
-    {"text": "ant, paper width, Earth, and Moon: not to scale", "source": "v69.glsl. Heights are at true scale; a mug of 10 cm, a person of 1.7 m, a block of 50 m, the tower, and Everest stand at theirs, but at chosen places beside the paper"},
-    {"text": "Drawn in code.", "source": "v69/v69.glsl and v69/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"}
+    {
+      "text": "if you could fold paper, it would double every time",
+      "source": "Arithmetic. Nobody can fold a sheet this many times, hence 'if you could'"
+    },
+    {
+      "text": "the counter: 0.1 mm times 2 to the number of folds",
+      "source": "Arithmetic. 0.1 mm is a round figure for office paper (80 g/m2): https://www.qinprinting.com/paper-weight-and-paper-thickness/ (read in search results only, by the Launch lead, facts.md L32)"
+    },
+    {
+      "text": "14 folds: about as tall as you (1.6 m)",
+      "source": "Arithmetic: 0.1 mm x 2^14 = 1.64 m"
+    },
+    {
+      "text": "23 folds: a skyscraper (839 m, past Burj Khalifa, 828 m, labeled on screen)",
+      "source": "Arithmetic: 839 m. Burj Khalifa's 828 m: facts.md L32 (read in search results only)"
+    },
+    {
+      "text": "27 folds: above Everest (8.8 km)",
+      "source": "Arithmetic: 13.4 km. Everest 8,849 m, China and Nepal survey, 2020 (read in search results only)"
+    },
+    {
+      "text": "42 folds: past the Moon; 439,805 km; the Moon, 384,400 km; 55,000 km past it",
+      "source": "Arithmetic, and the Moon's mean distance of 384,400 km, facts.md L32 (read in search results only): https://www.scientificamerican.com/article/how-many-paper-folds-would-get-you-to-the-moon/"
+    },
+    {
+      "text": "ant, paper width, Earth, and Moon: not to scale",
+      "source": "v69.glsl. Heights are at true scale; a mug of 10 cm, a person of 1.7 m, a block of 50 m, the tower, and Everest stand at theirs, but at chosen places beside the paper. In the close ride the Moon passing the ant is a picture of 'past the Moon', not to scale in size or speed"
+    },
+    {
+      "text": "Drawn in code.",
+      "source": "v69/v69.glsl and v69/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"
+    }
   ],
-  "credits": ["Music and effects bed: the Sound designer's V69-bed, synthesized in code", "Voice: Kokoro af_heart, spoken with the Scout's read_aloud.py"],
+  "credits": [
+    "Music and effects bed: the Sound designer's V69-bed, synthesized in code. Its fold clicks from fold 15 to 32 no longer match the picture",
+    "Voice: Kokoro af_heart, spoken with the Scout's read_aloud.py"
+  ],
   "seconds": 21.0,
   "sound": "draft",
   "remake": "/opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v69/make.py"
