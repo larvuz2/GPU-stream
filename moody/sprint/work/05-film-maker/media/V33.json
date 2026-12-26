@@ -1,0 +1,26 @@
+{
+ "card": "V33",
+ "title": "One line",
+ "style": "C++ ink renderer: one brush stroke on paper, dry-brush streaks and washes, after C++ 3D Styles recipe 473",
+ "feature": "Films drawn in code",
+ "claims": [
+  {
+   "text": "One line. / The brush never lifts. / All one line.",
+   "source": "v33/ink.cpp: the drawing is one polyline, PATH, from the first wave to the bird. The washes, the far peaks, the sun's red, and the seal are not the line."
+  },
+  {
+   "text": "Moody draws films in code",
+   "source": "https://moody.tools/text-to-animation/, read live on 2026-12-26: \"motion graphics drawn in code and timed to a voice-over\". This film itself is v33/ink.cpp."
+  },
+  {
+   "text": "Open moody.tools",
+   "source": "The sprint's one line at the end."
+  }
+ ],
+ "credits": [
+  "C++ 3D Styles by petergpt and contributors (MIT); Caveat Brush (OFL); no outside models, textures, or sounds."
+ ],
+ "seconds": 22,
+ "sound": "draft",
+ "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v33/make.py"
+}
