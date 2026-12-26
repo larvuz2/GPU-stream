@@ -6,7 +6,7 @@
 
 # Calendar: two weeks, three posts a day
 
-Seven videos are ready for Gus to watch and post (checked 2026-12-26, 04:45 UTC): **V01, V03, V13, V14, V25, V35, and
+Seven videos are ready for Gus to watch and post (checked 2026-12-26, 04:40 UTC): **V01, V03, V13, V14, V25, V35, and
 V36**, which is every row of days 1 and 2 and row 2 of day 3. Every other row is waiting. Nobody in the sprint can hear,
 so listen to a file once before posting it.
 
