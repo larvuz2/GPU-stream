@@ -1,0 +1,21 @@
+{
+ "card": "V19",
+ "title": "The lighthouse that answered",
+ "style": "shadow",
+ "feature": "Motion graphics: the Shadow Play style",
+ "claims": [
+  {
+   "text": "Tell your own story at moody.tools",
+   "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: the Cut Room's styles)"
+  }
+ ],
+ "credits": [
+  "Story: written for this video",
+  "Voice: Kokoro (Apache-2.0), bm_george",
+  "Font: IM Fell English (OFL)",
+  "Shadow Play stage and puppet: the Cut Room; lighthouse, lantern, and tide drawn in motion/styles/lamp.py"
+ ],
+ "seconds": 29.4,
+ "sound": "draft",
+ "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V19"
+}

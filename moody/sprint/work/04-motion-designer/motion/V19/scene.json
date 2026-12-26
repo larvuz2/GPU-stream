@@ -1,0 +1,943 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.1,
+ "music": null,
+ "sounds": "synth",
+ "style": "lamp",
+ "world": {},
+ "cast": {
+  "n": {
+   "kind": "person",
+   "age": "child",
+   "height": 1.15,
+   "hair": {
+    "style": "ponytail"
+   },
+   "outfit": {
+    "top": "dress",
+    "colors": [
+     "leaf",
+     "cream"
+    ]
+   }
+  }
+ },
+ "beats": [
+  {
+   "at": "start",
+   "title": "Answer"
+  },
+  {
+   "at": {
+    "word": "then",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "It goes on"
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": 0,
+    "nth": 1
+   },
+   "title": "Tide"
+  },
+  {
+   "at": {
+    "word": "never",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Warning"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center+0.06",
+    "zoom": 1.12
+   }
+  },
+  {
+   "at": {
+    "word": "nell",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center",
+    "zoom": 1.02
+   },
+   "dur": 50,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "she",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center",
+    "zoom": 1.1
+   },
+   "dur": 60,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "then",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.1",
+    "zoom": 1.14
+   },
+   "dur": 50,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": 0,
+    "nth": 1
+   },
+   "view": {
+    "at": "center-0.08",
+    "zoom": 1.04
+   },
+   "dur": 24,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "ran",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.1",
+    "zoom": 1.1
+   },
+   "dur": 36,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "lantern",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center",
+    "zoom": 1.14
+   },
+   "dur": 40,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "never",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center",
+    "zoom": 1.04
+   },
+   "dur": 30,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "warning",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.1",
+    "zoom": 1.12
+   },
+   "dur": 60,
+   "ease": "smoother"
+  }
+ ],
+ "elements": [
+  {
+   "id": "night",
+   "kind": "scene",
+   "at": "start",
+   "until": "end",
+   "setting": "sea",
+   "time": "night",
+   "seed": 2,
+   "transition": "cut"
+  },
+  {
+   "id": "lamp",
+   "kind": "lantern",
+   "at": "start",
+   "until": "end",
+   "x": -110,
+   "flashes": [
+    {
+     "word": "the",
+     "off": 0,
+     "nth": 0
+    },
+    {
+     "word": "flashed",
+     "off": 2,
+     "nth": 0
+    },
+    {
+     "word": "flashed",
+     "off": 0,
+     "nth": 1
+    },
+    {
+     "word": "flashed",
+     "off": 11,
+     "nth": 1
+    },
+    {
+     "word": "flashed",
+     "off": -2,
+     "nth": 2
+    },
+    {
+     "word": "flashed",
+     "off": 7,
+     "nth": 2
+    },
+    {
+     "word": "flashed",
+     "off": 16,
+     "nth": 2
+    }
+   ]
+  },
+  {
+   "id": "sea",
+   "kind": "tide",
+   "at": "start",
+   "until": "end",
+   "stay": {
+    "word": "tools",
+    "off": 6,
+    "nth": 0
+   },
+   "flashes": [
+    {
+     "word": "empty",
+     "off": 2,
+     "nth": 0
+    },
+    {
+     "word": "blinked",
+     "off": 0,
+     "nth": 0
+    },
+    {
+     "word": "blinked",
+     "off": 11,
+     "nth": 0
+    },
+    {
+     "word": "fun",
+     "off": 4,
+     "nth": 0
+    },
+    {
+     "word": "blinked",
+     "off": 2,
+     "nth": 1
+    },
+    {
+     "word": "blinked",
+     "off": 13,
+     "nth": 1
+    },
+    {
+     "word": "so",
+     "off": 0,
+     "nth": 0
+    },
+    {
+     "word": "so",
+     "off": 10,
+     "nth": 0
+    },
+    {
+     "word": "so",
+     "off": 20,
+     "nth": 0
+    },
+    {
+     "word": "faster",
+     "off": -4,
+     "nth": 0
+    },
+    {
+     "word": "faster",
+     "off": 6,
+     "nth": 0
+    },
+    {
+     "word": "faster",
+     "off": 14,
+     "nth": 0
+    },
+    {
+     "word": "faster",
+     "off": -4,
+     "nth": 1
+    },
+    {
+     "word": "faster",
+     "off": 3,
+     "nth": 1
+    },
+    {
+     "word": "faster",
+     "off": 9,
+     "nth": 1
+    },
+    {
+     "word": "faster",
+     "off": 15,
+     "nth": 1
+    },
+    {
+     "word": "faster",
+     "off": 21,
+     "nth": 1
+    },
+    {
+     "word": "tide",
+     "off": 0,
+     "nth": 0
+    },
+    {
+     "word": "tide",
+     "off": 20,
+     "nth": 0
+    },
+    {
+     "word": "ran",
+     "off": 4,
+     "nth": 0
+    },
+    {
+     "word": "ran",
+     "off": 22,
+     "nth": 0
+    },
+    {
+     "word": "ran",
+     "off": 40,
+     "nth": 0
+    },
+    {
+     "word": "warning",
+     "off": -2,
+     "nth": 0
+    },
+    {
+     "word": "warning",
+     "off": 12,
+     "nth": 0
+    },
+    {
+     "word": "moody",
+     "off": 4,
+     "nth": 0
+    }
+   ],
+   "hold": 5,
+   "rise": [
+    [
+     "start",
+     190
+    ],
+    [
+     {
+      "word": "stopped",
+      "off": 0,
+      "nth": 0
+     },
+     130
+    ],
+    [
+     {
+      "word": "faster",
+      "off": 0,
+      "nth": 0
+     },
+     80
+    ],
+    [
+     {
+      "word": "turned",
+      "off": 0,
+      "nth": 0
+     },
+     35
+    ],
+    [
+     {
+      "word": "cutting",
+      "off": 0,
+      "nth": 0
+     },
+     0
+    ],
+    [
+     {
+      "word": "ran",
+      "off": 0,
+      "nth": 0
+     },
+     -35
+    ],
+    [
+     {
+      "word": "sank",
+      "off": 0,
+      "nth": 0
+     },
+     -205
+    ],
+    [
+     {
+      "word": "tell",
+      "off": 0,
+      "nth": 0
+     },
+     -220
+    ]
+   ]
+  },
+  {
+   "id": "light",
+   "kind": "tower",
+   "at": "start",
+   "until": "end",
+   "x": 290,
+   "stay": {
+    "word": "tools",
+    "off": 6,
+    "nth": 0
+   },
+   "flashes": [
+    {
+     "word": "empty",
+     "off": 2,
+     "nth": 0
+    },
+    {
+     "word": "blinked",
+     "off": 0,
+     "nth": 0
+    },
+    {
+     "word": "blinked",
+     "off": 11,
+     "nth": 0
+    },
+    {
+     "word": "fun",
+     "off": 4,
+     "nth": 0
+    },
+    {
+     "word": "blinked",
+     "off": 2,
+     "nth": 1
+    },
+    {
+     "word": "blinked",
+     "off": 13,
+     "nth": 1
+    },
+    {
+     "word": "so",
+     "off": 0,
+     "nth": 0
+    },
+    {
+     "word": "so",
+     "off": 10,
+     "nth": 0
+    },
+    {
+     "word": "so",
+     "off": 20,
+     "nth": 0
+    },
+    {
+     "word": "faster",
+     "off": -4,
+     "nth": 0
+    },
+    {
+     "word": "faster",
+     "off": 6,
+     "nth": 0
+    },
+    {
+     "word": "faster",
+     "off": 14,
+     "nth": 0
+    },
+    {
+     "word": "faster",
+     "off": -4,
+     "nth": 1
+    },
+    {
+     "word": "faster",
+     "off": 3,
+     "nth": 1
+    },
+    {
+     "word": "faster",
+     "off": 9,
+     "nth": 1
+    },
+    {
+     "word": "faster",
+     "off": 15,
+     "nth": 1
+    },
+    {
+     "word": "faster",
+     "off": 21,
+     "nth": 1
+    },
+    {
+     "word": "tide",
+     "off": 0,
+     "nth": 0
+    },
+    {
+     "word": "tide",
+     "off": 20,
+     "nth": 0
+    },
+    {
+     "word": "ran",
+     "off": 4,
+     "nth": 0
+    },
+    {
+     "word": "ran",
+     "off": 22,
+     "nth": 0
+    },
+    {
+     "word": "ran",
+     "off": 40,
+     "nth": 0
+    },
+    {
+     "word": "warning",
+     "off": -2,
+     "nth": 0
+    },
+    {
+     "word": "warning",
+     "off": 12,
+     "nth": 0
+    },
+    {
+     "word": "moody",
+     "off": 4,
+     "nth": 0
+    }
+   ],
+   "hold": 5
+  },
+  {
+   "id": "n1",
+   "kind": "actor",
+   "at": "start",
+   "until": {
+    "word": "only",
+    "off": 2,
+    "nth": 1
+   },
+   "who": "n",
+   "place": "left+0.04",
+   "glow": true,
+   "actions": [
+    {
+     "at": "start",
+     "do": "point",
+     "aim": -8
+    },
+    {
+     "at": {
+      "word": "blinked",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "surprised"
+    },
+    {
+     "at": {
+      "word": "nell",
+      "off": -2,
+      "nth": 0
+     },
+     "do": "stand"
+    },
+    {
+     "at": {
+      "word": "flashed",
+      "off": -2,
+      "nth": 0
+     },
+     "do": "point",
+     "aim": -8
+    },
+    {
+     "at": {
+      "word": "fun",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "happy"
+    },
+    {
+     "at": {
+      "word": "flashed",
+      "off": -4,
+      "nth": 1
+     },
+     "do": "point",
+     "aim": -8
+    },
+    {
+     "at": {
+      "word": "flashed",
+      "off": 0,
+      "nth": 2
+     },
+     "expression": "happy"
+    },
+    {
+     "at": {
+      "word": "stopped",
+      "off": -6,
+      "nth": 0
+     },
+     "do": "stand"
+    },
+    {
+     "at": {
+      "word": "did",
+      "off": 0,
+      "nth": 1
+     },
+     "expression": "surprised"
+    },
+    {
+     "at": {
+      "word": "faster",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "scared"
+    },
+    {
+     "at": {
+      "word": "turned",
+      "off": -3,
+      "nth": 0
+     },
+     "face": "left"
+    },
+    {
+     "at": {
+      "word": "tide",
+      "off": 8,
+      "nth": 0
+     },
+     "do": "point",
+     "aim": -20
+    },
+    {
+     "at": {
+      "word": "ran",
+      "off": -4,
+      "nth": 0
+     },
+     "face": "right"
+    },
+    {
+     "at": {
+      "word": "ran",
+      "off": -3,
+      "nth": 0
+     },
+     "do": "run",
+     "to": "center+0.15"
+    }
+   ]
+  },
+  {
+   "id": "n2",
+   "kind": "actor",
+   "at": {
+    "word": "only",
+    "off": 2,
+    "nth": 1
+   },
+   "until": "end",
+   "who": "n",
+   "place": "center+0.15",
+   "dy": -62,
+   "glow": true,
+   "actions": [
+    {
+     "at": {
+      "word": "only",
+      "off": 2,
+      "nth": 1
+     },
+     "expression": "scared"
+    },
+    {
+     "at": {
+      "word": "lantern",
+      "off": -6,
+      "nth": 0
+     },
+     "face": "left"
+    },
+    {
+     "at": {
+      "word": "lantern",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "sad"
+    },
+    {
+     "at": {
+      "word": "never",
+      "off": -4,
+      "nth": 0
+     },
+     "face": "right"
+    },
+    {
+     "at": {
+      "word": "warning",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "surprised"
+    },
+    {
+     "at": {
+      "word": "tell",
+      "off": 0,
+      "nth": 0
+     },
+     "do": "wave"
+    },
+    {
+     "at": {
+      "word": "tell",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "happy"
+    }
+   ]
+  },
+  {
+   "id": "t1",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "nell",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "The empty lighthouse blinked back.",
+   "arrive": "cut"
+  },
+  {
+   "id": "t2",
+   "kind": "caption",
+   "at": {
+    "word": "nell",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "she",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "Nell had only flashed at it for fun."
+  },
+  {
+   "id": "t3",
+   "kind": "caption",
+   "at": {
+    "word": "she",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "she",
+    "off": -4,
+    "nth": 1
+   },
+   "text": "She flashed twice.\nIt blinked twice."
+  },
+  {
+   "id": "t4",
+   "kind": "caption",
+   "at": {
+    "word": "she",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "then",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "She flashed three times.\nSo did it."
+  },
+  {
+   "id": "t5",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "it",
+    "off": -4,
+    "nth": 4
+   },
+   "text": "Then Nell stopped.\nIt did not."
+  },
+  {
+   "id": "t6",
+   "kind": "caption",
+   "at": {
+    "word": "it",
+    "off": -1,
+    "nth": 4
+   },
+   "until": {
+    "word": "so",
+    "off": -4,
+    "nth": 1
+   },
+   "text": "It blinked faster and faster."
+  },
+  {
+   "id": "t7",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "the",
+    "off": -4,
+    "nth": 1
+   },
+   "text": "So she turned around."
+  },
+  {
+   "id": "t8",
+   "kind": "caption",
+   "at": {
+    "word": "the",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "she",
+    "off": -4,
+    "nth": 3
+   },
+   "text": "The tide was cutting off her way home."
+  },
+  {
+   "id": "t9",
+   "kind": "caption",
+   "at": {
+    "word": "she",
+    "off": -1,
+    "nth": 3
+   },
+   "until": {
+    "word": "her",
+    "off": -4,
+    "nth": 1
+   },
+   "text": "She ran, and only just made it."
+  },
+  {
+   "id": "t10",
+   "kind": "caption",
+   "at": {
+    "word": "her",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "it",
+    "off": -4,
+    "nth": 6
+   },
+   "text": "Her lantern sank under the waves."
+  },
+  {
+   "id": "t11",
+   "kind": "caption",
+   "at": {
+    "word": "it",
+    "off": -1,
+    "nth": 6
+   },
+   "until": {
+    "word": "tell",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "It was never a game.\nIt was a warning.",
+   "italic": true
+  },
+  {
+   "id": "t12",
+   "kind": "caption",
+   "at": {
+    "word": "tell",
+    "off": -1,
+    "nth": 0
+   },
+   "until": "end",
+   "text": "Tell your own story at\nmoody.tools"
+  }
+ ]
+}
