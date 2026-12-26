@@ -1,0 +1,127 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""A video's final sound: a track, an optional voice, and effects, mixed and put back on the picture.
+
+    /opt/moody-tools/bin/python mix.py --video draft.mp4 --track track.flac [--voice voice.wav]
+        [--cues cues.json] --out final.mp4
+
+The cue sheet is `[{"effect": "whoosh", "at": 2.5, "gain": -6}]`, `at` being the second the picture shows the
+moment: each effect of `synth.EFFECTS` is shifted so that its own peak lands there, and `"file"` may name a
+sound instead of `"effect"`. With a voice, the music starts 6 dB lower and gives way further under each word by a sidechain compressor,
+the effects less.
+
+The whole is brought to -14 LUFS integrated through a limiter run at four times the sample rate. The gain is
+found by measuring the finished file, AAC included, since the encoder moves peaks: the ceiling is lowered until
+the true peak of what is delivered is under -1 dBTP. The picture is copied, never re-encoded, and the sound is
+cut to the picture's length with a short fade. A failure to meet the loudness or the peak raises.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import soundfile
+import synth
+
+TARGET = -14.0
+PEAK = -1.0
+
+
+def ffmpeg(*arguments: str) -> str:
+    """Runs ffmpeg and returns what it wrote to stderr; a failed run raises."""
+    return subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-y", *arguments], capture_output=True, text=True, check=True).stderr
+
+
+def measure(file: Path) -> tuple[float, float]:
+    """The integrated loudness (LUFS) and true peak (dBTP) of a file's sound."""
+    log = ffmpeg("-i", str(file), "-vn", "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-")
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", log)[-1]), float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", log)[-1])
+
+
+def load(file: Path) -> np.ndarray:
+    """Any sound file as stereo float samples at the mix's rate."""
+    with tempfile.TemporaryDirectory() as folder:
+        out = Path(folder) / "in.wav"
+        ffmpeg("-i", str(file), "-vn", "-ar", str(synth.RATE), "-ac", "2", "-c:a", "pcm_f32le", str(out))
+        return soundfile.read(out, always_2d=True)[0]
+
+
+def master(premix: Path, out: Path, codec: list[str], video: Path | None = None) -> tuple[float, float]:
+    """Writes `premix` to `out` at the target loudness with its peaks held, and returns what the file measures."""
+    gain, ceiling = TARGET - measure(premix)[0], -2.1
+    inputs = ["-i", str(premix)] if video is None else ["-i", str(video), "-i", str(premix), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy"]
+    for _ in range(8):
+        chain = (f"volume={gain:.3f}dB,aresample={synth.RATE * 4},"
+                 f"alimiter=limit={10 ** (ceiling / 20):.5f}:attack=4:release=80:level=false,aresample={synth.RATE}")
+        ffmpeg(*inputs, "-af", chain, *codec, str(out))
+        lufs, peak = measure(out)
+        if abs(TARGET - lufs) < 0.3 and peak < PEAK:
+            return lufs, peak
+        gain += TARGET - lufs
+        if peak >= PEAK:
+            ceiling -= peak - PEAK + 0.2
+    raise RuntimeError(f"{out}: {lufs} LUFS and {peak} dBTP after eight passes")
+
+
+def duck(music: np.ndarray, key: Path, folder: Path, threshold: float, ratio: float) -> np.ndarray:
+    """The music turned down while the sound in `key` speaks."""
+    soundfile.write(folder / "music.wav", music, synth.RATE, subtype="FLOAT")
+    ffmpeg("-i", str(folder / "music.wav"), "-i", str(key), "-filter_complex",
+           f"[0:a][1:a]sidechaincompress=threshold={threshold}:ratio={ratio}:attack=8:release=380", "-c:a", "pcm_f32le",
+           str(folder / "ducked.wav"))
+    ducked = soundfile.read(folder / "ducked.wav", always_2d=True)[0]
+    out = np.zeros_like(music)
+    synth.place(out, ducked, 0)
+    return out
+
+
+def main() -> None:
+    """Mix the sources named on the command line onto the video and print what the result measures."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--video", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--track", type=Path)
+    parser.add_argument("--voice", type=Path)
+    parser.add_argument("--cues", type=Path)
+    parser.add_argument("--music-gain", type=float, default=0.0)
+    parser.add_argument("--fade-out", type=float, default=0.4)
+    arguments = parser.parse_args()
+    length = float(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration",
+                                   "-of", "csv=p=0", str(arguments.video)], capture_output=True, text=True, check=True).stdout)
+    music, effects, spoken = (np.zeros((round(length * synth.RATE), 2)) for _ in range(3))
+    if arguments.track:
+        synth.place(music, load(arguments.track), 0, 10 ** (arguments.music_gain / 20))
+    for cue in json.loads(arguments.cues.read_text(encoding="utf-8")) if arguments.cues else []:
+        if "file" in cue:
+            sound, lead = load(arguments.cues.parent / cue["file"]), 0.0
+        else:
+            make, lead = synth.EFFECTS[cue["effect"]]
+            sound = make()
+        synth.place(effects, sound, cue["at"] - lead, 10 ** (cue.get("gain", 0) / 20))
+    with tempfile.TemporaryDirectory() as name:
+        folder = Path(name)
+        if arguments.voice:
+            synth.place(spoken, synth.filtered(load(arguments.voice), synth.HighpassFilter(75)), 0)
+            spoken /= max(np.max(np.abs(spoken)), 1e-9) / 0.6
+            soundfile.write(folder / "voice.wav", spoken, synth.RATE, subtype="FLOAT")
+            music = duck(music * 0.5, folder / "voice.wav", folder, 0.025, 4)
+            effects = duck(effects, folder / "voice.wav", folder, 0.05, 1.8)
+        mixed = spoken + music + effects
+        fade = round(arguments.fade_out * synth.RATE)
+        if fade:
+            mixed[-fade:] *= np.linspace(1, 0, fade)[:, None]
+        soundfile.write(folder / "premix.wav", mixed, synth.RATE, subtype="FLOAT")
+        arguments.out.parent.mkdir(parents=True, exist_ok=True)
+        lufs, peak = master(folder / "premix.wav", arguments.out, ["-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart"], arguments.video)
+    print(f"{arguments.out}: {length:.2f} s, {lufs:.1f} LUFS, {peak:.1f} dBTP")
+
+
+if __name__ == "__main__":
+    main()
