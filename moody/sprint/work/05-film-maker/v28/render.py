@@ -5,8 +5,9 @@
 
 The camera never moves here, so only what moves is drawn again: one plate of
 the whole run without marbles, then for every frame the rectangles around the
-marbles and the rising stopper, at the plate's size and with its seed. `make.py`
-pastes them over the plate and moves a virtual camera across the result.
+marbles and the rising stopper that `camera.py`'s virtual camera will see, at
+the plate's size and with its seed. `make.py` pastes them over the plate and
+moves that camera across the result.
 
     /opt/moody-tools/bin/python render.py OUT [--from N] [--to N] [--test N]
 
@@ -24,9 +25,11 @@ from pathlib import Path
 import bpy
 import mathutils
 
+import camera
 import run
 
-WIDTH, HEIGHT = 1350, 2400
+SCALE = 1.5
+WIDTH, HEIGHT = 2025, 3600
 VIEW_BOTTOM, VIEW_HEIGHT, DISTANCE = -0.45, 11.25, 34.0
 FONT = "/usr/share/fonts/truetype/archivo-black/ArchivoBlack-Regular.ttf"
 
@@ -215,6 +218,12 @@ def pixel(x: float, y: float, z: float) -> tuple[float, float]:
     return WIDTH / 2 + x * scale * unit, HEIGHT / 2 - (z - middle) * scale * unit
 
 
+def around(x: float, y: float, left: int, up: int, right: int, down: int) -> tuple:
+    """The plate's rectangle around a pixel, the margins given for a 1350x2400 plate."""
+    return (max(0, int(x - left * SCALE)), max(0, int(y - up * SCALE)),
+            min(WIDTH, int(x + right * SCALE)), min(HEIGHT, int(y + down * SCALE)))
+
+
 def merge(boxes: list) -> list:
     """Join rectangles that touch, so no pixel is drawn twice."""
     boxes = [list(b) for b in boxes]
@@ -288,16 +297,19 @@ def main() -> None:
         for obj in [*parts["marbles"], stopper]:
             obj.hide_render = False
 
+    seen = camera.path([[list(t[f].translation) for t in tracks] for f in range(run.FRAMES)])
     frames = []
     for frame in range(1, run.FRAMES + 1):
         boxes = []
         for track in tracks:
             x, y = pixel(*track[frame - 1].translation)
-            boxes.append((max(0, int(x) - 75), max(0, int(y) - 70), min(WIDTH, int(x) + 110), min(HEIGHT, int(y) + 110)))
+            boxes.append(around(x, y, 75, 70, 110, 110))
         x, y = pixel(0.75, 0, heights[frame - 1])
         if rose and frame >= rose:
-            boxes.append((int(x) - 60, int(y) - 80, int(x) + 100, int(y) + 80))
+            boxes.append(around(x, y, 60, 80, 100, 80))
+        left, top, right, bottom = (v * SCALE for v in seen[frame - 1])
         boxes = merge([b for b in boxes if b[2] - b[0] > 8 and b[3] - b[1] > 8])
+        boxes = [b for b in boxes if b[0] < right and left < b[2] and b[1] < bottom and top < b[3]]
         frames.append({"tiles": boxes, "marbles": [list(t[frame - 1].translation) for t in tracks]})
     if args.first == 1:
         (out / "run.json").write_text(json.dumps({"rose": rose, "frames": frames}))
@@ -310,7 +322,7 @@ def main() -> None:
             inside = []
             for number, track in enumerate(tracks):
                 x, y = pixel(*track[frame - 1].translation)
-                if box[0] - 40 < x < box[2] + 40 and box[1] - 40 < y < box[3] + 40:
+                if box[0] - 60 < x < box[2] + 60 and box[1] - 60 < y < box[3] + 60:
                     inside.append((number, tuple(round(v, 3) for v in track[frame - 1].translation)))
             key = (tuple(box), tuple(inside), round(heights[frame - 1], 3))
             if key in drawn:
