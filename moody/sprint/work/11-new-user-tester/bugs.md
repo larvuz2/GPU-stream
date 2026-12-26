@@ -83,7 +83,7 @@ machine needs a plan). A free account gets 15 minutes of live Blender and no oth
 
 ## 21. At 320 wide the sign-up fields run into the dialog's right edge
 
-**Fixed on the fix branch (fa61e65, `t19.md`); still live.** **Open, live and on the fix branch.** New in shift 11. Small and cosmetic.
+**Fixed on the fix branch (fa61e65, `t19.md`); still live.** New in shift 11. Small and cosmetic.
 
 - Did: `/#signup` at 320 wide, signed out.
 - Happens: Email, Password, and "Create account" end at the dialog's edge (308), with no margin, while "Continue with
