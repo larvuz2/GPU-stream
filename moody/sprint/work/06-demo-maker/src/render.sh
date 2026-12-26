@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# Renders V35, V36, V37, V38, V39, V40, V41, or V42: sh render.sh <v35|v36|v37|v38|v39|v40|v41|v42> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
+# Renders V35, V36, V37, V38, V39, V40, V41, V42, or V54: sh render.sh <v35|v36|v37|v38|v39|v40|v41|v42|v54> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
 # beside itself with this folder's ad and shaders, since it loads an ad from its own folder; the copy
 # is removed afterwards. Needs `npm ci` in moody/web and moody/sprint/tools/setup.py.
 set -eu
@@ -47,14 +47,18 @@ cp "$here"/ads/*.ts "$copy/ads/"
 cp "$here"/shaders/*.glsl "$copy/shaders/"
 # V40's cards are a kind of their own, added to the copy alone.
 [ "$card" != v40 ] || patch -s -d "$copy" -p1 <"$here/v40.patch"
+# V54's chat ends in the studio's file cards, an entry of its own added to the copy alone.
+[ "$card" != v54 ] || patch -s -d "$copy" -p1 <"$here/v54.patch"
 # Lines to read stay out of the bottom 370 and right 130 pixels; V35 and V36's hook stays clear of the lighthouse.
 printf '.ad-composer .composer { margin-bottom: 62px; }\n.ad-panel .message-user { margin-right: 26px; }\n' >>"$copy/src/ad.css"
 case $card in v35 | v36) printf '.ad-hook { justify-content: flex-start; left: 36px; }\n' >>"$copy/src/ad.css" ;; esac
+# V54's file cards stay above the bottom 370 pixels once the composer has gone.
+[ "$card" != v54 ] || printf '.ad-composer { min-height: 148px; }\n' >>"$copy/src/ad.css"
 # V39's panel is short, so its composer sits lower and the asked line stays whole.
 # V40's cover stands small enough to leave the song's card above it.
 [ "$card" != v40 ] || printf '.ad-card .ui-card img { max-height: 150px; width: auto; margin-inline: auto; }\n' >>"$copy/src/ad.css"
 [ "$card" != v39 ] || printf '.ad-composer .composer { margin-bottom: 0; }\n' >>"$copy/src/ad.css"
-if [ "$card" = v40 ] || [ "$card" = v42 ]; then
+if [ "$card" = v40 ] || [ "$card" = v42 ] || [ "$card" = v54 ]; then
   # Word times come from the Scout's reader, which lives on that seat's branch.
   mkdir -p "$work/scout"
   git -C "$here" show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py >"$work/scout/read_aloud.py"
@@ -111,6 +115,25 @@ elif [ "$card" = v41 ]; then
   NODE_PATH=$(npm root -g) node "$here/floorplan/shoot.ts" "$work/layers" "$work/frames" 15.6
   ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/plan.mp4"
   ffmpeg -v error -y -loop 1 -framerate 30 -i "$work/frames/still.png" -t 4 -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/hero.mp4"
+elif [ "$card" = v54 ]; then
+  # The lamp's film, four processes side by side (about 20 minutes), and the two files the chat hands over.
+  for k in 0 1 2 3; do
+    /opt/moody-tools/bin/python -I "$here/lamp/lamp.py" frames "$work/frames" $(seq $k 4 371) >"$work/lamp$k.log" &
+  done
+  wait
+  /opt/moody-tools/bin/python -I "$here/lamp/lamp.py" files "$media/keys"
+  # The film is moved up to clear the chat, and its lower edge fades to the panel's black so that the end card,
+  # which shows the whole frame, has no seam.
+  /opt/moody-tools/bin/python -I -c 'import sys; from PIL import Image
+shade = Image.new("RGBA", (1080, 1920), (8, 8, 8, 0))
+alpha = Image.new("L", (1, 1920), 0)
+for y in range(1920):
+    alpha.putpixel((0, y), round(255 * min(1, max(0, (y - 800) / 255))))
+shade.putalpha(alpha.resize((1080, 1920)))
+shade.save(sys.argv[1])' "$work/fade.png"
+  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -i "$work/fade.png" -frames:v 372 -filter_complex \
+    '[0]scale=1080:1920:flags=lanczos,crop=1080:1830:0:90,pad=1080:1920:0:0:color=0x080808[film];[film][1]overlay' \
+    -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/lamp.mp4"
 else
   /opt/moody-tools/bin/python -I "$here/scenes/table.py" "$work/frames" 9000
   /opt/moody-tools/bin/python -I "$here/scenes/table.py" "$work/frames"

@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Draft sound of V35, V36, V37, V38, V39, V41, and V42, synthesized here: the voice lines at their times, the effects, and the music.
+"""Draft sound of V35, V36, V37, V38, V39, V41, V42, and V54, synthesized here: the voice lines at their times, the effects, and the music.
 
-    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37|v38|v39|v40|v41|v42]
+    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37|v38|v39|v40|v41|v42|v54]
 
 V38 has no split-chat ad to mix it, so its soundtrack is also written whole, as `mix.wav`.
 """
@@ -85,6 +85,14 @@ LINES = {
         (11.2, "Got it."),
         (14.0, "Open moody dot tools."),
     ],
+    "v54": [
+        (0.1, "I asked for a lamp that bends."),
+        (2.4, "Blender built it."),
+        (4.5, "Then I made it red."),
+        (7.7, "Now turn it around."),
+        (9.8, "The Blender file is mine to keep."),
+        (12.7, "Open moody dot tools."),
+    ],
     "v39": [
         (0.6, "I play this one."),
         (3.0, "On my own keyboard."),
@@ -100,12 +108,12 @@ LINES = {
 def voice(folder: Path, card: str) -> None:
     """Speaks each line and lays it at its time, with the words' times beside it.
 
-    V38's, V40's, and V42's words are timed by the voice model, through the Scout's `read_aloud.py`, which `render.sh`
+    V38's, V40's, V42's, and V54's words are timed by the voice model, through the Scout's `read_aloud.py`, which `render.sh`
     puts beside the audio folder; the other cards' times are `say.py`'s guesses.
     """
     scout = folder.parents[1] / "scout"
     timed = None
-    if card in ("v38", "v40", "v42"):
+    if card in ("v38", "v40", "v42", "v54"):
         sys.path.insert(0, str(scout))
         import read_aloud
 

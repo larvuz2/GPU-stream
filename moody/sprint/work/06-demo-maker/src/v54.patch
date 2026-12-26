@@ -1,0 +1,89 @@
+diff -ru a/config.ts b/config.ts
+--- a/config.ts	2026-12-26 09:28:03.759792893 +0000
++++ b/config.ts	2026-12-26 09:28:03.791899563 +0000
+@@ -134,7 +134,9 @@
+       alone?: { clearFrom: number };
+     }
+   | { kind: 'card'; at: number; id: string; card: CardSpec; changes: readonly CardChange[]; lockAt?: number }
+-  | { kind: 'lock'; at: number; text: string };
++  | { kind: 'lock'; at: number; text: string }
++  /** The files the turn kept because they were asked for, a card each, each `file` in the keys folder. */
++  | { kind: 'files'; at: number; files: readonly { file: string; size: number }[] };
+ 
+ /** A spoken word of the ad. */
+ export interface Word {
+diff -ru a/server.ts b/server.ts
+--- a/server.ts	2026-12-26 09:28:03.760303492 +0000
++++ b/server.ts	2026-12-26 09:28:03.806047924 +0000
+@@ -162,6 +162,13 @@
+       }
+     }
+   }
++  for (const item of ad.chat) {
++    if (item.kind === 'files') {
++      for (const { file } of item.files) {
++        files.set(`/m/key/${encodeURIComponent(file)}`, path.join(folders.keys, file));
++      }
++    }
++  }
+   const manifest = JSON.stringify({ clips, words: JSON.parse(await readFile(folders.words, 'utf8')) as unknown });
+   const server = createServer((request, response) => {
+     const address = new URL(request.url ?? '/', 'http://localhost').pathname;
+diff -ru a/src/chat.tsx b/src/chat.tsx
+--- a/src/chat.tsx	2026-12-26 09:28:03.761614556 +0000
++++ b/src/chat.tsx	2026-12-26 09:28:03.805914949 +0000
+@@ -23,9 +23,10 @@
+ import { ArrowUp, Lock, Plus } from 'lucide-react';
+ import { ANIMATION, drawPoints, FACE_VIEW, facePoints } from '../../../../web/src/lib/moody.ts';
+ import { AgentRow, UserMessage } from '../../../../web/src/studio/Conversation.tsx';
++import { FileCards } from '../../../../web/src/studio/FileCard.tsx';
+ import { Prose } from '../../../../web/src/studio/Prose.tsx';
+ import { UiCard } from '../../../../web/src/studio/ui/UiCard.tsx';
+-import type { UiData } from '../../../../web/src/lib/api.ts';
++import type { Asset, UiData } from '../../../../web/src/lib/api.ts';
+ import type { AdConfig, CardSpec, ChatItem } from '../config.ts';
+ import { easeOut, progress, spring } from './math.ts';
+ import type { Media } from './media.ts';
+@@ -77,6 +78,22 @@
+   return { ui_id: id, kind: 'components', title: card.title, submit: card.button, waits: false, spec, media: files };
+ }
+ 
++/** The library entries the files of a `files` item stand for. */
++function kept(files: ItemOf<'files'>['files'], media: Media): Asset[] {
++  return files.map(({ file, size }) => ({
++    id: file,
++    section: 'Files',
++    name: file,
++    tag: null,
++    description: null,
++    metadata: null,
++    created_at: '2026-12-26T00:00:00Z',
++    updated_at: '2026-12-26T00:00:00Z',
++    media: [{ kind: 'file', url: media.key(file), name: file, size }],
++    thumbnail_url: null,
++  }));
++}
++
+ /** Props of {@link Card}. */
+ interface CardProps {
+   /** The card. */
+@@ -150,7 +167,7 @@
+   const age = t - item.at;
+   const words = item.kind === 'agent' ? item.text.split(' ') : [];
+   return (
+-    <Entering p={easeOut(progress(t, item.at, ENTER))} fade={item.kind === 'card' ? covered(ad, item, t) : 0} rise={item.kind === 'card'}>
++    <Entering p={easeOut(progress(t, item.at, ENTER))} fade={item.kind === 'card' ? covered(ad, item, t) : 0} rise={item.kind === 'card' || item.kind === 'files'}>
+       {item.kind === 'user' ? (
+         <UserMessage text={item.text} queue={null} attachments={[]} assets={null} onOpen={() => undefined} />
+       ) : item.kind === 'lock' ? (
+@@ -160,6 +177,10 @@
+             <span className="min-w-0 truncate">{item.text}</span>
+           </div>
+         </li>
++      ) : item.kind === 'files' ? (
++        <li>
++          <FileCards assets={kept(item.files, media)} onOpenAsset={() => undefined} />
++        </li>
+       ) : item.kind === 'card' ? (
+         <li>
+           <Card item={item} t={t} media={media} />
