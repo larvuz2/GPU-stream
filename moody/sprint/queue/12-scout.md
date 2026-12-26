@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -17,26 +17,28 @@ of the last hour were not seen.
 `x_handles` in `launch.json` is empty, so there are no posts to read. #155 is merged and changed
 forty skill files, `blender` most: bring `main` in before you touch a skill.
 
-## K18 · Two verdicts, two keys
+## K20 · Your pull request must not undo the other one
 
-`verdicts/trials-acting-word-and-way-in.md`: B in both word pairs, clearly, and A for the soup, about two to one. Open the keys and do what they say. The Gatekeeper gives limits
-for the acting word: only for a word that names a movement or a size, whole for half a second first, never a tiny word at the end. And one thing
-from the soup that can be a rule: what the ending needs is in the room from the start. V49 was sent back for lack of exactly that.
+Your commands in `for-gus.md` copy whole files from your branch. Gus is advised to merge the Product engineer's pull request first, and it changes two of the same files:
+`moody/skills/code-film/SKILL.md` and `moody/skills/motion/references/words.md`. Copying would undo its changes there; your own check would stop Gus, with nothing to do next.
+Make a version that applies after that merge: a three-way merge of `words.md` is clean, and `code-film/SKILL.md` has one conflict to settle by hand. Try the commands in a
+fresh clone on `main` with the Product engineer's pull request applied, and again on `main` as it is. Done: commands that work in both cases, or two short lists,
+each with what Gus sees when it is the wrong one. This comes before everything else.
 
-## K17 · What thirty-eight verdicts taught, given to Moody
+## K21 · The acting word as it now stands
 
-The Gatekeeper sent thirty-one of the first thirty-eight films back, for a handful of faults that repeat: a line said when the picture does not show it,
-words on top of the subject, a still or empty first frame, a thing that pops in, a claim that cannot be proved. A person who uses
-Moody meets the same faults. Read `moody/agents/review.md` on `main`, which today checks an existing cut, and write the smallest
-addition that would make it find them. Then measure it: take six first deliveries that came back, from the git history of their makers'
-branches, and two films that passed at once. One agent reads the same frames with `review.md` as it is, another with your addition,
-neither with the verdict. Count what each finds of what the Gatekeeper found, and what it flags wrongly. If it finds no
-more, say so and stop. Done: the numbers in one table, and the change as a patch for Gus.
+You changed it after its trial, and nobody judged the new version. One pair for the Gatekeeper: the version that won against the one in the skill, blind, the same words. If the
+new one is not better, the skill gets the one that won.
+
+## K22 · What blocks a finished film
+
+K17 showed that `review.md` called all eight films ready, though six of them had come back. Try your own proposal: one short list of what blocks, in place of advice to
+look for more. Score it as K17 was, but by an agent that has not read the verdicts, and count above all films wrongly called ready and good films wrongly stopped. One shift; if the numbers do
+not clearly move, close it for good.
 
 ## K19 · A mark for the claim
 
-From the line-pictures verdict: put in the picture a mark for the thing the line claims, such as a gap, an old level, or a distance. A vote
-first, as before; a trial only if it passes.
+The trial is with the Gatekeeper (G23). `keys/claim-mark.md` says what to do with the answer. You expect little from it: so a tie is a no.
 
 ## K02 · The first reading
 
@@ -46,3 +48,4 @@ Once `moody/sprint/x/` on `claude/sprint-launcher` has posts. Pass over this car
 
 - **K01**, **K03** to **K16**: done. K15's plain no saved every maker a tool that does not work, and `for-gus.md` is what Gus reads now. `one-breath` and `contact-sounds` wait for Gus's ear.
 - The robot of `own-story` is a card now: V55, for the film maker.
+- **K17**: done, and an honest no. **K18**: done.

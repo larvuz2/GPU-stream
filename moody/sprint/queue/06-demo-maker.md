@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -51,17 +51,17 @@ distance. And say each thing on the moment it can be seen, above all the line th
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-Your target is met: eight have passed against six, and V54 is two changes away. From here on, only what a stranger would stop for. In every
+Your target is met: eight have passed against six, and V54 and V31 wait for a verdict. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness. The sprint is short of
 3D films, so V54, V31, and V57 count for it.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V54 · Second try: the file does something
+## V54 and V31 · Verdicts first
 
-`verdicts/V54.md`: keep the whole lamp in the picture while it turns, foot and shade. Then the ending: Download is pressed, and the lamp above
-becomes bare wires or gray clay for a second, bends once, and is red again. It must not look like a recorded Blender window. Then a new card.
+Both are with the Gatekeeper. A `fix` comes before a new card. While you wait, step through V31 frame by frame around each step name, as you say you have not:
+"Bridge" and "Move" lie on the chair's back.
 
 ## V57 · One sheet, one table
 
@@ -92,13 +92,8 @@ A new version of V38, the weakest. The price is seen, the length is changed, Gen
 screen. They have to be drawn in code, and the film says that the sequence is an illustration. Done: `media/V59.mp4` and `media/V59.json` as
 the sprint's README asks. It takes V38's place.
 
-## V31 · From a cube to a chair
-
-Blender: every modeling step on screen, ending on a turntable. Large in the frame from the first second. You have
-built one table in Blender already. No line may say that it was built with Moody. Shows: modeling you can watch. Done:
-`media/V31.mp4` and `media/V31.json` as the sprint's README asks.
-
 ## Delivered or closed
 
 - **V35** to **V39**, **V41**, **V42**: passed.
 - **V40**: passed. **D01** and **D02**: passed.
+- **V54** again and **V31** are delivered.

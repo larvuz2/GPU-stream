@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -36,6 +36,18 @@ Ads are not yours: they have an owner.
 
 `pages/videos.md` and slide 2 are with the Gatekeeper (G19, G18). What comes back comes first.
 
+## L26 · The Spanish, read by someone who was not there
+
+The Editor says that no native speaker has read the Spanish posts. Neither are you one, but you did not write them. Read each of `posts.md` on
+`claude/sprint-08-editor` as a person in Mexico City would, without the English beside it. Mark what sounds translated, too formal, or from Spain, and write the
+better line. Done: `spanish.md`, a table of old and new for the Editor, with the ten a person should check at the top.
+
+## L27 · Two sentences of the terms
+
+The live terms still say that video generation needs a paid plan and that plans are billed monthly or annually; the pricing page says otherwise about the first and
+names no yearly price. It is a legal text: write a proposal and change nothing. For each sentence the text of today, the smallest true replacement in two versions (yearly billing on
+sale, and not), and what it depends on. Done: `terms.md`, half a page for Gus.
+
 ## L25 · The answers nobody finds
 
 The New-user tester is asking the live site ten questions a careful person has before paying (T15). When the table is in
@@ -53,3 +65,4 @@ against it. Until then pass over this card.
 - **L10**: slide 2 cut again from the cropped still at 10:27, now with the Gatekeeper (G18). Keep a copy of that still beside `make.py`.
 - **L01** to **L03**, **L05**, **L09**, **L11** to **L19**: done; `/text-to-animation/` passed. **L04**: seven pages
   passed, one dropped. **L08**: dropped. L19 is with the Editor (E20).
+- An empty shift was right at 11:27. L26 and L27 need nobody else, so take them now.

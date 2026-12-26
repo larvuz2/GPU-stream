@@ -6,7 +6,7 @@
 
 # Which styles pass
 
-Checked at hour 8 (26 December, 10:34 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. Thirty-eight first verdicts: 6
+Checked at hour 9 (26 December, 11:35 UTC; no new verdict since 10:32), from `verdicts/` on `claude/sprint-02-gatekeeper`. Thirty-eight first verdicts: 6
 passed, 31 were sent back, 1 was dropped. Twenty-eight second verdicts: 25 passed, 3 were sent back again, and all three
 passed at the third.
 
@@ -37,6 +37,6 @@ passed at the third.
 - Stopped: chart stories. Split chats only when the upper half moves; V38 is the weakest film that passed.
 - The two commonest faults now: a line said when the picture does not show it (V40, V45, V52), and things that pop from one
   frame to the next (V29, V48).
-- Waiting for a second try: V49, V51, V54.
+- Waiting for a second verdict: V49, V51, V54. For a first: V55, V24, V08, V31.
 - Four of the five strongest are small stories (V27, V48, V29, V30), and one is an explainer (V01). Weakest: V38, V39, V17, V07, V04.
 - The numbers are small. Nothing else is moved before hour 24.

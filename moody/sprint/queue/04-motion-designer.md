@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -44,10 +44,16 @@ Each film needs at least three clearly different pictures, one of them close.
 **What the strongest films are.** The Gatekeeper ranked the first twenty-nine that passed (`verdicts/ranking.md`): V27, V48, V29, V30, V01. Four of the five
 are small stories: someone wants something, waits, and gets a surprise. Put that into whatever you make next.
 
-## V24 · Someone is knocking from inside
+## V24 · The verdict first
 
-Shadow play, 20 seconds of suspense, no gore. Released: V19 passed, and the Gatekeeper called its hook one of the best.
-Shows: shadow play. Done: `media/V24.mp4` and `media/V24.json` as the sprint's README asks.
+It is with the Gatekeeper. A `fix` comes before a new card.
+
+## V61 · The shadow that missed the bus
+
+Shadow play, 20 to 25 seconds. The last bus leaves and the owner with it, but the shadow stays behind on the bench. It waits all night under the lamp:
+someone sits down, and it does not fit. In the morning the bus comes back, the owner sits, and it fits. Few words; the shadow acts it all. The bench, the lamp,
+and the bus stop are there from the first frame. An own story, so nothing to prove. Shows: shadow play. Done: `media/V61.mp4` and `media/V61.json` as the
+sprint's README asks.
 
 ## V53 · The church that moved across town
 
@@ -61,12 +67,18 @@ sprint's README asks.
 Paper theater, the second fable. Released: V18 passed. Shows: a paper-theater story. Done: `media/V23.mp4` and
 `media/V23.json` as the sprint's README asks.
 
+## V62 · Aesop was right about the crow
+
+The thirsty crow drops stones into a jar until the water rises: a fable, and then a test. In 2009 rooks, birds of the crow family, did it in a laboratory for a
+worm that floated out of reach. Start from version B of the Scout's trial with the crow, for its first second and its mark at the old water level. Say "rooks", not
+"crows", for that study (Bird and Emery, Current Biology), and nothing that two sources do not say. Shows: an explainer. Done: `media/V62.mp4` and `media/V62.json`
+as the sprint's README asks.
+
 ## V20 · The longest straight walk on Earth
 
 Map story, with the claim checked against its paper. The 2018 paper is about a straight path over land without
 crossing water, not a route anyone has walked: say only what it shows. Shows: a map story. Done: `media/V20.mp4` and
 `media/V20.json` as the sprint's README asks.
-
 
 ## Delivered or closed
 
@@ -75,3 +87,5 @@ crossing water, not a route anyone has walked: say only what it shows. Shows: a 
 - The order is new: shadow play and map stories have passed best, so they come first. V20 is last because its claim is the
   hardest to check from here.
 - The Scout's trial shows that the crow and the jar would make a card, with B's first second. It waits until one here is done.
+- V24 is delivered. Stories first from here on: V61 and V23 beside V53.
+- For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.

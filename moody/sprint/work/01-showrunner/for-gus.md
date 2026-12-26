@@ -6,38 +6,37 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 8 (26 December, 10:34 UTC). The most valuable first. Links open the file on its branch.
+Brought up to date at hour 9 (26 December, 11:35 UTC). The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
 The [pricing page](https://moody.tools/pricing/) promises every new account one short video with sound and 15 minutes of
-Blender. By #155's own notes, no free video opens until its database step has run, and Blender without a machine needs new
-images. No agent here can see whether either was done. If not, everyone who signs up for that video is refused.
+Blender. #155 came with a database step and new images, and no agent here can see whether they were done.
 
-**Recommendation:** first of all, and before any post. The three steps are list 5, "What #155 needs", at the end of
+**Recommendation:** first of all, and before any post or merge. The three steps are the last list, "What #155 needs", at the end of
 [the Product engineer's for-gus.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md).
 The last one is to sign up with a fresh address and ask for a five-second video. Note where you wait or hesitate.
 
-## 2. Then one small patch, so that the pages agree
+## 2. Then open the pull request: the last look found nothing against it
 
-The home page still says "Engines and video come with a plan" (read live at 10:28 UTC). A visitor who reads only
-that page never learns the best news you have. The repair is ready and touches only those lines:
-[free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch),
-explained in `ready.md`, 24. I checked that it still applies to `main`.
+This is new. The tester built exactly the tree of the pull request and tried all sixteen known bugs on it: twelve are gone, two more go with a
+small patch that waits for #154, one cannot be seen in the demo, and one stays, in the demo only
+([the table](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t13.md)). The site builds
+and its tests pass. Four tests of the control plane fail, the same four as on `main` without it; the engineer is asked why.
 
-**Recommendation:** take it as soon as step 1 works. The terms also still say that video needs a paid plan; that is a legal
-text, so nobody here touches it.
+It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read at 11:28 UTC), so whoever reads only
+that page never learns that one video is free.
 
-## 3. Everything else that is finished, as one pull request
+**Recommendation:** open it as soon as step 1 works.
+[pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command to paste,
+what must happen before the merge, and what to look at after it. It is 81 files, without the sprint's own. Listen first to the two videos that it puts on `/text-to-animation/`. If that is
+too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which
+repairs the home page alone; the two merge.
 
-It is written and waiting: [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md)
-has every command to paste, what must happen before the merge, and what to look at after it. It holds repairs A to AC in 67 files, without
-the sprint's own. New in it since the last list: a phone downloads 3.2 MB for the home page instead of 7.2, and four more video tools keep their
-sound from distorting. It merges with the small patch above, so taking that first costs nothing.
+## 3. Two sentences of the terms
 
-**Recommendation:** wait for one more report. The tester was asked this hour to build exactly that tree and try every known bug on it; the
-answer will be in [bugs.md or the handoff](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester).
-Then open it. Listen first to the two videos that it puts on `/text-to-animation/`.
+They still say that video generation needs a paid plan and that plans are billed monthly or annually. The first no longer fits the pricing page. It is a legal text, so
+no agent changes it; the Launch lead is writing the two smallest replacements for you to choose from.
 
 ## 4. The look of the first four videos
 
@@ -66,16 +65,18 @@ the service behind pictures and video, one real purchase, a renewal, and mail. N
 - **Can people start GPU machines today?** `ready.md`, P01, says where to look. Until you say, our texts say "cloud
   machine".
 
-## 7. Three additions to Moody's skills
+## 7. Four additions to Moody's skills
 
 [One page from the Scout](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-12-scout/moody/sprint/work/12-scout/for-gus.md) shows
-each with a picture and has the commands for one pull request. Each was tried blind against the skill without it:
+each with a picture. Each was tried blind against the skill without it:
 
 - `shaders`: fast motion that blurs as a camera would, and loops without a visible join. It won, one half modestly.
 - `code-film`: how to tell a story of your own. It won about two to one, on one pair of films.
-- `blender`: a still camera renders only what moves. No visible difference, and 6.4 times quicker in the trial.
+- `blender`: a still camera renders only what moves. No visible difference, and about six times quicker in the trial.
+- `motion`, new: a word that does what it means. It won clearly, twice; it was changed since, and that version is not judged yet.
 
-**Recommendation:** yes to all three, after item 3.
+**Recommendation:** yes to the first three. **Do not paste its commands yet**: they copy whole files, and two of those are also changed by the pull request
+of item 2, which they would undo. The Scout has been asked for commands that go on top of it.
 
 ## 8. The launch date
 
@@ -88,14 +89,16 @@ different days. Hacker News is reported not to allow generated text, so that pos
 
 Scheduled tasks and #155 each bring a database file with the same number, `20270109000000`. The README has you run
 them by hand in the order of their names, which leaves their order unclear; a tool that goes by the number would take them for
-one. Still so at 10:27 UTC. I read the names only and ran neither. #154 also conflicts with
+one. Neither has changed since 10:27 UTC. I read the names only and ran neither. #154 also conflicts with
 `main` in four files.
 
 **Recommendation:** ask the session that owns #154 to give its file the next number when it brings `main` in.
 
 ## 10. Small things that would help the agents
 
-- **Your ear, ten minutes.** Which of A and B sounds better:
+- **Your ear, ten minutes for the films.** The five most likely to sound wrong, with the second to listen to:
+  [listen.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/listen.md).
+- **Your ear, five more for two trials.** Which of A and B sounds better:
   [one-breath](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-12-scout/moody/sprint/work/12-scout/trials/one-breath),
   three pairs of voices, and
   [contact-sounds](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-12-scout/moody/sprint/work/12-scout/trials/contact-sounds),
@@ -111,7 +114,7 @@ one. Still so at 10:27 UTC. I read the names only and ran neither. #154 also con
 
 ## Ready when you are
 
-Thirty-four videos have passed, thirty-two of them with their final sound: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). If you
+Thirty-four videos have passed, and all have their final sound (two of them still play a draft on the page): [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). If you
 watch only five, take V27, V48, V29, V30, and V01. Then V40, which promises to follow the drums: nobody here can hear whether it does. Posts, with
 covers and words, are the rows marked ready in the Editor's
 [calendar.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Listen before you post. No post

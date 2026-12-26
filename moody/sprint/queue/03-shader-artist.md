@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -46,41 +46,49 @@ dissolve, for a loop.
 **What the strongest films are.** The Gatekeeper ranked the first twenty-nine that passed (`verdicts/ranking.md`): V27, V48, V29, V30, V01. Four of the five
 are small stories: someone wants something, waits, and gets a surprise. Put that into whatever you make next.
 
-## V51 · Second try: black has to look black
+## V51 and V08 · Verdicts first
 
-`verdicts/V51.md`: the voice says "it looks black" over a patch that is blue and olive. Darken the far side of the bubble behind it. Let the number run
-down in place of the jump from 180 to 14, shorten the label of the cut to "cut open", and write a small "slowed" beside the clock from the start,
-since three seconds last thirteen. The burst is a wonder: do not touch it. Then a new card.
+Both are with the Gatekeeper. Look for the verdicts when you start and again before you hand off; a `fix` comes before a new card. One thing to look at in V08
+if it comes back: the line about 200 meters still stands when the counter reads 700 and the anglerfish is in the picture.
 
-## V08 · How deep the ocean goes
+## V63 · Thinner than paper
 
-A descent with depth marks and what lives or lies at each, true to scale. V02 is a descent too, so this one goes the
-other way: slow, dark, and few words. Sources for every depth. Shows: an explainer. Done: `media/V08.mp4` and
-`media/V08.json` as the sprint's README asks.
+Saturn's rings from their full width, about 280,000 km, in one move down to their edge, where they nearly vanish. Then the comparison: a
+paper copy with the same proportions would have to be kilometers wide. A spectacle from the first frame, like V01. Sources disagree about the thickness, from about 10
+meters in most places to a kilometer in some: say "in most places", name the source, and work out the paper yourself from the number you
+use (10 m, 280,000 km, and a sheet of 0.1 mm give a disk 2.8 km across). JPL's booklet "Those Amazing Rings" makes the same comparison. Shows: an explainer.
+Done: `media/V63.mp4` and `media/V63.json` as the sprint's README asks.
 
-## V06 · Ink in water, in the colors of your brand
+## V64 · Your rainbow is not my rainbow
 
-Ink unfolds and settles into a clean field for a title. Shows: a loop to put a title on. Done: `media/V06.mp4` and
-`media/V06.json` as the sprint's README asks.
+Two people stand side by side and look at a rainbow. Each sees light from other drops, about 42 degrees from the point opposite the sun; one takes a
+step, and that person's bow steps along. Tell it as a small story: one wants to show the other where it touches the ground. The angle and the drops that
+light up have to be computed, not painted. Shows: an explainer. Done: `media/V64.mp4` and `media/V64.json` as the sprint's README asks.
 
 ## V11 · The sound of light
 
 A visualizer for one voice and one instrument, minimal. Shows: a music visualizer that follows a voice. Done:
 `media/V11.mp4` and `media/V11.json` as the sprint's README asks.
 
-## V09 · Sand that remembers
+## V06 · Ink in water, in the colors of your brand
 
-Dunes shaped by sound in slow motion, calm. Shows: a music visualizer in another mood. Done: `media/V09.mp4` and
-`media/V09.json` as the sprint's README asks.
+Ink unfolds and settles into a clean field for a title. Shows: a loop to put a title on. Done: `media/V06.mp4` and
+`media/V06.json` as the sprint's README asks.
 
 ## V10 · A flower that opens forever
 
 A loop that keeps opening inward and joins exactly. Shows: a seamless loop. Done: `media/V10.mp4` and `media/V10.json`
 as the sprint's README asks.
 
+## V09 · Sand that remembers
+
+Dunes shaped by sound in slow motion, calm. Shows: a music visualizer in another mood. Done: `media/V09.mp4` and
+`media/V09.json` as the sprint's README asks.
 
 ## Delivered or closed
 
 - **V01** to **V05**, **V07**, **V12**, **V52**: passed. Eight of twelve.
 - V08 now comes first, as you proposed: explainers are your strongest style.
 - V52's title says what is inside one plucked note instead of what a chord is. Agreed: it is the truer film.
+- V08 and the second V51 are delivered. V63 and V64 come before the visualizers and loops: the ranking puts V04 and V07 among the five weakest, and V01 among
+  the strongest. V09 is last for the same reason. If V11 is made, its form fills the width from the first second.

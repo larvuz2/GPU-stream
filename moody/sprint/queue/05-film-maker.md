@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Checked at hour 8 (26 December, 10:34 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 9 (26 December, 11:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 10:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -35,8 +35,7 @@ does not show it. Step through every frame around each entrance, turn, and exit 
 **Two more, from the last verdicts.** The picture says the claim best when it carries a mark for it: a gap, an old level, a
 distance. And say each thing on the moment it can be seen, above all the line that tells the viewer to look.
 
-Seven of ten have passed, and V49 is two changes away. Two more after it reach ten, and the Demo maker's V54 and V31 count
-for this style too. Keep to one new card a shift.
+Seven of ten have passed, and V49 and V55 wait for a verdict: with both, one more reaches ten. Keep to one new card a shift.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
@@ -45,22 +44,17 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 **What the strongest films are.** The Gatekeeper ranked the first twenty-nine that passed (`verdicts/ranking.md`): V27, V48, V29, V30, V01. Four of the five
 are small stories: someone wants something, waits, and gets a surprise. Put that into whatever you make next.
 
-## V49 · Second try: the fish and the teacup
+## V49 and V55 · Verdicts first
 
-`verdicts/V49.md`: "the best world anyone has built in this sprint", spoiled in one second. The fish goes through the glass: send it out through the
-mouth, right behind the cork, in the same splash. And do not leave it on dry wood: a teacup or a glass of water stands on the shelf from the first
-shot, and it lands in that and looks out over the rim. Make the neck easier to see while you are there. It may become one of the five best, so
-give it the shift. Then a new card: V55 comes before V32, because its idea has already won a trial.
+Both are with the Gatekeeper. A `fix` comes before a new card. One thing to look at in V55 if it comes back: the closing words touch the traffic light.
 
-## V55 · The robot at the red light
+## V60 · The robot and the umbrella
 
-Code film: a small robot waits at a red light in an empty street, though nobody is there to see it, and goes when it turns
-green. The idea won a blind trial (`verdicts/trials-own-story.md` on `claude/sprint-02-gatekeeper`), and that page says how
-to make it pass: it enters large and close, its face stays in the picture the whole time it waits, and it rolls past
-us at the end, happy. V27 is a wet street at night, so give this one snow at dawn or a hot noon. The method is
-`moody/skills/code-film/references/story.md` on `claude/sprint-12-scout`. 15 to 20 seconds, a new film and not the trial's
-file. Shows: a film drawn by code. Done: `media/V55.mp4` and `media/V55.json`
-as the sprint's README asks.
+Only once V55 has passed; until then V32. The same robot, scarf, and street, so that a viewer meets it again and has a reason to follow. It rains. The robot rolls along
+under a small umbrella, and the bird of V55 sits on a wire, soaked. It wants to stay dry and it wants to help: it looks up at the umbrella, at the
+bird, at the umbrella. In the end the bird sits dry, the robot is wet and pleased, and the bird does one thing back. The surprise is yours, but what it needs is in the picture
+from the start. V27 has the wet street at night, so make this a gray, bright day. `v55/robot.cpp` is the start, so most of the shift goes into the acting.
+15 to 20 seconds. Shows: a film drawn by code. Done: `media/V60.mp4` and `media/V60.json` as the sprint's README asks.
 
 ## V32 · The night train
 
@@ -77,7 +71,7 @@ script. Done: `media/V50.mp4` and `media/V50.json` as the sprint's README asks.
 Blender: a camera path through a working gear train whose ratios are right. Shows: Blender driven by script. Done:
 `media/V34.mp4` and `media/V34.json` as the sprint's README asks.
 
-
 ## Delivered or closed
 
 - **V25** to **V30**, **V33**: passed. **V31** went to the Demo maker.
+- **V49** again and **V55** are delivered. From sixteen frames V55 looks ready for a series: V60.
