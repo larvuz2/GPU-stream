@@ -1,0 +1,22 @@
+{
+  "card": "V86",
+  "title": "How long is this coast?",
+  "style": "Shader film: a code painter in C++",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you know why two maps give one coast two lengths.",
+  "cta": {"angle": "question", "words": "What would your ant walk around? Make that video by chatting.", "at": 24.85},
+  "claims": [
+    {"text": "An elephant's, a child's, and an ant's walk give 34 m, 57 m, and 141 m.", "source": "computed: divider walks with steps of 2.5 m, 50 cm, and 1 cm on the invented coast of v86/coast.cpp (coast --info)"},
+    {"text": "The shorter the step, the longer the coast; there is no one length.", "source": "L39: https://en.wikipedia.org/wiki/Coastline_paradox and https://mathworld.wolfram.com/CoastlineParadox.html (search summaries; no page was opened)"},
+    {"text": "Two maps can give one coast two lengths.", "source": "L39: the same pages"}
+  ],
+  "credits": [
+    "Divider measurement after Lewis Fry Richardson; random midpoint displacement, a standard construction. No code taken.",
+    "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+    "Knocks: sonic-pi-samples (CC0); surf: filtered noise"
+  ],
+  "seconds": 30.0,
+  "sound": "draft",
+  "events": {"elephant pegs": "0.0 to 5.0", "child pegs": "6.0 to 9.6, racing from 8.5", "dive to the ant": "9.9 to 12.5", "ant pegs": "11.6 to 16.6, racing from 14.9", "three walks pull straight": "17.2 to 19.0", "two maps": "22.1 to 24.7", "invitation": "24.85 to 28.0"},
+  "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v86/make.py"
+}
