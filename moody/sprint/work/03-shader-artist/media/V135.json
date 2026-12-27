@@ -1,0 +1,40 @@
+{
+ "card": "V135",
+ "title": "Step back, and you will see your shoes",
+ "style": "Shader film, a gag with a proof: above, what a pleased man sees in a flat mirror, computed from his eye; below, the same moment from the side",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you know that stepping back from a flat mirror never shows you more of yourself, and that lowering the mirror shows you something else.",
+ "cta": {
+  "angle": "callback",
+  "words": "Which outfit escaped your front door by mistake? Describe that outfit for a cartoon.",
+  "at": 21.4
+ },
+ "claims": [
+  {
+   "text": "In a flat mirror, stepping back never shows you more of yourself.",
+   "source": "Geometry of an upright flat mirror on level ground: the lower edge at height b shows the viewer from 2b minus eye height up, at any distance. Computed in v135.glsl; L67 of the sprint checked the wording. No page was opened in this shift."
+  }
+ ],
+ "credits": [
+  "Drawn with distance functions; no shader code was taken.",
+  "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Instruments: the factory's band.py with the MuseScore General soundfont (MIT). Steps, gasps, and the knock are synthesized in v135/make.py."
+ ],
+ "seconds": 28.0,
+ "sound": "draft",
+ "events": {
+  "he admires himself, thumbs tapping his belt": "0 to 2.4",
+  "six steps back": "2.4 to 10.3, one every 1.45 s",
+  "through his front door": "3.9 to 5.3",
+  "a baker, a tuba player, and a lady notice his feet": "6.0, 8.8, 11.4",
+  "the two lines from eye to glass to belt": "10.4 to 16.7",
+  "a child takes the mirror down to a stool": "15.0 to 19.6",
+  "one rabbit slipper and one rubber boot": "19.6",
+  "the slipper taps, its ears wag": "20.0 to the end",
+  "invitation": "21.4 to 26.6",
+  "moody.tools": "26.3 to the end",
+  "the child walks over to him": "19.8 to 22.4",
+  "she crouches by his feet, pokes a rabbit ear, and giggles": "21.6 to the end"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v135/make.py --scale 1.0"
+}
