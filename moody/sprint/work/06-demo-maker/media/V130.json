@@ -1,0 +1,19 @@
+{
+  "card": "V130",
+  "title": "The statue that moved",
+  "style": "A drawn night square: a stone general, a street sweeper, and two photos laid over each other",
+  "feature": "PhotoCraft: one picture over another in the blend mode Difference",
+  "claims": [
+    {"text": "In PhotoCraft, what stayed the same goes black", "source": "src/statue/cut.py: the real PhotoCraft 0.23.1 sets the second picture to Difference and moves it into register; every frame of the slide is its own export. The window shown is its own screenshot"},
+    {"text": "PhotoCraft finishes pictures in layers", "source": "moody.tools/ai-photo-editor/ (moody/web/src/site/content/generate.ts). That page does not name Difference, so the film shows it and the claim rests on the recording"},
+    {"text": "What's left is one arm, in two places. Same spot, same light", "source": "The two pictures are drawn by code and are identical but for the general's arm; they are not photographs, and the film makes no claim about any two photos"},
+    {"text": "A script of the sprint drove PhotoCraft, not Moody's agent", "source": "src/statue/cut.py"},
+    {"text": "Type your guess in a chat, get a cartoon", "source": "the sprint's invitation; moody/skills/motion/SKILL.md. Not tried with a real account"}
+  ],
+  "credits": ["Voice: synthetic, Kokoro", "Pictures and effects drawn and made in code", "Instruments: MuseScore General and FluidR3 sound sets, MIT"],
+  "takeaway": "After this, you know how to find what changed between two pictures.",
+  "cta": {"angle": "question", "words": "What moved while you slept? Type your guess in a chat, get a cartoon.", "at": 22.8},
+  "seconds": 29.8,
+  "sound": "draft",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/statue/render.sh <empty work folder>"
+}

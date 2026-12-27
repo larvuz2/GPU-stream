@@ -1,0 +1,399 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<meta charset="utf-8">
+<body style="margin:0;background:#000">
+<canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+/* The square, the general, the sweeper, and the town. `photo(raised)` is one of the two pictures PhotoCraft is
+   handed: the same drawing to the pixel but for the general's arm. `frame(t, T)` is the film at second `t`. */
+const W = 1080, H = 1920, TAU = Math.PI * 2;
+const out = document.getElementById('c').getContext('2d');
+let g = out;
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const ramp = (t, a, b) => ease((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const back = (x) => { x = clamp(x); return 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2; };
+
+function poly(pts, fill) {
+  g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
+}
+function blob(d, fill) { g.fillStyle = fill; g.fill(new Path2D(d)); }
+function oval(x, y, rx, ry, fill, turn = 0) { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, TAU); g.fill(); }
+function line(pts, width, color) {
+  g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+}
+function limb(a, b, ra, rb, fill) {
+  const an = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, c = Math.cos(an), s = Math.sin(an);
+  poly([[a[0] + c * ra, a[1] + s * ra], [b[0] + c * rb, b[1] + s * rb], [b[0] - c * rb, b[1] - s * rb], [a[0] - c * ra, a[1] - s * ra]], fill);
+  oval(...a, ra, ra, fill); oval(...b, rb, rb, fill);
+}
+function grad(x0, y0, x1, y1, ...stops) {
+  const p = g.createLinearGradient(x0, y0, x1, y1);
+  stops.forEach((c, i) => p.addColorStop(i / (stops.length - 1), c));
+  return p;
+}
+function glow(x, y, r, color) {
+  const p = g.createRadialGradient(x, y, 0, x, y, r);
+  p.addColorStop(0, color); p.addColorStop(1, 'rgba(255,190,100,0)');
+  g.fillStyle = p; g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+/* ---------- the square ---------- */
+function houses() {
+  g.fillStyle = grad(0, 0, 0, 900, '#0f1c3d', '#27406b', '#8a7d98');
+  g.fillRect(-200, -200, W + 400, H + 400);
+  seed = 3;
+  for (let i = 0; i < 60; i++) oval(rnd() * W, rnd() * 380, 1.6, 1.6, 'rgba(220,230,255,.6)');
+  const row = [[-60, 300, 470, '#5b4a63'], [240, 260, 610, '#3f4f68'], [500, 280, 540, '#6a4f55'], [780, 360, 430, '#46586a']];
+  for (const [x, w, top, color] of row) {
+    poly([[x - 14, top], [x + w * .5, top - 120], [x + w + 14, top]], '#232a44');
+    g.fillStyle = color; g.fillRect(x, top, w, 1300 - top);
+    g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x, top, w, 14);
+    for (let wy = top + 50; wy < 1040; wy += 150) for (let wx = x + 34; wx < x + w - 70; wx += 104) {
+      const lit = rnd() < .28;
+      g.fillStyle = '#c9b9a8'; g.fillRect(wx - 9, wy - 9, 72, 104);
+      g.fillStyle = lit ? '#ffc770' : '#1b2140'; g.fillRect(wx, wy, 54, 86);
+      g.fillStyle = lit ? '#7a4b32' : '#8f97b4'; g.fillRect(wx + 25, wy, 4, 86); g.fillRect(wx, wy + 36, 54, 4);
+      g.fillStyle = '#2a2334'; g.fillRect(wx - 14, wy + 95, 82, 10);
+      if (rnd() < .4) for (let k = 0; k < 7; k++) oval(wx + 6 + k * 8, wy + 92 - rnd() * 6, 7, 7, k % 2 ? '#b5485a' : '#3f6b4c');
+    }
+  }
+  // The iron railing across the square: fine detail, so a picture out of register shows it twice.
+  for (let x = -20; x < W + 20; x += 34) { line([[x, 1120], [x, 1290]], 8, '#12121f'); poly([[x - 9, 1122], [x, 1094], [x + 9, 1122]], '#c99d55'); }
+  line([[-20, 1140], [W + 20, 1140]], 9, '#161625'); line([[-20, 1262], [W + 20, 1262]], 9, '#161625');
+}
+function cobbles() {
+  g.fillStyle = grad(0, 1290, 0, H, '#4a4560', '#1d1b2e'); g.fillRect(-200, 1290, W + 400, H);
+  seed = 9;
+  for (let y = 1310, r = 0; y < H + 60; r++) {
+    const s = 20 + (y - 1290) * .07;
+    for (let x = -60 + (r % 2) * s; x < W + 60; x += s * 2.15) {
+      const v = 70 + rnd() * 50 | 0;
+      oval(x + rnd() * 6, y, s, s * .52, `rgb(${v},${v - 6},${v + 18})`);
+      oval(x - s * .15, y - s * .16, s * .6, s * .24, 'rgba(255,210,150,.16)');
+    }
+    y += s * 1.08;
+  }
+}
+function lamp(x) {
+  line([[x, 1400], [x, 520]], 18, '#141422'); line([[x, 1400], [x, 1330]], 38, '#141422');
+  poly([[x - 40, 430], [x + 40, 430], [x + 26, 520], [x - 26, 520]], '#ffd98c');
+  line([[x - 40, 430], [x - 26, 520], [x + 26, 520], [x + 40, 430], [x - 40, 430]], 8, '#141422');
+  poly([[x - 54, 432], [x, 386], [x + 54, 432]], '#141422');
+  glow(x, 475, 300, 'rgba(255,200,110,.5)');
+}
+
+/* ---------- the general ---------- */
+const STONE = '#9fa79f', SHADE = '#5f6a72', LIGHT = '#d9cfb8', DARK = '#3d4752';
+function speckle(x, y, w, h, n, k) {
+  seed = k;
+  for (let i = 0; i < n; i++) oval(x + rnd() * w, y + rnd() * h, 1 + rnd() * 2.4, 1 + rnd() * 2, rnd() < .5 ? 'rgba(40,50,60,.35)' : 'rgba(235,230,210,.3)');
+}
+function plinth() {
+  oval(548, 1440, 260, 34, 'rgba(8,8,18,.55)');
+  g.fillStyle = grad(360, 0, 730, 0, '#b9b2a2', '#8b8c8c', '#4f5663');
+  g.fillRect(350, 1400, 380, 44); g.fillRect(385, 1190, 310, 214); g.fillRect(362, 1160, 356, 42);
+  g.fillStyle = 'rgba(30,30,45,.4)'; g.fillRect(385, 1202, 310, 14);
+  g.fillStyle = 'rgba(255,240,210,.25)'; g.fillRect(362, 1160, 356, 8);
+  g.strokeStyle = 'rgba(40,40,55,.55)'; g.lineWidth = 6; g.strokeRect(430, 1246, 220, 120);
+  for (let i = 0; i < 4; i++) line([[462, 1274 + i * 23], [618 - (i % 2) * 36, 1274 + i * 23]], 7, 'rgba(40,40,55,.45)');
+  speckle(362, 1165, 356, 270, 260, 41);
+}
+function statueHead(blinkK = 0, eyes = 0) {
+  limb([540, 660], [540, 720], 34, 38, SHADE);
+  blob('M478 590 C474 520 606 520 602 590 C604 650 578 694 540 698 C502 694 476 650 478 590Z', grad(478, 560, 610, 680, LIGHT, STONE, SHADE));
+  oval(477, 604, 11, 20, STONE); oval(603, 604, 11, 20, SHADE);
+  for (const s of [-1, 1]) {
+    const x = 540 + s * 27;
+    oval(x, 598, 17, 9 * (1 - blinkK) + .5, LIGHT);
+    if (blinkK < .6) oval(x + eyes * 7, 599, 5.5, 6.5, SHADE);
+    line([[x - 18, 594], [x, 587], [x + 18, 594]], 5, SHADE);
+    line([[x - s * 16, 574 + 6], [x + s * 20, 574 - 2]], 9, DARK);
+  }
+  blob('M537 596 C534 616 524 632 530 640 C538 646 550 642 552 638 C546 624 548 608 546 596Z', LIGHT);
+  line([[530, 641], [552, 640]], 4, DARK);
+  // The mustache, two heavy wings, and the chin under it.
+  blob('M542 648 C520 640 496 650 482 672 C506 668 524 676 542 662Z', STONE);
+  blob('M540 648 C562 640 586 650 600 672 C576 668 558 676 540 662Z', '#7d8785');
+  line([[484, 671], [508, 667], [541, 662], [574, 667], [598, 671]], 3, DARK);
+  line([[541, 648], [541, 661]], 3, DARK);
+  line([[522, 676], [540, 680], [558, 676]], 5, DARK);
+}
+function hat() {
+  blob('M424 556 C452 500 486 512 505 498 L575 498 C594 512 628 500 656 556 C610 532 576 544 540 540 C504 544 470 532 424 556Z', grad(430, 500, 650, 560, '#aeb3a6', '#707a7e', '#3f4954'));
+  line([[440, 546], [500, 532], [540, 538], [580, 532], [640, 546]], 6, LIGHT);
+  oval(586, 522, 15, 15, LIGHT); oval(586, 522, 7, 7, SHADE);
+}
+function nest(t) {
+  seed = 17;
+  oval(540, 494, 52, 17, '#3c2a1c');
+  for (let i = 0; i < 3; i++) {
+    const x = 514 + i * 26, y = 474 - (i === 1 ? 8 : 0) + Math.sin(t * 2 + i * 2.1) * 1.2;
+    oval(x, y, 14, 15, '#c8a46c'); oval(x - 4, y - 5, 7, 6, '#ead3a4');
+    for (const e of [-6, 6]) line([[x + e - 4, y - 3], [x + e, y], [x + e + 4, y - 3]], 2.4, '#2a1c14');
+    poly([[x - 3, y + 1], [x + 4, y + 1], [x, y + 7]], '#e0862f');
+  }
+  for (let i = 0; i < 46; i++) {
+    const x = 492 + rnd() * 96, y = 488 + rnd() * 18, a = (rnd() - .5) * 1.1;
+    line([[x - 17 * Math.cos(a), y - 17 * Math.sin(a)], [x + 17 * Math.cos(a), y + 17 * Math.sin(a)]], 2.6, ['#8a6236', '#b08a4d', '#5d4128'][i % 3]);
+  }
+}
+function arm(raised) {
+  // `raised` 0 is the evening's salute, the hand at the hat's brim; 1 is the morning's, its hand flat over the nest.
+  // The two are near enough to pass for one pose in a small print.
+  const s = [452, 752];
+  const e = [lerp(322, 326, raised), lerp(690, 596, raised)];
+  const h = [lerp(442, 452, raised), lerp(556, 414, raised)];
+  const fill = grad(320, 500, 480, 800, '#c9c4b0', '#8d958f', '#59636d');
+  limb(s, e, 40, 30, fill);
+  limb(e, h, 30, 22, fill);
+  const k = [lerp(e[0], h[0], .84), lerp(e[1], h[1], .84)];
+  limb(k, h, 28, 27, SHADE);
+  g.save(); g.translate(h[0] - 452, h[1] - 414);
+  blob('M448 392 C490 372 540 380 604 392 C622 398 618 412 600 412 L548 410 C536 430 500 440 452 436Z', grad(450, 380, 600, 430, LIGHT, STONE, SHADE));
+  for (const y of [395, 403]) line([[540, y], [596, y + 5]], 3, DARK);
+  g.restore();
+  line([[s[0] - 8, s[1] + 10], [e[0] + 4, e[1]]], 7, 'rgba(230,220,195,.6)');
+}
+function general(raised, t = 0, blinkK = 0, eyes = 0) {
+  plinth();
+  // Boots, one knee eased, and the long coat.
+  limb([505, 990], [492, 1150], 36, 27, grad(470, 0, 540, 0, LIGHT, SHADE));
+  limb([580, 990], [606, 1145], 36, 27, SHADE);
+  oval(482, 1157, 46, 16, SHADE); oval(622, 1152, 46, 16, DARK);
+  blob('M452 735 C480 708 600 708 634 738 C640 830 610 880 622 920 C650 990 668 1040 676 1078 C640 1092 600 1084 566 1070 L548 960 L524 1074 C490 1096 440 1090 408 1076 C430 1020 452 960 464 912 C472 860 448 820 452 735Z',
+    grad(420, 760, 660, 1040, '#c6c2af', '#8a928d', '#4a545f'));
+  for (const [a, b] of [[[480, 940], [440, 1070]], [[590, 940], [640, 1070]], [[510, 960], [505, 1072]]]) line([a, b], 7, 'rgba(50,60,72,.6)');
+  line([[466, 905], [618, 912]], 30, SHADE); line([[466, 897], [618, 904]], 6, LIGHT);
+  line([[470, 745], [608, 895]], 34, '#778079'); line([[462, 736], [600, 886]], 5, LIGHT);
+  for (let i = 0; i < 5; i++) for (const x of [505, 585]) oval(x, 752 + i * 30, 8, 8, LIGHT);
+  line([[520, 716], [540, 760], [562, 716]], 8, DARK);
+  // The sword at the hip, and the arm that never moves.
+  line([[446, 935], [388, 1150]], 14, '#4e5862'); line([[434, 930], [466, 942]], 10, LIGHT);
+  limb([630, 755], [668, 880], 38, 30, SHADE); limb([668, 880], [610, 930], 30, 22, SHADE); oval(602, 934, 24, 20, STONE);
+  for (const x of [456, 628]) {
+    oval(x, 735, 48, 24, STONE, x < 540 ? -.25 : .25); oval(x - 6, 729, 30, 10, LIGHT);
+    for (let i = -4; i <= 4; i++) line([[x + i * 10, 748], [x + i * 11, 776]], 5, i < 0 ? STONE : SHADE);
+  }
+  statueHead(blinkK, eyes);
+  hat();
+  speckle(440, 710, 200, 360, 200, 23);
+  nest(t);
+  arm(raised);
+}
+function square(raised, t = 0, blinkK = 0, eyes = 0) {
+  houses(); cobbles(); lamp(148); lamp(936);
+  general(raised, t, blinkK, eyes);
+}
+
+/* ---------- the sweeper ---------- */
+const SKIN = '#c98562', SKIN_D = '#9c5a45', VEST = '#ef7a2a';
+function sweeperHead(x, y, k, face, { blinkK = 0, open = 0, look = 0, cap = true, smile = 0 } = {}) {
+  g.save(); g.translate(x, y); g.scale(face * k, k);
+  // Drawn facing right, the origin in the middle of the head.
+  oval(-4, 4, 62, 66, grad(-60, -50, 50, 60, SKIN_D, SKIN, '#e8ab7d'));
+  blob('M-62 -8 C-76 30 -52 62 -24 58 C-40 36 -38 8 -46 -18Z', '#d8d4cc');
+  oval(-30, 12, 14, 19, SKIN); oval(-30, 12, 6, 10, SKIN_D);
+  if (blinkK < .6) oval(28, -10, 14, 12 * (1 - blinkK), '#fff5e8');
+  else line([[16, -9], [28, -5], [42, -10]], 4, SKIN_D);
+  if (blinkK < .6) { oval(33 + look * 4, -9, 6, 6.5, '#2b1c18'); oval(35 + look * 4, -12, 2, 2, '#fff'); }
+  line([[10, -30 - open * 8], [28, -38 - open * 10], [46, -31 - open * 4]], 9, '#cfc9bf');
+  blob('M48 -10 C62 2 90 16 84 30 C78 42 58 36 46 30Z', '#d9906a');
+  if (open > .05) oval(34, 46, 12, 4 + 14 * open, '#4a1f1c');
+  else line(smile ? [[18, 42], [34, 52], [52, 40]] : [[20, 46], [48, 44]], 5, '#6e342b');
+  blob('M52 30 C40 24 16 28 4 48 C24 44 40 46 58 40Z', '#d8d4cc');
+  if (cap) {
+    blob('M-66 -20 C-66 -78 24 -92 60 -46 L92 -36 C88 -26 58 -28 40 -32 C4 -40 -34 -30 -66 -20Z', grad(-60, -80, 70, -30, '#3f6b6a', '#2b4b52'));
+    line([[-60, -28], [40, -40]], 6, '#1d3238');
+  } else {
+    oval(-8, -48, 34, 10, 'rgba(255,235,210,.35)');
+    for (let i = 0; i < 5; i++) line([[-50 + i * 7, -34 - i * 6], [-30 + i * 14, -66 - (i % 2) * 6]], 3, '#d8d4cc');
+  }
+  g.restore();
+}
+/* A sweeper standing with their feet at (x, y). `step` is the walk's phase, `toes` lifts onto tiptoe. */
+function sweeper(x, y, k, face, { step = 0, toes = 0, point = 0, broom = 0, capOff = 0, ...head } = {}) {
+  g.save(); g.translate(x, y); g.scale(face * k, k);
+  oval(0, 4, 110, 18, 'rgba(8,8,18,.5)');
+  const lift = toes * 26 + Math.abs(Math.sin(step)) * 14 * (step ? 1 : 0);
+  const hip = [0, -190 - lift], swing = Math.sin(step);
+  for (const [s, c] of [[-1, '#2c3052'], [1, '#3a3f66']]) {
+    const foot = [s * 34 + swing * s * 30, -12 - toes * 16 - Math.max(0, swing * s) * 30];
+    const knee = [(hip[0] + foot[0]) / 2 + 18, (hip[1] + foot[1]) / 2];
+    limb([s * 20, hip[1]], knee, 27, 22, c); limb(knee, foot, 22, 16, c);
+    oval(foot[0] + 16, foot[1] + 8 + toes * 4, 34, 14, '#1b1620', toes * .7);
+  }
+  blob(`M-52 ${-318 - lift} C-20 ${-346 - lift} 42 ${-340 - lift} 60 ${-306 - lift} C72 ${-250 - lift} 56 ${-200 - lift} 52 ${-176 - lift} L-48 ${-176 - lift} C-68 ${-230 - lift} -68 ${-280 - lift} -52 ${-318 - lift}Z`, grad(-60, 0, 60, 0, '#5b6490', '#8089b4'));
+  blob(`M-44 ${-314 - lift} L-14 ${-324 - lift} L6 ${-250 - lift} L30 ${-324 - lift} L52 ${-308 - lift} L48 ${-182 - lift} L-46 ${-182 - lift}Z`, VEST);
+  line([[-46, -222 - lift], [48, -222 - lift]], 10, '#ffe9a8');
+  // The broom in the near hand, its bristles on the cobbles.
+  const hand = [72 + broom * 18, -210 - lift], tip = [132 + broom * 60, -26 - toes * 8];
+  line([[hand[0] - 40, hand[1] - 100], tip], 13, '#a9763f');
+  for (let i = -6; i <= 6; i++) line([[tip[0], tip[1] - 6], [tip[0] + i * 9 + broom * 14, tip[1] + 30]], 5, i % 2 ? '#d8a94e' : '#b8862f');
+  limb([36, -302 - lift], [70, -252 - lift], 22, 17, '#6c75a2'); limb([70, -252 - lift], hand, 17, 13, '#6c75a2');
+  oval(...hand, 17, 16, SKIN);
+  // The far arm: pointing up at the general, holding the cap to the chest, or on the broom.
+  const far = point ? [lerp(20, 150, point), lerp(-250, -440, point) - lift] : capOff ? [8, -262 - lift] : [40, -270 - lift];
+  const elbow = point ? [60, -300 - lift] : [-30, -236 - lift];
+  limb([-34, -304 - lift], elbow, 21, 16, '#4d5580'); limb(elbow, far, 16, 12, '#4d5580');
+  oval(...far, 15, 15, SKIN);
+  if (point > .5) limb(far, [far[0] + 34, far[1] - 26], 7, 5, SKIN);
+  if (capOff) { blob(`M-34 ${-262 - lift} C-30 ${-308 - lift} 46 ${-308 - lift} 52 ${-258 - lift} C30 ${-246 - lift} -8 ${-248 - lift} -34 ${-262 - lift}Z`, '#335a5e'); oval(10, -256 - lift, 17, 13, SKIN); }
+  sweeperHead(6, -394 - lift, 1, 1, { cap: !capOff, ...head });
+  g.restore();
+}
+
+/* ---------- the town ---------- */
+const TOWN = [
+  { x: 92, y: 1570, k: 1.3, skin: '#e0a27c', coat: '#8c3f52', hair: '#3a2018', hat: 'bun' },
+  { x: 930, y: 1550, k: 1.35, skin: '#8a5238', coat: '#2f6a5a', hair: '#141018', hat: 'top' },
+  { x: 330, y: 1720, k: 1.6, skin: '#f0bd94', coat: '#b97c2c', hair: '#a2531f', hat: 'curls' },
+  { x: 752, y: 1750, k: 1.55, skin: '#c78a63', coat: '#46518c', hair: '#c9c4bd', hat: 'scarf' },
+];
+function laugher(p, i, t, rise) {
+  const bob = Math.abs(Math.sin(t * 9 + i * 1.7)) * 16, lean = Math.sin(t * 4.5 + i) * .09;
+  g.save(); g.translate(p.x, p.y - bob + (1 - rise) * 520); g.rotate(lean); g.scale(p.k, p.k);
+  blob('M-120 320 C-116 120 -70 66 0 66 C70 66 116 120 120 320Z', p.coat);
+  limb([-6, 40], [0, 80], 24, 30, p.skin);
+  if (p.hat === 'bun') { oval(0, -84, 34, 30, p.hair); oval(0, -12, 74, 74, p.hair); }
+  if (p.hat === 'curls') for (let a = 0; a < 12; a++) oval(Math.cos(a / 12 * TAU) * 62, -10 + Math.sin(a / 12 * TAU) * 62, 27, 27, p.hair);
+  oval(0, 0, 60, 66, p.skin); oval(-60, 4, 11, 17, p.skin); oval(60, 4, 11, 17, p.skin);
+  oval(-18, -34, 44, 22, p.hair, -.25);
+  if (p.hat === 'top') { g.fillStyle = '#1c1a2a'; g.fillRect(-44, -150, 88, 100); oval(0, -52, 76, 12, '#1c1a2a'); g.fillStyle = '#a8434a'; g.fillRect(-44, -78, 88, 18); }
+  if (p.hat === 'scarf') blob('M-66 10 C-78 -100 78 -100 66 10 C40 -52 -40 -52 -66 10Z', '#c0574a');
+  for (const s of [-1, 1]) { line([[s * 34 - 14, -4], [s * 34, -15], [s * 34 + 14, -4]].map(([x, y]) => [x * .8, y]), 6, '#3a2018'); oval(s * 38, 18, 13, 8, 'rgba(210,80,70,.4)'); }
+  blob(`M-28 24 C-22 ${58 + bob * .6} 22 ${58 + bob * .6} 28 24Z`, '#4a1c1c'); g.fillStyle = '#fff5ea'; g.fillRect(-22, 24, 44, 8);
+  oval(0, 8, 9, 12, 'rgba(150,70,50,.45)');
+  g.restore();
+}
+
+/* ---------- the film ---------- */
+const images = {};
+window.load = async (names) => { await document.fonts.load('52px "Archivo Black"'); for (const n of names) { const i = new Image(); i.src = n; await i.decode(); images[n] = i; } };
+function camera(x, y, k) { g.translate(W / 2, H / 2); g.scale(k, k); g.translate(-x, -y); }
+function chip(text, x, y, k, color) {
+  if (k <= 0) return;
+  g.save(); g.translate(x, y); g.scale(back(k), back(k));
+  g.font = '52px "Archivo Black"'; const w = g.measureText(text).width + 44;
+  g.fillStyle = color; g.beginPath(); g.roundRect(-w / 2, -44, w, 88, 22); g.fill();
+  g.fillStyle = '#14121f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, 3);
+  g.restore();
+}
+/* A framed print of one of the two photos. */
+function print(img, x, y, w, turn, label, color) {
+  const h = w * 1.5;
+  g.save(); g.translate(x, y); g.rotate(turn);
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(-w / 2 + 12, -h / 2 + 18, w + 28, h + 28);
+  g.fillStyle = '#f6efe2'; g.fillRect(-w / 2 - 14, -h / 2 - 14, w + 28, h + 28);
+  g.drawImage(img, 90, 180, 900, 1350, -w / 2, -h / 2, w, h);
+  g.restore();
+  chip(label, x, y - h / 2 - 66, 1, color);
+}
+const blinkAt = (t, at) => clamp(1 - Math.abs(t - at) / .12);
+
+window.frame = (t, T) => {
+  g = out; g.save(); g.clearRect(0, 0, W, H);
+  if (t < T.laugh) {
+    // Nose to nose.
+    camera(486, 642 - 20 * ramp(t, 0, T.laugh), 3.5 + .5 * ramp(t, 0, T.laugh));
+    square(1, t, 0, -ramp(t, 1.5, 1.7));
+    const near = lerp(404, 428, back(t / .9)) + Math.sin(t * 3.1) * 2;
+    limb([near - 24, 670], [near - 30, 700], 24, 28, SKIN_D);
+    blob(`M${near - 74} 686 C${near - 30} 672 ${near + 2} 700 ${near + 12} 740 L${near + 6} 900 L${near - 170} 900 C${near - 160} 770 ${near - 130} 700 ${near - 74} 686Z`, '#5b6490');
+    blob(`M${near - 82} 688 L${near - 46} 690 L${near - 30} 760 L${near - 4} 704 L${near + 8} 728 L${near + 2} 900 L${near - 112} 900Z`, VEST);
+    line([[near - 108, 806], [near + 4, 798]], 11, '#ffe9a8');
+    line([[near - 46, 692], [near - 30, 760], [near - 4, 704]], 6, '#39406a');
+    sweeperHead(near, 622, 1, 1, { blinkK: blinkAt(t, 1.05) + blinkAt(t, 1.95), open: ramp(t, 1.75, 2.0) * .8, look: 1 });
+  } else if (t < T.photos) {
+    const k = ramp(t, T.laugh, T.laugh + .8);
+    camera(lerp(520, 540, k), lerp(800, 960, k), lerp(1.8, 1, k));
+    square(1, t);
+    sweeper(236, 1500, 1.15, 1, { point: back((t - T.laugh) * 2), open: .5 + .3 * Math.sin(t * 11), blinkK: blinkAt(t, T.laugh + 1.5) });
+    TOWN.forEach((p, i) => laugher(p, i, t, ramp(t, T.laugh + .15 + i * .14, T.laugh + .65 + i * .14)));
+  } else if (t < T.lay) {
+    const u = t - T.photos + .3;
+    g.fillStyle = grad(0, 0, 0, H, '#1c2c52', '#3b3252'); g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 26; i++) oval((i * 137 + u * 14) % 1100, (i * 263) % 1900, 4, 4, 'rgba(255,215,150,.28)');
+    print(images['evening.png'], 288 - (1 - back(u * 1.8)) * 700, 790 + Math.sin(u * 1.6) * 7, 450, -.04, 'evening', '#ffb86b');
+    const v = t - T.second;
+    if (v > 0) print(images['morning.png'], 794 + (1 - back(v * 1.8)) * 700, 820 - Math.sin(u * 1.6) * 7, 450, .045, 'morning', '#9fd8ff');
+    sweeper(520 + Math.sin(u * 1.3) * 10, 1850, 1.0, 1, { look: Math.sin(u * 3), blinkK: blinkAt(u, 1.2) + blinkAt(u, 2.9), open: ramp(u, 2.6, 2.9) * .4 });
+  } else if (t < T.found) {
+    // PhotoCraft's own composites, one for each step of the slide.
+    const n = clamp((t - T.slide) / (T.click - T.slide));
+    const i = Math.round(ease(n) * (T.steps - 1));
+    const shake = t > T.click ? Math.sin((t - T.click) * 60) * Math.exp(-(t - T.click) * 14) * 14 : 0;
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    g.drawImage(t < T.slide ? images['evening.png'] : images[`d${i}.png`], shake, 0);
+    if (t < T.slide) {
+      // The morning's print comes down onto the evening's.
+      const k = ramp(t, T.lay, T.slide);
+      g.globalAlpha = 1 - ramp(t, T.slide - .25, T.slide);
+      const y = lerp(-1960, T.dy, k);
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(T.dx - 34, y - 2, W + 48, H + 48);
+      g.fillStyle = '#f6efe2'; g.fillRect(T.dx - 16, y - 16, W + 32, H + 32);
+      g.drawImage(images['morning.png'], T.dx, y);
+      g.globalAlpha = 1;
+    }
+    chip('PhotoCraft · Difference', 520, 300, ramp(t, T.slide, T.slide + .4), '#e9e2d2');
+  } else if (t < T.window) {
+    const u = t - T.found;
+    const cx = lerp(540, 500, ramp(u, 0, 2.4)), cy = lerp(960, 800, ramp(u, 0, 2.4)), z = 1 + .5 * ramp(u, 0, 2.4);
+    const at = (x, y) => [(x - cx) * z + W / 2, (y - cy) * z + H / 2];
+    g.save(); camera(cx, cy, z);
+    g.drawImage(images[`d${T.steps - 1}.png`], 0, 0);
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = .5 + .2 * Math.sin(u * 5); g.drawImage(images[`d${T.steps - 1}.png`], 0, 0);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.restore();
+    const a = ramp(u, .2, .6), b = ramp(u, 1.1, 1.5);
+    const low = at(590, 562), high = at(590, 400);
+    if (a > 0) line([[800, 690], low], 8 * a, '#ffb86b');
+    chip('evening', 800, 700, a, '#ffb86b');
+    if (b > 0) line([[690, 292], high], 8 * b, '#9fd8ff');
+    chip('morning', 730, 292, b, '#9fd8ff');
+  } else if (t < T.nest) {
+    const u = t - T.window;
+    g.fillStyle = '#12101a'; g.fillRect(0, 0, W, H);
+    const img = images['layers.png'];
+    // From the whole window to its layers, where the blend mode is named.
+    const k = ramp(u, .35, 1.3);
+    const sx = lerp(0, 2308, k), sy = lerp(0, 768, k), sw = lerp(2880, 570, k), sh = lerp(1800, 352, k);
+    const w = 1000, h = sh * w / sw;
+    g.drawImage(img, sx, sy, sw, sh, 540 - w / 2, 800 - h / 2, w, h);
+    chip('PhotoCraft', 520, 340, 1, '#e9e2d2');
+  } else if (t < T.sweep) {
+    const u = t - T.nest;
+    camera(lerp(520, 516, ramp(u, 0, 2.6)), lerp(700, 500, ramp(u, 0, 1.6)), lerp(1.5, 3.6, ramp(u, 0, 1.8)));
+    square(1, t * 1.4);
+    glow(540, 455, 130, 'rgba(255,200,120,.16)');
+  } else if (t < T.cta) {
+    const u = t - T.sweep;
+    camera(540, 790, 1.02 + .04 * ramp(u, 0, 3));
+    square(1, t);
+    const x = lerp(96, 320, ramp(u, .7, 3.4));
+    sweeper(x, 1520, 1.2, 1, { toes: ramp(u, .5, .9), capOff: u > .45 ? 1 : 0, step: u > .8 ? u * 6 : 0, broom: Math.sin(u * 4) * .5, look: .5, smile: 1, blinkK: blinkAt(u, 2.1) });
+  } else {
+    // Dawn comes, the sweeper goes around on tiptoe, and the general opens one eye.
+    const u = t - T.cta;
+    camera(540, lerp(780, 800, ramp(u, 0, 5)), 1.06 - .06 * ramp(u, 0, 5));
+    square(1, t, 0, ramp(u, 1.8, 2.1) - 2 * ramp(u, 3.4, 3.7) + ramp(u, 4.8, 5.1));
+    const x = 320 + Math.min(u, 7) * 62;
+    sweeper(x, 1540 + 60 * Math.sin(clamp(u / 7) * Math.PI), 1.2, 1, { toes: 1, capOff: 1, step: t * 6, broom: Math.sin(t * 4) * .5, look: .5, smile: 1, blinkK: blinkAt(u, 1.4) + blinkAt(u, 4.1) });
+    g.fillStyle = `rgba(255,170,110,${.14 * ramp(u, 0, 6)})`; g.fillRect(-200, -200, W + 400, H + 400);
+  }
+  g.restore();
+};
+window.photo = (raised) => { g = out; g.clearRect(0, 0, W, H); square(raised, 0); return out.canvas.toDataURL('image/png'); };
+window.ready = true;
+</script>
+</body>
