@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 40 (27 December, 18:27 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:26 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,7 +16,7 @@ a commit message, or a branch name.
 
 ## C14 · Stories are enough
 
-Open at 18:27 UTC: V146 and V170, sent back with three changes each, and V169, not begun. Seats 05 and 06 have no card left, and none is written for them: a film begun now could hardly be judged, mended, and mixed in time, and a passed film is closed.
+Open at 18:26 UTC: V146 and V170, sent back with three changes each, and V169, not begun. Seats 05 and 06 have no card left, and none is written for them: a film begun now could hardly be judged, mended, and mixed in time, and a passed film is closed.
 
 ## C11 · V108 · Done
 

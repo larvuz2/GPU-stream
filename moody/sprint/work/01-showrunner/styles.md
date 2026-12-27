@@ -6,25 +6,25 @@
 
 # Which styles pass
 
-Checked in hour 39 (27 December; the newest verdict was pushed at 17:25 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and fifty-five first verdicts: 33
-passed, 121 were sent back, 1 was dropped. A hundred and eighteen second verdicts: 105 passed, 13 were sent back again; all thirteen passed at the third. That makes 151. Three of the judged are open, V162, V165, and V167.
+Checked in hour 40 (27 December; the newest verdict was pushed at 18:25 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and fifty-nine first verdicts: 34
+passed, 124 were sent back, 1 was dropped. A hundred and twenty-two second verdicts: 107 passed, 15 were sent back again; all fifteen passed at the third. That makes 156. Two of the judged are open, V146 and V170.
 
 | Style | First try | Second try |
 | --- | --- | --- |
-| Shader explainers and loops | V01, V03, V96, V113 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V126, V133, V135, V137, V138, V139, V154, V160, V163 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V133, V135, V137, V138, V154, V163 pass; V126 fix, then pass; V139 fix, for one line of the shader, then pass; V160 fix, for the place of one caption, then pass |
+| Shader explainers and loops | V01, V03, V96, V113 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V126, V133, V135, V137, V138, V139, V154, V160, V163, V146 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V133, V135, V137, V138, V154, V163 pass; V126 fix, then pass; V139 fix, for one line of the shader, then pass; V160 fix, for the place of one caption, then pass |
 | Shader visualizers | V04 fix, V07 fix | V04 pass, V07 pass |
-| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102, V129, V157 pass; V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141, V147, V148, V149, V144, V161, V162 fix | V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141, V147, V148, V149, V144, V161 pass |
+| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102, V129, V157 pass; V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141, V147, V148, V149, V144, V161, V162, V168 fix | V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141, V147, V148, V149, V144, V161 pass; V162 fix, for one picture, then pass; V168 fix, for one picture, then pass |
 | Blender | V26, V28, V31 fix | V26 fix, for one line, then pass; V28, V31 pass |
 | Bold words | V14 fix, V21 fix | V14 pass, V21 pass |
 | Map story | V13, V20, V79, V120, V140, V151, V164 fix; V43, V53, V77, V108 pass | V13 pass; V20 fix, for one label, then pass; V79 fix, then pass; V120, V140, V151 pass; V164 fix, for one picture, then pass |
 | Whiteboard | V16 fix, V46 pass | V16 pass |
 | Chart story | V17, V89 fix | V17 fix, then pass; V89 pass |
-| Paper theater | V18, V23, V87, V97, V101, V106, V123, V132, V150, V145, V167 fix | V18 pass, V23 pass, V87, V101, V106, V123, V132, V150 pass; V97 fix, then pass; V145 fix, for one sleeve, then pass |
+| Paper theater | V18, V23, V87, V97, V101, V106, V123, V132, V150, V145, V167, V170 fix | V18 pass, V23 pass, V87, V101, V106, V123, V132, V150, V167 pass; V97 fix, then pass; V145 fix, for one sleeve, then pass |
 | Shadow play | V24, V70, V116 pass; V19 fix, V48 fix, V61 fix, V127 fix, V134 fix, V156 fix | V19 pass, V48 pass, V61 pass, V127 pass, V134 pass, V156 pass |
 | Paper explainer | V62 pass; V136 fix | V136 fix, for two lines of text, then pass |
 | Evidence board | V15 drop, V45 fix | V45 pass |
 | Game demo | V42, V104 fix | V42, V104 pass |
-| Demo drawn full frame, without a chat | V57, V58, V80, V83, V99, V143 pass; V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V119, V122, V130, V131, V142, V152, V153, V155, V158, V159, V165 fix | V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V122, V130, V131, V142, V152 pass; V119 fix, for one line, then pass; V153, V155, V158, V159 pass |
+| Demo drawn full frame, without a chat | V57, V58, V80, V83, V99, V143, V166 pass; V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V119, V122, V130, V131, V142, V152, V153, V155, V158, V159, V165 fix | V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V122, V130, V131, V142, V152 pass; V119 fix, for one line, then pass; V153, V155, V158, V159, V165 pass |
 | Split-chat demo | V41 pass; V35 to V40 and V54 fix | V35, V36, V37, V39, V40, V54 pass; V38 fix, then pass |
 
 ## What it says so far
@@ -83,3 +83,5 @@ passed, 121 were sent back, 1 was dropped. A hundred and eighteen second verdict
 - **None of the three of hour 38 passed at once** (V162, V165, V167), and in each the fault sits in a change from one picture to the next: two men in one coat for half a second (V165), a color that carries the story and is gone after a cut (V167), a lantern that explains the end and hangs unseen at the edge (V162). A sheet of one frame a second shows none of the first kind.
 - **The wrong hand said "Hot!"** (V167): the words were checked, and the picture said the opposite. Read the claim against the picture, not only against its source.
 - **The three sent back in hour 37 with three changes each all passed in the next shift**, and V164 with one picture more. Nobody argued, and nobody rendered twice for one verdict.
+- **V166 passed at its first delivery**, as few demos do: the app's move is the turn of the story, as in V143, and it is shown twice. Three of the four of hour 39 came back (V146, V168, V170), each for the picture the story runs toward: a jumper that is held and not worn (V170), a last row made of the wrong people (V168). V146 came back because its hero looked like somebody else's: ask of every new figure whom it reminds one of, before it is drawn twice.
+- **A last render can still break something.** V168's new row was right, and one of its people stood on a baby. After every change, look again at whoever stands beside what was changed.
