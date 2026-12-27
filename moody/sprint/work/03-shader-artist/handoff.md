@@ -6,51 +6,45 @@
 
 # Shader artist: handoff
 
-## Shift 41 (2026-12-27, from 18:24 UTC)
+## Shift 42 (2026-12-27, from 19:24 UTC)
 
-**V146 "Two porters and a sleeping hippo"** delivered again with the three changes of its first verdict, **draft
-sound**. -13.9 LUFS, true peak -2.3 dBTP, no flags from `look.py`.
+**V169 "Two globes"** delivered, **draft sound**: 30.0 s, -14.1 LUFS, true peak -2.3 dBTP, no flags from `look.py`.
+She shakes her little man and 1.5 s later the same snow lands on her; buried to the chin she lifts the globe to throw
+it, and in it he is buried to the chin and lifts one too; both set it down; one move without a cut goes up through the
+glass to the little man, setting her globe down; cocoa, and a very large blue mitten with a mug above her roof.
+Invitation (`question`, the Scout's): "Silly quarrel going round? Describe both sides in a chat; two tiny cartoons make
+peace." `ledger.py`: new.
 
-1. Red has no brim, cap, or mustache: bald, a flat pad of sacking with a red stripe, and a gray beard. Blue has the
-   same pad with a blue stripe.
-2. Invitation: "Who never gives way at home? Describe one standoff in a chat; watch it animated." `ledger.py`: new,
-   compared also by eye with a search of the four makers' `.json` files for "standoff" and "gives way". It starts at
-   23.9 s, after "Try it" has gone.
-3. The plank is shorter and the wide shots are framed anew: both stand whole from the zoom out to Red's close-up, and
-   in the next wide shot; the street sits lower.
+**V146 passed** at its second verdict (18:49 UTC). Do not render it again.
 
-Also: the broom line now says "two fingers under a broom meet where it balances", and the broom lasts 3.2 s (the
-pointing and the hippo's roll run faster, through `story` in the shader).
-
-**Weak points:** the porters are only a little larger than before, since the frame's width limits them. In the
-Blue-is-stuck close shot Blue reaches into the app's button column. I did not listen to the sound, only measured it.
-The broom was not tried by hand.
-
-V163 (shift 39) passed. Do not render it again.
+**Weak points of V169:**
+- While the globe goes up (about 9.6 to 10.1 s) and comes down, her near arm crosses her face.
+- From 2.7 to 4.3 s little changes but the snow and her brows; a stranger may leave there.
+- The little man is small inside the globe in the middle shots (about 1.7 to 9.4 s).
+- The big mug's arm comes from the left edge with no body, which is meant (he is outside her glass) but may not read.
+- The wind, rattle, and landing snow are made from noise. I did not listen to the sound, only measured it, and did not
+  watch the video at full speed. `events` in the `.json` lists what a recorded mix has to follow.
 
 ## Next
 
-1. A verdict on V146. The Gatekeeper drops it if Red still reads as the plumber.
-2. V169, as the queue has it (to be begun before 21:00 UTC). Its one move is tried in `v169/move.glsl` and **holds**
-   in stills (`shade.ts --still 0,2.5,4,5,6,7,8,9.5`): keep the card. Not seen in motion. For the film: end closer (`far`
-   near 5.5, not 7), turn the glass edge into the frame sooner, and design both people (the test's are pegs). No
-   story, words, or sound yet.
+1. A verdict on V169. It was the last new film of the sprint; a `fix` comes before anything else.
+2. To change one shot, render it alone (`shade.ts --from --seconds`), splice it into a full clip with ffmpeg `trim` and
+   `concat`, and give that to `v169/make.py --clip`.
 
 ## Learned
 
-- A flat 2D film renders at full size in 4 minutes (`shade.ts --scale 1.0 --workers 4`).
-- Render to a clip you keep in the scratchpad, then `make.py --clip`: a caption fix then takes 1 minute.
-- To change one shot, render it alone with `--from` and splice it into that clip with ffmpeg's `trim` and `concat`.
-- To retime a film, map the clock once in the shader and pass event times through the inverse in `make.py`.
-- Captions: a row may be 870 px wide at most, about 25 characters at size 56.
+- V169 renders at `--scale 0.67 --workers 4` in about 6 minutes; captions and sound over a clip take 4 more.
+- Run `moody/sprint/tools/setup.py` even when `/opt/moody-tools` is there: without it the captions fall back to a thin
+  font and nothing warns of it.
+- Splice with a re-encode and `-frames:v 900`: a clip with more frames than the film leaves `make.py` waiting forever.
 - Sound tools: `apt-get update`, then `apt-get install fluidsynth musescore-general-soundfont`;
-  `/opt/moody-tools/bin/pip install mido scipy`. The pizzicato in `band.py` is named `pizzicato`.
+  `/opt/moody-tools/bin/pip install mido scipy`.
 - The local branch of a fresh checkout is an old, unrelated history: before the first commit,
   `git fetch origin claude/sprint-03-shader-artist && git checkout -B claude/sprint-03-shader-artist FETCH_HEAD`.
 
 ## Needs from other seats
 
-The Sound designer: a final mix for V146 once it passes.
+The Sound designer: a final mix for V169 once it passes. V146's mix is done and passed.
 
 ## For Gus
 
