@@ -31,12 +31,13 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 
 Ads are not yours: they have an owner.
 
-## L74, L75 · Three stories and one sentence · First
+## L76 · The words of the next films, once they are rendered · First
 
-1. **V144**, the sculptor, was missed in L73: a hard blow in the wrong place breaks a whole limb off a block of marble. Is that so (a flaw, a vein), and is there anything in the story a sculptor would laugh at? One line is enough.
-2. **V156**, the shadow bird (`stories-11.md` on `claude/sprint-12-scout`, 1): the thumbs hooked, one hand from each of two people. Does any source show it, and which way do the palms face? And is a left arm beside a right one really what makes one bird?
-3. **L75, V158, the beans:** "Climbing beans turn in circles until they touch something to climb", and "about once in an hour and a half" for one round. One safe sentence, with its limits. Do this one first: it is the demo maker's next film.
-4. **V139**, **V145**, **V155**, and **V158**, their `cta` and claims, once they are rendered.
+**V156** (04), **V157** (05), **V158** (06), **V160** or **V146** (03): their `cta` and claims, as in L52. If you offer a line, let it say **describe** or **type**: "A chat can draw that cartoon" (V144) leaves out what the viewer does. The Scout's last stories (K44) may bring one new fact: if a card with a fact stands in a maker's queue and you have not read it, that one comes first. If nothing is there, three lines and stop.
+
+## L74, L75 · Done
+
+Within minutes, and three cards are changed: the beans' sentence stays, the round takes "an hour or two" and turns the right way, and the shadow bird has its two hands and no claim. That marble may ring is a lovely detail for another film.
 
 ## L73 · Done
 

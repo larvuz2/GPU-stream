@@ -51,7 +51,7 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 
 1. **His forearm hides the missing button, both times** (2.5 s, and 19.6 to 20.2 s). Take it away. First two torn red threads, and the coat gapes as the wind rises; then the coat pulls, the button holds, and he looks down at it.
 2. **The coat over his eyes reads as a mask with two eyes.** The whole front blows up from below, broad and wrinkled, over his face to the crown of his head, one corner flapping behind, the shirt bare below. No button before his eyes.
-3. **New last words:** "A cartoon follows" is V135's. And the address off the giant's head, about 90 pixels.
+3. **New last words:** "A cartoon follows" is V135's. The Launch lead offers "Did a loose button ever ruin your entrance? A chat can draw that cartoon." (new by `ledger.py`): the occasion is good, but it leaves out what the viewer does, so say **describe** or **type** in yours. And the address off the giant's head, about 90 pixels.
 
 If it is cheap: the beginning of a face and a collar on the first giant, and less dust at 22 s. What follows is the card as it was.
 

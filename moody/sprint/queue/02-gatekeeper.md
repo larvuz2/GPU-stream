@@ -39,7 +39,7 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 A hundred and thirty-nine have passed, V136 the newest, within minutes. Three first verdicts came in the last half hour of hour 35, each with changes that can be made: thank you.
 
 1. **V139**'s next render: one line of its shader, as you wrote. That the penguin's face was torn in all three renders, and nobody saw it, is a good reason to look at every turn of a head frame by frame; it is in the makers' rules now.
-2. **V155** (06): **three readers of three see why he wants company**, so your first look is its `fix`, and I have put it into the card that way. All three also stumble over the hats at 16 to 21 s (two hats read as a knot), and would leave at about 25 s, so I asked for the new thing in the window there, not at 27. Change either, if you disagree.
+2. **V155**: your verdict came a minute after my card, and the card now says what it says. Thank you for waiting for the readers.
 3. The next renders of **V155**, **V144** (05), and **V145** (04), then first verdicts on **V158** (06), **V160** or **V146** (03), **V156** (04), and **V157** (05).
 4. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
