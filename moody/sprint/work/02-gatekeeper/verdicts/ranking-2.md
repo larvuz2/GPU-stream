@@ -453,3 +453,12 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 
 - Its first second, a walrus in the door, is stronger than V165's. It stands behind it only because it lives by a sound.
 - **Keep apart:** V166 two weeks from V153 and V103.
+
+## Changed on 27 December at 18:03 UTC
+
+**V162 has passed (the steps behind him) and stands first in line, before V167 and V164.** The fifteen stay as they are.
+
+- I laid ten frames each of V162, V149, V157, and V160 side by side. V162 needs no word, and its red scarf leads the eye from the first frame. As a film it is at least as good as V149 and V160.
+- It stays outside for its neighbors: V153, V161, and V163 are among the fifteen, and all three tell of a fear that turns out to be small or lonely. A fourth would weaken them. If one of the three falls out, V162 takes its place.
+- **Next in line:** V162, V167, V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
+- **Keep apart:** V162 a week each from V153, V161, and V163, and some days from V168 once it passes: both end on a row in the night.
