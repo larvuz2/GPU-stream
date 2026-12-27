@@ -29,6 +29,8 @@ RATE, HOP = 48000, 480
 UNDER_SPEECH, BETWEEN = 13.0, 4.0
 # a card with sharp strikes sets these: the master's aim before the limiter in LUFS, and the limiter's ceiling
 TARGET, CEILING = -13.8, 0.76
+# (second, sound) pairs laid over the finished balance, for a strike the picture turns on and `room` must not lower
+OVER: list[tuple[float, np.ndarray]] = []
 
 
 def levels(x: np.ndarray, window: int) -> np.ndarray:
@@ -63,6 +65,9 @@ def main(film: str, bed_path: str, voice_path: str, out: str, *dips: str) -> Non
         at, level = (float(part) for part in dip.split(":"))
         bed = bed * 10 ** (np.interp(clock, (at - 0.1, at, at + 0.5, at + 0.7), (0.0, level, level, 0.0)) / 20)[:, None]
     mix = room(bed[:length], voice[:length]) + voice[:length]
+    for at, sound in OVER:
+        start = round(at * RATE)
+        mix[start : start + len(sound)] += sound[: length - start]
     mix *= np.minimum(1.0, (length - np.arange(length)) / (0.25 * RATE))[:, None]
     with tempfile.TemporaryDirectory() as name:
         raw, wav = Path(name) / "raw.wav", Path(name) / "mix.wav"

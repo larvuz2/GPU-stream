@@ -143,3 +143,10 @@ Pizzicato and clarinet are in nearly all of these: **for the next films** take n
 koto, oboe, viola, flute.
 | V132 | the maker's pizzicato, clarinet, cello, horn, strings, harp, nylon guitar, accordion, music box; recorded drums | 13 dB, 0 of 8 | final |
 | V125 | the maker's harp, celesta, pizzicato, marimba; no effects | 14 dB, 1 of 32 (6 dB at 14.0 s) | final |
+
+## Added in shift 31
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V118 | the maker's: accordion, clarinet, pizzicato, bassoon, slow strings, upright bass, harp | 14 dB, 0 of 21 | final, the maker's score, the left hand softer |
+| V134 | the maker's: 12 players of a cartoon that follows the pushes; woodblock on the knocks | 13 dB, 0 of 10 | final, the maker's score |

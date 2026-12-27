@@ -1,0 +1,23 @@
+{
+  "card": "V134",
+  "title": "It will not go through",
+  "style": "shadow play",
+  "feature": "motion videos made in a chat",
+  "takeaway": "After this, you know where to look when something will not move: on the other side.",
+  "claims": [],
+  "cta": {
+    "angle": "callback",
+    "words": "Ever wedged something in a doorway? Describe the wrestling in a chat, a cartoon pops out.",
+    "at": 21.2
+  },
+  "credits": [
+    "Story: stories-4.md of the Scout (seat 12)",
+    "Voice: Kokoro (af_heart)",
+    "Music: bassoon, clarinet, pizzicato, celesta, cello, tuba, strings, horn, harp, music box, nylon guitar, and accordion of MuseScore General (MIT), played by band.py",
+    "Objects: Sonic Pi samples (CC0)",
+    "Knocks of wood: the low woodblock of MuseScore General (MIT)"
+  ],
+  "seconds": 29.3,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/motionmix.py V134 <empty work folder> ec042765"
+}
