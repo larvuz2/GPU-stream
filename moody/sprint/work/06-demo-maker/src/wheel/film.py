@@ -22,7 +22,7 @@ import numpy as np
 import soundfile
 
 RATE, FPS, HOLD, RADIUS = 48000, 30, 24, 370
-T = {"lean": 2.7, "us": 4.4, "upright": 6.6, "slow": 8.8, "full": 14.8, "paint": 14.8, "faster": 19.2,
+T = {"lean": 2.7, "us": 4.4, "upright": 6.6, "slow": 8.8, "back": 12.4, "full": 14.8, "paint": 14.8, "faster": 19.2,
      "still": 20.2, "go": 21.4, "forward": 22.4, "invite": 23.0, "tip": 26.9, "end": 29.6}
 CTA = "Think your wheels can fool us too? Dare a chat to film them as a cartoon."
 LINES = [
@@ -110,7 +110,7 @@ def effects(folder: Path) -> None:
 
     for i in range(int((T["full"] - T["slow"]) * FPS / HOLD)):
         place(T["slow"] + i * HOLD / FPS, ring(1250, 0.16, 45))
-    for at, pitch in ((T["paint"], 990), (T["still"], 660), (T["forward"], 880), (25.75, 520), (T["tip"] + 0.2, 1320)):
+    for at, pitch in ((T["back"], 440), (T["paint"], 990), (T["still"], 660), (T["forward"], 880), (25.75, 520), (T["tip"] + 0.2, 1320)):
         place(at, ring(pitch, 0.09))
     soundfile.write(folder / "effects.wav", np.repeat(sound[:, None], 2, axis=1), RATE, subtype="FLOAT")
 

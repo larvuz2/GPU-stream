@@ -227,6 +227,7 @@ function machine(n) {
   oval(512, 792, 66, 17, '#4a2c2c', -0.04);
 }
 
+const dialSeen = (t) => ease(t, clock.T.faster - 0.5, clock.T.faster) - ease(t, clock.T.invite - 0.3, clock.T.invite);
 const at = (deg, r) => [HUB.x + Math.sin(deg * Math.PI / 180) * r, HUB.y - Math.cos(deg * Math.PI / 180) * r];
 function tag(text, x, y, color, size = 40) {
   g.font = `${size}px "Archivo Black"`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -234,41 +235,65 @@ function tag(text, x, y, color, size = 40) {
   g.fillStyle = '#fff6e4'; g.beginPath(); g.roundRect(x - w / 2, y - size * 0.75, w, size * 1.5, 18); g.fill();
   g.fillStyle = color; g.fillText(text, x, y + 2);
 }
-/** While the film is held picture by picture: the picture before as a ghost, one spoke's jump, and what it fell short of. */
+/**
+ * While the film is held picture by picture: first the picture before as a ghost, one spoke's jump, and what it fell
+ * short of; then, at `T.back`, the jump fades and an arrow says which way the eye takes it. The gap itself is 3
+ * degrees, some twenty pixels, so the arrow is longer than the gap and only its tip, on the spoke, is to scale.
+ */
 function study(n) {
   const first = Math.round(clock.T.slow * FPS), k = Math.floor((n - first) / clock.hold);
   if (k < 1) return;
   const turn = clock.angle[n], before = (turn - 27 + 360) % 360, side = R * 2.08;
   g.save(); g.globalAlpha = 0.34; g.drawImage(pics[`s${before % 30}`], HUB.x - side / 2, HUB.y - side / 2, side, side); g.restore();
   const now = 45 + ((turn % 30) - 15 + 30) % 30, was = now - 27, neighbor = now + 3;
-  g.setLineDash([20, 14]); line([at(was, 60), at(was, 322)], '#fff6e4', 11); g.setLineDash([]);
-  line([at(now, 60), at(now, 322)], TEAL, 17);
-  g.beginPath(); g.arc(HUB.x, HUB.y, 215, (was - 90) * Math.PI / 180, (now - 92) * Math.PI / 180); g.strokeStyle = TEAL; g.lineWidth = 13; g.stroke();
-  poly([at(now + 0.5, 215), at(now - 5, 233), at(now - 5, 197)], TEAL);
-  if (n - first >= clock.hold * 3) {
-    poly([at(now, 80), at(now, 330), at(neighbor, 330), at(neighbor, 80)], 'rgba(226,50,28,.8)');
-    line([at(neighbor, 60), at(neighbor, 345)], RED, 5);
-    line([at((now + neighbor) / 2, 342), [880, 970]], RED, 6);
-    tag('3° short', 850, 950, RED);
+  const back = ease(n / FPS, clock.T.back, clock.T.back + 0.35);
+  const arc = (from, to, r, color, width) => {
+    g.beginPath(); g.arc(HUB.x, HUB.y, r, (from - 90) * Math.PI / 180, (to - 90) * Math.PI / 180, to < from);
+    g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'butt'; g.stroke();
+  };
+  line([at(now, 60), at(now, 312)], TEAL, 15);
+  if (back < 1) {
+    g.save(); g.globalAlpha = Math.max(0, 1 - 2 * back);
+    g.setLineDash([20, 14]); line([at(was, 60), at(was, 312)], '#fff6e4', 11); g.setLineDash([]);
+    arc(was, now - 2, 215, TEAL, 13);
+    poly([at(now + 0.5, 215), at(now - 5, 233), at(now - 5, 197)], TEAL);
+    tag('jumped 27°', 660, 895, TEAL);
+    if (n - first >= clock.hold * 3) {
+      poly([at(now, 80), at(now, 312), at(neighbor, 312), at(neighbor, 80)], 'rgba(226,50,28,.85)');
+      line([at((now + neighbor) / 2, 270), [850, 1112]], RED, 6);
+      tag('3° short', 850, 1135, RED);
+    }
+    g.restore();
   }
-  tag('jumped 27°', 678, 900, TEAL);
+  if (back > 0) {
+    line([at(neighbor + 0.6, 70), at(neighbor + 0.6, 312)], RED, 9);
+    const tail = now + 30 * back, neck = Math.min(tail, now + 9);
+    for (const [wide, head, color] of [[42, 9, '#fff6e4'], [28, 0, RED]]) {
+      arc(tail, neck, 250, color, wide);
+      poly([at(now - head * 0.15, 250), at(neck, 298 + head), at(neck, 202 - head)], color);
+    }
+    g.save(); g.globalAlpha = Math.max(0, 2 * back - 1);
+    g.fillStyle = '#fff6e4'; g.beginPath(); g.roundRect(722, 880, 236, 134, 24); g.fill();
+    g.fillStyle = RED; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '36px "Archivo Black"'; g.fillText('looks like', 840, 918);
+    g.font = '50px "Archivo Black"'; g.fillText('3° back', 840, 974);
+    g.restore();
+  }
 }
 
-function dial(n, t) {
-  const seen = ease(t, clock.T.faster - 0.5, clock.T.faster) - ease(t, clock.T.invite - 0.3, clock.T.invite);
+/** A speed dial whose one word, large enough for a phone, says which way the dark spokes seem to turn. */
+function dial(n) {
+  const t = n / FPS, seen = dialSeen(t);
   if (seen <= 0) return;
-  const step = clock.step[n];
-  g.save(); g.globalAlpha = seen; g.translate(0, 105);
-  g.fillStyle = '#fff6e4'; g.beginPath(); g.roundRect(92, 430, 300, 290, 34); g.fill();
-  const c = [242, 570];
-  g.beginPath(); g.arc(...c, 100, Math.PI, 0); g.strokeStyle = '#d9c4a0'; g.lineWidth = 22; g.stroke();
+  const step = clock.step[n], still = Math.abs(step - 30) < 0.3;
+  g.save(); g.globalAlpha = seen;
+  g.fillStyle = '#fff6e4'; g.beginPath(); g.roundRect(28, 505, 420, 300, 40); g.fill();
+  const c = [238, 690];
+  g.beginPath(); g.arc(...c, 138, Math.PI, 0); g.strokeStyle = '#d9c4a0'; g.lineWidth = 30; g.stroke();
   const k = (step - 24) / 12, a = Math.PI * (1 + k);
-  line([c, [c[0] + Math.cos(a) * 108, c[1] + Math.sin(a) * 108]], RED, 12); oval(...c, 17, 17, INK);
-  g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '50px "Archivo Black"'; g.fillText((step * FPS / 360).toFixed(2), 242, 622);
-  g.font = '25px "Archivo Black"'; g.fillText('turns a second', 242, 661);
-  g.fillStyle = Math.abs(step - 30) < 0.3 ? TEAL : RED;
-  g.fillText(Math.abs(step - 30) < 0.3 ? 'spokes: still' : step < 30 ? 'spokes: backward' : 'spokes: forward', 242, 697);
+  line([c, [c[0] + Math.cos(a) * 148, c[1] + Math.sin(a) * 148]], RED, 17); oval(...c, 24, 24, INK);
+  g.fillStyle = still ? TEAL : RED; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '70px "Archivo Black"'; g.fillText(still ? 'still' : step < 30 ? 'backward' : 'forward', 238, 757);
   g.restore();
 }
 
@@ -277,7 +302,8 @@ window.shot = (n) => {
   const near = ease(t, T.slow - 0.3, T.slow + 0.5) - ease(t, T.full - 0.4, T.full + 0.3);
   const push = 1 + 0.05 * (1 - ease(t, 0, 2.6)) + 0.04 * ease(t, T.invite, T.end) + 0.1 * (ease(t, T.still - 0.4, T.still + 0.3) - ease(t, T.go + 0.3, T.forward));
   g.setTransform(1, 0, 0, 1, 0, 0);
-  const zoom = lerp(push, 1.45, near), fx = lerp(540, 690, near), fy = lerp(1000, 1010, near);
+  const zoom = lerp(push, 1.45, near), clear = dialSeen(t);
+  const fx = lerp(540, 690, near) - 75 * clear, fy = lerp(1000, 1010, near) - 25 * clear;
   g.translate(540, 1110); g.scale(zoom, zoom); g.translate(-fx, -fy);
   scenery(road, t);
   for (let i = 0; i < 9; i++) {
@@ -294,7 +320,7 @@ window.shot = (n) => {
     for (let i = 0; i < 9; i++) line([[x + Math.cos(i * 0.7) * (40 + flash * 200), y + Math.sin(i * 0.7) * (40 + flash * 200)], [x + Math.cos(i * 0.7) * (70 + flash * 250), y + Math.sin(i * 0.7) * (70 + flash * 250)]], `rgba(255,246,228,${1 - flash * 2})`, 9);
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
-  dial(n, t);
+  dial(n);
   return g.canvas.toDataURL('image/jpeg', 0.95);
 };
 window.ready = true;
