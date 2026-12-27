@@ -197,7 +197,7 @@ function person(o) {
     for (let i = 0; i < 3; i++) solid(h, new THREE.CapsuleGeometry(.015, .045, 4, 8), skin, .055, .026 - i * .028, 0, .006).rotation.z = Math.PI / 2;
     return { side, upper: limb(root, .052, .26, o.top), fore: limb(root, .04, .26, skin), hand: h };
   });
-  return { root, torso, head, eyes, brows, arms, legs, mouth, flare: o.dress ? .17 : .07 };
+  return { root, torso, head, eyes, brows, arms, legs, mouth, flare: o.dress ? .12 : 0 };
 }
 const nan = person({ dress: true, top: '#e3a52c', legs: '#f3b58c', shoes: '#a8323e', hair: '#c4472a', brow: '#8a2f1c' });
 const otto = person({ top: '#2f7f86', legs: '#3b3763', shoes: '#5a3424', hair: '#33222c', brow: '#33222c' });
@@ -252,7 +252,7 @@ function pose(p, t, { x, depth, spot = null, g = 0, yaw = 0, lean = 0, reach = n
 /* ---------- what happens ---------- */
 let T = null;
 /* How far right of the middle the one who looks big stands, and how far left the other, in the plain room. */
-const BIG = 1.07, SMALL = 1.09;
+const BIG = 1.0, SMALL = 1.09;
 /* Where the two stand back to back: one x, so one height of floor, a shoulder's depth apart. */
 const MEET = [new THREE.Vector3(-.4, 0, -6.28), new THREE.Vector3(-.4, 0, -5.72)];
 /* How far they are on their way to each other, and the phase of their steps while they are on it. */
@@ -269,7 +269,7 @@ function shake(t, k, big, small) {
   const bigX = BIG, smallX = -SMALL;
   const meet = (x, depth, px, py, forward) => onScreen(px, py + pump, bend(x, 0, -depth).z + forward);
   return [
-    { who: big, x: bigX, depth: 5.6, lean: .98 * k, reach: meet(bigX, 5.6, 336, 980, .06), side: -1, k, look: -1, glad: k },
+    { who: big, x: bigX, depth: 5.25, lean: .98 * k, reach: meet(bigX, 5.25, 336, 980, .06), side: -1, k, look: -1, glad: k },
     { who: small, x: smallX, depth: 5.4, lean: -.36 * k, reach: meet(smallX, 5.4, 366, 990, .8), side: 1, k, look: 1, glad: k },
   ];
 }
@@ -285,9 +285,9 @@ function cast(t) {
     const phase = moving ? (t - T.swap) * 9.2 : 0;
     const gape = ease((t - T.swapped) / .5) * (1 - ease((t - T.top) / .5));
     return [
-      { who: nan, x: mix(BIG, -SMALL, go), depth: 5.6 - (5.6 - 5.4) * go + arc * .3, walk: phase || mixing(t), look: moving ? -1 : -2 * meeting(t), glad: gape,
+      { who: nan, x: mix(BIG, -SMALL, go), depth: 5.25 + .15 * go + arc * .3, walk: phase || mixing(t), look: moving ? -1 : -2 * meeting(t), glad: gape,
         spot: MEET[0], g: meeting(t), yaw: Math.PI },
-      { who: otto, x: mix(-SMALL, BIG, go), depth: 5.4 + .2 * go - arc * .95, walk: moving ? phase + 1.4 : mixing(t), look: moving ? 1 : 2 * meeting(t), glad: gape,
+      { who: otto, x: mix(-SMALL, BIG, go), depth: 5.4 - .15 * go - arc * .95, walk: moving ? phase + 1.4 : mixing(t), look: moving ? 1 : 2 * meeting(t), glad: gape,
         spot: MEET[1], g: meeting(t), yaw: 0 },
     ];
   }
