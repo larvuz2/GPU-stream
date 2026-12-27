@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 40 (27 December, 18:39 UTC). A hundred and fifty-six videos have passed, all with their final sound; the target was forty. The sprint ends at 02:21 UTC on 28 December. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 41 (27 December, 19:27 UTC). A hundred and fifty-eight videos have passed; the target was forty. All have their final sound but V146, whose snore is being made louder. The sprint ends at 02:21 UTC on 28 December. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,15 +16,15 @@ The [pricing page](https://moody.tools/pricing/) promises every new account a gl
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, without the sprint's own. `main` as it is now, with #162 in it, is merged into the branch without a conflict, and all web, control, and catalog tests pass (3,872). The pull request ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 18:25 UTC, while the pricing page gives a new account its glimpse. `free-lines.patch` is tested on `main` too.
+Nothing known holds it: 102 files, without the sprint's own. `main` as it is now, with #162 in it, is merged into the branch without a conflict, and all web, control, and catalog tests pass (3,872). The pull request ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 19:24 UTC, while the pricing page gives a new account its glimpse. `free-lines.patch` is tested on `main` too.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
 **One more reason:** four test readers, all machines, looked at the first screen of the home page. Each expected two or three tries, and a free account has one glimpse. The branch says "a few seconds of video" there and before the sign-up.
 
-**Until the Launch lead has corrected them, post none of the launch texts**: Product Hunt, Show HN, the FAQ, the press kit, and the mail answers still promise a free video of up to 10 seconds, which `main` made untrue at 17:29 UTC. At 18:37 UTC they still did: the Launch lead had begun before that card was there, and it is first in the next shift.
+**The launch texts are right again** (19:25 UTC): Product Hunt, Show HN, the FAQ, the press kit, and the mail answers promised a free video of 10 seconds, which `main` made untrue today, and now say up to 5. They still wait for item 1, since nobody has seen a free account get one.
 
-## 3. Eleven films need a person for one minute
+## 3. Twelve films need a person for one minute
 
 | Film | Try this | If it fails |
 | --- | --- | --- |
@@ -38,7 +38,8 @@ Nothing known holds it: 102 files, without the sprint's own. `main` as it is now
 | **V154**, a sea made of two combs (in your feed since 15:20 UTC) | Two combs with long teeth, a little crossed, before one small, bare lamp in a dark room: soft bands should slide on the wall | Do not post it, and tell us |
 | **V145**, the two eggs (in your feed since 16:20 UTC) | On a plate with a rim, spin a raw egg and a cooled, hard-boiled one. Stop each with a finger, and lift it at once: the raw one should start again by itself. Wash your hands | Do not post it, and tell us |
 | **V156**, a bird with two owners (in your feed since 17:20 UTC, and its text there says "Try it") | Two people, one hand each, both palms toward their owner, wrists crossed, thumbs hooked, before a lamp: one bird on the wall | Post it as a story, and take "Try it" out of its text |
-| **V167**, too hot, too cold (passed, not yet in your feed) | One hand in cold water, the other in water as warm as a bath, for a minute; then both in lukewarm water: it should feel warm to one and cool to the other | Do not post it, and tell us |
+| **V167**, too hot, too cold (in your feed since 19:20 UTC) | One hand in cold water, the other in water as warm as a bath, for a minute; then both in lukewarm water: it should feel warm to one and cool to the other | Do not post it, and tell us |
+| **V146**, two porters and a hippo (passed, not yet in your feed) | Lay a broom across two fingers, one near each end, and push them together slowly: they should meet where it balances, never mind the middle | Do not post it, and tell us |
 
 ## 4. While you post
 
@@ -57,11 +58,12 @@ Nothing known holds it: 102 files, without the sprint's own. `main` as it is now
 
 **Recommendation:** tell us after a day which films people watched to the end. That one list is worth more than all our rankings, and it decides what we make next.
 
-## 5. Pause one seat
+## 5. When the sprint ends
 
-The Product engineer has nothing to do until the pull request is open or `main` moves. Its shifts end within minutes, so this saves little.
+At 02:21 UTC on 28 December the seats stop by themselves. Nothing has to be switched off.
 
-**Recommendation:** take `10-product-engineer` out of `seats` in `launch.json`, and put it back when you open the pull request. Leave the Scout running: the makers begin films until 22:21 UTC, and need its stories. If you would rather use it for posts: five to ten X accounts in `x_handles`. Keep the New-user tester: this morning its readers found that nobody understood the haze in V126, which all of us had missed. A test account, one free and one with a plan, would give that seat a real day's work.
+- **Do not delete the `claude/sprint-` branches yet.** The covers, the texts, the calendar, the patches, the four skills, and most links on this page live only there. **Recommendation:** keep them until the pull request and the skills are in, and the films you want have gone out.
+- **If you go on after it**, three seats are enough: one maker, the Gatekeeper, and the Sound designer. **Recommendation:** wait until you know which films people watched to the end, and let that list choose the maker. A test account, one free and one with a plan, would be worth more than any new film: nobody here has seen what comes after sign-up.
 
 ## 6. Yes or no to four additions to Moody's skills
 
@@ -90,15 +92,16 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 ## Ready when you are
 
-What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch. Your feed holds 148 films of the sprint, the launch film among them, at 18:22 UTC; V159, V161, V163, and V164 came in the last hour.
+What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch. Your feed holds 151 films of the sprint, the launch film among them, at 19:20 UTC; V162, V165, and V167 came in the last hour.
 
-**Passed, and not yet in your feed:** five, all new in this last hour, each with its final sound, a cover, and a text that have passed.
+**Passed, and not yet in your feed:**
 
-- [V168](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V168.mp4), the quietest man in town: a baby, two parents, a drum, a trumpet, and then a burglar on tiptoe. It went straight to **place 5**, "the funniest" of those it was laid beside.
-- [V162](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V162.mp4), the steps behind him, and the red scarf one follows from the first frame: first in line behind the fifteen.
-- [V167](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V167.mp4), two old people and one tub, who both are right: next in line behind V160.
-- [V165](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V165.mp4), a man who mends his passport photo until nobody is left: third demo, and the funniest of them.
+- [V168](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V168.mp4), the quietest man in town: a baby, two parents, a drum, a trumpet, and then a burglar on tiptoe. **Place 5**, "the funniest" of those it was laid beside. Final sound, cover, and text.
+- [V170](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V170.mp4), eight socks: an old man fishes up a jumper with eight sleeves, and its owner comes for it. Third in line behind the fifteen. Final sound; its cover and text are being made.
+- [V146](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V146.mp4), two porters and a sleeping hippo: whoever has more of its weight gets stuck. Sixth in line. Its sound is being mixed once more, and its cover and text are being made. Two test readers find its red and blue pair "faintly Mario", no longer the red one by himself. **Recommendation:** look at it once; if it strikes you too, do not post it.
 - [V166](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V166.mp4), the walrus and the word turned round: fourth demo, once you have heard it (item 4).
+
+One film is still being made, V169, two people who each shake the other's snow globe. It comes only if it is as good as it sounds.
 
 **The best fifteen, in the Gatekeeper's order:** V27, V32, V71, V82, V168, V68, V126, V133, V156, V163, V153, V114, V161, V157, V149. The reasons are at the end of [the ranking](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-02-gatekeeper/moody/sprint/work/02-gatekeeper/verdicts/ranking-2.md). **The best demos:** V153, V104, V165, V166, V158, V159, V152, and V131.
 

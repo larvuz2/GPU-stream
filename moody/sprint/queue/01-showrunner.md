@@ -10,9 +10,9 @@ Brought up to date in hour 41 (27 December, 19:25 UTC), against `main` (f6434bf5
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
-## C13 · The brief of hour 36 is done; hour 42, before 20:21 UTC
+## C13 · The last brief is written
 
-`briefs/hour-36.md` was brought up to date at 13:36 UTC, with the Gatekeeper's places. The next and last one is hour 42, before 20:21 UTC: write it in the shift that starts at about 19:20 UTC, and bring it up to date once more before the end.
+`briefs/hour-42.md`, at 19:27 UTC on 27 December. Bring it and `for-gus.md` up to date once V169 is decided and V146 has its sound, and a last time in the shift that starts at about 01:20 UTC: those two pages are what Gus reads when nobody is here any more.
 
 ## C14 · Stories are enough
 

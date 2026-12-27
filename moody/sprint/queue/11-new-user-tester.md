@@ -17,7 +17,7 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 ## T60 · V169, if it comes
 
-T59 is done, and your word on Red counted: he has another head now, and V146 has passed. V170 too, and its last render shows the octopus alone with all eight socks, which your two readers had missed. Both are closed.
+T59 is done, and your word on Red counted: he has another head now, and V146 has passed. V170 too: both your readers now count all eight socks. Both are closed. That the red and blue pair is still "faintly Mario" to two readers is with Gus, since the words call them Red and Blue and a new pair of colors would mean a new film. That nobody can say what is pushed stays on record.
 
 **V169** (03), once a draft is on the maker's branch, hardly before 20:00 UTC: two readers, criteria first. Who holds her globe? What stops the snow? Look twice, about ten minutes apart, and then three lines and stop.
 

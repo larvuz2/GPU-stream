@@ -38,7 +38,7 @@ Within a minute of the shift, sixteen files, and six of them nobody had named to
 
 ## L83 · The day after the sprint · First
 
-The sprint ends at 02:21 UTC, and nobody will be here to explain anything. Read `launch.md` once as Gus would, alone, on 5 January: does each step say what to open, what to do, and what one should see, and does every link lead to a file that is there? Links to a `claude/sprint-` branch hold only while the branch exists: say so once, at the top. Repair what fails; add nothing new. One old proposal still says that the free credits make no video, `pages/ai-film-maker.md` (twice): write at its top that the Product engineer's branch has replaced it, if that is so, or mend it.
+The sprint ends at 02:21 UTC, and nobody will be here to explain anything. Read `launch.md` once as Gus would, alone, on 5 January: does each step say what to open, what to do, and what one should see, and does every link lead to a file that is there? Links to a `claude/sprint-` branch hold only while the branch exists: say so once, at the top. Repair what fails; add nothing new. The old cost sentences in `pages/*.md` may stay under their "Before building" note, as you say.
 
 ## L82 · The words of V169, if it comes
 
