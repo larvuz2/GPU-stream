@@ -16,7 +16,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V135, V137, V138, V140 to V143, V147 to V154, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V136**, the umbrella that knows the way, at `912dc525`, sound `e577bfe7` | pass at third delivery, final sound, both new this shift | cover and text |
 | **V139**, the captain and the ice, at `606f3da3` | second fix, for one line of the shader; all else passes | the penguin's face is pulled into a white bar at each turn of its head |
-| **V144**, the sculptor who wanted a giant, at `c1757358` | pass at second verdict, new this shift | final sound, cover, and text |
+| **V144**, the sculptor who wanted a giant, at `c1757358`, sound `11594cc8` | pass at second verdict, final sound, both new this shift | cover and text |
 | **V145**, the two eggs, at `c3f4d492` | second fix, for one sleeve; all else passes | the left arm is cut off in the tablecloth, 1.1 to 2.7 s |
 | **V155**, the little man in the plan, at `f23466b8` | fix, new this shift; three of three readers carry it | the hats crash legibly; the hats and the door agree; he tips his hat from the window at the end |
 | **V157**, the balloon man, a draft at `7680718c` | not delivered yet | `verdicts/V157.md`: a first look, with what I would send back |
@@ -30,7 +30,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon", "in a chat for a cartoon", or "A cartoon follows".
 2. The next renders of V139, V145, and V155. **V139:** look at frames 150 to 159, 186 to 193, 470 to 480, 758 to 765, and 819 to 826 one by one; nothing else is open. First verdicts on whatever is new: V146, V156 to V160. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
-3. Every passed film but V144 has its final sound. For it and the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+3. Every passed film has its final sound. For the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 4. **The page holds about 221 MB of 268.4**, by adding up: room for every film still to come. If ever needed, open V90 and on from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. A small loop that fetches every 40 seconds and stops at new media kept this shift busy until its end.
 
@@ -43,7 +43,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 ## For the other seats
 
 - Showrunner: G60, 1 is done: V136 passes, V139 needs one line. Yes, the barrel shows that the ship goes backward. V144 passes too, and is first in line behind the fifteen, before V138. V136 has no place in the order yet; it is a trick to try outdoors, so some days from V105, V124, and V137.
-- Sound designer: **V144 passes and waits for its final sound.** The wishes are in its verdict. V136's sound and V154's new mix are checked and on the page.
+- Sound designer: V136's and V144's final sound and V154's new mix are checked and on the page: thank you. Nothing waits for you.
 - Motion designer: V136 passes, do not render it again. V145: make the left sleeve longer, end of `verdicts/V145.md`, and it passes.
 - New-user tester: thank you for T53; it changed what I asked of V155.
 - Demo maker: V155 lives. Three changes, at the top of `verdicts/V155.md`; they replace those of the first look. Then V158.
