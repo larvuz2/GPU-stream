@@ -19,7 +19,7 @@ const mix = (a, b, k) => a + (b - a) * k;
 const rnd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
 const INK = '#231a33', SKIN = '#f0b48c', BLUSH = '#d9806a', HAIR = '#6a3323', MINT = '#8fd6bb', SILVER = '#dfeaf6';
 const HEARD = [['groan', 0, 0, 2.4], ['groan', 1, 7, 2.4], ['groan', 2, 11, 2], ['groan', 3, 14.1, 2.58],
-  ['answer', 0, 18, 2.58], ['answer', 3, 22.5, 2]];
+  ['answer', 0, 18, 2.58], ['answer', 3, 22.5, 3]];
 /* The song's notes, start and length in seconds of the fast recording. */
 const NOTES = [[0, .24], [.32, .24], [.64, .36], [1.08, .24], [1.4, .48], [1.96, .54]];
 let D;
@@ -49,17 +49,22 @@ function sound(t) {
   }
   return null;
 }
-/* A spiral shell, soft body, and two stalks; `sing` opens its mouth. Drawn facing left, its foot at (0, 0). */
-function snail(x, y, s, t, sing, asleep) {
+/* A spiral shell, soft body, and two stalks; `sing` opens its mouth, `wide` (0 to 1) opens its eyes and lifts its
+   stalks. Drawn facing left, its foot at (0, 0). */
+function snail(x, y, s, t, sing, asleep, wide = 0) {
   g.save(); g.translate(x, y); g.scale(s, s);
   const sway = Math.sin(t * 5) * 5 * (sing ? 1 : .3);
   oval(20, 4, 150, 14, 'rgba(10,6,24,.35)');
   path(`M150 0 Q60 8 -60 0 Q-135 -4 -138 -60 Q-140 -122 -95 -128 Q-52 -126 -52 -70 Q-45 -38 20 -38 Q100 -36 150 0Z`, '#e59a9a');
   path('M-132 -30 Q-60 -8 120 -4', null, '#c4737f', 7);
-  for (const [bx, h, k] of [[-118, 70, -1], [-76, 78, 1]]) {
-    path(`M${bx} -112 Q${bx + k * 8} -150 ${bx + k * 14 + sway} ${-112 - h}`, null, '#e59a9a', 14);
-    oval(bx + k * 14 + sway, -114 - h, 17, 17, '#f2b6ae');
-    path(`M${bx + k * 14 + sway - 11} ${-116 - h} q11 ${asleep || sing ? 11 : -11} 22 0`, null, INK, 5);
+  for (const [bx, len, k] of [[-118, 70, -1], [-76, 78, 1]]) {
+    const up = back(wide), h = len + 48 * up, ex = bx + k * (14 + 10 * up) + (wide > 0 ? 0 : sway);
+    path(`M${bx} -112 Q${bx + k * 8} -150 ${ex} ${-112 - h}`, null, '#e59a9a', 14);
+    if (wide > 0) { oval(ex, -114 - h, 17 + 9 * up, 17 + 9 * up, '#fff'); oval(ex - 4, -114 - h, 10 * up, 12 * up, INK); oval(ex - 8, -120 - h, 4 * up, 4 * up, '#fff'); }
+    else {
+      oval(ex, -114 - h, 17, 17, '#f2b6ae');
+      path(`M${ex - 11} ${-116 - h} q11 ${asleep || sing ? 11 : -11} 22 0`, null, INK, 5);
+    }
   }
   if (sing) oval(-118, -58, 9 + 3 * Math.sin(t * 14), 14 + 4 * Math.sin(t * 14), '#6b2438');
   else path('M-132 -62 q16 14 34 2', null, '#6b2438', 6);
@@ -164,6 +169,26 @@ function notes(x, y, t, size, dir = -1) {
     oval(a, b, 18 * size, 13 * size, '#ffd166', -.4); path(`M${a + 15 * size} ${b} v${-52 * size} q${24 * size} ${6 * size} ${20 * size} ${28 * size}`, null, '#ffd166', 7 * size);
   }
 }
+/* The small tablet she holds, its bars as loud as what sounds. */
+function handTablet(x, y, turn, t, s = 1) {
+  const now = sound(t);
+  g.save(); g.translate(x, y); g.rotate(turn); g.scale(s, s); box(-62, -86, 124, 172, 18, '#141019'); box(-50, -72, 100, 144, 8, '#2a3350');
+  for (let i = 0; i < 9; i++) { const h = 8 + (now ? now.loud : .2) * 44 * rnd(i + Math.floor(t * 12)); g.fillStyle = '#8fd6ff'; g.fillRect(-42 + i * 10, -h / 2, 6, h); }
+  /* her fingers, curled over the near edge */
+  oval(-30, 80, 34, 17, SKIN, .25); for (let i = 0; i < 3; i++) oval(-44 + i * 20, 74, 9, 17, SKIN, .15);
+  g.restore();
+}
+/* Her notes, each leaving her mouth as it sounds and going into the tablet. */
+function sung(mx, my, tx, ty, t) {
+  const now = sound(t);
+  if (!now || now.name !== 'answer') return;
+  NOTES.forEach(([start], i) => {
+    const p = (now.u - start) / .55;
+    if (p < 0 || p > 1) return;
+    const a = mix(mx, tx, p), b = mix(my, ty, p) - Math.sin(p * Math.PI) * (70 + (i % 2) * 40), s = 1.15 - .6 * p * p;
+    oval(a, b, 24 * s, 18 * s, '#ffd166', -.4); path(`M${a + 20 * s} ${b} v${-66 * s} q${30 * s} ${8 * s} ${25 * s} ${35 * s}`, null, '#ffd166', 9 * s);
+  });
+}
 /* The bedroom. The loose paper and the snail behind it are at (860, 1180). */
 function room(t) {
   const now = sound(t), deep = now && now.name === 'groan' && now.step === 0;
@@ -208,7 +233,7 @@ function body(x, y, lean) {
 }
 function arm(x0, y0, mx, my, x1, y1, turn) { path(`M${x0} ${y0} Q${mx} ${my} ${x1} ${y1}`, null, MINT, 62); hand(x1, y1, turn, 1.05); }
 function loosePaper(open) {
-  if (open <= 0) { path('M835 1135 L925 1150 L905 1215', null, 'rgba(20,8,30,.7)', 5); return; }
+  if (open <= 0) return;
   path(`M700 1220 Q690 ${1220 - 250 * open} 860 ${1220 - 270 * open} Q1010 ${1220 - 240 * open} 1010 1220Z`, '#1a0f26');
   path(`M700 1220 Q690 ${1220 - 250 * open} 860 ${1220 - 270 * open} Q800 ${1150 - 260 * open} 690 ${1120 - 210 * open}Z`, '#e6d3c4');
 }
@@ -224,7 +249,12 @@ function bedroom(t) {
   /* a little longer with each step; its head end is under the loose paper */
   const reach = 210 + 75 * [7, 11, 14.1].filter((a) => t >= a).length;
   trail(800 - reach, 800, 1250, t);
-  if (t >= 14.2) snail(862, 1214, .62 * clamp(open), t, t < 16.7, false);
+  if (t >= 14.2) snail(862, 1214, (t < 17.85 ? .62 : .82) * clamp(open), t, true, false);
+  /* it sings on, its back to nothing she does */
+  if (t >= 19.4 && t < 22.5) for (let i = 0; i < 3; i++) {
+    const u = (t * .7 + i / 3) % 1, a = 800 - u * 30 + i * 45, b = 1020 - u * 110;
+    g.globalAlpha = Math.sin(u * Math.PI); oval(a, b, 15, 11, '#ffd166', -.4); path(`M${a + 12} ${b} v-42 q20 5 17 24`, null, '#ffd166', 6); g.globalAlpha = 1;
+  }
   const now = sound(t);
   waves(880, 1170, t, now && now.name === 'groan' ? [1.3, .9, .6, .25][now.step] : .3);
   if (t < 3.9) {
@@ -235,37 +265,40 @@ function bedroom(t) {
     bed(1075);
     hand(160 + quake, 1085, -.1); hand(405 + quake, 1100, .15);
   } else if (t < 12.9) {
-    /* sits up and holds the tablet to the wall, ear first */
-    const up = back((t - 3.9) / .6), lean = 30 * ease((t - 7) / .5);
-    const hx = mix(280, 340 + lean, up), hy = mix(1000, 850, up);
+    /* sits up and holds the tablet to the wall; thrown back against the pillow by the old man, leaning in at the humming.
+       The hand stays left of the shadow, whose shrinking is the point. */
+    const up = back((t - 3.9) / .6), thrown = back((t - 7) / .45), near = back((t - 11) / .45);
+    const hx = mix(mix(mix(280, 340, up), 280, thrown), 455, near), hy = mix(mix(mix(1000, 850, up), 835, thrown), 935, near);
+    const tilt = mix(mix(.08, -.2, thrown), .26, near);
     bed(1260);
-    body(hx - 20, hy + 150, lean);
-    head(hx, hy, .08 + lean * .003, t, t < 7 ? { mouth: 'flat', look: 1, brow: .5 } : t < 11 ? { mouth: 'o', look: 1, brow: 1, eyes: 1.1 } : { mouth: 'smile', look: 1, brow: .6 });
+    if (t >= 7) { g.save(); g.translate(170, 930); g.rotate(-.18); box(-150, -190, 300, 400, 90, '#ead9e8'); g.restore(); }
+    body(hx - 20 + mix(0, 25, thrown) - 45 * clamp(near), hy + 150, mix(mix(0, -34, thrown), 75, near));
+    head(hx, hy, tilt, t, t < 7 ? { mouth: 'flat', look: 1, brow: .5 } : t < 11 ? { mouth: 'o', look: 1, brow: 1, eyes: 1.18 } : { mouth: 'smile', look: 1, brow: .6 });
     /* the small tablet in her hand, held to the paper */
-    const px = mix(520, 760, up), py = mix(1150, 1040, up);
-    arm(hx + 70, hy + 185, 600, 1190, px - 20, py + 60, -.2);
-    g.save(); g.translate(px, py); g.rotate(.12); box(-62, -86, 124, 172, 18, '#141019'); box(-50, -72, 100, 144, 8, '#2a3350');
-    for (let i = 0; i < 9; i++) { const h = 8 + (now ? now.loud : .2) * 44 * rnd(i + Math.floor(t * 12)); g.fillStyle = '#8fd6ff'; g.fillRect(-42 + i * 10, -h / 2, 6, h); }
-    g.restore();
-    arm(hx - 100, hy + 185, hx - 150, hy + 330, hx - 20, hy + 320, .4);
+    const px = mix(mix(mix(440, 590, up), 560, thrown), 655, near), py = mix(mix(mix(1150, 1110, up), 1125, thrown), 1150, near);
+    arm(hx + 70, hy + 185, (hx + px) / 2 + 40, py + 130, px - 20, py + 60, -.2);
+    handTablet(px, py, .12, t);
+    if (t >= 7 && t < 11) arm(hx - 100, hy + 185, hx - 200, hy + 160, hx - 95, hy + 175, -.5);
+    else arm(hx - 100, hy + 185, hx - 150, hy + 330, hx - 20, hy + 320, .4);
   } else if (t < 17.85) {
     /* kneels at the skirting and lifts the paper */
-    const k = ease((t - 12.9) / .7), hx = mix(340, 510, k), hy = mix(850, 940, k);
+    const k = ease((t - 12.9) / .5), hx = mix(455, 540, k), hy = mix(935, 960, k);
     bed(1300);
-    body(hx - 50, hy + 140, 60 * k);
-    head(hx, hy, .2 * k, t, t < 14.3 ? { mouth: 'o', look: 1, brow: .4 } : { mouth: 'smile', look: 1, brow: .8, eyes: 1.1 });
+    body(hx - mix(65, 50, k), hy + mix(150, 140, k), mix(75, 60, k));
+    head(hx, hy, mix(.26, .2, k), t, t < 14.3 ? { mouth: 'o', look: 1, brow: .4 } : { mouth: 'smile', look: 1, brow: .8, eyes: 1.1 });
     arm(hx + 40, hy + 180, mix(600, 640, k), mix(1190, 1000, k), mix(700, 705, open), mix(1100, 1170 - 210 * clamp(open), k), .9);
   } else {
-    /* sings into the tablet; then watches the snail, which hears nothing; then three halvings */
-    const sings = t < 20.65, hx = 400, hy = 900;
+    /* sings into the tablet; watches the snail, which sings on with its eyes shut; slows it, and presses play */
+    const sings = t < 20.65, hx = 400, hy = 900, press = ease((t - 22.15) / .3);
     bed(1330);
     body(hx - 30, hy + 145, sings ? 30 : 10);
-    head(hx, hy, sings ? .06 : .14, t, sings ? { mouth: 'sing', shut: true, brow: .8 } : t < 21.2 ? { mouth: 'flat', look: 1, brow: -.4 } : { mouth: 'smile', look: -.2, brow: .3, eyes: .8 });
-    if (sings) notes(hx + 90, hy + 90, t, .8, 1);
-    arm(hx + 70, hy + 180, 640, 1150, 560, 1290, -.3);
-    arm(hx - 110, hy + 180, hx - 170, hy + 330, 190, 1300, .3);
-    /* the snail, asleep to it: a question over its head */
-    if (t >= 19.3 && t < 21) { g.font = `${90 * back((t - 19.3) / .3)}px "Archivo Black"`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('?', 815, 880); }
+    head(hx, hy, sings ? .06 : .14, t, sings ? { mouth: 'sing', shut: true, brow: .8 } : t < 21.2 ? { mouth: 'flat', look: 1, brow: -.6, eyes: .8 } : { mouth: 'smile', look: 1, brow: .5 });
+    const px = mix(560, 640, press), py = mix(1030, 1075, press);
+    arm(hx + 70, hy + 180, 610, 1220, px + 5, py + 75, -.3);
+    handTablet(px, py, -.1, t, 1.25);
+    if (sings) sung(hx + 30, hy + 95, px - 30, py - 30, t);
+    if (t >= 22.15) arm(hx - 110, hy + 180, 420, 1260, mix(330, px - 62, press), mix(1300, py + 15, press), 1.2);
+    else arm(hx - 110, hy + 180, hx - 170, hy + 330, 190, 1300, .3);
   }
 }
 /* The snail large: the camera has found it under the paper. */
@@ -283,6 +316,31 @@ function closeup(t) {
   notes(540, 640, t, 1.3);
   g.restore();
 }
+/* The groan reaches the snail: the paper flaps, it stops singing, and opens its eyes for the first time. */
+function heard(t) {
+  const now = sound(t), q = now && now.loud > .5 ? Math.sin(t * 47) * 12 : 0, z = 1 + .12 * ease((t - 23.55) / .3);
+  g.fillStyle = '#4a2c5e'; g.fillRect(0, 0, 1080, 1920);
+  g.save(); g.translate(540, 920); g.scale(z, z); g.translate(-540, -920);
+  g.translate(q, 0);
+  for (let i = -1; i < 7; i++) { g.fillStyle = 'rgba(255,220,240,.05)'; g.fillRect(i * 220, -100, 100, 1500); }
+  for (let i = 0; i < 4; i++) {
+    const u = (t * 1.3 + i / 4) % 1;
+    g.strokeStyle = `rgba(255,226,170,${(1 - u) * .7})`; g.lineWidth = 16; g.beginPath(); g.arc(-60, 880, 120 + u * 900, -1, 1); g.stroke();
+  }
+  g.translate(0, 190);
+  path('M110 1130 Q90 520 540 470 Q990 520 970 1130Z', '#1a0f26');
+  path(`M110 1130 Q90 520 540 470 Q${330 + q * 4} 560 ${80 - q * 3} 690Z`, '#e6d3c4');
+  g.fillStyle = '#e9d8c4'; g.fillRect(-100, 1125, 1300, 130); g.fillStyle = '#6b3f3c'; g.fillRect(-100, 1255, 1300, 900);
+  glow(540, 900, 520, 'rgba(255,190,110,.35)');
+  trail(760, 1100, 1140, t);
+  snail(560, 1130, 2.35, t, t < 23.3, false, clamp((t - 23.55) / .3));
+  /* its own little song, gone the moment it stops to listen */
+  if (t < 23.3) for (let i = 0; i < 3; i++) {
+    const a = 300 - i * 75, b = 700 - i * 85 + Math.sin(t * 9 + i * 2) * 18;
+    oval(a, b, 26, 19, '#ffd166', -.4); path(`M${a + 21} ${b} v-72 q34 8 28 40`, null, '#ffd166', 10);
+  }
+  g.restore();
+}
 /* A neighbor in a nightshirt and cap, woken. */
 function neighbor(x, y, s, color, t, i) {
   g.save(); g.translate(x, y + Math.sin(t * 30 + i) * 4); g.scale(s, s);
@@ -295,7 +353,7 @@ function neighbor(x, y, s, color, t, i) {
   g.restore();
 }
 function street(t) {
-  const now = sound(t), q = now && now.loud > .5 ? Math.sin(t * 53) * 9 : 0, z = 1 + .03 * (t - 22.45);
+  const now = sound(t), q = now && now.loud > .5 ? Math.sin(t * 53) * 9 : 0, z = 1 + .05 * (t - 24.1);
   g.save(); g.translate(540, 1000); g.scale(z, z); g.translate(-540, -1000);
   const sky = g.createLinearGradient(0, 0, 0, 1400); sky.addColorStop(0, '#0e1440'); sky.addColorStop(1, '#394080');
   g.fillStyle = sky; g.fillRect(-100, -100, 1300, 2100);
@@ -305,7 +363,7 @@ function street(t) {
   path('M230 1330 V720 L540 500 L850 720 V1330Z', '#7a4a78'); path('M190 735 L540 480 L890 735', null, '#2a1c40', 46);
   box(690, 540, 70, 130, 8, '#2a1c40');
   [[320, 760], [620, 760], [320, 1010], [620, 1010]].forEach(([x, y], i) => {
-    const lit = t > 22.55 + i * .2;
+    const lit = t > 24.15 + i * .1;
     box(x - 12, y - 12, 164, 194, 10, '#e9d8c4'); g.fillStyle = lit ? '#ffcf6a' : '#1b2350'; g.fillRect(x, y, 140, 170);
     path(`M${x + 70} ${y} v170 M${x} ${y + 85} h140`, null, '#e9d8c4', 8);
   });
@@ -314,12 +372,12 @@ function street(t) {
   box(478, 1130, 124, 200, 60, '#2a1c40'); oval(575, 1235, 9, 9, '#c9973f');
   g.restore();
   for (let i = 0; i < 5; i++) if (now) { g.strokeStyle = `rgba(255,226,170,${.5 - i * .08})`; g.lineWidth = 12; g.beginPath(); g.arc(540, 900, 400 + ((t * 260 + i * 110) % 550), Math.PI * .85, Math.PI * 2.15); g.stroke(); }
-  [[150, 1340, '#f2efe4', 0], [930, 1350, '#bfe0d2', 1], [760, 1420, '#f4cfd6', 2]].forEach(([x, y, col, i]) => { const k = back((t - 22.75 - i * .25) / .35); if (k > 0) neighbor(x, y + (1 - k) * 90, 1.25 * k, col, t, i); });
+  [[150, 1340, '#f2efe4', 0], [930, 1350, '#bfe0d2', 1], [760, 1420, '#f4cfd6', 2]].forEach(([x, y, col, i]) => { const k = back((t - 24.25 - i * .18) / .3); if (k > 0) neighbor(x, y + (1 - k) * 90, 1.25 * k, col, t, i); });
   g.restore();
 }
 /* Morning: the trail is one arm long, the snail asleep at its end, its cheek to the tablet, her beside it. */
 function morning(t) {
-  const z = mix(1.12, 1, ease((t - 24.4) / 5.5));
+  const z = mix(1.12, 1, ease((t - 25.6) / 4.3));
   g.save(); g.translate(540, 1000); g.scale(z, z); g.translate(-540, -1000);
   g.fillStyle = '#f3c9a6'; g.fillRect(-100, -100, 1300, 1000);
   for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(i * 150 - 60, -100, 62, 1000); }
@@ -339,7 +397,7 @@ function morning(t) {
   for (let i = 0; i < 12; i++) oval(rnd(i) * 160 + 720, 1000 + i * 33, 6, 6, `rgba(255,255,255,${Math.sin(t * 4 + i * 1.7) ** 2})`);
   g.save(); g.translate(560, 1420); g.rotate(-.08); box(-190, -110, 340, 180, 24, '#141019'); box(-172, -94, 304, 148, 12, '#2a3350');
   for (let i = 0; i < 22; i++) { const h = 14 + 70 * rnd(i + 4); g.fillStyle = '#8fd6ff'; g.fillRect(-156 + i * 13, -20 - h / 2, 7, h); } g.restore();
-  const nuzzle = Math.sin(clamp((t - 25.9) / 1.2) * Math.PI * 3) * 22;
+  const nuzzle = Math.sin(clamp((t - 26.4) / 1.2) * Math.PI * 3) * 22;
   snail(715 - nuzzle, 1420 + Math.sin(t * 2.2) * 2, 1.05, t, t >= 28.2, t < 28.2);
   if (t >= 28.2) for (let i = 0; i < 4; i++) { const u = ((t - 28.2) * .7 + i / 4) % 1, a = 600 - u * 120 + (i % 2) * 60, b = 1260 - u * 330; g.globalAlpha = 1 - u; oval(a, b, 22, 16, '#8a3f9e', -.4); path(`M${a + 18} ${b - 3} v-62 q28 8 24 34`, null, '#8a3f9e', 9); g.globalAlpha = 1; }
   /* her hand beside it */
@@ -351,13 +409,14 @@ function loosePaperAt(x, y) { path(`M${x - 130} ${y} Q${x - 140} ${y - 190} ${x}
 window.frame = (t) => {
   g.save(); g.textAlign = 'center';
   if (t >= 14.85 && t < 16.75) closeup(t);
-  else if (t >= 22.45 && t < 24.45) street(t);
-  else if (t >= 24.45) morning(t);
+  else if (t >= 23 && t < 24.1) heard(t);
+  else if (t >= 24.1 && t < 25.6) street(t);
+  else if (t >= 25.6) morning(t);
   else {
     /* the camera: close on shadow and eyes at first, pulls back, leans toward the wall with each step */
     const out = ease((t - .5) / 1.4), z = mix(1.22, 1, out) + .05 * ease((t - 7) / 6) - .02 * ease((t - 17.9) / .6);
-    /* the middle step is seen closer, at the wall, so the three doublings are not one picture three times */
-    const near = t < 14.1 ? ease((t - 11) / .35) : 1 - ease((t - 14.1) / .35);
+    /* closer at each doubling, so that a smaller shadow is not a smaller picture */
+    const near = t < 14.1 ? .45 * ease((t - 7) / .35) + .55 * ease((t - 11) / .35) : 1 - ease((t - 14.1) / .35);
     g.translate(540, 1000); g.scale(z * (1 + .24 * near), z * (1 + .24 * near)); g.translate(-mix(mix(520, 540, out), 620, near), -mix(mix(930, 1000, out), 1010, near));
     bedroom(t);
   }
@@ -365,7 +424,7 @@ window.frame = (t) => {
   /* the tablet's screen, large: the real strip */
   if (t >= 5.6 && t < 14.85) tablet(540, 1390, t, 'groan', t < 6.55 ? 0 : t < 10.1 ? 1 : t < 13.6 ? 2 : 3, (t - 5.6) / .45);
   else if (t >= 16.75 && t < 17.85) tablet(540, 1390, t, 'groan', 3, 1);
-  else if (t >= 17.85 && t < 22.45) tablet(540, 1390, t, 'answer', t < 21.1 ? 0 : t < 21.5 ? 1 : t < 21.9 ? 2 : 3, 1);
+  else if (t >= 17.85 && t < 23) tablet(540, 1390, t, 'answer', t < 21.1 ? 0 : t < 21.5 ? 1 : t < 21.9 ? 2 : 3, 1);
   if (t >= 28.3) { g.globalAlpha = ease((t - 28.3) / .35); box(270, 540, 540, 112, 56, '#12101a'); g.font = '62px "Archivo Black"'; g.fillStyle = '#ffd166'; g.textAlign = 'center'; g.fillText('moody.tools', 540, 619); g.globalAlpha = 1; }
 };
 </script>

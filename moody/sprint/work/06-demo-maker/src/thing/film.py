@@ -23,7 +23,7 @@ from cut import FONT, RATE
 
 END = 30.0
 HEARD = [("groan0", 0.0, 2.4), ("groan1", 7.0, 2.4), ("groan2", 11.0, 2.0), ("groan3", 14.1, 2.58),
-         ("answer0", 18.0, 2.58), ("answer3", 22.5, 2.0)]
+         ("answer0", 18.0, 2.58), ("answer3", 22.5, 3.0)]
 """Each bounce, the second it sounds, and for how long."""
 LINES = [
     (2.55, "Something in the wall is groaning.", "something in the wall|is *groaning*", {}),
@@ -35,8 +35,8 @@ LINES = [
     (18.1, "", "she *sings it back*", {"until": 19.3}),
     (19.4, "", "too *fast* for a snail", {"until": 20.9}),
     (21.0, "So she slows it down.", "so she *slows it down*", {}),
-    (22.6, "", "that is *her* song", {"until": 24.4}),
-    (24.55, "Describe your eeriest noise in a chat; a cartoon snail hums it back.",
+    (24.2, "", "the whole street *hears it*", {"until": 25.55}),
+    (25.65, "Describe your eeriest noise in a chat; a cartoon snail hums it back.",
      "describe your eeriest noise|in a chat; a cartoon snail|*hums it back*", {"size": 46}),
 ]
 """Each line's second, what is said, what is shown, and what differs in its caption; an empty line is only shown,
@@ -56,7 +56,7 @@ def main(folder: Path) -> None:
     soundfile.write(folder / "effects.wav", effects, RATE, subtype="FLOAT")
     track, last = mido.MidiTrack([mido.Message("program_change", program=8)]), 0
     for index, key in enumerate([67, 71, 74, 71, 76, 74, 67, 71, 74, 71, 76, 74, 79]):
-        at = round((24.5 + index * 0.4) * 960)
+        at = round((25.6 + index * 0.33) * 960)
         track += [mido.Message("note_on", note=key, velocity=62, time=at - last), mido.Message("note_off", note=key, time=300)]
         last = at + 300
     midi = mido.MidiFile(ticks_per_beat=480)
