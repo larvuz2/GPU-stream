@@ -462,3 +462,14 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - It stays outside for its neighbors: V153, V161, and V163 are among the fifteen, and all three tell of a fear that turns out to be small or lonely. A fourth would weaken them. If one of the three falls out, V162 takes its place.
 - **Next in line:** V162, V167, V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - **Keep apart:** V162 a week each from V153, V161, and V163, and some days from V168 once it passes: both end on a row in the night.
+
+## Changed on 27 December at 18:29 UTC
+
+**V168 has passed (the quietest man in town) and is fifth of the fifteen**, once its final sound is on the page. V160 leaves them.
+
+**The best fifteen:** V27, V32, V71, V82, **V168**, V68, V126, V133, V156, V163, V153, V114, V161, V157, V149.
+
+- I laid nine frames each of V168, V27, V68, V153, V161, and V149 side by side. V168 has the strongest first second of the six, needs no word before its invitation, and is the funniest. V27 looks better, and so does V68; that is why it stands no higher. I did not look at the other nine again.
+- V160 is as good as before. It goes because it is the last.
+- **Next in line:** V162, V160, V167, V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
+- **Keep apart:** V168 some days from V162 (both end on a row in the night), V153 (a noise that wakes the street), and V161.
