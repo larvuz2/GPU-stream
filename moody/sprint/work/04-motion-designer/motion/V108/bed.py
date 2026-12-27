@@ -46,7 +46,7 @@ total = mix(
     (hit("perc_swoosh", 1.0, 0.5), said("in") - 0.25, -17),
     (hit("perc_swash", 1.3, 0.4), said("woke") - 0.05, -15),
     (hit("perc_swoosh", 1.2, 0.5), said("it") - 0.25, -17),
-    (hit("perc_swash", 0.7, 0.9), said("changed") + 0.2, -15),
+    (hit("perc_swash", 0.7, 0.9), said("changed") + 1.15, -15),
     (hit("perc_swoosh", 1.0, 0.5), said("in", 1) - 0.25, -17),
     (hit("perc_snap", 1.4, 0.2), said("lived") - 0.1, -17),
     (hit("perc_snap", 1.2, 0.2), said("twice") - 0.25, -15),

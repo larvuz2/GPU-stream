@@ -5,7 +5,7 @@
 
 Five pictures, each a sheet slid over the last: a hand pulls the page "Friday 30" off a wall before the girl's cake is
 lit; a sleeper goes to bed under Thursday and wakes under Saturday; the date line, on Natural Earth's coasts, swings
-from one side of Samoa to the other while the Friday page drops into the sea; a great-great-grandmother, a girl then, has two cakes under
+from one side of Samoa to the other, and then the Friday page drops into the sea; a great-great-grandmother, a girl then, has two cakes under
 two pages of the same Monday; and the girl of 2011 catches her Friday under that ancestor's portrait. The captions own the top 500 pixels. The girl and the
 great-great-grandmother are invented. The paper shapes and their shadows are `dragon.py`'s `Stage`; the lettering is
 `cleo.py`'s.
@@ -309,8 +309,8 @@ def date_line(swung: float) -> np.ndarray:
 
 
 def chart(stage: Stage, t: float, at: dict) -> None:
-    """The map: the line swings round Samoa, the Friday page drops into the sea, and the weeks come to agree."""
-    swung = span(t, at["changed"] - 0.1, 1.2)
+    """The map: the line swings round Samoa in full view, then the Friday page drops into the sea, and the weeks come to agree."""
+    swung = span(t, at["changed"] - 0.1, 1.25)
     closer = 1 - span(t, at["changed"] + 1.3, 0.9)
     zoom = 1 + 0.55 * closer
     fx, fy = flat_map(*SAMOA)
@@ -331,19 +331,21 @@ def chart(stage: Stage, t: float, at: dict) -> None:
     stage.sheet(oval(ax, ay, 8, 5), LAND, drop=3)
     lx, ly = flat_map(180, -38)
     tag(stage, lx + 26, ly, "date line", 30, color=INK, ink=CREAM)
-    tag(stage, fx - 30, fy - 62, "SAMOA", 40, color=GOLD)
+    # The names stand on one side of the line and hop over as it swings past, so it is seen crossing the islands.
+    over = span(t, at["changed"] + 0.15, 0.7)
+    tag(stage, fx + mix(22, -108, over), fy - 62 - 26 * math.sin(math.pi * over), "SAMOA", 40, color=GOLD)
     tag(stage, *flat_map(146.5, -24), "AUSTRALIA", 34)
     if closer < 0.3:
         tag(stage, *flat_map(166, -44), "NEW ZEALAND", 30, 1 - closer / 0.3)
     agree = span(t, at["to"], 0.4)
     day = "FRI" if swung < 0.5 else "SAT"
-    tag(stage, fx - 30, fy + 58, day, 40, color=RED if swung < 0.5 else CREAM, ink=CREAM if swung < 0.5 else INK)
+    tag(stage, fx + mix(16, -84, over), fy + 58 - 26 * math.sin(math.pi * over), day, 40, color=RED if swung < 0.5 else CREAM, ink=CREAM if swung < 0.5 else INK)
     for k, (place, when) in enumerate((((146.5, -29.5), "australia"), ((172, -35.5), "new"))):
         u = spring((t - at[when]) / 0.6) if t >= at[when] else 0.0
         if agree > 0:
             x, y = flat_map(*place)
             tag(stage, x, y - (14 if k else 0), "SAT", 40 * (1 + 0.25 * max(0.0, u * (1 - span(t, at[when] + 0.3, 0.4)))), agree)
-    fall = span(t, at["changed"] + 0.2, 1.5)
+    fall = span(t, at["changed"] + 1.15, 1.2)
     if 0 < fall < 1:
         x, y = fx + 30, fy - 40 - 90 * math.sin(math.pi * min(1.0, fall * 1.2)) + 260 * fall * fall
         page(stage, x, y, "FRIDAY", "30", s=0.72 * (1 - 0.55 * max(0.0, fall - 0.6) / 0.4), turn=200 * fall)
