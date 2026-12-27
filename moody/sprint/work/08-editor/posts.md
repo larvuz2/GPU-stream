@@ -2219,13 +2219,13 @@ Headline: Why is it humming?
 **English** (Shorts title: Knock fast enough and a door hums)
 
 > Three knocks. Nobody opens. So he knocks faster.  
-> Somewhere past twenty a second, knocks turn into a note. A cartoon with SoundCraft.  
+> Somewhere past twenty a second, knocks turn into a note. A cartoon with SoundCraft. Sound on: this one is for the ears.  
 > Describe who is loudest near you in a chat at moody.tools, then play your video.  
 
 **Español** (título de Shorts: Si tocas muy rápido, la puerta zumba)
 
 > Tres toquidos. Nadie abre. Así que toca más rápido.  
-> Pasando unos veinte por segundo, los toquidos se vuelven nota. Una caricatura con SoundCraft.  
+> Pasando unos veinte por segundo, los toquidos se vuelven nota. Una caricatura con SoundCraft. Sube el volumen: esta es para el oído.  
 > Cuenta en un chat de moody.tools quién hace más ruido cerca de ti, y reproduce tu video.  
 > (El video está en inglés.)  
 

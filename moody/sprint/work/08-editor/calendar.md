@@ -72,7 +72,7 @@ same way. Any later Saturday evening or Sunday does as well. It has passed and i
 | 11 | 3 | story | V61 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V61.mp4` | V61 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 12 | 1 | demo | V115 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V115.mp4` | V115 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 12 | 2 | motion | V87 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V87.mp4` | V87 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 12 | 3 | motion | V134 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V134.mp4` | V134 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 12 | 3 | motion | V140 | a | `claude/sprint-04-motion-designer`: `moody/sprint/work/04-motion-designer/media/V140.mp4` | V140 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-animation/` |
 | 13 | 1 | demo | V42 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V42.mp4` | V42 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 13 | 2 | story | V129 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V129.mp4` | V129 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 13 | 3 | motion | V106 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V106.mp4` | V106 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -111,7 +111,7 @@ same way. Any later Saturday evening or Sunday does as well. It has passed and i
 | 24 | 3 | demo | V36 | c | `V36-c.mp4` | V36 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 25 | 1 | demo | V119 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V119.mp4` | V119 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 25 | 2 | shader | V69 | b | `V69-b.mp4` | V69 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 25 | 3 | motion | V80 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V80.mp4` | V80 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 25 | 3 | motion | V134 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V134.mp4` | V134 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 26 | 1 | shader | V93 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V93.mp4` | V93 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 26 | 2 | film or 3D | V66 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V66.mp4` | V66 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 27 | 1 | shader | V96 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V96.mp4` | V96 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -155,7 +155,7 @@ same way. Any later Saturday evening or Sunday does as well. It has passed and i
 | 55 | 2 | demo | V40 | c | `V40-c.mp4` | V40 | TikTok, Reels, Shorts, X | ready | `/` |
 | 55 | 3 | story | V70 | b | `V70-b.mp4` | V70 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 56 | 1 | film or 3D | V68 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V68.mp4` | V68 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 56 | 2 | motion | V140 | a | `claude/sprint-04-motion-designer`: `moody/sprint/work/04-motion-designer/media/V140.mp4` | V140 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-animation/` |
+| 56 | 2 | motion | V80 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V80.mp4` | V80 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 30 Dec | 1 | motion | V108 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V108.mp4` | V108 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 1 Jan | 1 | motion | V101 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V101.mp4` | V101 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 3 Jan | 1 | film or 3D | V90 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V90.mp4` | V90 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -232,8 +232,8 @@ on day 13. V110, V26, V35, and V30 are on days 53 and 54, and V12 and V86 on day
 earlier day for any of these, the table is right. **V131 is posted a week or more from V83**, which shows the same app.
 
 At about 10:30 UTC, four films got their mixes and took rows: V122 took V40's on day 11, V135 took V07's and V141
-took V70's on day 14, and V124 took V68's on day 16. V40, V07, and V70 are on day 55, V68 on day 56, and V140 waits
-there for its mix. V135 and V117, the two mirrors, are thirteen days apart; V141, which plays in a flood, is five days
+took V70's on day 14, and V124 took V68's on day 16. V40, V07, and V70 are on day 55, V68 on day 56. V140, which waits for its
+mix, has V134's row on day 12; V134 is on day 25 in V80's row, two weeks from it, and V80 is on day 56. V135 and V117, the two mirrors, are thirteen days apart; V141, which plays in a flood, is five days
 from V133. Where a paragraph above names an earlier day for any of these, the table is right.
 
 **V124 is not posted** before somebody has pulled two interleaved notepads apart, and opened its two sources.
@@ -262,8 +262,8 @@ V103 on day 7, V105 on day 11, V96 on day 27, V79 on day 35, V97 on day 46, V108
 V89 on day 27, V90 on 3 January, V104 on day 4, V109 on day 28, V111 on day 44, V101 on 1 January, V114 on day 5, V116 on day 7, V121 on day 9,
 V120 on day 31, V112 on day 35, V113 on day 52,
 V117 on day 27,
-V128 on day 7, V130 on day 8, V123 on day 15, V126 on day 5, V132 on day 6, V125 on day 20, V119 on day 25, V118 on day 4, V134 on day 12, V133 on day 9, V131 on day 5, V106 on day 13, V110 on day 54,
-V122 on day 11, V135 and V141 on day 14, V124 on day 16, and V140 on day 56.
+V128 on day 7, V130 on day 8, V123 on day 15, V126 on day 5, V132 on day 6, V125 on day 20, V119 on day 25, V118 on day 4, V134 on day 25, V133 on day 9, V131 on day 5, V106 on day 13, V110 on day 54,
+V122 on day 11, V135 and V141 on day 14, V124 on day 16, and V140 on day 12.
 
 | Film | Angle | Words |
 |---|---|---|
