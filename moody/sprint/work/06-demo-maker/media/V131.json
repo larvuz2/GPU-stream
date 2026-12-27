@@ -1,0 +1,39 @@
+{
+ "card": "V131",
+ "title": "Nobody came",
+ "style": "a flat drawn homecoming: a dark doorway, a phone photo, and seven friends in paper hats",
+ "feature": "LightCraft: Exposure and Shadows bring a photo too dark to see back",
+ "takeaway": "After this, you know that a photo too dark to see is often not empty.",
+ "claims": [
+  {
+   "text": "Every picture on the phone, and the one in the LightCraft window, is LightCraft 0.21.1's own output of one file: Exposure 0 to +5 in 20 steps, then Shadows 0 to 100 in 8. The drag down and up again shows the same 29 exports.",
+   "source": "src/nobody/develop.ts and film.py"
+  },
+  {
+   "text": "The file is the sprint's own drawing, underexposed by script (8.7 stops in linear light, the window 5.2) and saved as a 16-bit PNG. No camera took anything, and a sprint agent, not Moody's agent, moved the sliders. The slider graphic and the push in on the cake are the film's own.",
+   "source": "src/nobody/film.py, stage.html"
+  },
+  {
+   "text": "A photo too dark to see is often not empty. Not that every dark photo can be saved.",
+   "source": "the demonstration itself; https://moody.tools/ai-photo-editor/ for the app (the page was not opened in this shift)"
+  },
+  {
+   "text": "Describe who was there for a cartoon. Not tried with a real account.",
+   "source": "https://moody.tools/ai-video-maker/ (the page was not opened in this shift)"
+  }
+ ],
+ "credits": [
+  "LightCraft",
+  "Instruments: the system's General MIDI soundfonts, played by band.py",
+  "Voice: Kokoro",
+  "Archivo Black"
+ ],
+ "cta": {
+  "angle": "callback",
+  "words": "Got a photo that came out black? Describe who was there for a cartoon.",
+  "at": 23.6
+ },
+ "seconds": 29.6,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/06-demo-maker/src/nobody/render.sh <empty folder>"
+}
