@@ -1,0 +1,282 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V152's pictures: `window.photo()` is the group photo as a PNG, and `window.frame(t)` the film at second `t`, which
+  shows only LightCraft's own exports and window (`crop.ts`) wherever a photo appears.
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const c = document.getElementById('c');
+let g = c.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const mix = (a, b, k) => a + (b - a) * k;
+const rnd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const INK = '#33201c';
+function path(d, fill, stroke, width = 6) {
+  const p = new Path2D(d);
+  if (fill) { g.fillStyle = fill; g.fill(p); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(p); }
+}
+function oval(x, y, rx, ry, fill, line = 0, turn = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 7); g.fillStyle = fill; g.fill(); if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } }
+function box(x, y, w, h, r, fill, line = 0) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } }
+function limb(d, color, width) { path(d, null, INK, width + 10); path(d, null, color, width); }
+/* A hand with a thumb at (x, y), its fingers toward `a`. */
+function hand(x, y, a, skin = '#eeb08a') {
+  g.save(); g.translate(x, y); g.rotate(a);
+  oval(2, -19, 9, 17, skin, 5, -.5);
+  path('M-16 -16 Q22 -24 36 -10 Q42 2 36 12 Q22 24 -16 16Z', skin, INK, 5);
+  path('M16 -5 L36 -4 M16 7 L34 8', null, INK, 3);
+  g.restore();
+}
+/* A head facing right in three quarters, its middle at (0, 0) and 170 high. `o`: age (old), mood (brave, shock,
+   glad, stern), the eyes' direction, and `blink`. */
+function manHead(o) {
+  const hair = o.old ? '#f4efe6' : '#3b2620', skin = o.pale ? '#f3e3d8' : '#eeb08a';
+  oval(-62, 4, 17, 24, skin, 6); path('M-66 -4 Q-54 4 -62 16', null, INK, 3);
+  path('M-60 -40 Q-50 -86 10 -84 Q64 -80 68 -30 Q76 22 58 56 Q38 92 4 88 Q-44 80 -58 36Z', skin, INK, 6);
+  path('M-50 40 Q-20 78 22 82', null, '#d98c6c', 8);
+  if (o.old) path('M-58 -34 q-26 4 -18 24 q-14 8 2 22 M-44 -66 q10 -22 26 -14 q8 -18 24 -6', hair, INK, 5);
+  else { path('M-66 -34 Q-60 -96 12 -94 Q70 -94 74 -52 L40 -58 Q0 -50 -46 -38Z', '#5d6b46', INK, 6); path('M36 -62 Q78 -66 96 -46 Q68 -42 40 -52Z', '#4a5738', INK, 5); path('M-60 -34 Q-70 0 -54 18', null, hair, 14); }
+  const up = o.mood === 'shock' ? -12 : 0, stern = o.mood === 'stern' || o.mood === 'brave' ? 9 : 0;
+  for (const [x, r] of [[2, 13], [46, 11]]) {
+    if (o.blink) path(`M${x - r} -10 Q${x} -4 ${x + r} -10`, null, INK, 5);
+    else { oval(x, -12, r, r * (o.mood === 'shock' ? 1.25 : .85), '#fff', 4); oval(x + (o.look ?? 4), -11, 6, 7, INK); oval(x + (o.look ?? 4) + 2, -14, 2, 2, '#fff'); }
+  }
+  path(`M-16 ${-36 + up} Q2 ${-46 + up} 20 ${-34 + up + stern}`, null, o.old ? '#d9d2c6' : hair, 10);
+  path(`M36 ${-32 + up + stern} Q50 ${-44 + up} 64 ${-34 + up}`, null, o.old ? '#d9d2c6' : hair, 9);
+  path('M28 -8 Q70 16 66 28 Q56 40 32 32', '#e79a78', INK, 5);
+  if (o.mood === 'shock') oval(34, 62, 14, 17, '#5a2222', 4);
+  else path(o.mood === 'glad' ? 'M8 56 Q34 80 56 52' : 'M14 62 Q34 58 52 60', null, INK, 5);
+  path('M30 38 Q4 30 -20 48 Q-30 56 -40 50 Q-30 72 4 62 Q22 58 30 46 Q42 60 62 56 Q80 54 82 38 Q70 48 52 38 Q40 32 30 38Z', hair, INK, 5);
+}
+/* The man, standing with feet at (0, 0), about 600 high. `arms`: 0 fists on hips with chin out, 1 spread wide to show
+   how big, 2 hanging. */
+function man(o) {
+  const shirt = o.old ? '#7b8f8a' : '#b4442f', leg = o.old ? '#5b4a41' : '#3f4560';
+  if (!o.sit) {
+    limb('M-36 -210 Q-50 -110 -52 -24', leg, 56); limb('M30 -210 Q44 -120 52 -24', leg, 56);
+    for (const x of [-48, 62]) path(`M${x - 34} -30 Q${x + 20} -46 ${x + 56} -14 Q${x + 52} 4 ${x - 30} 0Z`, '#2c201e', INK, 6);
+  }
+  path('M-78 -214 Q-100 -340 -56 -420 Q0 -446 56 -420 Q112 -340 82 -214 Q0 -188 -78 -214Z', shirt, INK, 7);
+  path('M-70 -226 Q0 -204 74 -226', null, '#2c201e', 18);
+  path('M14 -430 Q30 -330 18 -232', null, INK, 4);
+  for (let i = 0; i < 3; i++) oval(36 - i * 2, -380 + i * 55, 7, 7, '#f6e7c4', 3);
+  const w = clamp(o.arms ?? 0, 0, 1), d = clamp((o.arms ?? 0) - 1, 0, 1);
+  for (const k of [-1, 1]) {
+    const sx = k * 58, elbow = [mix(mix(k * 138, k * 160, w), k * 100, d), mix(mix(-318, -420, w), -296, d)];
+    const end = [mix(mix(k * 76, k * 215, w), k * 92, d), mix(mix(-240, -505, w), -188, d)];
+    limb(`M${sx} -392 Q${elbow[0]} ${elbow[1]} ${end[0]} ${end[1]}`, shirt, 46);
+    hand(end[0], end[1], mix(mix(k < 0 ? .6 : 2.5, k < 0 ? -2.2 : -.9, w), 1.6, d));
+  }
+  g.save(); g.translate(0, -508); g.rotate(o.chin ?? 0); manHead(o); g.restore();
+}
+/* The friend in blue, feet at (0, 0): one hand on the pole at x = 150, a sandwich in the other. */
+function friend() {
+  limb('M-30 -210 L-46 -20', '#35537e', 56); limb('M30 -210 L40 -20', '#35537e', 56);
+  for (const x of [-46, 46]) path(`M${x - 34} -28 Q${x + 20} -44 ${x + 52} -10 L${x - 34} 0Z`, '#2c201e', INK, 6);
+  path('M-74 -205 Q-92 -340 -50 -410 Q0 -432 52 -410 Q96 -336 76 -205 Q0 -184 -74 -205Z', '#4a73ad', INK, 7);
+  path('M-40 -405 L-30 -300 H36 L46 -405', null, '#2f4d78', 16);
+  limb('M50 -380 Q110 -330 150 -390', '#d9c59a', 40); hand(152, -392, -.3);
+  limb('M-52 -380 Q-130 -300 -40 -330', '#d9c59a', 40);
+  g.save(); g.translate(-6, -350); g.rotate(-.15); path('M-46 6 L46 -16 L40 26Z', '#eec987', INK, 6); path('M-42 12 L40 -2', null, '#6f9a45', 9); path('M-38 19 L40 9', null, '#c6503f', 7); g.restore();
+  hand(-40, -322, -.2);
+  oval(0, -490, 62, 68, '#d99a74', 6);
+  path('M-62 -506 Q-58 -576 10 -570 Q66 -560 62 -510 Q20 -536 -62 -506Z', '#8a5530', INK, 6);
+  for (const x of [6, 38]) oval(x, -494, 6, 8, INK);
+  path('M34 -484 q22 14 2 24', null, INK, 5); oval(14, -446, 16, 12, '#5a2222', 4); path('M2 -450 h24', null, '#fff', 6);
+}
+/* A bear's head, roaring or friendly, middle at (0, 0), about 340 wide, fur broken at the outline. */
+function bearHead(roar, rim) {
+  const fur = '#7a4a2c', dark = '#5b351f';
+  for (const [x, y] of [[-118, -132], [112, -138]]) { oval(x, y, 58, 58, fur, 8); oval(x, y + 6, 30, 30, '#b98561'); }
+  g.beginPath();
+  for (let i = 0; i <= 44; i++) { const a = i / 44 * Math.PI * 2, r = i % 2 ? 1.07 : 1; const x = Math.cos(a) * 162 * r, y = Math.sin(a) * 158 * r; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.fillStyle = fur; g.fill(); g.lineWidth = 8; g.strokeStyle = INK; g.stroke();
+  if (rim) path('M-140 -66 Q-96 -146 0 -148', null, '#d99a55', 14);
+  oval(-18, 52, roar ? 106 : 98, roar ? 112 : 76, '#d4a677', 7);
+  for (const x of [-72, 52]) { oval(x, -50, 17, 19, '#1d1210'); oval(x + 5, -57, 6, 6, '#fff'); path(roar ? `M${x - 30} ${x < 0 ? -96 : -74} L${x + 30} ${x < 0 ? -74 : -96}` : `M${x - 24} -82 Q${x} -98 ${x + 24} -82`, null, dark, 13); }
+  path('M-62 0 Q-18 -30 26 0 Q14 34 -18 36 Q-50 34 -62 0Z', '#231512', INK, 5);
+  if (roar) {
+    path('M-92 66 Q-18 36 56 66 Q48 160 -18 162 Q-84 160 -92 66Z', '#6d1f22', INK, 7);
+    oval(-18, 136, 42, 22, '#d86a6a');
+    for (const [x, k] of [[-66, 1], [30, 1]]) path(`M${x - 4} 58 L${x + 12} 102 L${x + 30} 58Z`, '#fffaf0', INK, 4);
+  } else { path('M-18 36 V62 M-64 66 Q-40 92 -18 62 Q4 92 30 66', null, INK, 7); }
+}
+function paw(x, y) { oval(x, y, 58, 40, '#7a4a2c', 7); for (let i = -1; i <= 1; i++) { oval(x + i * 30, y + 22, 17, 20, '#7a4a2c', 6); path(`M${x + i * 30} ${y + 36} l3 20`, null, '#2a1a14', 8); } }
+/* The bear's shoulders and chest under its head at (0, 0). */
+function bearBody(h) { path(`M-150 ${h} Q-190 190 -90 110 Q0 190 90 110 Q190 190 160 ${h}Z`, '#6b3f26', INK, 8); }
+
+function pine(x, y, h, color) { g.beginPath(); g.moveTo(x, y - h); for (let i = 1; i <= 4; i++) { g.lineTo(x + i * h * .075, y - h + i * h * .23); g.lineTo(x + i * h * .032, y - h + i * h * .23); } for (let i = 4; i >= 1; i--) { g.lineTo(x - i * h * .032, y - h + i * h * .23); g.lineTo(x - i * h * .075, y - h + i * h * .23); } g.closePath(); g.fillStyle = color; g.fill(); }
+/* The group photo, 2000 x 1500. */
+function scene() {
+  const sky = g.createLinearGradient(0, 0, 0, 1100); sky.addColorStop(0, '#8fc3dd'); sky.addColorStop(1, '#f3e6c4'); g.fillStyle = sky; g.fillRect(0, 0, 2000, 1500);
+  for (let i = 0; i < 26; i++) pine(i * 82 + rnd(i) * 40, 1090, 380 + rnd(i + 7) * 200, '#6f9481');
+  for (let i = 0; i < 17; i++) pine(i * 128 + rnd(i + 30) * 60, 1150, 460 + rnd(i + 40) * 300, i % 2 ? '#35604a' : '#3f6b4f');
+  path('M0 1100 Q500 1060 1000 1110 T2000 1090 V1500 H0Z', '#8fa659', INK, 6);
+  for (let i = 0; i < 260; i++) { const x = rnd(i) * 2000, y = 1130 + rnd(i + 1) * 360; path(`M${x} ${y} l-6 -20 M${x} ${y} l7 -17`, null, i % 9 ? '#6d8a43' : '#e7c94f', 4); }
+  // the real bear stands behind the cloth
+  g.save(); g.translate(1140, 290); g.scale(1.12, 1.12); oval(10, 300, 210, 190, '#6b3f26', 8); bearHead(false, true); g.restore();
+  // the painted cloth: flatter trees, seams, and the painted bear
+  path('M525 445 Q1080 480 1635 445 L1640 1150 Q1080 1185 520 1150Z', '#b9b58a', INK, 8);
+  g.save(); g.clip(new Path2D('M525 445 Q1080 480 1635 445 L1640 1150 Q1080 1185 520 1150Z'));
+  for (let i = 0; i < 9; i++) pine(560 + i * 130, 1060, 420 + rnd(i + 60) * 120, '#8b9a72');
+  path('M520 1040 Q900 1000 1200 1045 T1640 1030 V1200 H520Z', '#a89a66');
+  for (const x of [800, 1400]) path(`M${x} 440 Q${x + 14} 800 ${x} 1180`, null, 'rgba(60,40,20,.25)', 7);
+  // the shadow of round ears along the upper edge
+  g.save(); g.translate(935, 560); g.fillStyle = 'rgba(52,42,30,.5)'; g.beginPath(); g.arc(-66, 4, 36, 0, 7); g.arc(66, 4, 36, 0, 7); g.ellipse(0, 40, 96, 68, 0, 0, 7); g.rect(-120, -130, 240, 20); g.fill('nonzero'); g.restore();
+  g.save(); g.translate(1292, 705); g.scale(.95, .95); bearBody(430); g.rotate(-.1); bearHead(true, false); g.restore();
+  g.restore();
+  paw(1055, 462); paw(1250, 466);
+  for (const x of [520, 1640]) { box(x - 16, 380, 32, 930, 10, '#8a5a36', 7); oval(x, 378, 26, 26, '#c99a5b', 6); }
+  // the crate he stands on
+  box(930, 1195, 260, 130, 10, '#c99a5b', 8); path('M940 1240 H1180 M940 1282 H1180', null, INK, 6);
+  for (const x of [990, 1060, 1125]) oval(x, 1196, 24, 14, '#c6503f', 5);
+  g.save(); g.translate(1045, 1192); man({ mood: 'brave', chin: -.06, look: 6 }); g.restore();
+  g.save(); g.translate(368, 1370); g.scale(1.08, 1.08); friend(); g.restore();
+}
+window.photo = () => {
+  const p = document.createElement('canvas'); p.width = 2000; p.height = 1500;
+  const keep = g; g = p.getContext('2d'); scene(); g = keep;
+  return p.toDataURL('image/png');
+};
+
+/* Each crop's left, top, right, and bottom, as shares of the photo (`crop.ts`). */
+const R = { tight: [.375, .37, .755, .78], down: [.375, .37, .755, .95], left: [.1, .37, .755, .95], right: [.1, .37, .95, .95], whole: [0, 0, 1, 1] };
+const pics = {}, ui = [];
+window.load = async () => {
+  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = '/' + n; });
+  for (const n of Object.keys(R)) pics[n] = await get(`${n}.png`);
+  for (let i = 0; i <= 24; i++) ui.push(await get(`ui${i}.png`));
+};
+/* The crop `a` opening into `b` by the share `k`, fitted in a gold frame inside the box. The pixels are those of
+   LightCraft's export of `b`. */
+function framed(a, b, k, cx, cy, mw, mh, tilt = 0) {
+  const r = R[a].map((v, i) => mix(v, R[b][i], k)), to = R[b], img = pics[b];
+  const w = (r[2] - r[0]) * 2000, h = (r[3] - r[1]) * 1500, s = Math.min(mw / w, mh / h), dw = w * s, dh = h * s;
+  g.save(); g.translate(cx, cy); g.rotate(tilt);
+  box(-dw / 2 - 30, -dh / 2 - 30, dw + 60, dh + 60, 14, '#d9a737', 8);
+  box(-dw / 2 - 12, -dh / 2 - 12, dw + 24, dh + 24, 6, '#8a6320');
+  const px = img.width / (to[2] - to[0]), py = img.height / (to[3] - to[1]);
+  g.drawImage(img, (r[0] - to[0]) * px, (r[1] - to[1]) * py, (r[2] - r[0]) * px, (r[3] - r[1]) * py, -dw / 2, -dh / 2, dw, dh);
+  g.restore();
+}
+function room(t) {
+  const w = g.createLinearGradient(0, 0, 1080, 1920); w.addColorStop(0, '#d7a57a'); w.addColorStop(1, '#8c5a55'); g.fillStyle = w; g.fillRect(-300, -300, 1700, 2500);
+  for (let x = -200; x < 1300; x += 120) { path(`M${x} -200 V1600`, null, 'rgba(255,240,210,.14)', 34); for (let y = 100; y < 1500; y += 190) oval(x + 60, y + (x % 240 ? 90 : 0), 9, 13, 'rgba(90,40,40,.22)'); }
+  g.fillStyle = '#6d4332'; g.fillRect(-300, 1600, 1700, 600); path('M-100 1600 H1200', null, INK, 8);
+  for (let x = -100; x < 1200; x += 190) path(`M${x} 1604 l-90 320`, null, 'rgba(40,20,10,.35)', 5);
+}
+/* The girl, feet at (0, 0): a yellow dress, dark bob, and the tablet with `crop` in her hands. */
+function girl(t, tilt = 0, crop = 'tight', point = 0) {
+  limb('M-22 -120 L-30 -14', '#e9ae88', 24); limb('M24 -120 L34 -14', '#e9ae88', 24);
+  for (const x of [-30, 40]) path(`M${x - 24} -18 Q${x + 14} -34 ${x + 36} -6 L${x - 24} 4Z`, '#7a2f2f', INK, 5);
+  path('M-48 -300 Q0 -322 46 -300 L92 -108 Q0 -84 -92 -108Z', '#f3bb2c', INK, 7);
+  path('M-20 -210 Q-32 -160 -50 -112 M28 -200 Q40 -160 54 -114', null, '#c98e14', 6);
+  g.save(); g.translate(0, -386); g.rotate(tilt);
+  path('M-86 40 Q-108 -88 0 -92 Q108 -88 86 40 Q66 66 50 40 L-50 40 Q-66 66 -86 40Z', '#3a241f', INK, 6);
+  oval(6, 6, 62, 66, '#eeb08a', 6);
+  path('M-66 -4 Q-60 -80 14 -78 Q70 -70 70 -14 Q30 -22 8 -48 Q-20 -12 -66 -4Z', '#3a241f', INK, 5);
+  box(-52, -46, 30, 13, 6, '#d8413f', 3);
+  const blink = (t % 2.7) < .12;
+  for (const x of [-4, 38]) { if (blink) path(`M${x - 10} 10 q10 7 20 0`, null, INK, 4); else { oval(x, 8, 9, 12, INK); oval(x + 3, 3, 3, 3, '#fff'); } path(`M${x - 12} -12 q12 -8 24 -1`, null, INK, 4); }
+  path('M22 22 q10 8 0 14 M6 48 q16 10 32 -2', null, INK, 4); oval(-24, 34, 11, 7, 'rgba(220,90,80,.4)');
+  g.restore();
+  limb('M-42 -284 Q-96 -220 -20 -214', '#f3bb2c', 30);
+  const tip = [mix(96, 130, point), mix(-226, -420, point)];
+  limb(`M42 -284 Q${mix(112, 140, point)} ${mix(-236, -290, point)} ${tip[0]} ${tip[1]}`, '#f3bb2c', 30);
+  g.save(); g.translate(30, -222); g.rotate(-.09); box(-70, -52, 140, 100, 12, '#2c2530', 6); g.drawImage(pics[crop], -58, -42, 116, 80); g.restore();
+  hand(-24, -210, -.3); hand(tip[0], tip[1], -1.2);
+}
+/* Grandpa in his armchair, the chair's foot at (x, y); `s` is how big he feels. */
+function grandpa(x, y, t, { s = 1, arms = 0, mood = 'brave', chin = -.08, pale = false, look = 5 } = {}) {
+  g.save(); g.translate(x, y); g.scale(1.08, 1.08);
+  oval(0, 6, 250, 26, 'rgba(40,15,10,.28)');
+  path('M-190 -30 V-420 Q-190 -500 -90 -500 H90 Q190 -500 190 -420 V-30Z', '#8d3b3f', INK, 8);
+  g.save(); g.translate(0, -140); g.scale(s, s * (1 + .012 * Math.sin(t * 3))); g.translate(0, 214); man({ old: true, sit: true, arms, mood, chin, pale, look, blink: (t % 3.1) < .12 }); g.restore();
+  box(-205, -150, 410, 120, 34, '#a84a4b', 8);
+  for (const k of [-1, 1]) { box(k * 205 - 48, -230, 96, 200, 46, '#a84a4b', 8); path(`M${k * 160} -30 l${k * 8} 34`, null, INK, 22); }
+  // thighs toward us, the shins down over the seat, slippers on the floor; a smaller man's feet swing clear of it
+  const short = 110 * (1 - s), feet = -16 - short + (short > 3 ? 8 * Math.sin(t * 5) : 0);
+  for (const k of [-1, 1]) {
+    limb(`M${k * 38 * s} -158 L${k * 72 * s} -128`, '#5b4a41', 62 * s);
+    limb(`M${k * 72 * s} -128 L${k * 78 * s} ${feet - 14}`, '#5b4a41', 50 * s);
+    oval(k * 86 * s, feet, 44 * s, 22 * s, '#2c201e', 6);
+  }
+  g.restore();
+}
+function hook(t) {
+  room(t);
+  const out = ease((t - 1.0) / 1.3), z = mix(1.55, 1, out);
+  g.save(); g.translate(540, 830); g.scale(z, z); g.translate(-540, -830 + mix(40, 0, out));
+  framed('tight', 'tight', 0, 540, 850, 720, 600, .012 * Math.sin(t * 30) * clamp(1 - t));
+  g.restore();
+  grandpa(420, mix(2500, 1800, out), t, { s: .95, arms: ease((t - 1.6) / .4), mood: 'brave' });
+}
+/* One edge at a time: the photo large, and below it the two of them. */
+function edge(t, a, b, at, o) {
+  room(t);
+  const k = ease((t - at) / .8);
+  // a slow push in, so that the picture never stands
+  const push = 1 + .03 * clamp(t - at - .8, 0, 3);
+  g.save(); g.translate(540, 760); g.scale(push, push); g.translate(-540, -760); framed(a, b, k, 540, 760, 860, 640); g.restore();
+  grandpa(350, 1800, t, o);
+  g.save(); g.translate(820, 1780); g.scale(1.15, 1.15); girl(t, o.tilt ?? 0, k > .5 ? b : a, o.point ?? 0); g.restore();
+}
+function app(t) {
+  g.fillStyle = '#17131f'; g.fillRect(0, 0, 1080, 1920);
+  const p = clamp((t - 16.7) / 2.4), img = ui[Math.round(ease(p) * 24)], k = img.width / 1100;
+  // LightCraft's own window: the crop tool and the photo under it
+  g.drawImage(img, 30 * k, 200 * k, 720 * k, 550 * k, 30, 470, 1020, 779);
+  const mx = (407 - 30) * 1020 / 720 + 30, my = (mix(409, 219, ease(p)) - 200) * 1020 / 720 + 470;
+  path(`M${mx} ${my} l0 62 l16 -15 l13 30 l17 -8 l-13 -28 l22 -2Z`, '#fff', '#111', 6);
+  g.save(); g.translate(240, 1800); g.scale(1.15, 1.15); girl(t, -.05, 'right', 1); g.restore();
+  grandpa(750, 1810, t, { s: .7, arms: 2, mood: p > .6 ? 'shock' : 'stern', chin: .06, look: -2 });
+}
+function reveal(t) {
+  room(t);
+  const z = mix(1.28, 1, ease((t - 19.4) / .7)) + .05 * clamp(t - 20.1, 0, 2);
+  g.save(); g.translate(580, 700); g.scale(z, z); g.translate(-580, -700); framed('whole', 'whole', 1, 540, 760, 920, 660); g.restore();
+  grandpa(350, 1800, t, { s: .7, arms: 2, mood: 'shock', pale: true, chin: 0, look: 8 });
+  g.save(); g.translate(820, 1780); g.scale(1.15, 1.15); girl(t, .12, 'whole', 0); g.restore();
+}
+function proud(t) {
+  room(t);
+  const up = ease((t - 21.9) / 1.2), hang = ease((t - 22.3) / .6);
+  framed('whole', 'whole', 1, 540, mix(-300, 860, hang), 820, 560, .05 * Math.sin((t - 22.9) * 9) * clamp(1 - (t - 22.9)) * (t > 22.9 ? 1 : 0));
+  grandpa(420, 1800, t, { s: mix(.7, 1, up), arms: mix(2, 0, up), mood: up > .5 ? 'brave' : 'shock', pale: up < .5, chin: mix(.14, -.16, up) });
+  g.save(); g.translate(mix(830, 920, ease((t - 24.4) / .8)), 1780); girl(t, -.1 * up, 'whole', 0); g.restore();
+}
+/* The real bear leans in from the right, and now he is nose to nose with one. */
+function ending(t) {
+  const up = ease((t - 21.9) / 1.2), touch = ease((t - 27.1) / .5), come = ease((t - 24.5) / 1.4);
+  room(t);
+  framed('whole', 'whole', 1, 540, 860, 820, 560);
+  g.save(); g.translate(920, 1780); girl(t, -.1 - .15 * touch, 'whole', 0); g.restore();
+  grandpa(400, 1800, t, { s: up, arms: mix(0, 2, ease((t - 26) / .5)), mood: t > 26 ? 'shock' : 'brave', chin: mix(-.16, -.04, touch), look: 9 });
+  // his nose stands about here in the room
+  g.save(); g.translate(mix(1400, 662, .72 * come + .28 * touch), 1275 + 9 * Math.sin(t * 3) * (1 - .4 * touch)); g.rotate(-.12 * touch + .05 * Math.sin(t * 2.2)); g.scale(.82, .82); bearBody(470); bearHead(false, true); g.restore();
+  if (touch > .9) for (const a of [-2.3, -1.6, -.9]) path(`M${530 + Math.cos(a) * 55} ${1230 + Math.sin(a) * 55} l${Math.cos(a) * 45} ${Math.sin(a) * 45}`, null, '#fff', 10);
+  const shown = ease((t - 28.0) / .4);
+  if (shown) { g.globalAlpha = shown; box(270, 455, 540, 96, 48, '#12101a'); g.fillStyle = '#ffd166'; g.font = '58px "Archivo Black"'; g.textAlign = 'center'; g.fillText('moody.tools', 540, 524); g.globalAlpha = 1; }
+}
+window.frame = (t) => {
+  g.save();
+  if (t < 2.9) hook(t);
+  else if (t < 5.6) edge(t, 'tight', 'tight', 0, { s: 1, arms: 1, tilt: .24 * ease((t - 3.6) / .4) });
+  else if (t < 8.6) edge(t, 'tight', 'down', 6.0, { s: mix(1, .9, ease((t - 6.5) / .4)), arms: mix(1, .5, ease((t - 6.5) / .4)), mood: 'stern', look: -2 });
+  else if (t < 11.6) edge(t, 'down', 'left', 9.0, { s: mix(.9, .8, ease((t - 9.5) / .4)), arms: mix(.5, 0, ease((t - 9.5) / .4)), mood: 'stern', chin: .02 });
+  else if (t < 14.6) edge(t, 'left', 'right', 12.0, { s: mix(.8, .7, ease((t - 12.5) / .4)), arms: mix(0, 2, ease((t - 12.5) / .4)), mood: 'stern', chin: .1 });
+  else if (t < 16.5) edge(t, 'right', 'right', 0, { s: mix(.7, .95, ease((t - 14.7) / .2)), arms: mix(2, 1, ease((t - 14.7) / .2)), mood: 'shock', chin: -.1, point: ease((t - 15.6) / .4) });
+  else if (t < 19.4) app(t);
+  else if (t < 21.8) reveal(t);
+  else if (t < 24.4) proud(t);
+  else ending(t);
+  g.restore();
+};
+</script>
