@@ -30,7 +30,7 @@ shows floor to knee. The card asked for a band and a dog: there is one tuba, and
 he does not react to the shoes (the glass no longer shows his face); from 24 s only the child's hand, the
 slipper, and its ears move.
 
-**Checked:** contact sheets and stills, V133 with `look.py` (no flags), `ruff`, `codespell`. Nothing was watched
+**Checked:** contact sheets and stills, both films with `look.py` (no flags), `ruff`, `codespell`. Nothing was watched
 at full speed or heard. `pre-commit` was not run. No source opened.
 
 ## Next
