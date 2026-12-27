@@ -1,0 +1,40 @@
+{
+ "card": "V138",
+ "title": "Again!",
+ "style": "Shader film and a story: a girl gets the last of the sun back by going higher, until the beach is a tower of people",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you know that standing up brings the last of the sunset back.",
+ "cta": {
+  "angle": "callback",
+  "words": "Ever begged for one more go? Describe that evening in a chat: cartoon time.",
+  "at": 23.85
+ },
+ "claims": [
+  {
+   "text": "Whoever stands higher has the sun a little longer.",
+   "source": "Geometry of the sea's horizon: an eye h meters up sees about 1.76 sqrt(h) minutes of arc below level, so the sun's upper edge sets later for it. L68 of the sprint checked the wording. No page was opened in this shift."
+  }
+ ],
+ "credits": [
+  "Drawn with distance functions; no shader code was taken.",
+  "Voices: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Instruments: the factory's band.py with the MuseScore General soundfont (MIT). The sea, the thumps, and the rattling door are synthesized in v138/make.py."
+ ],
+ "seconds": 30.0,
+ "sound": "draft",
+ "events": {
+  "the last sliver goes": "0.8",
+  "Again!, the girl's fist": "0.95",
+  "her father lifts her, the sliver is back": "1.9 to 2.9",
+  "somebody rattles the lighthouse's locked door": "5.8 to 7.2",
+  "rows get in under them": "10.0, 14.2, 17.5, 20.0, 23.1",
+  "the grandmother's fist and Again!": "22.6",
+  "she is hoisted by the legs": "23.0",
+  "a clap": "25.4",
+  "the lamp starts to turn": "26.2",
+  "both fists": "27.3",
+  "invitation": "23.85 to 28.6",
+  "moody.tools": "28.6 to the end"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v138/make.py"
+}
