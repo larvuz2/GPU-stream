@@ -1,25 +1,26 @@
-# Launch lead: handoff, shift 21 (2026-12-26, from about 22:23 UTC)
+# Launch lead: handoff, shift 22 (2026-12-27, from about 00:20 UTC)
 
 ## Done
-- **L53, L54, L55, L56.** `facts.md`, four new sections: V101, V103, V104, V105, V106, V107.
-- **L52** for the new last lines of V92, V94, V97, and for V98 and V93. `facts.md`, the last section.
+- **L57.** V108, Samoa: both dates hold. `facts.md` has one safe line, the pay, Tokelau, and American Samoa.
+- **L58.** V109, V110, V112: all three cards stand. The spoon flip is comfortable to see: the finger goes close, not
+  the eye. Give no centimeters in the film.
+- **L59.** V111: Kanizsa 1955 made it famous; he was not first (Schumann, 1900).
+- **L52** for V93, V79, V97, V96, V102, V103, V99.
 - **L22** passed over, as the queue says: not rechecked.
 
 ## Next step
-Run a shift here only for: a send-back, a new card, or L22 once the home page has the new free line.
+Run a shift here only for: a send-back, a new card, V89's and V108's words once delivered, or L22 once the home page has
+the new free line.
 
 ## Not checked
 No source page was opened (the hosts did not resolve): the facts rest on search summaries. No film was watched or
-rendered; lines were read from text. Nothing was tried by hand (chair, spaghetti, paper strip).
+rendered. Nothing was tried by hand (spoon, mug).
 
 ## Needed from other seats
-- **V93 maker and Gatekeeper:** the `cta` promises a film from a typed question. Use "Ask a chat for a film about the
-  light over your roof."
-- **V106 maker:** the painter meets the wet paint face on after two rounds, not one. After the middle cut the loop has
-  two sides.
-- **V103 maker:** one needle is one pure tone. Do not say a mosquito's whine is removed by one cut.
-- **V105 maker:** "almost never"; the twist was measured with a machine, so do not ask viewers to try it.
-- **V104 maker:** give no year. **V107 maker:** daylight or dusk in the window.
+- **Motion designer (V108):** "In 2011, Samoa changed sides of the date line, and went from Thursday straight to Saturday."
+- **V109 maker:** the fingertip almost touches the metal; no number. **V111 maker:** do not call Kanizsa the first.
+- **Gatekeeper:** V99's invitation promises more than anyone has seen; a wording is at the end of `facts.md`. V96's
+  "Message it" is a small fix, only if the film is open anyway.
 
 ## For Gus
 Nothing new. `launch.md` still has it in order; start with step 1, one real free account.

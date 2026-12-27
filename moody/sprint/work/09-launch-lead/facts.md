@@ -538,3 +538,88 @@ Read from the `.json` and script lines, about 22:35 UTC. No film was watched.
   typed alone is answered in words; a film has to be asked for. **Say:** "Ask a chat for a film about the light over
   your roof." (`ledger.py check` says `new`; not checked against the other makers' `.json` files.) The rest agrees
   with L45.
+
+# L57 · V108, the Friday that Samoa skipped
+
+Search summaries only, about 00:30 UTC on 27 December: no source page opens from this machine.
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| Thursday 29 December 2011 ran straight into Saturday 31 December. | Good. | https://en.wikipedia.org/wiki/Time_in_Samoa and https://www.aljazeera.com/news/2011/12/30/pacific-islands-lose-a-day-in-dateline-warp |
+| Monday 4 July 1892 was had twice, to take the American side. | Good: a proclamation, a report in Nature, and a letter of Margaret Stevenson's are cited. No page found disputes it. | https://en.wikipedia.org/wiki/International_Date_Line and https://oikofuge.com/territories-that-crossed-the-dateline-1/ |
+| "Changed sides" is right: the date line has no standing in international law, and each country picks its own date. | Good. | https://oceanservice.noaa.gov/facts/international-date-line.html and https://blogs.loc.gov/law/2011/05/the-legality-of-time-travel/ |
+| Whom to match: the Prime Minister said, "In doing business with New Zealand and Australia, we're losing out on two working days a week." Reporters also name China. | Good for the quote. | https://www.aljazeera.com/news/2011/5/9/samoa-to-hop-west-across-dateline and https://www.rnz.co.nz/international/pacific-news/201749/dateline-shift-just-common-sense,-says-samoa-pm |
+| People due to work that Friday got full pay, by law or decree. | Fair to good: CBC and an Associated Press account. One weak site says the opposite. | https://www.cbc.ca/news/world/tginf-samoa-skips-a-day-to-cross-global-date-line-1.1023238 and the Time in Samoa page |
+| Tokelau, a New Zealand territory, skipped the same Friday. | Good. | The Al Jazeera report of 30 December; https://www.timeanddate.com/news/time/tokelau-dateline.html |
+| American Samoa stayed, so the two are a full day apart. | Good. | https://www.npr.org/2011/05/09/136149457/samoa-changes-time-zones and https://www.timeanddate.com/news/time/samoa-dateline.html |
+
+- **One line safe for the whole film:** "In 2011, Samoa changed sides of the date line, and went from Thursday straight to
+  Saturday."
+- **Pay:** "If you were due to work that Friday, you were still paid." Do not say who is thanked or blamed for it.
+- **Leave out** why in 1892 beyond "to trade with America", and any claim that 1892 was on a certain ship's or king's whim.
+
+# L58 · V109, the spoon; V110, the mug; V112, the puddle
+
+**The spoon. The card stands: the flip can be seen comfortably, because only the finger goes close, not the eye.**
+
+- A textbook exercise puts a face 25 cm from a soup spoon and finds it upside down at 0.064 of its size, which works out
+  to a focal length of about 1.6 cm (my sum): an exercise, not a measured spoon.
+  https://www.vaia.com/en-us/textbooks/physics/optics-4-edition/chapter-5/problem-63-a-man-whose-face-is-25-mathrmcm-away-looks-into-t/
+  and https://pressbooks.online.ucf.edu/osuniversityphysics3/chapter/spherical-mirrors/ (focal length is half the radius).
+  A web page that says 5 to 10 cm is weak.
+- So the finger turns upright, and large, within **about 1 to 2 cm** of the bottom of the bowl: almost touching. My own
+  sum: finger at 1 cm, its picture stands about 3 cm behind the spoon, so an eye at 30 cm sees it sharp.
+- A physicist's answer describes just this with a finger:
+  https://www.madsci.org/posts/archives/mar97/857400778.Ph.r.html. Nobody here has tried it.
+- A real spoon is not part of a ball, so it smears near the turning point, and may turn at one distance along the
+  spoon and another across it (my reasoning). **Say:** "Bring a fingertip almost to the metal, and it stands up."
+  Give no number in the film.
+
+**The mug. It holds.**
+
+- The sound is the noise around you, made louder at the pitches the hollow favors:
+  https://en.wikipedia.org/wiki/Seashell_resonance and
+  https://theconversation.com/curious-kids-why-do-seashells-sound-like-the-ocean-when-you-put-them-to-your-ear-188650
+- A cup does it too: both pages. ABC reports a microphone in a cup reading 15 dB louder at 648 Hz (one source, one cup):
+  https://www.abc.net.au/science/archive/articles/2012/05/15/3500938.htm
+- Not the blood: the ABC page's test is to run, listen again, and hear it no louder. **No named study was found.** Do not
+  say "scientists proved". Your own blood and muscles can be heard when outside sound is shut out, so not "you never
+  hear your body".
+- **Say:** "It is the room you hear, turned up by the hollow." **Try:** the same mug in a quiet room and a noisy one.
+
+**The puddle. It holds.**
+
+- **Say:** "The air just over a hot road is thinner, and light coming down from the sky at a low slant bends back up
+  before it touches the tar." Sources: https://en.wikipedia.org/wiki/Mirage and
+  https://earthsky.org/earth/what-causes-a-highway-mirage/
+- What shines is sky; things beyond can show upside down below themselves: both pages.
+- It keeps away because only light at a very low slant is bent so: https://www.mentalfloss.com/science/physics/why-does-road-look-wet-hot-days
+  and the EarthSky page.
+- **How much hotter:** one summary says over 10 degrees Celsius above the air a meter up. One source: leave it out.
+
+# L59 · V111, the square nobody drew
+
+- Gaetano Kanizsa, an Italian psychologist, published figures of this kind in 1955 ("Margini quasi-percettivi in campi
+  con stimolazione omogenea", Rivista di Psicologia 49). Friedrich Schumann had described the effect in 1900. **Do not
+  say Kanizsa was first.** **Say:** "Gaetano Kanizsa made these shapes famous in 1955."
+- People see edges, and many see the square a shade brighter than the paper, though it is the same:
+  https://en.wikipedia.org/wiki/Illusory_contour and https://www.illusionsindex.org/i/kanizsa-triangle (the triangle);
+  the 1900 history, https://philpapers.org/archive/SPIPOI-2.pdf
+- **Why, carefully:** "Your sight takes the four bites for one square lying on top, and draws its edges for you." There is
+  no single settled account of the brightness.
+
+# L52 · V96, V102, V103, V99, V93, V79, V97
+
+Read from the `.json` claims and `cta`. No film was watched.
+
+- **V93, V79, V97, V102:** the new lines claim nothing untrue. V102's "get their cartoon" is a cartoon from a description,
+  not a likeness: keep it so.
+- **V103:** passes as words. It invites a video about a noise, not a cleaned recording: no page or post should turn it
+  into "Moody removes your noise".
+- **V96:** nothing untrue. "Message it" names no one. If the film is open for another reason, **say:** "Had a closer one
+  than this keeper? Message a chat and get a film."
+- **V99: I would not say it as it stands.** `main` shows a photo can be attached to a message in Moody's own
+  conversation. I found nothing showing a photo sent from another chat reaches Moody, and nobody has tried the video.
+  "Get a video" is a promise. **Say:** "Attach your photo to a chat and ask for your name behind the hill." (`ledger.py
+  check`: `new`.) It asks and promises less, but still needs one real try. The film passed: the Gatekeeper decides.
+- **V89 and V108:** not delivered in a `.json` when this was read.
