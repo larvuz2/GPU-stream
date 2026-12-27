@@ -12,7 +12,7 @@ SHOWN = [
     "Two spinning eggs.\nStop them both,", "then lift\nyour finger.", "One starts\nagain!", "Why only one?",
     "The hard-boiled egg\nis solid inside.", "Stop the shell,\nand everything stops.", "The one that moved\nis raw: liquid inside.",
     "You stopped\nthe shell.", "The inside\nwas still going,", "so it pushes\nthe shell round.", "Stop it again.\nA weaker turn.",
-    "What was on your\nbreakfast plate?", "Type the menu\nin a chat;", "a toast ballet\nopens.", "Open moody.tools",
+    "What was your\nbreakfast?", "Type the menu\nin a chat;", "a toast ballet\nfilm opens.", "Open moody.tools",
 ]
 words = json.loads((HERE / "timing.json").read_text())["words"]
 bare = [w["w"].strip(".,;:!?").lower() for w in words]

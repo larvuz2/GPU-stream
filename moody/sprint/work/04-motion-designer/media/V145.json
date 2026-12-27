@@ -13,8 +13,8 @@
  "note_for_the_post": "Use a plate with a rim, let the boiled egg cool, and wash your hands after the raw one.",
  "cta": {
   "angle": "question",
-  "words": "What was on your breakfast plate? Type the menu in a chat; a toast ballet opens.",
-  "at": 18.0
+  "words": "What was your breakfast? Type the menu in a chat; a toast ballet film opens.",
+  "at": 20.1
  },
  "credits": [
   "Voice: Kokoro (af_bella)",
@@ -22,7 +22,7 @@
   "Objects: Sonic Pi samples (CC0)",
   "Lettering: Arvo (OFL)"
  ],
- "seconds": 25.3,
+ "seconds": 27.3,
  "sound": "draft",
  "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V145"
 }

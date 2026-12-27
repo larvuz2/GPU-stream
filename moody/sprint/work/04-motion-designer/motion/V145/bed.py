@@ -61,7 +61,7 @@ for w in words:
 total_of = np.concatenate([[0.0], np.cumsum(np.pad(talking, RATE // 10, mode="edge"))])
 talking = ((total_of[RATE // 5 :] - total_of[: -(RATE // 5)]) / (RATE // 5))[: len(music)]
 
-taps = [at("stop"), at("stop", 1), at("stopped"), lines[10] + 0.25, at("weaker") + 0.1]
+taps = [at("stop"), at("stop", 1), at("stopped"), lines[10] + 0.2, lines[10] + 1.9]
 total = mix(HERE / "bed.wav", music * 1.15, *[(hit("perc_snap", 1.2, 0.2), t, -20) for t in taps], (hit("perc_bell", 1.5, 0.6), at("one"), -22))
 soundfile.write(HERE / "bed.wav", total * (1 - 0.6 * talking)[:, None], RATE, subtype="FLOAT")
 # The renderer's ducking ends the music where the voice file ends, so the voice is padded to the film's length.
