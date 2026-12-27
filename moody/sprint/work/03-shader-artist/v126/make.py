@@ -36,7 +36,7 @@ TEXT_X = 515
 WHITE, LIME = (255, 255, 255), (198, 255, 61)
 # When each line starts, what is said, and the caption, with `|` between its rows.
 LINES = (
-    (22.6, "Who do you leave a light on for? Tell it in a chat, get a cartoon.", "who do you leave a light on for?|tell it in a chat,|get a cartoon."),
+    (22.6, "Who do you leave a light on for? Tell it in a chat, get a cartoon.", "who do you leave|a light on for?|tell it in a chat,|get a cartoon."),
     (27.1, "Moody dot tools.", ""),
 )
 
@@ -145,7 +145,7 @@ def things() -> np.ndarray:
     soft, sharp = low(24), low(4)
     track = low(200) * 0.012
     # her feet, two to each turn of the walk in the shader
-    for start, end in ((0.3, 3.3), (6.1, 13.0)):
+    for start, end in ((0.3, 3.3), (4.35, 4.95), (6.1, 12.4), (13.3, 14.0)):
         for at in np.arange(start, end, np.pi / 6.4):
             track = track + 0.10 * soft * burst(at, 0.025)
     track = track + 0.45 * low(60) * burst(4.0, 0.08)
@@ -154,9 +154,9 @@ def things() -> np.ndarray:
         age = np.maximum(t - at, 0)
         ring = np.sin(2 * np.pi * 1760 * age) + 0.6 * np.sin(2 * np.pi * 2830 * age)
         track = track + loud * 0.025 * ring * burst(at, 0.06) + loud * 0.06 * sharp * burst(at, 0.008)
-    for at in (13.05, 14.3):
+    for at in (13.05, 14.33):
         track = track + 0.3 * low(30) * burst(at, 0.05)
-    for at in (14.5, 16.2):
+    for at in (14.5, 16.35):
         track = track + 0.16 * sharp * burst(at, 0.006)
     return track
 

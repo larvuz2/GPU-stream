@@ -42,7 +42,9 @@ const vec3 LINE = vec3(0.012, 0.008, 0.016);
 
 // ---------------------------------------------------------------- the times
 
-const float BLINK = 2.4, AGAIN = 4.3, HOME = 14.0, DARK = 16.2, CLOSE = 18.0;
+const float BLINK = 2.4, AGAIN = 4.3, DARK = 16.35, CLOSE = 18.0;
+// she steps over her sill, then the door shuts behind her
+const float OPENS = 13.0, ENTERS = 13.25, SHUTS = 14.05;
 
 /** How far lamp `i` has its eye open. The first is the one with the wish. */
 float open_(int i, float t) {
@@ -70,9 +72,14 @@ vec3 woman(float t) {
     float z = 3.9;
     // she comes, stumbles in the dark, and goes on up the street to her door
     z = mix(3.3, 4.4, sat(t / 3.0));
-    z = mix(z, 9.35, ease(6.0, 13.2, t));
-    float x = mix(-0.05, 0.45, sat(t / 6.0));
-    x = mix(x, 1.80, ease(9.5, 13.2, t));
+    z += 0.14 * ease(AGAIN + 0.1, AGAIN + 0.7, t);
+    z = mix(z, 9.35, ease(6.0, 12.5, t));
+    float x = mix(-0.05, 0.45, sat(t / 6.0)) + 0.14 * ease(AGAIN + 0.1, AGAIN + 0.7, t);
+    x = mix(x, 1.80, ease(9.3, 12.5, t));
+    // over the sill and away down her hall
+    float in_ = ease(ENTERS, SHUTS, t);
+    x = mix(x, 1.98, in_);
+    z = mix(z, 12.6, in_);
     return vec3(x, z, z);
 }
 
@@ -216,7 +223,7 @@ vec4 street(vec2 uv, vec3 rd, float soft, float t, out float far) {
 }
 
 /** Her house, a gable turned to the street at its own depth, in meters; `p` is from the foot of its door. */
-vec4 home(vec2 p, float soft, float t) {
+vec4 home(vec2 p, float soft, float t, out float hall) {
     float wall = max(abs(p.x) - 0.80, max(p.y - 4.1, -p.y));
     float gable = max(dot(vec2(abs(p.x), p.y - 5.2), normalize(vec2(1.1, 0.95))), 4.05 - p.y);
     float chim = sdBox(p - vec2(0.48, 4.95), vec2(0.13, 0.35), 0.02);
@@ -231,10 +238,10 @@ vec4 home(vec2 p, float soft, float t) {
     // the door, which opens on a warm hall for her
     float door = sdBox(p - vec2(0.0, 0.95), vec2(0.45, 0.95), 0.06);
     paint(c, vec3(0.24, 0.18, 0.17) * lit, door - 0.08, soft);
-    float openDoor = ease(13.0, 13.4, t) * (1.0 - ease(14.0, 14.35, t));
-    paint(c, mix(vec3(0.02, 0.11, 0.10) * lit, vec3(2.0, 1.2, 0.42), openDoor), door, soft);
+    paint(c, vec3(0.03, 0.10, 0.09) * lit, door, soft);
     paint(c, vec3(0.5, 0.32, 0.08) * lit, length(p - vec2(0.30, 0.95)) - 0.045, soft);
     paint(c, vec3(0.25, 0.20, 0.20) * lit, sdBox(p - vec2(0.0, 0.03), vec2(0.62, 0.05), 0.02), soft);
+    hall = sat(0.5 - door / soft);
     // her window
     vec2 w = p - vec2(0.0, 2.95);
     float hole = sdBox(w, vec2(0.44, 0.50), 0.04);
@@ -243,17 +250,52 @@ vec4 home(vec2 p, float soft, float t) {
     vec3 pane = vec3(0.008, 0.012, 0.030) + vec3(0.03, 0.04, 0.09) * sat(w.y + 0.3 - w.x * 0.5);
     vec3 room = vec3(2.1, 1.25, 0.40) * (0.75 + 0.35 * sat(0.5 + w.y)) * (1.0 - 0.3 * sat(length(w - vec2(0.2, 0.2))));
     // her shadow on the blind: head, bun, shoulders, and a hand that draws the curtain
-    vec2 h = w - vec2(0.03 - 0.10 * ease(15.3, 15.9, t), -0.06);
+    vec2 h = w - vec2(0.03 - 0.10 * ease(15.3, 16.0, t), -0.06);
     float she = min(sdEll(h, vec2(0.13, 0.15)), length(h - vec2(0.13, 0.11)) - 0.075);
     she = min(she, sdBox(h - vec2(0.0, -0.38), vec2(0.21, 0.20), 0.13));
     paint(room, vec3(0.32, 0.12, 0.06), she, soft);
-    float curtain = w.x - mix(0.50, -0.02, ease(15.5, 16.1, t)) - 0.02 * sin(w.y * 17.0);
-    paint(room, vec3(0.9, 0.18, 0.07) * (0.8 + 0.3 * sin(w.x * 55.0)), -curtain, soft);
+    float drawnTo = mix(0.50, -0.48, ease(15.25, 16.1, t));
+    float curtain = drawnTo - w.x + 0.02 * sin(w.y * 17.0) * (1.0 - ease(15.9, 16.1, t));
+    float folds = 0.8 + 0.3 * sin((w.x - drawnTo) * 55.0);
+    paint(room, vec3(0.9, 0.18, 0.07) * folds, curtain, soft);
     pane = mix(pane, room, glow);
+    // drawn, it stays: red cloth in the dark once her light is out
+    paint(pane, vec3(0.052, 0.012, 0.016) * folds * (lit * 0.6 + 0.4), curtain, soft);
+    pane = mix(pane, room, glow * sat(0.5 - curtain / soft));
     paint(c, pane, hole, soft);
     paint(c, vec3(0.16, 0.12, 0.11) * lit, max(min(abs(w.x), abs(w.y - 0.16)) - 0.022, hole), soft);
     paint(c, vec3(0.28, 0.22, 0.22) * lit, sdBox(w + vec2(0.0, 0.59), vec2(0.56, 0.05), 0.01), soft);
     return vec4(c, a);
+}
+
+/** How far her door stands open. */
+float doorOpen(float t) { return ease(OPENS, OPENS + 0.35, t) * (1.0 - ease(SHUTS, SHUTS + 0.3, t)); }
+
+/** The lit hall behind the door, in the door's own meters: a floor running back, a runner, and a coat on a peg. */
+vec3 hallway(vec2 p, float soft) {
+    vec3 c = vec3(1.9, 1.10, 0.38) * (0.65 + 0.45 * sat(p.y / 1.9));
+    paint(c, vec3(1.15, 0.60, 0.20), sdBox(p - vec2(0.0, 1.05), vec2(0.20, 0.68), 0.02), soft);
+    paint(c, vec3(0.50, 0.20, 0.07), p.y - 0.36 + 0.5 * max(abs(p.x) - 0.2, 0.0), soft);
+    paint(c, vec3(0.55, 0.05, 0.03), abs(p.x - 0.04) - 0.24 + p.y * 0.34 + step(0.36, p.y) * 9.0, soft);
+    // a framed picture of one star
+    vec2 q = p - vec2(0.29, 1.38);
+    paint(c, vec3(0.35, 0.13, 0.03), sdBox(q, vec2(0.11, 0.14), 0.01), soft);
+    paint(c, vec3(0.03, 0.05, 0.14), sdBox(q, vec2(0.08, 0.11), 0.005), soft);
+    paint(c, vec3(1.6, 1.5, 1.1), min(sdEll(q, vec2(0.052, 0.010)), sdEll(q, vec2(0.010, 0.052))), soft);
+    return c;
+}
+
+/** The leaf of the door, hinged on its left and swung inward: it narrows to its edge as it opens. */
+void leaf(inout vec3 c, vec2 p, float soft, float open, vec3 lit) {
+    float wide = mix(0.90, 0.13, open);
+    float slope = open * 0.16 * sat((p.x + 0.45) / wide);
+    float y = (p.y - 0.95 * slope) / (1.0 - slope);
+    float d = sdBox(vec2(p.x + 0.45 - wide * 0.5, y - 0.95), vec2(wide * 0.5, 0.95), min(0.06, wide * 0.4));
+    paint(c, LINE, d - 0.018, soft);
+    paint(c, vec3(0.03, 0.10, 0.09) * lit + vec3(0.10, 0.07, 0.02) * open, d, soft);
+    float u = (p.x + 0.45) / wide;
+    paint(c, vec3(0.018, 0.065, 0.06) * lit, max(d + 0.06, min(abs(y - 1.0) - 0.025, abs(u - 0.5) * wide - 0.015)), soft);
+    paint(c, vec3(0.6, 0.40, 0.10) * lit + vec3(0.25, 0.16, 0.04) * open, length(vec2(p.x + 0.45 - wide * 0.83, (y - 0.95))) - 0.045, soft);
 }
 
 // ---------------------------------------------------------------- the lamps
@@ -360,11 +402,14 @@ vec4 lamp(int i, vec2 p, float soft, float t) {
 
 /** Her figure in meters from the ground between her feet; 1.7 tall. */
 vec4 her(vec2 p, float soft, float t, vec3 light) {
-    float walking = ease(0.0, 0.3, t) * (1.0 - ease(AGAIN - 0.9, AGAIN - 0.7, t)) + ease(6.0, 6.4, t) * (1.0 - ease(12.6, 13.2, t));
-    float trip = ease(3.35, 3.75, t) * (1.0 - ease(4.6, 5.3, t));
+    float walking = ease(0.0, 0.3, t) * (1.0 - ease(AGAIN - 0.9, AGAIN - 0.7, t)) + ease(6.0, 6.4, t) * (1.0 - ease(12.1, 12.5, t));
+    // a step to catch herself as the light comes back, and the steps indoors
+    walking += ease(AGAIN, AGAIN + 0.15, t) * (1.0 - ease(AGAIN + 0.55, AGAIN + 0.75, t));
+    walking += ease(ENTERS, ENTERS + 0.15, t) * (1.0 - ease(SHUTS, SHUTS + 0.1, t));
+    float trip = ease(3.35, 3.75, t) * (1.0 - ease(AGAIN, AGAIN + 0.55, t));
     float step_ = t * 6.4;
     float bob = 0.025 * abs(sin(step_)) * walking;
-    float turned = ease(5.0, 5.3, t) * (1.0 - ease(6.0, 6.3, t)) + ease(12.7, 13.0, t);
+    float turned = ease(5.0, 5.3, t) * (1.0 - ease(6.0, 6.3, t)) + ease(12.45, 12.65, t) * (1.0 - ease(13.1, 13.25, t));
     p.y -= bob;
     // she pitches forward about her toes
     p = rot(0.50 * trip) * (p - vec2(0.15, 0.0)) + vec2(0.15, 0.0);
@@ -426,7 +471,7 @@ vec4 her(vec2 p, float soft, float t, vec3 light) {
     vec2 end = vec2(-face * (0.27 + 0.04 * sin(t * 4.0)) - 0.1 * trip, 1.17 + 0.04 * sin(t * 5.3) * walking + 0.28 * trip);
     PART(scarf, limb(p, vec2(-face * 0.07, 1.31), end, 0.038, 0.052));
     // the near arm with her bag; at the door it lifts to wave
-    float wave = ease(12.8, 13.0, t) * (1.0 - ease(13.45, 13.65, t));
+    float wave = ease(12.55, 12.72, t) * (1.0 - ease(13.02, 13.18, t));
     float armA = mix(mix(0.30 * sw + 0.08, 1.05, trip), -2.8 + 0.22 * sin(t * 16.0), wave);
     el = sh + vec2(sin(armA * 0.85), -cos(armA * 0.85)) * 0.27;
     hand = el + vec2(sin(armA + 0.15), -cos(armA + 0.15)) * 0.25;
@@ -454,11 +499,13 @@ vec3 camera(float t) {
     c = mix(c, vec3(0.20, -0.13, 1.80), ease(2.95, 3.4, t));
     c = mix(c, vec3(h0 + vec2(0.04, -0.05), 2.35), ease(4.9, 5.5, t));
     c = mix(c, vec3(0.04, -0.02, 1.25), ease(6.2, 7.4, t));
-    c = mix(c, vec3(0.19, -0.06, 2.3), ease(10.0, 12.6, t));
+    c = mix(c, vec3(0.19, -0.06, 2.3), ease(10.0, 11.8, t));
+    c = mix(c, vec3(screen(vec3(1.75, 1.35, 9.5)), 3.9), ease(11.8, 13.0, t));
     vec2 win = screen(vec3(1.85, 2.6, 9.5));
-    c = mix(c, vec3(win + vec2(-0.01, 0.0), 3.3), ease(13.4, 14.5, t));
+    c = mix(c, vec3(win + vec2(-0.01, 0.0), 3.3), ease(14.2, 14.9, t));
     c = mix(c, vec3(h0 + vec2(0.06, -0.02), 2.3), ease(16.5, 17.7, t));
-    c = mix(c, wide, ease(19.7, 22.4, t));
+    // the last picture is tilted up, so the words stand on free sky over the lamp
+    c = mix(c, vec3(0.0, 0.325, 1.0), ease(19.7, 22.4, t));
     return c;
 }
 
@@ -507,7 +554,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     // lamps and her, farthest first
     vec3 w = woman(t);
-    float gone = ease(13.5, 13.9, t);
+    // once past her door she is seen only through the doorway
+    bool indoors = t > ENTERS && w.y > 9.5;
     bool drawn = false;
     bool housed = false;
     for (int i = 4; i >= -1; i--) {
@@ -518,20 +566,34 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             float hs = F / 9.5;
             vec2 hp = (uv - screen(vec3(1.85, 0.0, 9.5))) / hs;
             if (abs(hp.x) < 1.1 && hp.y > -0.1 && hp.y < 5.6) {
-                vec4 h = home(hp, soft / hs, t);
+                float hall;
+                vec4 h = home(hp, soft / hs, t, hall);
+                float open = doorOpen(t);
+                if (hall > 0.0 && open > 0.0) {
+                    vec3 inside = hallway(hp, soft / hs);
+                    if (indoors) {
+                        float scale = F / w.y;
+                        vec4 f = her((uv - screen(vec3(w.x, 0.0, w.y))) / scale, soft / scale, t, vec3(1.5, 0.9, 0.45));
+                        inside = mix(inside, f.rgb, f.a);
+                    }
+                    leaf(inside, hp, soft / hs, open, vec3(0.45, 0.55, 0.9) * 0.55 + lightAt(vec3(1.85, 1.0, 9.0), t));
+                    h.rgb = mix(h.rgb, inside, hall);
+                }
                 c = mix(c, mix(h.rgb, fog, (1.0 - exp(-haze(rd, 9.5, t) * 0.55)) * 0.28), h.a);
+                // the warmth of the hall spills onto the step
+                c += vec3(0.30, 0.16, 0.04) * open * exp(-dot(hp * vec2(1.6, 3.0), hp * vec2(1.6, 3.0)));
             }
         }
-        if (!drawn && w.y > z) {
+        if (!drawn && !indoors && w.y > z) {
             drawn = true;
             vec2 foot = screen(vec3(w.x, 0.0, w.y));
             float scale = F / w.y;
             vec2 p = (uv - foot) / scale;
-            if (abs(p.x) < 1.5 && p.y > -0.2 && p.y < 2.1 && gone < 1.0) {
+            if (abs(p.x) < 1.5 && p.y > -0.2 && p.y < 2.1 && t < SHUTS) {
                 float sh = sdEll(p * vec2(1.0, 1.0), vec2(0.34, 0.06));
-                c *= 1.0 - 0.6 * sat(1.0 - sh / 0.06) * (1.0 - gone);
+                c *= 1.0 - 0.6 * sat(1.0 - sh / 0.06);
                 vec4 h = her(p, soft / scale, t, lightAt(vec3(w.x, 1.2, w.y - 0.3), t));
-                c = mix(c, h.rgb, h.a * (1.0 - gone));
+                c = mix(c, h.rgb, h.a);
             }
         }
         if (i < 0) break;
