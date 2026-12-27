@@ -33,8 +33,8 @@ Within four minutes of the shift, four films, and again an answer that nobody wa
 
 ## T50 · The first sheets of the new stories
 
-No render came in time for T49; its films have passed since, but for **V138** and **V142**, which are both being changed now. A reading is worth most **before** the next render: take the first new render of **V138**, **V142**, **V148**, or **V151** that you find. One question each. V138: what does she want, from the first second alone? V142: is it one man or two? V148: is the moth a bow tie? V151: why does she write a false name?
-Until one is there: **V140** and **V141**, from the finished films. Can a reader retell them, and at which second would one leave? They have passed and stay as they are, so this is only for the order of posting and the makers' rules. If you did both, three lines and stop.
+No render came in time for T49; its films have passed since, but for **V138** and **V142**, which are both being changed now. A reading is worth most **before** the next render: take the first new render of **V138**, **V148**, **V151**, or **V152** that you find. V142 has passed. One question each. V138: what does she want, from the first second alone? V148: is the moth a bow tie? V151: why does she write a false name? V152: does anybody foresee the real bear?
+V140 and V141 are done, and so is the old V138: that its end reads as wanting the lamp is in the shader artist's card now, and "two goes" in every maker's rules. If no render is there, three lines and stop.
 
 ## T45 · Done
 

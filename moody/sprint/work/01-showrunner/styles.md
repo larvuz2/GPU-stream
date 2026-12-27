@@ -6,8 +6,8 @@
 
 # Which styles pass
 
-Checked in hour 32 (27 December; the newest verdict is of 09:55 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and twenty-nine first verdicts: 31
-passed, 97 were sent back, 1 was dropped. Ninety-five second verdicts: 87 passed, 8 were sent back again, and all eight passed at the third. That makes 126. V138 and V142 wait for their second.
+Checked in hour 32 (27 December; the newest verdict is of 10:34 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and twenty-nine first verdicts: 31
+passed, 97 were sent back, 1 was dropped. Ninety-six second verdicts: 88 passed, 8 were sent back again, and all eight passed at the third. That makes 127. V138 waits for its second.
 
 | Style | First try | Second try |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ passed, 97 were sent back, 1 was dropped. Ninety-five second verdicts: 87 passed
 | Paper explainer | V62 pass | |
 | Evidence board | V15 drop, V45 fix | V45 pass |
 | Game demo | V42, V104 fix | V42, V104 pass |
-| Demo drawn full frame, without a chat | V57, V58, V80, V83, V99 pass; V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V119, V122, V130, V131, V142 fix | V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V122, V130, V131 pass; V119 fix, for one line, then pass |
+| Demo drawn full frame, without a chat | V57, V58, V80, V83, V99 pass; V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V119, V122, V130, V131, V142 fix | V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V122, V130, V131, V142 pass; V119 fix, for one line, then pass |
 | Split-chat demo | V41 pass; V35 to V40 and V54 fix | V35, V36, V37, V39, V40, V54 pass; V38 fix, then pass |
 
 ## What it says so far
@@ -47,7 +47,7 @@ passed, 97 were sent back, 1 was dropped. Ninety-five second verdicts: 87 passed
 - **Since 17:52 UTC Gus keeps every style**, so nothing below is a stop any longer, only a record of what ranked low with us. The chart story comes back as V89.
 - Loops without anybody in them were stopped too: V09 and V10 are dropped, V06 is the one we need. So are visualizers (V11), and split chats: V72 and V73 make V41 and V37 again without one.
 - The numbers are small. At hour 24 no style is stopped, by Gus's word; the queues lean to code films, to facts with somebody in them, and to demos of a real app.
-- **Under Gus's rule of 18:00 UTC**: fifty-eight films judged. V75, V82, V96, V99, V102, V108, V113, V116, and V129 passed at once; the rest at the second try, V79, V97, V119, and V126 at the third; V138 and V142 are open.
+- **Under Gus's rule of 18:00 UTC**: fifty-eight films judged. V75, V82, V96, V99, V102, V108, V113, V116, and V129 passed at once; the rest at the second try, V79, V97, V119, and V126 at the third; V138 is open.
 - **What frames once a second do not show**: a hand that reads as a rude gesture (V82), an ear cut in two (V95). Both went past the maker, the Showrunner, and the tester; enlarging hands, ears, and faces is now in the makers' rules.
 - **An invitation can be false.** "No camera fits in a lock" (V94) was praised twice before anybody asked. The Launch lead reads the last lines as claims now.
 - **Facts told as stories now enter at once**: V105 (the spaghetti) at 6, V102 (butter side down) at 7, V98 (the falling cat) at 8, V92 at 9, V93 at 14, each when it came in. Each gives the viewer something to do or to look for the same day, and each has somebody in it. That is the kind to make in the second half.

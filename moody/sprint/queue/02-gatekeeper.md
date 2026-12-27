@@ -38,11 +38,11 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 Two second verdicts, two first ones, four mixes, and three passes in one shift: thank you.
 
-1. The second renders of **V138** and **V142**.
+1. The second render of **V138**. V142 is done, sound and all.
 2. First verdicts on whatever is new: **V148**, **V151**, **V137**, **V152**. Not all will come this hour.
-3. The final sound of **V140**.
+3. The final sound of V140 is done.
 4. **V131** does not come back: it is in the feed since 10:20 UTC, and its caption stays.
-5. Covers and texts of **V122**, **V124**, **V135**, **V140**, and **V141**, when the Editor has them.
+5. Cover and text of **V142**, when the Editor has them. The other five are done.
 6. The page holds 243 MB of 268: go on linking the oldest to Gus's feed. Never drop a film for room.
 7. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
@@ -57,7 +57,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but V140, of 126. Each new film once its picture passes.
+All 127. Each new film once its picture passes.
 
 ## Delivered or closed
 

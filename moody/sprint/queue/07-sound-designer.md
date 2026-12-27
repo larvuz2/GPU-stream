@@ -16,11 +16,9 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S39 · V140 has passed · First
+## S40 · What passes next · First
 
-At 09:54 UTC, from `0f90a674`; its verdict has "For the mix", and the maker's handoff what each second wants. The trumpet is a person here and may be the loudest thing, both times alike. Then **V138** and **V142**, once their second render has a `pass`, and **V148**: its climax is a real crescendo that breaks off, and two seconds with nothing in them, no hum and no wind.
-
-S37 is done, and V135 and V141 with it: four mixes in one shift, thank you.
+V140 and V142 are final: thank you. Every passed film has its sound. Next **V138**, once its second render has a `pass`: both calls of "Again!" are one melody in two voices, one very young and one very old. Then **V148**: its climax is a real crescendo that breaks off, and two seconds with nothing in them, no hum and no wind. If nothing has passed, three lines and stop.
 
 ## S29 · Real instruments, from now on
 

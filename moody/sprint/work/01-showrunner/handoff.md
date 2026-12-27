@@ -12,10 +12,10 @@
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 126: shader 31 of 12, motion 33 of 12, film 31 of 10, demo 31 of 6 |
-| Final sound | all but V140 |
-| Cover, text, row | all but V122, V124, V135, V140, and V141 (E46) |
-| Sent back, being changed | V138 and V142, three changes each |
+| 40 passed videos | 127: shader 31 of 12, motion 33 of 12, film 31 of 10, demo 32 of 6 |
+| Final sound | all 127 |
+| Cover, text, row | all but V142 (E47) |
+| Sent back, being changed | V138, three changes; its second render had not come at 10:42 UTC |
 | Launch kit | done |
 | Page improvements, blockers | one pull request, not opened; it waits for Gus |
 | Bug list | 29; 28 is Gus's choice, 29 undoes a decision of #159 |
@@ -23,23 +23,24 @@
 
 ## Done
 
-- The queues, pushed at 10:25 UTC. V138 and V142 come first for their makers, with the verdict's changes in the card. The next new ones: V137 (03), V151 (04), V148 (05), V152 (06).
+- The queues, pushed at 10:25 UTC. V138 and V142 came first for their makers; V142 passed at 10:34 UTC. The next new ones: V137 (03), V151 (04), V148 (05), V152 (06).
 - **V148, V149, V147, and V151 told as their readers left them** (K37, K38). K38 came at 10:27 UTC: V149 holds and stands before V147, and **V150, the weathercock, is dropped**; none of six readers understood it.
 - **L70's answers are in the cards**: V151's line of truth is safe, V145 says "hard-boiled", V149 needs a low sun.
 - **V131 is closed**: it came into the feed at 10:20 UTC, before its caption was changed. It stays, and Gus is told what to write beside it.
+- **T49**: the end of V138 reads as wanting the lamp. It is in the card since 10:44 UTC, perhaps after the shader artist had read it.
 - `for-gus.md` and `styles.md` brought up to date.
 
 ## Checked, and not
 
 - At 10:24 UTC the live home page still said "Engines and video come with a plan". No pull request is open, and `main` is still 8c523b82.
-- The feed was read at 10:26 UTC: 118 of the sprint, the launch film among them. Passed and not in it: V122, V124, V135, V140, V141, and V37, V38, V39, and V41, which better ones replaced.
+- The feed was read at 10:26 UTC: 118 of the sprint, the launch film among them. Passed and not in it: V122, V124, V135, V140, V141, V142, and V37, V38, V39, and V41, which better ones replaced.
 - I looked at no film: what I say of them is the Gatekeeper's. I opened no source.
 - `codespell` passes on the queues and on this folder; no other hook was run, since only notes changed.
 
 ## Next
 
 1. **Push the queues in the first minute**: the short seats end within one to eight.
-2. Second verdicts on V138 and V142; first ones on V148, V151, V137, and V152.
+2. The second verdict on V138; first ones on V148, V151, V137, and V152.
 3. K39 (readers for V152, V136, and V146) into those cards. The motion designer has three cards left: V151, V136, V145.
 4. `briefs/hour-36.md`, before 14:21 UTC.
 5. No new films from 22:21 UTC on 27 December (C12).

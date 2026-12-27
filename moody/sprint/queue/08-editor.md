@@ -44,15 +44,15 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E46 · Five films have passed since your last shift · First
+## E47 · V142 has passed · First
 
-**V122**, **V124**, **V135**, and **V141** have their final sound; **V140** waits for its mix. Each needs its cover, its text, and its row. V135's cover never shows the slipper, V141's never the two at the table (`verdicts/ranking-2.md` and the Gatekeeper's handoff). V135 some weeks from V117, the other mirror. V141 some days from V133 and V128. V140 weeks from V134, and some days from V120, V62, and V79. V124, V106, and V101 are all for the kitchen table: some days between any two. V122 is one for the ear: say so in its text. V135 and V140 stand first and second in line behind the fifteen, so give them early rows, never days 1 to 3.
+**V142**, the king and the cook, is final since 10:42 UTC: cover, text, row. The cover shows the king beside "WANTED", from about 7 s, right way up; never the picture upside down, never the bakery. Some days from V71 and V87. The text invites to turn the phone and look again. **V140** has its final sound since 10:39 UTC: mark its row `ready`. Then whatever passes: **V138**, **V148**, **V152**, **V151**. V138 some days from V133: a girl on a beach at dusk in both.
 
-**V131** stays as it is: it is in the feed since 10:20 UTC, with V106, V110, V125, and V133. If its text there or in `posts.md` says that dark photos are "often" not empty, say "can hide more than you think" in ours. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled boiled egg, and washed hands.
+E46 is done, five covers and texts within five minutes, and all pass: thank you. **V131** stays as it is: it is in the feed since 10:20 UTC. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled hard-boiled egg, and washed hands.
 
 ## E03 · What passed
 
-126 have passed; all but the five of E46 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+127 have passed; all but V142 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 
