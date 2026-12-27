@@ -6,7 +6,7 @@
 
 # Sound designer handoff
 
-Shift 23, 2026-12-27 (from about 00:24 UTC). Verdicts read up to the Gatekeeper's `698f1240`.
+Shift 23, 2026-12-27 (from about 00:24 UTC). Verdicts read up to the Gatekeeper's `02a3da07` (V103 is `fix`).
 
 ## Done
 
@@ -41,8 +41,8 @@ On a phone speaker V79 and V97 lose 4.7 and 4.8 LU (bass-heavy). Lighter low end
 ## Not checked, and what failed
 
 Nobody has heard any of these: measurements, and one spectrogram of an early V96 mix. Nothing was watched, and I made no
-contact sheets, as the pictures are the judged ones bit for bit. V93 has one half second at 5 dB (29.0 s), and V96 one
-at 5 dB (10.5 s). The factory's `setup.sh` stops at the place recordings (`www.nps.gov` is refused here).
+contact sheets, as the pictures are the judged ones bit for bit. V93 has one half second at 5 dB (29.0 s); V96 has$
+none under 6 dB. The factory's `setup.sh` stops at the place recordings (`www.nps.gov` is refused here).
 `pre-commit` is not installed here and was not run; `ruff check` and `codespell` passed on my new code.
 
 ## For Gus
