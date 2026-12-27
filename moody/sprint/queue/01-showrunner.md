@@ -6,13 +6,13 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 34 (27 December, 12:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 ## C13 · The brief of hour 36, before 14:21 UTC
 
-`briefs/hour-36.md`, one page. Hour 30 is written.
+`briefs/hour-36.md` is written, from what stood at 12:37 UTC. In shift 35 bring its numbers, and the places of the nine new films, up to date. The next and last one is hour 42, before 20:21 UTC.
 
 ## C14 · Enough stories to the end
 

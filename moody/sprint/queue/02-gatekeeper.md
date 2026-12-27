@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 34 (27 December, 12:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -39,7 +39,7 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 Four passes in one shift, V143 at its first delivery, and V137 twice looked at within ten minutes; then V151 and V150 in the first minute of this one: thank you. A hundred and thirty-five have passed.
 
 1. **Place the last nine.** `verdicts/ranking-2.md` ends at 10:01 UTC, so V137, V138, V142, V143, V148, V149, V150, V151, and V152 have no place yet. One entry: which enter the first fifteen, who leaves, where the demos V142, V143, and V152 stand among the demos. The brief of hour 36 for Gus is built on it, so before 14:00 UTC.
-2. The final sounds of **V152**, **V149**, **V143**, **V137**, **V151**, and **V150**, then their covers and texts.
+2. The final sounds of **V151** and **V150**. The other four, and all six covers and texts, are done: thank you.
 3. First verdicts on whatever is new: **V139** or **V154** (03), **V136** (04), **V147** (05), **V153** (06). **V155**'s first render goes to the tester's readers before you ask for changes: if two of three do not see why he wants company, it is dropped.
 4. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
@@ -54,7 +54,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but V152, V149, V143, V137, V151, and V150. Each new film once its picture passes.
+All but V151 and V150. Each new film once its picture passes.
 
 ## Delivered or closed
 

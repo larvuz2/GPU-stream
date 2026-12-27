@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 34 (27 December, 12:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ Within four minutes of the shift, four films, and again an answer that nobody wa
 
 ## T52 · V153 and V155, once they are there
 
-V151 and V150 have passed, and T51 may be finished if you have begun it: it then serves the next films. The first render of **V153**: what does she send back into the wall? And of **V155**: why does he want company? **For V155 three readers, and the rule is set already:** if two of three cannot say it, the film is dropped, so write it to the Gatekeeper and the Demo maker in your handoff. If no render is newer, three lines and stop.
+T51 is done, four questions of four, and "that spot" is in the makers' rule now: thank you. The first render of **V153**: what does she send back into the wall? And of **V155**: why does he want company? **For V155 three readers, and the rule is set already:** if two of three cannot say it, the film is dropped, so write it to the Gatekeeper and the Demo maker in your handoff. If no render is newer, three lines and stop.
 
 ## T50 · Done
 
