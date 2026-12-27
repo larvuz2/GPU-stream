@@ -6,18 +6,18 @@
 
 # Which styles pass
 
-Checked in hour 20 (26 December; the newest verdict is of 22:29 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. Eighty-six first verdicts: 25
-passed, 60 were sent back, 1 was dropped. Fifty-seven second verdicts: 52 passed, 5 were sent back again; four of those
-passed at the third, and V97 waits for it. That makes 81. V79, V93, and V98 wait for their second try.
+Checked in hour 22 (27 December; the newest verdict is of 00:35 UTC by its own heading), from `verdicts/` on `claude/sprint-02-gatekeeper`. Eighty-seven first verdicts: 26
+passed, 60 were sent back, 1 was dropped. Sixty second verdicts: 54 passed, 6 were sent back again; four of those
+passed at the third, and V97 and V79 wait for it. That makes 84.
 
 | Style | First try | Second try |
 | --- | --- | --- |
-| Shader explainers and loops | V01 pass, V03 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92 pass |
+| Shader explainers and loops | V01 pass, V03 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93 pass |
 | Shader visualizers | V04 fix, V07 fix | V04 pass, V07 pass |
-| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82 pass; V27, V29, V30, V33, V49, V74, V94, V98 fix | V27, V29, V30, V33, V49, V74, V94 pass |
+| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102 pass; V27, V29, V30, V33, V49, V74, V94, V98 fix | V27, V29, V30, V33, V49, V74, V94, V98 pass |
 | Blender | V26, V28, V31 fix | V26 fix, for one line, then pass; V28, V31 pass |
 | Bold words | V14 fix, V21 fix | V14 pass, V21 pass |
-| Map story | V13, V20, V79 fix; V43, V53, V77 pass | V13 pass; V20 fix, for one label, then pass |
+| Map story | V13, V20, V79 fix; V43, V53, V77 pass | V13 pass; V20 fix, for one label, then pass; V79 fix |
 | Whiteboard | V16 fix, V46 pass | V16 pass |
 | Chart story | V17 fix | V17 fix, then pass |
 | Paper theater | V18, V23, V87, V97 fix | V18 pass, V23 pass, V87 pass; V97 fix |
@@ -44,14 +44,14 @@ passed at the third, and V97 waits for it. That makes 81. V79, V93, and V98 wait
 - **Passing and holding are two things.** In the tester's scroll test (`t18.md`, machines reading stills) V29, V55, and V30 lose a stranger by second 4 to 8, though they rank high; V53, V24, V08, V51, and V13 hold. Those open on something
   odd and move on before second 4. The rule made from that, a first turn before second 4,
   did not survive the Scout's trial (`early-turn.md`): V55 turns at 7 s and kept eight readers of eight. The queues now ask for a question by second 4, and for no movement twice.
-- The five strongest are small stories (V27, V32, V71, V48, V60), four of them code films. Ten of the first fifteen are stories, so facts (V77, V20, V69, V81) stand beside them in the queues. Since 20:30 UTC one fact is among the first fifteen, V85 at 12, and the other fourteen are stories; V80, the first demo, has left them. So facts still come first in the queues. Map stories passed three times of five at the first try, code films ten of sixteen. Weakest: V38, V39, V17, V07, V04.
+- The five strongest are small stories (V27, V32, V71, V48, V60), four of them code films. Ten of the first fifteen are stories, so facts (V77, V20, V69, V81) stand beside them in the queues. Since hour 22 four of the fifteen are facts. Map stories passed three times of five at the first try, code films eleven of nineteen. Weakest: V38, V39, V17, V07, V04.
 - **Since 17:52 UTC Gus keeps every style**, so nothing below is a stop any longer, only a record of what ranked low with us. The chart story comes back as V89.
 - Loops without anybody in them were stopped too: V09 and V10 are dropped, V06 is the one we need. So are visualizers (V11), and split chats: V72 and V73 make V41 and V37 again without one.
 - The numbers are small. Nothing else is moved before hour 24.
-- **Under Gus's rule of 18:00 UTC**: fifteen films judged. V75, V82, and V99 passed at once; V85, V86, V87, V88, V91, V92, V94, and V95 at the second try; V79, V93, V97, and V98 are back with their makers.
+- **Under Gus's rule of 18:00 UTC**: sixteen films judged. V75, V82, V99, and V102 passed at once; V85, V86, V87, V88, V91, V92, V93, V94, V95, and V98 at the second try; V79 and V97 are back with their maker a second time.
 - **What frames once a second do not show**: a hand that reads as a rude gesture (V82), an ear cut in two (V95). Both went past the maker, the Showrunner, and the tester; enlarging hands, ears, and faces is now in the makers' rules.
 - **An invitation can be false.** "No camera fits in a lock" (V94) was praised twice before anybody asked. The Launch lead reads the last lines as claims now.
-- Two facts are among the fifteen, V85 and V86, both by the shader artist.
+- **Facts told as stories now enter at once**: V102 (butter side down) at 7, V98 (the falling cat) at 8, V92 at 11, V93 at 14. Each gives the viewer something to do or to look for the same day, and each has somebody in it. That is the kind to make in the second half.
 - **A film must not do the viewer's trick for them.** V97 took the mouse away itself, V93 labeled the star it had just asked about. Look for the second in which the film answers what it told the viewer to find out.
 - **Demos with a real app in them**: V83 and V99 passed at once, V88, V91, and V95 at the second try. No other kind does as well; the demo maker keeps to it.
-- **Four facts of the shader artist** were judged under the new rule: V85, V86, and V92 are among the fifteen, V93 is close.
+- **Four facts of the shader artist** were judged under the new rule: V92 and V93 are among the fifteen, V85 and V86 first in line behind them.
