@@ -65,7 +65,12 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     b = band.Band(bpm=60, seed=161)  # a beat is a second
     parts: dict[str, list] = {}
 
+    def cut(at: float) -> float:
+        """A cue of the painter's own clock as film time: the middle of the film plays half a second early."""
+        return at - 0.5 if 3.1 <= at < 24.0 else at
+
     def note(instrument: str, at: float, seconds: float, what, strength: float) -> None:
+        at = at if at >= 24.0 else cut(at)
         parts.setdefault(instrument, []).append((at, seconds, what, strength))
 
     def run(instrument: str, at: float, step: float, notes: str, strength: float, long: float = 0.0) -> None:
@@ -96,8 +101,8 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     for i in range(5):
         note("timpani", 20.1 + 0.4 * i, 0.4, "D2", 0.55 - 0.09 * i)
     run("clarinet", 22.3, 0.11, "D4 F#4 A4 D5", 0.4)  # fork to needle
-    note("slow strings", 23.5, 6.5, ["G2", "D3", "B3", "F#4"], 0.36)
-    run("harp", 24.9, 0.1, "G3 B3 D4 G4 B4 D5", 0.45, 1.4)  # the mittens
+    note("slow strings", 23.8, 6.7, ["G2", "D3", "B3", "F#4"], 0.36)
+    run("harp", 25.2, 0.1, "G3 B3 D4 G4 B4 D5", 0.45, 1.4)  # the mittens
     run("music box", 25.5, 0.45, "D5 G5 B5 A5 F#5 A5 G5 E5 D5 G5", 0.34, 0.8)
     for instrument, notes in parts.items():
         b.play(instrument, notes)
@@ -109,10 +114,10 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     hits = [("perc_swoosh", 0.45, 2.0, 0.0, -18), ("perc_snap", 0.4, 0.2, 6.65, -10), ("perc_swoosh", 0.7, 0.7, 6.25, -18),
             ("perc_snap", 0.7, 0.15, 10.4, -14), ("perc_swoosh", 0.6, 1.0, 14.0, -18), ("perc_swoosh", 0.5, 1.5, 18.4, -18),
             ("perc_swoosh", 0.9, 0.6, 22.3, -18)] + \
-           [("perc_snap", 1.6 + 0.2 * (i % 2), 0.06, 23.0 + i * 0.13, -17) for i in range(4)] + \
-           [("perc_swoosh", 0.55, 1.6, 23.5, -20)]
+           [("perc_snap", 1.6 + 0.2 * (i % 2), 0.06, 23.0 + i * 0.13, -17) for i in range(7)] + \
+           [("perc_swoosh", 0.55, 1.8, 23.7, -18)]
     for name, pitch, long, at, gain in hits:
-        band.place(music, band.hit(name, pitch, long), at, gain)
+        band.place(music, band.hit(name, pitch, long), cut(at), gain)
 
     (work / "script.txt").write_text(WORDS + "\n", encoding="utf-8")
     subprocess.run([sys.executable, str(reader), "script.txt", "--out", "voice", "--speed", "1.05"], cwd=work, check=True,

@@ -285,7 +285,7 @@ static void girl(V f, float s, const Face &fc, V lh = {-66, -92}, V rh = {66, -9
 
 /* The giant of snow, standing at `f`, about six hundred units high at `s` 1: heaped snow, ice-blue hollows, lidded dark
    eyes, and the story's crooked little toe. `hl` and `hr` are his hands from `f`; `mit` puts the mittens on them. */
-static void giant(V f, float s, V hl, V hr, V look, float smile, bool feet, float mit = 0) {
+static void giant(V f, float s, V hl, V hr, V look, float smile, bool feet, float mit = 0, float held = 0, V held_at = {}) {
     auto P = [&](float x, float y) { return f + V{x, y} * s; };
     float br = 5 * std::sin(T * 1.8f);
     if (feet)
@@ -309,6 +309,7 @@ static void giant(V f, float s, V hl, V hr, V look, float smile, bool feet, floa
     bend(hd + V{-30, 46} * s, hd + V{0, 46 + 22 * smile} * s, hd + V{30, 46} * s, 6 * s, DEEP);
     for (int i = -3; i <= 3; i++) poly({hd + V{i * 22.f - 9, 70} * s, hd + V{i * 22.f + 9, 70} * s, hd + V{i * 22.f, 104 - 5.f * std::abs(i)} * s}, rgb(0xd6e8f8), 2);
     V hands[2] = {P(hl.x, hl.y), P(hr.x, hr.y)};
+    if (held > 0) mitten(held_at, held, .12f);  // in front of his body, behind his hands
     for (int k = 0; k < 2; k++) {
         float d = k ? 1.f : -1.f;
         V sh = P(d * 135, -400 - br), el = joint(sh, hands[k], 150 * s, -d * .7f);
@@ -325,7 +326,7 @@ static void giant(V f, float s, V hl, V hr, V look, float smile, bool feet, floa
 
 // The village square from above, for the first picture.
 static void square() {
-    float u = ease(0, 3.1f);
+    float u = ease(0, 2.6f);
     cam(mix(V{540, 1010}, V{540, 930}, u), mix(1.28f, .9f, u));
     sky(mix(SNOW, SHADE, .15f), SNOW, 0, 1900);
     for (int i = 0; i < 140; i++) oval({hash(float(i), 1) * 1500 - 210, hash(float(i), 2) * 2300 - 150}, 40 + 40 * hash(float(i), 3), 9, i % 2 ? SHADE : WHITE, 0, .35f);
@@ -345,39 +346,39 @@ static void square() {
     dog({330, 1530}, .9f, -1);
     flakes(50, 5, 90, .8f);
 }
-// The trail comes down from the mountain, straight through a fence, and the four set off.
+// The trail comes down from the mountain: the largest print far off at the broken fence, the smallest near us, so the
+// sizes run against the distance, and the four come toward us beside it.
 static void trail() {
-    cam({540, mix(930.f, 1040.f, ease(3.1f, 6.1f))}, mix(1.02f, 1.18f, ease(3.1f, 6.1f)));
+    cam({540, mix(990.f, 1040.f, ease(3.1f, 6.1f))}, mix(1.02f, 1.1f, ease(3.1f, 6.1f)));
     sky(rgb(0x8fbfe0), rgb(0xfde7cc), 100, 800);
     mountain({560, 700}, 1.05f, rgb(0x8799bf));
     ground(690, SHADE, SNOW);
     for (float x : {40.f, 150.f, 930.f, 1040.f, 260.f}) pine({x, 740 + 60 * hash(x)}, .65f + .3f * hash(x, 2));
-    for (int i = 0; i < 7; i++) {
-        float u = i / 6.f;
-        print_at({560 + 120 * std::sin(u * 3.4f) + (i % 2 ? 40 : -40) * (.3f + u), 730 + 520 * u * u + 40 * u}, 46 + 230 * u * u, .1f * (i % 2 ? 1 : -1), .55f, .12f * i);
-    }
     for (int k = 0; k < 11; k++) {  // the fence, with a gap stamped through it
         float x = -20 + k * 112.f;
-        if (x > 420 && x < 760) continue;
+        if (x > 330 && x < 760) continue;
         box(x, 800, x + 22, 912, WOOD, 3);
         box(x - 3, 794, x + 25, 806, SNOW, 2);
     }
-    for (float y : {826.f, 870.f}) { line({-20, y}, {400, y}, 9, 9, WOOD, 2.5f); line({778, y}, {1110, y}, 9, 9, WOOD, 2.5f); }
-    line({400, 826}, {465, 930}, 9, 7, WOOD, 2.5f), line({778, 870}, {724, 948}, 9, 7, WOOD, 2.5f);
-    line({480, 960}, {560, 985}, 9, 9, WOOD, 2.5f);
-    float go = ease(3.7f, 6.1f) * 1.35f;
-    float walk = go > 0 && go < 1 ? T * 8 : 0;
-    Face scared{1.2f, -.4f, -.8f, {0, -.6f}};
-    // they climb the trail, toward the mountain
-    man({250 + 130 * go, 1400 - 190 * go}, 1.0f - .14f * go, {0, .2f, scared, 0, walk});
-    man({820 - 100 * go, 1360 - 210 * go}, 1.0f - .14f * go, {1, .15f, scared, 0, walk + 1.7f});
-    man({120 + 160 * go, 1560 - 160 * go}, 1.1f - .12f * go, {2, .25f, scared, 0, walk + 3});
-    V boy{700 - 60 * go, 1560 - 150 * go};
-    man(boy, 1.08f - .12f * go, {3, 0, {1.3f, -.3f, -.9f, {-.7f, -.7f}}, 0, walk + 4, false}, {-60, -110}, {84, -176});
-    lantern(boy + V{92, -196}, .95f);
+    for (float y : {826.f, 870.f}) { line({-20, y}, {300, y}, 9, 9, WOOD, 2.5f); line({778, y}, {1110, y}, 9, 9, WOOD, 2.5f); }
+    line({300, 826}, {350, 930}, 9, 7, WOOD, 2.5f), line({778, 870}, {726, 948}, 9, 7, WOOD, 2.5f);
+    static const float PY[7] = {950, 1140, 1295, 1415, 1510, 1590, 1655}, PL[7] = {370, 270, 195, 138, 96, 66, 46};
+    for (int i = 0; i < 7; i++) print_at({540 + (i % 2 ? 28.f : -28.f), PY[i]}, PL[i], (i % 2 ? .08f : -.08f), .55f, .1f * i);
+    float go = ease(3.15f, 6.1f);
+    float walk = T * 8;
+    Face down{1.1f, -.2f, -.5f, {0, 1}};
+    auto side = [&](float x0, float x1, float y0, float y1) { return mix(V{x0, y0}, V{x1, y1}, go); };
+    man(side(285, 175, 1000, 1330), .62f + .36f * go, {0, .2f, {1.1f, -.2f, -.5f, {.8f, .8f}}, 0, walk});
+    man(side(800, 910, 1020, 1350), .62f + .36f * go, {1, .15f, {1.1f, -.2f, -.5f, {-.8f, .8f}}, 0, walk + 1.7f});
+    man(side(215, 190, 1090, 1570), .7f + .4f * go, {2, .25f, down, 0, walk + 3});
+    V boy = side(830, 820, 1110, 1550);
+    float bs = .7f + .4f * go;
+    man(boy, bs, {3, 0, {1.3f, -.3f, -.9f, {-.8f, .7f}}, 0, walk + 4, false}, {-60, -110}, {84, -176});
+    lantern(boy + V{92, -196} * bs, .9f * bs);
     float pull = std::sin(T * 6) * 8;
-    dog({930 + pull, 1500}, 1.15f, -1);
-    bend({930 + pull - 40, 1390}, {860, 1440}, boy + V{62, -100}, 3, BROWN);
+    V d = side(910, 960, 1240, 1710);
+    dog(d + V{pull, 0}, .7f + .35f * go, -1);
+    bend(d + V{pull - 30, -90 * (.7f + .35f * go)}, mix(d, boy, .5f) + V{0, -60}, boy + V{62, -100} * bs, 3, BROWN);
     flakes(45, 5, 90, .8f);
 }
 // Four prints, each smaller than the last, each measured with a body.
@@ -390,7 +391,7 @@ static void smaller() {
     mountain({300 + step * 90.f, 640}, .7f, rgb(0x97a9cc));
     ground(630, SHADE, SNOW);
     for (int i = 0; i < 6; i++) pine({60.f + i * 200 + 40 * step, 660 + 50 * hash(float(i), float(step))}, .5f + .2f * hash(float(i), 7.f + step));
-    for (int i = 1; i <= 3; i++) print_at({540 + (i % 2 ? 90.f : -70.f), 850 - i * 62.f}, (150 - 28 * step) * (1 - i * .2f), 0, .5f, .2f * step);
+    for (int i = 1; i <= 3; i++) print_at({540 + (i % 2 ? 90.f : -70.f), 850 - i * 62.f}, (150 - 28 * step) * (.8f + i * .2f), 0, .5f, .2f * step);
     if (step == 0) {  // to lie down in: the round one lies in it, and just fits
         print_at({540, 1190}, 880, -PI / 2, .72f, .25f);
         float flop = smooth(6.25f, 6.7f, T);
@@ -438,7 +439,7 @@ static void smaller() {
         print_at({540, 1500}, 165, 0, .75f, 1);
         float w = T * 9;
         for (int i = 0; i < 4; i++) {
-            static const float X[4] = {195, 420, 660, 885};
+            static const float X[4] = {230, 430, 625, 810};
             man({X[i], 1300 + (i % 2) * 40.f}, 1.12f, {i, 1, {i == 2 ? .1f : 1.f, 1, .3f, {0, -.3f}}, -.04f, w + i * PI, true, -PI / 2 - .35f});
         }
     }
@@ -522,7 +523,11 @@ static void doorstep() {
     ground(1290, SHADE, SNOW);
     float open = ease(14.0f, 14.45f);
     doorway(open);
-    if (open > .15f) girl({575, 1298}, 1.45f, {1.1f, T < 14.7f ? 0 : .2f, -.4f, {0, .2f}, true});
+    if (open > 0) {
+        CL = max(0, int(S({360 + 360 * (1 - .82f * open), 0}).x) + 2);
+        girl({575, 1298}, 1.45f, {1.1f, T < 14.7f ? 0 : .2f, -.4f, {0, .2f}, true});
+        CL = 0;
+    }
     box(290, 1296, 790, 1350, GREY, 4);
     box(290, 1296, 790, 1312, SNOW, 3);
     print_at({540, 1325}, 56, 0, .8f, 1);
@@ -579,30 +584,38 @@ static void her_face() {
     Face f{up < .5f ? .7f : 1.15f, up < .5f ? -.3f : -.08f, up < .5f ? -.6f : -.8f, mix(V{-.3f, 1}, V{1, -.8f}, up), up > 0};
     girl({470 + 10 * up, 1860 - 16 * up}, 4.3f, f, {-64, -70}, {64, -70}, up);
 }
-static void peak() {  // once, quickly: he finds it, sets out, and grows smaller all the way down
-    float find = ease(19.0f, 19.7f), go = ease(20.1f, 22.1f);
+static void peak() {  // once, quickly: he finds it, sets out, and grows smaller while the mitten does not
+    float go = ease(20.1f, 22.1f);
     cam({540, 960}, 1.0f + .05f * ease(18.4f, 22.1f));
     sky(NIGHT, rgb(0x6c6aa8), 100, 1100);
     for (int i = 0; i < 60; i++) oval({hash(float(i), 91) * 1200 - 60, hash(float(i), 92) * 800}, 2.5f, 2.5f, WHITE, 0, .5f + .5f * std::sin(T * 3 + i));
     mountain({180, 1050}, 1.2f, rgb(0x43508a));
     blob({{-300, 900}, {200, 960}, {620, 1180}, {1350, 1360}, {1350, 2100}, {-300, 2100}}, mix(SNOW, NIGHT, .25f), 4);
-    V village{880, 1330};
-    glow(village + V{0, -20}, 280, AMBER, .5f);
+    V village{895, 1520};
+    glow(village + V{0, -20}, 260, AMBER, .5f);
     for (int i = 0; i < 4; i++) {
-        V h = village + V{(i - 1.5f) * 112, (i % 2) * 36.f};
+        V h = village + V{(i - 1.5f) * 100, (i % 2) * 36.f};
         box(h.x - 30, h.y - 46, h.x + 30, h.y, rgb(0x5a3a48), 3);
         poly({h + V{-42, -42}, h + V{0, -90}, h + V{42, -42}}, SNOW, 3);
         box(h.x - 12, h.y - 34, h.x + 12, h.y - 12, AMBER, 2);
     }
-    float s = lerpf(1.25f, .3f, go);
-    V f = mix(V{420, 1330}, V{760, 1420}, go) + V{0, -26 * std::fabs(std::sin(go * PI * 5))};
+    const float M = 1.45f;  // the mitten's size, the same from the first picture of it to the last
+    float s = lerpf(1.35f, .36f, go);
+    V start{390, 1300}, f = mix(start, V{660, 1500}, go) + V{0, -26 * std::fabs(std::sin(go * PI * 5))};
     for (int i = 0; i < 6; i++) {
         float u = i / 6.f;
-        if (go > u + .08f) print_at(mix(V{360, 1400}, V{770, 1480}, u) + V{i % 2 ? 30.f : -30.f, 0}, lerpf(170, 46, u), -.6f, .45f, .5f + u);
+        if (go > u + .08f) print_at(mix(V{360, 1370}, V{660, 1530}, u) + V{i % 2 ? 30.f : -30.f, 0}, lerpf(170, 46, u), -.6f, .45f, .5f + u);
     }
-    V hand_r = mix(V{215, -60}, V{75, -330}, find);
-    giant(f, s, {-215, -230 + 40 * std::sin(T * 8) * go}, hand_r, go > 0 ? V{1, .3f} : mix(V{.6f, 1}, V{.8f, -.4f}, find), go > 0 ? 1 : .2f * find, true);
-    mitten(mix(V{800, 1300}, f + hand_r * s + V{0, -46 * s}, smooth(0, .35f, find)), .65f * max(.55f, s), .2f);
+    V lies = start + V{235, 70};  // at his own feet, far from the lights
+    float reach = ease(19.0f, 19.4f), lift = ease(19.5f, 19.95f), both = ease(19.8f, 20.15f);
+    V rest{215, -60}, down = (lies + V{0, -50} - start) * (1 / 1.35f), chest{0, -310};
+    V grip_r{46 * M / s + 34, -310 + 40 * M / s}, grip_l{-60 * M / s - 34, -310 + 40 * M / s};
+    V hand_r = mix(mix(rest, down, reach), mix(V{90, -380}, grip_r, both), lift);
+    V hand_l = mix(V{-215, -230}, grip_l, both);
+    V held = mix(f + hand_r * s + mix(V{0, 50}, V{-66, -26}, smooth(0, .4f, lift)), f + chest * s, both);
+    V look = go > 0 ? V{1, .3f} : mix(V{.6f, 1}, V{.3f, .4f}, lift);
+    if (lift <= 0) mitten(lies, M, .5f);
+    giant(f, s, hand_l, hand_r, look, go > 0 ? 1 : .6f * lift, true, 0, lift > 0 ? M : 0, held);
     for (int i = 0; i < 16 && go > 0; i++) {  // meltwater drips off him
         float u = std::fmod(T * 1.6f + hash(float(i), 41), 1.f);
         V d = f + V{(hash(float(i), 42) - .5f) * 380, -520 + 330 * hash(float(i), 43) + 260 * u * u} * s;
@@ -662,17 +675,23 @@ static void winter() {
     float u = ease(23.7f, 26.6f), in = ease(27.0f, 28.3f);
     cam(mix(mix(V{540, 990}, V{540, 960}, u), V{572, 915}, in), mix(mix(1.08f, 1.0f, u), 1.16f, in));
     sky(rgb(0x252f62), rgb(0x9a84b8), 100, 1200);
-    float rise = ease(23.7f, 24.8f);
-    mountain({900, 1120}, .8f, rgb(0x485490));
-    float look = ease(25.3f, 25.8f);
-    V hl{-228, -470}, hr{228, -470};
-    V f{540, 1660 + 260 * (1 - rise)};
-    float big = lerpf(.3f, 1.14f, ease(24.2f, 25.5f));
-    giant(f, big, hl, hr, mix(V{0, .2f}, V{1, -.1f}, look), 1, false, 2.6f);
+    float fall = ease(23.7f, 24.85f);  // the new snow lies down on a bare mountain
+    V top{900, 1570};
+    mountain(top, .8f, mix(rgb(0x2b2a44), rgb(0x485490), fall));
+    poly({top + V{-640, 0} * .8f, top + V{-250, -330} * .8f, top + V{-150, -280} * .8f, top + V{40, -560} * .8f, top + V{230, -300} * .8f,
+          top + V{330, -370} * .8f, top + V{660, 0} * .8f}, SNOW, 0, .5f * fall);
+    float look = ease(26.2f, 26.6f);
+    V hl{-228, -640}, hr{228, -640};
+    float rise = ease(24.95f, 26.45f);
+    V f{540, 1700 + 900 * (1 - rise)};
+    const float big = 1.14f;
+    giant(f, big, hl, hr, mix(V{0, .2f}, V{1, -.4f}, look), 1, false, 2.6f);
     // she sleeps in the mitten at the right of the picture
     V m = f + (hr + V{0, -30}) * big;
     float br = 4 * std::sin(T * 2);
-    V hd = m + V{-4, -132 + br};
+    float up = ease(26.45f, 26.95f);  // the girl comes last, out of the mitten
+    V hd = m + V{-4, -132 + br + 190 * (1 - up)};
+    CB = up < 1 ? max(0, min(H - 1, int(S(m + V{0, -80}).y))) : H - 1;
     blob({hd + V{-80, 90}, hd + V{-60, 40}, hd + V{60, 34}, hd + V{80, 96}}, rgb(0x6aa07a), 3.5f);
     oval(hd + V{0, -4}, 66, 64, HAIR, 3);
     oval(hd + V{2, 6}, 54, 52, SKIN, 3);
@@ -685,48 +704,42 @@ static void winter() {
         line(sh, mix(sh, h, wake), 13, 9, SKIN, 3);
         hand(mix(sh, h, wake), sh, SKIN, wake);
     }
+    CB = H - 1;
     blob({m + V{-90, -88}, m + V{-20, -70 + br}, m + V{86, -92}, m + V{70, -40}, m + V{-72, -40}}, RED, 3.5f);
     bend(m + V{-86, -86}, m + V{0, -58 + br}, m + V{82, -90}, 9, rgb(0xa8222c));
     if (wake <= 0)
-        for (float k : {-22.f, 30.f}) fist_at(m + V{k, -74 + br}, 1.1f);
+        for (float k : {-22.f, 30.f}) if (up > .9f) fist_at(m + V{k, -74 + br}, 1.1f);
     for (int i = 0; i < 3 && wake <= 0; i++) {
         float a = std::fmod(T * .5f + i * .33f, 1.f);
-        if (big < 1.13f) break;
+        if (up < 1) break;
         V z = hd + V{60 + 50 * a, -50 - 110 * a};
         float r = 9 + 10 * a;
         line(z + V{-r, -r}, z + V{r, -r}, 3.5f, 3.5f, CREAM, 0, 1 - a);
         line(z + V{r, -r}, z + V{-r, r}, 3.5f, 3.5f, CREAM, 0, 1 - a);
         line(z + V{-r, r}, z + V{r, r}, 3.5f, 3.5f, CREAM, 0, 1 - a);
     }
-    blob({{-300, 1560}, {200, 1420}, {560, 1500}, {900, 1400}, {1400, 1540}, {1400, 2200}, {-300, 2200}}, mix(SNOW, NIGHT, .3f), 4);
+    blob({{-300, 1560}, {200, 1420}, {560, 1500}, {900, 1400}, {1400, 1540}, {1400, 2200}, {-300, 2200}}, mix(rgb(0x3a3550), mix(SNOW, NIGHT, .3f), fall), 4);
     for (int i = 0; i < 5; i++) {
         V h{110.f + i * 215, 1650 + 40 * hash(float(i), 8)};
         house(h, 150, 100, i % 2 ? rgb(0x8a5a68) : rgb(0x56688c), 1);
     }
     pine({40, 1560}, 1.1f), pine({1040, 1580}, 1.2f);
     flakes(90, 7, 80, .85f);
-    // one whole second of large flakes before he is seen
-    float veil = 1 - ease(23.9f, 24.5f);
-    if (veil > 0) {
-        float z = Z;
-        cam({540, 960}, 1);
-        box(-10, -10, 1090, 1930, mix(rgb(0x252f62), rgb(0x8a80b0), .35f), 0, veil);
-        flakes(130, 17, 260, veil);
-        Z = z;
-    }
+    flakes(110, 15, 330, 1 - .8f * ease(24.7f, 25.3f));  // large flakes, thick, while it settles
 }
 
 static void film() {
-    if (T < 3.1f) square();
-    else if (T < 6.1f) trail();
+    if (T >= 2.6f && T < 23.5f) T += .5f;  // the shots' own clock runs half a second ahead, up to the winter
+    else if (T >= 23.5f) return winter();
+    else return square();
+    if (T < 6.1f) trail();
     else if (T < 12.6f) smaller();
     else if (T < 13.9f) thumbprint();
     else if (T < 14.9f) doorstep();
     else if (T < 16.3f) puddle_shot();
     else if (T < 18.5f) her_face();
     else if (T < 22.1f) peak();
-    else if (T < 23.5f) needles();
-    else winter();
+    else needles();
 }
 
 int main(int argc, char **argv) {

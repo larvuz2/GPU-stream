@@ -24,6 +24,6 @@
   ],
   "seconds": 30.0,
   "sound": "draft",
-  "mix_note": "No words until 24.2 s. The print 0.0; they set off 3.1; an answer for each smaller print at 6.1, 8.0, 9.7, 11.1 s; the thumb 12.6; harp at the door 14.05; she looks up 16.95; the giant and the horn 18.5, down the mountain 20.1 to 22.1; fork turns to needle 22.3, needles click 23.0; large flakes 23.5; harp for the mittens 24.9; she wakes and waves 27.9.",
+  "mix_note": "No words until 24.2 s. The print 0.0; they set off 2.6; an answer for each smaller print at 5.6, 7.5, 9.2, 10.6 s; the thumb 12.1; harp at the door 13.55; she looks up 16.45; the giant and the horn 18.0, down the mountain 19.6 to 21.6; fork turns to needle 21.8, needles click 22.5 to 23.5; large flakes 23.5 while the new snow lies; the mittens rise 25.0, harp 25.2; the girl comes up 26.5; she wakes and waves 27.9.",
   "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v161/make.py --factory <moody/sprint/factory/tools> --reader <read_aloud.py>"
 }
