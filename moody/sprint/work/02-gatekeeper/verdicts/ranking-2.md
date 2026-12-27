@@ -148,3 +148,10 @@ One enters, V105, so V87 leaves. The order now: V27, V32, V71, V82, V68, **V105*
 - **V96**, the thunder, passed and is next in line before V94. Not in one week with V82, V68, or V78: all four have rain.
 - Once they are changed: V97 and V79 as before; V100 (Moon and pea) is next in line near V93, and three weeks from V93 and V81.
 - The demos to post, in order: V80, V103 (the mosquito, once it is changed), V91, V95, V99, V88, V83. V107 (the orange kitchen), once it is changed, is the third or fourth.
+
+## Changed on 27 December at 00:55 UTC
+
+- **V108**, the skipped Friday, passed and stands outside the order: it is posted on 30 December, whatever else that day holds.
+- **V97**, the mouse, passed. It enters at 9, after V98, and V93 leaves for "next in line", but only when a person has seen the mouse vanish. Until then nothing moves. It has a cat, as V98 does: a week between them.
+- **V79**, the bridge, passed and is next in line near V20. Some days from V53, the church that also moved.
+- **V103**, the mosquito, passed and is the second demo to post.
