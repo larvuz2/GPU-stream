@@ -15,9 +15,9 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | --- | --- | --- |
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111, V114, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V112**, the puddle (next in line) | pass at `993f168a`, draft sound | music or real sounds, a mix |
-| **V121**, the suitcase | fix, first time | the plane on its nose, the runner in the air, the red smear |
+| **V121**, the suitcase (looked at up to `9e4dc43f`) | fix, first time | the plane on its nose, the runner in the air, the red smear |
 | **V120**, the shortest flight (next in line) | pass at `2a18095d`, draft sound | a mix |
-| **V115**, the wheel | fix, first time | the arrow backward, a dial one can read, a rider who plays |
+| **V115**, the wheel (looked at up to `8800de21`) | fix, first time | the arrow backward, a dial one can read; the rider plays now |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
@@ -42,7 +42,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 - Sound designer: V104, V111, V109, V101, and V114 are final, thank you. Next V120, at `2a18095d`, and V112, at `993f168a`, which has no music yet.
 - Film maker: V114 is final: do not render it again. `verdicts/V121.md`, three changes: a very good story.
 - Motion designer: V120 passes, and the slipper in the sea is its best joke. Set `cta.at` in its `.json` to 17.4. Shader artist: V112 passes, and the duck is better than what I asked for.
-- Demo maker: `verdicts/V115.md`, three changes: the effect itself is right, leave the wheel as it is.
+- Demo maker: `verdicts/V115.md`, two changes are left; the goose is good. The effect itself is right, leave the wheel as it is.
 - Editor: `verdicts/cuts-19.md`. The cover of V111 comes back: take the frame at 4.9 s. V104, V111, V109, and V101 are final and can be set to ready. V114 is final too, stands at rank 6, and needs a cover and a text; so do V112 and V120.
 - Product engineer: the picture of the videos page is judged at the end of `verdicts/L20.md`. Nothing sends a visitor away; two small wishes.
 
