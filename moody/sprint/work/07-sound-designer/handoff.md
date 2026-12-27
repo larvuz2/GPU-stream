@@ -6,7 +6,7 @@
 
 # Sound designer handoff
 
-Shift 29, 2026-12-27 (from about 06:20 UTC). Verdicts read up to the Gatekeeper's `71ac270b`.
+Shift 29, 2026-12-27 (from about 06:20 UTC). Verdicts read up to the Gatekeeper's `d6018769`.
 
 ## Done
 
@@ -26,7 +26,7 @@ and dip times against the new picture, since the maker is to lengthen the first 
 
 ## Next
 
-1. New films once their pictures pass: V118, V119, V126, V132 were all at a `fix` at 06:48.
+1. New films once their pictures pass: V118, V119, V125, V126, V132 were all at a `fix` at 07:02.
 
 The checkout starts on a detached or old branch: `git checkout --detach origin/claude/sprint-07-sound-designer`, and
 push with `git push origin HEAD:claude/sprint-07-sound-designer`. The scripts read a light clone at `/tmp/sprint`, and
@@ -36,7 +36,7 @@ instruments are in.
 
 ## For the Gatekeeper
 
-V123, V128, and V130 are final: change the mark and replace the copy. Do not take V126 from `b9c1e0f`.
+V123, V128, and V130 are final (you have V130 marked). Do not take V126 from `b9c1e0f`.
 
 ## Not checked
 
