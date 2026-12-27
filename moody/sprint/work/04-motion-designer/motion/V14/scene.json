@@ -19,6 +19,20 @@
     ],
     "zoom": 1
    }
+  },
+  {
+   "at": {
+    "word": "moody"
+   },
+   "view": {
+    "at": [
+     540.0,
+     960.0
+    ],
+    "zoom": 1.04
+   },
+   "dur": 60,
+   "ease": "linear"
   }
  ],
  "beats": [
@@ -63,7 +77,13 @@
    },
    "text": "Don't *read* the next word.",
    "layout": "stack",
-   "arrive": "none"
+   "arrive": "none",
+   "box": [
+    0.08,
+    0.17,
+    0.86,
+    0.8
+   ]
   },
   {
    "id": "p2",
@@ -80,7 +100,13 @@
    },
    "text": "*Pineapple*",
    "arrive": "slam",
-   "shake": true
+   "shake": true,
+   "box": [
+    0.08,
+    0.17,
+    0.86,
+    0.8
+   ]
   },
   {
    "id": "s1",
@@ -95,7 +121,13 @@
     "off": -2,
     "nth": 0
    },
-   "text": "Too late.|You read it."
+   "text": "Too late.|You read it.",
+   "box": [
+    0.08,
+    0.17,
+    0.86,
+    0.8
+   ]
   },
   {
    "id": "p3",
@@ -112,16 +144,22 @@
    },
    "text": "Say the *color.* | Not the word.",
    "layout": "stack",
-   "mark": "box"
+   "mark": "box",
+   "box": [
+    0.08,
+    0.17,
+    0.86,
+    0.8
+   ]
   },
   {
    "id": "c1",
    "kind": "piece",
    "fixed": true,
    "file": "word-blue.png",
-   "size": 940,
+   "size": 830,
    "screen": [
-    0.47,
+    0.477,
     0.47
    ],
    "at": {
@@ -143,9 +181,9 @@
    "kind": "piece",
    "fixed": true,
    "file": "word-yellow.png",
-   "size": 940,
+   "size": 830,
    "screen": [
-    0.47,
+    0.477,
     0.47
    ],
    "at": {
@@ -167,9 +205,9 @@
    "kind": "piece",
    "fixed": true,
    "file": "word-red.png",
-   "size": 940,
+   "size": 830,
    "screen": [
-    0.47,
+    0.477,
     0.47
    ],
    "at": {
@@ -200,7 +238,11 @@
     "nth": 0
    },
    "text": "say the color out loud",
-   "size": 62
+   "size": 62,
+   "screen": [
+    0.477,
+    0.25
+   ]
   },
   {
    "id": "p4",
@@ -216,7 +258,13 @@
     "nth": 1
    },
    "text": "*Harder* than it should be?",
-   "layout": "stack"
+   "layout": "stack",
+   "box": [
+    0.08,
+    0.17,
+    0.86,
+    0.8
+   ]
   },
   {
    "id": "p5",
@@ -234,7 +282,13 @@
    "text": "You read each word before you could *stop.*",
    "layout": "stack",
    "mark": "under",
-   "punch": true
+   "punch": true,
+   "box": [
+    0.08,
+    0.5,
+    0.86,
+    0.77
+   ]
   },
   {
    "id": "p6",
@@ -250,7 +304,13 @@
     "nth": 0
    },
    "text": "A psychologist named *Stroop*",
-   "layout": "stack"
+   "layout": "stack",
+   "box": [
+    0.08,
+    0.17,
+    0.86,
+    0.8
+   ]
   },
   {
    "id": "n",
@@ -265,7 +325,13 @@
     "off": -2,
     "nth": 0
    },
-   "text": "1935"
+   "text": "1935",
+   "box": [
+    0.08,
+    0.17,
+    0.86,
+    0.8
+   ]
   },
   {
    "id": "nl",
@@ -281,7 +347,11 @@
     "nth": 0
    },
    "text": "measured it",
-   "size": 60
+   "size": 60,
+   "screen": [
+    0.477,
+    0.3
+   ]
   },
   {
    "id": "cta",
@@ -295,7 +365,82 @@
    "text": "Make your own | word video at | *moody.tools*",
    "layout": "stack",
    "mark": "color",
-   "punch": true
+   "punch": false,
+   "box": [
+    0.1,
+    0.2,
+    0.85,
+    0.78
+   ]
+  },
+  {
+   "id": "r0",
+   "kind": "piece",
+   "fixed": true,
+   "file": "word-blue.png",
+   "size": 600,
+   "screen": [
+    0.477,
+    0.2
+   ],
+   "at": {
+    "word": "you",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "a",
+    "off": -2
+   },
+   "arrive": "pop",
+   "sound": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "r1",
+   "kind": "piece",
+   "fixed": true,
+   "file": "word-yellow.png",
+   "size": 600,
+   "screen": [
+    0.477,
+    0.31
+   ],
+   "at": {
+    "word": "you",
+    "off": 3,
+    "nth": 1
+   },
+   "until": {
+    "word": "a",
+    "off": -2
+   },
+   "arrive": "pop",
+   "sound": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "r2",
+   "kind": "piece",
+   "fixed": true,
+   "file": "word-red.png",
+   "size": 600,
+   "screen": [
+    0.477,
+    0.42
+   ],
+   "at": {
+    "word": "you",
+    "off": 7,
+    "nth": 1
+   },
+   "until": {
+    "word": "a",
+    "off": -2
+   },
+   "arrive": "pop",
+   "sound": "pop",
+   "leave": "cut"
   }
  ],
  "style": "words"

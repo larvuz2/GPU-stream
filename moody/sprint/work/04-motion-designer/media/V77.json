@@ -1,0 +1,52 @@
+{
+ "card": "V77",
+ "title": "The building that turned around with everybody inside",
+ "style": "map",
+ "feature": "Motion graphics: the Map Story style",
+ "claims": [
+  {
+   "text": "In Indianapolis in 1930 a telephone company (Indiana Bell) moved its building and turned it ninety degrees, in about a month (October to November)",
+   "source": "https://indianahistory.org/blog/instead-of-moving-mountains-they-moved-a-building/ ; https://www.archdaily.com/973183/the-building-that-moved-how-did-they-move-an-11000-ton-telephone-exchange-without-suspending-its-operations (search summaries only)"
+  },
+  {
+   "text": "About 600 people kept working inside",
+   "source": "https://logicallyfacts.com/en/fact-check/true-in-1930-the-indiana-bell-building-was-rotated-90-and-over-a-month-the-structure-was-moved-15-inch-hr-all-while-600-employees-still-worked-there ; https://www.thevintagenews.com/2021/10/13/radical-relocation-this-building-was-rotated-90-over-a-month-while-employees-inside-kept-working (search summaries only)"
+  },
+  {
+   "text": "Demolishing the building would have interrupted telephone service",
+   "source": "https://www.archdaily.com/973183/the-building-that-moved-how-did-they-move-an-11000-ton-telephone-exchange-without-suspending-its-operations ; https://www.ibj.com/articles/an-incredible-move (search summaries only)"
+  },
+  {
+   "text": "It was moved on jacks and rollers",
+   "source": "https://indianahistory.org/blog/instead-of-moving-mountains-they-moved-a-building/ ; https://www.amusingplanet.com/2019/10/an-incredible-move-indiana-bell.html (search summaries only)"
+  },
+  {
+   "text": "Telephone, water, and heat stayed connected",
+   "source": "https://www.good.is/engineers-rotate-11-000-ton-building-by-90-degrees-with-employees-working-inside-in-extraordinary-video ; https://www.ibj.com/articles/an-incredible-move (search summaries only)"
+  },
+  {
+   "text": "It moved about fifteen inches an hour, too slowly for the people inside to feel",
+   "source": "https://indianahistory.org/blog/instead-of-moving-mountains-they-moved-a-building/ ; https://logicallyfacts.com/en/fact-check/true-in-1930-the-indiana-bell-building-was-rotated-90-and-over-a-month-the-structure-was-moved-15-inch-hr-all-while-600-employees-still-worked-there (search summaries only)"
+  },
+  {
+   "text": "Staff came in over a walkway that moved with the building",
+   "source": "https://indianahistory.org/blog/instead-of-moving-mountains-they-moved-a-building/ ; https://www.amusingplanet.com/2019/10/an-incredible-move-indiana-bell.html (search summaries only)"
+  },
+  {
+   "text": "The operator, their desk, the words \"Number, please?\", and both views from the window are drawn illustration, not a record of a person or a street",
+   "source": "none: illustration"
+  },
+  {
+   "text": "Open moody.tools (the card is a Map Story)",
+   "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Map Story among the Cut Room's styles)"
+  }
+ ],
+ "credits": [
+  "Map data: Natural Earth (public domain)",
+  "Voice: Kokoro (Apache-2.0), bm_george",
+  "Fonts: IM Fell English, Archivo Black (OFL)"
+ ],
+ "seconds": 27.5,
+ "sound": "draft",
+ "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V77"
+}

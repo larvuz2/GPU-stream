@@ -1,0 +1,21 @@
+{
+  "card": "V43",
+  "title": "The town where your front door picks your country",
+  "style": "map",
+  "feature": "Motion graphics: the Map Story style",
+  "claims": [
+    {"text": "A front door picks your country: in Baarle a building belongs to the country its front door is in (the front door rule)", "source": "https://en.wikipedia.org/wiki/Baarle ; https://www.dutchnews.nl/2021/08/dutch-destinations-untangle-the-history-of-baarle-nassau-baarle-hertog/ (search summaries only)"},
+    {"text": "Baarle is on the border of Belgium and the Netherlands", "source": "https://en.wikipedia.org/wiki/Baarle (search summary only)"},
+    {"text": "Twenty-two pieces of Belgium sit inside the Netherlands", "source": "https://en.wikipedia.org/wiki/Baarle-Nassau ; https://www.brusselstimes.com/1987760/hidden-belgium-the-house-with-a-border-running-through-the-front-door (search summaries only; one Wikipedia article counts 16, grouped differently)"},
+    {"text": "Some hold pieces of the Netherlands inside them", "source": "https://en.wikipedia.org/wiki/Baarle ; https://www.brusselstimes.com/1987760/hidden-belgium-the-house-with-a-border-running-through-the-front-door (search summaries only)"},
+    {"text": "It began with land deals in the Middle Ages, between the Dukes of Brabant and the Lords of Breda", "source": "https://en.wikipedia.org/wiki/Baarle ; https://www.amaliavansolms.org/history-of-baarle/ (search summaries only)"},
+    {"text": "The border cuts through streets and homes", "source": "https://en.wikipedia.org/wiki/Baarle ; https://www.atlasobscura.com/places/house-with-two-numbers (search summaries only)"},
+    {"text": "People have moved a door to switch countries", "source": "https://www.atlasobscura.com/places/voordeurwissel ; https://en.wikipedia.org/wiki/Baarle (search summaries only)"},
+    {"text": "One front door sits right on the line, and that house has two numbers, Loveren 2 (Belgium) and 19 (Netherlands)", "source": "https://www.atlasobscura.com/places/house-with-two-numbers ; https://www.brusselstimes.com/1987760/hidden-belgium-the-house-with-a-border-running-through-the-front-door (search summaries only)"},
+    {"text": "Make your own map story at moody.tools", "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Map Story among the Cut Room's styles)"}
+  ],
+  "credits": ["Map data: Natural Earth (public domain)", "Voice: Kokoro (Apache-2.0), af_heart", "Fonts: IM Fell English, Archivo Black (OFL)"],
+  "seconds": 27.4,
+  "sound": "draft",
+  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V43"
+}

@@ -1,0 +1,255 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 0.8,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "arizona",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The bridge that was sent to the desert"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "show",
+   "kind": "journey",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "it": {
+     "word": "it",
+     "nth": 0,
+     "off": 0
+    },
+    "which": {
+     "word": "which",
+     "nth": 0,
+     "off": 0
+    },
+    "so": {
+     "word": "so",
+     "nth": 0,
+     "off": 0
+    },
+    "an": {
+     "word": "an",
+     "nth": 0,
+     "off": 0
+    },
+    "every": {
+     "word": "every",
+     "nth": 0,
+     "off": 0
+    },
+    "sailed": {
+     "word": "sailed",
+     "nth": 0,
+     "off": 0
+    },
+    "panama": {
+     "word": "panama",
+     "nth": 0,
+     "off": 0
+    },
+    "and": {
+     "word": "and",
+     "nth": 0,
+     "off": 0
+    },
+    "in": {
+     "word": "in",
+     "nth": 1,
+     "off": 0
+    },
+    "no": {
+     "word": "numbered",
+     "nth": 0,
+     "off": 0
+    },
+    "open": {
+     "word": "open",
+     "nth": 0,
+     "off": 0
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "it",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "This stone is leaving London for the desert."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "it",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "which",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "It was part of London Bridge,"
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "which",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "so",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "which was getting too weak for the traffic."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "an",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "So in 1968, London sold it."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "an",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "every",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "An American bought it to draw people to his new town."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "every",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "sailed",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Every stone got a number,"
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "sailed",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "and",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "sailed through the Panama Canal,"
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "and",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "in",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "and rode a truck into Arizona."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "in",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "numbered",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "In 1971 it opened again, by a lake."
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "at": {
+    "word": "numbered",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Numbered boxes on moving day? Tell a chat, get that cartoon."
+  },
+  {
+   "id": "c10",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}

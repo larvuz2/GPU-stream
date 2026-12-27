@@ -1,0 +1,21 @@
+{
+ "card": "V116",
+ "title": "The hill at the end of the rope",
+ "style": "shadow play",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you know that what will not hold still may only be on its way.",
+ "claims": [],
+ "cta": {
+  "angle": "swap",
+  "words": "What wobbles in your week? Message a chat, and request your film.",
+  "at": 14.79
+ },
+ "credits": [
+  "Voice: Kokoro (af_heart)",
+  "Music: marimba, nylon guitar, cello, and vibraphone of MuseScore General (MIT), played by band.py",
+  "Objects: Sonic Pi samples (CC0)"
+ ],
+ "seconds": 22.13,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V116"
+}

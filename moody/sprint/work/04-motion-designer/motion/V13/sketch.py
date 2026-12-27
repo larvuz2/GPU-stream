@@ -43,7 +43,7 @@ def sketch(turn, words):
         d.line((450, 440, 450, 255), fill=INK, width=10)
         d.polygon([(455, 255), (655, 295), (455, 345)], fill=ACCENT, outline=INK, width=6)
     if words:
-        d.multiline_text((450, 545), words, font=ImageFont.truetype(FELL, 58), fill=INK, anchor="mm", align="center")
+        d.multiline_text((450, 532), words, font=ImageFont.truetype(FELL, 58), fill=INK, anchor="mm", align="center")
     d.text((w - 24, h - 20), "sketch, not to scale", font=ImageFont.truetype(FELL, 30), fill=SHEET if turn == "SPAIN" else INK, anchor="rs")
     mask = Image.new("L", SIZE, 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), 34, fill=255)

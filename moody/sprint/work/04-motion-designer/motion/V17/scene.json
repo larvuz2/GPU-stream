@@ -1,0 +1,754 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.0,
+ "music": null,
+ "sounds": "synth",
+ "style": "orbit",
+ "cast": {},
+ "world": {
+  "panels": [
+   "one"
+  ]
+ },
+ "beats": [
+  {
+   "at": "start",
+   "title": "Riddle"
+  },
+  {
+   "at": {
+    "word": "mercury",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Years"
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Venus"
+  },
+  {
+   "at": {
+    "word": "chart",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Make yours"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": "one"
+  }
+ ],
+ "elements": [
+  {
+   "id": "hook",
+   "kind": "text",
+   "at": "start",
+   "until": {
+    "word": "mercury",
+    "off": -8,
+    "nth": 0
+   },
+   "text": "On one planet,\na single spin\noutlasts the year.",
+   "screen": [
+    0.47685185185185186,
+    0.22916666666666666
+   ],
+   "size": 82,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "riddle",
+   "kind": "riddle",
+   "at": "start",
+   "until": {
+    "word": "mercury",
+    "off": -8,
+    "nth": 0
+   }
+  },
+  {
+   "id": "title",
+   "kind": "text",
+   "at": {
+    "word": "mercury",
+    "off": -8,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "One trip around the Sun",
+   "screen": [
+    0.4583333333333333,
+    0.16145833333333334
+   ],
+   "size": 66,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "sky",
+   "kind": "orrery",
+   "at": {
+    "word": "mercury",
+    "off": -8,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "center": [
+    515,
+    750
+   ],
+   "named": [
+    {
+     "word": "mercury",
+     "off": 0,
+     "nth": 0
+    },
+    {
+     "word": "venus",
+     "off": 0,
+     "nth": 0
+    },
+    {
+     "word": "earth",
+     "off": 0,
+     "nth": 0
+    },
+    {
+     "word": "mars",
+     "off": 0,
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "id": "n0",
+   "kind": "text",
+   "at": {
+    "word": "mercury",
+    "off": 0,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "Mercury",
+   "screen": [
+    0.1574074074074074,
+    0.6270833333333333
+   ],
+   "size": 42,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "b0",
+   "kind": "bar",
+   "at": {
+    "word": "mercury",
+    "off": 0,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "x": 300,
+   "y": 1180,
+   "grow": [
+    [
+     {
+      "word": "mercury",
+      "off": 0,
+      "nth": 0
+     },
+     67
+    ]
+   ],
+   "color": [
+    178,
+    172,
+    162
+   ]
+  },
+  {
+   "id": "v0",
+   "kind": "text",
+   "at": {
+    "word": "mercury",
+    "off": 14,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "88",
+   "screen": [
+    0.39537037037037037,
+    0.6270833333333333
+   ],
+   "size": 48,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "n1",
+   "kind": "text",
+   "at": {
+    "word": "venus",
+    "off": 0,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "Venus",
+   "screen": [
+    0.1574074074074074,
+    0.6697916666666667
+   ],
+   "size": 42,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "b1",
+   "kind": "bar",
+   "at": {
+    "word": "venus",
+    "off": 0,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "x": 300,
+   "y": 1262,
+   "grow": [
+    [
+     {
+      "word": "venus",
+      "off": 0,
+      "nth": 0
+     },
+     170
+    ]
+   ],
+   "color": [
+    30,
+    150,
+    110
+   ]
+  },
+  {
+   "id": "v1",
+   "kind": "text",
+   "at": {
+    "word": "venus",
+    "off": 14,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "225",
+   "screen": [
+    0.49074074074074076,
+    0.6697916666666667
+   ],
+   "size": 48,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "n2",
+   "kind": "text",
+   "at": {
+    "word": "earth",
+    "off": 0,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "Earth",
+   "screen": [
+    0.1574074074074074,
+    0.7125
+   ],
+   "size": 42,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "b2",
+   "kind": "bar",
+   "at": {
+    "word": "earth",
+    "off": 0,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "x": 300,
+   "y": 1344,
+   "grow": [
+    [
+     {
+      "word": "earth",
+      "off": 0,
+      "nth": 0
+     },
+     276
+    ]
+   ],
+   "color": [
+    178,
+    172,
+    162
+   ]
+  },
+  {
+   "id": "v2",
+   "kind": "text",
+   "at": {
+    "word": "earth",
+    "off": 14,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "365",
+   "screen": [
+    0.5888888888888889,
+    0.7125
+   ],
+   "size": 48,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "n3",
+   "kind": "text",
+   "at": {
+    "word": "mars",
+    "off": 0,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "Mars",
+   "screen": [
+    0.1574074074074074,
+    0.7552083333333334
+   ],
+   "size": 42,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "b3",
+   "kind": "bar",
+   "at": {
+    "word": "mars",
+    "off": 0,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "x": 300,
+   "y": 1426,
+   "grow": [
+    [
+     {
+      "word": "mars",
+      "off": 0,
+      "nth": 0
+     },
+     520
+    ]
+   ],
+   "color": [
+    178,
+    172,
+    162
+   ]
+  },
+  {
+   "id": "v3",
+   "kind": "text",
+   "at": {
+    "word": "mars",
+    "off": 14,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "687",
+   "screen": [
+    0.8148148148148148,
+    0.7552083333333334
+   ],
+   "size": 48,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "source",
+   "kind": "text",
+   "at": {
+    "word": "mercury",
+    "off": -8,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "Source: NASA Planetary Fact Sheet (NSSDCA), in Earth days",
+   "screen": [
+    0.46296296296296297,
+    0.7942708333333334
+   ],
+   "size": 25,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "label"
+  },
+  {
+   "id": "name",
+   "kind": "text",
+   "at": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "until": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "Venus",
+   "screen": [
+    0.47685185185185186,
+    0.16666666666666666
+   ],
+   "size": 110,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "globe",
+   "kind": "venus",
+   "at": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "until": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "center": [
+    515,
+    690
+   ],
+   "r": 270
+  },
+  {
+   "id": "yl",
+   "kind": "text",
+   "at": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "until": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "Its year: 225 days",
+   "screen": [
+    0.47685185185185186,
+    0.5416666666666666
+   ],
+   "size": 58,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "yb",
+   "kind": "bar",
+   "at": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "until": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "x": 110,
+   "y": 1095,
+   "h": 90,
+   "grow": [
+    [
+     {
+      "word": "venus",
+      "off": 0,
+      "nth": 1
+     },
+     741
+    ]
+   ],
+   "color": [
+    178,
+    172,
+    162
+   ]
+  },
+  {
+   "id": "sl",
+   "kind": "text",
+   "at": {
+    "word": "turn",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "One spin: 243 days",
+   "screen": [
+    0.47685185185185186,
+    0.6536458333333334
+   ],
+   "size": 58,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "sb",
+   "kind": "bar",
+   "at": {
+    "word": "turn",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "x": 110,
+   "y": 1310,
+   "h": 90,
+   "dur": 30,
+   "color": [
+    30,
+    150,
+    110
+   ],
+   "grow": [
+    [
+     {
+      "word": "takes",
+      "off": 0,
+      "nth": 0
+     },
+     701
+    ],
+    [
+     {
+      "word": "eighteen",
+      "off": 0,
+      "nth": 0
+     },
+     800
+    ]
+   ]
+  },
+  {
+   "id": "edge",
+   "kind": "mark",
+   "at": {
+    "word": "eighteen",
+    "off": -6,
+    "nth": 0
+   },
+   "until": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "x": 851,
+   "y0": 1075,
+   "y1": 1420
+  },
+  {
+   "id": "plus",
+   "kind": "text",
+   "at": {
+    "word": "eighteen",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "+18 days",
+   "screen": [
+    0.7129629629629629,
+    0.7552083333333334
+   ],
+   "size": 72,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title",
+   "color": "accent"
+  },
+  {
+   "id": "source2",
+   "kind": "text",
+   "at": {
+    "word": "so",
+    "off": -6,
+    "nth": 0
+   },
+   "until": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "Source: NASA Planetary Fact Sheet (NSSDCA), in Earth days",
+   "screen": [
+    0.4583333333333333,
+    0.7916666666666666
+   ],
+   "size": 24,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "label"
+  },
+  {
+   "id": "cta",
+   "kind": "text",
+   "at": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "until": "end",
+   "text": "Chart your own\nstory at\nmoody.tools",
+   "screen": [
+    0.47685185185185186,
+    0.2604166666666667
+   ],
+   "size": 104,
+   "arrive": "cut",
+   "leave": "cut",
+   "sound": "none",
+   "font": "title"
+  },
+  {
+   "id": "sky2",
+   "kind": "orrery",
+   "at": {
+    "word": "chart",
+    "off": -6,
+    "nth": 0
+   },
+   "until": "end",
+   "center": [
+    515,
+    1140
+   ],
+   "size": 0.95
+  }
+ ]
+}

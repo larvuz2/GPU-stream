@@ -1,0 +1,468 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.3,
+ "music": null,
+ "sounds": "synth",
+ "style": "baarle",
+ "cast": {},
+ "world": {
+  "region": [
+   -2.0,
+   49.0,
+   11.5,
+   54.5
+  ],
+  "places": [],
+  "labels": [],
+  "borders": "countries"
+ },
+ "camera": [
+  {
+   "at": "start",
+   "view": "wide"
+  },
+  {
+   "at": {
+    "word": "this",
+    "off": -3,
+    "nth": 1
+   },
+   "view": {
+    "at": [
+     4.7,
+     51.6
+    ],
+    "zoom": 2.2
+   }
+  },
+  {
+   "at": {
+    "word": "baarle",
+    "off": -2,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     4.931,
+     51.444
+    ],
+    "zoom": 7
+   },
+   "dur": 60,
+   "ease": "smoother"
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "title": "Hook"
+  },
+  {
+   "at": {
+    "word": "this",
+    "off": -3,
+    "nth": 1
+   },
+   "title": "Where"
+  },
+  {
+   "at": {
+    "word": "twenty-two",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "Twenty-two"
+  },
+  {
+   "at": {
+    "word": "it",
+    "off": -4,
+    "nth": 0
+   },
+   "title": "Deals"
+  },
+  {
+   "at": {
+    "word": "today",
+    "off": -4,
+    "nth": 0
+   },
+   "title": "Street"
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": -4,
+    "nth": 0
+   },
+   "title": "Moved"
+  },
+  {
+   "at": {
+    "word": "and",
+    "off": -3,
+    "nth": 2
+   },
+   "title": "On the line"
+  },
+  {
+   "at": {
+    "word": "make",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "Make yours"
+  }
+ ],
+ "elements": [
+  {
+   "id": "p1",
+   "kind": "plate",
+   "scene": "house",
+   "at": "start",
+   "until": {
+    "word": "this",
+    "off": -3,
+    "nth": 1
+   }
+  },
+  {
+   "id": "c1",
+   "kind": "headline",
+   "at": "start",
+   "until": {
+    "word": "this",
+    "off": -3,
+    "nth": 1
+   },
+   "tag": "A REAL TOWN",
+   "lines": [
+    "Your front door",
+    "picks your country"
+   ]
+  },
+  {
+   "id": "be",
+   "kind": "region",
+   "at": {
+    "word": "this",
+    "off": 2,
+    "nth": 1
+   },
+   "until": {
+    "word": "twenty-two",
+    "off": -3,
+    "nth": 0
+   },
+   "area": "Belgium",
+   "from": "south",
+   "dur": 12
+  },
+  {
+   "id": "nl",
+   "kind": "region",
+   "at": {
+    "word": "baarle",
+    "off": 4,
+    "nth": 0
+   },
+   "until": {
+    "word": "twenty-two",
+    "off": -3,
+    "nth": 0
+   },
+   "area": "Netherlands",
+   "color": "holland",
+   "from": "north",
+   "dur": 12
+  },
+  {
+   "id": "pin",
+   "kind": "pin",
+   "at": {
+    "word": "baarle",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "twenty-two",
+    "off": -3,
+    "nth": 0
+   },
+   "place": [
+    4.931,
+    51.444
+   ],
+   "text": "Baarle",
+   "text_size": 84,
+   "size": 120
+  },
+  {
+   "id": "c2",
+   "kind": "headline",
+   "at": {
+    "word": "this",
+    "off": -3,
+    "nth": 1
+   },
+   "until": {
+    "word": "twenty-two",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "BAARLE",
+   "lines": [
+    "Belgium",
+    "+ Netherlands"
+   ]
+  },
+  {
+   "id": "p3",
+   "kind": "plate",
+   "scene": "patchwork",
+   "at": {
+    "word": "twenty-two",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "it",
+    "off": -4,
+    "nth": 0
+   },
+   "by": {
+    "word": "netherlands",
+    "off": -4,
+    "nth": 1
+   },
+   "dive": {
+    "word": "some",
+    "off": -2,
+    "nth": 0
+   }
+  },
+  {
+   "id": "c3",
+   "kind": "headline",
+   "at": {
+    "word": "twenty-two",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "some",
+    "off": -2,
+    "nth": 0
+   },
+   "tag": "INSIDE THE NETHERLANDS",
+   "lines": [
+    "22 pieces",
+    "of Belgium"
+   ]
+  },
+  {
+   "id": "c4",
+   "kind": "headline",
+   "at": {
+    "word": "some",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "it",
+    "off": -4,
+    "nth": 0
+   },
+   "tag": "AND INSIDE THOSE",
+   "lines": [
+    "Pieces of the",
+    "Netherlands"
+   ]
+  },
+  {
+   "id": "p5",
+   "kind": "plate",
+   "scene": "deals",
+   "at": {
+    "word": "it",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "today",
+    "off": -4,
+    "nth": 0
+   }
+  },
+  {
+   "id": "c5",
+   "kind": "headline",
+   "at": {
+    "word": "it",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "today",
+    "off": -4,
+    "nth": 0
+   },
+   "tag": "HOW IT BEGAN",
+   "lines": [
+    "Land deals in",
+    "the Middle Ages"
+   ]
+  },
+  {
+   "id": "p6",
+   "kind": "plate",
+   "scene": "street",
+   "at": {
+    "word": "today",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -4,
+    "nth": 0
+   }
+  },
+  {
+   "id": "c6",
+   "kind": "headline",
+   "at": {
+    "word": "today",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -4,
+    "nth": 0
+   },
+   "tag": "TODAY",
+   "lines": [
+    "The border cuts",
+    "through homes"
+   ]
+  },
+  {
+   "id": "p7",
+   "kind": "plate",
+   "scene": "carry",
+   "at": {
+    "word": "so",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "and",
+    "off": -3,
+    "nth": 2
+   }
+  },
+  {
+   "id": "c7",
+   "kind": "headline",
+   "at": {
+    "word": "so",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "and",
+    "off": -3,
+    "nth": 2
+   },
+   "tag": "SO PEOPLE HAVE",
+   "lines": [
+    "Moved a door",
+    "to switch"
+   ]
+  },
+  {
+   "id": "p8",
+   "kind": "plate",
+   "scene": "numbers",
+   "at": {
+    "word": "and",
+    "off": -3,
+    "nth": 2
+   },
+   "until": "end",
+   "first": {
+    "word": "two",
+    "off": -3,
+    "nth": 0
+   },
+   "second": {
+    "word": "numbers",
+    "off": -3,
+    "nth": 0
+   },
+   "open": {
+    "word": "make",
+    "off": 4,
+    "nth": 0
+   }
+  },
+  {
+   "id": "c8",
+   "kind": "headline",
+   "at": {
+    "word": "and",
+    "off": -3,
+    "nth": 2
+   },
+   "until": {
+    "word": "that",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "ONE FRONT DOOR",
+   "lines": [
+    "Sits right on",
+    "the line"
+   ]
+  },
+  {
+   "id": "c9",
+   "kind": "headline",
+   "at": {
+    "word": "that",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "make",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THAT HOUSE HAS",
+   "lines": [
+    "Two numbers,",
+    "one each side"
+   ]
+  },
+  {
+   "id": "c10",
+   "kind": "headline",
+   "at": {
+    "word": "make",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "tag": "MAP STORY",
+   "lines": [
+    "Make yours at",
+    "moody.tools"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "card": "V101",
+ "title": "The year on two fists",
+ "style": "paper theater",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you can read the length of any month off your fists.",
+ "claims": [
+  {
+   "text": "Fists side by side, backs up, counting from a little-finger knuckle with thumbs left out: the knuckles fall on the months of 31 days and the valleys on the shorter ones; July and August are the two first-finger knuckles, with no valley between. The last little-finger knuckle is left over.",
+   "source": "facts.md L53 of the Launch lead, from search summaries of https://en.wikipedia.org/wiki/Knuckle_mnemonic (no page was opened)"
+  },
+  {
+   "text": "January 31, February 28 or 29, March 31, April 30, May 31, June 30, July 31, August 31, September 30, October 31, November 30, December 31.",
+   "source": "the Gregorian calendar"
+  }
+ ],
+ "cta": {
+  "angle": "callback",
+  "words": "Is your birthday on a hill? Tell a chat, and get a cartoon.",
+  "at": 21.05
+ },
+ "credits": [
+  "Voice: Kokoro (af_heart)",
+  "Music: marimba, nylon guitar, and cello of MuseScore General (MIT), played by band.py",
+  "Objects: Sonic Pi samples (CC0)"
+ ],
+ "seconds": 27.0,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V101"
+}

@@ -1,0 +1,16 @@
+{
+ "card": "V120",
+ "title": "The flight that is over before the sandwich",
+ "style": "cut paper, cabin and map",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you know a flight of about a minute.",
+ "claims": [
+  {"text": "The flight from Westray to Papa Westray, in Orkney, is 1.7 miles and is the shortest scheduled flight there is.", "source": "two search results, no page opened: https://en.wikipedia.org/wiki/Westray_to_Papa_Westray_flight and https://www.guinnessworldrecords.com/world-records/63191-shortest-domestic-scheduled-flight.html (Guinness words it as the shortest domestic scheduled flight)"},
+  {"text": "About a minute in the air. (The timetable says longer, about a minute and a half to two minutes, taxiing included; the film says only time in the air.)", "source": "search summaries of the same Wikipedia article and https://www.loganair.co.uk/discover/orkney-inter-isles/"}
+ ],
+ "cta": {"angle": "callback", "words": "Did your snack outlast your trip? Ask a chat for a cartoon.", "at": 17.3},
+ "credits": ["Voice: Kokoro (af_heart)", "Music: vibraphone, nylon guitar, marimba, and cello of MuseScore General (MIT), played by band.py", "Objects: Sonic Pi samples (CC0)"],
+ "seconds": 23.67,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V120"
+}

@@ -1,0 +1,295 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.5,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "fists",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The year on two fists"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "show",
+   "kind": "fists",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "ask": {
+     "word": "ask",
+     "nth": 0,
+     "off": 0
+    },
+    "two": {
+     "word": "two",
+     "nth": 0,
+     "off": 0
+    },
+    "start": {
+     "word": "start",
+     "nth": 0,
+     "off": 0
+    },
+    "side": {
+     "word": "side",
+     "nth": 0,
+     "off": 0
+    },
+    "hill": {
+     "word": "hill",
+     "nth": 0,
+     "off": 0
+    },
+    "valley": {
+     "word": "valley",
+     "nth": 0,
+     "off": 0
+    },
+    "jan": {
+     "word": "january",
+     "nth": 0,
+     "off": 0
+    },
+    "feb": {
+     "word": "february",
+     "nth": 0,
+     "off": 0
+    },
+    "sinks": {
+     "word": "sinks",
+     "nth": 0,
+     "off": 0
+    },
+    "march": {
+     "word": "march",
+     "nth": 0,
+     "off": 0
+    },
+    "april2": {
+     "word": "april",
+     "nth": 1,
+     "off": 0
+    },
+    "may": {
+     "word": "may",
+     "nth": 0,
+     "off": 0
+    },
+    "june": {
+     "word": "june",
+     "nth": 0,
+     "off": 0
+    },
+    "july": {
+     "word": "july",
+     "nth": 0,
+     "off": 0
+    },
+    "from": {
+     "word": "from",
+     "nth": 0,
+     "off": 0
+    },
+    "august": {
+     "word": "august",
+     "nth": 0,
+     "off": 0
+    },
+    "then": {
+     "word": "then",
+     "nth": 0,
+     "off": 0
+    },
+    "down": {
+     "word": "down",
+     "nth": 0,
+     "off": 0
+    },
+    "up": {
+     "word": "up",
+     "nth": 0,
+     "off": 0
+    },
+    "down2": {
+     "word": "down",
+     "nth": 1,
+     "off": 0
+    },
+    "up2": {
+     "word": "up",
+     "nth": 1,
+     "off": 0
+    },
+    "so": {
+     "word": "so",
+     "nth": 0,
+     "off": 0
+    },
+    "birthday": {
+     "word": "birthday",
+     "nth": 0,
+     "off": 0
+    },
+    "tell": {
+     "word": "tell",
+     "nth": 0,
+     "off": 0
+    },
+    "open": {
+     "word": "open",
+     "nth": 0,
+     "off": 0
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "two",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "How long is April? Ask your own hands."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "two",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "a",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "Two fists, side by side. Start at a little finger."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "a",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "january",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "A hill has thirty-one days. A valley has fewer."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "january",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "march",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "January, a hill. February sinks you to your hat."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "march",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "from",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "March, April, May, June, July."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "from",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "then",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "From hand to hand there is no valley: August is a hill too."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "so",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Then down, up, down, up, to December."
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "is",
+    "nth": 4,
+    "off": -5
+   },
+   "text": "So April is a valley: thirty days."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "is",
+    "nth": 4,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Is your birthday on a hill? Tell a chat, and get a cartoon."
+  }
+ ]
+}

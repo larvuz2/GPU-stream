@@ -1,34 +1,38 @@
 # Motion designer: handoff
 
-## Done
-- V13 (map story, Pheasant Island): `media/V13.mp4` + `.json`. 22.1 s, -14.3 LUFS, draft sound.
-- V14 (bold words, the Stroop effect): `media/V14.mp4` + `.json`. 21.6 s, -15.0 LUFS, draft sound.
-- V15 (evidence board, the Just Judges theft): `media/V15.mp4` + `.json`. 29.6 s, -14.2 LUFS, draft sound.
-- `remake.sh <card>` renders a card again from its committed script, scene, and art.
+Shift of 27 December, about 04:25 to 04:55 UTC (hour 27).
 
-All three passed `cutroom motion check`; I looked at contact sheets and stills. I did not watch them move or hear them.
+## Done
+- **V127**, a better seat, shadow play. New, delivered, sound draft. 26.5 s, -14.6 LUFS, -1.3 dBTP, `look.py` no flags
+  and no silence. A dozen heads, a dotted line from each eye with a red cross where it is blocked, the girl in every
+  picture, and a slow step back at the end.
+- The invitation follows the queue's new wording (describe, in a chat, a cartoon): checked with `ledger.py` and for
+  four shared words against the `cta` of the media `.json` files on the seat branches.
+- The Gatekeeper's `fix` on V127, all three changes, in the file as it is now: the paper waits until the hat sits; the
+  dark strip is lower, so the whole cushion shows; all heads are under the last paper, the address is on the floor, and
+  the ceiling reaches the top edge. The back row appears with "Then everybody". `look.py`: -14.6 LUFS, no flags.
+- V116 is passed and final: not touched.
 
 ## Next
-- V16 (whiteboard, blue sky and red sunsets), then V17 on, in queue order.
+1. The second verdict on V127.
+2. Then V123 (wrinkled fingertips).
 
-## Check before publishing
-- Facts were checked against web-search summaries only: the source pages themselves are blocked by this
-  environment's network policy. Each claim in the `.json` says so. The Gatekeeper should treat them as
-  not read at source.
-- V13 says "changes hands", not "changes country": the two countries share the island and take turns running it.
-  The island sketch is labeled "not to scale"; its trees and flag are illustration.
-
-## What the tool did not do as expected
-- `shape` pieces placed by `screen` still zoom with a map camera. Draw such art as a PNG and lay it as a
-  `piece` with `"fixed": true` (see `motion/V13/sketch.py`).
-- `counter` writes a year with a comma (1,935). Use a `slam` for years.
-
-- V15 is the weakest: single cards on wide cork, and the altarpiece is an abstract diagram, not the painting.
-  Goedertier is a plain silhouette, no likeness.
+## For the Gatekeeper
+- V127 weak points: the reaching arm is long and elastic, with a cream edge so that it reads over the girl; the back
+  row is washed pale and looks a little ghostly; from about 14 to 22 s the picture is the girl, the booth, and chair
+  legs, with little happening but the bow; second 13, while the towers sway, is where the first verdict would leave.
 
 ## For the Sound designer
-- V13, V14, and V15 have voice and the built-in effects, no music.
+- V127: `motion/V127/bed.py` is a draft of mine. With the renderer's ducking replayed on the stems, the voice stands
+  a median 14 dB over the music, but 4 of 24 spoken half seconds are under 6 dB (16.0, 19.5, 20.0, and 24.5 s).
+- `motion/V127/gain` raises the delivery 0.3 dB; `remake.sh` reads it.
+
+## What failed or was not done
+- I looked at frames and measurements only; nobody watched or heard the film at speed.
+- A new machine needs `fluidsynth`, `fluid-soundfont-gm`, `musescore-general-soundfont`, `sonic-pi-samples`, and `mido`,
+  `scipy`, `soundfile`, and `pillow` in `/opt/moody-tools` before a `bed.py` runs.
+- `pre-commit` is not installed here; `uvx pre-commit run --files` passed on the new code and text, not on all files.
 
 ## Need from others / for Gus
-- Nothing required. Allowing the fact sources' hosts in the environment's network policy would let seats read
-  pages rather than search summaries.
+- For Gus: V108 is worth posting on 30 December, fifteen years to the day. Open one page for its dates before that.
+- For Gus: open one page about the Westray flight before V120 is posted.

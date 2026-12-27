@@ -1,0 +1,636 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 0.3,
+ "music": null,
+ "sounds": "synth",
+ "style": "straight",
+ "cast": {},
+ "world": {
+  "region": [
+   -20,
+   0,
+   130,
+   70
+  ],
+  "places": [],
+  "labels": [],
+  "borders": "countries"
+ },
+ "camera": [
+  {
+   "at": "start",
+   "view": "wide"
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "title": "bow"
+  },
+  {
+   "at": {
+    "word": "a",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "fold"
+  },
+  {
+   "at": {
+    "word": "from",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "start"
+  },
+  {
+   "at": {
+    "word": "over",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "Alps"
+  },
+  {
+   "at": {
+    "word": "about",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "length"
+  },
+  {
+   "at": {
+    "word": "rule",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "ruler"
+  },
+  {
+   "at": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "walker"
+  }
+ ],
+ "elements": [
+  {
+   "id": "fold1",
+   "kind": "fold",
+   "at": "start",
+   "until": {
+    "word": "from",
+    "off": -3,
+    "nth": 0
+   },
+   "keys": [
+    [
+     "start",
+     0,
+     0,
+     0
+    ],
+    [
+     {
+      "word": "a",
+      "off": -3,
+      "nth": 0
+     },
+     0.7,
+     0,
+     1
+    ],
+    [
+     {
+      "word": "stretches",
+      "off": 6,
+      "nth": 0
+     },
+     1.7,
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "g1",
+   "kind": "globe",
+   "at": {
+    "word": "from",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "rule",
+    "off": -3,
+    "nth": 0
+   },
+   "keys": [
+    [
+     "start",
+     0,
+     11219,
+     5609.5,
+     520,
+     1060,
+     90
+    ],
+    [
+     {
+      "word": "from",
+      "off": -3,
+      "nth": 0
+     },
+     1.3,
+     0,
+     700,
+     1150,
+     1150,
+     0
+    ],
+    [
+     {
+      "word": "never",
+      "off": 0,
+      "nth": 0
+     },
+     1.0,
+     1000,
+     900,
+     1000,
+     1100,
+     0
+    ],
+    [
+     {
+      "word": "over",
+      "off": -3,
+      "nth": 0
+     },
+     1.2,
+     2100,
+     1800,
+     1400,
+     1100,
+     0
+    ],
+    [
+     {
+      "word": "across",
+      "off": -3,
+      "nth": 0
+     },
+     1.3,
+     4800,
+     4400,
+     1000,
+     1100,
+     0
+    ],
+    [
+     {
+      "word": "through",
+      "off": -3,
+      "nth": 0
+     },
+     1.4,
+     6900,
+     6500,
+     1000,
+     1100,
+     0
+    ],
+    [
+     {
+      "word": "to",
+      "off": 0,
+      "nth": 0
+     },
+     1.5,
+     11219,
+     10500,
+     1100,
+     1100,
+     0
+    ],
+    [
+     {
+      "word": "about",
+      "off": -3,
+      "nth": 0
+     },
+     1.3,
+     11219,
+     5609.5,
+     480,
+     1060,
+     90
+    ],
+    [
+     {
+      "word": "kilometers",
+      "off": 0,
+      "nth": 0
+     },
+     1.6,
+     11219,
+     5609.5,
+     520,
+     1060,
+     90
+    ]
+   ],
+   "tags": [
+    [
+     {
+      "word": "from",
+      "off": -3,
+      "nth": 0
+     },
+     -8.9,
+     39.6,
+     "PORTUGAL",
+     46,
+     {
+      "word": "over",
+      "off": -3,
+      "nth": 0
+     }
+    ],
+    [
+     {
+      "word": "over",
+      "off": 0,
+      "nth": 0
+     },
+     9.0,
+     45.8,
+     "THE ALPS",
+     46,
+     {
+      "word": "through",
+      "off": -3,
+      "nth": 0
+     }
+    ],
+    [
+     {
+      "word": "russia",
+      "off": 0,
+      "nth": 0
+     },
+     45,
+     57,
+     "RUSSIA",
+     52,
+     {
+      "word": "to",
+      "off": -3,
+      "nth": 0
+     }
+    ],
+    [
+     {
+      "word": "kazakhstan",
+      "off": 0,
+      "nth": 0
+     },
+     68,
+     49,
+     "KAZAKHSTAN",
+     44,
+     {
+      "word": "about",
+      "off": -3,
+      "nth": 0
+     }
+    ],
+    [
+     {
+      "word": "china",
+      "off": 0,
+      "nth": 0
+     },
+     114,
+     29,
+     "CHINA",
+     54,
+     {
+      "word": "about",
+      "off": -3,
+      "nth": 0
+     }
+    ],
+    [
+     {
+      "word": "thousand",
+      "off": 9,
+      "nth": 0
+     },
+     60,
+     38,
+     "ABOUT 11,000 KM",
+     48,
+     null
+    ],
+    [
+     {
+      "word": "kilometers",
+      "off": 4,
+      "nth": 0
+     },
+     60,
+     18,
+     "found by computer, 2018",
+     32,
+     null
+    ],
+    [
+     {
+      "word": "about",
+      "off": 12,
+      "nth": 0
+     },
+     -8.9,
+     31,
+     "PORTUGAL",
+     34,
+     null
+    ],
+    [
+     {
+      "word": "about",
+      "off": 12,
+      "nth": 0
+     },
+     112,
+     16,
+     "CHINA",
+     34,
+     null
+    ]
+   ]
+  },
+  {
+   "id": "fold2",
+   "kind": "fold",
+   "at": {
+    "word": "rule",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "straight",
+    "off": -2,
+    "nth": 1
+   },
+   "keys": [
+    [
+     "start",
+     0,
+     1,
+     0
+    ],
+    [
+     {
+      "word": "rule",
+      "off": -3,
+      "nth": 0
+     },
+     0.6,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "f",
+   "kind": "flat",
+   "at": {
+    "word": "straight",
+    "off": -2,
+    "nth": 1
+   },
+   "until": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "rule": {
+    "word": "straight",
+    "off": -2,
+    "nth": 1
+   },
+   "splash": {
+    "word": "and",
+    "off": -3,
+    "nth": 0
+   }
+  },
+  {
+   "id": "g3",
+   "kind": "globe",
+   "at": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "stroll": [
+    420,
+    210
+   ],
+   "keys": [
+    [
+     "start",
+     0,
+     11219,
+     900,
+     2300,
+     1180,
+     90
+    ],
+    [
+     "start",
+     4.5,
+     11219,
+     1100,
+     2450,
+     1180,
+     90
+    ]
+   ],
+   "tags": []
+  },
+  {
+   "id": "c0",
+   "kind": "headline",
+   "at": "start",
+   "until": {
+    "word": "a",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "SAGRES TO QUANZHOU",
+   "lines": [
+    "This line",
+    "is straight"
+   ]
+  },
+  {
+   "id": "c1",
+   "kind": "headline",
+   "at": {
+    "word": "a",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "from",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "WHY IT BENDS HERE",
+   "lines": [
+    "A flat map",
+    "stretches the north"
+   ]
+  },
+  {
+   "id": "c2",
+   "kind": "headline",
+   "at": {
+    "word": "from",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "over",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "ON THE GLOBE",
+   "lines": [
+    "From Portugal,",
+    "it never meets the sea"
+   ]
+  },
+  {
+   "id": "c3",
+   "kind": "headline",
+   "at": {
+    "word": "over",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "through",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "STRAIGHT ON",
+   "lines": [
+    "Over the Alps,",
+    "across Russia,"
+   ]
+  },
+  {
+   "id": "c4",
+   "kind": "headline",
+   "at": {
+    "word": "through",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "about",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THE FAR END",
+   "lines": [
+    "through Kazakhstan,",
+    "to the coast of China"
+   ]
+  },
+  {
+   "id": "c5",
+   "kind": "headline",
+   "at": {
+    "word": "about",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "rule",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THE LENGTH",
+   "lines": [
+    "About eleven",
+    "thousand kilometers"
+   ]
+  },
+  {
+   "id": "c6",
+   "kind": "headline",
+   "at": {
+    "word": "rule",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "TRY A RULER",
+   "lines": [
+    "Rule it straight on paper,",
+    "and you get wet"
+   ]
+  },
+  {
+   "id": "c7",
+   "kind": "headline",
+   "at": {
+    "word": "nobody",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "ON FOOT",
+   "lines": [
+    "Nobody is known",
+    "to have walked it"
+   ]
+  },
+  {
+   "id": "c8",
+   "kind": "headline",
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "tag": "MAP STORY",
+   "lines": [
+    "Open",
+    "moody.tools"
+   ]
+  }
+ ]
+}

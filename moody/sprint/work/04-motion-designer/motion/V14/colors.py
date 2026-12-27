@@ -14,7 +14,8 @@ if __name__ == "__main__":
     here = Path(__file__).parent
     for word, ink in (("BLUE", "red"), ("YELLOW", "green"), ("RED", "blue")):
         font = ImageFont.truetype(BLACK, 250)
-        width = int(font.getlength(word)) + 20
-        art = Image.new("RGBA", (max(width, 1040), 340))
-        ImageDraw.Draw(art).text((art.width / 2, 170), word, font=font, fill=INKS[ink], anchor="mm")
+        # Trimmed to its letters, so each word can be laid as wide as the safe area.
+        left, top, right, bottom = font.getbbox(word)
+        art = Image.new("RGBA", (int(right - left) + 20, int(bottom - top) + 20))
+        ImageDraw.Draw(art).text((10 - left, 10 - top), word, font=font, fill=INKS[ink])
         art.save(here / f"word-{word.lower()}.png")

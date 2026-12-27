@@ -1,0 +1,20 @@
+{
+ "card": "V23",
+ "title": "The fox who sold the wind",
+ "style": "theater",
+ "feature": "Motion graphics: the Paper Theater style",
+ "claims": [
+  {
+   "text": "Open moody.tools (the story itself is made up and claims nothing)",
+   "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Paper Theater among the Cut Room's styles)"
+  }
+ ],
+ "credits": [
+  "Story: written for this video",
+  "Voice: Kokoro (Apache-2.0), af_heart",
+  "Fonts: IM Fell English (OFL)"
+ ],
+ "seconds": 18.6,
+ "sound": "draft",
+ "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V23"
+}

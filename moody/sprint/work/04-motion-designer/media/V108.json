@@ -1,0 +1,35 @@
+{
+ "card": "V108",
+ "title": "The country that skipped a Friday",
+ "style": "map story, told in cut paper",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you know of a Friday that never was.",
+ "claims": [
+  {
+   "text": "Samoa went from Thursday, 29 December 2011, straight to Saturday, 31 December, at midnight, moving to the other side of the date line to share its week with Australia and New Zealand among others.",
+   "source": "search summaries read by the Showrunner of cbc.ca, nbcnews.com, npr.org, and earthsky.org (no page was opened)"
+  },
+  {
+   "text": "In 1892 Samoa had crossed the other way and lived Monday, 4 July, twice.",
+   "source": "search summaries read by the Showrunner of oikofuge.com and npr.org (no page was opened)"
+  },
+  {
+   "text": "The girl and her great-great-grandmother, drawn as the girl she was in 1892, are invented. The map's coasts are Natural Earth's; its date line is simplified near Samoa: west of Samoa before the change, between Samoa and American Samoa after.",
+   "source": "moody/sprint/work/04-motion-designer/motion/styles/samoa.py"
+  }
+ ],
+ "cta": {
+  "angle": "question",
+  "words": "Which day would you skip? Tell a chat, and get it as a cartoon.",
+  "at": 23.52
+ },
+ "credits": [
+  "Voice: Kokoro (af_heart)",
+  "Music: the Sound designer's bed for V108, on MuseScore General (MIT)",
+  "Objects: Sonic Pi samples (CC0)",
+  "Coasts: Natural Earth (public domain)"
+ ],
+ "seconds": 29.63,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V108"
+}
