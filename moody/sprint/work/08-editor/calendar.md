@@ -137,7 +137,9 @@ same way. Any later Saturday evening or Sunday does as well. It has passed and i
 | 38 | 3 | demo | V91 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V91.mp4` | V91 | TikTok, Reels, Shorts, X | ready | `/ai-video-editor/` |
 | 44 | 1 | demo | V111 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V111.mp4` | V111 | TikTok, Reels, Shorts, X | ready | `/ai-logo-generator/` |
 | 44 | 2 | film or 3D | V31 | c | `V31-c.mp4` | V31 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
+| 44 | 3 | shader | V126 | a | `claude/sprint-03-shader-artist`: `moody/sprint/work/03-shader-artist/media/V126.mp4` | V126 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-animation/` |
 | 46 | 1 | motion | V97 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V97.mp4` | V97 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 46 | 2 | motion | V132 | a | `claude/sprint-04-motion-designer`: `moody/sprint/work/04-motion-designer/media/V132.mp4` | V132 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-animation/` |
 | 49 | 1 | shader | V100 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V100.mp4` | V100 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 49 | 2 | demo | V72 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V72.mp4` | V72 | TikTok, Reels, Shorts, X | ready | `/ai-floor-plan-generator/` |
 | 52 | 1 | shader | V113 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V113.mp4` | V113 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -201,7 +203,8 @@ V98 and nineteen from V97, which are also things to try.
 At about 07:40 UTC, V128 took V65's row on day 7, two days from V114 and V121, the other stories with a hero (V65 is on
 day 38). V130, a demo, took V91's row on day 8, four days after V104 and four before V115 (V91 is on day 38). V123 took
 V31's row on day 15, thirteen days before V109, the other film about a fingertip (V31 is on day 44). Where a paragraph
-above names an earlier day for V65, V91, or V31, the table is right.
+above names an earlier day for V65, V91, or V31, the table is right. V126 and V132 wait for their mixes on days 44 and
+46; the Gatekeeper wants both among the first fifteen, so move them up once they are mixed and ranked.
 
 **Days 1 to 3 do not move** until Gus has said something: the page of videos is written from them.
 
@@ -225,7 +228,7 @@ V103 on day 7, V105 on day 11, V96 on day 27, V79 on day 35, V97 on day 46, V108
 V89 on day 27, V90 on 3 January, V104 on day 4, V109 on day 28, V111 on day 44, V101 on 1 January, V114 on day 5, V116 on day 7, V121 on day 9,
 V120 on day 31, V112 on day 35, V113 on day 52,
 V117 on day 27,
-V128 on day 7, V130 on day 8, and V123 on day 15.
+V128 on day 7, V130 on day 8, V123 on day 15, V126 on day 44, and V132 on day 46.
 
 | Film | Angle | Words |
 |---|---|---|
@@ -270,6 +273,8 @@ V128 on day 7, V130 on day 8, and V123 on day 15.
 | V123 | swap | "Do you hiccup, blush, or sneeze twice? Describe yours in a chat. Out comes a cartoon." |
 | V128 | swap | "What keeps coming back to you? Describe it in a chat, then watch your cartoon." |
 | V130 | question | "What moved while you slept? Type your guess in a chat, get a cartoon." |
+| V126 | swap | "Who do you leave a light on for? Chat about that night owl, watch their cartoon." |
+| V132 | question | "Lost a sock? Describe its escape in a chat: back comes a cartoon." |
 
 ## The linked pages
 
@@ -278,7 +283,7 @@ Read on 2026-12-26, from the HTML, except where a row says otherwise; none was l
 | Page | Videos | Does it show or name what the video shows? |
 |---|---|---|
 | `/ai-video-editor/` | V91 | Not read by this seat: its `.json` cites it for FilmCraft |
-| `/text-to-animation/` | V92, V94, V20, V86, V82, V85, V87, V75, V81, V77, V80, V69, V65, V70, V71, V64, V62, V67, V06, V08, V25, V32, V53, V61, V63, V66, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55, V68, V78, V74, V101, V109, V114, V121, V116, V120, V112, V113, V127, V129, V117, V123, V128 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
+| `/text-to-animation/` | V92, V94, V20, V86, V82, V85, V87, V75, V81, V77, V80, V69, V65, V70, V71, V64, V62, V67, V06, V08, V25, V32, V53, V61, V63, V66, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55, V68, V78, V74, V101, V109, V114, V121, V116, V120, V112, V113, V127, V129, V117, V123, V128, V126, V132 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
 | `/ai-video-maker/` | V13, V16, V18, V19, V23, V48, V115 | Yes: Map Story, Whiteboard Sketch, Paper Theater, and Shadow Play, with the sky question. It says videos need a plan. Not read by this seat for V115 |
 | `/ai-film-maker/` | V59, V35 | Yes for V35 (two or three style frames) and V59 (a price on each video's card) |
 | `/ai-creative-agent/` | V36, V42 | Yes for V42 (a game in the browser you jump in). No for V36: it does not mention memory |

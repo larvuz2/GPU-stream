@@ -2021,3 +2021,41 @@ Headline: Did the statue move?
 > (El video está en inglés.)  
 
 Check: Passed, with its final sound. The two pictures are drawn, not photographs, and a script of the sprint drove PhotoCraft, not Moody's agent: never say otherwise beside it. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V126 · The lamp that looked up
+
+Headline: Can a street lamp see the stars?
+
+**English** (Shorts title: The lamp that looked up)
+
+> A street lamp wants to see the stars. Its own light is in the way.  
+> Then somebody needs that light. A cartoon drawn in code.  
+> Describe the night owl you leave a light on for in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: El farol que miró hacia arriba)
+
+> Un farol quiere ver las estrellas. Su propia luz no lo deja.  
+> Entonces alguien necesita esa luz. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools para quién dejas una luz encendida, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed with draft sound: waits for its mix. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V132 · The sock on the mountain
+
+Headline: Who takes the socks?
+
+**English** (Shorts title: A sock on the summit)
+
+> He climbed toward the summit, and a sock flew past. Then another.  
+> A mountain has two sides. A cartoon drawn in code.  
+> Describe your lost sock's escape in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: Un calcetín en la cumbre)
+
+> Subía hacia la cumbre y pasó volando un calcetín. Luego otro.  
+> Una montaña tiene dos lados. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools cómo escapó tu calcetín perdido, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed with draft sound: waits for its mix. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
