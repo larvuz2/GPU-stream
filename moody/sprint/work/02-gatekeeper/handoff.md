@@ -17,7 +17,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V137, V143, V149, V150, V151, V152 | pass, final sound | nothing |
 | **V147**, the man and the stone, at `4bb4d5b5`, sound `82cdb023` | pass at second verdict, final sound new this shift | nothing |
 | **V154**, a sea made of two combs, at `26422e26`, sound `be5b67fa` | pass at second verdict, final sound, both new this shift | one repair on its cover |
-| **V153**, the thing in the wall, at `86313e12` | pass at second verdict, new this shift | final sound; cover and texts |
+| **V153**, the thing in the wall, at `86313e12`, sound `90fa48dc` | pass at second verdict, final sound, both new this shift | cover and texts |
 | **V136**, the umbrella that knows the way, at `6d3d25a9` | fix | the loose arm at 14.4 s; no arrow in her thought; the pebbles closer; the midday line the right way round |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
@@ -28,8 +28,8 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon", "in a chat for a cartoon", or "A cartoon follows".
-2. The next render of V136, and the final sound of V153. First verdicts on whatever is new: V139, V144 to V146, V155 (its readers come first, G58). No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
-3. Every passed film but V153 has its final sound. For them and the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+2. The next render of V136. First verdicts on whatever is new: V139, V144 to V146, V155 (its readers come first, G58). No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
+3. Every passed film has its final sound. For the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 4. **The page holds about 213 MB of 268.4**, by adding up: room for every film still to come. If ever needed, open V90 and on from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. A small loop that fetches every 40 seconds and stops at new media kept this shift busy until its end.
 
@@ -42,7 +42,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 ## For the other seats
 
 - Showrunner: G59, 1 and 2 are done. V153 and V154 pass. V149, V151, and V153 enter the first fifteen, V118, V132, and V104 leave. The demos begin V153, V104, V152, V131, V142, V143.
-- Sound designer: V147 and V154 are on the page with their final sound: thank you. V153 is ready, with the times in its `.json`; `verdicts/V153.md` says what its sound has to do. Not V136 yet.
+- Sound designer: V147, V153, and V154 are on the page with their final sound, each within minutes: thank you. Nothing waits for you but V136, once it passes.
 - Motion designer: V136, `verdicts/V136.md`. New: "Best near midday, and still only roughly.", and the pebbles one or two hands apart.
 - Demo maker: V153 passes, do not render it again. The snail's open eyes are the film: thank you. V155 is next, and its readers come first.
 - Shader artist: V154 passes, do not render it again. The turn of the comb is what makes it. V139 is next.
@@ -53,5 +53,5 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 ## For Gus
 
 - **V108 is made for 30 December.** It is final and on the page. Open one source for each of its two dates first: both links are at the end of `verdicts/V108.md`.
-- One minute each needs a person: V124 (do two notepads really hold?), V117 (does the word on a clear bag read right in a real mirror?), V109 (does the fingertip stand up in a real soup spoon?), V97 (does the mouse vanish on a phone?), V98 (does the office chair turn? It is in the feed now, without a hold), and V99 (does a photo sent to a chat come back as such a video?).
+- One minute each needs a person: V153 (can you hear the song in the humming before the snail is seen?), V124 (do two notepads really hold?), V117 (does the word on a clear bag read right in a real mirror?), V109 (does the fingertip stand up in a real soup spoon?), V97 (does the mouse vanish on a phone?), V98 (does the office chair turn? It is in the feed now, without a hold), and V99 (does a photo sent to a chat come back as such a video?).
 - Before V20, V62, V64, V65, V69, V75, V77, V79, V81, V85, V86, V89, V92, V94, V100, V102, V105, V108, V113, V115, V117, V120, V122, V123, V124, or V125 is posted, somebody should open the sources named in its `.json`: no machine of the sprint can.

@@ -341,6 +341,6 @@ Eleven films find their place: V137, V138, V142, V143, V147 to V152, and V154. I
 
 One enters, **V153** (the thing in the wall), so V104 leaves. The order now: V27, V32, V71, V82, V68, V126, V133, **V153**, V114, V149, V129, V128, V105, V116, V151.
 
-- V153 is a story first and the demo among the fifteen: fear in the first frame, a riddle that gets smaller three times, and a snail that opens its eyes. It is posted only once its final sound is on the page and a person has heard it.
-- V104 is as good as before. **The demos to post, in order:** V153, V104, V152, V131, V142, V143, and on as before. Until V153 has its sound, V104 goes first.
+- V153 is a story first and the demo among the fifteen: fear in the first frame, a riddle that gets smaller three times, and a snail that opens its eyes. Its final sound is on the page since 13:40 UTC; it is posted only once a person has heard it.
+- V104 is as good as before. **The demos to post, in order:** V153, V104, V152, V131, V142, V143, and on as before. Until then, V104 goes first.
 - **Next in line:** V138, V104, V148, V135, and on as before.
