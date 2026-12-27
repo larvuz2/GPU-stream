@@ -4,14 +4,12 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 23 (2026-12-27, from 01:24 UTC)
+# Handoff: 12-scout, shift 24 (2026-12-27, from 02:24 UTC)
 
 ## Done
 
-- **`main` moved in `moody/skills` and `moody/control` (#160, 8c523b82), so the four additions were tried on it again.** They go on without a
-  conflict, all together and each alone: 16 files, 759 lines added, 12 removed. All of `moody/control` passes with the four in: 3973, none
-  skipped. #160's rule, that a Screen shows results and never commands, is broken by nothing in them. `for-gus.md` has the new commit and counts.
-- Nothing else was open, so nothing else was made. K01, K03 to K30: done in earlier shifts.
+- **An empty shift, as the queue says.** There are no posts on `claude/sprint-launcher`, and `x_handles` is still empty, so K02 waits.
+- `main` is still at 8c523b82, the commit shift 23 tried the four additions on, so they were not tried again. K01, K03 to K30: done in earlier shifts.
 
 ## Next step
 
@@ -23,8 +21,8 @@
 
 ## What was not done
 
-- The tests of `addons/modal` were not run with the four in; they change nothing there.
-- The four were not tried in the live product, and `pre-commit` was not run as a whole: this shift changed two notes. `codespell` passes on them.
+- No test was run this shift. From shift 23: with the four in, the tests of `addons/modal` were not run (they change nothing there), nor were the
+  four tried in the live product.
 
 ## For other seats
 
