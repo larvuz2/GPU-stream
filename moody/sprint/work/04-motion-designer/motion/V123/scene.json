@@ -1,0 +1,325 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.3,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "wrinkle",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The bath"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "bath",
+   "kind": "soak",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "soaked": {
+     "word": "soaked",
+     "nth": 0,
+     "off": 0
+    },
+    "then": {
+     "word": "then",
+     "nth": 0,
+     "off": 0
+    },
+    "message": {
+     "word": "message",
+     "nth": 0,
+     "off": 0
+    },
+    "nerves": {
+     "word": "nerves",
+     "nth": 0,
+     "off": 0
+    },
+    "narrow": {
+     "word": "narrow",
+     "nth": 0,
+     "off": 0
+    },
+    "like": {
+     "word": "like",
+     "nth": 0,
+     "off": 0
+    },
+    "and": {
+     "word": "and",
+     "nth": 0,
+     "off": 0
+    },
+    "poles": {
+     "word": "poles",
+     "nth": 0,
+     "off": 0
+    },
+    "out": {
+     "word": "out",
+     "nth": 0,
+     "off": 0
+    },
+    "message2": {
+     "word": "message",
+     "nth": 1,
+     "off": 0
+    },
+    "stops": {
+     "word": "stops",
+     "nth": 0,
+     "off": 0
+    },
+    "smooth": {
+     "word": "smooth",
+     "nth": 0,
+     "off": 0
+    },
+    "do": {
+     "word": "do",
+     "nth": 0,
+     "off": 0
+    },
+    "hiccup": {
+     "word": "hiccup",
+     "nth": 0,
+     "off": 0
+    },
+    "blush": {
+     "word": "blush",
+     "nth": 0,
+     "off": 0
+    },
+    "sneeze": {
+     "word": "sneeze",
+     "nth": 0,
+     "off": 0
+    },
+    "twice": {
+     "word": "twice",
+     "nth": 0,
+     "off": 0
+    },
+    "describe": {
+     "word": "describe",
+     "nth": 0,
+     "off": 0
+    },
+    "comes": {
+     "word": "comes",
+     "nth": 0,
+     "off": 0
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "soaked",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Your fingers got old in one bath."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "soaked",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "then",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Soaked up water?"
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "a",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Then why not your belly?"
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "a",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "your",
+    "nth": 3,
+    "off": -5
+   },
+   "text": "A message runs down your arm."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "your",
+    "nth": 3,
+    "off": -2
+   },
+   "until": {
+    "word": "and",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Your nerves narrow the blood vessels in your fingertips,"
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "and",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "like",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "and the skin folds,"
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "like",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "out",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "like a tent with its poles pulled in."
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "out",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "the",
+    "nth": 4,
+    "off": -5
+   },
+   "text": "Out of the water, the message stops."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "the",
+    "nth": 4,
+    "off": -2
+   },
+   "until": {
+    "word": "do",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "The skin lies smooth again."
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "at": {
+    "word": "do",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "describe",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Do you hiccup, blush, or sneeze twice?"
+  },
+  {
+   "id": "c10",
+   "kind": "caption",
+   "at": {
+    "word": "describe",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "out",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "Describe yours in a chat."
+  },
+  {
+   "id": "c11",
+   "kind": "caption",
+   "at": {
+    "word": "out",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Out comes a cartoon."
+  },
+  {
+   "id": "c12",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}

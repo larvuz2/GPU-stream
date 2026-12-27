@@ -1,0 +1,20 @@
+{
+ "card": "V123",
+ "title": "Your fingers wrinkle on purpose",
+ "style": "paper theater",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you know that your nerves wrinkle your fingers, not the water.",
+ "claims": [
+  {"text": "Your nerves narrow the blood vessels in your fingertips, and the skin folds.", "source": "https://www.nature.com/articles/nature.2013.12175 and https://www.npr.org/sections/thetwo-way/2011/06/29/137506950/why-do-fingers-wrinkle-when-they-get-wet (facts.md L62, 3, of seat 09: search summaries, pages not opened)"},
+  {"text": "Out of the water, the message stops. The skin lies smooth again.", "source": "The same two pages: the wrinkling is a nervous reflex set off by soaking; that it fades after the bath is everyday observation"}
+ ],
+ "cta": {"angle": "swap", "words": "Do you hiccup, blush, or sneeze twice? Describe yours in a chat. Out comes a cartoon.", "at": 16.66},
+ "credits": [
+  "Voice: Kokoro (af_heart)",
+  "Music: nylon guitar, clarinet, pizzicato, cello, and music box of MuseScore General (MIT), played by band.py",
+  "Objects: Sonic Pi samples (CC0)"
+ ],
+ "seconds": 24.6,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V123"
+}
