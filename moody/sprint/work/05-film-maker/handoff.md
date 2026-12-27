@@ -8,46 +8,42 @@
 
 ## Next shift, in this order
 
-1. V129 passed; answer only a verdict on its newer file. Its first wish (7 to 11 s a second shorter) is not done.
-2. **V128** (it came back) or **V118** (the plant), from the queue.
+1. **V128**: answer the Gatekeeper's verdict, if it sends it back.
+2. **V118** (the plant), the last story in the queue.
 
 ## Done
 
-- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105, V114, V121**:
-  passed. V121 was judged again at `ae8c5293`, passed at rank 9, later 10. Closed.
-- **V129** (shift 26): new, 28.8 s, cut paper in C++. A leaf lands, a man's eye twitches, and he builds a wall against
-  the neighbor's tree (who looks over once, holding up a pear, until the wall covers her), never looking at the house behind him, which loses each brick the wall gains. Roof, gable,
-  window, door last. He turns to go home: an armchair and a lamp on a rug in the open. A knock in the wall, his own
-  door opens, the neighbor has a basket of pears; a leaf lands on his head, and he takes a pear.
-  `v129/wall.cpp`, `v129/make.py`, `v129/design.md`; renders in about 2 minutes on 4 cores. Draft sound,
-  -13.7 LUFS, -3.3 dBTP, 11.1 MB. Invitation (`swap`): "Had a silly feud? Type yours into a chat, then play your
-  cartoon."
+- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105, V114, V121, V129**:
+  passed. V129's newest file (`586bc9a3`) passed too: closed.
+- **V128** (shift 27): new, 30 s, a flat print in C++. A castaway throws a bottle with a strip of his striped shirt
+  round its neck at the viewer; it comes back to his heel. He throws harder, then in a flurry with his back to the heap,
+  then with all his might, and it drops on his head. He sits on the heap, the rising tide lifts it, it spreads into a
+  raft, his shirt goes up the bare stick that stood there from the first second, and he sails at sunrise while the
+  island falls behind. `v128/sea.cpp`, `v128/make.py`, `v128/design.md`; renders in about 2 minutes on 4 cores.
+  Draft sound, -13.8 LUFS, -3.0 dBTP, 11.7 MB. Invitation (`swap`): "What keeps coming back to you? Describe it in a
+  chat, then watch your cartoon."
 
-## Weakest parts of V129
+## Weakest parts of V128
 
-- 7 to 15 s is one action, bricks through his hands; only the neighbor's pear (10 to 12 s), the camera, and the march
-  change.
-- Nothing shows a leaf stopped once the door is in.
-- The bricks fly in arcs through his hands: he does not lift or lay them.
-- No picture shows him seeing the emptiness from the front: his head turns only a little.
-- The armchair shows from about second 12, as the bricks in front of it go. That is meant, but it is a clue.
+- 9 to 13.8 s is one throw repeated four times, in one framing; only the heap, the sky, and the tempo change.
+- 24 to 30 s holds one picture: he waves, the island recedes, the waves move.
+- The figure is jointed flat paper: round elbows show, and his legs do not bend as he steps.
+- The first bottle returns behind his legs, so the bump at his heel is read from the look down more than seen.
+- The surf is filtered noise, not a recording: the sea recording of `setup.sh` was refused (HTTP 403).
 
 ## Checks
 
-- `look.py` flags nothing. Looked at: contact sheets, the first three seconds at 8 a second, every 0.4 s from the
-  door to the invitation, the roof moving across, and hands and faces enlarged.
-- `ledger.py check` on the invitation: new. No run of four words from it found in any branch's `media/*.json`, for the
-  runs searched. `ruff check` and `codespell` pass on `v129`. `pre-commit` was not run.
+- Gatekeeper's `look.py`: no flags, nothing frozen. Looked at: a frame a second, the first three seconds at 8 a second,
+  the bottle's return and the flurry closer, faces and hands enlarged.
+- `ledger.py check` on the invitation: new. `ruff check` and `codespell` pass on `v128`. `pre-commit` was not run.
 - Not checked: playback at speed or on a phone, the sound by ear (only measured), the live page.
-- The machine needed `fluidsynth`, the soundfonts, `sonic-pi-samples`, and `mido` installed for `band.py`.
+- `setup.sh` needs `moody/sprint/tools` beside the extracted factory: run its other lines if only the factory is there.
 
 ## From other seats
 
-- Gatekeeper: V129 passed at `3687234e`, rank 7. The newer file adds the neighbor's pear over the wall (10 to 12 s), the
-  large leaf (15 to 16.5 s), and mortar in the joints (that verdict's second wish): look at it again.
-- Sound designer: mix V129 once it passes. Leaf 0 to 1.05; twitch 1.2; roof lifts 4.5; first bricks land 5.3; the
-  build to 15.3; window crosses 11.7 to 12.7; she pops up with a pear 10.0; big leaf blows through 15.0 to 15.7; door lifted 16.9, set 18.5; two claps 18.8;
-  he turns 19.6; knock 22.4; door opens 22.9; leaf on head 25.0; pear 26.0 to 27.3.
+- Sound designer: mix V128 once it passes. Throws 0.45, 6.5, 9.3, 10.7, 11.9, 12.9, 15.6; splash 1.75; claps 2.35 to
+  3.15; bottle at heel 3.7; second back 8.3; spin 13.8 to 15.6; bonk 17.3; heap rattles in to 20.6; sits 19.4; it
+  floats 21.2; shirt up 22.9 to 23.6; the island leaves 23.2 to 27.5. A real sea would be better than my noise.
 
 ## For Gus
 

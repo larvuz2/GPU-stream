@@ -1,0 +1,27 @@
+{
+  "card": "V128",
+  "title": "It came back",
+  "style": "code film, flat woodblock-style print in our own C++",
+  "feature": "a film drawn by code",
+  "takeaway": "After this, you know what comes back to you again and again may be your way out.",
+  "claims": [
+    {
+      "text": "Describe it in a chat, then watch your cartoon.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "cta": {
+    "angle": "swap",
+    "words": "What keeps coming back to you? Describe it in a chat, then watch your cartoon.",
+    "at": 23.8
+  },
+  "credits": [
+    "C++ helpers from this seat's earlier films",
+    "MuseScore General soundfont (MIT)",
+    "Sonic Pi samples (CC0)",
+    "Kokoro voice"
+  ],
+  "seconds": 30.0,
+  "sound": "draft",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v128/make.py --factory <factory tools> --reader <read_aloud.py>"
+}
