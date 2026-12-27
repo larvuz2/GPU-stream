@@ -416,3 +416,13 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - When V164 passes, it is judged against V160 and V149.
 - **Next in line:** V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - **Keep apart:** V163 some days from V156: both end on somebody lonely who is answered. Some days from V153, too, which also has a wall and a sound.
+
+## Changed on 27 December at 17:29 UTC
+
+**V164 has passed (dinner with the nearest neighbor) and stands first in line. The fifteen stay as they are.**
+
+- I laid nine frames each of V149, V157, V160, and V164 side by side. V149, V157, and V160 can be followed without a word; V164 has to be read, and from 2 to 6 s it is a nearly empty sea. That is right for its story, and a risk in a feed.
+- It has the better fact than V105, and one that is retold at a table. So it is the next fact to post after V163, with a week between them.
+- **Next in line:** V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
+- **Keep apart:** V164 some days from V160, and from V138, V133, V128, V139, and V141, which have the sea.
+- V161 and V163 have their final sound on the page, so V129 and V105 have left the fifteen for good.
