@@ -43,7 +43,7 @@ The paper boat and the snail below are the best. What confused them is repaired.
 
 ## To make one pull request of the four
 
-These commands were run in a fresh clone of today's `main` (b700d507, 27 December, 00:30 UTC), up to the commit, and pushed nowhere. #156 and #159, which changed some of the same pages, are in that `main`: no conflict. The page on clips where
+These commands were run in a fresh clone of today's `main` (8c523b82, 27 December, 01:30 UTC), up to the commit, and pushed nowhere. #156, #159, and #160 are in that `main`: no conflict, for the four together or for each one alone. The page on clips where
 little moves was also run on a model made with #159's new asset kit, in Blender 5.3.1: it matches whole frames to under 1 of 255, also when only the model's own name is given.
 
 ```sh
@@ -64,5 +64,5 @@ git push -u origin moody-four-recipes
 3. `moody/skills/code-film`
 4. `moody/skills/motion moody/control/test_api.py`
 
-All of `moody/control` ran on that clone: 3775 passed, 197 skipped, none failed. The skipped ones were all shader tests that wanted a shader compiler and graphics libraries; with those installed, the two files they are in passed whole (202, none skipped).
+All of `moody/control` ran on that clone with the four together, a shader compiler and graphics libraries installed: 3973 passed, none skipped, none failed.
 The tests of #159's own Blender tools were not run.
