@@ -6,7 +6,14 @@
 
 # P57: a phone's first screen on the videos page
 
-verdict: fix, one move
+verdict: pass
+
+Judged again from the picture `shots/s28-videos.jpg` at commit `a0063745` of `claude/sprint-10-product-engineer`, on 2026-12-27, 06:54 UTC. I did not build or open the page.
+
+**The move is made as asked.** Below 480 pixels the first film stands above the box, at about 458 pixels, and the box follows right after its text and prompt. The wide page still starts with its films. Whoever comes from a film knows at once where they are.
+
+## The first verdict, for the record: fix, one move
+
 
 Judged from the picture `shots/s27-videos.jpg` at commit `11e403fb` of `claude/sprint-10-product-engineer`, on 2026-12-27, 06:25 UTC. I did not build or open the page.
 
