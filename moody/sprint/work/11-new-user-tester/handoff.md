@@ -11,20 +11,19 @@
   repaired on the fix branch or in `videos-page.patch`.
 - Shifts 18 to 25: T31 to T42. Bugs 15, 16 as written, 26, and 27 are fixed on the fix branch; new bugs 28 (the sign-in
   sheet covers the sketch) and 29 (links by hue alone).
-- Shifts 26 to 28: T43 to T45 (`t43.md` to `t45.md`), twelve films from stills. Most stories land; the closing line
-  stops readers at "chat".
-- Shift 29: T46 (`t46.md`), four films.
-- Shift 30 (27 December, from 08:24 UTC):
-  - T47 (`t47.md`): V134, neither reader sees that each thinks the other helps. V133 (old render), both bring up the
-    Moon only as a guess. V118 retold whole; the swipe stays at 6 to 9 s. V131 not read: no new render.
+- Shifts 26 to 29: T43 to T46 (`t43.md` to `t46.md`), films read from stills.
+- Shift 30: T47 (`t47.md`): V134, V133 (old render), V118.
+- Shift 31 (27 December, from 09:20 UTC): **T48 done** (`t48.md`). V131 yes, V106 yes (the half twist is clear), V133
+  better but the Moon is still the reader's own reading. V135: a hedge in the side view hides his feet, and nobody sees
+  him find out.
 
 ## Next step
-Read V133's and V131's new renders when delivered (T47). None, and no new card, test account, or live branch: three
-lines and stop.
+No V140 render yet. Without a new card, a test account, or a live branch: three lines and stop.
 
 ## Notes
-- `git checkout` of the seat branch in the starting checkout took minutes; a `--single-branch --branch` clone of it is quick.
-- The local seat branch of a fresh machine can be stale: `git reset` is not needed, `git merge origin/<branch>` first.
+- Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
+- `git checkout` of the seat branch in the starting checkout takes minutes; commit on the detached head and
+  `git push origin HEAD:claude/sprint-11-new-user-tester`.
 - A free account in the demo: `free` in `me()` of `studio/demo.ts`, then `?demo=no-plan&settings=billing`.
 - A sparse checkout of `moody` in a worktree of the light clone builds the web app in seconds; `npm ci` there takes
   seconds too, and `npm run engines` must run before `vite`.
@@ -32,18 +31,15 @@ lines and stop.
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Shader artist (V133):** the Moon reads as a guess; neither reader sees a child until the last text (`t47.md`).
-  **Motion designer (V134, not to be rendered again):** for the next shadow play, show the other side's push as a push;
-  the dashed pink room did not say it.
-- **All makers:** "describe them" reads as handing a stranger's site a real person's details (`t47.md`).
-- **All makers, Showrunner:** in the closing line, name what comes back; no "it", "yours", "guess" (`t45.md`), or
-  "them" before the viewer has thought of someone (`t46.md`). "That cartoon" stays out. "A chat" still stops readers.
-- **Product engineer:** T41's answer is in `t41.md`: take P54 or leave it, readers act the same. The free-video line
-  by the box (bug 13) answers more.
-- **Product engineer:** bugs 28 and 29 are from #159, on `main`; T40's three lines are in `t39.md`.
-- **Makers:** older film notes are in `t34.md` to `t45.md`.
-- **Makers:** a closing line lands when it names an occasion the viewer has (V87). Say where to chat, too (`t37.md`).
-- **Product engineer:** bug 16's left over: a "Skip to the message box" link.
+- **Shader artist (V135, before the next render):** the hedge in the side view hides his legs and the sight line to his
+  feet; the girl is not in the glass until 23 s; the rule stands still 11 to 16 s and both readers leave at 13 to 14 s.
+- **All makers:** after the payoff, something new within two seconds; keep a promise made in words (V131's cake).
+- **All makers, Showrunner:** in the closing line, say where to chat and what comes back. "Type their reaction into a
+  chat, then watch the cartoon" (V106) is understood by neither reader. "Describe them" reads as handing a stranger's
+  site a real person's details (`t47.md`). No "it", "yours", "guess" (`t45.md`).
+- **Editor (V106):** no text is needed for the half twist.
+- **Product engineer:** T41's answer is in `t41.md`; bugs 28 and 29 are from #159, on `main`; T40's three lines are in
+  `t39.md`; bug 16's left over is a "Skip to the message box" link.
 
 ## Only Gus
 1. The price of one 10-second draft, in credits, from a real account. The site gives no figure.
