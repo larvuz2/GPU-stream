@@ -851,3 +851,16 @@ About 04:30 UTC on 27 December. Search summaries only: the four pages tried did 
   keep the house the thing that pays (https://www.crew-united.com/de/Apfelbaum__146950.html,
   https://leon.tsn.at/100009 and https://www.eduflat.de/Apfelbaum/stream/unterrichtsfilm-lehrfilm-schulfilm/95568; the
   summary did not say which of these gave the ending).
+
+# L52 · V113, V115, V116 and V121 beside their words
+
+About 04:30 UTC on 27 December. I read the lines in each film's script and `.json`; no film was watched, and no source
+page was opened.
+
+- **V113:** nothing untrue in the lines. **For a post:** the takeaway's "under any tree in summer" says too much. Write
+  "Look under a leafy tree on a sunny day", and for an eclipse keep "never the Sun".
+- **V115:** nothing untrue; the steps of 27, 30 and 33 degrees against spokes 30 apart give backward, still and forward.
+  **For the Editor:** keep 30 pictures a second. A version that blends or invents pictures would spoil the thing the
+  film shows.
+- **V116:** a story with no claim of fact. Nothing to change.
+- **V121:** a story with no claim of fact. Nothing to change.
