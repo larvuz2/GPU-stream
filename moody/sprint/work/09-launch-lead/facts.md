@@ -1041,3 +1041,52 @@ About 09:35 UTC on 27 December. Search summaries and arithmetic done here. No so
   rule. No line explains it.
 - **Ships tied to bergs:** one undated excerpt in a search summary speaks of bergs as moorings and of towing against the
   wind (https://excerpts.numilog.com/books/9781894463683.pdf). Too thin for a spoken line. The rope stays a picture.
+
+# L52 and L65 · V106, V122, V124, V135 (and V131 once more)
+
+About 09:40 UTC. I read each `.json`, the verdicts, and V131's caption list. No film was watched. New lines below say
+"new" to `ledger.py check`; nobody outside has read them.
+
+- **V106:** claims hold (computed in the maker's own file). The line can be said. Leave it: it has passed.
+- **V135:** the claim is L67's, word for word. The line does not say where to type. Better:
+  **"Which outfit escaped your front door by mistake? Describe that outfit in a chat: cartoon catwalk."**
+- **V122:** claims hold as written. For the last line the Gatekeeper asks for:
+  **"Who is loudest near you? Tell a chat about that racket, see them drawn."**
+- **V124:** claims hold, search summaries only. "What do you both grab?" leaves a stranger asking who "both" are. If the
+  film is rendered again anyway: **"What do you fight over at home? Tell a chat, watch cartoon rivals."**
+- **V131, still open:** the caption at 18.9 s still says "A photo too dark to see is often not empty", from a 16-bit
+  file. It passed with it. A viewer's own 8-bit phone photo holds far less in the dark. **"A photo too dark to see can
+  hide more than you think."** is the safe one. One caption, if the Showrunner thinks it worth a render and a mix.
+
+# L69 · Three things to try with what lies at home
+
+About 09:40 UTC. Search summaries only; none was tried by hand. None is in the factory's titles or reserve. I searched
+the sprint's cards and media titles for the subjects and saw none.
+
+**1. The egg that starts again.**
+- Safe: **"You stopped the shell. The inside was still going."**
+- False: that the yolk "remembers", or that any egg does it (a hard-boiled one stays stopped).
+- One sees: spin it on a plate, stop it with one finger, lift the finger at once, and it turns again. **Everybody
+  expects it to stay still.** The boiled one beside it does.
+- Care: a plate with a rim, so it cannot roll off; a boiled egg that has cooled; wash hands after the raw one.
+- https://www.jpl.nasa.gov/edu/teach/activity/planetary-egg-wobble-and-newtons-first-law/ and
+  https://physics.montana.edu/demonstrations/apparatus/1_mechanics/demos/spintheegg.html
+
+**2. Two fingers and a broom.**
+- Safe: **"Slide your fingers together under it, and they meet under its balance point."**
+- False: "in the middle" (only for an even stick), or that a jerk works as well (slowly).
+- One sees: a broom lies across two fingers, one near each end. **Everybody expects them to meet halfway**, or the
+  broom to tip off. They take turns and arrive together near the head, and the broom stays.
+- Care: a wooden spoon does the same and hurts nobody if it falls; nothing sharp, nothing of glass.
+- https://sfu.ca/phys/demos/demoindex/mechanics/mech1j/meter_stick_fingers.html and
+  https://www.vanderbilt.edu/physicsdemonstration/davesdemos/demonstrations/demo208.htm
+
+**3. The light in the remote.**
+- Safe: **"Your phone's camera may see a light that you cannot."**
+- False: "every phone" or "every camera": many block it, often more on the back than the front.
+- One sees: press a button on a TV remote, look at its tip: nothing. Look at it through the phone: a blinking dot.
+  **Everybody expects the screen to show what the eye shows.**
+- Care: a TV remote only, never a laser pointer. If no dot shows, try the other camera.
+- https://www.sony.ca/en/electronics/support/televisions-projectors-lcd-tvs/klv-23hr1/articles/00223964 and
+  https://www.scienceweek.net.au/?p=7838
+- Well known: never "secret" or "nobody knows".
