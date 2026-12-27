@@ -6,6 +6,18 @@
 
 # The invitation at the end: which kind works?
 
+## The plain line (K33): three lines for makers
+
+1. **Holds**: say it with "describe" or "type". All 32 readers of such a line knew what to do and that a cartoon comes back; of the films' own lines, 12 and 14 of 16. Never "chat it into", "message a chat", or "dare a chat": all 16 stumbled there.
+2. **Does not hold**: a plain second half does not save an odd first half. "What wobbles in your week?" and "describe its wait" were read twice all the same. Ask in words the viewer would use, about something nearly everybody has.
+3. **Open**: where the chat is. "To Moody" settles it for more readers (11 of 16 against 3), but 15 of 16 then ask who Moody is. So do not add it for now, and leave the address standing to the last frame.
+
+- **Like this**: "Where's your old shirt now? Type a guess in a chat, get a cartoon." The best of the twelve: three readers of four read it once and found nothing odd.
+- **Not like this**: "Ever had a bag land before you? Chat its wait into a cartoon." Four of four read it twice and called it broken.
+
+By the rule set beforehand the test **says nothing** for the plain sentence as a whole (clear in every way: 1 of 16, against 0), and refutes naming Moody (0). The three lines come from its parts, and the second from one film only
+(`trials/plain-line/`). It replaces "chat it into a film" wherever this page still shows it as an example.
+
 ## Where the address stands (K29): not settled, and not what stops people
 
 Three endings for each of four films, twelve fresh readers, sixteen answers for each ending, the rule written first (`trials/address/`).

@@ -34,3 +34,28 @@ for (`reader.md`).
 **Known beforehand.** One model reads stills and written words, and nobody hears a voice. B and C also open with a slightly shorter question in V115 and V121, and end on the clipped ", get a cartoon", since a line may have sixteen words at most: so A
 against B compares whole lines, and only B against C compares one thing. In V116, A promises a film and B and C a cartoon. Asking whether they read it twice invites a yes. A reader's second film comes after an address
 already seen, so the first films are also counted alone. Would they go? Not asked: 0 of 48 said yes in K29.
+
+# The result
+
+By the rule: **it says nothing about the plain sentence, and naming Moody is refuted.** Clear answers, all four yes: A 0 of 16, B 1, C 0. *Once* decided it: nearly every reader called some words of every line odd.
+
+| Of 16 answers each | A, the film's own | B, plain | C, plain, to Moody |
+| --- | --- | --- | --- |
+| **clear**, which decides | 0 | 1 | 0 |
+| *do*: tell a chat something of your own | 12 | 16 | 16 |
+| *where*: at moody.tools, or with Moody | 5 | 3 | **11** |
+| *back*: a cartoon or film about it | 14 | 16 | 16 |
+| *once*: read once, nothing odd | 0 | 3 | 0 |
+
+- **One difference reaches five**: *where*, C over B by eight. The other three stay below it. First films alone, of four each, *where*: 1, 0, 2.
+- **It has a price**, and that is why C fails: fifteen of its sixteen readers ask who or what Moody is, a bot, a person, or an app.
+- **By film**, in A, B, C of four each: *do* is 4 everywhere but V115's own line, 0 ("Dare a chat to film them": nobody saw that one tells it something). *Once* is 0 everywhere but V114 in B, 3.
+
+What follows was read out of the answers afterward, by me, and no rule was set for it:
+
+- **In A all sixteen stumble over what is done with the chat**: "chat its wait into", "message a chat", "dare a chat". "Broken" is their word for it again and again. T43 saw the same.
+- **In B the stumbling moves to the other words**: "What wobbles in your week?", "fool us too", "describe its wait" (heard as "weight"). V114's question, "Where's your old shirt now?", is the only one in everyday words, and three of its four readers had nothing to object to.
+- So a plain second half does not save an odd first half. That is a guess from one film of four.
+- Several ask what to do if it never happened to them: a bag that landed first, wheels that fool.
+
+`answers.csv` has every answer and what the judge said of it. The judge could tell the versions apart where a reader quotes the line. Each reader found the text of `reader.md` as a file in their folder.
