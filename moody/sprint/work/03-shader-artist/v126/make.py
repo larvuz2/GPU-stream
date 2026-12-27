@@ -36,8 +36,8 @@ TEXT_X = 515
 WHITE, LIME = (255, 255, 255), (198, 255, 61)
 # When each line starts, what is said, and the caption, with `|` between its rows.
 LINES = (
-    (22.6, "Who do you leave a light on for? Tell it in a chat, get a cartoon.", "who do you leave|a light on for?|tell it in a chat,|get a cartoon."),
-    (27.1, "Moody dot tools.", ""),
+    (22.5, "Who do you leave a light on for? Chat about that night owl, watch their cartoon.", "who do you leave|a light on for?|chat about that night owl,|watch their cartoon."),
+    (27.6, "Moody dot tools.", ""),
 )
 
 
@@ -104,17 +104,22 @@ def music(work: Path) -> np.ndarray:
     from band import Band
 
     band = Band(bpm=60, seed=126, loose=0.8, room=0.6)
+
+    def timed(name: str, notes: list, **options: float) -> None:
+        """Play notes written in the story's seconds at their place on the film's clock."""
+        band.play(name, [(film(note[0]), *note[1:]) for note in notes], **options)
+
     # craning, then the one star
     band.play("harp", [(0.0, 1, "A3", 0.5), (0.5, 1, "E4", 0.45), (1.0, 1, "A4", 0.5), (1.5, 1, "C5", 0.55), (2.0, 0.5, "B4", 0.45)])
-    band.play("celesta", [(2.7, 1.5, "E6", 0.6)])
+    band.play("celesta", [(3.0, 1.5, "E6", 0.6), (4.65, 1.0, "E6", 0.45)])
     # the stumble and the shame
-    band.play("pizzicato", [(3.45, 0.25, "G4", 0.7), (3.65, 0.25, "Eb4", 0.65), (3.85, 0.4, "B3", 0.6), (4.45, 0.3, "E5", 0.55)])
-    band.play("clarinet", [(5.0, 0.55, "E4", 0.4), (5.55, 0.9, "C4", 0.35)], swell=0.4)
+    timed("pizzicato", [(3.45, 0.25, "G4", 0.7), (3.65, 0.25, "Eb4", 0.65), (3.85, 0.4, "B3", 0.6), (4.45, 0.3, "E5", 0.55)])
+    timed("clarinet", [(5.0, 0.55, "E4", 0.4), (5.55, 0.9, "C4", 0.35)], swell=0.4)
     # the walk home
     steps = ("A2", "E3", "F2", "C3", "C3", "G3", "G2", "D3", "A2", "E3", "F2", "C3", "E2", "B2")
-    band.play("pizzicato", [(6.0 + 0.5 * i, 0.4, note, 0.45) for i, note in enumerate(steps)], pan=-0.2)
+    timed("pizzicato", [(6.0 + 0.5 * i, 0.4, note, 0.45) for i, note in enumerate(steps)], pan=-0.2)
     tune = ((6.0, "A4"), (6.5, "C5"), (7.0, "E5"), (8.0, "D5"), (8.5, "C5"), (9.0, "G4"), (10.0, "B4"), (10.5, "D5"), (11.0, "C5"), (12.0, "A4"), (12.5, "G4"))
-    band.play("music box", [(at, 0.9, note, 0.45) for at, note in tune], pan=0.2)
+    timed("music box", [(at, 0.9, note, 0.45) for at, note in tune], pan=0.2)
     # her window, lit and put out
     band.play("slow strings", [(13.0, 3.0, ["F3", "A3", "C4"], 0.35), (16.0, 2.0, ["E3", "G3", "C4"], 0.28)], swell=0.5)
     band.play("harp", [(13.2, 0.5, "F4", 0.4), (13.4, 0.5, "A4", 0.4), (13.6, 1.0, "C5", 0.45), (14.6, 1.0, "A5", 0.35), (16.3, 1.5, "G4", 0.3)])
@@ -127,6 +132,15 @@ def music(work: Path) -> np.ndarray:
     band.play("harp", [(25.6 + 0.07 * i, 1.0, note, 0.4) for i, note in enumerate(("G5", "A5", "C6", "D6", "E6", "G6"))], pan=0.3)
     band.play("music box", [(26.9, 0.8, "E5", 0.45), (27.5, 0.8, "G5", 0.45), (28.1, 1.4, "C6", 0.5)])
     return band.render(SECONDS)
+
+
+def film(at: float) -> float:
+    """When a moment of the story is seen: the shader's `story` turned round."""
+    if at < 2.8:
+        return at * 4.8 / 2.8
+    if at < 7:
+        return at + 2
+    return 9 + (at - 7) / 2 if at < 11 else at
 
 
 def things() -> np.ndarray:
@@ -145,12 +159,12 @@ def things() -> np.ndarray:
     soft, sharp = low(24), low(4)
     track = low(200) * 0.012
     # her feet, two to each turn of the walk in the shader
-    for start, end in ((0.3, 3.3), (4.35, 4.95), (6.1, 12.4), (13.3, 14.0)):
+    for start, end in ((0.3, 5.2), (6.35, 6.95), (8.1, 12.4), (13.3, 14.0)):
         for at in np.arange(start, end, np.pi / 6.4):
             track = track + 0.10 * soft * burst(at, 0.025)
-    track = track + 0.45 * low(60) * burst(4.0, 0.08)
+    track = track + 0.45 * low(60) * burst(6.0, 0.08)
     # a lid: two small knocks of brass
-    for at, loud in ((2.4, 1.0), (4.3, 1.3), (18.0, 0.8), (20.3, 0.7), (21.2, 0.6), (21.8, 0.5), (22.3, 0.5), (24.7, 0.4)):
+    for at, loud in ((2.0, 0.7), (3.75, 0.6), (4.65, 1.0), (6.3, 1.3), (18.0, 0.8), (20.3, 0.7), (21.2, 0.6), (21.8, 0.5), (22.3, 0.5), (24.7, 0.4)):
         age = np.maximum(t - at, 0)
         ring = np.sin(2 * np.pi * 1760 * age) + 0.6 * np.sin(2 * np.pi * 2830 * age)
         track = track + loud * 0.025 * ring * burst(at, 0.06) + loud * 0.06 * sharp * burst(at, 0.008)

@@ -42,16 +42,34 @@ const vec3 LINE = vec3(0.012, 0.008, 0.016);
 
 // ---------------------------------------------------------------- the times
 
-const float BLINK = 2.4, AGAIN = 4.3, DARK = 16.35, CLOSE = 18.0;
+const float AGAIN = 4.3, DARK = 16.35, CLOSE = 18.0;
 // she steps over her sill, then the door shuts behind her
 const float OPENS = 13.0, ENTERS = 13.25, SHUTS = 14.05;
+
+/** The film's own clock. `iTime` runs ahead of the story's times: the first blink is given two seconds more,
+ *  and the walk up the street hands them back, so that everything from 11 s on keeps its time. */
+float real_;
+float story(float T) {
+    if (T < 4.8) return T * 2.8 / 4.8;
+    if (T < 9.0) return T - 2.0;
+    if (T < 11.0) return 7.0 + (T - 9.0) * 2.0;
+    return T;
+}
+
+/** The first blink, on the film's clock: the lid sinks, holds while the eye finds its star from under it,
+ *  lifts a crack so the star drowns, shuts, and opens again when somebody has stumbled. */
+float firstBlink(float T) {
+    float o = mix(1.0, 0.36, ease(2.0, 3.1, T));
+    o = mix(o, 0.62, ease(3.75, 4.15, T));
+    o = mix(o, 0.0, ease(4.6, 5.05, T));
+    return mix(o, 1.0, ease(AGAIN + 2.0, AGAIN + 2.12, T));
+}
 
 /** How far lamp `i` has its eye open. The first is the one with the wish. */
 float open_(int i, float t) {
     if (i == 0) {
-        float blink = ease(BLINK, BLINK + 0.45, t) * (1.0 - ease(AGAIN, AGAIN + 0.12, t));
         float last = ease(CLOSE, CLOSE + 1.5, t);
-        return (1.0 - blink) * (1.0 - last);
+        return firstBlink(real_) * (1.0 - last);
     }
     float at = i == 1 ? 20.3 : (i == 2 ? 21.2 : (i == 3 ? 21.8 : 22.3));
     return 1.0 - ease(at, at + 0.7, t);
@@ -310,7 +328,7 @@ vec4 lamp(int i, vec2 p, float soft, float t) {
     float look = 0.0, stretch = 0.0, sorry = 0.0;
     if (i == 0) {
         // craning, the blink, the start when she stumbles, the long watch up the street, and the last gaze up
-        stretch = 0.10 * sin(t * 2.6) * (1.0 - ease(BLINK - 0.3, BLINK, t)) + 0.22 * ease(0.0, 1.8, t) * (1.0 - ease(AGAIN, AGAIN + 0.25, t));
+        stretch = 0.10 * sin(real_ * 2.6) * (1.0 - ease(1.8, 2.1, real_)) + 0.22 * ease(0.0, 1.8, real_) * (1.0 - ease(AGAIN, AGAIN + 0.25, t));
         sorry = ease(AGAIN + 0.1, AGAIN + 0.5, t) * (1.0 - ease(6.3, 7.0, t));
         look = 1.0 - ease(AGAIN, AGAIN + 0.2, t) + ease(16.9, 17.8, t);
     } else {
@@ -320,15 +338,15 @@ vec4 lamp(int i, vec2 p, float soft, float t) {
     // lean out toward her as she goes
     if (i == 0) head += vec2(0.28, -0.10) * ease(7.0, 9.0, t) * (1.0 - ease(16.8, 17.8, t));
     // the first seconds: it cranes this way and that, hunting for a gap in its own haze
-    float hunt = i == 0 ? 1.0 - ease(1.9, 2.3, t) : 0.0;
-    head += hunt * vec2(0.11 * sin(t * 3.3), 0.17 * sin(t * 4.4));
+    float hunt = i == 0 ? 1.0 - ease(1.8, 2.2, real_) : 0.0;
+    head += hunt * vec2(0.11 * sin(real_ * 3.3), 0.17 * sin(real_ * 4.4));
     vec2 base = vec2(s * 0.72, -0.55);
     vec3 c = vec3(0.0);
     float a = 0.0;
     vec3 iron = vec3(0.012, 0.022, 0.034);
     vec3 rim = iron + SODIUM * 0.13 * town(t) + vec3(0.045, 0.075, 0.15);
     // the head tips back to look up; the crook holds it by the knob on its roof
-    float ang = s * look * 0.55 + 0.04 * sin(t * 1.3 + float(i)) + 0.22 * hunt * sin(t * 4.4);
+    float ang = s * look * 0.55 + 0.04 * sin(t * 1.3 + float(i)) + 0.22 * hunt * sin(real_ * 4.4);
     vec2 knob = head + rot(-ang) * vec2(0.0, 0.50);
     float d = sdBox(p - vec2(base.x, -2.35), vec2(0.060, 1.80), 0.03);
     d = min(d, sdBox(p - vec2(base.x, -3.75), vec2(0.15, 0.30), 0.06));
@@ -380,7 +398,9 @@ vec4 lamp(int i, vec2 p, float soft, float t) {
         gaze = mix(gaze, her, ease(6.0, 7.0, t) * (1.0 - ease(16.8, 17.4, t)));
         gaze = mix(gaze, vec2(-0.072, -0.030), sorry);
     }
-    gaze += hunt * vec2(0.062 * sin(t * 5.0), 0.010 * sin(t * 9.0));
+    gaze += hunt * vec2(0.062 * sin(real_ * 5.0), 0.010 * sin(real_ * 9.0));
+    // under its own lid it looks across at the one star
+    if (i == 0) gaze = mix(gaze, vec2(0.062, -0.028), ease(2.5, 3.0, real_) * (1.0 - ease(5.0, 5.2, real_)));
     paint(c, vec3(1.45, 1.35, 1.10) * (0.45 + 0.55 * o) * (1.0 - 0.28 * sat(length(ev) * 4.0)) * (0.75 + 0.25 * sat(0.6 - ev.y * 5.0)), white, soft);
     paint(c, vec3(0.50, 0.14, 0.015), max(length(ev - gaze) - 0.084, white), soft);
     paint(c, LINE, max(length(ev - gaze) - 0.052, white), soft);
@@ -407,7 +427,7 @@ vec4 her(vec2 p, float soft, float t, vec3 light) {
     walking += ease(AGAIN, AGAIN + 0.15, t) * (1.0 - ease(AGAIN + 0.55, AGAIN + 0.75, t));
     walking += ease(ENTERS, ENTERS + 0.15, t) * (1.0 - ease(SHUTS, SHUTS + 0.1, t));
     float trip = ease(3.35, 3.75, t) * (1.0 - ease(AGAIN, AGAIN + 0.55, t));
-    float step_ = t * 6.4;
+    float step_ = real_ * 6.4;
     float bob = 0.025 * abs(sin(step_)) * walking;
     float turned = ease(5.0, 5.3, t) * (1.0 - ease(6.0, 6.3, t)) + ease(12.45, 12.65, t) * (1.0 - ease(13.1, 13.25, t));
     p.y -= bob;
@@ -496,7 +516,7 @@ vec3 camera(float t) {
     vec3 c = near;
     c.z += 0.10 * t / 3.0 * step(t, 4.0);
     // down to her as she trips, and back up to its shame
-    c = mix(c, vec3(0.20, -0.13, 1.80), ease(2.95, 3.4, t));
+    c = mix(c, vec3(0.20, -0.13, 1.80), ease(3.12, 3.5, t));
     c = mix(c, vec3(h0 + vec2(0.04, -0.05), 2.35), ease(4.9, 5.5, t));
     c = mix(c, vec3(0.04, -0.02, 1.25), ease(6.2, 7.4, t));
     c = mix(c, vec3(0.19, -0.06, 2.3), ease(10.0, 11.8, t));
@@ -510,7 +530,8 @@ vec3 camera(float t) {
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
-    float t = iTime;
+    real_ = iTime;
+    float t = story(iTime);
     vec2 screenUv = (fragCoord - 0.5 * iResolution.xy) / iResolution.x;
     vec3 cam = camera(t);
     vec2 uv = screenUv / cam.z + cam.xy;
@@ -520,7 +541,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float thick = haze(rd, 60.0, t);
     float dim = sat(1.0 - lights * 1.1) * sat(1.0 - thick * 0.75);
     // the first blink: only its own lid is down, and the air over it clears
-    float blinked = (1.0 - open_(0, t)) * (1.0 - step(AGAIN + 0.2, t)) + (1.0 - open_(0, t)) * step(CLOSE, t);
+    float blinked = (1.0 - ease(0.38, 0.60, open_(0, t))) * (1.0 - step(AGAIN + 0.2, t)) + (1.0 - open_(0, t)) * step(CLOSE, t);
     dim = max(dim, blinked * 0.22);
 
     vec3 c = mix(vec3(0.010, 0.022, 0.070), vec3(0.004, 0.008, 0.032), sat(uv.y));
@@ -612,7 +633,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float scale = F / at.z;
         vec2 p = (uv - screen(at)) / scale;
         vec2 q = p - vec2(0.0, -0.10);
-        c += SODIUM * open_(i, t) * (0.11 * exp(-dot(q, q) * 4.0) + 0.035 * exp(-length(q) * 1.8));
+        // the first lamp's glow draws in as its lid comes down, and swells as it lifts
+        float o = open_(i, t);
+        float reach = i == 0 && t < AGAIN + 0.2 ? 0.25 + 0.75 * o * o : 1.0;
+        float more = i == 0 && t < AGAIN + 0.2 ? 1.8 : 1.0;
+        c += SODIUM * o * more * (0.11 * exp(-dot(q, q) * 4.0 / reach) + 0.035 * exp(-length(q) * 1.8 / reach));
     }
     c *= 1.0 - 0.25 * dot(screenUv * vec2(0.9, 0.55), screenUv * vec2(0.9, 0.55));
     c = max(c, 0.0);
