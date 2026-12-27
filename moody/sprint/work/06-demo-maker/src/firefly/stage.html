@@ -1,0 +1,254 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V143's pictures: `window.photo(i)` is dusk photo `i` as a PNG (36 with one stroke of light each, and one more with
+  the teeth), and `window.frame(t)` the film at second `t`, which shows the layered pictures only from PhotoCraft's own
+  exports (`cut.py`).
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const c = document.getElementById('c');
+let g = c.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const mix = (a, b, k) => a + (b - a) * k;
+const rnd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const INK = '#241a22';
+function path(d, fill, stroke, width = 6) {
+  const p = new Path2D(d);
+  if (fill) { g.fillStyle = fill; g.fill(p); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(p); }
+}
+function oval(x, y, rx, ry, fill, line = 0, turn = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 7); g.fillStyle = fill; g.fill(); if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } }
+function box(x, y, w, h, r, fill, line = 0) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } }
+function limb(d, color, width) { path(d, null, INK, width + 10); path(d, null, color, width); }
+
+/* The drawing the firefly makes, on a 1080 x 1350 photo: a girl with a camera at her eye and two plaits. */
+const arc = (cx, cy, rx, ry, a, b, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const t = (a + (b - a) * i / n) * Math.PI / 180; return [cx + rx * Math.cos(t), cy + ry * Math.sin(t)]; });
+const plait = (s) => Array.from({ length: 49 }, (_, i) => { const u = i / 48; return [540 + s * (258 + 80 * u) + Math.sin(u * Math.PI * 7) * 30 * (1 - .4 * u), 530 + 330 * u]; });
+const LINES = [
+  arc(540, 500, 250, 285, -200, 20, 60), plait(-1), plait(1), arc(540, 520, 222, 250, 12, 168, 40),
+  [[330, 405], [750, 405], [750, 600], [330, 600], [330, 405]], arc(540, 502, 76, 76, 0, 360, 40),
+  [[400, 405], [420, 355], [505, 355], [522, 405]], arc(540, 660, 96, 52, 22, 158, 20),
+  [[455, 775], [330, 1180], [750, 1180], [625, 775]], [[360, 880], [240, 700], [345, 560]], [[720, 880], [840, 700], [735, 560]],
+];
+const len = (p) => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+/* The lines cut into 36 strokes of about one length. */
+function strokes() {
+  const all = LINES.map(len), total = all.reduce((a, b) => a + b);
+  const n = all.map((l) => Math.max(1, Math.round(36 * l / total)));
+  while (n.reduce((a, b) => a + b) > 36) n[n.indexOf(Math.max(...n))]--;
+  while (n.reduce((a, b) => a + b) < 36) { const i = all.reduce((best, l, k) => (l / n[k] > all[best] / n[best] ? k : best), 0); n[i]++; }
+  return LINES.flatMap((line, k) => {
+    const pts = [];
+    for (let i = 1; i < line.length; i++) for (let j = 0; j < 12; j++) pts.push([mix(line[i - 1][0], line[i][0], j / 12), mix(line[i - 1][1], line[i][1], j / 12)]);
+    pts.push(line[line.length - 1]);
+    // cut at equal lengths along the line
+    const run = [0]; for (let i = 1; i < pts.length; i++) run.push(run[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return Array.from({ length: n[k] }, (_, s) => pts.filter((_p, i) => run[i] >= s * all[k] / n[k] - 3 && run[i] <= (s + 1) * all[k] / n[k] + 3));
+  });
+}
+const STROKES = strokes();
+/* The teeth, the one thing the drawing forgot: a row with a gap, and the lower lip. */
+const TEETH = [...[446, 484, 562, 600].map((x) => [[x, 690], [x + 2, 736], [x + 32, 737], [x + 34, 692]]), arc(540, 700, 112, 72, 22, 158, 20)];
+/* Each photo's order in the pile, so that no two neighbors of the drawing follow each other. */
+const ORDER = Array.from({ length: 36 }, (_, i) => (i * 13 + 5) % 36);
+
+function glow(pts, k = 1) {
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  const d = () => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
+  g.shadowColor = '#d8ff5a'; g.shadowBlur = 36 * k; g.strokeStyle = '#d9fb62'; g.lineWidth = 22 * k; d(); d();
+  g.shadowBlur = 0; g.strokeStyle = '#fdffe0'; g.lineWidth = 8 * k; d();
+  g.restore();
+}
+/* The same meadow in every photo, without grain, 1080 x 1350. */
+function meadow() {
+  const sky = g.createLinearGradient(0, 0, 0, 1150); sky.addColorStop(0, '#0d1830'); sky.addColorStop(.7, '#153740'); sky.addColorStop(1, '#2d5a4a'); g.fillStyle = sky; g.fillRect(0, 0, 1080, 1350);
+  path('M0 1120 Q140 1060 260 1110 Q380 1040 520 1108 Q700 1050 820 1112 Q960 1060 1080 1100 V1350 H0Z', '#0c1b1a');
+  path('M0 1190 Q500 1150 1080 1200 V1350 H0Z', '#08110f');
+  for (let x = 0; x < 1090; x += 17) path(`M${x} 1350 Q${x + rnd(x) * 30 - 15} ${1250} ${x + rnd(x + 1) * 70 - 35} ${1170 + rnd(x + 2) * 100}`, null, '#08110f', 7);
+}
+window.photo = (i) => {
+  const p = document.createElement('canvas'); p.width = 1080; p.height = 1350;
+  const keep = g; g = p.getContext('2d'); meadow(); if (i < 36) glow(STROKES[ORDER[i]]); else TEETH.forEach((t) => glow(t, .38)); g = keep;
+  return p.toDataURL('image/png');
+};
+
+const pics = {};
+window.load = async () => {
+  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = '/' + n; });
+  for (let i = 0; i < 37; i++) pics[i] = await get(`p${i}.png`);
+  for (const n of ['normal', 'all', 'teeth', 'ui']) pics[n] = await get(`${n}.png`);
+  const p = document.createElement('canvas'); p.width = 1080; p.height = 1350;
+  const keep = g; g = p.getContext('2d'); meadow(); g = keep; pics.bg = p;
+};
+
+/* The firefly, `s` its size, looking toward (`lx`, `ly`), each in -1 to 1. */
+function firefly(x, y, t, s = 1, lx = 0, ly = 0, blink = false) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  const halo = g.createRadialGradient(0, 40, 5, 0, 40, 170); halo.addColorStop(0, 'rgba(220,255,100,.65)'); halo.addColorStop(1, 'rgba(220,255,100,0)'); g.fillStyle = halo; g.fillRect(-170, -130, 340, 340);
+  const flap = Math.sin(t * 47) * .35;
+  for (const k of [-1, 1]) { g.save(); g.translate(k * 26, -18); g.rotate(k * (.75 + flap)); oval(k * 6, -46, 24, 52, 'rgba(225,245,255,.75)', 4); g.restore(); }
+  oval(0, 40, 40, 48, '#e6ff66', 6); path('M-36 30 Q0 44 36 30 M-34 56 Q0 70 34 56', null, '#a8bf2e', 5);
+  oval(0, -16, 46, 40, '#4a3540', 6);
+  for (const k of [-1, 1]) {
+    path(`M${k * 18} -50 q${k * 8} -34 ${k * 34} -38`, null, INK, 6); oval(k * 52, -88, 8, 8, '#e6ff66', 3);
+    if (blink) path(`M${k * 20 - 13} -20 q13 9 26 0`, null, '#fff', 5);
+    else { oval(k * 20, -22, 17, 19, '#fff', 4); oval(k * 20 + lx * 7, -21 + ly * 8, 9, 10, INK); oval(k * 20 + lx * 7 + 3, -25 + ly * 8, 3, 3, '#fff'); }
+  }
+  path('M-10 6 q10 7 20 0', null, '#fff', 4);
+  g.restore();
+}
+/* The girl, feet at (0, 0), about 640 high. `up`: the camera from hanging (0) to her eye (1); `mood`: try, sad, joy. */
+function girl(x, y, t, { up = 1, mood = 'try', s = 1, droop = 0 } = {}) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  const hop = mood === 'joy' ? Math.abs(Math.sin(t * 7)) * 34 : 0;
+  oval(0, 4, 150, 20, 'rgba(0,0,0,.45)'); g.translate(0, -hop);
+  limb('M-40 -190 L-48 -24', '#e9ae88', 34); limb('M40 -190 L48 -24', '#e9ae88', 34);
+  for (const k of [-1, 1]) path(`M${k * 48 - 34} -30 Q${k * 48 + 10} -52 ${k * 48 + 40} -8 L${k * 48 - 36} 2Z`, '#8a2f35', INK, 6);
+  g.translate(0, droop * 26);
+  path('M-76 -400 Q0 -432 76 -400 L128 -172 Q0 -142 -128 -172Z', '#e2a32c', INK, 7);
+  path('M0 -408 V-166', null, '#b97f16', 7); for (let i = 0; i < 3; i++) oval(20, -370 + i * 62, 9, 9, '#fff1cf', 3);
+  g.save(); g.translate(0, -500 + droop * 20); g.rotate(droop * .16 + (mood === 'joy' ? .06 * Math.sin(t * 7) : 0));
+  // plaits behind the face
+  for (const k of [-1, 1]) {
+    const swing = Math.sin(t * 2.4 + k) * 8 + (mood === 'joy' ? k * 40 : 0);
+    for (let i = 0; i < 5; i++) oval(k * (104 + i * 7) + swing * i / 5, 14 + i * 34, 26 - i * 2, 27, '#5a3324', 5, k * (i % 2 ? .5 : -.5));
+    oval(k * 139 + swing, 180, 17, 14, '#d8413f', 4); path(`M${k * 139 + swing - 14} 190 l-6 26 h40 l-6 -26`, '#5a3324', INK, 4);
+  }
+  oval(0, 0, 112, 110, '#f0b891', 7);
+  path('M-112 -6 Q-118 -124 0 -120 Q118 -124 112 -6 Q80 -44 46 -74 Q20 -36 -112 -6Z', '#5a3324', INK, 6);
+  const blink = (t % 3) < .13;
+  if (mood === 'joy') for (const k of [-1, 1]) path(`M${k * 46 - 18} -2 q18 -20 36 0`, null, INK, 7);
+  else for (const k of [-1, 1]) { if (blink) path(`M${k * 44 - 14} 0 q14 9 28 0`, null, INK, 5); else { oval(k * 44, -2, 12, 16, INK); oval(k * 44 + 4, -8, 4, 4, '#fff'); } if (mood === 'sad') path(`M${k * 66} -26 L${k * 26} -38`, null, INK, 6); }
+  for (const k of [-1, 1]) oval(k * 70, 34, 18, 12, 'rgba(220,90,80,.4)');
+  if (mood === 'joy') {
+    path('M-58 40 Q0 40 58 40 Q48 96 0 96 Q-48 96 -58 40Z', '#6d2730', INK, 6);
+    for (const bx of [-47, -28, 11, 30]) box(bx, 43, 17, 22, 4, '#fffdf4');
+  } else path(mood === 'sad' ? 'M-30 66 Q0 46 30 66' : 'M-30 52 Q0 74 30 52', null, INK, 6);
+  g.restore();
+  // the camera and the two hands on it
+  const cy = mix(-270, -500, up), cx = mix(0, 4, up);
+  for (const k of [-1, 1]) limb(`M${k * 66} -384 Q${k * mix(130, 180, up)} ${mix(-290, -370, up)} ${cx + k * 98} ${cy + 16}`, '#e2a32c', 40);
+  box(cx - 100, cy - 56, 200, 112, 18, '#37333f', 7); box(cx - 74, cy - 80, 62, 30, 8, '#37333f', 6);
+  oval(cx, cy, 44, 44, '#1b1a22', 7); oval(cx, cy, 24, 24, '#3f6f8a', 4); oval(cx + 9, cy - 9, 7, 7, '#fff'); oval(cx + 68, cy - 32, 11, 8, '#f4f0d8', 3);
+  for (const k of [-1, 1]) oval(cx + k * 102, cy + 18, 25, 30, '#f0b891', 6);
+  g.restore();
+}
+function world(t) {
+  g.drawImage(pics.bg, 0, 0, 1080, 1920 * .9); g.fillStyle = '#08110f'; g.fillRect(0, 1700, 1080, 220);
+  for (let i = 0; i < 40; i++) { const tw = .5 + .5 * Math.sin(t * 2 + i); oval(rnd(i) * 1080, rnd(i + 90) * 800, 2.5, 2.5, `rgba(235,245,255,${.2 + .5 * tw})`); }
+}
+/* A print of photo `n` on its white card, the middle at (x, y). */
+function card(n, x, y, w, turn = 0) {
+  g.save(); g.translate(x, y); g.rotate(turn); const h = w * 1.25;
+  g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 26; box(-w / 2 - 16, -h / 2 - 16, w + 32, h + 32, 10, '#f4efe2'); g.shadowBlur = 0;
+  g.drawImage(typeof n === 'number' ? pics[n] : pics[n], -w / 2, -h / 2, w, h); g.restore();
+}
+function flash(t, at) { const k = clamp(1 - (t - at) / .22); if (t >= at && k) { g.fillStyle = `rgba(255,252,235,${k * .9})`; g.fillRect(0, 0, 1080, 1920); } }
+/* Shot `n` of the hunt, from second `at`: the firefly hangs, looks at her, and is gone as the flash goes off. */
+function shot(t, n, at, home) {
+  const u = t - at, dir = n % 2 ? 1 : -1;
+  if (u < .75) firefly(home[0] + Math.sin(u * 11) * 34, home[1] + Math.cos(u * 8) * 26, t, 1.7, u > .3 ? .8 : -.4 * dir, u > .3 ? .8 : 0, u > .5 && u < .6);
+  else {
+    const k = ease((u - .75) / .2), x = home[0] + dir * 380 * k, y = home[1] - 260 * k;
+    if (u < 1.5) glow([[home[0], home[1] + 50], [mix(home[0], x, .5), mix(home[1], y, .5) + 110], [x, y + 50]], .8 * clamp(1.5 - u));
+    firefly(x, y, t, 1.7 - .8 * k, dir, -.5);
+    const out = ease((u - .95) / .35);
+    if (out) card(n, mix(690, 540, out), mix(1300, home[1] + 40, out), mix(60, 380, out), dir * .07 * out);
+  }
+  flash(t, at + .92);
+}
+function hunt(t) {
+  world(t);
+  girl(720, 1800, t, { up: 1, s: 1.25 });
+  if (t < 2.3) shot(t, 0, -.05, [360, 800]);
+  else if (t < 4.0) shot(t, 1, 2.3, [640, 640]);
+  else shot(t, 2, 4.0, [330, 760]);
+}
+/* The tries pile up, faster and faster, and only the top print can be read. */
+function pile(t) {
+  world(t);
+  const u = clamp((t - 5.8) / 3.4), count = Math.min(36, 3 + Math.floor(33 * u ** 1.4));
+  const sad = ease((t - 9.2) / .5);
+  for (let i = 0; i < count; i++) card(i, 420 + (rnd(i) - .5) * 190, 900 + (rnd(i + 5) - .5) * 150 - i * 3, 400, (rnd(i + 9) - .5) * .7);
+  if (count < 36) card(count, mix(900, 420, (33 * u ** 1.4) % 1), mix(1500, 800, (33 * u ** 1.4) % 1), 380, .2);
+  g.fillStyle = '#fff6d0'; g.font = '110px "Archivo Black"'; g.textAlign = 'center'; g.fillText(`${count}`, 860, 560);
+  girl(790, 1780, t, { up: 1 - sad, mood: sad > .5 ? 'sad' : 'try', droop: sad, s: .9 });
+  firefly(230 + Math.sin(t * 5) * 90, 1420 + Math.cos(t * 7) * 50, t, .8, 1, -.3);
+}
+/* PhotoCraft's own window, then its two exports large: all 36 as plain layers, and all but the lowest in Lighten. */
+function app(t) {
+  g.fillStyle = '#17131f'; g.fillRect(0, 0, 1080, 1920);
+  if (t < 12.4) {
+    // two pieces of one screenshot of the window: the document and the list of layers
+    const u = pics.ui, W = u.width, H = u.height, k = 1 + .04 * ease((t - 10.2) / 2.2);
+    g.save(); g.translate(540, 870); g.scale(k, k); g.translate(-540, -870);
+    g.drawImage(u, W * .212, H * .161, W * .375, H * .755, 60, 500, 590, 590 * (H * .755) / (W * .375));
+    g.drawImage(u, W * .8, H * .42, W * .2, H * .53, 665, 540, 355, 355 * (H * .53) / (W * .2));
+    g.restore();
+    girl(300, 1860, t, { up: 0, mood: 'sad', droop: .5, s: .62 });
+    firefly(820 + Math.sin(t * 4) * 40, 1640, t, .7, -1, -.6);
+    return;
+  }
+  const on = t >= 14.6, joy = t >= 15.4;
+  const z = on ? 1 + .05 * ease((t - 14.6) / .25) * (1 - ease((t - 14.9) / .4)) : 1;
+  const drift = 1 + .012 * clamp(t - 12.4, 0, 8);
+  g.save(); g.translate(540, 930); g.scale(z * drift, z * drift); g.drawImage(pics[on ? 'all' : 'normal'], -400, -500, 800, 1000); g.restore();
+  if (on) { const k = clamp(1 - (t - 14.6) / .5); g.fillStyle = `rgba(230,255,140,${k * .6})`; g.fillRect(0, 0, 1080, 1920); }
+  // the blend mode, as a pill with the pointer on it
+  const press = ease((t - 13.7) / .7);
+  box(360, 1460, 360, 92, 46, on ? '#e2ff6e' : '#35303f', 5); g.fillStyle = on ? INK : '#fff'; g.font = '46px "Archivo Black"'; g.textAlign = 'center'; g.fillText(on ? 'Lighten' : 'Normal', 540, 1522);
+  if (press < 1 || t < 15.1) { const mx = mix(900, 640, press), my = mix(1800, 1515, press); path(`M${mx} ${my} l0 62 l16 -15 l13 30 l17 -8 l-13 -28 l22 -2Z`, '#fff', '#111', 6); }
+  girl(230, 1885, t, { up: 0, mood: joy ? 'joy' : 'sad', droop: joy ? 0 : .5, s: .55 });
+  firefly(860 + Math.sin(t * 4) * 30, 1700 + Math.cos(t * 3) * 30, t, .7, -1, -.8, on && t < 14.8);
+}
+/* She and her drawing: the firefly looks from one to the other, then flies in and adds the teeth, one missing. */
+function proof(t) {
+  world(t);
+  const fly = ease((t - 19.9) / .5), done = t >= 22.1;
+  const zoom = ease((t - 22.0) / .5) * (1 - ease((t - 23.8) / .7));
+  const look = .1 * ease((t - 17) / 2.9) * (1 - ease((t - 19.9) / .4));
+  g.save(); g.translate(540, 850); g.scale(1 + 2.1 * zoom + look, 1 + 2.1 * zoom + look); g.translate(-540, -850);
+  card(done ? 'teeth' : 'all', 540, 830, 620, -.015);
+  g.restore();
+  // on the print: (540, 700) of the photo stands here
+  const at = (px, py) => [540 + (px - 540) * 620 / 1080, 830 + (py - 675) * 620 / 1080];
+  if (t >= 20.4 && !done) {
+    const u = (t - 20.4) / 1.7, n = Math.floor(u * TEETH.length), part = TEETH.slice(0, n + 1).map((l, i) => (i < n ? l : l.slice(0, Math.max(2, Math.ceil(l.length * (u * TEETH.length % 1))))));
+    g.save(); g.translate(...at(0, 0)); g.scale(620 / 1080, 620 / 1080); part.forEach((l) => glow(l, .38)); g.restore();
+    const tip = part[part.length - 1].at(-1), p = at(...tip);
+    firefly(p[0] + 26, p[1] - 6, t, .42, -1, .4);
+  }
+  flash(t, 22.05);
+  girl(mix(540, 300, ease((t - 24.2) / .8)), 1880, t, { up: 0, mood: done || t < 19.9 ? 'joy' : 'try', s: .78 });
+  // once round its drawing, then down to the mouth
+  const round = clamp((t - 17.3) / 2.6), a = 1.35 - round * Math.PI * 2, ox = 540 + 420 * Math.cos(a), oy = 870 + 520 * Math.sin(a);
+  if (t < 20.4) firefly(mix(ox, at(465, 690)[0], fly), mix(oy, at(465, 690)[1], fly), t, mix(.9, .42, fly), -Math.cos(a), -Math.sin(a), t > 19.6 && t < 19.75);
+  // a second drawing, begun beside her while the line asks for the viewer's own
+  const heart = Array.from({ length: 61 }, (_, i) => { const p = i / 60 * Math.PI * 2; return [790 + 9.5 * 16 * Math.sin(p) ** 3, 1600 - 9.5 * (13 * Math.cos(p) - 5 * Math.cos(2 * p) - 2 * Math.cos(3 * p) - Math.cos(4 * p))]; });
+  const drawn = clamp((t - 24.6) / 3.6);
+  if (drawn) glow(heart.slice(0, 2 + Math.floor(drawn * 59)), 1);
+  if (done) {
+    const tip = heart[Math.floor(drawn * 60)], to = ease((t - 24.0) / .6);
+    const free = [800 + Math.sin(t * 2.3) * 70, 1500 + Math.cos(t * 3.1) * 90], after = ease((t - 28.2) / .5);
+    const x = mix(mix(free[0], tip[0] + 40, to), 940, after), y = mix(mix(free[1], tip[1] - 40, to), 1500 + Math.cos(t * 4) * 30, after);
+    firefly(x, y, t, .8, -.9, .1, (t % 2.2) < .12);
+  }
+  const shown = ease((t - 27.6) / .4);
+  if (shown) { g.globalAlpha = shown; box(270, 1300, 540, 96, 48, '#12101a'); g.fillStyle = '#ffd166'; g.font = '58px "Archivo Black"'; g.textAlign = 'center'; g.fillText('moody.tools', 540, 1369); g.globalAlpha = 1; }
+}
+window.frame = (t) => {
+  g.save();
+  if (t < 5.8) hunt(t);
+  else if (t < 10.2) pile(t);
+  else if (t < 17.0) app(t);
+  else proof(t);
+  g.restore();
+};
+</script>
