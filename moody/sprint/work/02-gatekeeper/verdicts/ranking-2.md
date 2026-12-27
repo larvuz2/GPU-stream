@@ -214,3 +214,10 @@ One enters, V121, so V92 leaves. The order now: V27, V32, V71, V82, V68, V114, V
 
 - **Next in line:** V92, V67, V74, V93, V100, V109, V101, V120, V112, and on as before.
 - V114, V105, V121, and V90 are stories with a hero: some days between any two of them.
+
+## Changed on 27 December at 03:54 UTC
+
+One enters, V116, so V75 leaves. The order now: V27, V32, V71, V82, V68, V114, V105, **V116** (the hill that opens an eye), V104, V121, V48, V90, V102, V98, V60.
+
+- **Next in line:** V75, V92, V67, V74, V93, V100, V109, V101, V120, V112, and on as before.
+- V116 and V86 both have an elephant: some days between them.
