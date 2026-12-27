@@ -369,7 +369,7 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 
 **The brief of hour 42** can take the list above as it stands. If V156 or V160 is not through by 20:00 UTC, nothing changes.
 
-## Changed on 27 December at 15:43 UTC
+## Changed on 27 December at 15:42 UTC
 
 **V156 has passed and enters at place 8, so V116 leaves.** The order now:
 
