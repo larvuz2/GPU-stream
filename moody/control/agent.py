@@ -7387,8 +7387,10 @@ class Agent:
 
         It says nothing of money: a model told the person's balance sizes the
         work to it, so the balance is read only when the person asks
-        (`tool_credits`). Whether machines and video are open is said, since
-        the agent plans around them.
+        (`tool_credits`), and said where it would not carry a free account
+        through another piece like the dearest here (`free.short_line`).
+        Whether machines and video are open is said, since the agent plans
+        around them.
 
         `history` gives the session's messages so far, and is asked only where
         the state depends on them (`unreal_state`).
@@ -7458,7 +7460,7 @@ class Agent:
                 *(
                     ["Cloud machines and video: open"]
                     if account["engines_open"]
-                    else free.state_lines(self.sessions, self.generator, turn.user.id)
+                    else free.state_lines(self.sessions, self.generator, turn.user.id, project, turn.scheduled is None)
                 ),
                 *self.unreal_license_state(project, account),
                 f"The person no longer wants to be asked before: {', '.join(always) or '(nothing; they are asked each time)'}",

@@ -26,13 +26,19 @@ over after `STALE_SECONDS`. A database without the table opens no clip.
 
 In a project that makes videos (`films`), what a clip still to be made will
 cost is held (`hold`): a turn spends it on nothing else, so pictures, sounds,
-and the conversation cannot eat the glimpse. Anywhere else the credits are the
-person's for what they asked. The conversation is never held below
+and the conversation cannot eat the glimpse. Anywhere else, and once the project
+has something moving of its own or is made in a machine engine (`in_motion`),
+the credits are the person's for what they asked. The conversation is never held below
 `talk_credits`, so the turn that makes the video can always be had, and the
 clip is as long as what is left pays for (`opened`), with `talk_credits` over.
 
 Where the catalog names a Kling draft as `clip_model`, that draft's full-quality version (`finish_draft`) belongs to the clip that
 drafted it, and is open where what is left covers it.
+
+**What is left.** A turn that begins with less than the dearest one of its
+project was charged (`short_line`) says so before it works, since a piece as
+large would stop unfinished with nothing to show for what it spent. It is the
+one place the agent is told a balance.
 
 **Throwaway mail** (`throwaway`). An address at a disposable mail domain, or
 under one, is granted no sign-up credits; the account works all the same and
@@ -52,6 +58,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+from bisect import bisect_right
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
@@ -79,6 +86,14 @@ STALE_SECONDS = 3600
 CLIP_PICTURES = 9
 # The shortest clip that still shows an idea moving, in seconds: with less left than it costs, none is open
 SHORTEST_CLIP = 3
+# The library section what the person attached is kept in (`agent.py`), which is no work of the project's
+GIVEN = "Attachments"
+# What a turn's start says where the project moves already (`in_motion`)
+IN_MOTION = (
+    "This project has moving work of its own, or is made in a machine engine: what is left is for what they ask next, made "
+    "the way they ask for it. Never put a generated clip in the place of a piece they want made in an engine or by code, and "
+    "offer no glimpse here."
+)
 # What a spend is told where only the video's held part is left
 HELD_FOR_VIDEO = (
     "This step did not run: what is left is held for the glimpse of their idea moving. If they said yes to it, make it now "
@@ -310,11 +325,64 @@ def films(project: Mapping[str, Any]) -> bool:
     return "generate_video" in toolbox.start(str(project.get("discipline") or ""), str(project.get("format") or ""))
 
 
+def in_motion(sessions: Any, project: Mapping[str, Any]) -> bool:
+    """Whether a project needs no glimpse: its library has a video made in it, or it was worked on in a machine engine free accounts have."""
+    rows = sessions.store.rows("assets", project_id=f"eq.{project['id']}", section=f"neq.{GIVEN}", select="media")
+    if any(media.get("kind") == "video" for row in rows for media in row.get("media") or []):
+        return True
+    apps = sessions.catalog.free.engine_minutes
+    return bool(apps) and bool(
+        sessions.store.rows("sessions", project_id=f"eq.{project['id']}", app=f"in.({','.join(apps)})", select="id", limit="1")
+    )
+
+
+def dearest(sessions: Any, project_id: str) -> float:
+    """The most credits a project was charged from one message to the next: the work asked for, its machines' minutes among it.
+
+    A message queued while a turn ran belongs to that turn.
+    """
+    asked = [
+        datetime.fromisoformat(row["created_at"])
+        for row in sessions.store.rows(
+            "project_events", project_id=f"eq.{project_id}", kind="eq.user_message", select="created_at,data", order="id.asc"
+        )
+        if not (row.get("data") or {}).get("queued")
+    ]
+    spent = [0.0] * (len(asked) + 1)
+    for row in sessions.store.every(
+        "credit_ledger", project_id=f"eq.{project_id}", delta="lt.0", select="id,delta,created_at", order="id.asc"
+    ):
+        spent[bisect_right(asked, datetime.fromisoformat(row["created_at"]))] -= float(row["delta"])
+    return max(spent)
+
+
+def short_line(sessions: Any, user_id: str, project_id: str) -> str | None:
+    """What a turn's start says where what is left would not pay for another piece like the dearest here, or nothing.
+
+    What cannot be read says nothing, so no turn waits on it.
+    """
+    try:
+        took, left = dearest(sessions, project_id), sessions.balance(user_id)
+    except Exception:
+        log.warning("what the project %s has cost could not be read", project_id, exc_info=True)
+        return None
+    if left >= took:
+        return None
+    return (
+        f"About {math.floor(left)} credits are left, and the largest piece made here took about {math.ceil(took)}. This once, "
+        "speak of credits. If they now ask for a new piece, a remake, or anything as large, do none of it yet and open no "
+        "skill: answer first, in their language, in two or three sentences. Say that what is left would likely run out before "
+        "it is finished; offer one smaller thing you would finish and they could see, made the way they asked (one shot, a "
+        "shorter version, a picture of the new look); say that a plan covers the whole; ask which, and end your turn. A question, "
+        "a small change, or a choice they made after hearing this: go on, with something they can see first."
+    )
+
+
 def hold(sessions: Any, generator: Any, user_id: str, project: Mapping[str, Any]) -> float:
     """The credits held in a project for the free clip its account has still to make.
 
     Nothing is held for an account that is paid for or has no clip left, in a
-    project that makes no videos (`films`), or where less than the clip's cost
+    project that makes no videos (`films`) or moves already (`in_motion`), or where less than the clip's cost
     is left, which a shorter one takes (`opened`). What cannot be read or
     priced holds nothing, so no turn is stopped for it.
     """
@@ -322,7 +390,7 @@ def hold(sessions: Any, generator: Any, user_id: str, project: Mapping[str, Any]
     if not taste.clips or generator is None or not films(project):
         return 0.0
     try:
-        if held(sessions, user_id) is None or not clips_left(sessions, user_id):
+        if held(sessions, user_id) is None or not clips_left(sessions, user_id) or in_motion(sessions, project):
             return 0.0
         usd = clip_usd(sessions, generator, taste.clip_seconds)
         credits = 0.0 if usd is None else sessions.price("videos", usd)
@@ -381,14 +449,21 @@ def engine_left(sessions: Any, user_id: str, app: str) -> int:
     return max(0, math.floor(allowed - engine_used(sessions, user_id, app)))
 
 
-def state_lines(sessions: Any, generator: Any, user_id: str) -> list[str]:
-    """What a turn's start says is open to an account held to what is free, so the work moves forward with it."""
+def state_lines(sessions: Any, generator: Any, user_id: str, project: Mapping[str, Any], attended: bool = True) -> list[str]:
+    """What a turn's start says is open to an account held to what is free, so the work moves forward with it.
+
+    `attended` is whether the person wrote the turn's message, and so is there to be told what is left (`short_line`).
+    """
     taste = opened(sessions, generator, user_id)
     lines = [
         "Open to this account: your workspace, pictures and sound, and a browser-tab engine. A cloud engine no line here opens, "
         "such as Unreal, is not open yet: never offer it as a next step."
     ]
-    if taste.clips and clips_left(sessions, user_id):
+    if attended and (short := short_line(sessions, user_id, project["id"])) is not None:
+        lines.append(short)
+    if in_motion(sessions, project):
+        lines.append(IN_MOTION)
+    elif taste.clips and clips_left(sessions, user_id):
         most = clip_pictures(taste.clip_model)
         shortest = min(SHORTEST_CLIP, taste.clip_seconds)
         lines.append(
@@ -401,7 +476,7 @@ def state_lines(sessions: Any, generator: Any, user_id: str) -> list[str]:
             "no clip or recorded voice), its `prompt` one small movement and its sounds, and no `model`, take card, or look "
             "question. Look at the picture before you write it and move only what it shows: what it lacks comes out broken. A "
             "longer video becomes its strongest moment, said in a clause. Not wanted, or not answered: go on with the work, and offer it "
-            "again only when the idea has changed."
+            "again only when the idea has changed. The page's button \"Show me it moving\" asks for this same glimpse and nothing longer."
         )
     elif taste.clips:
         lines.append(

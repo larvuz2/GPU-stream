@@ -2773,7 +2773,12 @@ project's `Game`) is shown and named as it is, and only plays no game.
   it, for the next call to collect. Until it is made, what it would cost is
   held from every other spend in a project of a kind that makes videos, and
   nowhere else; a turn that stops there says so (`VIDEO_KEPT`), and the page
-  offers to make it. Where less is left the video is as long as that pays
+  offers to make it. Nothing is held, and no glimpse is offered, once the
+  project has a video made in it or was worked on in one of the machine engines
+  named below (`free.in_motion`): what is left is for what they ask next. A
+  turn that begins with less than the dearest one of its project was charged
+  tells the agent so (`free.short_line`): asked for another piece as large, it
+  says that before any work and offers something smaller it can finish. Where less is left the video is as long as that pays
   for, and no shorter than three seconds. On a `clip_model` that drafts,
   `finish_draft` makes that clip in full quality where the credits left cover
   it. It gets `engine_minutes` of each app named on `engine_tier`, one machine at a time, stopped by the reconciler with the work kept. An API
@@ -2825,7 +2830,10 @@ project's `Game`) is shown and named as it is, and only plays no game.
   sizes the work to them. The page line of each step still says what it cost.
   Only `credits`, which the agent calls when the person asks about their
   credits or what something cost, reads the balance and the project's latest
-  charges.
+  charges. The one exception is an account that is not paid for with less left
+  than another piece like the dearest in its project would take, whose turn is
+  told both figures (`free.short_line`), so the person hears it before the work
+  and not in the middle of it.
 
 - **Settings are the person's, and one place holds them.** The account menu
   opens Settings: Profile (name, email), Billing (credits, the plan, top-ups),

@@ -261,6 +261,77 @@ def test_credits_are_the_persons_for_what_they_asked_where_no_video_can_be_held(
     assert not picture.get("is_error"), picture["content"]
 
 
+def came_back(studio: SimpleNamespace, left: float, took: float = 164.0) -> dict[str, Any]:
+    """A free account's film whose first piece took so many credits, its machine's minutes after the turn among them, with so many left."""
+    free_account(studio)
+    project = new_project(studio.client, discipline="animation", format="Short", asks=False)
+    begun = moment() - timedelta(hours=2)
+    events = studio.store.tables["project_events"]
+    for minutes, data in ((0, {"text": "Cats and pools, in Blender"}), (5, {"text": "With sound", "queued": True})):
+        row = studio.sessions.add_event(project["id"], None, "user_message", data)
+        events[row["id"]]["created_at"] = (begun + timedelta(minutes=minutes)).isoformat()
+    for minutes, delta, reason in ((20, took - 36, "agent"), (30, 36, "compute")):
+        studio.store.insert("credit_ledger", {
+            "user_id": ALICE.id, "project_id": project["id"], "delta": -delta, "reason": reason, "reference": f"past:{minutes}",
+            "created_at": (begun + timedelta(minutes=minutes)).isoformat(),
+        })
+    studio.store.profiles[ALICE.id]["credits"] = left
+    return project
+
+
+def made_in_it(studio: SimpleNamespace, project: dict[str, Any], section: str = "Clips") -> None:
+    row, _ = studio.sessions.upsert_asset(studio.store.tables["projects"][project["id"]], section, "Cats", "@cats", "", None)
+    studio.sessions.store_media(studio.store.tables["projects"][project["id"]], row, b"clip", "video/mp4", "cats.mp4")
+
+
+def test_nothing_is_held_once_the_project_moves_already_and_no_glimpse_is_offered_in_place_of_their_piece(studio, fal_catalog):
+    project = came_back(studio, left=136)
+    kept = free.hold(studio.sessions, studio.agent.generator, ALICE.id, project)
+    made_in_it(studio, project, section=free.GIVEN)
+    assert kept > 0 and free.hold(studio.sessions, studio.agent.generator, ALICE.id, project) == kept, "a video they gave is not one made"
+    studio.store.tables["assets"].clear()
+    made_in_it(studio, project)
+    assert free.hold(studio.sessions, studio.agent.generator, ALICE.id, project) == 0
+    studio.model.script(reply(say("Yes.")))
+    assert message(studio.client, project["id"], "Again, longer").status_code == 202
+    state = turn_state(studio.model.requests[-1])
+    assert free.IN_MOTION in state and "a glimpse of their idea moving" not in state
+
+
+def test_a_project_made_in_blender_holds_nothing_for_a_generated_clip(studio, fal_catalog):
+    project = came_back(studio, left=136)
+    assert not free.in_motion(studio.sessions, project)
+    studio.store.sessions["workspace"] = {"id": "workspace", "user_id": ALICE.id, "project_id": project["id"], "app": "workspace"}
+    assert not free.in_motion(studio.sessions, project), "the agent's own workspace is no engine they asked for"
+    studio.store.sessions["blender"] = {"id": "blender", "user_id": ALICE.id, "project_id": project["id"], "app": "blender"}
+    assert free.hold(studio.sessions, studio.agent.generator, ALICE.id, project) == 0
+
+
+@pytest.mark.parametrize(("left", "told"), [(136, True), (164, False), (300, False)])
+def test_a_turn_begun_with_less_than_the_dearest_piece_took_is_told_so_before_it_works(studio, left, told):
+    project = came_back(studio, left=left)
+    studio.model.script(reply(say("Which would you like?")))
+    assert message(studio.client, project["id"], "Make a new one, ten seconds").status_code == 202
+    state = turn_state(studio.model.requests[-1])
+    assert ("About 136 credits are left, and the largest piece made here took about 164." in state) is told
+
+
+def test_a_turn_nobody_wrote_and_an_account_that_is_paid_for_are_told_no_balance(studio):
+    project = came_back(studio, left=136)
+    lines = free.state_lines(studio.sessions, studio.agent.generator, ALICE.id, project, attended=False)
+    assert not any("credits are left" in line for line in lines)
+    paid(studio)
+    studio.model.script(reply(say("Yes.")))
+    assert message(studio.client, project["id"], "Make a new one").status_code == 202
+    assert "credits are left" not in turn_state(studio.model.requests[-1])
+
+
+def test_a_cost_that_cannot_be_read_stops_no_turn(studio, monkeypatch):
+    project = came_back(studio, left=136)
+    monkeypatch.setattr(free, "dearest", lambda *_: 1 / 0)
+    assert free.short_line(studio.sessions, ALICE.id, project["id"]) is None
+
+
 def test_a_free_clip_is_as_long_as_what_is_left_pays_for(studio, fal_catalog, monkeypatch):
     drafting(monkeypatch)
     project = free_account(studio)
