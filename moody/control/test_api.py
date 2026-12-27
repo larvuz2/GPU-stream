@@ -289,7 +289,6 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "fal_prices": {},
     "fal_jobs": {"state": "ready", "owner": None, "lease_until": None, "handle": None, "failure": None, "aliases": []},
     "guest_replies": {},
-    "sketches": {"drawn": True, "cost_usd": 0},
     "license_acceptances": {},
     "catalog_packs": {"theme": "", "source_url": "", "author": "", "fetched": None},
     "catalog_assets": {"tags": [], "triangles": None, "size": None},
@@ -413,7 +412,7 @@ class FakeStore:
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
                     "credit_ledger", "margins", "agent_models", "agent_controls", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts",
-                    "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies", "sketches",
+                    "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
                     "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", "free_clips",
                     "blocked_mail_domains", "scheduled_tasks", "scheduled_runs", *OFFER_TABLES,
@@ -465,8 +464,7 @@ class FakeStore:
             "moody_perk_room", "moody_perk_hold", "moody_perk_release", "moody_perk_charge",
         )) or (function in MEMORY_FUNCTIONS and MEMORY_FUNCTIONS[function] in self.absent) or (
             function in ("moody_claim_away", "moody_finish_away") and "away_runs" in self.absent
-        ) or (function == "moody_sketch_admit" and "sketches" in self.absent) or (
-            function in SCHEDULE_FUNCTIONS and "scheduled_tasks" in self.absent):
+        ) or (function in SCHEDULE_FUNCTIONS and "scheduled_tasks" in self.absent):
             raise httpx.HTTPStatusError(
                 f"Could not find the function public.{function}", request=httpx.Request("POST", f"/rest/v1/rpc/{function}"),
                 response=httpx.Response(404, json={"code": "PGRST202"}),
@@ -563,15 +561,6 @@ class FakeStore:
         self.tables["guest_replies"][made["id"]] = made
         self.guest_admissions[made["id"]] = {"network": p_network, "cost_usd": p_reserve_usd, "at": moment()}
         return dict(made)
-
-    def moody_sketch_admit(self, p_user: str, p_project: str, p_project_cap: int, p_account_cap: int) -> str | None:
-        day = (moment() - timedelta(days=1)).isoformat()
-        drawn = [row for row in self.tables["sketches"].values() if row["drawn"] and row["created_at"] > day]
-        if sum(row["project_id"] == p_project for row in drawn) >= p_project_cap:
-            return None
-        if sum(row["user_id"] == p_user for row in drawn) >= p_account_cap:
-            return None
-        return self.insert("sketches", {"user_id": p_user, "project_id": p_project})["id"]
 
     def moody_guest_spent(self, p_id: str, p_usd: float) -> None:
         self.guest_admissions[p_id]["cost_usd"] = max(p_usd, 0)
@@ -1710,7 +1699,7 @@ class FakeStore:
         listed as the table's rows.
         """
         self.reachable(table)
-        for column in query:
+        for column in (*query, *query.get("select", "").split(",")):
             if column in self.lacking.get(table, ()):
                 raise httpx.HTTPStatusError(
                     f"column {table}.{column} does not exist", request=httpx.Request("GET", f"/rest/v1/{table}"),
@@ -2137,9 +2126,6 @@ class InlineJobs:
         self.turns: list[tuple[str, str]] = []
         # How many workers were started ahead of a message (`Sessions.warm_agent`)
         self.warmed = 0
-        # The sketches messages were handed to, run at once only where a test turns `draws` on
-        self.sketches: list[Callable[[], None]] = []
-        self.draws = False
         # The projects handed to their naming with the words, and what names them where a test gives it
         self.names: list[tuple[str, str]] = []
         self.namer: Callable[[str, str], None] | None = None
@@ -2170,11 +2156,6 @@ class InlineJobs:
 
     def thumbnails(self, project_id: str) -> None:
         self.sessions.make_thumbnails(project_id)
-
-    def sketch(self, draw: Callable[[], None]) -> None:
-        self.sketches.append(draw)
-        if self.draws:
-            draw()
 
     def name(self, project_id: str, text: str) -> None:
         self.names.append((project_id, text))

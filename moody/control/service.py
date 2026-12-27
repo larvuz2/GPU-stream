@@ -230,7 +230,6 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
-from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Callable, Collection, Iterator, Mapping, Protocol, Sequence
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
@@ -1703,9 +1702,6 @@ class Jobs(Protocol):
     def name(self, project_id: str, text: str) -> None:
         """Have `naming.name_project` name this project from the person's first words."""
 
-    def sketch(self, draw: Callable[[], None]) -> None:
-        """Run `draw`, a message's sketch (`sketching.py`), without the caller waiting on it."""
-
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         """Have `Sessions.publish_web` run for this project, on the publish `claimed` names where one is claimed already."""
 
@@ -2185,7 +2181,7 @@ class Sessions:
         self._present: dict[str, float] = {}
         # The locks a change of the library is made under in this process (`library_lock`)
         self._library_locks = tuple(threading.Lock() for _ in range(LIBRARY_LOCKS))
-        # What sketches a message beside its turn (`sketching.py`), which the API gives it; without it none is drawn
+        # What carries a visitor's sketch into the project that claims it (`sketching.py`), which the API gives it
         self.sketches: sketching.Sketches | None = None
 
     # Who is asking
@@ -8633,7 +8629,6 @@ class Sessions:
         )
         if sent["queued"]:
             self.name_soon(project, text)
-            self.sketch_soon(user, project, profile, sent["turn_id"], text, attached, locked)
             return sent
         turn_id = sent["turn_id"]
         if kind is not None:
@@ -8646,7 +8641,6 @@ class Sessions:
             self.mark_locked(project, card, locked["value"])
         self.run_turn(project["id"], turn_id)
         self.name_soon(project, text)
-        self.sketch_soon(user, project, profile, turn_id, text, attached, locked)
         return {"turn_id": turn_id, "queued": False}
 
     def mark_locked(self, project: dict[str, Any], card: dict[str, Any], value: Any) -> None:
@@ -8685,31 +8679,6 @@ class Sessions:
         except Exception:
             # Whatever the job runner raised, the message was taken and its turn runs
             log.warning("project %s could not be handed to its naming", project["id"], exc_info=True)
-
-    def sketch_soon(
-        self,
-        user: User,
-        project: dict[str, Any],
-        profile: dict[str, Any],
-        turn_id: str,
-        text: str,
-        attached: list[str],
-        locked: dict[str, Any] | None,
-    ) -> None:
-        """Have a message sketched beside its turn (`sketching.py`), and never before it or in its way.
-
-        Nothing is read here: the sketch's own thread checks what it may draw.
-        A card's answer, a message of neither words nor files, and a request
-        made with an API key, which no page watches, are sketched by nothing.
-        """
-        sketches = self.sketches
-        if sketches is None or locked is not None or user.by_key or not (text or attached):
-            return
-        try:
-            self.jobs.sketch(partial(sketches.draw, project, profile, turn_id, text, attached))
-        except Exception:
-            # The message was taken and its turn runs
-            log.warning("project %s: a message could not be handed to its sketch", project["id"], exc_info=True)
 
     def runs_on_own_key(self, profile: dict[str, Any]) -> bool:
         """Whether a person's turns run their model where they are billed for it and Moody charges no credits.

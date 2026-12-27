@@ -7,9 +7,10 @@
 /**
  * A sketch: what the maker scribbles while listening, shown until the work itself comes.
  *
- * It is written as events that share an `id` (a signed-out visitor's reply carries the same object
- * in its stream): `drawing` as soon as there is something to draw, `ready` with the picture, or
- * `gone` where there will be none. The newest of an `id` is the one shown, at the place of the
+ * It is drawn for a visitor with no account yet, beside their first reply, and stays in the project
+ * that reply becomes once they have one. The reply's stream carries it in states that share an `id`,
+ * and the project's log holds the same as events: `drawing` as soon as there is something to draw,
+ * `ready` with the picture, or `gone` where there will be none. The newest of an `id` is the one shown, at the place of the
  * first. A sketch is never a result, a library entry, or a file of the project.
  * @module
  */

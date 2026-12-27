@@ -206,7 +206,6 @@ For any request to make something, in a new project or a later "now make a game 
 
 | By | On the page |
 |---|---|
-| A few seconds | The studio may draw a rough sketch of their idea by itself: not yours to make or mention, and never the result |
 | Your first request | Words that name what you are making, and the call that makes it |
 | One minute | The first real thing, even if small: something they can play, turn, read, or hear |
 | Three minutes | A second, better version or its first big step, and one line with what comes next that they can say yes to |

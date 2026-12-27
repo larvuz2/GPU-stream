@@ -18,13 +18,13 @@
  * showing one that cannot work.
  *
  * The studio opens the same form for a visitor who wrote a first prompt before signing in
- * (`guest`, `studio/GuestStudio.tsx`): with the wordmark over a title and a line of its own, low
- * on the screen so the conversation above it stays in view, and as a sheet from the bottom on a
- * phone. The providers and the email links return to the address the studio names, which carries
- * the first reply's key, and a password sign-in calls back rather than leaving the page, so the
- * conversation carries on where it is. A click outside does not close it; Escape and its close
- * button do, and what that leaves is the studio's to say. In the demo every way signs in at once,
- * with no Supabase project.
+ * (`guest`, `studio/GuestStudio.tsx`): with the sketch of their idea, or the wordmark where there is
+ * none, over a title and a line of its own, low on the screen so the conversation above it stays in
+ * view, and as a sheet from the bottom on a phone. The providers and the email links return to the
+ * address the studio names, which carries the first reply's key, and a password sign-in calls back
+ * rather than leaving the page, so the conversation carries on where it is. A click outside does not
+ * close it; Escape and its close button do, and what that leaves is the studio's to say. In the demo
+ * every way signs in at once, with no Supabase project.
  *
  * Under the form a quiet line says that continuing accepts the Terms of Service and the Privacy
  * Policy (`site/legal.ts`), each linked in a new tab, so following one leaves the dialog, and a
@@ -68,6 +68,8 @@ export interface GuestSignIn {
   title: string;
   /** The line under it. */
   lede: string;
+  /** The sketch of their idea and its caption, or `null` where none was drawn. */
+  picture: { url: string; caption: string } | null;
   /** The absolute address the providers and the email links return to. */
   returnTo: string;
   /** Called once a sign-in completes on this page, as a password one does. */
@@ -441,7 +443,11 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
         </>
       ) : (
         <div className="text-center">
-          <MoodyLogo className="mx-auto h-11" />
+          {guest.picture === null ? (
+            <MoodyLogo className="mx-auto h-11" />
+          ) : (
+            <img src={guest.picture.url} alt={guest.picture.caption} className="mx-auto h-28 rounded-lg" />
+          )}
           <h2 id={titleId} className="display mt-4 text-[1.6rem] leading-tight">
             {guest.title}
           </h2>

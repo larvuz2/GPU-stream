@@ -15,10 +15,10 @@
  * will be. {@link DIALOG_AFTER_TEXT_MS} after they do, or once a sketch of their idea has been
  * drawn and seen ({@link dialogDelay}), the sign-in dialog comes up over the conversation, low on
  * the screen and a sheet on a phone, so the prompt and the reply's first lines stay readable above
- * it while the rest goes on growing under a fade. Closing it unlocks nothing: the reply stays
- * faded after its first lines and a quiet bar in the composer's place
- * opens the dialog again. While it is open the rest of the page is inert, so the growing text is
- * not read out behind it.
+ * it while the rest goes on growing under a fade. It holds the sketch and asks for a free account,
+ * which goes on from that sketch and that reply. Closing it unlocks nothing: the reply stays faded
+ * after its first lines and a quiet bar in the composer's place opens the dialog again. While it is
+ * open the rest of the page is inert, so the growing text is not read out behind it.
  *
  * Where the control plane writes no reply (it does not offer them, the prompt is longer than it
  * takes, the check did not pass, a cap was reached, the reply failed), the eyes keep thinking and
@@ -536,12 +536,15 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
     }
   }, [dialog]);
 
-  const openDialog = (): void => {
+  const openDialog = (form: AuthMode): void => {
+    setMode(form);
     setDrawerOpen(false);
     setDialog('open');
   };
   const carried: ProjectDraft = { ...draft, guest: start ?? SEND_FIRST };
   const discipline = draft.discipline ?? '';
+  const url = drawn === 'ready' ? sketch?.sketch.url : undefined;
+  const picture = url === undefined ? null : { url, caption: sketch?.sketch.caption ?? '' };
 
   return (
     <div className="studio" data-side="open" data-pane="collapsed">
@@ -565,14 +568,26 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
           </a>
         </div>
         <div className="px-3">
-          <button type="button" className="btn btn-ghost btn-sm w-full justify-start rounded-xl" onClick={openDialog}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm w-full justify-start rounded-xl"
+            onClick={() => {
+              openDialog('sign-up');
+            }}
+          >
             <Plus className="size-4 text-fg" aria-hidden="true" />
             New project
           </button>
         </div>
         <p className="px-5 pt-6 text-sm text-faint">Your projects are kept here once you sign in.</p>
         <div className="mt-auto border-t border-line p-3">
-          <button type="button" className="btn btn-primary btn-sm w-full" onClick={openDialog}>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm w-full"
+            onClick={() => {
+              openDialog('sign-in');
+            }}
+          >
             <LogIn className="size-4" aria-hidden="true" />
             Sign in
           </button>
@@ -617,10 +632,21 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
           <div className="guest-bar">
             <div className="guest-bar-inner">
               <p className="text-sm text-muted">
-                {written ? `Sign in to read the whole reply and ${GLIMPSE}.` : `Sign in and ${brand} starts on this.`}
+                {picture !== null
+                  ? `Create a free account and ${brand} picks up from your sketch.`
+                  : written
+                    ? `Create a free account to read the whole reply and ${GLIMPSE}.`
+                    : `Create a free account and ${brand} starts on this.`}
               </p>
-              <button ref={barButton} type="button" className="btn btn-primary btn-sm" onClick={openDialog}>
-                Sign in
+              <button
+                ref={barButton}
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  openDialog('sign-up');
+                }}
+              >
+                Create account
               </button>
             </div>
           </div>
@@ -634,10 +660,15 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
         }}
         onModeChange={setMode}
         guest={{
-          title: written ? 'Sign in to see the rest' : 'Sign in to start your project',
-          lede: written
-            ? `Your project is waiting. New accounts get free credits for ${FREE_START}.`
-            : `${brand} is ready to start on this. New accounts get free credits for ${FREE_START}.`,
+          title: mode === 'sign-in' ? 'Sign in to keep going' : 'Create your free account',
+          lede: `${
+            picture !== null
+              ? `${brand} picks up from your sketch.`
+              : written
+                ? 'Your project is waiting.'
+                : `${brand} is ready to start on this.`
+          } New accounts get free credits for ${FREE_START}.`,
+          picture,
           returnTo: demo ? window.location.href : returnAddress(carried),
           onSignedIn: () => {
             onSignedIn(carried);

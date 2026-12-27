@@ -7450,10 +7450,7 @@ class Agent:
                 f"Outside tools (treg): {'available' if self.treg else 'not configured on this deployment'}",
                 *voices.state_lines(self, project["user_id"]),
                 *self.ready_state(project),
-                *sketching.state_lines(
-                    self.sessions, project["id"], turn.turn_id,
-                    any(entry.startswith(f"- {sketching.HANDLE}:") for entry in entries),
-                ),
+                *([] if entries else sketching.state_lines(self.sessions, project["id"])),
                 *self.game_state(turn),
                 *([f"A video edited by code is made in: {self.app_name(editor)} (app `{editor}`)"] if editor else []),
                 *(f'The person turned on "{label}" in Settings: follow the skill `{skill}`' for label, skill in asked),

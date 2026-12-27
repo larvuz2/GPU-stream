@@ -4688,16 +4688,17 @@ GET    /v1/guest/replies/{id}              X-Moody-Guest: <secret> -> {reply, do
 
 ## Contract: the instant sketch
 
-A message is answered with a picture before anything is made: a loose drawing of
-what the person asks for, on the page within seconds, while the agent starts the
-real work. It is a process picture, never a result, a library entry, or a listed
-file. The mechanism and every bound are in `moody/control/sketching.py`'s
-docblock; the numbers are the catalog's `sketch` entry, and the admin page's dial
-"Sketch while listening" switches it off.
+A signed-out visitor's prompt is answered with a picture before anything is made:
+a loose drawing of what they ask for, on the page within seconds, beside their
+first reply. A signed-in person's messages start none: the sketch is what a
+visitor signs up to go on from. It is a process picture, never a result, a
+library entry, or a listed file. The mechanism and every bound are in
+`moody/control/sketching.py`'s docblock; the numbers are the catalog's `sketch`
+entry, and the admin page's dial "Sketch for visitors" switches it off.
 
-One event kind, `sketch`, written twice with the same `id`; the page shows the
-newest event of each `id` at the place of the first. `turn_id` is the turn the
-message started or was queued under.
+The reply's stream carries it as `{"sketch": {...}}` lines, one for each of its
+states, all with the same `id`; the page shows the newest state of each `id` at
+the place of the first.
 
 ```json
 {"id": "...", "state": "drawing", "caption": "A boat on a lake at dawn", "width": 1024, "height": 576}
@@ -4705,15 +4706,17 @@ message started or was queued under.
 {"id": "...", "state": "gone",    "caption": "", "width": 1024, "height": 576}
 ```
 
-`drawing` holds the frame; `ready` carries the picture, kept by its path in the
-project's `sketches/` folder and signed as `url` at each reading; `gone` takes
-the frame away without a word, and a `drawing` watched for 45 seconds with
-nothing after it is treated as `gone`. A signed-out visitor's reply stream
-carries the same object as `{"sketch": {...}}` lines, its `url` a data URI, and
-those lines may follow `done`: the page reads the stream to its end. The reply's
-reading returns a finished one as `sketch`, and the claiming project takes it as
-a `ready` event. The agent's turn state says a sketch is on the page, and the
-reference `@sketch` names the project's newest one.
+`drawing` holds the frame; `ready` carries the picture, its `url` a data URI;
+`gone` takes the frame away without a word, and a `drawing` watched for 45
+seconds with nothing after it is treated as `gone`. The lines may follow `done`:
+the page reads the stream to its end. The reply's reading returns a finished one
+as `sketch`, and the sign-up window shows it.
+
+The project that claims the reply keeps the sketch in its log, between the
+prompt and the reply, as events of kind `sketch` with no turn and the same
+object: the picture is kept by its path in the project's `sketches/` folder and
+signed as `url` at each reading. Until the library has an entry, the agent's
+turn state says the sketch is on the page, and the reference `@sketch` names it.
 
 ## Contract: work while the person is away
 

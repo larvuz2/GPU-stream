@@ -4305,9 +4305,12 @@ export function createDemoControlPlane(
         };
         projects = [project, ...projects];
         if (claimed !== null) {
-          // The visitor's prompt and the reply they were written, with no turn, then named from the prompt.
+          // The visitor's prompt, its sketch, and the reply they were written, with no turn, then named from the prompt.
           log(project.id).push(
             { at: Date.now(), event: { turn_id: null, kind: 'user_message', data: { text: claimed.prompt } } },
+            ...(claimed.sketch === undefined
+              ? []
+              : [{ at: Date.now(), event: { turn_id: null, kind: 'sketch', data: claimed.sketch } } satisfies Scheduled]),
             { at: Date.now(), event: { turn_id: null, kind: 'text', data: { text: claimed.reply } } },
           );
           nameSoon(project.id, claimed.prompt);

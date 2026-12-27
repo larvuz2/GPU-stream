@@ -19,6 +19,7 @@
  */
 import type { GuestReplyKey } from '../lib/api';
 import type { GuestReply, GuestService } from '../lib/guest';
+import type { Sketch } from '../lib/sketch';
 import { demoSketch } from './demoSketch';
 
 /** The prompt the guest scenes open with where the address gives none. */
@@ -91,7 +92,8 @@ export function createDemoGuestService(scene: string | null): GuestService {
         reply.reply += words.slice(at, at + PIECE_WORDS).join('');
         handlers.onWords(reply.reply);
         if (at === 24 * PIECE_WORDS) {
-          handlers.onSketch(demoSketch('guest', 'ready'));
+          reply.sketch = demoSketch('guest', 'ready');
+          handlers.onSketch(reply.sketch);
         }
         await pause(PIECE_MS);
       }
@@ -108,17 +110,17 @@ export function createDemoGuestService(scene: string | null): GuestService {
  * Claims the demo's reply into a project, once, as the control plane's claim does.
  *
  * @param key The reply's key.
- * @returns The prompt and the whole reply; `writing` while it is still being written; or `null`
+ * @returns The prompt, the whole reply, and its sketch; `writing` while it is still being written; or `null`
  *   where it is not there (another key, or claimed already).
  */
-export function claimDemoGuestReply(key: GuestReplyKey): { prompt: string; reply: string } | 'writing' | null {
+export function claimDemoGuestReply(key: GuestReplyKey): { prompt: string; reply: string; sketch?: Sketch } | 'writing' | null {
   if (kept === null || key.id !== DEMO_KEY.id || key.secret !== DEMO_KEY.secret) {
     return null;
   }
   if (!kept.reply.done) {
     return 'writing';
   }
-  const claimed = { prompt: kept.prompt, reply: kept.reply.reply };
+  const claimed = { prompt: kept.prompt, reply: kept.reply.reply, sketch: kept.reply.sketch };
   kept = null;
   return claimed;
 }
