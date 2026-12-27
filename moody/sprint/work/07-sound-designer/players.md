@@ -98,3 +98,15 @@ Felt piano and vibraphone are in V100 and V98: **for the next films** take neith
 | V89 | the maker's: harp, oboe, pizzicato, cello, low conga, tambourine | 15 dB, 1 of 54 before (-2 dB at 27.0 s); 15 dB, 0 of 54 now | final |
 
 Pizzicato is in V90 and V89 both: **for the next films** do not take it. Free: flute, viola, banjo.
+
+## Added in shift 26
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V101 | the maker's marimba, nylon guitar, and cello | 13 dB, 0 of 40 | final |
+| V104 | the maker's pizzicato, cello, and clarinet; woodblocks, conga, celesta | 13 dB, 0 of 37 | final |
+| V109 | felt piano, upright bass, harp, vibraphone, pizzicato | 16 dB, 1 of 42 (the last chord, 5 dB) | final |
+| V111 | the maker's pizzicato and clarinet; cabasa, claves, woodblocks, celesta | 13 dB, 1 of 33 (a footfall at 7.5 s) | final |
+| V114 | the maker's score of nine players; a recorded crow | 14 dB, 0 of 22 | final |
+
+Free for the next films: accordion, oboe, viola, dulcimer, banjo.

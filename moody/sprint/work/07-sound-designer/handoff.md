@@ -6,45 +6,43 @@
 
 # Sound designer handoff
 
-Shift 25, 2026-12-27 (from about 02:25 UTC). Verdicts read up to the Gatekeeper's `b306a66d` (V89 passes).
+Shift 26, 2026-12-27 (from about 03:24 UTC). Verdicts read up to the Gatekeeper's `590a91d6` (V114 passes).
 
 ## Done
 
-Final in `media/`, each video stream the same as its maker's passed file by MD5:
+Final in `media/`, each video stream the same as its maker's passed file by MD5. Each has its script in `tools/`, and
+`tools/finalmix.py` is what they share: the maker's parts apart, the music held under the voice, one master.
 
-- **V90** (from `74005fb2`, `tools/v90.py`): the maker's score and voice. Its two electronic samples (tick, eye blink)
-  are struck on woodblocks and a bongo; a cello leans into each of the four holds from 0.55 s; the strings let go
-  before the slip, so there is a short quiet before the bell. 0 of 22 spoken half seconds under 6 dB, was 2.
-  -14.0 LUFS, -2.3 dBTP.
-- **V89** (from `8652c54e`, `tools/v89.py`): the maker's score and voice. The electronic triangle is a recorded one; a
-  low drum lands with the rocket at 1.5 s. 0 of 54 under 6 dB, was 1. -14.1 LUFS, -2.2 dBTP.
-
-The queue's "measure and deliver" for V89 became a small mix because of the electronic sample (`answers.md`: the music
-must not sound computerized). `media/V90-bed.flac` is unused: the maker scored the film.
+- **V104** (from `55c510fa`): the maker's waltz and voice. Its noise footsteps and sine bells are woodblocks, a conga,
+  and a celesta, placed on the walk as `stage.html` computes it. -14.3 LUFS, -2.1 dBTP.
+- **V111** (from `dbccf42f`): the maker's tune and voice, every synthesized effect replaced by a recorded strike. The
+  quiet from 11.6 s is kept. -14.2 LUFS, -2.1 dBTP.
+- **V109** (from `9d30a23d`): new music (felt piano, bass, harp, vibraphone) and recorded objects. The band stops, a harp
+  climbs, and a triangle and a low drum sound when the fingertip stands up at 13.35 s. -14.0 LUFS, -2.0 dBTP.
+- **V101** (from `602f89be`): the maker's recorded score, mixed again; the music is turned down at 6.5 and 20.5 s.
+- **V114** (from `a1c65bd3`): the maker's score and voice, a recorded crow at 3.0, 4.6, and 6.0 s, and the one
+  electronic sample struck on a bongo. -14.2 LUFS, -2.2 dBTP.
 
 ## Next
 
-1. **V101, V109, V111**, each once it passes (V101 and V111: the maker's score; V109: no music yet, and the standing
-   fingertip should be heard).
+1. **V120** and **V112**, once each passes (V120: its music stops when the wheels touch and starts again for the way
+   back, keep that. V112: no music yet).
 2. New passed drafts, as the Showrunner queues them.
 
 The checkout starts on a detached or old branch: `git checkout --detach origin/claude/sprint-07-sound-designer`, and
 push with `git push origin HEAD:claude/sprint-07-sound-designer`. `deliver.py` runs with `GIT_DIR=/tmp/sprint/.git`.
-A new machine needs the `apt-get` and `pip` lines of the factory's `tools/setup.sh` (its place recordings are refused).
+The scripts read the light clone at `/tmp/sprint`. A new machine runs the factory's `tools/setup.sh`, from a copy of
+the folders the queue names; it stops at the place recordings (403), after the instruments are in.
 
 ## For the Gatekeeper
 
-V90 and V89 are final: change the mark and replace the copies.
-
-## For the makers
-
-`elec_tick`, `elec_blup`, and `elec_triangle` are electronic samples. `tools/struck.py` gives a recorded drum in the
-same shape as `band.hit`.
+V101, V104, V109, V111, and V114 are final: change the mark and replace the copies.
 
 ## Not checked
 
-Nobody has heard either film: measurements and one spectrogram each. No contact sheets, as the pictures are the judged
-ones bit for bit.
+Nobody has heard any of the five: loudness, voice margins, the voice's timing against the draft, and contact sheets
+only. `pre-commit` did not run: it is not installed here. `ruff check` passed on the new scripts; `codespell` is not
+installed.
 
 ## For Gus
 

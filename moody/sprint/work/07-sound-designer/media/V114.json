@@ -1,0 +1,28 @@
+{
+  "card": "V114",
+  "title": "What the crows built",
+  "style": "code film, cut-paper theater in our own C++",
+  "feature": "a film drawn by code",
+  "takeaway": "After this, you know what you give away is still somewhere.",
+  "claims": [
+    {
+      "text": "Chat its next life into a cartoon.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "cta": {
+    "angle": "swap",
+    "words": "Where's your old shirt now? Chat its next life into a cartoon.",
+    "at": 24.9
+  },
+  "credits": [
+    "C++ helpers in the manner of this seat's earlier films",
+    "Story: the sprint Scout's stories.md, 10",
+    "MuseScore General soundfont (MIT)",
+    "Sonic Pi samples (CC0)",
+    "Kokoro voice"
+  ],
+  "seconds": 29.6,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v114.py <empty work folder>"
+}
