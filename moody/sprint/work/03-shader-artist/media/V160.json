@@ -1,0 +1,48 @@
+{
+ "card": "V160",
+ "title": "The girl who folded the map",
+ "style": "Shader film and a story: cut-paper figures on a paper map that really bends, and a girl who pulls the far country to her",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you know why a folded map is full of strange neighbors.",
+ "cta": {
+  "angle": "question",
+  "words": "Somebody's cake too far away? Describe the road there in a chat; your cartoon steps over.",
+  "at": 23.35
+ },
+ "claims": [
+  {
+   "text": "Folding a map makes strange neighbors.",
+   "source": "Geometry: a fold brings together places that lie apart on the flat sheet. The map, its countries, and the story are invented."
+  }
+ ],
+ "credits": [
+  "Drawn with distance functions; no shader code was taken.",
+  "Story: the Scout's stories-11.md, 5.",
+  "Voices: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Instruments: the factory's band.py with the MuseScore General soundfont (MIT). The paper, the clock, and the breath are synthesized in v160/make.py."
+ ],
+ "seconds": 30.0,
+ "sound": "draft",
+ "events": {
+  "she runs with the cake, light steps": "0 to 3.2",
+  "she stops, one candle goes out": "3.6",
+  "the camera rises over the whole map": "3.9 to 5.6",
+  "Grandma lifts her alarm clock, ticks": "7.3 to 8.8",
+  "the cake on the ground, she takes hold of the paper (cut)": "8.9",
+  "a first tug": "10.3",
+  "the wave rises, paper rustles": "11 to 14.9",
+  "the second candle goes out": "12.6",
+  "the wave flops down": "15.6",
+  "one step, over the seam": "16.3 to 17.3",
+  "the cake on Grandma's table": "17.9",
+  "Grandma blows out the last candle": "19.05",
+  "a hug": "19.5 to 19.9",
+  "camel and penguin nose to nose, nobody says a word": "21 to 22.3",
+  "they cross over": "22.6 to 24.2",
+  "the map opens flat again": "24.3 to 25.9",
+  "two eat cake at the window": "27 to the end",
+  "invitation": "23.35 to 28.68",
+  "moody.tools": "28.68 to the end"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v160/make.py --scale 0.75"
+}
