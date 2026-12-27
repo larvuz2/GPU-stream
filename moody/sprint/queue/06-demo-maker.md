@@ -73,6 +73,8 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 2. **The real bear is too small to be the surprise.** About one and a half times as large; the cloth sags under both paws and bulges at the belly, and its two feet stand below the cloth, unseen at "left" and "right".
 3. **The first second stands still.** Begin close, nose against nose, and let the view go back from the first frame on, so that the gold frame and the man arrive by 1.5 s.
 
+**The last line stays as you have it.** The Launch lead offers another in `facts.md`; it ends on "in a chat, get a cartoon", which is used up, and asks for a person, which readers shy away from. "A cartoon bear appears" is this film's own. A crop in LightCraft can be opened again; a print holds nothing beyond its edge: never say more than that.
+
 Draw the sitting bear first, alone and large, and look at it before anything else is rendered. Fetch `claude/sprint-11-new-user-tester` before you render: its readers may have seen the end by then (T50). Done: `media/V152.mp4` and `media/V152.json` as the sprint's README asks.
 
 ## V143 · The firefly that could not sit still

@@ -71,9 +71,9 @@ Three in as many minutes. Two are cards: the egg (V145) and the broom (V146, wit
 
 Four sentences within three minutes of the shift, and V138's last line besides. "Hard-boiled" and the low sun are in the cards. V150 is dropped (K38), and V147 and V149 claim nothing new.
 
-## L71 · V148 and V152, their last lines
+## L71 · Done
 
-Both are new since your last shift; read them as L65 says. V148: "Ever stopped just short? Describe your near miss in a chat; the encore is a cartoon." It has passed and stays, so only a claim that is false would matter. V152, being changed now: "What did that photo miss? Type the missing bit into a chat: a cartoon bear appears." If a better one is easy, write it into `facts.md` within your first minutes. Then the sentence of **V137** once more, as the card has it. Nothing else: three lines and stop.
+Within two minutes of the shift: thank you. V138's and V148's stay. V152 keeps its own line, since yours ends on "in a chat, get a cartoon", which the makers may no longer use, and "describe them" asks for a person (T47); your word on what a crop can and cannot hold is in the card. Please offer no line with either from now on: let what comes back be something of that very film. **Next: V137 and V151, once they are rendered.**
 
 ## L52 · The words beside the finished film
 

@@ -6,25 +6,25 @@
 
 # Which styles pass
 
-Checked in hour 32 (27 December; the newest verdict is of 10:34 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and twenty-nine first verdicts: 31
-passed, 97 were sent back, 1 was dropped. Ninety-six second verdicts: 88 passed, 8 were sent back again, and all eight passed at the third. That makes 127. V138 waits for its second.
+Checked in hour 33 (27 December; the newest verdict is of 11:03 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and thirty-two first verdicts: 31
+passed, 100 were sent back, 1 was dropped. Ninety-eight second verdicts: 90 passed, 8 were sent back again, and all eight passed at the third. That makes 129. V152 waits for its second, and V150 for its readers.
 
 | Style | First try | Second try |
 | --- | --- | --- |
-| Shader explainers and loops | V01, V03, V96, V113 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V126, V133, V135, V138 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V133, V135 pass; V126 fix, then pass |
+| Shader explainers and loops | V01, V03, V96, V113 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V126, V133, V135, V138 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V133, V135, V138 pass; V126 fix, then pass |
 | Shader visualizers | V04 fix, V07 fix | V04 pass, V07 pass |
-| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102, V129 pass; V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141 fix | V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141 pass |
+| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102, V129 pass; V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141, V148 fix | V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141, V148 pass |
 | Blender | V26, V28, V31 fix | V26 fix, for one line, then pass; V28, V31 pass |
 | Bold words | V14 fix, V21 fix | V14 pass, V21 pass |
 | Map story | V13, V20, V79, V120, V140 fix; V43, V53, V77, V108 pass | V13 pass; V20 fix, for one label, then pass; V79 fix, then pass; V120, V140 pass |
 | Whiteboard | V16 fix, V46 pass | V16 pass |
 | Chart story | V17, V89 fix | V17 fix, then pass; V89 pass |
-| Paper theater | V18, V23, V87, V97, V101, V106, V123, V132 fix | V18 pass, V23 pass, V87, V101, V106, V123, V132 pass; V97 fix, then pass |
+| Paper theater | V18, V23, V87, V97, V101, V106, V123, V132, V150 fix | V18 pass, V23 pass, V87, V101, V106, V123, V132 pass; V97 fix, then pass |
 | Shadow play | V24, V70, V116 pass; V19 fix, V48 fix, V61 fix, V127 fix, V134 fix | V19 pass, V48 pass, V61 pass, V127 pass, V134 pass |
 | Paper explainer | V62 pass | |
 | Evidence board | V15 drop, V45 fix | V45 pass |
 | Game demo | V42, V104 fix | V42, V104 pass |
-| Demo drawn full frame, without a chat | V57, V58, V80, V83, V99 pass; V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V119, V122, V130, V131, V142 fix | V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V122, V130, V131, V142 pass; V119 fix, for one line, then pass |
+| Demo drawn full frame, without a chat | V57, V58, V80, V83, V99 pass; V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V119, V122, V130, V131, V142, V152 fix | V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V122, V130, V131, V142 pass; V119 fix, for one line, then pass |
 | Split-chat demo | V41 pass; V35 to V40 and V54 fix | V35, V36, V37, V39, V40, V54 pass; V38 fix, then pass |
 
 ## What it says so far
@@ -43,11 +43,11 @@ passed, 97 were sent back, 1 was dropped. Ninety-six second verdicts: 88 passed,
 - **Passing and holding are two things.** In the tester's scroll test (`t18.md`, machines reading stills) V29, V55, and V30 lose a stranger by second 4 to 8, though they rank high; V53, V24, V08, V51, and V13 hold. Those open on something
   odd and move on before second 4. The rule made from that, a first turn before second 4,
   did not survive the Scout's trial (`early-turn.md`): V55 turns at 7 s and kept eight readers of eight. The queues now ask for a question by second 4, and for no movement twice.
-- The five strongest are small stories (V27, V32, V71, V48, V60), four of them code films. Ten of the first fifteen are stories, so facts (V77, V20, V69, V81) stand beside them in the queues. Now four of the fifteen are facts. Map stories passed four times of nine at the first try, code films twelve of twenty-nine. Weakest: V38, V39, V17, V07, V04.
+- The five strongest are small stories (V27, V32, V71, V48, V60), four of them code films. Ten of the first fifteen are stories, so facts (V77, V20, V69, V81) stand beside them in the queues. Now four of the fifteen are facts. Map stories passed four times of nine at the first try, code films twelve of thirty. Weakest: V38, V39, V17, V07, V04.
 - **Since 17:52 UTC Gus keeps every style**, so nothing below is a stop any longer, only a record of what ranked low with us. The chart story comes back as V89.
 - Loops without anybody in them were stopped too: V09 and V10 are dropped, V06 is the one we need. So are visualizers (V11), and split chats: V72 and V73 make V41 and V37 again without one.
 - The numbers are small. At hour 24 no style is stopped, by Gus's word; the queues lean to code films, to facts with somebody in them, and to demos of a real app.
-- **Under Gus's rule of 18:00 UTC**: fifty-eight films judged. V75, V82, V96, V99, V102, V108, V113, V116, and V129 passed at once; the rest at the second try, V79, V97, V119, and V126 at the third; V138 is open.
+- **Under Gus's rule of 18:00 UTC**: sixty-one films judged. V75, V82, V96, V99, V102, V108, V113, V116, and V129 passed at once; the rest at the second try, V79, V97, V119, and V126 at the third; V152 is open.
 - **What frames once a second do not show**: a hand that reads as a rude gesture (V82), an ear cut in two (V95). Both went past the maker, the Showrunner, and the tester; enlarging hands, ears, and faces is now in the makers' rules.
 - **An invitation can be false.** "No camera fits in a lock" (V94) was praised twice before anybody asked. The Launch lead reads the last lines as claims now.
 - **Facts told as stories now enter at once**: V105 (the spaghetti) at 6, V102 (butter side down) at 7, V98 (the falling cat) at 8, V92 at 9, V93 at 14, each when it came in. Each gives the viewer something to do or to look for the same day, and each has somebody in it. That is the kind to make in the second half.
@@ -70,3 +70,5 @@ passed, 97 were sent back, 1 was dropped. Ninety-six second verdicts: 88 passed,
 - **A last line can be new to the last word and still be the old one** (V122). `ledger.py` compares words; only a reader sees the shape.
 - **None of the last four passed at once** (V138, V140, V141, V142), and two of them passed within the same shift, V140 and V141, because the maker waited for the verdict and rendered again. In each the idea was praised, and what was missing was the act or the time for it: who lifts whom (V138), how two enemies make up (V140), how the idea of the table is had (V141), when one man becomes the other (V142).
 - **Readers before the drawing** cost minutes and have changed five cards of the last twelve (V140, V141, V147, V150, V151). What they foresee is the end one should not have.
+- **The surprise has to be the best-drawn thing in the film.** V152 hides a real bear behind a painted one, and the real one was smaller, without legs or a floor; V148 saves a moth's life, and the moth sat where no cymbal could reach it. Draw that one picture first, large and alone. V148 and V138 passed within one shift, since both makers waited for the verdict and did all three changes.
+- **Seats start together, so a card is dropped too late**: V150 was begun four minutes before its card went. The queues are pushed in the first two minutes of a shift now.
