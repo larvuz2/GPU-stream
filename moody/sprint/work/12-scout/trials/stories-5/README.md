@@ -25,3 +25,21 @@ work breaks and gets smaller. Three new readers each, the same words, the same b
 
 - **Told.** 3, second ending: the postman now lives beside the trumpet himself. Sculptor: the missing button, or the coat flying open, spoiled his work.
 - **Foreseen.** 3, second ending: the postman moves in, or suffers the noise. Sculptor: a button, or a giant that is finished after all.
+
+# The result
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| 1, Again! | 3 of 3 | 0 | holds |
+| 2, the captain and the ice | 3 of 3 | 0 | holds |
+| 3, the letter, first ending | 1 of 3 | 2 | fails on both |
+| 4, the two chairs | 0 of 3 | 3 | fails on both |
+| 3, second ending | 2 of 3 | 0 | holds, narrowly |
+| The sculptor | 0 of 3 | 0 | **not told** |
+
+- **1.** All three expected the lighthouse, and none a tower of people. All three also ask what the gray-haired woman wants at the end: my drawing does not say.
+- **2.** All three named the deep current after four pictures, from the boot. My arrows and the cut through the water helped them. None foresaw the fleet; all expected a harbor.
+- **3.** With the first ending two readers put the postman between the doors in advance, and all three wondered whether the letter in his hands is a string telephone or a line between two boxes. With the second, I count as told the two who say that he has taken number 7's place; the third has him at number 7 with his feet in the tub, and no more.
+- **4.** Nobody saw that the other one had no chair. To all three, somebody comes home for dinner, and of course they sit on the two chairs.
+- **The sculptor.** All three say that he carved a button because he needed one, and nobody that the open coat had spoiled his work. That is a story too, but not mine. All three stumble over the giant who is back.
+- Three readers of one model are few, so one story is not proved better than another. The rule was mine, and so was the judging.
