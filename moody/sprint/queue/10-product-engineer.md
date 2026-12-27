@@ -6,14 +6,14 @@
 
 # Queue: Product engineer
 
-Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 **Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
 of the last hour were not seen.
 
-**`main` is f6434bf5** at 18:37 UTC, and it is in your branch.
+**`main` is f6434bf5** at 19:24 UTC still, and it is in your branch: nothing to do.
 
 **Everything is built, and waits for Gus.** A change now has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.

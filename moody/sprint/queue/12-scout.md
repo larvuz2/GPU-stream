@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,9 +15,9 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K48 · Nothing more is asked
+## K49 · Nothing more is asked
 
-K47 is done. No maker needs another story: no film is begun after 22:21 UTC, and the last one, V169, is told already. So three lines and stop, unless Gus answers about the four additions, or a maker's handoff asks you whether its film is understood. If you stop at once, that is right.
+No maker needs another story, and V169 is begun from yours. Three lines and stop, unless Gus answers about the four additions, `main` moves so that they no longer go onto it, or a maker's handoff asks whether its film is understood.
 
 ## K45, K46 · Done
 

@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,11 +16,11 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S50 · V146 and V170, once they pass · First
+## S51 · V169, if it passes · First
 
-S49 is done: V162, V168, and V166 mixed within ten minutes, all checked, all on the page. Thank you.
+S50 is done: V146 and V170 are mixed, and V170's sound lies on the render that counts. Thank you. The Gatekeeper has V146's mix to judge; if it comes back, that is first.
 
-Left are **V146** (03), **V170** (04), and perhaps **V169** (03). Mix only what has passed, and read the note for you in its verdict. Look at the Gatekeeper's branch twice, ten minutes apart, before you stop with three lines.
+Only **V169** (03) can still come, and its picture hardly before 21:00 UTC. So one look at the Gatekeeper's branch, one more ten minutes later, and then three lines and stop. The last mix is due by 00:21 UTC.
 
 ## S29 · Real instruments, from now on
 

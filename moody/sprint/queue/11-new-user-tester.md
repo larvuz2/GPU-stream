@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,18 +15,15 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T59 · The last renders · First
+## T60 · V169, if it comes · First
 
-T58 is done, and its findings are in V170's card and in the verdicts of V166 and V168. V162, V165, V166, and V167 have passed and are closed: what you found in V165's first seconds and V162's chase stays on record, and nobody renders them again.
+T59 is done, and your word on Red counted: he has another head now, and V146 has passed. V170 too, and its last render shows the octopus alone with all eight socks, which your two readers had missed. Both are closed.
 
-Two readers each, criteria first, on whatever is there:
+**V169** (03), once a draft is on the maker's branch, hardly before 20:00 UTC: two readers, criteria first. Who holds her globe? What stops the snow? Look twice, about ten minutes apart, and then three lines and stop.
 
-1. **V168** and the first render of **V146**: done within minutes, thank you. V168 has passed all the same, since stills cannot show quiet; the Sound designer has your finding. V146's maker has the rest.
-2. **V146** (03), next render: is it still plain why one is stuck, and do they know now what is pushed? And ask once, without a hint, whom the porters remind them of: it must not be a character of somebody else's.
-3. **V170** (04), next render: what does the octopus wear, and where are the eight socks at the end?
-4. **V169** (03), if it comes: who holds her globe?
+## T61 · The launch texts, read by a stranger · Only once L81 is done
 
-A render comes 20 to 40 minutes into the hour. Look twice, about ten minutes apart, before you stop with three lines.
+When the Launch lead's handoff says that the free video is corrected: two fresh readers on `faq.md` and `free-account.md`, criteria first. What does a free account get, after what, and what does it not get? One list for the Launch lead.
 
 ## T41 · Done
 

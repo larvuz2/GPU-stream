@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -48,16 +48,9 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V170 · Eight socks · Three changes, first
+## Nothing more is asked
 
-`verdicts/V170.md` on `claude/sprint-02-gatekeeper` (17:55 and 17:59 UTC): all of it. "One understands it at once", the count makes the turn without a word, and the invitation is one of the best of the night. The words stay, and so does the new end with the boot on its head. Your second render crossed with the verdict, so this is still the first try.
-
-1. **The octopus wears its jumper**, 15.5 to 20 s and in the hug: the head out of the collar, one arm in each sleeve, only the tips at the cuffs, no bare arm outside. The whole story runs toward this picture: draw it first, large and alone. If it is still not worn next time, the film is dropped.
-2. **The socks stay to the end.** He keeps them on under the jumper, and at night the octopus wears all eight on the tips of its arms, below the cuffs, each in its color, all seen together once.
-3. **His own turn:** half a second in which he holds the jumper out, and its face goes from wavering to glad. Take the time from 0.2 to 2.3 s, where nothing moves, and where a stranger would leave.
-
-If it is cheap: the eighth sock does not fly up behind the words, and an indignant fish hangs on the bucket's rim by a clothes peg. One of the tester's two readers did not understand "its cartoon owner wants a word" (`t58.md`); the Gatekeeper likes it, so it stays.
-After this, you know to ask, when luck is too good, who is missing it. Done: `media/V170.mp4` and `media/V170.json` as the sprint's README asks. Then stop: no card follows.
+V170 has passed at its second verdict (18:43 UTC), third in line behind the fifteen, "the film it wanted to be"; your third render, with the octopus alone and all eight socks, is the one that counts. It was your last card, the forty-first motion film. No new film is begun: one begun now could hardly be judged, mended, and mixed in time. Three lines and stop; that is a good shift.
 
 ## Delivered or closed
 

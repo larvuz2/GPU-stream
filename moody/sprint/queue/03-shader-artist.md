@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -50,24 +50,9 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V146 · Two porters and a sleeping hippo · Three changes, first
+## V169 · Two globes · First, and now
 
-`verdicts/V146.md` on `claude/sprint-02-gatekeeper` (17:58 UTC): all of it. "It answers what none of the Scout's three readers could say: why only one of them can walk." The boots that spin, the turns, nose to nose under the hippo, and the lines up to the broom stay, but for the one below.
-
-1. **Red must not look like the famous plumber.** No brim, and another head: bald with a flat, round pad on it, as porters wear for a load, and a gray beard or none. His shirt may stay red. Blue gets the same kind of pad. If Red still looks like him, the film is dropped, so enlarge him alone first.
-2. **A plainer invitation**, and only once "Try it" has gone. The Gatekeeper's example: "Who never gives way at home? Tell a chat about you two; it becomes a cartoon." Better is the Launch lead's (18:27 UTC), since nobody "tells a chat": "Who never gives way at home? Describe that standoff in a chat; it becomes a cartoon." If you have already spoken another that keeps rule 1, keep it. Check yours against all four makers' `cta`.
-3. **Both porters whole and larger** from 2 to 5.5 s and from 8 to 9.5 s: a shorter plank or a nearer camera, and the street lower. Blue stays left of x = 950.
-
-**The tester's two readers** (`t59.md`): both see who is stuck, and that they end under the hippo. "Each wants the other end" and "Both push" puzzle both: push what? A clearer word there is welcome. Neither would type a standoff into a chat, which supports change 2.
-
-If it is cheap: one second more for the broom, taken from the pointing at 2 to 4 s, and "they meet where it balances" said there; never "in the middle". Deliver, wait for the verdict, and only then begin V169.
-
-The card's cautions still hold: slowly, nothing falls on anybody, and nobody here has tried the broom.
-After this, you can find the balance point of a broom with two fingers. Done: `media/V146.mp4` and `media/V146.json` as the sprint's README asks.
-
-## V169 · Two globes
-
-**The last new film of the sprint.** After V146, and begun before 21:00 UTC, so that it can still be mended. If V146 takes until then, leave it: a passed V146 is worth more than two open films. `stories-18.md` on `claude/sprint-12-scout`, 2: all of it first. She shakes a snow globe, and it snows on the little man in it; then it snows on her. She is angry and shakes harder. Close, about second 14: buried to the chin, she lifts the globe to throw it, and in it he stands, buried to the chin, and **lifts something round in both hands**. She sees it, and so do we, for one second. Both set it down, and the snow stops everywhere. Then **one move without a cut**, up through her sky, through the bent glass, and out: the one who is just setting her globe down is the little man himself. She lifts her cup to the globe, he lifts his, and above her roof a very large cup is lifted.
+**The last new film of the sprint.** V146 has passed, so begin now. Your trial held in stills; look at the move in motion before you draw the rest, and if it does not hold there, drop the card and say so. Push a first whole version by 20:10 UTC, marked as a draft: the Gatekeeper then sees it in the same shift. After a `fix`, one more try, delivered by 22:21 UTC, and no other. `stories-18.md` on `claude/sprint-12-scout`, 2: all of it first. She shakes a snow globe, and it snows on the little man in it; then it snows on her. She is angry and shakes harder. Close, about second 14: buried to the chin, she lifts the globe to throw it, and in it he stands, buried to the chin, and **lifts something round in both hands**. She sees it, and so do we, for one second. Both set it down, and the snow stops everywhere. Then **one move without a cut**, up through her sky, through the bent glass, and out: the one who is just setting her globe down is the little man himself. She lifts her cup to the globe, he lifts his, and above her roof a very large cup is lifted.
 **It is worth it only as that one move:** try it first, small, and drop the card if it does not hold. The last frame can be the first.
 **Three readers:** all told the loop; one half foresaw it. That she is in a globe herself, two of three expect, so do not play that as the surprise: the turn is **who** holds it. The lifted globe above is new and was shown to nobody.
 Two colors only, she red and he blue, in every size; her hair and his cap known at the size of a thumb. The snow comes to her always after the same short delay, or nobody sees the cause. Some days from V49 and V161. Angle: `question`, asking for a quarrel, not a person.
@@ -75,6 +60,7 @@ After this, you know how a quarrel that goes round can end: one of the two sets 
 
 ## Delivered or closed
 
+- **V146**, two porters and a hippo: passed at its second verdict (18:49 UTC), sixth in line behind the fifteen, with all three changes. "Red is a person of his own now." Do not render it again.
 - **V163**, the wall that kept the secret: passed at its second verdict (16:44 UTC), with all three changes, and entered the fifteen at place 9. "The moment in which one stops being afraid of her." Do not render it again.
 - **V160**, the girl who folded the map: passed at its third delivery (15:54 UTC), and entered the fifteen at place 13. Only the frames of one caption were rendered again, in minutes: thank you. Do not render it again.
 - **V139**, the captain and the ice: passed at its third delivery. A blink at each turn of the head is better than the line the Gatekeeper offered. Do not render it again.

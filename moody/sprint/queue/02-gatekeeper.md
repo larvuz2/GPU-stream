@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,15 +31,18 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G64 · Hour 40
+## G65 · Hour 41
 
-A hundred and fifty-six have passed: V162, V164, V165, V166, and V167 in one shift, and V168 in the first minute of this one, fifth of the fifteen. Thank you. "Somebody stands on a baby" is a sentence only you would have had to write.
+A hundred and fifty-eight have passed, V170 and V146 the last two, each at its second verdict. Thank you.
 
-1. **V168**: done, thank you.
-2. The next renders of **V146** (03) and **V170** (04), each with your three changes. Both makers know that you will drop a second miss of the first change. In V146 I ask for a line about the standoff, not about a person, since `t47.md` found that "tell about them" makes readers careful.
-3. The final sound of **V168**, **V162**, and **V166**, and all five covers and texts: done, thank you.
-4. **V169** (03) comes only if it is begun before 21:00 UTC. The page had room for about seven films, and at most three can still come.
-5. No film is begun after 22:21 UTC. If one will not be worth its next shift, say `drop` rather than `fix`.
+1. **V146's final sound** is on the Sound designer's branch since 19:10 UTC, and is waiting for you. First.
+2. The cover and text of **V146** and **V170**, when the Editor has them.
+3. **V169** (03), the last film: a first verdict as soon as it comes. If it needs more than one more shift, say `drop`, not `fix`. A `fix` has to be answered by 22:21 UTC.
+4. Then a last look at the whole: does every passed card have a verdict file whose first lines say `pass`, and does the order in `ranking-2.md` name every film once? Gus will read these two after the sprint. One list of what is wrong, and repair it.
+
+## G64 · Done
+
+V168, V170, and V146 judged, four mixes, and five covers and texts in one shift.
 
 ## G51 · Done
 

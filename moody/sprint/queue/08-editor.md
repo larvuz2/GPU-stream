@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,15 +41,19 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E57 · V146 and V170, once they pass · First
+## E58 · V146 and V170 · First
 
-E56 is done, and all five covers and texts have passed: thank you. To let V166 wait in its row for a listener is right.
+Both have passed, V146 at 18:49 UTC and V170 at 18:43. Final sound is on the Sound designer's branch: V170 at `1ed1400c`, the only file of it to post, and V146 since 19:10 UTC, which the Gatekeeper still has to hear out by measurement.
 
-**V146**: the cover is nose to nose under the hippo; its text says slowly, and never "in the middle"; a week from V167 and the other tricks to try. **V170**: the cover is the jumper on the old man; not directly after V161, and some days from V160 and V164. **V169** only if it comes. Then `post_next.py` on the newest feed. If nothing has passed, three lines and stop.
+**V146**: the cover is nose to nose under the hippo, at about 17 s; the text says slowly, "try it with a broom", and never "in the middle"; a week from V167, V105, V124, V137, V145, and V136, and some days from V166. Its row says that somebody tries the broom first. **V170**: the cover is the jumper on the old man, all eight sleeves out, at about 6 s; the text does not say whose it is, and says plainly what one gets, a cartoon made from a description in a chat; not directly after V161, some days from V160, V164, and the films with the sea. Then `post_next.py` on the newest feed.
+
+## E59 · The calendar, ready to be left · After E58
+
+The sprint ends at 02:21 UTC, and Gus posts from your pages afterward, without us. Read `calendar.md` once as he would: can he find, for each day, the file, the cover, the text, and what a person has to try, hear, or open first, without another page? Repair what is missing. Nothing new. **V169** only if it comes.
 
 ## E03 · What passed
 
-156 have passed; all have a cover, a text, and a row, but for the four that better ones replaced. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+158 have passed; all but V146 and V170 (E58), and the four that better ones replaced, have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. At 11:20 UTC V122, V124, V135, V140, and V141 came: 123. At 12:20 UTC V138, V142, and V148: 126. At 13:20 UTC V137, V143, V149, V151, and V152: 131. At 14:20 UTC V147 and V150: 133; V136, V144, V153, and V154 are not in it. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 
