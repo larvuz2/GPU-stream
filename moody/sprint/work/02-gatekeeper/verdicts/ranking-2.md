@@ -248,7 +248,6 @@ One enters, V127, so V98 leaves. The order now: V27, V32, V71, V82, V68, V114, V
 
 Three enter, V126, V128, and V132, so V90, V127, and V102 leave. The order now: V27, V32, V71, V82, V68, **V126** (the lamp that looked up), V114, V129, **V128** (it came back), V105, V116, V104, **V132** (the sock on the mountain), V121, V48.
 
-- V126 and V132 are posted only once their final sound is on the page.
 - **Next in line:** V90, V127, V102, V98, V60, V75, V113, V117, V92, V67, V74, V93, V100, V109, **V125** (the rubber band), V101, V120, V112, and on as before.
 - V128 some days from V121 and V129, and V132 some days from V123.
 - **The demos to post, in order:** V104, **V130** (the statue that moved), V115, V80, V103, V107, V111, V91, V95, V99, V88, V83. V130 and V115 some days apart. V119 comes behind V115 once it passes.
