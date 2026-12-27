@@ -1,0 +1,191 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V142's picture: `window.frame(t)` is the film at second `t`. Every head is `head.png`, VectorCraft's own export
+  from `draw.ts`; a cook is that picture turned half a circle, so nothing about the two faces can differ.
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const c = document.getElementById('c'), g = c.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const mix = (a, b, k) => a + (b - a) * k;
+const rnd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const INK = '#2a1c28', SKIN = '#f0b48c';
+let D, head; const ui = {};
+window.load = async (d) => {
+  D = d;
+  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = '/' + n; });
+  head = await get('head.png');
+  for (const a of [0, 45, 90, 135, 180]) ui[a] = await get(`ui${a}.png`);
+};
+function round(x, y, w, h, r, fill, line = 0) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } }
+function oval(x, y, rx, ry, fill, turn = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 7); g.fillStyle = fill; g.fill(); }
+function path(d, fill, stroke, width = 1) {
+  const p = new Path2D(d);
+  if (fill) { g.fillStyle = fill; g.fill(p); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(p); }
+}
+function text(s, x, y, size, fill = '#fff', line = 14, turn = 0) {
+  g.save(); g.translate(x, y); g.rotate(turn); g.textAlign = 'center'; g.font = `${size}px "Archivo Black"`; g.lineJoin = 'round';
+  if (line) { g.strokeStyle = INK; g.lineWidth = line; g.strokeText(s, 0, 0); }
+  g.fillStyle = fill; g.fillText(s, 0, 0); g.restore();
+}
+/* The drawing, `w` wide with its page's middle at (x, y), turned by `turn` radians. */
+function face(x, y, w, turn = 0) { g.save(); g.translate(x, y); g.rotate(turn); g.drawImage(head, -w / 2, -w * .625, w, w * 1.25); g.restore(); }
+/* The floury hand print nobody mentions: each step of `n` leaves one more on the robe or the beard. */
+function flour(n) {
+  const spots = [[-70, 110], [60, 210], [-20, 260], [90, 90], [-100, 220], [20, 150], [-55, -5], [70, -20], [-120, 130], [115, 250], [10, 60], [-30, 190]];
+  for (let i = 0; i < n; i++) {
+    const [x, y] = spots[i];
+    g.save(); g.translate(x, y); g.rotate(rnd(i) * 2 - 1); g.globalAlpha = .92;
+    oval(0, 0, 22, 26, '#fff');
+    for (let f = -2; f <= 2; f++) oval(f * 12, -36 + Math.abs(f) * 6, 6, 16, '#fff', f * .22);
+    g.restore();
+  }
+}
+/* The king, feet at (x, y): the drawing is his head, and `arm` lifts his right hand toward (hx, hy) in his own space. */
+function king(x, y, s, t, { hand = [170, 170], lean = 0, hop = 0, floured = 1 } = {}) {
+  g.save(); g.translate(x, y - hop); g.scale(s, s); g.rotate(lean); g.translate(0, -420);
+  for (const k of [-1, 1]) { path(`M${k * 55} 320 L${k * 62} 400`, null, '#3a3f6b', 50); oval(k * 75, 408, 56, 24, INK); }
+  path('M-105 30 Q-190 200 -190 330 Q0 375 190 330 Q190 200 105 30Z', '#c3303c', INK, 9);
+  path('M-190 320 Q0 368 190 320 L192 345 Q0 395 -192 345Z', '#fffdf6', INK, 7);
+  for (let i = -3; i <= 3; i++) oval(i * 52, 355 - Math.abs(i) * 6, 7, 12, INK);
+  path('M0 90 V355', null, '#8f1f2c', 9);
+  path('M-110 90 Q-190 170 -175 240', null, '#c3303c', 56); oval(-175, 250, 30, 30, SKIN);
+  path(`M110 90 Q${(110 + hand[0]) / 2 + 60} ${(90 + hand[1]) / 2 + 40} ${hand[0]} ${hand[1]}`, null, '#c3303c', 56); oval(hand[0], hand[1], 32, 32, SKIN);
+  g.save(); g.translate(0, 60 - Math.max(0, Math.sin(t * 5)) * 3); face(0, -130, 330); g.restore();
+  g.translate(0, 40); flour(floured);
+  g.restore();
+}
+/* The cook's picture in its frame, turned as a whole, so its word turns with it. */
+function poster(x, y, s, turn, word = 'WANTED') {
+  g.save(); g.translate(x, y); g.rotate(turn); g.scale(s, s);
+  round(-225, -300, 450, 600, 18, '#8a5a36', 10); round(-200, -275, 400, 550, 8, '#f6e7c4', 6);
+  face(0, -40, 340, Math.PI);
+  text(word, 0, 238, 74, '#b3202c', 0);
+  g.restore();
+}
+function nail(x, y) { oval(x, y, 17, 17, INK); oval(x - 5, y - 5, 6, 6, '#c9c4d6'); }
+const sky = (a, b) => { const l = g.createLinearGradient(0, 0, 0, 1920); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(-200, -200, 1500, 2400); };
+function night(t) {
+  sky('#141a45', '#2d3470');
+  for (let i = 0; i < 40; i++) oval(rnd(i) * 1080, rnd(i + 50) * 700, 3, 3, '#fff6c8');
+  oval(150, 560, 62, 62, '#fff3c0'); oval(175, 543, 55, 55, '#171e4c');
+  path('M40 1550 V900 H180 V760 L260 640 L340 760 V900 H700 V720 L790 590 L880 720 V900 H1040 V1550Z', '#474a86', INK, 9);
+  const lit = [[150, 980], [260, 800], [420, 980], [560, 980], [790, 760], [900, 980], [150, 1180], [900, 1180], [790, 990]];
+  lit.forEach(([x, y], i) => round(x - 40, y - 55, 80, 120, 40, t > .7 + i * .13 ? '#ffd76a' : '#252954', 7));
+  // the kitchen window the laugh comes out of
+  const beat = 1 + .05 * Math.sin(t * 22);
+  round(370, 1160, 340, 300, 24, '#171430', 12);
+  path('M540 1165 V1455 M375 1310 H705', null, INK, 10);
+  for (const k of [-1, 1]) { oval(540 + k * 46, 1250 + Math.abs(Math.sin(t * 11)) * -12, 24, 24, '#fff'); oval(540 + k * 46, 1250 + Math.abs(Math.sin(t * 11)) * -12, 10, 10, INK); }
+  path(`M460 1340 Q540 ${1420 * beat - 20} 620 1340Z`, '#fffdf6');
+  [[470, 1090, -.3, -.2], [650, 1010, .2, .16], [420, 900, .6, -.1]].forEach(([x, y, at, turn], i) => {
+    const u = ease((t - at) / .25); if (u) text('HA!', x, y - 30 * ease((t - at) / 2), mix(50, 120 - i * 14, u), '#ffd166', 16, turn + Math.sin(t * 14 + i) * .06);
+  });
+  if (t > 1.5) { const u = ease((t - 1.5) / .3); g.save(); g.translate(790, 1010 + 100 * (1 - u)); face(0, 0, 190 * u); g.restore(); }
+}
+function kitchenWall(warm = '#5b4a7a') {
+  g.fillStyle = warm; g.fillRect(-200, -200, 1500, 2300);
+  for (let y = 0; y < 13; y++) for (let x = -1; x < 7; x++) round(x * 190 + (y % 2) * 95, y * 110, 180, 100, 10, 'rgba(255,255,255,.055)');
+  g.fillStyle = '#6b4632'; g.fillRect(-200, 1470, 1500, 600); path('M-100 1470 H1200', null, INK, 10);
+  for (const [x, r] of [[110, 62], [950, 48]]) { path(`M${x} 540 V590`, null, INK, 9); oval(x, 590 + r, r, r, '#c8764a'); oval(x, 590 + r, r * .6, r * .6, '#a85c36'); }
+}
+function alarm(t) {
+  kitchenWall();
+  const u = ease((t - 2.8) / .3), stamp = Math.abs(Math.sin(t * 9)) * 26 * (t < 4.6);
+  king(540, 1500, mix(1.5, 1.7, ease((t - 2.8) / 3)) * mix(.9, 1, u), t, { hop: stamp, hand: [210, -30 + Math.sin(t * 9) * 30], floured: 2 });
+}
+function hammering(t) {
+  kitchenWall();
+  const hits = [6.9, 7.5, 8.1], last = hits.filter((h) => h <= t).pop() ?? 0, jolt = last ? Math.max(0, 1 - (t - last) / .2) : 0;
+  poster(650, 960, 1, Math.sin(t * 40) * .025 * jolt);
+  // the arm draws back and strikes the nail at each blow
+  const next = hits.find((h) => h > t), swing = next ? ease(1 - (next - t) / .25) : 1 - jolt * 0;
+  const tip = [mix(470, 620, next ? swing : 1 - ease((t - last) / .3)), mix(470, 640, next ? swing : 1 - ease((t - last) / .3))];
+  nail(650, 672);
+  king(230, 1500, 1.08, t, { hand: [(tip[0] - 70 - 230) / 1.08, (tip[1] + 60 - 1500) / 1.08 + 420], floured: 3 });
+  path(`M${tip[0] - 70} ${tip[1] + 60} L${tip[0]} ${tip[1]}`, null, '#c99a5b', 22);
+  g.save(); g.translate(tip[0], tip[1]); g.rotate(.75); round(-62, -30, 124, 60, 12, '#8b8fa8', 8); g.restore();
+  if (jolt) { for (let i = 0; i < 6; i++) { const a = i * 1.05 - 3; path(`M${650 + Math.cos(a) * 45} ${672 + Math.sin(a) * 45} l${Math.cos(a) * 40} ${Math.sin(a) * 40}`, null, '#fff', 11); } }
+}
+/* The nail gives way and the picture swings half round, overshooting once. */
+const slip = (t) => { const u = clamp((t - 9.7) / .9); return Math.PI * (u < .7 ? ease(u / .7) * 1.08 : 1.08 - .08 * ease((u - .7) / .3)); };
+function slipping(t) {
+  kitchenWall();
+  const drop = 70 * ease((t - 9.6) / .35), shock = ease((t - 10.7) / .25);
+  poster(650, 960 + drop, 1, slip(t));
+  g.save(); g.translate(0, -0); nail(650, 672); g.restore();
+  if (t > 9.5 && t < 10.4) nail(650 + 90 * (t - 9.5), 672 - 300 * (t - 9.5) + 900 * (t - 9.5) ** 2);
+  king(230, 1500, 1.08, t, { hand: [mix(170, 40, shock), mix(170, -60, shock)], hop: 40 * Math.sin(Math.PI * clamp((t - 10.7) / .35)), floured: 5, lean: -.08 * shock });
+  if (shock) text('?!', 300, 640, 150 * shock, '#ffd166', 18, -.15);
+}
+function turning(t) {
+  kitchenWall('#3f5a72');
+  // three turns: cook, king, cook, king
+  const turns = ease((t - 12.3) / .5) + ease((t - 13.7) / .5) + ease((t - 14.8) / .5), a = Math.PI * turns;
+  poster(560, 880, 1.45, a, ' ');
+  const cook = Math.cos(a) > 0;
+  text(cook ? 'the cook' : 'the king', 540, 1400, 92, '#ffd166');
+  g.save(); g.translate(0, 0); king(170, 1540, .55, t, { hand: [200, 60], floured: 7 }); g.restore();
+}
+function app(t) {
+  g.fillStyle = '#17131f'; g.fillRect(0, 0, 1080, 1920);
+  const p = clamp((t - 16.3) / 3.3), a = Math.min(180, Math.floor(p * 5) * 45), img = ui[a];
+  // from VectorCraft's own window: its menu bar, the page large, and the panel with the angle
+  const k = img.width / 1500;
+  g.drawImage(img, 0, 0, 930 * k, 66 * k, 65, 460, 880, 880 * 66 / 930);
+  const z = 1 + .03 * (t - 16);
+  // a quarter turn brings the app's floating toolbar up over the page's foot, so the cut stops above it
+  const tall = a === 90 ? 236 : 496;
+  g.drawImage(img, 205 * k, 527 * k, 400 * k, tall * k, 505 - 280 * z, 910 - 347 * z, 560 * z, tall * 1.4 * z);
+  g.drawImage(img, 785 * k, 262 * k, 650 * k, 250 * k, 130, 1300, 750, 750 * 250 / 650);
+}
+function bakery(t) {
+  sky('#ffd3a0', '#ffeecb');
+  oval(880, 560, 90, 90, '#fff8d8');
+  round(330, 620, 700, 900, 20, '#d98b5f', 10); round(330, 620, 700, 130, 20, '#a8432f', 10); text('BAKERY', 680, 718, 84, '#fff3d0', 0);
+  round(460, 790, 440, 730, 16, '#7d4a32', 10);
+  g.fillStyle = '#6b4632'; g.fillRect(-200, 1500, 1500, 600); path('M-100 1500 H1200', null, INK, 10);
+  // he goes on turning it, like Open and Closed, and the queue's hats go with it
+  const flips = [21.6, 24.7, 26.3], turns = flips.reduce((n, at) => n + ease((t - at) / .45), 0), a = Math.PI * turns;
+  const u = turns % 1;
+  path('M680 800 L580 880 M680 800 L780 880', null, INK, 7); nail(680, 800);
+  poster(680, 1085, .7, a, 'OPEN');
+  king(260, 1520, .82, t, { hand: [mix(230, 290, Math.sin(Math.PI * u)), mix(-60, 30, Math.sin(Math.PI * u))], floured: 9, hop: 12 * Math.abs(Math.sin(t * 3.1)) });
+  // the queue takes its hats off when the sign turns into him, one after the other
+  for (let i = 0; i < 3; i++) {
+    const off = (at) => ease((t - at - i * .18) / .3);
+    const x = 500 + i * 180, coat = ['#3d7d6e', '#56599a', '#b9584f'][i], down = off(22.3) - off(25.1) + off(26.7);
+    g.save(); g.translate(x, 1550 - 9 * Math.abs(Math.sin(t * 4 + i * 1.7))); g.scale(.7, .7);
+    path(`M-80 0 Q-70 -250 0 -260 Q70 -250 80 0Z`, coat, INK, 9);
+    g.save(); g.translate(0, -300 + 26 * down); oval(0, 0, 62, 66, SKIN); for (const e of [-22, 22]) oval(e, -5, 8, 10 - 7 * down, INK); path('M-20 28 q20 14 40 0', null, INK, 8); g.restore();
+    const hx = mix(0, -26, down), hy = mix(-362, -165, down);
+    path(`M-55 -195 L${mix(-78, -30, down)} ${mix(-100, -160, down)}`, null, coat, 36);
+    round(hx - 74, hy, 148, 22, 11, INK); round(hx - 45, hy - 64, 90, 72, 14, '#2f2a44', 8);
+    g.restore();
+  }
+}
+function ending(t) {
+  bakery(t);
+  const shown = ease((t - 27.4) / .4);
+  if (shown) { g.globalAlpha = shown; round(270, 470, 540, 112, 56, '#12101a'); text('moody.tools', 540, 549, 62, '#ffd166', 0); g.globalAlpha = 1; }
+}
+window.frame = (t) => {
+  g.save();
+  if (t < 2.8) { const z = mix(1.18, 1, ease(t / 2.2)); g.translate(540, 1100); g.scale(z, z); g.translate(-540, -1100); night(t); }
+  else if (t < 5.9) alarm(t);
+  else if (t < 9.4) hammering(t);
+  else if (t < 12) slipping(t);
+  else if (t < 16) turning(t);
+  else if (t < 20) app(t);
+  else ending(t);
+  g.restore();
+};
+</script>

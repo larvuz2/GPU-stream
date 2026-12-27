@@ -1,0 +1,39 @@
+{
+ "card": "V142",
+ "title": "The king and the cook",
+ "style": "a flat drawn palace and bakery, one head drawn in VectorCraft, and VectorCraft's window",
+ "feature": "VectorCraft, the vector app in Moody: rotate a drawing",
+ "takeaway": "After this, you know that a face can hide another one, upside down.",
+ "claims": [
+  {
+   "text": "The king and the cook are one drawing. Every head in the film is the same export of it, and a cook is that picture turned 180 degrees.",
+   "source": "src/king/draw.ts and src/king/stage.html"
+  },
+  {
+   "text": "One drawing, turned in VectorCraft. VectorCraft 0.24.1 drew it, turned it with object.rotate in four steps of 45 degrees, and the window's pictures are its own screenshots, cut to the menu bar, the page, and the transform panel. A sprint script drove it, not Moody's agent. Such reversible heads are an old art.",
+   "source": "src/king/draw.ts"
+  },
+  {
+   "text": "VectorCraft is part of Moody.",
+   "source": "https://moody.tools/ai-logo-generator/ (the page was not opened in this shift); moody/catalog.json: vectorcraft"
+  },
+  {
+   "text": "Type that crime in a chat; the video is evidence. Not tried with a real account.",
+   "source": "https://moody.tools/ai-video-maker/ (the page was not opened in this shift)"
+  }
+ ],
+ "credits": [
+  "VectorCraft",
+  "Instruments: FluidR3 General MIDI soundfont",
+  "Voice: Kokoro",
+  "Archivo Black"
+ ],
+ "cta": {
+  "angle": "callback",
+  "words": "Who raids your fridge at night? Type that crime in a chat; the video is evidence.",
+  "at": 24.4
+ },
+ "seconds": 29.6,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/06-demo-maker/src/king/render.sh <empty work folder>"
+}
