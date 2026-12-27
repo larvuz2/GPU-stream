@@ -6,7 +6,9 @@
 // glass; below, the street from the side. Both come from one flat mirror. An eye at height EYE and a glass whose
 // lower edge is at `glassLow` meet, on the man himself, the heights from 2 * glassLow - EYE up, at any distance,
 // so the upper picture is that stretch of him at a fixed size, and only what is behind him changes. In the side
-// view the ray turns at the point of the glass halfway between his eye and what it sees. Lengths are meters.
+// view the ray turns at the point of the glass halfway between his eye and what it sees. Whoever the glass shows
+// behind him stands behind him from the side too, at the same moment. Once the shoes are out, the side view grows
+// to fill the picture, so that his face is large when he sees them. Lengths are meters.
 
 float sat(float x) { return clamp(x, 0.0, 1.0); }
 float ease(float a, float b, float t) { return smoothstep(a, b, t); }
@@ -60,7 +62,7 @@ float walking(float t) {
 }
 
 /** A slipper with a rabbit's face, and a yellow rubber boot: what he went out in. */
-void shoes(inout vec3 c, vec2 p, float px, float t) {
+void shoes(inout vec3 c, vec2 p, float px, float t, float droop) {
     vec2 b = p - vec2(0.13, 0.0);
     float boot = min(sdBox(b - vec2(-0.01, 0.22), vec2(0.075, 0.20), 0.035), sdEll(b - vec2(0.05, 0.065), vec2(0.13, 0.065)));
     boot = max(boot, -b.y);
@@ -70,9 +72,10 @@ void shoes(inout vec3 c, vec2 p, float px, float t) {
     inked(c, vec3(0.86, 0.62, 0.02), sdBox(b - vec2(-0.01, 0.41), vec2(0.085, 0.022), 0.012), px);
 
     vec2 s = p - vec2(-0.14, 0.0);
-    float wag = 0.16 * sin(t * 5.0) * ease(20.0, 20.3, t);
+    // the ears wag, fall with his face, and spring up again at her poke
+    float wag = 0.16 * sin(t * 5.0) * ease(20.0, 20.3, t) * (1.0 - droop) + 0.5 * sin((t - 23.0) * 16.0) * exp(-max(t - 23.0, 0.0) * 2.5) * step(23.0, t);
     for (float k = -1.0; k < 2.0; k += 2.0) {
-        vec2 e = rot(k * 0.30 + wag) * (s - vec2(k * 0.05, 0.13));
+        vec2 e = rot(k * mix(0.30, 1.85, droop) + wag) * (s - vec2(k * 0.05, 0.13));
         inked(c, vec3(1.0, 0.56, 0.68), sdEll(e - vec2(0.0, 0.085), vec2(0.034, 0.105)), px);
         paint(c, vec3(1.0, 0.82, 0.86), sdEll(e - vec2(0.0, 0.085), vec2(0.015, 0.075)), px);
     }
@@ -81,6 +84,9 @@ void shoes(inout vec3 c, vec2 p, float px, float t) {
     paint(c, RED, sdEll(s - vec2(0.0, 0.062), vec2(0.022, 0.015)), px);
     paint(c, LINE, min(sdSeg(s, vec2(-0.03, 0.045), vec2(-0.10, 0.058)), sdSeg(s, vec2(0.03, 0.045), vec2(0.10, 0.058))) - 0.004, px);
 }
+
+/** How far his face has fallen: he sees his shoes, until her poke springs everything up again. */
+float fallen(float t) { return ease(21.1, 21.5, t) * (1.0 - ease(23.0, 23.15, t)); }
 
 /** Him, facing us, `p` in meters from the floor under him; `turn` swings his features aside for the side view. */
 void man(inout vec3 c, vec2 p, float px, float t, float turn) {
@@ -94,7 +100,8 @@ void man(inout vec3 c, vec2 p, float px, float t, float turn) {
         inked(c, vec3(0.95, 0.95, 0.92), sdBox(p - vec2(k * 0.095, 0.24), vec2(0.048, 0.07), 0.02), px);
     }
     float tap = 0.025 * max(sin(t * 6.0), 0.0) * ease(20.6, 20.8, t);
-    shoes(c, p - vec2(0.0, p.x < 0.0 ? tap : 0.0), px, t);
+    float low = fallen(t), joy = ease(24.3, 24.7, t);
+    shoes(c, p - vec2(0.0, p.x < 0.0 ? tap * step(24.3, t) : 0.0), px, t, low);
     p.y -= breathe;
     float wide = mix(0.19, 0.27, sat((p.y - 1.02) / 0.34));
     float coat = max(sdBox(p - vec2(0.0, 1.25), vec2(wide, 0.24), 0.09), 1.03 - p.y);
@@ -121,7 +128,7 @@ void man(inout vec3 c, vec2 p, float px, float t, float turn) {
     }
 
     // the head: tipped to admire, then craned to look down
-    float peer = ease(3.2, 3.8, t) * (1.0 - ease(19.8, 20.2, t));
+    float peer = max(ease(3.2, 3.8, t) * (1.0 - ease(19.8, 20.2, t)), ease(20.7, 21.1, t) * (1.0 - joy));
     vec2 q = p - vec2(turn * 0.02, 1.68 - 0.035 * peer);
     q = rot(0.07 * sin(t * 2.0) * (1.0 - peer)) * q;
     inked(c, SKIN, sdBox(p - vec2(0.0, 1.53), vec2(0.055, 0.04), 0.02), px);
@@ -132,22 +139,26 @@ void man(inout vec3 c, vec2 p, float px, float t, float turn) {
     float wonder = ease(9.0, 9.6, t) * (1.0 - ease(17.6, 18.0, t));
     for (float k = -1.0; k < 2.0; k += 2.0) {
         vec2 e = q - vec2(k * 0.062, 0.015);
-        if (smug > 0.5) paint(c, LINE, max(abs(length(e + vec2(0.0, 0.012)) - 0.030) - 0.007, -e.y), px);
+        if (smug > 0.5 || joy > 0.5) paint(c, LINE, max(abs(length(e + vec2(0.0, 0.012)) - 0.030) - 0.007, -e.y), px);
         else {
-            inked(c, vec3(1.0), sdEll(e, vec2(0.031, 0.034)), px);
-            paint(c, LINE, length(e - vec2(turn * 0.012, -0.015 * peer)) - 0.016, px);
+            inked(c, vec3(1.0), sdEll(e, vec2(0.031, 0.034) * (1.0 + 0.3 * low)), px);
+            paint(c, LINE, length(e - vec2(turn * 0.012, -0.018 * peer)) - mix(0.016, 0.012, low), px);
         }
-        float lift = 0.022 * wonder * (k > 0.0 ? 1.0 : 0.3);
+        float lift = 0.022 * wonder * (k > 0.0 ? 1.0 : 0.3) + 0.045 * low + 0.02 * joy;
         paint(c, LINE, sdSeg(e, vec2(-0.030, 0.052 + lift), vec2(0.030, 0.052 + lift + 0.008 * k * peer)) - 0.010, px);
     }
     float twitch = 0.008 * sin(t * 7.0) * step(0.6, noise(vec2(t * 1.3, 2.0)));
-    inked(c, vec3(0.36, 0.18, 0.08), min(sdEll(rot(-0.35) * (q - vec2(-0.052, -0.072 + twitch)), vec2(0.068, 0.027)),
-                                        sdEll(rot(0.35) * (q - vec2(0.052, -0.072 + twitch)), vec2(0.068, 0.027))), px);
+    float tilt = mix(0.35, 1.15, low) - 0.6 * joy, sag = -0.072 - 0.022 * low + twitch;
+    inked(c, vec3(0.36, 0.18, 0.08), min(sdEll(rot(-tilt) * (q - vec2(-0.052, sag)), vec2(0.068, 0.027)),
+                                        sdEll(rot(tilt) * (q - vec2(0.052, sag)), vec2(0.068, 0.027))), px);
     inked(c, vec3(0.92, 0.52, 0.40), sdEll(q - vec2(0.0, -0.038), vec2(0.035, 0.038)), px);
-    paint(c, LINE, max(abs(length(q - vec2(0.0, -0.085)) - 0.042) - 0.006, q.y + 0.112), px);
+    if (low > 0.5) inked(c, vec3(0.30, 0.04, 0.05), sdEll(q - vec2(0.0, -0.122), vec2(0.026, 0.030)), px);
+    else if (joy > 0.5) inked(c, vec3(0.30, 0.04, 0.05), max(sdEll(q - vec2(0.0, -0.100), vec2(0.060, 0.045)), q.y + 0.100), px);
+    else paint(c, LINE, max(abs(length(q - vec2(0.0, -0.085)) - 0.042) - 0.006, q.y + 0.112), px);
     paint(c, mix(c, vec3(0.95, 0.25, 0.2), 0.4), sdEll(vec2(abs(q.x) - 0.11, q.y + 0.045), vec2(0.028, 0.018)), 0.04);
     q.x += turn * 0.05;
-    // bowler
+    // bowler, which jumps off his brow at what he sees
+    q.y -= 0.065 * low;
     inked(c, vec3(0.12, 0.10, 0.13), max(sdEll(q - vec2(0.0, 0.150), vec2(0.145, 0.150)), 0.14 - q.y), px);
     paint(c, RED, sdBox(q - vec2(0.0, 0.170), vec2(0.136, 0.022), 0.004), px);
     inked(c, vec3(0.12, 0.10, 0.13), sdBox(q - vec2(0.0, 0.138), vec2(0.21, 0.018), 0.018), px);
@@ -202,13 +213,19 @@ void house(inout vec3 c, vec2 p, float px, float x, float w, float h, vec3 ink) 
 }
 
 /** The child who takes the mirror down, in meters from the ground under her. */
-void child(inout vec3 c, vec2 p, float px, float t, vec2 hand, float walk) {
-    if (abs(p.x) > 1.0 || p.y > 1.8) return;
+void child(inout vec3 c, vec2 p, float px, float t, vec2 hand, float walk, float crouch) {
+    if (abs(p.x) > 1.0 || p.y > 1.8 || p.y < -0.05) return;
     for (float k = -1.0; k < 2.0; k += 2.0) {
         float step_ = 0.10 * sin(t * 9.0) * k * walk;
         float swing = 0.03 * sin(t * 2.7 + k) * (1.0 - walk);
-        inked(c, SKIN, sdSeg(p, vec2(k * 0.06, 0.45), vec2(k * 0.07 + step_ + swing, 0.04)) - 0.035, px);
+        vec2 knee = vec2(k * (0.07 + 0.45 * crouch), mix(0.24, 0.30, crouch)), foot = vec2(k * 0.07 + step_ + swing, 0.04);
+        vec2 hip = vec2(k * 0.06, 0.45 - crouch);
+        knee = mix(mix(hip, foot, 0.5), knee, step(0.01, crouch));
+        inked(c, SKIN, min(sdSeg(p, hip, knee), sdSeg(p, knee, foot)) - 0.035, px);
     }
+    vec2 ground = p;
+    p.y += crouch;
+    hand.y += crouch;
     inked(c, vec3(1.0, 0.76, 0.10), max(sdBox(p - vec2(0.0, 0.62), vec2(0.10 + 0.12 * sat((0.85 - p.y) * 2.0), 0.24), 0.05), 0.38 - p.y), px);
     vec2 q = p - vec2(0.0, 1.02);
     inked(c, vec3(0.20, 0.09, 0.04), sdEll(q - vec2(0.06, 0.20), vec2(0.075, 0.075)), px);
@@ -256,36 +273,42 @@ vec3 glass(vec2 p, float px, float t) {
     if (p.y < 0.0) c = vec3(0.66, 0.58, 0.50) * (0.9 + 0.14 * noise(p * vec2(11.0, 40.0)));
     paint(c, c * 0.6, sdEll(p, vec2(0.30, 0.04)), 0.03);
     man(c, p - vec2(0.0, 0.025 * abs(sin(t * 10.0)) * walking(t)), px, t, 0.0);
-    // the child, come to see for herself, crouched by his feet, and after the rabbit's ear
-    float come = ease(21.6, 22.8, t);
-    if (come > 0.0) {
-        float x = mix(-0.95, -0.42, come);
-        float poke = ease(23.6, 24.2, t) * (0.8 + 0.2 * sin(t * 9.0));
-        float giggle = 0.015 * abs(sin(t * 11.0)) * ease(24.4, 24.6, t);
-        child(c, vec2(x - p.x, p.y + 0.60 - giggle), px, t, vec2(-mix(0.12, 0.23, poke), mix(0.66, 0.84, poke)), 1.0 - step(22.8, t));
-    }
     // the glass itself: two slanting lights
     float shine = smoothstep(0.02, 0.0, abs(fract((p.x + p.y * 0.55) * 0.9) - 0.30) - 0.035);
     return c + 0.07 * shine;
 }
 
-const float FLOOR = -0.555, M = 0.170, WALL = -0.410;
-/** The side view: the mirror at the left, he so many meters from it, a hedge, and the child. */
+/** How far the side view has grown to fill the picture. */
+float grown(float t) { return ease(20.3, 21.0, t); }
+
+/** The side view: the mirror at the left, he so many meters from it, a hedge, the street behind him, and the child. */
 void street(inout vec3 c, vec2 uv, float pxs, float t) {
-    vec2 p = (uv - vec2(WALL, FLOOR)) / M;
-    float px = pxs / M;
+    float big = grown(t);
     float d = away(t);
     float b = glassLow(t);
+    float M = mix(0.158, 0.490, big);
+    float screen = mix(-0.43 + d * 0.158, 0.08, big);
+    vec2 p = (uv - vec2(screen - d * M, mix(-0.555, -0.470, big))) / M;
+    float px = pxs / M;
     c = sky(p * 0.5, t);
     for (float k = 0.0; k < 6.0; k++) house(c, p * 1.5, px * 1.5, 0.3 + 1.7 * k, 0.6, 1.5 + 0.8 * hash(vec2(k, 3.0)),
         mix(vec3(0.93, 0.66, 0.46), vec3(0.70, 0.76, 0.66), hash(vec2(k, 9.0))));
     if (p.y < 0.0) c = vec3(0.70, 0.62, 0.52) * (0.92 + 0.12 * noise(p * vec2(3.0, 20.0)));
+    // whoever turns up in the glass comes out of the street behind him at that moment, and follows
+    for (float k = 2.0; k > -0.5; k -= 1.0) {
+        float at = k < 0.5 ? 5.2 : k < 1.5 ? 8.0 : 10.6;
+        float come = ease(at, at + 1.0, t);
+        if (come <= 0.0) continue;
+        float size = mix(0.3, 0.92 - 0.03 * k, come);
+        vec2 where = vec2(d + 0.40 + 0.34 * k + 0.12 * k * big, mix(0.75, 0.04 + 0.05 * k, come));
+        passer(c, (p - where) / size, px / size, t, k, -1.0);
+    }
     float bob = 0.04 * abs(sin(t * 10.0)) * walking(t);
-    man(c, p - vec2(d, bob), px, t, -0.7);
-    passer(c, p - vec2(d + 0.75, 0.0), px, t + 1.7, 2.0, -1.0);
-    // the hedge, which has his lower half to itself
+    paint(c, c * 0.65, sdEll(p - vec2(d, 0.0), vec2(0.34, 0.045)), 0.02);
+    man(c, p - vec2(d, bob), px, t, -0.7 * (1.0 - big));
+    // the hedge, which has his lower half to itself until we step past it
     float leaf = 0.05 * noise(p * 9.0) + 0.025 * noise(p * 23.0);
-    float hedge = max(p.y - 0.93 - leaf, 0.52 - p.x);
+    float hedge = max(p.y - mix(0.93, -0.2, big) - leaf, 0.52 - p.x);
     inked(c, mix(vec3(0.16, 0.42, 0.16), vec3(0.36, 0.64, 0.22), smoothstep(0.45, 0.75, noise(p * 14.0))), hedge, px);
     // the mirror on its post, and the stool that waits for it
     inked(c, vec3(0.55, 0.34, 0.18), sdBox(p - vec2(-0.14, 1.05), vec2(0.05, 1.05), 0.01), px);
@@ -295,16 +318,21 @@ void street(inout vec3 c, vec2 uv, float pxs, float t) {
     vec2 mc = vec2(0.02 + 0.06 * sin(3.14159 * ease(17.0, 19.6, t)), b + 0.5 * TALL);
     inked(c, vec3(0.62, 0.38, 0.14), sdBox(p - mc, vec2(0.055, 0.5 * TALL + 0.03), 0.02), px);
     paint(c, vec3(0.75, 0.92, 1.0), sdBox(p - mc - vec2(0.022, 0.0), vec2(0.022, 0.5 * TALL), 0.008), px);
-    // the child: sitting out the wait, then over to the mirror
+    // the child: sitting out the wait, to the mirror, then after him to crouch by the rabbit and poke its ear
     float go = ease(15.0, 16.6, t), back = ease(19.8, 20.8, t);
-    float x = mix(mix(1.75, 0.40, go), d - 0.55, ease(19.8, 22.4, t));
-    float walk = step(0.01, go) * step(go, 0.99) + step(19.8, t) * step(t, 22.4);
+    float x = mix(mix(1.75, 0.40, go), d - 0.62, ease(19.8, 22.3, t));
+    float walk = step(0.01, go) * step(go, 0.99) + step(19.8, t) * step(t, 22.3);
+    float crouch = 0.30 * ease(22.3, 22.7, t);
+    float poke = ease(22.7, 23.0, t) * (1.0 - 0.6 * ease(23.3, 23.7, t));
+    poke = max(poke, ease(25.6, 25.9, t) * (0.7 + 0.3 * sin(t * 9.0)));
+    float giggle = 0.02 * abs(sin(t * 11.0)) * ease(24.5, 24.7, t);
     vec2 hand = mix(vec2(-0.20, 0.55), vec2(mc.x + 0.05 - x, mc.y - 0.12), carry * (1.0 - back));
-    child(c, p - vec2(x, 0.0), px, t, hand, walk);
+    hand = mix(hand, mix(vec2(0.14, 0.42), vec2(0.38, 0.27), poke), ease(21.8, 22.4, t));
+    child(c, p - vec2(x, giggle), px, t, hand, walk, crouch);
     // the two lines: eye to glass, glass to what it shows, true to scale
-    float show = ease(10.4, 11.0, t) * (1.0 - ease(16.2, 16.7, t)) + ease(19.7, 20.1, t);
+    float show = ease(10.4, 11.0, t) * (1.0 - ease(16.2, 16.7, t)) + ease(19.6, 19.9, t) * (1.0 - ease(20.3, 20.6, t));
     if (show > 0.0) {
-        float low = ease(19.7, 20.1, t);
+        float low = ease(19.6, 19.9, t);
         vec2 eye = vec2(d - 0.05, EYE);
         float target = mix(2.0 * b - EYE, 0.12, low);
         vec2 turn = vec2(mc.x + 0.05, 0.5 * (EYE + target));
@@ -343,7 +371,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         paint(c, glass(p, px * scale, t), inner, px);
     }
     // the side view, in its own frame
-    float box = sdBox(uv - vec2(0.0, -0.385), vec2(0.47, 0.195), 0.025);
+    float big = grown(t);
+    float box = sdBox(uv - vec2(0.0, mix(-0.385, 0.075, big)), vec2(0.47, mix(0.195, 0.660, big)), 0.025);
     paint(c, LINE, box - 0.007, px);
     if (box < px) {
         vec3 s = c;

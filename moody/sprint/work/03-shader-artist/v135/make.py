@@ -31,20 +31,20 @@ CLONE = os.environ.get("SPRINT_CLONE", str(ROOT))
 SHADE = ROOT / "moody/marketing/ads/split-chat/shade.ts"
 READER = "origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py"
 BAND = "origin/claude/epic-wozniak-o4tvfa:moody/sprint/factory/tools/band.py"
-FPS, SECONDS, RATE = 30, 28.0, 48000
+FPS, SECONDS, RATE = 30, 30.0, 48000
 TEXT_X = 515
 WHITE, LIME = (255, 255, 255), (198, 255, 61)
 # When each line starts, what is said, and the caption, with `|` between its rows.
 LINES = (
-    (0.3, "He wants to see his shoes.", "he wants to see|his shoes."),
-    (4.2, "So how far back must he go?", "so how far back|must he go?"),
-    (10.9, "In a flat mirror, stepping back never shows you more of yourself.", "in a flat mirror, stepping back|never shows you more of yourself."),
-    (21.4, "Which outfit escaped your front door by mistake?", "which outfit escaped your|front door by mistake?"),
-    (24.45, "Describe that outfit for a cartoon.", "describe that outfit|for a cartoon."),
-    (26.66, "Moody dot tools.", ""),
+    (0.3, "He wants to see his shoes.", "He wants to see|his shoes."),
+    (4.2, "So how far back must he go?", "So how far back|must he go?"),
+    (10.9, "In a flat mirror, stepping back never shows you more of yourself.", "In a flat mirror,|stepping back never shows|you more of yourself."),
+    (21.8, "Which outfit escaped the house by mistake?", "Which outfit escaped|the house by mistake?"),
+    (24.6, "In a chat, describe that outfit. A cartoon follows.", "In a chat, describe that outfit.|A cartoon follows."),
+    (28.3, "Moody dot tools.", ""),
 )
 # When each caption leaves.
-UNTIL = (3.6, 7.4, 16.6, 24.35, 99.0)
+UNTIL = (3.6, 7.4, 16.6, 24.5, 99.0)
 
 
 def font(size: int) -> ImageFont.FreeTypeFont:
@@ -77,7 +77,7 @@ def overlay(t: float) -> Image.Image:
     for (start, _, caption), off in zip(LINES, UNTIL):
         for row, text in enumerate(caption.split("|")):
             word(318 + 58 * row, text, CAPTION, WHITE, ramp(t, start - 0.1, off, 0.15))
-    word(1062, "moody.tools", ADDRESS, LIME, ramp(t, 26.3, 99.0))
+    word(1512, "moody.tools", ADDRESS, LIME, ramp(t, 27.9, 99.0))
     return picture
 
 
@@ -120,10 +120,12 @@ def music(work: Path) -> np.ndarray:
     band.play("celesta", [(10.9, 0.8, "G5", 0.45), (11.7, 0.8, "C6", 0.45), (12.5, 1.2, "E6", 0.45)])
     band.play("harp", [(11.0 + i, 1.4, note, 0.4) for i, note in enumerate(("C3", "A2", "F2", "G2", "C3"))], pan=-0.25)
     band.play("harp", [(17.0 + 0.22 * i, 0.8, note, 0.5) for i, note in enumerate(("E6", "D6", "C6", "A5", "G5", "E5", "D5", "C5", "A4", "G4", "E4", "C4"))], pan=0.2)
-    band.play("clarinet", [(19.7, 0.2, "G4", 0.6), (19.95, 0.2, "G4", 0.6), (20.2, 1.0, "C5", 0.65)])
-    band.play("tuba", [(20.2, 1.1, "C2", 0.6)], pan=0.3)
-    band.play("music box", [(at, 0.8, note, 0.4) for at, note in ((21.2, "E5"), (22.4, "G5"), (23.6, "A5"), (24.8, "G5"), (26.3, "B4"), (26.9, "D5"), (27.4, "C5"))], pan=0.2)
-    band.play("slow strings", [(21.0, 3.3, ["C3", "E3", "G3"], 0.3), (24.3, 2.2, ["F3", "A3", "C4"], 0.3), (26.5, 1.5, ["C3", "E3", "G3"], 0.34)], swell=0.5)
+    band.play("clarinet", [(19.7, 0.2, "G4", 0.6), (19.95, 0.2, "G4", 0.6), (20.2, 0.8, "C5", 0.65)])
+    band.play("tuba", [(20.2, 0.7, "C2", 0.6)], pan=0.3)
+    band.play("tuba", [(21.15, 0.22, "G2", 0.6), (21.38, 0.22, "F#2", 0.6), (21.61, 0.6, "F2", 0.6)], pan=0.3)
+    band.play("pizzicato", [(23.0, 0.2, "C4", 0.8), (23.12, 0.2, "G4", 0.8), (23.24, 0.4, "C5", 0.8)])
+    band.play("music box", [(at, 0.8, note, 0.4) for at, note in ((23.6, "E5"), (24.4, "G5"), (25.6, "A5"), (26.8, "G5"), (27.6, "B4"), (28.0, "D5"), (28.4, "C5"))], pan=0.2)
+    band.play("slow strings", [(22.0, 3.3, ["C3", "E3", "G3"], 0.3), (25.3, 2.2, ["F3", "A3", "C4"], 0.3), (27.5, 2.5, ["C3", "E3", "G3"], 0.34)], swell=0.5)
     return band.render(SECONDS)
 
 

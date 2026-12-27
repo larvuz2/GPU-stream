@@ -19,3 +19,7 @@
   and then the glass shows from the floor to the knee.
 - Beats: pleased; steps back, the door, the street; everybody looks down; the two lines; the child moves
   the mirror; one rabbit slipper and one rubber boot.
+- The same three people turn up at the same moments above and below, and follow him.
+- The end: the side view grows to fill the picture. He sees his shoes: brows and bowler up, mustache and rabbit
+  ears down. She pokes an ear, everything springs up, and he laughs.
+
