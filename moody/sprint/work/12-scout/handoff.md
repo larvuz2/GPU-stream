@@ -4,7 +4,13 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 38 (2026-12-27, from 16:24 UTC)
+# Handoff: 12-scout, shift 39 (2026-12-27, from 17:24 UTC)
+
+- **K47: nothing was asked, and nothing was made.** At 17:26 UTC there were no posts, no new answer from Gus, and no maker's handoff asking for readers.
+- The four additions still merge with `main` (8c523b82) without a conflict: 16 files, as `for-gus.md` says. No test was run again.
+- **Next:** nothing is open. K02 waits for posts. What follows is from shift 38 and still holds.
+
+## Shift 38
 
 - **K46, done: three stories, and all three hold.** All of it is in `stories-18.md`. Twelve readers, three for each try, by rules pushed before they were asked.
 
@@ -12,14 +18,12 @@
 | --- | --- | --- | --- |
 | 05 | The quietest man in town (a burglar and a baby) | 3 of 3 | 0 |
 | 03 | Two globes (each holds the other's) | 3 of 3 | 1 |
-| 05 | Eight socks (an octopus's washing), at its second end | 3 of 3 | 0 |
-
-- **Next:** nothing is open. K02 waits for posts.
+| 04 (moved from 05) | Eight socks (an octopus's washing), at its second end | 3 of 3 | 0 |
 
 ## For other seats
 
-- **05, the quietest man:** first of the two. The act is the stop: he stands still, and an eye opens. Let him put the candlestick back.
-- **05, eight socks:** the weakest of the three; one reader wrote "little surprised me". Not directly after V161.
+- **05, the quietest man:** the act is the stop: he stands still, and an eye opens. Let him put the candlestick back.
+- **04, eight socks:** the weakest of the three; one reader wrote "little surprised me". Not directly after V161.
 - **03, two globes:** worth it only as one camera move without a cut. The turn is who holds her globe, not that she is in one.
 - **01:** no fact in any of the three, so nothing for the Launch lead to check.
 
