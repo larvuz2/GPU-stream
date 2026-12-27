@@ -279,6 +279,8 @@ def fold(stage: Stage, t: float, at: dict) -> None:
 
 def draw(t: float, at: dict) -> np.ndarray:
     """The whole picture at `t` seconds."""
+    # Low enough that the Moon at the rope's top clears a three-line caption.
+    WHOLE_ROPE = (540, 840, 0.9)
     leave = at["up"]
     far_up, far_down = HER - MOON_Y, PYRAMID_Y - HER
     went = max(0.0, t - leave) * SPEED
@@ -288,9 +290,9 @@ def draw(t: float, at: dict) -> np.ndarray:
     home_down = leave + 2 * far_down / SPEED
 
     # The camera: the whole rope, or close on whoever the line is about.
-    shots = [(0.0, (540, 1060, 1.0)), (at["no"], (450, 800, 1.55)), (leave - 0.1, (540, 1060, 1.0)),
-             (leave + 3.2, (600, 660, 1.75)), (leave + 4.7, (500, 1400, 1.9)), (leave + 6.1, (540, 1060, 1.0)),
-             (home_up - 0.5, (540, 830, 1.35)), (at["four"] - 0.1, (540, 1060, 1.0)), (at["know"] - 0.1, (480, 850, 1.4))]
+    shots = [(0.0, WHOLE_ROPE), (at["no"], (450, 720, 1.5)), (leave - 0.1, WHOLE_ROPE),
+             (leave + 3.2, (480, 660, 1.7)), (leave + 4.7, (500, 1330, 1.8)), (leave + 6.1, WHOLE_ROPE),
+             (home_up - 0.5, (540, 720, 1.3)), (at["four"] - 0.1, WHOLE_ROPE), (at["know"] - 0.1, (500, 620, 1.2))]
     i = max(k for k, (start, _) in enumerate(shots) if t >= start)
     x, y, z = shots[i][1]
     u = t - shots[i][0]
@@ -327,7 +329,9 @@ def draw(t: float, at: dict) -> np.ndarray:
         look, arm = (0.0, -0.1), span(t, at["race"] - 0.2, 0.25) * (1 - span(t, at["race"] + 0.6, 0.4))
         mouth = "open" if t > at["race"] else "smile"
     queen(stage, t, look, mouth, arm)
-    tag(stage, 250, HER + 66, "Cleopatra", 36)
+    # In the close look down her name would peek out from under the caption.
+    if stage.eye[1] < 1200:
+        tag(stage, 250, HER + 66, "Cleopatra", 36)
 
     green, blue = (64, 156, 104), (70, 118, 190)
     if t < leave:
@@ -352,6 +356,11 @@ def draw(t: float, at: dict) -> np.ndarray:
     if home_up <= t < at["four"]:
         tag(stage, X + 90, HER - 100, "1st!", 54, spring((t - home_up) * 2), GOLD)
     fold(stage, t, at)
+    if t >= at["open"]:
+        u = spring((t - at["open"]) / 0.5)
+        front = Stage()
+        front.c = stage.c
+        tag(front, 540, 600, "moody.tools", 62 * min(1.08, u), min(1.0, u * 2), INK, CREAM)
     return np.clip(stage.c, 0, 255)
 
 

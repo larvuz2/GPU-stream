@@ -118,7 +118,7 @@
     "nth": 0,
     "off": -5
    },
-   "text": "Cleopatra lived closer in time to the Moon landing"
+   "text": "Cleopatra lived closer in time to the first Moon landing"
   },
   {
    "id": "c1",
@@ -248,23 +248,8 @@
     "nth": 0,
     "off": -2
    },
-   "until": {
-    "word": "open",
-    "nth": 0,
-    "off": -5
-   },
-   "text": "Know two dates that feel wrong? Chat, and race them in a cartoon."
-  },
-  {
-   "id": "c10",
-   "kind": "caption",
-   "at": {
-    "word": "open",
-    "nth": 0,
-    "off": -2
-   },
    "until": "end",
-   "text": "Open moody.tools"
+   "text": "Know two dates that feel wrong? Chat, and race them in a cartoon."
   }
  ]
 }

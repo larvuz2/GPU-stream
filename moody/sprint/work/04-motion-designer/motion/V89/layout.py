@@ -14,7 +14,7 @@ CUES = {
     "half": ("half", 0), "know": ("know", 0), "race": ("race", 0), "open": ("open", 0),
 }
 LINES = [
-    (None, "Cleopatra lived closer in time to the Moon landing"),
+    (None, "Cleopatra lived closer in time to the first Moon landing"),
     (("than", 0), "than to the building of the Great Pyramid."),
     (("no", 0), "No? She sends two beetles along the years."),
     (("one", 0), "One climbs up, to the first steps on the Moon."),
@@ -24,7 +24,6 @@ LINES = [
     (("four", 0), "Four knots to the Moon. Five to the pyramid."),
     (("to", 6), "To her, that pyramid was already about 2,500 years old."),
     (("know", 0), "Know two dates that feel wrong? Chat, and race them in a cartoon."),
-    (("open", 0), "Open moody.tools"),
 ]
 
 

@@ -83,3 +83,8 @@ total = mix(
     (hit("perc_swoosh", 0.9, 0.7), at["race"], -17),
 )
 soundfile.write(HERE / "bed.wav", total * (1 - 0.68 * talking)[:, None], RATE, subtype="FLOAT")
+# The renderer's ducking ends the music where the voice file ends, so the voice is padded to the film's length.
+voice, voice_rate = soundfile.read(HERE / "voice.wav")
+short = int((words[-1]["e"] + 1.2) * voice_rate) - len(voice)
+if short > 0:
+    soundfile.write(HERE / "voice.wav", np.concatenate([voice, np.zeros((short, *voice.shape[1:]))]), voice_rate)
