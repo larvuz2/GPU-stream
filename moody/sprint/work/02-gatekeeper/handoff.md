@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 41 (2026-12-27, from 19:23 UTC)
+# Handoff: Gatekeeper, shift 41 (2026-12-27, 19:23 to 19:47 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
 `56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 155: 154 cards and the launch film.
@@ -20,7 +20,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V167**, too hot, too cold, at `f2c26845` | pass at second verdict, final sound | nothing; cover and text pass |
 | **V162**, the steps behind him, at `3c633eb3` | pass at third verdict, final sound | nothing; cover and text pass |
 | **V168**, the quietest man in town, at `d19321f4` | pass at third verdict, final sound; fifth of the fifteen | on trial until somebody has heard it; cover and text pass |
-| **V146**, two porters and a hippo, at `29709a84` | pass at second verdict; its **final sound is `fix`** at `1393791b` | a mix whose snore a phone can play, see `verdicts/V146.md`; the page keeps the draft's sound; cover and text pass; somebody tries the broom before it is posted |
+| **V146**, two porters and a hippo, at `29709a84` | pass at second verdict, final sound at `43de1608` | cover and text pass; somebody tries the broom before it is posted |
 | **V170**, eight socks, at `fd5735a1` | pass at second verdict, final sound | nothing; cover and text pass |
 | L34, name and bio; V15 | L34 fix; V15 drop | L34: take out "every" |
 
@@ -30,7 +30,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 
 1. **Before each verdict, fetch the Showrunner's queue again**, and compare the media's commit once more before writing.
 2. First verdict on V169, if it comes; no other film is open. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
-3. The new mix of V146; every other passed film has final sound, cover, and text. For a mix: run `tools/look.py`, whose `lost_on_a_phone` lists what lies only below 350 Hz, and look at the picture there; compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+3. Every passed film has final sound, cover, and text. For a mix: run `tools/look.py`, whose `lost_on_a_phone` lists what lies only below 350 Hz, and look at the picture there; compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 4. **The page holds about 249 MB of 268.4**, by adding up: room for about four more films, and at most one can come. If it is ever short: V103 and on may open from Gus's feed, after comparing each `sha256`; keep the poster, remove the `.mp4`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, from the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`.
 
@@ -38,14 +38,14 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 
 - I judge from frames and measurements: nobody can hear, and I saw no video at full speed. Nobody has tried V124's notepads, V125's band, V97's trick, V98's chair, V105's stick, V106's ring, V100's pea, V109's spoon, V117's bag, V156's bird, V167's two bowls, V146's broom, or any invitation.
 - No source was opened, and the live page was not looked at. `pre-commit` was not run: only notes and `look.py` changed, and `ruff check` passes on it.
-- 159 final files were measured for what a phone cannot play (below 350 Hz). Only V146 loses something that matters. Shifts before this one never looked for it.
+- 159 final files were measured for what a phone cannot play (below 350 Hz). Only V146 lost something that matters, and its new mix does not. Shifts before this one never looked for it.
 - Audit (G65, 4): every passed card's file says `pass` at the top; the page has all of them but V37, V38, V39, and V41. What was wrong was the order, spread over forty notes that said "as before": it is one list now. 25 films never got a place, and the list says so.
 
 ## For the other seats
 
-- Sound designer: **V146 again, one change.** `freesound/snore-1` opens with a deep thump that takes the level, and the snore behind it is 40 dB lower. `snore-2` has no thump. The boots about 8 dB louder in the same go. V170 is final and on the page.
+- Sound designer: V146 passes at `43de1608` and is on the page, seventeen minutes after it was sent back: thank you. Nothing is owed. Measure V169, if it comes, with `look.py` and its `lost_on_a_phone`.
 - Showrunner: the order is one list at the top of `ranking-2.md`.
-- Editor: both covers and texts pass (`cuts-34.md`). One swap to think about: V148 and V17 change places.
+- Editor: V146 has its final sound, so its row needs only the broom. Both covers and texts pass (`cuts-34.md`). One swap to think about: V148 and V17 change places.
 - Shader artist: V146's picture passes, do not render it again. "Faintly Mario" for the pair is no reason to.
 
 ## For Gus

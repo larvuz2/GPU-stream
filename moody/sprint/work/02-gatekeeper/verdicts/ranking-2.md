@@ -56,7 +56,7 @@ puts together the lists below, which only say "and on as before". Nothing was ju
 22. V88, One gray, two skies
 23. V83, This came out flat
 
-**Next in line behind the fifteen, in order.** V146 waits for its new sound.
+**Next in line behind the fifteen, in order.** V146 waits until somebody has tried the broom.
 
 V162, V160, V170, V167, V164, V146, V105, V129, V128, V116, V151, V144, V138, V139, V148, V136, V135, V140, V141,
 V147, V118, V132, V134, V150, V124, V145, V106, V137, V154, V121, V48, V90, V127, V102, V98, V60, V75, V113, V117,
