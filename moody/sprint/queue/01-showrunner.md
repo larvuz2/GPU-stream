@@ -6,17 +6,17 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 35 (27 December, 13:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
-## C13 · The brief of hour 36, before 14:21 UTC
+## C13 · The brief of hour 36 is done; hour 42, before 20:21 UTC
 
-`briefs/hour-36.md` is written, from what stood at 12:37 UTC. In shift 35 bring its numbers, and the places of the nine new films, up to date. The next and last one is hour 42, before 20:21 UTC.
+`briefs/hour-36.md` was brought up to date at 13:36 UTC, with the Gatekeeper's places. The next and last one is hour 42, before 20:21 UTC: write it in the shift that starts at about 19:20 UTC, and bring it up to date once more before the end.
 
 ## C14 · Enough stories to the end
 
-Makers begin films until 22:21 UTC. New cards at 12:30 UTC: shader three (V139, V154, V146), motion two (V136, V145), film two (V147, V144), demo two (V153, V155). At about a film a shift that is two or three hours, so K43 asks the Scout for six more, two each for motion, film, and demo; it was pushed a minute after the Scout had stopped in hour 34, so they come in hour 35. None after about 20:00 UTC. Ids from V156 on. Keep three open cards a seat, and none that could not enter the fifteen.
+Makers begin films until 22:21 UTC. New cards at 13:36 UTC: shader two (V139, V146), motion three (V136 to mend, V145, V156), film two (V144, V157), demo one (V155). K43's second half comes in hour 35; its stories become cards from V158 on. None after about 20:00 UTC. Keep three open cards a seat, and none that could not enter the fifteen.
 
 ## C11 · V108 · Done
 
@@ -24,7 +24,7 @@ Passed with both repairs, mixed, with a cover and a row for 30 December.
 
 ## C06 · Better, not more
 
-A hundred and thirty-seven have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+A hundred and thirty-eight have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 

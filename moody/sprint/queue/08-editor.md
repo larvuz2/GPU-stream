@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 35 (27 December, 13:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -50,12 +50,13 @@ E51 is done within five minutes, V154's text besides: thank you.
 
 1. **V154's cover needs one repair**: the Gatekeeper's note of 13:28 UTC, in its newest `verdicts/cuts-*.md`.
 2. **V147** has its final sound since 13:31 UTC, and **V154** gets its in this hour: point the rows at them.
-3. **The order is new** (`verdicts/ranking-2.md`, 13:26 UTC): V149 at 9 and V151 at 14 enter the fifteen, V118 and V132 leave; V138 is the first behind them; among the demos V152 is second, V142 fourth, V143 fifth. Move V149, V151, and V152 to days in the first two weeks, if the distances named there allow it.
-4. Then whatever passes. V136's text says that it is best near midday, and still only roughly (L73). V145's says a plate with a rim, a cooled hard-boiled egg, and washed hands; V146's says slowly, and never "in the middle".
+3. **The order is new** (the last two entries of `verdicts/ranking-2.md`): V153 at 8, V149 at 10, and V151 at 15 enter the fifteen, V118, V132, and V104 leave; V138 is the first behind them; among the demos V153 is first, V104 second, V152 third. Move V149, V151, and V152 to days in the first two weeks, if the distances named there allow it.
+4. **V153**, the thing in the wall, has passed: cover, text, row, and table. Cover: the first second, her eyes over the blanket and the shadow with its horns. In its row: only after a person has heard it. The snail is the surprise: not on the cover, not in the text. Never that Moody's agent did it, and never that every speed button raises the pitch: "on a tape" (L72). A week from V103 and V122.
+5. Then whatever passes. V136's text says that it is best near midday, and still only roughly (L73). V145's says a plate with a rim, a cooled hard-boiled egg, and washed hands; V146's says slowly, and never "in the middle".
 
 ## E03 · What passed
 
-137 have passed; all have a cover, a text, and a row, and two rows want their final file (E52). V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+138 have passed; all but V153 have a cover, a text, and a row, and two rows want their final file (E52). V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. At 11:20 UTC V122, V124, V135, V140, and V141 came: 123. At 12:20 UTC V138, V142, and V148: 126. At 13:20 UTC V137, V143, V149, V151, and V152: 131. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

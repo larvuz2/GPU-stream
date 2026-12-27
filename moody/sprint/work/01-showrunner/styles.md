@@ -6,14 +6,14 @@
 
 # Which styles pass
 
-Checked in hour 34 (27 December; the newest verdicts were pushed at 12:25 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and thirty-six first verdicts: 32
-passed, 103 were sent back, 1 was dropped. A hundred and three second verdicts: 95 passed, 8 were sent back again, and all eight passed at the third. That makes 135. None is open.
+Checked in hour 35 (27 December; the newest verdicts were pushed at 13:35 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and forty first verdicts: 32
+passed, 107 were sent back, 1 was dropped. A hundred and six second verdicts: 98 passed, 8 were sent back again, and all eight passed at the third. That makes 138. One is open, V136.
 
 | Style | First try | Second try |
 | --- | --- | --- |
-| Shader explainers and loops | V01, V03, V96, V113 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V126, V133, V135, V137, V138 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V133, V135, V137, V138 pass; V126 fix, then pass |
+| Shader explainers and loops | V01, V03, V96, V113 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V126, V133, V135, V137, V138, V154 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V133, V135, V137, V138, V154 pass; V126 fix, then pass |
 | Shader visualizers | V04 fix, V07 fix | V04 pass, V07 pass |
-| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102, V129 pass; V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141, V148, V149 fix | V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141, V148, V149 pass |
+| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102, V129 pass; V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141, V147, V148, V149 fix | V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V124, V128, V141, V147, V148, V149 pass |
 | Blender | V26, V28, V31 fix | V26 fix, for one line, then pass; V28, V31 pass |
 | Bold words | V14 fix, V21 fix | V14 pass, V21 pass |
 | Map story | V13, V20, V79, V120, V140, V151 fix; V43, V53, V77, V108 pass | V13 pass; V20 fix, for one label, then pass; V79 fix, then pass; V120, V140, V151 pass |
@@ -21,10 +21,10 @@ passed, 103 were sent back, 1 was dropped. A hundred and three second verdicts: 
 | Chart story | V17, V89 fix | V17 fix, then pass; V89 pass |
 | Paper theater | V18, V23, V87, V97, V101, V106, V123, V132, V150 fix | V18 pass, V23 pass, V87, V101, V106, V123, V132, V150 pass; V97 fix, then pass |
 | Shadow play | V24, V70, V116 pass; V19 fix, V48 fix, V61 fix, V127 fix, V134 fix | V19 pass, V48 pass, V61 pass, V127 pass, V134 pass |
-| Paper explainer | V62 pass | |
+| Paper explainer | V62 pass; V136 fix | open |
 | Evidence board | V15 drop, V45 fix | V45 pass |
 | Game demo | V42, V104 fix | V42, V104 pass |
-| Demo drawn full frame, without a chat | V57, V58, V80, V83, V99, V143 pass; V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V119, V122, V130, V131, V142, V152 fix | V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V122, V130, V131, V142, V152 pass; V119 fix, for one line, then pass |
+| Demo drawn full frame, without a chat | V57, V58, V80, V83, V99, V143 pass; V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V119, V122, V130, V131, V142, V152, V153 fix | V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V122, V130, V131, V142, V152 pass; V119 fix, for one line, then pass; V153 pass |
 | Split-chat demo | V41 pass; V35 to V40 and V54 fix | V35, V36, V37, V39, V40, V54 pass; V38 fix, then pass |
 
 ## What it says so far
@@ -73,3 +73,5 @@ passed, 103 were sent back, 1 was dropped. A hundred and three second verdicts: 
 - **The surprise has to be the best-drawn thing in the film.** V152 hides a real bear behind a painted one, and the real one was smaller, without legs or a floor; V148 saves a moth's life, and the moth sat where no cymbal could reach it. Draw that one picture first, large and alone. V148 and V138 passed within one shift, since both makers waited for the verdict and did all three changes.
 - **Seats start together, so a card is dropped too late**: V150 was begun four minutes before its card went. The queues are pushed in the first two minutes of a shift now.
 - **What passed at once in hour 33** (V143) had its app's move as the turn of the story, a wish seen in the first second, and a second payoff that was new. The two that passed at their second try ended on a new picture as well: a coin laid in the open hand (V137), a child who waves back (V149). None of the three repeats its payoff.
+- **None of the four of hour 34 passed at once** (V136, V147, V153, V154), and in two of them the film cut away from the face it had been waiting for: the snail that never hears her (V153), the man who never decides (V147). V147 passed nine minutes after its first verdict, V153 and V154 in the next hour.
+- **A caution can be true and still be said backwards.** "Around midday, that's only roughly" (V136) went from the Launch lead's own note through the card, the maker, and the Gatekeeper, until the Launch lead read it again as a stranger would.

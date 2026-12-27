@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 35 (27 December, 13:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,9 +36,9 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G59 · Hour 35
 
-V154 passed, the last eleven have their places, and V147 has its sound: all of the first list was done within ten minutes of the shift. A hundred and thirty-seven have passed.
+V154 and V153 passed, the last eleven have their places, and V147 has its sound: all of the first list was done within ten minutes of the shift. A hundred and thirty-eight have passed.
 
-1. **V153, third render**, `86313e12` on `claude/sprint-06-demo-maker` since 13:33 UTC: the snail hears her and opens its eyes. The tester's two readers told the second render whole, and stumbled over "that is her song" (whose?) and over why the neighbors are shocked (`t52.md`).
+1. **V153**: passed within two minutes of the render, and among the fifteen: thank you. Its final sound comes in this hour.
 2. The next render of **V136**. **L73 has turned one line round:** the method is closest near midday, so "Around midday, that's only roughly" says it backwards; it becomes "Best near midday, and still only roughly." And "a hand's width" is not safe in winter: the pebbles lie one or two hands apart, and a line, if any, is "the shadow has crept a little way".
 3. The final sound of **V154**, and its cover.
 4. First verdicts on **V139** (03), **V145** or **V156** (04), **V144** or **V157** (05), and **V155** (06), whose first render goes to the tester's three readers before you ask for changes: if two of three do not see why he wants company, it is dropped.
@@ -55,7 +55,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but V154. Each new film once its picture passes.
+All but V154 and V153. Each new film once its picture passes.
 
 ## Delivered or closed
 
