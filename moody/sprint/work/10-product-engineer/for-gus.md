@@ -116,6 +116,9 @@ The live pages now offer a free account one short video. By #155's own notes non
 4. **Scheduled tasks (#154).** In the same editor, run `moody/supabase/migrations/20270109120000_scheduled_tasks.sql`, if it was not run with the
    merge; then deploy the control plane and the site. *You should see* "Scheduled" in a project's right column, and a task set for a few minutes
    ahead run at its time. Without the step, #154's notes say, its pages answer with an error and the rest works as before.
+5. **Sketches (#159).** In the same editor, run `moody/supabase/migrations/20270110000000_sketches.sql`, if it was not run with the merge, and rebuild
+   the workspace and Blender images once more if step 2 was done before #159: its kits are in them. *You should see* a drawing beside a new message
+   within seconds. Without the step, `moody/README.md` says, no sketch is drawn and the rest works.
 
 ## 6. The terms page
 

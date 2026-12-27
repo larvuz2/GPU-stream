@@ -6,8 +6,8 @@
 
 # One pull request, ready to open
 
-All the repairs of this branch in one pull request: 102 files, without the sprint's own. Tried in a separate worktree on `main` at #156
-(4778fe41), which has #154 and #157 too, and pushed nowhere.
+All the repairs of this branch in one pull request: 102 files, without the sprint's own. Tried in a separate worktree on `main` at #159
+(b700d507), and pushed nowhere.
 
 **Three things of the sprint stay out**, not one: `moody/sprint/`, `.claude/settings.json` (it forbids tools to these sessions, and would do
 so to yours), and `moody/marketing/ads/split-chat/`, an advertisement the sprint's branch started with.
@@ -26,20 +26,14 @@ gh pr create --base main --title "Moody: what the site promises is what a new ac
 ```
 
 *You should see* "102 files changed" before the push. A file outside `moody/` and `addons/modal/cutroom/` is a mistake. If `git merge` names
-a conflict, `main` has moved: stop, and this seat brings the branch up to date. #158, open on 26 December, 19:50 UTC, merges with the branch without one.
+a conflict, `main` has moved: stop, and this seat brings the branch up to date.
 
-### If `claude/dreamy-dirac-bp6r0k` is merged first
+#159 (sketches, game blocks) clashed with this branch in one import of `GuestStudio.tsx`; that is settled in the branch, and the commands above meet
+no conflict. #160, open on 27 December, 00:20 UTC, merges with the branch without one too.
 
-That branch (f3000c6c, 26 December, 21:41 UTC) and this one clash in one place: the imports of `moody/web/src/studio/GuestStudio.tsx`, where each
-adds a line. Keep both. When `git merge --squash` names that file **and no other**, run this, and go on with `git rm`:
-
-```sh
-sed -i -e '/^<<<<<<< /d' -e '/^=======$/d' -e '/^>>>>>>> /d' moody/web/src/studio/GuestStudio.tsx
-git add moody/web/src/studio/GuestStudio.tsx
-```
-
-Tried on the two branches together: the site builds, lint and all 44 web tests pass, and so do the 961 tests of the control plane's files that either
-branch touches. The count stays at 102 files. The Blender kits' and the Cut Room's own tests were not run on the two together, and the visitor's page was not looked at in a browser with both in it.
+Tried on the two together: the site builds, types, lint, and all 44 web tests pass, and so do all of `moody/control` and `moody/catalog` (3,813 passed, 196
+skipped) and `addons/modal` without the Cut Room (366 passed, 64 skipped). The Cut Room's own tests were not run again: #159 changes none of its files.
+A visitor's page was looked at in Chromium at 390x664, 320x568, and 1366x768 in the demo: the sketch, the reply, then the sign-in with its button in view.
 
 ## Before it is merged
 

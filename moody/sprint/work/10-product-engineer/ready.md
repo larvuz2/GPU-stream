@@ -13,7 +13,7 @@ Not `moody/sprint/` alone has to stay out, as this page said before; that page n
 home page, its answers, the video page, and the guest sign-in say that video needs a plan. The patch corrects only those lines, on
 `main` alone (24). Then the whole branch.
 
-The branch has `main` up to #156 in it, merges with the patch cleanly, and every text now agrees with #155. Pull requests that
+The branch has `main` up to #159 in it, merges with the patch (made again on #159, 27 December) cleanly, and every text now agrees with #155. Pull requests that
 change pages (A, B, C, E, H, K, P, Q, and R) can no longer be opened one by one: W corrects all of them together. **The simplest choice is
 the one in `pull-request.md`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, AA, AB, AC, and AE.
 Below them are write-ups that change no file. Pictures are in `shots/`.
