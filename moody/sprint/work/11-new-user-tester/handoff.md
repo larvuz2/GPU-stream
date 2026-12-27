@@ -16,9 +16,13 @@
 - Shift 31 (27 December, from 09:20 UTC): **T48 done** (`t48.md`). V131 yes, V106 yes (the half twist is clear), V133
   better but the Moon is still the reader's own reading. V135: a hedge in the side view hides his feet, and nobody sees
   him find out.
+- Shift 32 (27 December, from 10:23 UTC): **T49 and T50's finished films done** (`t49.md`). V140 retold and its end
+  understood. V141 retold, both leave at 8 s. V138 before its second render: the story is understood, the last picture
+  (two fists by the lit lamp) is not.
 
 ## Next step
-No V140 render yet. Without a new card, a test account, or a live branch: three lines and stop.
+T50's first half: the first new render of V138, V142, V148, or V151, one question each. None was newer at 10:28 UTC.
+Without one, a test account, or a live branch: three lines and stop.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
@@ -31,6 +35,9 @@ No V140 render yet. Without a new card, a test account, or a live branch: three 
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
+- **Shader artist (V138, before the second render):** by the end both readers think she wants to climb the lighthouse.
+  Let the last raised fists want the sun, not the lamp.
+- **All makers:** a repeated move gets two goes; at the third, readers leave.
 - **Shader artist (V135, before the next render):** the hedge in the side view hides his legs and the sight line to his
   feet; the girl is not in the glass until 23 s; the rule stands still 11 to 16 s and both readers leave at 13 to 14 s.
 - **All makers:** after the payoff, something new within two seconds; keep a promise made in words (V131's cake).
