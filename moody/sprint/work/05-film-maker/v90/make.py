@@ -107,6 +107,8 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     for at in (4.3, 6.5, 8.7):
         note("xylophone", at, 0.1, "E5", 0.55)
         note("xylophone", at + 0.11, 0.25, "A5", 0.6)
+    note("xylophone", 0.55, 0.1, "E5", 0.55)
+    note("xylophone", 0.66, 0.25, "A5", 0.6)
     note("timpani", 10.55, 0.2, "A2", 0.7)
     note("slow strings", 12.7, 1.8, ["A2", "E3"], 0.3)
     # Sunday dawns on him
@@ -138,6 +140,7 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     knocks += [("perc_bell", 1.35, 0.9, 12.58, -16), ("elec_blup", 1.0, 0.2, 13.05, -14), ("perc_swoosh", 0.8, 0.8, 14.25, -22),
                ("perc_bell", 2.4, 0.7, 20.54, -24), ("perc_bell", 2.4, 0.7, 23.68, -24)]
     knocks += [("elec_tick", 1.0 if i % 2 else 0.8, 0.1, 12.9 + i * 0.5, -19) for i in range(4)]
+    knocks += [("elec_tick", 0.7, 0.12, 0.55, -8), ("perc_swoosh", 1.3, 0.6, 0.55, -14)]
     for name, pitch, long, at, gain in knocks:
         band.place(music, band.hit(name, pitch, long), at, gain)
 

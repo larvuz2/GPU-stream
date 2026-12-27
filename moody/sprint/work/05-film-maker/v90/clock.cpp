@@ -141,7 +141,7 @@ static const C INK = rgb(0x241a30), CREAM = rgb(0xfbefd8), RED = rgb(0xe5402f), 
                SKIN = rgb(0xf2b795), BLUSH = rgb(0xe47f6c), HAIR = rgb(0x4b2a35), MUSTARD = rgb(0xe0a038), LILAC = rgb(0x9a86c8),
                WHITE = rgb(0xffffff), WOOD = rgb(0x8a5040);
 
-constexpr float J1 = 4.3f, J2 = 6.5f, J3 = 8.7f, SLIP = 10.7f, QUIET = 12.6f, EYE = 13.0f, POINT = 13.6f, LOOKCAL = 14.3f,
+constexpr float J0 = .55f, J1 = 4.3f, J2 = 6.5f, J3 = 8.7f, SLIP = 10.7f, QUIET = 12.6f, EYE = 13.0f, POINT = 13.6f, LOOKCAL = 14.3f,
                 BACK = 16.1f, NAP = 17.4f;
 
 static float window_of(float t, float a, float b, float in = .2f, float out = .25f) {
@@ -154,7 +154,7 @@ static float window_of(float t, float a, float b, float in = .2f, float out = .2
 static void word(const char *s, V c, float w, float h, float r, C col, float a = 1) {
     int n = 0;
     while (s[n]) n++;
-    float step = w * 1.32f, x = c.x - (step * (n - 1) + w) / 2;
+    float step = w * 1.32f + r * 1.3f, x = c.x - (step * (n - 1) + w) / 2;
     for (int i = 0; i < n; i++, x += step) {
         auto l = [&](float a0, float b0, float a1, float b1) { seg({x + a0 * w, c.y + (b0 - .5f) * h}, {x + a1 * w, c.y + (b1 - .5f) * h}, r, r, col, 0, a); };
         switch (s[i]) {
@@ -176,6 +176,9 @@ static void word(const char *s, V c, float w, float h, float r, C col, float a =
 }
 
 // ---- the room ---------------------------------------------------------------------------------------------------
+
+static const V CAL{828, 640};
+constexpr float CALS = .56f;
 
 static float sunrise(float t) { return smooth(0, 24, t); }
 
@@ -218,7 +221,7 @@ static void calendar(float t) {
     box(578, 550, 912, 850, 14, rgb(0xfff6e0), 1, 4);
     box(578, 550, 912, 606, 14, rgb(0x4a3f74), 1, 3);
     for (int i = 0; i < 6; i++) disc(612 + i * 53, 566, 8, CREAM), seg({612 + i * 53.f, 566}, {612 + i * 53.f, 538}, 4, 4, rgb(0xb9b4cc));
-    word("SUNDAY", {745, 678}, 36, 74, 7.5f, RED);
+    word("SUNDAY", {745, 678}, 34, 70, 6.2f, RED);
     // a sun that dozes under the word
     V c{745, 788};
     for (int i = 0; i < 9; i++) {
@@ -305,12 +308,12 @@ static void quilt(float t) {
 // The arm that comes out of the quilt and points at the calendar.
 static void pointing(float t, float p) {
     float br = std::sin(t * 2.0f) * 4;
-    V sh{386, 1170 + br}, el = mix(V{420, 1220}, V{478, 1010}, p), wr = mix(V{450, 1220}, V{522, 884}, p);
+    V sh{386, 1170 + br}, el = mix(V{420, 1220}, V{505, 985}, p), wr = mix(V{450, 1220}, V{612, 842}, p);
     if (p <= .02f) return;
     seg(sh, el, 40, 32, LILAC, 5);
     seg(el, wr, 32, 24, LILAC, 5);
     seg(mix(el, wr, .86f), wr, 28, 27, CREAM, 3);
-    V d = V{582, 806} - wr;
+    V d = V{748, 728} - wr;
     d = d * (1 / len(d));
     V n{-d.y, d.x};
     seg(wr, wr + d * 34, 22, 31, SKIN, 4);                         // palm
@@ -452,24 +455,39 @@ static void clockman(float t, const Clock &k) {
         float sm = k.nap > 0 ? 1.f : -.6f;
         curve({m.x - 36, m.y - 8 * sm}, {m.x, m.y + 16 * sm}, {m.x + 36, m.y - 8 * sm}, 6, INK);
     }
-    // the minute hand, bowed by the pull
+    // the minute hand, red as nothing else on the dial is, and drawn out long while he hangs on to it
     V u = dir(k.minute), nn{-u.y, u.x};
-    V c0 = o, ct = r(dir(k.minute).x * 90, dir(k.minute).y * 90);
-    V tip = r(u.x * 176, u.y * 176), mid = ct - nn * (k.bend * 44);
-    curve(c0 + V{7, 10}, mid + V{7, 10}, tip + V{7, 10}, 12, rgb(0xd8c8b0));
-    curve(c0, mid, tip, 13, INK);
+    float reach = 170 + 72 * k.grip;
+    V c0 = o, ct = r(dir(k.minute).x * 110, dir(k.minute).y * 110);
+    V tip = r(u.x * reach, u.y * reach), mid = ct - nn * (k.bend * 30);
+    curve(c0 + V{7, 10}, mid + V{7, 10}, tip + V{7, 10}, 14, rgb(0xd8c8b0));
+    curve(c0, mid, tip, 19, INK);
+    curve(c0, mid, tip, 13, RED);
     V tu = tip - mid;
     tu = tu * (1 / max(1.f, len(tu)));
     V tn{-tu.y, tu.x};
-    s_poly({S((tip + tu * 26).x, (tip + tu * 26).y), S((tip + tn * 19).x, (tip + tn * 19).y), S((tip - tn * 19).x, (tip - tn * 19).y)}, INK);
+    auto head = [&] {
+        V q0 = tip + tu * 42, q1 = tip + tn * 30, q2 = tip - tn * 30;
+        s_poly({S(q0.x, q0.y), S(q1.x, q1.y), S(q2.x, q2.y)}, INK);
+        V p0 = tip + tu * 33, p1 = tip + tn * 19 + tu * 4, p2 = tip - tn * 19 + tu * 4;
+        s_poly({S(p0.x, p0.y), S(p1.x, p1.y), S(p2.x, p2.y)}, RED);
+    };
+    head();
+    if (k.grip > .9f && k.teeth > .5f)  // the way it is pushing: strokes behind it
+        for (int i = 0; i < 3; i++) {
+            float ph = std::fmod(t * 2.2f + i / 3.f, 1.f), rad = 196.f + i * 26;
+            float a0 = k.minute - 24 + 8 * ph, a1 = a0 + 9;
+            V p0 = r(dir(a0).x * rad, dir(a0).y * rad), p1 = r(dir(a1).x * rad, dir(a1).y * rad);
+            seg(p0, p1, 3, 7, CREAM, 0, std::sin(ph * PI));
+        }
     d(o, 19, BRASS, 4);
     // arms: rubber hoses from the sides to the hand, then to the bells once it has rung
     for (float s : {-1.f, 1.f}) {
         V sh = r(s * 222, 34);
         // the pinned place on the hand, in the frame the gloves stayed in
-        V hq = still(u.x * (s < 0 ? 112.f : 34.f), u.y * (s < 0 ? 112.f : 34.f));
+        V hq = still(u.x * (s < 0 ? 112.f : 180.f), u.y * (s < 0 ? 112.f : 180.f));
         V g = hq, el = r(s * 318, -30);
-        el = mix(el, r(s * 118, 62), k.grip);
+        el = mix(el, s < 0 ? r(-335, -190) : r(205, -385), k.grip);
         if (k.grip < 1) {  // slipped off: the arms fly wide
             float flail = std::sin(t * 23 + s) * 36 * k.ring;
             V wide = r(s * 335, -90 + flail);
@@ -491,6 +509,7 @@ static void clockman(float t, const Clock &k) {
         if (k.grip > .9f && k.hush < .1f) glove(g, u, s);
         else glove(g, V{-along.y, along.x}, 1);
     }
+    if (k.grip > .9f) head();  // over the arm that passes it
     if (k.sweat > 0)
         for (int i = 0; i < 5; i++) {
             float ph = std::fmod(t * 1.6f + i * .37f, 1.f), s = i & 1 ? 1.f : -1.f;
@@ -529,7 +548,7 @@ static float jerk(float t, float at) { float x = t - at; return x < 0 ? 0 : 1 - 
 static Clock act(float t) {
     Clock k;
     float strain = t < SLIP ? .35f + .65f * smooth(0, SLIP, t) : 0;
-    k.minute = -29 + 9 * jerk(t, J1) + 8 * jerk(t, J2) + 7 * jerk(t, J3) + std::sin(t * 31) * 1.3f * strain;
+    k.minute = -34 + 8 * jerk(t, J0) + 7 * jerk(t, J1) + 6 * jerk(t, J2) + 6 * jerk(t, J3) + std::sin(t * 31) * 1.3f * strain;
     k.bend = .3f + .5f * strain;
     k.sweat = strain;
     k.r.rot = std::sin(t * 29) * .014f * strain;
@@ -544,7 +563,15 @@ static Clock act(float t) {
         k.r.at.x += 22 * g;
         k.r.at.y -= 26 * max(0.f, g);
     }
-    float a = t - J1;  // the first jerk lifts him off his feet
+    float z = t - J0;  // before a word is out, the hand drags him after it
+    if (z > 0 && z < 1.1f) {
+        float up = std::sin(clamp01(z / .8f) * PI);
+        k.r.at.y -= 80 * up;
+        k.r.at.x += 46 * up;
+        k.r.rot += .24f * up;
+        k.lids = 0;
+    }
+    float a = t - J1;  // the next lifts him off his feet
     if (a > 0 && a < 1.3f) {
         float up = std::sin(clamp01(a / .75f) * PI);
         k.r.at.y -= 115 * up;
@@ -589,7 +616,7 @@ static Clock act(float t) {
         k.grip = 0;
         k.r.at.y += 10;
     }
-    if (t >= LOOKCAL + .5f) k.look = {745, 690}, k.brow = .2f;
+    if (t >= LOOKCAL + .5f) k.look = CAL, k.brow = .2f;
     if (t >= BACK + .5f) {
         float sag = smooth(BACK + .5f, BACK + 1.1f, t);
         k.droop = sag, k.brow = .7f, k.lids = .15f + .3f * sag;
@@ -615,7 +642,7 @@ static Sleep girl_at(float t) {
     if (t > SLIP && t < EYE) s.smile = -.5f;
     else if (t >= EYE && t < BACK) s.smile = -.15f;
     else if (t >= BACK) s.smile = 1;
-    s.look = t > POINT + .2f && t < LOOKCAL + 1.2f ? V{745, 690} : V{668, 1200};
+    s.look = t > POINT + .2f && t < LOOKCAL + 1.2f ? CAL : V{668, 1200};
     s.point = smooth(POINT, POINT + .45f, t) * (1 - smooth(BACK + .3f, BACK + .8f, t));
     return s;
 }
@@ -630,7 +657,7 @@ static void camera(float t) {
         Z += .1f * k, CY += 30 * k, CX += 50 * k;
     }
     float cal = smooth(LOOKCAL, LOOKCAL + .55f, t) * (1 - smooth(BACK - .1f, BACK + .6f, t));
-    Z = mix(Z, 1.85f + .05f * smooth(LOOKCAL, BACK, t), cal), CX = mix(CX, 720.f, cal), CY = mix(CY, 760.f, cal);
+    Z = mix(Z, 2.3f + .08f * smooth(LOOKCAL, BACK, t), cal), CX = mix(CX, 790.f, cal), CY = mix(CY, 700.f, cal);
     if (t > NAP) {
         float k = smooth(NAP, NAP + 1.6f, t);
         Z = mix(Z, 1.03f + .04f * smooth(19, 26, t), k), CY = mix(CY, 785.f, k);
@@ -646,7 +673,13 @@ static void frame(float t) {
     Clock k = act(t);
     Sleep s = girl_at(t);
     room(t);
-    calendar(t);
+    {  // drawn about its own middle at a size and a place of its own
+        float kx = CX, ky = CY, kz = Z;
+        Z *= CALS, CX = 745 + (kx - CAL.x) / CALS, CY = 690 + (ky - CAL.y) / CALS;
+        calendar(t);
+        box(578, 550, 914, 852, 14, rgb(0x241a48), .42f * (1 - smooth(POINT, LOOKCAL + .3f, t)));
+        CX = kx, CY = ky, Z = kz;
+    }
     girl(t, s);
     quilt(t);
     table();
