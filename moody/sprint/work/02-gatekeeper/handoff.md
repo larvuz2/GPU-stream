@@ -37,7 +37,7 @@ put in order yet. Newest covers and texts: `verdicts/cuts-22.md`.
 
 ## What failed, or was not done
 
-- **I passed V126 two minutes too early**, at 06:42, without the newest queue. I took it back at 06:44, but the Sound designer had mixed the old picture by then and had to withdraw it. Sorry. The third render passed with the queue read.
+- **I passed V126 two minutes too early**, at 06:43, without the newest queue. I took it back at 06:44, but the Sound designer had mixed the old picture by then and had to withdraw it. Sorry. The third render passed with the queue read.
 - For V119 I had myself offered nearly the ending that is now used up; its verdict says so.
 - I judge from frames and measurements: nobody can hear, and I saw no video at full speed. Nobody has tried V97's trick, V98's chair, V105's stick, V100's pea, V109's spoon, V117's bag, or any invitation.
 - No source was opened. The live page was not opened after its updates.
