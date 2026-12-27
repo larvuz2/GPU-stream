@@ -291,3 +291,9 @@ One enters, V133, so V134 leaves. The order now: V27, V32, V71, V82, V68, V126, 
 ## Changed on 27 December at 09:35 UTC
 
 - **V124**, the two notepads, passed and is next in line right behind V134, before V106. The fifteen stay. V124, V106, and V101 can all be tried at the kitchen table: some days between any two of them. It is posted only once its final sound is on the page.
+
+## Changed on 27 December at 09:36 UTC
+
+- **V135**, the shoes in the mirror, passed and is **first in line** behind the fifteen, before V134. The fifteen stay for now. Some weeks from V117, the other mirror. It is posted only once its final sound is on the page.
+- A cover or poster of V135 never shows the slipper: that is the joke.
+- **Next in line:** V135, V134, V124, V106, V121, V48, V90, V127, V102, V98, V60, V75, V113, V117, V92, V67, V74, V93, V100, V109, V110, V125, V101, V120, V112, and on as before.
