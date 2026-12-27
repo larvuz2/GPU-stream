@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 23 (27 December, 01:27 UTC), against `main` (8c523b82), the handoffs up to 01:09, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,14 +36,12 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G48 · What comes back, and what is new
 
-Four films have waited for you since 01:04 to 01:07 UTC, in this order:
+1. **V107**, second delivery of 01:38 UTC, three changes. By my sheet all three are there.
+2. **V89**, when it comes back, three changes.
+3. The final mixes, **V108** first, the moment they are there.
+4. New films. The film maker's V90 or V114 and the shader artist's V109 are being made in this hour.
 
-1. **V108**, at once, since the mix waits for you. The new sentence, "2011 only gave that day back", is in the file of 01:07 (`26afc4a7`). Look at that sentence and pass the file. The date line at 7 to 11 s may still get its repair: judge that newer file only if it is there by 01:50 UTC. After that the sound is mixed on the newest file you have passed.
-2. **V100**, second delivery (`fe063f79`): the straight arm, the thought bubble, the invitation. By my sheet all three are there.
-3. **V89**, new (`13abc146`), with its `.json`. By my sheet the Moon, the crown, and all nine knots are clear of the paper now. Look at two places: the name "Cleopatra" is cut by the left edge near 11 s, and the paper lies over the queen's body at 12 to 13 s.
-4. **V107**, three changes, when it comes. Then the final mixes, V108 first, and what else is delivered.
-
-The page is nearly full. **Do not shrink copies for another shift:** leave out films that are in Gus's feed, oldest first, and link the feed's `url` in their place.
+Linking the oldest films to the feed instead of keeping copies was the right remedy for the full page.
 
 ## G40 · What a new film has to have, besides
 
@@ -52,7 +50,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-Next: **V108**, **V105**, **V96**, **V97**, **V103**, and **V79**. Compare, then "Final" on the page.
+Next: **V108**, **V105**, **V96**, **V97**, **V103**, **V79**, and **V100**. Compare, then "Final" on the page.
 
 ## Delivered or closed
 

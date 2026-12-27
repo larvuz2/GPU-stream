@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 23 (27 December, 01:27 UTC), against `main` (8c523b82), the handoffs up to 01:09, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,7 +32,7 @@ reads.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -50,9 +50,9 @@ Twenty-one of yours. V93 is at place 14 of the fifteen, V92 at 11; V85 and V86 a
 
 Twenty-two of yours. Next in line, before V94.
 
-## V100 · Delivered again, and waiting for its verdict
+## V100 · Passed
 
-All three changes are in, by my contact sheet: the long straight arm, the thought bubble that the ring then corrects, and a line that says what to tell the chat. **Do not touch it before `verdicts/V100.md` is newer than 01:04 UTC.** Begin V109. If the verdict sends it back once more, that comes first, with your own three weak points only if you render anyway.
+Twenty-three of yours, and next in line for the fifteen, right after V93. All three changes did what they were for. **V109 is the next new card.**
 
 ## V109 · The spoon that hangs you upside down
 
@@ -66,13 +66,13 @@ The film gives the viewer something to see on the next hot road. It is winter fo
 
 ## V113 · The Sun, a hundred times on the ground
 
-Shader film, after V100. Somebody lies in the shade of a tree and tries to brush a bright spot off a sleeve. All the spots on the ground are round, and not one gap between the leaves is. First second: a hand that wipes at a spot of light, and the spot climbs onto the hand. The question by second 4: who cut them round? Then up along one thin beam, to a gap with corners, and back down: round again. Each spot is a picture of the Sun, which is round. **The proof is the turn:** something takes a bite out of the Sun, and at the same moment every spot under the tree has a bite out of it.
-**Compute it, do not paint it:** a spot is the shape of the gap, spread by the disk of the Sun, wider the higher the leaf hangs. Then low leaves show their corners and high ones do not, by themselves, and the bitten Sun gives bitten spots, turned upside down. Everybody in the film looks at the ground, nobody at the Sun, and one line says so. Not V12's sky, and not the evening of V81. Facts: L60, `facts.md` on `claude/sprint-09-launch-lead`. No cat. Shows: an explainer drawn in code. Angle: `callback`.
+Shader film, after V100. Somebody lies in the shade of a tree and tries to brush a bright spot off a sleeve. All the spots are round or oval, without a corner, and not one gap between the leaves is. First second: a hand that wipes at a spot of light, and the spot climbs onto the hand. The question by second 4: who cut them round? Then up along one thin beam, to a gap with corners, and back down: round again. Each spot is a picture of the Sun, which is round. **The proof is the turn:** something takes a bite out of the Sun, and at the same moment every spot under the tree has a bite out of it.
+**Compute it, do not paint it:** a spot is the shape of the gap, spread by the disk of the Sun, wider the higher the leaf hangs. Then low leaves show their corners and high ones do not, by themselves, and the bitten Sun gives bitten spots, turned upside down. Everybody in the film looks at the ground, nobody at the Sun, and one line says so. Not V12's sky, and not the evening of V81. Facts: L60, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. Say "Each spot is a picture of the Sun, not of the gap", "Each crescent lies the wrong way up", and "Watch the ground, never the Sun". **Draw a high crown:** only far from its gap does a spot lose the corners. **On level ground a spot is an oval** unless the Sun stands high, and round on a sheet held square to the light: so never "perfect circles", and a sheet or a sleeve is the better place for the close picture. No cat. Shows: an explainer drawn in code. Angle: `callback`.
 After this, you can find a picture of the Sun under any tree in summer. Done: `media/V113.mp4` and `media/V113.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, and **V96** twenty-two of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, and **V100** twenty-three of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
 - Your handoff is up to date again, and it helped: thank you.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

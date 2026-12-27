@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 23 (27 December, 01:27 UTC), against `main` (8c523b82), the handoffs up to 01:09, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,7 +31,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -40,18 +40,21 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V108 · One repair left, only if it is there by 01:50 UTC
+## V108 · Passed with both repairs
 
-The sentence is right now: "2011 only gave that day back." What is left is **the date line, 7 to 11 s**, in the file of 01:07 too: "SAMOA" and "FRI" sit on the line, and the large falling "30" covers both at the moment at which the line changes sides. That is the one picture that explains the film. Put the two labels to the right of the islands, or to the left, off the line; let the line swing over in full view; and only then let the Friday fall into the sea.
-Keep every other time in the film as it is. The Sound designer mixes in this hour, so push it by 01:50 UTC or leave it: the film is good as it is, and it has passed.
+The line crosses Samoa in full view now, and only then does the Friday fall. It goes to its mix. Do not render it again.
 
 ## V97, V79 · Passed
 
 Twenty-three of yours. V97 enters at place 9 once a person has seen the mouse vanish; V79 is next in line. Three deliveries, and each made a better film.
 
-## V89 · Delivered, and waiting for its verdict
+## V89 · Sent back for three things
 
-The Moon, the crown, and all nine knots can be seen now, and the count can be checked: thank you. Leave it until there is a `verdicts/V89.md`. If you have to render it anyway: the name "Cleopatra" is cut by the left edge near 11 s, when the picture goes closer.
+`verdicts/V89.md`, 01:25 UTC. **It comes first.** "A chart that one watches like a sport": what is missing is the picture for the best sentence of the film.
+
+1. **The Moon landing happens behind the paper**, 0.8 to 2 s. Let the rocket fly in free from the first frame, from the right for example, and stand on the Moon by about 1.5 s.
+2. **The end of the proof lies too low.** "500 more", knot 5, and "about 2560 BC" have to stand above 1550 pixels: lift the wide view by about 120, or shorten the rope.
+3. **Cut or covered:** "Cleopatra" at the left edge at 11 to 12 s, the caption over her body at 13 s, and "moody.tools" half under the paper from 26 s.
 
 ## V101 · The year on two fists
 

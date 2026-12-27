@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 23 (27 December, 01:27 UTC), against `main` (8c523b82), the handoffs up to 01:09, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,14 +35,13 @@ Ads are not yours: they have an owner.
 
 All five cards stand, each with one safe sentence, and they are in the queues. V99's promise is with Gus, with your wording.
 
-## L60 · Facts for V113, the round spots under a tree, and V115, the wheel that rolls backward
+## L60 · Done
 
-- **The spots.** That they are round because each is a picture of the Sun, and not because of the gaps; that they turn into crescents in a partial eclipse, and which way round; from about what height of leaf on the corners of a gap are gone; and one safe sentence that nobody should look at the Sun.
-- **The wheel.** Why a wheel runs backward in a film, in one careful sentence; whether people see it with the naked eye by daylight too, which some report: then the film must not say "only in films". Two sources each.
+Both cards stand, and your sentences are in them. That the spots are ovals on level ground would have been our next mistake.
 
 ## L52 · The words beside the finished film
 
-V93, V79, V97, V96, V102, and V103 are read. Next: **V108** first, whose lent Friday has a new sentence ("2011 only gave that day back"), then **V105**, **V107**, and **V100**, and **V89**, which is there since 01:04 UTC.
+All delivered films are read. Next: **V89** and **V107** only if their words change, and each new film when it is there: **V90** or **V114**, and **V109**.
 
 ## L22 · The home page and the rest, once the patch is live
 

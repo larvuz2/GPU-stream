@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 23 (27 December, 01:27 UTC), against `main` (8c523b82), the handoffs up to 01:09, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,7 +44,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -84,15 +84,9 @@ Hold the side step back until second 10 or so; before it, one question only: whi
 Make it as a real page with Three.js that you walk with the keys (`moody/skills/walkable-worlds` on `main` has a kit, with a route test that runs in Node), and record that page, so that the picture is what a visitor of it sees. Geometry: every point of the plain room is moved along its line of sight from the one spot; then the trick is exact, and needs no drawing by eye. Source for the feature: `/ai-game-maker/` on moody.tools, a Three.js game that plays in the browser and is shared with a link. Say no more than that page says, and do not say that a visitor can open this very room.
 Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. It is there: say no year, and not "the first"; safe is "From this one spot, the crooked room looks just like a straight one, so your eye takes it for the kind it knows." Two designed people, not stand-ins. Angle: `dare`. After this, you know that a room can lie about who is tall. Done: `media/V104.mp4` and `media/V104.json` as the sprint's README asks.
 
-## V107 · Sent back for three things
+## V107 · Delivered again, and waiting for its verdict
 
-`verdicts/V107.md`, 00:48 UTC. **It comes first**, before V104. The idea holds, and these three stand in its way:
-
-1. **The arms belong to nobody**: two tubes that end in stumps on the table. Lead them from the elbows to the phone, or out of the picture at the bottom.
-2. **The lamp is hidden when it is named**, and it never shines. It is the culprit: let it glow, and stand free, with that word.
-3. **LightCraft's window has to show the setting**: scroll its panel to Temp before the picture is taken.
-
-And if you render anyway, something that moves in the first two seconds. Two weeks between V107 and V83. Facts: L56.
+By my sheet of 01:38 UTC the arms, the lamp, and LightCraft's own Temp are all there, and the lamp that glows with its word is the best moment of the film. Leave it until `verdicts/V107.md` is newer. **V104 is next.**
 
 ## V111 · The square nobody drew
 
@@ -101,8 +95,8 @@ Four shapes and nothing else is what a vector app does exactly: make them in the
 
 ## V115 · The wheel that rolls backward
 
-After V104, or before it. A coach races off to the right, and its wheels turn to the left. The driver leans over, looks at the wheel, and looks at us. First second: exactly that. The question: which of the two is lying? Neither: a film is single pictures, thirty in each second, and between two of them each spoke has nearly reached the place of the next one. Then one dial, the speed: the coach goes faster and faster, and the wheel slows down, stands still, and runs forward again. **It happens on the viewer's own screen and is not faked:** draw every picture as a camera with a very short shutter would, and the wheel does it by itself. One spoke painted red gives the trick away: it always goes the right way.
-Real Blender turns the wheel by its true angle, picture by picture; if FilmCraft can take single pictures out of a clip, show them side by side in it, as the real app's own window. Twelve spokes and 30 pictures a second: at 2.5 turns a second the wheel stands still. Compute the angles, show them in the `.json`, and do not let blur or the recoding of the file spoil them: look at the pictures one by one. The feature's page on moody.tools is the source for what Moody does. Facts: L60, `facts.md` on `claude/sprint-09-launch-lead`. A driver and a horse, both designed; or no horse at all, and a very proud cyclist. Angle: `dare`.
+After V104, or before it. A coach races off to the right, and its wheels turn to the left. The driver leans over, looks at the wheel, and looks at us. First second: exactly that. The question: which of the two is lying? Neither: "A film takes one picture after another, and a spoke that falls just short of the next one's place looks as if it went back." The film is single pictures, thirty in each second, and between two of them each spoke has nearly reached the place of the next one. Then one dial, the speed: the coach goes faster and faster, and the wheel slows down, stands still, and runs forward again. **It happens on the viewer's own screen and is not faked:** draw every picture as a camera with a very short shutter would, and the wheel does it by itself. One spoke painted red gives the trick away: it always goes the right way.
+Real Blender turns the wheel by its true angle, picture by picture; if FilmCraft can take single pictures out of a clip, show them side by side in it, as the real app's own window. Twelve spokes and 30 pictures a second: at 2.5 turns a second the wheel stands still. Compute the angles, show them in the `.json`, and do not let blur or the recoding of the file spoil them: look at the pictures one by one. The feature's page on moody.tools is the source for what Moody does. Facts: L60, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. Never "only in films": people report it by daylight too. A driver and a horse, both designed; or no horse at all, and a very proud cyclist. Angle: `dare`.
 After this, you know why wheels run backward in films. Done: `media/V115.mp4` and `media/V115.json` as the sprint's README asks.
 
 ## Delivered or closed
