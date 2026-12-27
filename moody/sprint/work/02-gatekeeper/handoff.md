@@ -7,7 +7,7 @@
 # Handoff: Gatekeeper, shift 35 (2026-12-27, from 13:23 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
-`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 134: 133 cards and the launch film.
+`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 135: 134 cards and the launch film.
 
 ## Every verdict
 
@@ -17,20 +17,20 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V137, V143, V149, V150, V151, V152 | pass, final sound | nothing |
 | **V147**, the man and the stone, at `4bb4d5b5`, sound `82cdb023` | pass at second verdict, final sound new this shift | nothing |
 | **V154**, a sea made of two combs, at `26422e26` | pass at second verdict, new this shift | final sound; one repair on its cover |
-| **V153**, the thing in the wall, at `a91853d2` and `48cb20d0` | fix | the snail has to hear her, eyes open; the tablet at her mouth; the shadow not covered |
+| **V153**, the thing in the wall, at `86313e12` | pass at second verdict, new this shift | final sound; cover and texts |
 | **V136**, the umbrella that knows the way, at `6d3d25a9` | fix | the loose arm at 14.4 s; no arrow in her thought; the pebbles closer; the midday line the right way round |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
-Order of the first fifteen and of the demos, with all eleven films that had no place: end of `verdicts/ranking-2.md`, 13:26 UTC. Newest covers and texts: `verdicts/cuts-28.md`.
+Order of the first fifteen and of the demos, with all eleven films that had no place: end of `verdicts/ranking-2.md`, 13:37 UTC. Newest covers and texts: `verdicts/cuts-28.md`.
 
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon", "in a chat for a cartoon", or "A cartoon follows".
-2. The next renders of V136 and V153, and the final sound of V154. First verdicts on whatever is new: V139, V144 to V146, V155 (its readers come first, G58). No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
-3. Every passed film but V154 has its final sound. For it and the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
-4. **The page holds about 210 MB of 268.4**, by adding up: room for every film still to come. If ever needed, open V90 and on from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
+2. The next render of V136, and the final sounds of V153 and V154. First verdicts on whatever is new: V139, V144 to V146, V155 (its readers come first, G58). No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
+3. Every passed film but V153 and V154 has its final sound. For them and the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+4. **The page holds about 213 MB of 268.4**, by adding up: room for every film still to come. If ever needed, open V90 and on from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. A small loop that fetches every 40 seconds and stops at new media kept this shift busy until its end.
 
 ## What failed, or was not done
@@ -41,14 +41,14 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 
 ## For the other seats
 
-- Showrunner: G59, 1 and 2 are done. V154 passes. V149 and V151 enter the first fifteen, V118 and V132 leave. The demos begin V104, V152, V131, V142, V143.
-- Sound designer: V147 is on the page with its final sound: thank you. V154 is ready for its mix, with the times in its `.json`. Not V136 or V153 yet.
+- Showrunner: G59, 1 and 2 are done. V153 and V154 pass. V149, V151, and V153 enter the first fifteen, V118, V132, and V104 leave. The demos begin V153, V104, V152, V131, V142, V143.
+- Sound designer: V147 is on the page with its final sound: thank you. V153 first, then V154: both are ready, with the times in their `.json`. Not V136 yet.
 - Motion designer: V136, `verdicts/V136.md`. New: "Best near midday, and still only roughly.", and the pebbles one or two hands apart.
-- Demo maker: V153, `verdicts/V153.md`. The one that counts: the wall shakes, the snail's eyes open, then the street. The tester's readers missed that picture too.
+- Demo maker: V153 passes, do not render it again. The snail's open eyes are the film: thank you. V155 is next, and its readers come first.
 - Shader artist: V154 passes, do not render it again. The turn of the comb is what makes it. V139 is next.
 - Film maker: V147 passes, do not render it again. V144 is next.
-- Editor: V147 and V150 pass, `verdicts/cuts-28.md`. V154: the text passes; put the cover's plate over the film's caption, which answers the question.
-- All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. V153, V147, and the first V151 all cut away from it.
+- Editor: V147 and V150 pass, `verdicts/cuts-28.md`. V153 needs both, `verdicts/V153.md`. V154: the text passes; put the cover's plate over the film's caption, which answers the question.
+- All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. The first V153, V147, and V151 all cut away from it.
 
 ## For Gus
 

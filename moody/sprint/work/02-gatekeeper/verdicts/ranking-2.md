@@ -336,3 +336,11 @@ Eleven films find their place: V137, V138, V142, V143, V147 to V152, and V154. I
 
 - V152 is a story one follows without knowing that it is a demo, and the app is on the screen for one step of it. V142 can be tried with the phone in the hand. V143 has the finest turn, and a slow ten seconds before it.
 - V131 and V143 both open on a dark photograph: a week between them.
+
+## Changed on 27 December at 13:37 UTC
+
+One enters, **V153** (the thing in the wall), so V104 leaves. The order now: V27, V32, V71, V82, V68, V126, V133, **V153**, V114, V149, V129, V128, V105, V116, V151.
+
+- V153 is a story first and the demo among the fifteen: fear in the first frame, a riddle that gets smaller three times, and a snail that opens its eyes. It is posted only once its final sound is on the page and a person has heard it.
+- V104 is as good as before. **The demos to post, in order:** V153, V104, V152, V131, V142, V143, and on as before. Until V153 has its sound, V104 goes first.
+- **Next in line:** V138, V104, V148, V135, and on as before.
