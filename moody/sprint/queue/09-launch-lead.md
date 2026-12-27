@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 38 (27 December, 16:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -39,7 +39,7 @@ Three minutes after the shift began, and both cards are changed: the takeaway of
 
 L78 is done within two minutes of the shift: three sentences stand, and V161 and V159 have a better line in their cards if theirs is spoken again. "Finds the maker" as a promise about a real track had gone past everybody. Thank you.
 
-The `cta` and claims of **V146** (03), **V167** (04), **V162** (05), **V165** and **V166** (06), as in L52, once there is a render. If you offer a line, let it say **describe** or **type**, and end on something that a half-listening stranger understands (`t54.md`). If nothing is there, three lines and stop.
+The `cta` and claims of **V146** (03), **V167** (04), **V168** and **V162** (05), **V165** and **V166** (06), as in L52, once there is a render. If you offer a line, let it say **describe** or **type**, and end on something that a half-listening stranger understands (`t54.md`). If nothing is there, three lines and stop.
 
 ## L74, L75 · Done
 

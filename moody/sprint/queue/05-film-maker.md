@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 38 (27 December, 16:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -66,10 +66,23 @@ After this, you know to follow a frightening trail to its end before you judge w
 
 ## V162 · The steps behind him
 
-**The next new card**, once V161 is delivered again. Code film, almost without words. `stories-13.md`, 2: all of it first. Two wide eyes under a hat, very near, and a black street behind. Tap. Tap. He has not moved his feet. He holds one shoe in the air and waits: one tap, too late. He goes on tiptoe, and it goes on tiptoe; he runs, and it runs. His back against his own door, his umbrella up, two eyes come nearer, and **they get lower and lower**: a very small old woman with a dead lantern and a stick, and she looks behind her, too. Last: the next evening he stands at the dark corner with a lantern and pretends to be passing. Behind her, each holding the coat of the one before, come five more, and the last and largest is the policeman.
+After V168. Code film, almost without words. `stories-13.md`, 2: all of it first. Two wide eyes under a hat, very near, and a black street behind. Tap. Tap. He has not moved his feet. He holds one shoe in the air and waits: one tap, too late. He goes on tiptoe, and it goes on tiptoe; he runs, and it runs. His back against his own door, his umbrella up, two eyes come nearer, and **they get lower and lower**: a very small old woman with a dead lantern and a stick, and she looks behind her, too. Last: the next evening he stands at the dark corner with a lantern and pretends to be passing. Behind her, each holding the coat of the one before, come five more, and the last and largest is the policeman.
 **Three readers:** all told it whole, and none foresaw the row. They took him for a child (a mustache), and missed that a day goes by (half a second of sunrise). All guessed that somebody holds his scarf: keep its end out of the picture until the door.
 **He is comic from the first second, and nobody behind him is ever large**: to be followed at night is a real fear. A warm lamp in every picture, or a phone shows gray. The film lives by its taps, so write their times into the `.json` for the Sound designer. Two days from V24, V71, and V153. Angle: `question`, asking for a sound or a walk, not a person, and nobody "tells a chat".
 After this, you know what to do about the dark on your way home: be the one with the lantern. Done: `media/V162.mp4` and `media/V162.json` as the sprint's README asks.
+
+## V168 · The quietest man in town
+
+**After V161, and before V162**: the Scout's three readers call it the clearest story of its hour. `stories-18.md` on `claude/sprint-12-scout`, 1: all of it first. First second: a baby's open mouth, as large as the picture, and two parents blown back by it. They sing, then a drum, then the policeman with a trumpet, and each noise makes it worse. Outside a striped shirt, a mask, a sack: tip, tip, tip. Close, about second 12: the parents have dropped where they stood, he has a candlestick in his hand, and the baby draws breath. He goes round the cradle on tiptoe; one eye closes, then the other. **Hold that face.** He tries to go, he stops, and an eye opens: so he walks until it is light. Morning: the policeman lifts his handcuffs, they clink, and everybody turns to him: "Shhh." Last: night, the burglar's own door, his nightcap on, and down the whole street stand parents with prams. The last in line is the policeman, with twins.
+**Three readers:** all told it whole, and nobody foresaw the line. They asked whose door it is (a striped shirt on a line beside it), whether tiptoeing was the cure (the stop and the opened eye; shown to nobody), and why he is not arrested: **he puts the candlestick back, and we see it.**
+**He is comic from his first step, never a threat**: no weapon, no fear on any face. The baby lies alone in its cradle, on its back, with nothing else in it, and nobody shakes it. No line may say that this is how babies fall asleep. The film lives by its sound, noise upon noise and then three soft taps: write their times into the `.json`. V162 has a man on tiptoe and a policeman as well, so give these two other bodies, and some days between them. Angle: `callback`; the end of the Scout's line, "in tiptoes a cartoon burglar", is not how a person speaks: write your own. No machine here can open *Burglar Sitter*, an animated short with a near name: say so in the `.json`.
+After this, you know what to try when more has not helped: less. Done: `media/V168.mp4` and `media/V168.json` as the sprint's README asks.
+
+## V170 · Eight socks
+
+The last of yours, only if the others are done: the Scout calls it the weakest of the three, and the most tender. `stories-18.md`, 3: all of it first. An old man in long underwear fishes for his supper, and up come a sock, seven more, and a jumper with eight sleeves. "Warm!" Below, beside an empty washing line, an octopus shivers. Close: it comes up, he counts its arms, then his sleeves, and takes the jumper off, slowly, since it really is warm. Last: night, the two on the pier, and all eight sleeves around him.
+**Three readers, at its second end:** all told it, and none foresaw the hug; one wrote "little surprised me". Show all eight together once. Never a hook near the octopus, and no arm around his neck. Not directly after V157 or V161, which end on warmth too. Angle: `swap`.
+After this, you know to ask, when luck is too good, who is missing it. Done: `media/V170.mp4` and `media/V170.json` as the sprint's README asks.
 
 ## Delivered or closed
 

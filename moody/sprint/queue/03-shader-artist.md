@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 38 (27 December, 16:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -72,6 +72,14 @@ Moved to you from the film maker at 11:26 UTC. Flat and drawn in code, as V138 w
 Nobody mentions the hippo. Safe: "Slide your fingers together under it, and they meet under its balance point", slowly; never "in the middle". Nothing falls on anybody. A pose of its own for stuck, for walking, and for nose to nose. Not V71's or V116's animals. Nobody here has tried the broom. Angle: `callback`, about two who would not give way.
 **Three readers of six drawings (K39, `trials/stories-8/` on `claude/sprint-12-scout`):** all see that they take turns, two that they meet under the balance point, and **none why only one of them can move**: they took it for a contest. So show the grip before the first step: the stuck one pulls, the plank dents their hair or hat, the feet run on the spot, and the walker's end lies light; then the weight visibly goes over. Nobody smiles on moving: that made a wish of it. The broom has to be known as one, bristles and all: all three took its head for a lampshade or a cup. A spoken line may carry the reason.
 After this, you can find the balance point of a broom with two fingers. Done: `media/V146.mp4` and `media/V146.json` as the sprint's README asks.
+
+## V169 · Two globes
+
+After V146. `stories-18.md` on `claude/sprint-12-scout`, 2: all of it first. She shakes a snow globe, and it snows on the little man in it; then it snows on her. She is angry and shakes harder. Close, about second 14: buried to the chin, she lifts the globe to throw it, and in it he stands, buried to the chin, and **lifts something round in both hands**. She sees it, and so do we, for one second. Both set it down, and the snow stops everywhere. Then **one move without a cut**, up through her sky, through the bent glass, and out: the one who is just setting her globe down is the little man himself. She lifts her cup to the globe, he lifts his, and above her roof a very large cup is lifted.
+**It is worth it only as that one move:** try it first, small, and drop the card if it does not hold. The last frame can be the first.
+**Three readers:** all told the loop; one half foresaw it. That she is in a globe herself, two of three expect, so do not play that as the surprise: the turn is **who** holds it. The lifted globe above is new and was shown to nobody.
+Two colors only, she red and he blue, in every size; her hair and his cap known at the size of a thumb. The snow comes to her always after the same short delay, or nobody sees the cause. Some days from V49 and V161. Angle: `question`, asking for a quarrel, not a person.
+After this, you know how a quarrel that goes round can end: one of the two sets it down first. Done: `media/V169.mp4` and `media/V169.json` as the sprint's README asks.
 
 ## Delivered or closed
 

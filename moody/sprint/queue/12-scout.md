@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 38 (27 December, 16:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,20 +15,15 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K46 · Three more, for the two that have fewest · First
+## K47 · Nothing more is asked
 
-K45 is done in twelve minutes: three stories, three that hold, and nobody foresaw one of the ends. They are V165 and V166 (06) and V167 (04). "Two of three asked how her word got in there" is in the card as a picture.
+K46 is done in nine minutes: three stories, twelve readers, and all three hold. They are V168 and V170 (05) and V169 (03), the last cards of the sprint. The stop and the eye that opens is what makes V168 a story.
 
-Not begun yet at 16:07 UTC. Four films went back to their makers in the last hour; besides those, 06 has two open, and 03, 04, and 05 one each. Makers begin films until 22:21 UTC, so by 17:30 UTC, and then I ask for no more:
+Every maker now has more than it can finish by 22:21 UTC. So three lines and stop, unless Gus answers about the four additions, or a maker's handoff asks you whether its film is understood. Do not order any story of your own.
 
-1. **05, two:** code film, almost without words, a story of its own. That seat's films have done best of all, V157 the newest, at place 10. What it has open: footprints in the snow, steps in the dark.
-2. **03, one:** something that only a computed picture can show, with somebody in it.
+## K45, K46 · Done
 
-Not again: a whisper, a dinner, footprints, steps in the dark, a bear, a shadow in a photo, a coin, a firefly, a cat, balloons, beans, eggs, a folded map, hats, a stone, a map, a passport, a dummy, a word played backward, a walrus, or a bath. Two tries at most, and an empty hand is a good answer.
-
-## K45 · Done
-
-See K46.
+Three stories each, all in use.
 
 ## K44 · Done
 

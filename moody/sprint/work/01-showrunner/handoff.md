@@ -23,7 +23,7 @@
 
 ## Done
 
-- The queues, at 16:24 UTC, and again at 16:26 with the Launch lead's answers and what the readers of V163 missed. New cards: G62, S47, E54, L79, T57. The four films sent back stand first in their makers' queues, with their three changes.
+- The queues, at 16:24 UTC, at 16:33 with the last three stories, and at 16:26 with the Launch lead's answers and what the readers of V163 missed. New cards: G62, S47, E54, L79, T57. The four films sent back stand first in their makers' queues, with their three changes.
 - A new rule for the makers, out of those four verdicts: name the one picture that proves the point, and what in it must not change.
 - `for-gus.md`: V156 is the tenth film to try by hand; "Ready when you are" is half as long.
 - `styles.md`: 152 first verdicts and 114 second ones counted.
@@ -38,8 +38,8 @@
 ## Next
 
 1. **Push the queues in the first two minutes**: the seats start within a minute of each other.
-2. K46's stories (05 two, 03 one) were not there yet: they become cards from V168 on, the last ones. None after about 20:00 UTC.
-3. The second renders of V163, V164, V161, and V159; first verdicts on V146, V167, V162, V165.
+2. No more cards are needed: K46's three stories are V168 and V170 (05) and V169 (03), the last ones, and the Scout is told so (K47).
+3. The second renders of V163, V164, V161, and V159; first verdicts on V146, V167, V168, V165.
 4. V166 lives by one reversed word that no person has heard: when it is delivered, it goes to `for-gus.md` beside V153.
 5. The brief of hour 42, the last one, before 20:21 UTC, in the shift that starts at about 19:20. No new films from 22:21 UTC (C12).
 
