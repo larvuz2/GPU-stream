@@ -389,7 +389,7 @@ static void doughnut(V p, float s) {
 
 // One strong one sat winded on the sawdust at `x`, legs stretched outward and a fist on each knee; `gape` drops the jaw.
 static void winded(float x, bool man, float gape, float drop) {
-    float s = x < 540 ? -1 : 1, y = mix(900, 1400, drop), puff = std::sin(T * 6 + s) * 8 * (1 - gape);
+    float s = x < 540 ? -1 : 1, y = mix(1150, 1400, drop), puff = std::sin(T * 6 + s) * 8 * (1 - gape);
     C skin = man ? SKIN : SKIN2, suit = man ? RED : CYAN;
     V neck{x, y - 130 + puff}, hip{x, y + 120};
     for (float d : {-1.f, 1.f}) {
@@ -409,14 +409,15 @@ static void winded(float x, bool man, float gape, float drop) {
 }
 
 // Both strong ones tugging at `c`, their line at `ang`, stretched by `hard`.
-static void tug(V c, float ang, float half, float hard, bool with_pads) {
+static void tug(V c, float ang, float half, float hard, bool with_pads, float stunned = 0) {
     V u = unit(ang);
-    float heave = std::sin(T * 8) * (8 + 10 * hard);
+    float heave = std::sin(T * (8 + 9 * hard)) * (8 + 14 * hard) * (1 - stunned);
     V shake = u * heave;
     c = c + shake;
-    athlete(c - u * (half + 14), u * -1, true, 1, 0, T * 7, V{1, 0});
-    athlete(c + u * (half + 14), u, false, 1, 0, T * 7 + 1.4f, V{-1, 0});
-    if (with_pads) pads(c, ang, half, 160 - 30 * hard, 0);
+    float strain = 1 - stunned, kick = T * 7 * (1 - stunned * .8f);
+    athlete(c - u * (half + 14), u * -1, true, strain, stunned * .8f, kick, V{0, 0});
+    athlete(c + u * (half + 14), u, false, strain, stunned * .8f, kick + 1.4f, V{0, 0});
+    if (with_pads) pads(c, ang, half, 170 - 75 * hard, 0);
     else doughnut(c, 1.5f);
     for (float s : {-1.f, 1.f}) {  // their fists again, closed over what they hold
         V out = u * s, up{out.y, -out.x}, grip = c + out * (half + 14);
@@ -435,14 +436,14 @@ static void frame() {
     V cam{540, 960};
     float zoom = 1;
     if (T < 4.9f) cam = key({{0, {500, 1060}}, {2.6f, {540, 1080}}, {3.4f, {540, 1080}}, {4.9f, {500, 1090}}}), zoom = key({{0, {1.1f, 0}}, {3.2f, {1.0f, 0}}, {4.9f, {1.3f, 0}}}).x;
-    else if (T < 16.8f) zoom = key({{12.3f, {1.0f, 0}}, {15.1f, {1.02f, 0}}, {15.6f, {1.06f, 0}}, {16.8f, {1.09f, 0}}}).x, cam = key({{12.3f, {540, 1080}}, {15.1f, {540, 1080}}, {15.6f, {500, 1090}}});
+    else if (T < 16.8f) zoom = key({{12.3f, {1.0f, 0}}, {13.2f, {1.0f, 0}}, {14.8f, {1.13f, 0}}, {15.6f, {1.06f, 0}}, {16.8f, {1.12f, 0}}}).x, cam = key({{12.3f, {540, 1080}}, {13.2f, {540, 1080}}, {14.8f, {520, 990}}, {15.6f, {500, 1080}}});
     if (T >= 16.8f && T < 22.0f) cam = {530, 1390}, zoom = key({{16.8f, {1.14f, 0}}, {22.0f, {1.24f, 0}}}).x;
     CX = cam.x, CY = cam.y, Z = zoom;
     tent();
     if (T < 16.8f) {
-        float hard = at(12.6f, 14.4f);
+        float hard = at(12.6f, 14.6f);
         float ang = .92f + std::sin(T * 1.5f) * .13f;
-        tug({500, 1090}, ang, 150 + hard * 24, hard, true);
+        tug({500, 1090}, ang, 150 + hard * 55, hard, true, at(15.7f, 15.9f));
         if (T > 15.3f) {  // the press comes from their own pull: arrows out along the two of them, and in on the pages
             float a = at(15.3f, 15.7f);
             V u = unit(ang), n{-u.y, u.x};
@@ -455,14 +456,17 @@ static void frame() {
         float done = at(18.2f, 21.2f), drop = at(16.8f, 17.3f);
         for (float x : {200.f, 860.f}) winded(x, x < 540, at(19.0f, 20.0f), drop);
         V walk{525, mix(2200, 1760, at(17.0f, 17.9f))};
-        V held = walk + V{0, -140};
-        child(walk, held, V{0, .9f}, 0);
-        pads(held, 0, 140, 90, done);
+        float fall = at(16.8f, 17.6f);
+        V held = mix(V{500, 1090}, walk + V{0, -140}, fall);
+        child(walk, walk + V{0, -140}, V{0, fall < 1 ? -.9f : .9f}, 0);
+        pads(held, .92f * (1 - fall), mix(205.f, 140.f, fall), 90, done);
         if (T > 18.2f && done < 1) {  // one page at a time goes over
             float t = std::fmod((T - 18.2f) / .375f, 1.f);
             V u = unit(PI * (1 - t));
             V root = held + V{0, -95}, tip = root + V{u.x * 190, -u.y * 210};
-            poly({root, tip, tip + V{0, 60}, root + V{0, 40}}, WHITE, 3.5f);
+            V low = root + V{0, 70}, far = tip + V{0, 100};
+            poly({root, tip, far, low}, WHITE, 3.5f);
+            for (float k : {.3f, .55f, .8f}) line(mix(mix(root, low, k), mix(tip, far, k), .1f), mix(mix(root, low, k), mix(tip, far, k), .9f), 3, 3, CYAN);
         }
         return;
     }
