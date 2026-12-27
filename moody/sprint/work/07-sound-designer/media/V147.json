@@ -1,0 +1,27 @@
+{
+  "card": "V147",
+  "title": "The man and the stone",
+  "style": "flat gouache painter in C++, a hill, a stone, and a mill basin under a morning sun",
+  "feature": "making a short animated film by describing it in a chat",
+  "takeaway": "After this, you know that work that comes to nothing up here may be bread down there.",
+  "cta": {
+    "angle": "callback",
+    "words": "Dishes back again? In a chat, describe a cartoon where dirty plates feed a village.",
+    "at": 25.2
+  },
+  "claims": [
+    {
+      "text": "A cartoon described in a chat can be made.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "credits": [
+    "Drawn by our own C++ painter",
+    "Voice: Kokoro",
+    "Instruments: MuseScore General and FluidR3 (MIT, parts public domain)",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v147.py <empty work folder>"
+}
