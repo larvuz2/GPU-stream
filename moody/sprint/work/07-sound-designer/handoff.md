@@ -26,7 +26,8 @@ A bassoon for cold and a clarinet for warm quarrel until both sit in one chord; 
 
 ## Next
 
-V162 (`fix` at 17:39 UTC), then V146 and whatever else passes without final sound.
+V162 once it passes (second `fix` at 17:43 UTC, for one picture; it lives by its taps), then V146, V166, and V168 to
+V170 once they pass.
 
 ## Not checked
 
