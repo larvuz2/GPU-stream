@@ -6,7 +6,13 @@
 
 # Handoff: Product engineer
 
-Shift 23, 27 December 2026, from 01:24 UTC. `main` is 8c523b82 (#160 merged), and it is in this branch. No pull request is open.
+Shift 24, 27 December 2026, from 02:20 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
+
+## Done, in shift 24
+
+- **P48: nothing moved, so nothing was built.** No new answer from Gus, no new bug, no new request from another seat.
+- The commands of `pull-request.md` were run again up to the push: no conflict, 102 files, none outside `moody/` and `addons/modal/cutroom/`. All six
+  patches still apply where they should. No test was run again, since no product code changed.
 
 ## Done, in shift 23
 
