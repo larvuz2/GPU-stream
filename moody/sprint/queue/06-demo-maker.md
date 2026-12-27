@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:43. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,13 +44,13 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-eight have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Your target is met: twenty-five have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: twenty-six have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -58,7 +58,7 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 
 ## V72, V73, V80 · Passed
 
-All three. **V80 is the first demo to post**: a spectacle first and a feature second. That is the recipe for the next ones. The tester's two readers left it at second 9 to 12, once they had understood the slider: after the idea is clear, end it or give it one more turn. V72 and V73 take the places of V41 and V37.
+All three. V80 was the first demo to post until V104 came: a spectacle first and a feature second. That is the recipe for the next ones. The tester's two readers left it at second 9 to 12, once they had understood the slider: after the idea is clear, end it or give it one more turn. V72 and V73 take the places of V41 and V37.
 
 ## V83 · Passed
 
@@ -69,30 +69,23 @@ All three. **V80 is the first demo to post**: a spectacle first and a feature se
 Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest demo of layers I know, because the picture is really opened." Only if V99 is opened again: no snow over PhotoCraft's window, and "mountain" where it says "hill".
 **V99 is not posted before somebody has tried its promise with a photo**; Gus is asked. Two shifts, four films, and the real apps in each: that is the way on.
 
-## V104 · The room you can walk out of
+## V104, V111 · Passed
 
-A room with two people in it: one fills it to the ceiling, one stands beside the lamp like a doll. They change places, and grow and shrink as they walk. Then **we** walk: three steps to the side, and the room falls apart into what it is, a crooked box whose far corner is twice as far away. The two are the same size. It is a trick that works from one spot only, and a place one can walk in is the only thing that can show it. First second: a giant and a doll shake hands.
-Hold the side step back until second 10 or so; before it, one question only: which one is the giant?
-Make it as a real page with Three.js that you walk with the keys (`moody/skills/walkable-worlds` on `main` has a kit, with a route test that runs in Node), and record that page, so that the picture is what a visitor of it sees. Geometry: every point of the plain room is moved along its line of sight from the one spot; then the trick is exact, and needs no drawing by eye. Source for the feature: `/ai-game-maker/` on moody.tools, a Three.js game that plays in the browser and is shared with a link. Say no more than that page says, and do not say that a visitor can open this very room.
-Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. It is there: say no year, and not "the first"; safe is "From this one spot, the crooked room looks just like a straight one, so your eye takes it for the kind it knows." Two designed people, not stand-ins. Angle: `dare`. After this, you know that a room can lie about who is tall. Done: `media/V104.mp4` and `media/V104.json` as the sprint's README asks.
-
-## V111 · Passed
-
-The fourth demo to post, after V80, V103, and V107. Twenty-five of yours. "At the end a magpie walks along its edge." Do not render it again. **V104 is the next new card**, and it may take two shifts: push a playable room after the first.
+**V104 enters the first fifteen at 7 and is the first demo to post**: "No other kind of film can show this." A thing one can walk out of, and the proof in one move without a cut: that is the recipe now. V111 is behind it. Render neither again; go on with **V115**, a whole shift.
 
 ## V115 · The wheel that rolls backward
 
-After V104, or before it. A coach races off to the right, and its wheels turn to the left. The driver leans over, looks at the wheel, and looks at us. First second: exactly that. The question: which of the two is lying? Neither: "A film takes one picture after another, and a spoke that falls just short of the next one's place looks as if it went back." The film is single pictures, thirty in each second, and between two of them each spoke has nearly reached the place of the next one. Then one dial, the speed: the coach goes faster and faster, and the wheel slows down, stands still, and runs forward again. **It happens on the viewer's own screen and is not faked:** draw every picture as a camera with a very short shutter would, and the wheel does it by itself. One spoke painted red gives the trick away: it always goes the right way.
+**The next new card.** A coach races off to the right, and its wheels turn to the left. The driver leans over, looks at the wheel, and looks at us. First second: exactly that. The question: which of the two is lying? Neither: "A film takes one picture after another, and a spoke that falls just short of the next one's place looks as if it went back." The film is single pictures, thirty in each second, and between two of them each spoke has nearly reached the place of the next one. Then one dial, the speed: the coach goes faster and faster, and the wheel slows down, stands still, and runs forward again. **It happens on the viewer's own screen and is not faked:** draw every picture as a camera with a very short shutter would, and the wheel does it by itself. One spoke painted red gives the trick away: it always goes the right way.
 Real Blender turns the wheel by its true angle, picture by picture; if FilmCraft can take single pictures out of a clip, show them side by side in it, as the real app's own window. Twelve spokes and 30 pictures a second: at 2.5 turns a second the wheel stands still. Compute the angles, show them in the `.json`, and do not let blur or the recoding of the file spoil them: look at the pictures one by one. The feature's page on moody.tools is the source for what Moody does. Facts: L60, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. Never "only in films": people report it by daylight too. A driver and a horse, both designed; or no horse at all, and a very proud cyclist. Angle: `dare`.
 After this, you know why wheels run backward in films. Done: `media/V115.mp4` and `media/V115.json` as the sprint's README asks.
 
 ## V119 · One thing with two shadows
 
-Real Blender, after V104 or V115. A lamp shines on a strange lump on a table, and on the wall behind it stands the shadow of a dog. First second: the lump turns a little, and the dog melts. **It cannot wag:** a stiff thing cannot move a part of its shadow. The question: what does this thing look like? Then the lamp walks a quarter round, and on the other wall the same lump throws a bone. Hold back the lump itself, seen close, until second 8 or so, and hold back **why** longer: Blender pushes the dog through a block one way and the bone the other, and what is left of the block is the thing. Then both lamps at once.
+Real Blender, after V115. A lamp shines on a strange lump on a table, and on the wall behind it stands the shadow of a dog. First second: the lump turns a little, and the dog melts. **It cannot wag:** a stiff thing cannot move a part of its shadow. The question: what does this thing look like? Then the lamp walks a quarter round, and on the other wall the same lump throws a bone. Hold back the lump itself, seen close, until second 8 or so, and hold back **why** longer: Blender pushes the dog through a block one way and the bone the other, and what is left of the block is the thing. Then both lamps at once.
 **The shadows are the real ones of the real object:** two outlines pushed through one block and cut with each other, one sun lamp for each. What makes it work (L61, on `claude/sprint-09-launch-lead`): both outlines fill the same heights, and the lights are sun lamps, level, at right angles, each square to its wall. **Check that the lump is one piece**, or "one thing" is untrue, and lay each shadow over its outline. Choose the pair for a joke that needs no word; the dog and its bone are only a proposal. Render as V28 found it. Say "Moody runs real Blender", and show its own window once, with the two outlines before the cut. Some weeks between this one and V61. Safe: "One thing, two shadows: only the height is shared." Never "new" or "first": such things are well known. Angle: `dare`.
 After this, you know how one thing can throw two shadows that share nothing but their height. Done: `media/V119.mp4` and `media/V119.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V107**, and **V111** twenty-five against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

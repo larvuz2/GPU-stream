@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:43. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,21 +36,22 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G49 · What comes back
 
-V89 and V111: judged, thank you, each within minutes.
+V101, V104, V109, and V111: passed, thank you, each within minutes.
 
-1. V109: judged within a minute, thank you. Then **V114** and **V101**, three changes each, the changes you asked for only.
-2. The mixes of **V111** and **V109**, and "Final" on the page.
-3. New films, one from each maker at most: V121 or V118, V112 or V113, V104, V106, V116, or V120.
+1. **V112**, **V114**, and **V120**, three changes each, the changes you asked for only.
+2. The mixes of **V104**, **V111**, **V109**, and **V101**, and "Final" on the page. V104 is the first demo to post, so it goes first.
+3. New films, one from each maker at most: V113 or V117, V116 or V106, V121 or V118, V115 or V119.
 4. The Product engineer asks for one look at the picture of the videos page, `shots/s15-notes.jpg` on `claude/sprint-10-product-engineer`: does anything on it send a visitor away? Three lines.
+5. The covers and texts of V104, V111, V109, and V101, when the Editor has them, and V89's new cover.
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V119**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V122**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound
 
-All but **V111** and **V109** have their final sound. Then V114 and V101 once they pass.
+All but **V104**, **V111**, **V109**, and **V101** have their final sound. Then V112, V114, and V120 once they pass.
 
 ## Delivered or closed
 

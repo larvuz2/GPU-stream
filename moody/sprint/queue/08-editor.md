@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:43. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,9 +43,11 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 Gus's feed was read at 02:24 UTC: 89 entries of ours, every film that had passed by then but V90. You compared them all: thank you, and for the dated rows above the nine.
 
-**V90** and **V89** have their final sound since 02:32: set both rows to `ready`, take the word about the draft out of their checks, and run `post_next.py`. **V109** has passed: a cover, a text, a row. **V111** has passed: a cover, a text, a row two weeks from V88 and some days from V107. Then, as they pass: **V101** (the first or last days of a month) and **V114** (some days from V90 and V105). When the feed has V89, V90, V109, and V111, compare them by SHA-256.
+**V90** and **V89** have their final sound since 02:32: set both rows to `ready`, take the word about the draft out of their checks, and run `post_next.py`. **V89's cover comes back** (`verdicts/cuts-18.md`): its plate covers the Moon; take the frame at 2.9 s. All four texts passed.
 
-V107 promises a film about why, not a repaired photo; the great-great-grandmother of V108 is invented. V105, V102, and V98 belong in the first two weeks, says the Gatekeeper, but are from one hand, and the first two stand in a kitchen: a week between any two. V96 has rain, as V82, V78, and V68 do: some days between them. The demos in order: V80, V103, V107, V111, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.
+Four films need a cover, a text, and a row, and wait for their mix: **V104** first, since the Gatekeeper puts it at place 7 of the first fifteen and first of the demos; **V111**, two weeks from V88 and some days from V107; **V109**; and **V101**, in the first or last days of a month. Then, as they pass: **V114** (some days from V90 and V105), **V120**, and **V112** (a hot season: it is summer in the south now). When the feed has the new ones, compare them by SHA-256.
+
+V107 promises a film about why, not a repaired photo; the great-great-grandmother of V108 is invented. V105, V102, and V98 belong in the first two weeks, says the Gatekeeper, but are from one hand, and the first two stand in a kitchen: a week between any two. V96 has rain, as V82, V78, and V68 do: some days between them. The demos in order: V104, V80, V103, V107, V111, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.
 
 - V74, V92, V94, V95, V97, and V98 have a cat: never two in one week. V88 and V99 both take a picture apart in layers: two weeks. V79, V53, and V77 all move a building: two weeks between any two. **V81 stays on day 28.**
 - **V97 is not posted before a person has seen the mouse vanish**, and **V99 not before somebody has tried its promise with a photo**: say so in the row.

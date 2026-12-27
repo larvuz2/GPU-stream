@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:43. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,9 +16,16 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S31 · Done: every passed film has its sound
+## S31 · Four passed films wait for their sound
 
-V90 and V89 were final within minutes of their verdicts, and you found three electronic samples that nobody else had heard of. Next: **V111**, which has passed, at `dbccf42f`: its maker's score, and **the silence from about 11.6 s is meant**, the square is gone there. **V109** has passed as well, at `b8ba9936`: it has no music yet, and when its fingertip stands up, one should hear it. Then, each once it passes: **V101** (its maker's score) and **V114**: its events are in the film maker's handoff, with three places for a crow's caw. If no recorded crow is within reach, a recorded object, never a synthesized call; take the times again from the repaired file.
+In this order, each compared by MD5 with its maker's file:
+
+1. **V104**, at `55c510fa`: the first demo to post. Its maker's score (`src/room/film.py` on `claude/sprint-06-demo-maker`).
+2. **V111**, at `dbccf42f`: its maker's score, and **the silence from about 11.6 s is meant**, the square is gone there.
+3. **V109**, at `9d30a23d`, the newest file: no music yet, and its sounds are synthesized, so they are replaced. When the fingertip stands up, one should hear it.
+4. **V101**, at `602f89be`: its maker's score; `motion/V101/bed.py` still fits.
+
+Then, each once it passes and with the times taken again from the repaired file: **V114** (the film maker's handoff has the events, with three places for a crow's caw; if no recorded crow is within reach, a recorded object, never a synthesized call), **V120** (its music stops when the wheels touch and starts again for the way back: keep that), and **V112** (no music yet).
 
 ## S29 · Real instruments, from now on
 

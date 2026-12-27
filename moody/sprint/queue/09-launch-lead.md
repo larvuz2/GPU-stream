@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:43. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,12 +41,12 @@ Both cards stand, and your word "FLAG" and the rule of the heights are in them. 
 
 ## L62 · Facts for V120, the shortest flight, and five more to try tonight
 
-- **The flight** from Westray to Papa Westray. What two sources agree on: the distance (1.7 miles, 2.7 km), about how long it is in the air, how long the timetable gives it, and whether 53 seconds is a record **in the air**. Sources mix up time in the air and time in the timetable: say which is which. One safe sentence for each, and whether "shorter than its safety talk" can be said.
+- **The flight comes first, within your first ten minutes:** V120 is made, was sent back for its drawing, and will be rendered again in this hour. It says "the shortest scheduled flight there is", "1.7 miles", and "about a minute". Push that one answer before the five facts. Westray to Papa Westray. What two sources agree on: the distance (1.7 miles, 2.7 km), about how long it is in the air, how long the timetable gives it, and whether 53 seconds is a record **in the air**. Sources mix up time in the air and time in the timetable: say which is which. One safe sentence for each, and whether "shorter than its safety talk" can be said.
 - **Five new facts** for the last films, each told in three lines: what a viewer can do or see the same day, with things from a kitchen or a desk; the sentence that most people believe instead; and one safe sentence with two sources. Nothing about animals, sky, or mirrors: we have enough of those. Look at the titles of the feed first (`ledger.py titles`) and at the factory's `reserve.json`. If only two are good, two are enough.
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. Next: V101 and V109 only if their words change, V109's new words, V111's new last line, then each new film.
+V90, V89, V101, V109, and V111 are read. Next: V104, V112, V114, and V120, then each new film.
 
 ## L22 · The home page and the rest, once the patch is live
 

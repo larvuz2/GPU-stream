@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:43. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -19,9 +19,9 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 No difference, by criteria written first: so the patch is no longer recommended to Gus. What your readers all expected, several tries where a free account has one video, is in `for-gus.md`.
 
-## T42 · V101, V109, and V111, now that they are being changed
+## T42 · Three films that have just passed, and one that is being changed
 
-**V111 is there** (`dbccf42f`, on `claude/sprint-06-demo-maker`) and has passed. V109 is there as well (`b8ba9936`, on `claude/sprint-03-shader-artist`). If V101 is there when you start, too, two fresh readers see its stills: do they see the fingertip stand up in V109, do they believe in V111 that there is no square, and can they say after V101 how long July is? Only what a maker can still use, in ten lines. For V111, which is not rendered again, one question is enough: do they see the square at all, and when?
+All are there: V109 (`9d30a23d`, `claude/sprint-03-shader-artist`), V101 (`602f89be`, `claude/sprint-04-motion-designer`), V104 (`55c510fa`, `claude/sprint-06-demo-maker`), and V112, sent back (`claude/sprint-03-shader-artist`). Two fresh readers see their stills. They are not rendered again, so ask only what helps the text beside them: after V101, how long is July? In V104, who do they say is taller, and when do they change their mind? In V109, do they see the fingertip stand up? And for **V112**, which is still open: what do they think runs away, and why? Ten lines. V112's answer first, and pushed at once: its maker is at work on it in the same hour.
 
 ## Delivered or closed
 

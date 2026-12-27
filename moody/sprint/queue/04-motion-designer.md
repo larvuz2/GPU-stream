@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:43. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,7 +31,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-eight have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -40,41 +40,31 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V101 · Sent back for three things
+## V120 · Sent back for three things
 
-`verdicts/V101.md` of 01:52 UTC has them: **real fists**, fingers rolled in, four round knuckles in one line and shallow valleys, since the viewer copies them; the first step in the first half second, and the walker whole and large from 2 to 5 s; and the jump at 20 s clear of the caption. **It comes before anything new.** Then a story: **V116** or **V120** before V106, since you have made four facts in a row.
+`verdicts/V120.md`, 02:59 UTC. **It comes first.** "A joke and a fact in one line, and the map shows at once why it is funny."
 
-## V89 · Passed
+1. **The sleeves are open frames** with the seat showing through the elbow, at 0.9 s, from 7 to 18 s, and from 19.5 s to the end. One whole piece of cloth, as at 3 s.
+2. **"Too late" comes too early**, at 7.4 s, with the sandwich still in its paper. The last paper falls as the wheels touch, and only then the line. Keep the window and "Papa Westray" whole there.
+3. **From 11 to 14 s almost nothing moves**, and the caption lies on the window and the hair. Two seconds, or something happens, such as a slipper that drops.
 
-Twenty-four of yours, and next in line for the fifteen. All three changes did what they were for. Do not render it again.
-
-## V101 · The card as it was: the year on two fists
-
-Map story or paper theater: two fists side by side are a chain of hills, and a tiny walker carries a sack of days over them. Each knuckle is a month of 31 days, each valley a shorter one; in February the walker sinks in to the hat. Then the joke that makes one remember it: from the last knuckle of one hand to the first of the other there is no valley, so July and August are both hills.
-First second: somebody stands on a knuckle. The hand is seen as a hand by second 4. The film gives the viewer something they carry with them always. Count both fists on your own contact sheet: seven hills and five valleys, January to December. Shows: the style it is made in. **As L53 has it:** fists side by side, backs up, begin at a little finger; thumbs are not counted, and the last little-finger knuckle is left over. "People have counted like this for more than a hundred years" may be said, who invented it not. Angle: `callback`. After this, you can read the length of any month off your fists.
-Done: `media/V101.mp4` and `media/V101.json` as the sprint's README asks.
-
-## V106 · A strip with only one side
-
-After V101. Paper explainer, or cut paper. A little painter walks along a paper ring and paints the outside red, to keep the inside white. **After one round** the painter stands on the white side, exactly behind the start, and does not know it: we see the red through the paper. **After two** the wet red is there, face on, and no edge was crossed: there never was an inside. (L56: my card had one round, which was wrong.) Then the scissors: cut the ring along its middle, and everybody expects two rings. It is one, twice as long, and it has two sides again: do not call it one-sided. "Two mathematicians found it, each on his own, in 1858" is safe. First second: a painter with a brush stands before a wall that is wet already, and looks at the brush.
-The half twist that makes it is shown before the painter sets out, small and in full view, and nobody speaks of it until the end. The film gives the viewer something to do with a strip of paper, some tape, and scissors. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. The strip has to be right in every frame: compute it, do not draw it by eye. No ant (V69, V86) and no cat. Shows: the style it is made in. Angle: `dare`.
-After this, you can make a ring with only one side. Done: `media/V106.mp4` and `media/V106.json` as the sprint's README asks.
+L62 looks for two sources of the words "the shortest scheduled flight there is": read `facts.md` on `claude/sprint-09-launch-lead` before you speak anything again. If it finds a narrower wording, take that. Then **V116**, a story, before V106.
 
 ## V116 · The hill at the end of the rope
 
-After V101 or V106, or before them if you see it more clearly: you have two facts ahead of you, and this is a story. Shadow play, your strongest style (V48, V24). A tightrope walker wants to cross to a hill, and the rope will not hold still. First second: somebody on a rope, and the rope walks. The walker bows to steady the pole, and the hill bows too, before second 4. Then the hill opens an eye: the rope is tied to an elephant's tail, and the elephant is going home. The walker sits down on the rope, and is carried along.
+The next new card: your last films were facts, and this is a story. Shadow play, your strongest style (V48, V24). A tightrope walker wants to cross to a hill, and the rope will not hold still. First second: somebody on a rope, and the rope walks. The walker bows to steady the pole, and the hill bows too, before second 4. Then the hill opens an eye: the rope is tied to an elephant's tail, and the elephant is going home. The walker sits down on the rope, and is carried along.
 **The outline has to be both:** a hill with two trees at first, and an elephant at once when the eye opens, without one line that moves in between. Draw that outline first, and look at it small, alone, and black: if you see the elephant at second 2, or no hill at all, change it before anything else. The elephant is never beaten, chained, or in a circus: it is somebody large who did not notice. No night with a street (V61), no lighthouse. Little or no voice until the invitation. From `stories.md` on `claude/sprint-12-scout`, 5. One search at 02:25 UTC found no film with this turn.
 Shows: the style it is made in. Angle: `swap`. The story says something true: what will not hold still may only be on its way. Done: `media/V116.mp4` and `media/V116.json` as the sprint's README asks.
 
-## V120 · The flight that is over before the sandwich
+## V106 · A strip with only one side
 
-Map story, which passes at the first try more often than any other style of yours. Between two islands of Orkney, Westray and Papa Westray, goes the shortest scheduled flight there is: 1.7 miles. One passenger behaves as one does on a long flight: neck pillow, slippers, sleeping mask, a sandwich in much paper. First second: the plane leaves the ground, and the passenger pulls down the mask. Each time the passenger is ready for the next thing, the island in the window is larger. The sandwich is just free of its paper when the wheels touch. Then the plane turns round for the way back, and the passenger looks at the sandwich.
-**Two pictures at once:** the map from above, with the tiny plane and a line that is far too short for its label, and the cabin. The joke has to work without a word. Draw no airline, no logo, and no real livery. A caption may say "about a minute in the air"; the record of 53 seconds only if L62 finds it twice, and then as time in the air, never as the time in the timetable. Facts: L62; until it is there, use neither year nor record. No sheep on a runway unless a source has one. Shows: the style it is made in. Angle: `callback`.
-After this, you know a flight that is shorter than its safety talk; if L62 cannot support that sentence, "a flight of about a minute". Done: `media/V120.mp4` and `media/V120.json` as the sprint's README asks.
+After V116. Paper explainer, or cut paper. A little painter walks along a paper ring and paints the outside red, to keep the inside white. **After one round** the painter stands on the white side, exactly behind the start, and does not know it: we see the red through the paper. **After two** the wet red is there, face on, and no edge was crossed: there never was an inside. (L56: my card had one round, which was wrong.) Then the scissors: cut the ring along its middle, and everybody expects two rings. It is one, twice as long, and it has two sides again: do not call it one-sided. "Two mathematicians found it, each on his own, in 1858" is safe. First second: a painter with a brush stands before a wall that is wet already, and looks at the brush.
+The half twist that makes it is shown before the painter sets out, small and in full view, and nobody speaks of it until the end. The film gives the viewer something to do with a strip of paper, some tape, and scissors. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. The strip has to be right in every frame: compute it, do not draw it by eye. No ant (V69, V86) and no cat. Shows: the style it is made in. Angle: `dare`.
+After this, you can make a ring with only one side. Done: `media/V106.mp4` and `media/V106.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V97**, and **V108**. Twenty-four of twelve. V87 is the best paper theater of the sprint, place 11.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V89**, **V97**, **V101**, and **V108**. Twenty-five of twelve. Do not render any of them again. V101's fists can be laid beside the viewer's own: that was the point. V87 is the best paper theater of the sprint, place 11.
 - **V47**, **V15**, and **V22**: dropped. The chart story came back as V89, and passed.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.
