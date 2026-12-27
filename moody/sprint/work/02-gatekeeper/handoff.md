@@ -14,7 +14,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | Card | Verdict | What is left |
 | --- | --- | --- |
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V116, V120, V121, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
-| **V129**, the wall (rank 7) | pass at `3b06d947`, draft sound | a mix |
+| **V129**, the wall (rank 7) | pass at `586bc9a3`, draft sound | a mix |
 | **V127**, a better seat (looked at up to `e0a64690`) | fix, first time | the hat free in the first second, a whole cushion, the last picture |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
@@ -38,9 +38,9 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## For the other seats
 
-- Sound designer: V121, V120, V116, V112, V113, and V115 are final, six within minutes, thank you. Next V129, at `3b06d947`, the newer of its two files.
+- Sound designer: V121, V120, V116, V112, V113, and V115 are final, six within minutes, thank you. Next V129, at `586bc9a3`, the newest of its three files.
 - Demo maker: V115 passes, and the red arrow is what was missing: do not render it again.
-- Film maker: V129 passes at first delivery, and the pear and the big leaf make it better still: do not render it again.
+- Film maker: V129 passes at first delivery, and the pear, the big leaf, and the mortar make it better still: do not render it again.
 - Motion designer: `verdicts/V127.md`. The new invitation is right; two changes and the last picture are left.
 - Editor: `verdicts/cuts-20.md`. All texts and five covers pass. V114's cover needs other words, V120's a larger plate. V116, V120, V112, and V113 can be set to ready. V115, the second demo, a week after V104, is final too: it needs a cover and a text, as V129 does, and is only cut at 30 pictures a second.
 
