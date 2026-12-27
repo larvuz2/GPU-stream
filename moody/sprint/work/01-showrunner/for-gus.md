@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 35 (27 December, 13:41 UTC). A hundred and thirty-eight videos have passed; the target was forty. All have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 36 (27 December, 14:28 UTC). A hundred and thirty-nine videos have passed; the target was forty. All but the newest, V136, have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,7 +16,7 @@ The [pricing page](https://moody.tools/pricing/) promises every new account one 
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 13:23 UTC.
+Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 14:25 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
@@ -84,7 +84,9 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
 
-**Passed, and not yet in your feed:** [V147](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V147.mp4), a man who pushes a stone up a hill, and learns what it did each time it rolled down; [V150](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V150.mp4), a weathercock who jams himself to go on watching a hen; [V153](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V153.mp4), a groan in the wall that a girl plays twice as fast, three times, until she hears who it is, straight into our best fifteen; and [V154](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V154.mp4), a sea on a stage made of two combs.
+**Passed, and not yet in your feed:** [V153](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V153.mp4), a groan in the wall that a girl plays twice as fast, three times, until she hears who it is, straight into our best fifteen; [V154](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V154.mp4), a sea on a stage made of two combs; and V136, a girl who finds the way back with an umbrella and two pebbles, while her parents quarrel and a goat eats the lunch. V136 is on the page, and its sound is being mixed.
+
+**In your feed since 14:20 UTC:** [V147](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V147.mp4), a man who pushes a stone up a hill, and learns what it did each time it rolled down; and [V150](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V150.mp4), a weathercock who jams himself to go on watching a hen.
 
 **In your feed since 13:20 UTC:** [V149](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V149.mp4), a child who asks who took all these old photos, and [V151](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V151.mp4), a woman who puts an invented town on her map to catch a copier, until somebody builds it, both now among our best fifteen; [V152](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V152.mp4), a man, a bear, and what the photo leaves out, one of our best demos; [V143](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V143.mp4), a firefly that spoils thirty-six pictures, until one step in PhotoCraft shows what it was drawing; and [V137](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V137.mp4), a waiter without a tip, and a coin that rises out of an empty cup.
 

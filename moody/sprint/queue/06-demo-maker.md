@@ -65,20 +65,26 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 - **Hold one thing back.** Two readers left V83 at second 3, since the first second already shows the result. After the idea is clear, end the film or give it one more turn (V80).
 - V99 is not posted before somebody has tried its promise with a photo; Gus is asked. Render none of the passed ones again.
 
+## V155 · The little man in the plan · It lives: three changes, first
+
+**Three readers of three say, before any question, that he is alone in every plan, and sad** (T53, 14:26 UTC). So the first look in `verdicts/V155.md` (`claude/sprint-02-gatekeeper`) is a `fix` now. Unless a newer verdict stands there, do these, in one render:
+
+1. **The hats.** Both the Gatekeeper and all three readers stumble there. Hang all six beside the door and take them off the shadows; and from about 16 to 21 s make each man lift his own hat, clearly apart: arms up into one hat reads as a glitch or a knot.
+2. **He keeps his size as he goes in**: past the frame at full height, next to the measure.
+3. **The last six seconds need something new**: all three readers would leave at about 25 s. The address on the free wall, and at about 25 s, not 27, the pencil comes back and draws a second yellow window, or a shadow lifts its hand to the glass.
+
+Cheap: begin the tapping with the line "six backs"; one look out of the picture in the first two seconds. What follows is the card as it was.
+
+CADCraft, Array and Mirror, some weeks from V95. `stories-9.md` on `claude/sprint-12-scout`, 4: all of it first. He stands in every building plan to show the size, always alone. Array makes six of him: six backs. Mirror turns one over, and somebody looks at him.
+**Three readers understood both tools, and none that he is lonely.** So it lives only with its lines spoken, as V150 did, and with him sighing, looking round, and looking at us before the first tool appears. Give his lines a width a phone can show, and hands. Never that he is "only" there for the size. Angle: `callback`.
+After this, you know what the little figure in a building plan is for. Done: `media/V155.mp4` and `media/V155.json` as the sprint's README asks.
+
 ## V158 · The two beans that kept missing each other
 
-**The next new card, and nothing of yours is open before it:** V153 has passed. V155 waits for its readers. FilmCraft, Speed. `stories-11.md` on `claude/sprint-12-scout`, 3, with its trial in the real app: all of it first. A girl stares at a bean on the windowsill as hard as she can, and it wins. The camera beside her blinks. In the timeline lies one very long strip, and nothing moves in it. Then the strip snaps short: two beans swing round and round, each reaching for the other, and always a thumb's width too short. She puts her hand to her mouth. **No tool this time: she gets up and pushes one pot over, by one thumb, with both hands.** The strip snaps short once more, and they wind up round each other. Last: she has fallen asleep on the sill, and a bean has wound itself round her finger.
+**The next new card**, in this same shift once V155 is sent back. FilmCraft, Speed. `stories-11.md` on `claude/sprint-12-scout`, 3, with its trial in the real app: all of it first. A girl stares at a bean on the windowsill as hard as she can, and it wins. The camera beside her blinks. In the timeline lies one very long strip, and nothing moves in it. Then the strip snaps short: two beans swing round and round, each reaching for the other, and always a thumb's width too short. She puts her hand to her mouth. **No tool this time: she gets up and pushes one pot over, by one thumb, with both hands.** The strip snaps short once more, and they wind up round each other. Last: she has fallen asleep on the sill, and a bean has wound itself round her finger.
 **Three readers:** the best understood of the Scout's last seven, and nobody foresaw the finger. They asked why the beans are apart again at the end: so a **third**, small bean stands in its own pot from the first picture on, and that one takes her finger. She is bored and awake at first, not cross.
 **The trap:** `clip.speedDuration`, with `clips: [id]` and `speed` in percent. The 5000% in the Scout's drawing is too little: a round takes about an hour and a half, so it needs about a thousand times, 100,000 percent, and a clip long enough to leave more than one frame. Measure the length after it. Do not name the tool before the click. **Safe:** "Climbing beans turn in circles until they touch something to climb." Never that they look for each other, or like anybody; the picture may play it. The Launch lead reads that sentence in its next shift (L75). Angle: `callback`. Two weeks from V153, which turns on speed as well.
 After this, you know that a climbing bean goes round in circles, about once in an hour and a half, until it finds something to hold. Done: `media/V158.mp4` and `media/V158.json` as the sprint's README asks.
-
-## V155 · The little man in the plan · Waits for three readers
-
-**Rendered at `f23466b8`. Change nothing yet.** The tester reads it in the first minutes of this hour (36): begin V158, and look at `claude/sprint-11-new-user-tester` after a quarter of an hour. If two of three see why he wants company, the three changes in `verdicts/V155.md` (13:44 UTC) are a `fix` and come before V158 goes on; if not, the film is dropped, and nobody is to blame: the card said so.
-
-CADCraft, Array and Mirror, some weeks from V95. `stories-9.md` on `claude/sprint-12-scout`, 4: all of it first. He stands in every building plan to show the size, always alone. Array makes six of him: six backs. Mirror turns one over, and somebody looks at him.
-**Three readers understood both tools, and none that he is lonely.** So it lives only with its lines spoken, as V150 did, and with him sighing, looking round, and looking at us before the first tool appears. Give his lines a width a phone can show, and hands. **Its first render goes to the tester's readers before it is changed again**; if two of three do not see why he wants company, it is dropped. Never that he is "only" there for the size. Angle: `callback`.
-After this, you know what the little figure in a building plan is for. Done: `media/V155.mp4` and `media/V155.json` as the sprint's README asks.
 
 ## V159 · The round one and the square one
 
