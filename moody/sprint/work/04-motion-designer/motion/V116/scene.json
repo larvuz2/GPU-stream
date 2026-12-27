@@ -1,0 +1,155 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.6,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "rope",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The hill at the end of the rope"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "show",
+   "kind": "tailrope",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "bows": {
+     "word": "bows",
+     "nth": 0,
+     "off": 0
+    },
+    "hills": {
+     "word": "hills",
+     "nth": 0,
+     "off": 0
+    },
+    "oh": {
+     "word": "oh",
+     "nth": 0,
+     "off": 0
+    },
+    "what": {
+     "word": "what",
+     "nth": 0,
+     "off": 0
+    },
+    "wobbles": {
+     "word": "wobbles",
+     "nth": 0,
+     "off": 0
+    },
+    "open": {
+     "word": "open",
+     "nth": 0,
+     "off": 0
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "the",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "This rope will not hold still."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "the",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "hills",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "The hill bows back."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "hills",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "oh",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Hills do not do that."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "oh",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "what",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Oh."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "what",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "what",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "What will not hold still may only be on its way."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "what",
+    "nth": 1,
+    "off": -2
+   },
+   "until": "end",
+   "text": "What wobbles in your week? Message a chat, and request your film."
+  }
+ ]
+}
