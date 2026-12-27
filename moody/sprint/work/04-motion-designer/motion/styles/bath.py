@@ -34,6 +34,13 @@ DRESS, APRON, HAIR = (150, 70, 116), (244, 228, 196), (100, 62, 54)
 FROCK, BRAID = (232, 180, 60), (60, 40, 44)
 NIGHT, SNOW = (40, 50, 92), (236, 240, 248)
 STRIPE_HIM, STRIPE_HER = (50, 98, 120), (150, 70, 116)
+FROZEN, BAKED = (176, 188, 232), (238, 132, 112)
+
+
+@lru_cache(maxsize=1)
+def words() -> list[dict]:
+    """The spoken words and their times."""
+    return json.loads((Path(__file__).parents[1] / "V167" / "cues.json").read_text())["words"]
 
 
 @lru_cache(maxsize=1)
@@ -146,9 +153,9 @@ def head(st: Stage, who: str, x: float, y: float, s: float, t: float, mood: str,
         st.line(spline([(x + 6 * s, y - 92 * s), (x + 36 * s, y - 126 * s), (x + 62 * s, y - 112 * s)], closed=False), hair, 6 * s)
 
 
-def torso(st: Stage, who: str, x: float, y: float, s: float, suit: bool = False) -> None:
+def torso(st: Stage, who: str, x: float, y: float, s: float, suit: bool = False, tint=SKIN) -> None:
     """Neck and body down from the chin at `(x, y)`; `suit` is the striped bathing suit."""
-    st.sheet(box(x - 24 * s, y - 24 * s, x + 24 * s, y + 40 * s), SKIN, 0.2, 5, 0.0)
+    st.sheet(box(x - 24 * s, y - 24 * s, x + 24 * s, y + 40 * s), tint, 0.2, 5, 0.0)
     wide = {"him": 112, "her": 96, "girl": 70}[who] * s
     body = spline([(x - 40 * s, y + 18 * s), (x + 40 * s, y + 18 * s), (x + wide, y + 64 * s), (x + wide * 0.86, y + 180 * s),
                    (x + wide * 1.06, y + 310 * s), (x - wide * 1.06, y + 310 * s), (x - wide * 0.86, y + 180 * s), (x - wide, y + 64 * s)])
@@ -182,7 +189,7 @@ def person(st: Stage, who: str, x: float, chin: float, t: float, mood: str, left
             st.sheet(tube([(x + side * 40 * s, chin + 290 * s), (x + side * 56 * s, (chin + 290 * s + floor) / 2), foot], [38 * s, 30 * s, 22 * s])[0],
                      TROUSERS if who == "him" and not suit else SKIN, 0.3, 8)
             st.sheet(oval(foot[0] + side * 18 * s, floor + 6 * s, 44 * s, 22 * s), SKIN if suit else INK, 0.3, 6)
-    torso(st, who, x, chin, s, suit)
+    torso(st, who, x, chin, s, suit, tint)
     head(st, who, x, chin - 84 * s, s, t, mood, look, tint)
     color = SKIN if suit else {"him": COAT, "her": DRESS, "girl": FROCK}[who]
     wide = {"him": 92, "her": 80, "girl": 58}[who] * s
@@ -253,7 +260,7 @@ def snowman_dust(st: Stage, x: float, chin: float, s: float) -> None:
 def arrive_shot(st: Stage, t: float) -> None:
     """The door flies open on the snow; he stands stiff in it, and she backs out of the oven."""
     room(st, t)
-    door = 0.55 + 0.45 * span(t, 0.0, 0.35)
+    door = 0.08 + 0.92 * span(t, 0.1, 0.22)
     st.sheet(box(40, 640, 390, 1430), WOOD_DARK, 0.4, 14)
     st.sheet(box(62, 664, 368, 1430), NIGHT, 0.0, 1)
     for i in range(46):
@@ -262,8 +269,14 @@ def arrive_shot(st: Stage, t: float) -> None:
     st.sheet([(62, 664), (62 + 300 * (1 - 0.82 * door), 664 - 30 * door), (62 + 300 * (1 - 0.82 * door), 1450), (62, 1430)], WOOD, 0.4, 14)
     shiver = math.sin(t * 45) * 4
     hx = 265 + shiver + 30 * span(t, 0.15, 0.5)
+    gust = (t - 0.18) / 0.9
     person(st, "him", hx, 930, t, "cold", (hx - 118, 1180), (hx + 118, 1180), 0.9, 0.6, 1420, tint=(176, 188, 232), skins=(COLD, COLD))
     snowman_dust(st, hx, 930, 0.9)
+    if 0 < gust < 1:
+        for i in range(70):
+            x = 80 + 900 * gust * (0.55 + (i * 37 % 100) / 180)
+            y = 680 + (i * 89) % 700 + 90 * gust * math.sin(i)
+            st.flat(oval(x, y, 11 - 6 * gust, 8 - 4 * gust), SNOW, 1.0 - gust * gust)
     st.sheet(box(700, 900, 1060, 1430), HOOP, 0.4, 14)
     st.sheet(box(730, 960, 1030, 1220), (80, 36, 40), 0.0, 1)
     st.glow(880, 1110, 170, (255, 150, 60), 0.7 + 0.1 * math.sin(t * 9))
@@ -281,16 +294,21 @@ def dip_shot(st: Stage, t: float) -> None:
     room(st, t)
     down = span(t, L[1] + 0.1, 0.6)
     yell = t >= L[2] - 0.05
+    second = [w["s"] for w in words() if w["w"].strip('.,;:!?"').lower() == "too"][1]
+    hers = t >= second - 0.05
     out = spring((t - L[2] - 0.75) / 0.5)
     jolt = spring((t - L[2]) / 0.4) if yell else 0.0
     tub_back(st, 540, 1230, 380, t, 1.0)
     y = mix(1000, 1235, down) - 270 * out
-    person(st, "him", 230 - 30 * jolt, 850, t, "shout" if yell else "flat", (110, 1150), (mix(330, 440, down), y), 1.05, 0.9)
-    person(st, "her", 850 + 30 * jolt, 860, t, "shout" if yell else "flat", (mix(760, 640, down), y), (970, 1155), 1.05, -0.9)
+    person(st, "him", 230 - 30 * jolt, 850, t, "shout" if yell else "flat", (110, 1150), (mix(330, 440, down), y), 1.05, 0.9,
+           tint=FROZEN, skins=(COLD, COLD))
+    person(st, "her", 850 + 30 * jolt, 860, t, "shout" if hers else "flat", (mix(760, 640, down), y), (970, 1155), 1.05, -0.9,
+           tint=BAKED, skins=(HOT, HOT))
     wet = span(t, L[1] + 0.55, 0.15) * (1 - min(1.0, max(0.0, out * 3)))
     if wet > 0:
         for x in (452, 628):
-            st.flat(oval(x, y + 22, 66, 24), WATER, 0.8 * wet)
+            cx = x + (34 if x < 540 else -34)
+            st.flat(oval(cx, y + 30, 112, 50), WATER, 0.82 * wet)
             for r in (78, 116):
                 st.line(oval(x, y + 14, r + 10 * math.sin(t * 9), (r + 10 * math.sin(t * 9)) * 0.28), WATER_LIGHT, 6, wet)
     tub_front(st, 540, 1230, 380)
@@ -309,7 +327,7 @@ def shovel_shot(st: Stage, t: float) -> None:
     tub_back(st, 540, 1230, 380, t, 0.3 if done else 1.0)
     swing = 0.0 if done else math.sin((t - L[3]) * 9)
     grip = (mix(330, 390, (swing + 1) / 2), mix(1070, 930, (swing + 1) / 2))
-    person(st, "him", 210, 830, t, "shock" if done else "angry", (grip[0] - 130, grip[1] + 90), grip, 1.05, 0.9)
+    person(st, "him", 210, 830, t, "shock" if done else "angry", (grip[0] - 130, grip[1] + 90), grip, 1.05, 0.9, tint=FROZEN, skins=(COLD, COLD))
     tip = (grip[0] + 130, grip[1] - 30 - 60 * swing)
     st.line([(grip[0] - 150, grip[1] + 100), tip], WOOD_DARK, 22)
     st.sheet([(tip[0] - 20, tip[1] - 50), (tip[0] + 80, tip[1] - 20), (tip[0] + 60, tip[1] + 40), (tip[0] - 30, tip[1] + 20)], HOOP, 0.3, 7)
@@ -319,7 +337,8 @@ def shovel_shot(st: Stage, t: float) -> None:
             u = ((t - L[3]) * 1.6 + k / 9) % 1.0
             st.sheet(oval(tip[0] + 40 + 140 * u, tip[1] - 40 - 130 * u + 420 * u * u, 20 - 8 * u, 18 - 7 * u), SNOW, 0.2, 4)
     pour = span(t, L[4] - 0.15, 0.3) * (0.0 if done else 1.0)
-    person(st, "her", 880, 840, t, "shock" if done else "angry", (760, mix(1090, 960, pour)), (mix(930, 830, pour), mix(1110, 1040, pour)), 1.05, -0.9)
+    person(st, "her", 880, 840, t, "shock" if done else "angry", (760, mix(1090, 960, pour)), (mix(930, 830, pour), mix(1110, 1040, pour)), 1.05, -0.9,
+           tint=BAKED, skins=(HOT, HOT))
     kx, ky = 710, mix(1070, 930, pour)
     spout = -pour * 0.5
     body = [(kx - 70, ky - 40), (kx + 70, ky - 40), (kx + 80, ky + 50), (kx - 80, ky + 50)]
@@ -374,39 +393,46 @@ def wait_shot(st: Stage, t: float) -> None:
                 st.line([(x, 1000 - 30 * (i == 1)), (x + (i - 1) * 16, 945 - 30 * (i == 1) - 10 * math.sin(t * 8 + i))], color, 18 * u)
 
 
-def hand_face(st: Stage, x: float, y: float, t: float, mood: str, look: float) -> None:
-    """A little face on a palm, so the hand can speak."""
-    face(st, x, y, 0.62, t, mood, look)
-
-
 def hands_shot(st: Stage, t: float) -> None:
-    """Close: her own two hands in the same water, turned to each other, one crying hot and one cold."""
+    """Close: her own two arms down into the same water, the cold hand crying hot and the warm one cold."""
     L = cues()
-    st.sheet(box(-200, -200, 1280, 2100), WOOD_DARK, 0.0, 1, 0.0)
-    st.sheet(oval(540, 1330, 640, 410), WATER, 0.5, 20)
+    st.sheet(box(-200, -200, 1280, 2100), WALL, 0.0, 1, 0.0)
+    for x in range(-60, 1200, 150):
+        st.line([(x, -100), (x, 1400)], (196, 136, 102), 7)
     into = span(t, L[9] + 0.15, 0.6)
     hot, cold = t >= L[10] - 0.05, t >= L[11] - 0.05
-    for k in range(5):
-        u = (t * 0.6 + k * 0.2) % 1.0
-        for cx in (320, 760):
-            st.line(oval(cx, 1360, 70 + 240 * u, 26 + 90 * u), WATER_LIGHT, 7, (1 - u) * into)
-    for side, color in ((-1, HOT), (1, COLD)):
-        said = hot if side < 0 else cold
-        x = 540 + side * 235
-        y = mix(900, 1390, into) + 10 * math.sin(t * 3 + side)
-        jump = 36 * math.sin(min(1.0, max(0.0, (t - L[10 if side < 0 else 11]) / 0.35)) * math.pi)
-        y -= jump
-        st.sheet(tube([(540 + side * 660, 1800), (x + side * 120, y + 230), (x, y + 20)], [110, 76, 56])[0], color, 0.4, 14)
-        hand(st, x, y + 30, 2.5, -side * 16, color, -side)
-        hand_face(st, x + side * 4, y - 68, t, "shout" if said else "flat", -side * 0.9)
     # Once both have spoken, they splash each other, and she follows the water and then laughs.
     fight = t - L[12]
     turn = int(fight / 0.55) % 2 if fight >= 0 else 0
     mood = "bliss" if fight > 1.4 else "shock" if hot else "happy"
     look = (0.9 if turn else -0.9) if fight >= 0 else (0.0 if not hot else 0.8 if cold else -0.8)
+    torso(st, "girl", 540, 876, 1.7)
     head(st, "girl", 540, 730, 1.7, t, mood, look)
-    tub_line = oval(540, 1330, 640, 410, 0, 20, 160)
-    st.line(tub_line, (214, 156, 100), 46)
+    st.sheet(oval(540, 1500, 670, 350), WOOD, 0.5, 20)
+    st.sheet(oval(540, 1500, 630, 316), WATER, 0.0, 1, 0.0)
+    for k in range(5):
+        u = (t * 0.6 + k * 0.2) % 1.0
+        for cx in (300, 780):
+            st.line(oval(cx, 1500, 80 + 190 * u, 26 + 60 * u), WATER_LIGHT, 7, (1 - u) * into)
+    for side, color in ((-1, COLD), (1, HOT)):
+        said = hot if side < 0 else cold
+        x = 540 + side * 240
+        y = mix(1330, 1455, into) + 8 * math.sin(t * 3 + side)
+        jump = 36 * math.sin(min(1.0, max(0.0, (t - L[10 if side < 0 else 11]) / 0.35)) * math.pi)
+        y -= jump
+        root = (540 + side * 150, 1000)
+        elbow = (540 + side * 455, mix(1180, 1300, into))
+        st.sheet(tube([root, elbow, (x + side * 46, y + 54), (x, y + 14)], [54, 48, 44, 40])[0], color, 0.4, 14, 0.2)
+        st.sheet(oval(elbow[0], elbow[1], 44, 44), color, 0.0, 1, 0.0)
+        cuff = (mix(root[0], elbow[0], 0.58), mix(root[1], elbow[1], 0.58))
+        st.sheet(tube([(540 + side * 95, 975), root, cuff], [44, 74, 58])[0], FROCK, 0.3, 8, 0.2)
+        st.sheet(oval(root[0], root[1], 72, 68), FROCK, 0.0, 1, 0.0)
+        hand(st, x, y + 30, 2.3, -side * 14, color, -side)
+        face(st, x + side * 4, y - 58, 0.86, t, "shout" if said else "flat", -side * 0.9)
+        if into > 0.7:
+            st.flat(oval(x + side * 10, y + 44, 150, 42), WATER, 0.78)
+            st.line(oval(x + side * 10, y + 40, 158, 40, 0, 10, 170), WATER_LIGHT, 7)
+    st.line(oval(540, 1500, 650, 332, 0, 20, 160), (214, 156, 100), 46)
     if fight >= 0:
         u = (fight % 0.55) / 0.55
         way = -1 if turn else 1
@@ -414,7 +440,7 @@ def hands_shot(st: Stage, t: float) -> None:
             q = min(1.0, max(0.0, u * 1.25 - k * 0.022))
             if 0 < q < 1:
                 x = 540 - way * 220 + way * 440 * q
-                y = 1210 - (150 + 30 * (k % 4)) * math.sin(q * math.pi) + 10 * (k % 3)
+                y = 1310 - (150 + 30 * (k % 4)) * math.sin(q * math.pi) + 10 * (k % 3)
                 st.sheet(oval(x, y, 26 - k, 32 - k), WATER_LIGHT, 0.3, 6)
 
 

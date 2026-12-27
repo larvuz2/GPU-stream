@@ -10,8 +10,8 @@ HERE = Path(__file__).parent
 lines = (HERE / "script.txt").read_text().splitlines()
 SHOWN = [
     "He is frozen.\nShe is baking.", "Both try\none tub.", "Too hot!\nToo cold!", "He shovels\nin snow.", "She pours in\nthe kettle.",
-    "Nothing changes.", "Their girl\nwaits:", "one hand\nin snow,", "one round\na cup.", "Then both\ngo in.", "\"Hot!\"\nsays one hand.",
-    "\"Cold!\"\nsays the other.", "The same water can\nfeel warm or cool.", "So in\nthey climb.", "Just right.", "Still\njust right.",
+    "Nothing changes.", "Their girl\nwaits:", "one hand\nin snow,", "one round\na cup.", "Then both\ngo in.", "“Hot!”\nsays one hand.",
+    "“Cold!”\nsays the other.", "The same water can\nfeel warm or cool.", "So in\nthey climb.", "Just right.", "Still\njust right.",
     "Just right.", "One finger:\nbrrr!", "Bickered at\nhome lately?", "Describe that\nsquabble in a chat;", "a cartoon\nreferee arrives.",
     "Open moody.tools",
 ]
