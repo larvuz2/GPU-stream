@@ -32,7 +32,7 @@ The full list, with links, is in [for-gus.md](../for-gus.md).
 | [V71](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r), the portrait that wanted the cake | The best joke we have; on the page, with its new ending |
 
 The best of the last six hours: [V82](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V82.mp4), the cloud that ran after a man, at place 4;
-[V105](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V105.mp4), why spaghetti never breaks in two, at 6; and [V102](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V102.mp4), why toast lands butter side down, at 8. Close behind: [V98](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V98.mp4), the falling cat, at 9. The order is the
+[V105](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V105.mp4), why spaghetti almost never breaks in two, at 6; and [V102](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V102.mp4), why toast lands butter side down, at 8. Close behind: [V98](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V98.mp4), the falling cat, at 9. The order is the
 Gatekeeper's [ranking](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-02-gatekeeper/moody/sprint/work/02-gatekeeper/verdicts/ranking-2.md).
 
 ## Against the targets
