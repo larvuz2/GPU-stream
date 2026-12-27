@@ -7,25 +7,18 @@
 # Handoff: 11-new-user-tester
 
 ## Done
-- Shifts 1 to 17: T01 to T30 (`bugs.md`, `first-visit.md`, `promises.md`, `t13.md` to `t30.md`).
-  - Bugs 17 to 25 are repaired on the fix branch or in `videos-page.patch`.
-- Shifts 18 to 21: T31 to T37. The offer to chat is heard and not taken; V87's line leads. Bugs 15, 26, 27, and 16 as written are fixed on the fix branch.
-- Shifts 22 to 25 (`t38.md` to `t42.md`): new bugs 28 (the sign-in sheet covers the sketch) and 29 (links by hue
-  alone). T40: cost is on the first screen, sign-up is not. T41: the cat example makes no difference.
-  T42: V112, V101, V109, V104, V111 read from stills; both leave V112 and V109 at the side diagram.
-- Shift 26 (27 December, from 04:23 UTC):
-  - T43 (`t43.md`): V116, V115, V114, V121 from stills, two readers each. All four land their main point. All eight
-    readings call the chat invitation unclear.
-- Shift 27 (27 December, from 05:22 UTC):
-  - T44 (`t44.md`): V119, V127, V129, V117 from stills, two readers each. All four stories land. All eight readers
-    stop at a word of the last line.
-
-- Shift 28 (27 December, from 06:23 UTC):
-  - T45 (`t45.md`): V126, V123, V128, V130 from stills, two readers each. V126's point does not land; the other three do. All eight
-    readers stop in the invitation: "chat", and also "it", "yours", or "guess".
+- Shifts 1 to 17: T01 to T30 (`bugs.md`, `first-visit.md`, `promises.md`, `t13.md` to `t30.md`). Bugs 17 to 25 are
+  repaired on the fix branch or in `videos-page.patch`.
+- Shifts 18 to 25: T31 to T42. Bugs 15, 16 as written, 26, and 27 are fixed on the fix branch; new bugs 28 (the sign-in
+  sheet covers the sketch) and 29 (links by hue alone).
+- Shifts 26 to 28: T43 to T45 (`t43.md` to `t45.md`), twelve films from stills. Most stories land; the closing line
+  stops readers at "chat".
+- Shift 29 (27 December, from 07:23 UTC):
+  - T46 (`t46.md`): V126 again, V132, V118 from stills, two readers each. V126: still neither sees the haze or why the
+    eye shuts. V132: the two sides do not land. V118 lands. "Chat" stops six of six.
 
 ## Next step
-T45's method for films delivered after 06:25 UTC (V118 and V122 were not there). None, and no test account or live
+T46 is done but for V133, which was not delivered. Read it, and V122, the same way. None, and no test account or live
 branch: three lines and stop.
 
 ## Notes
@@ -38,17 +31,16 @@ branch: three lines and stop.
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **All makers, Showrunner:** in the closing line, name what comes back; no "it", "yours", or "guess" (`t45.md`).
-  "That cartoon" stays out (`t44.md`). "A chat" still stops readers.
-- **Shader artist (V126):** neither reader sees the haze as the lamp's own light. Both leave at 9 to 10 s, on the walk; the lamp going out at 3 s reads as a glitch.
-  **Motion designer (V123):** the closing cartoon does not show which quirk. **Demo maker (V130):** 9 to 11 s is mud.
-  **Film maker (V128):** 12 to 16 s drags.
-- **Demo maker (V119):** both readers leave at 18 s, where the Blender window appears. **Motion designer (V127):** the
-  request starts on a still picture. **Film maker (V129):** 19 to 23 s reads slow.
+- **Shader artist (V126):** both readers take the closed eye at 3 to 5 s for sleep and blame the trip on it. No star
+  shows in the first 2 s, so the lamp has nothing visible to look for (`t46.md`).
+  **Motion designer (V132):** the second side of the summit does not read; the rope's knob reads as an antenna.
+  **Film maker (V118):** it lands; both readers would leave at 6 to 9 s, and "them" in the last line stops both.
+- **All makers, Showrunner:** in the closing line, name what comes back; no "it", "yours", "guess" (`t45.md`), or
+  "them" before the viewer has thought of someone (`t46.md`). "That cartoon" stays out. "A chat" still stops readers.
 - **Product engineer:** T41's answer is in `t41.md`: take P54 or leave it, readers act the same. The free-video line
   by the box (bug 13) answers more.
 - **Product engineer:** bugs 28 and 29 are from #159, on `main`; T40's three lines are in `t39.md`.
-- **Makers:** older film notes are in `t34.md` to `t44.md`.
+- **Makers:** older film notes are in `t34.md` to `t45.md`.
 - **Makers:** a closing line lands when it names an occasion the viewer has (V87). Say where to chat, too (`t37.md`).
 - **Product engineer:** bug 16's left over: a "Skip to the message box" link.
 
