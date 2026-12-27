@@ -444,23 +444,6 @@ def hands_shot(st: Stage, t: float) -> None:
                 st.sheet(oval(x, y, 26 - k, 32 - k), WATER_LIGHT, 0.3, 6)
 
 
-def look_shot(st: Stage, t: float) -> None:
-    """The two old ones see her two hands, one blue and one red, and then see each other."""
-    L = cues()
-    room(st, t)
-    u = t - (L[13] - 1.0)
-    met = u >= 0.5
-    mood = "happy" if met else "shock"
-    person(st, "him", 320, 900, t, mood, (210, 1180), (400, 1180), 1.05, 1.0, 1420)
-    person(st, "her", 760, 900, t, mood, (680, 1180), (870, 1180), 1.05, -1.0, 1420)
-    tub_back(st, 540, 1440, 300, t)
-    tub_front(st, 540, 1440, 300, 190)
-    # Their girl, in front, holds her two hands up; they drop as the two old ones find each other.
-    down = span(t, L[13] - 0.5, 0.25)
-    hands = ((mix(370, 440, down), mix(1215, 1500, down)), (mix(710, 640, down), mix(1215, 1500, down)))
-    person(st, "girl", 540, 1330, t, "happy", *hands, 1.1, 0.0, skins=(COLD, HOT))
-
-
 def climbing(st: Stage, x: float, rim: float, t: float, start: float, who: str, side: int) -> None:
     """One of the two getting in: up on the rim with one leg over, then down into the water."""
     u = span(t, start, 0.38)
@@ -600,7 +583,7 @@ def draw(t: float) -> np.ndarray:
     L = cues()
     shots = (
         (0.0, arrive_shot, 540, 1060, 1.22), (L[1] - 0.1, dip_shot, 540, 1060, 1.08), (L[3] - 0.1, shovel_shot, 540, 1050, 1.08),
-        (L[6] - 0.1, wait_shot, 540, 1020, 1.06), (L[9] - 0.1, hands_shot, 540, 1030, 1.0), (L[13] - 1.0, look_shot, 540, 1040, 1.12), (L[13] - 0.15, climb_shot, 540, 1060, 1.06),
+        (L[6] - 0.1, wait_shot, 540, 1020, 1.06), (L[9] - 0.1, hands_shot, 540, 1030, 1.0), (L[13] - 0.15, climb_shot, 540, 1060, 1.06),
         (L[14] - 0.1, hours_shot, 540, 1120, 1.08), (L[17] - 0.1, finger_shot, 540, 1110, 1.1), (L[18] - 0.1, referee_shot, 540, 1100, 1.02),
     )
     start, scene, x, y, z = [s for s in shots if t >= s[0]][-1]
