@@ -27,11 +27,11 @@ CREAM, INK, RED, GOLD = (248, 236, 208), (42, 30, 46), (216, 68, 52), (244, 186,
 SKIN, SKIN_DARK, SKIN_LIGHT = (190, 120, 84), (146, 84, 62), (214, 148, 106)
 SLEEVE, SLEEVE_DARK, TEAL = (46, 116, 120), (34, 88, 96), (70, 150, 146)
 
-HILL, VALLEY, DEEP = 930.0, 1040.0, 1085.0
+HILL, VALLEY, DEEP = 930.0, 992.0, 1012.0
 # The skyline of both fists, left to right: the outer edge, knuckles, and valleys.
 RIDGE = (
     (62, 1050), (125, HILL), (178.5, DEEP), (232, HILL), (285.5, VALLEY), (339, HILL), (392.5, VALLEY), (446, HILL),
-    (508, 940), (570, HILL), (623.5, VALLEY), (677, HILL), (730.5, VALLEY), (784, HILL), (837.5, VALLEY), (891, 962), (948, 1060),
+    (508, 946), (570, HILL), (623.5, VALLEY), (677, HILL), (730.5, VALLEY), (784, HILL), (837.5, VALLEY), (891, 966), (948, 1050),
 )
 MONTHS = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
 DAYS = ("31", "28/29", "31", "30", "31", "30", "31", "31", "30", "31", "30", "31")
@@ -44,19 +44,19 @@ def span(t: float, start: float, seconds: float) -> float:
 
 
 def ridge(x: float) -> float:
-    """The height of the skyline at `x`, round on the knuckles and in the valleys."""
+    """The height of the skyline at `x`: a round dome on every knuckle and a shallow notch between two."""
     for (x0, y0), (x1, y1) in zip(RIDGE, RIDGE[1:]):
         if x0 <= x <= x1:
+            high, low = min(y0, y1), max(y0, y1)
             u = (x - x0) / (x1 - x0)
-            # Knuckles stay broad and valleys narrow: the fall starts late on whichever side the knuckle is.
-            u = u**1.6 if y0 < y1 else 1 - (1 - u) ** 1.6
-            return y0 + (y1 - y0) * (1 - math.cos(math.pi * u)) / 2
-    return 1060.0
+            near = 1 - u if y0 < y1 else u
+            return low - (low - high) * math.sin(max(0.0, near) * math.pi / 2) ** 0.7
+    return 1050.0
 
 
 def skyline(x0: float, x1: float) -> list[tuple[float, float]]:
     """The skyline between two places, as points."""
-    return [(float(x), ridge(float(x))) for x in np.linspace(x0, x1, 90)]
+    return [(float(x), ridge(float(x))) for x in np.linspace(x0, x1, 260)]
 
 
 def sky(stage: Stage, t: float) -> None:
@@ -77,65 +77,68 @@ def sky(stage: Stage, t: float) -> None:
 
 
 def fist(stage: Stage, right: bool) -> None:
-    """One fist seen from behind it: knuckles, finger creases, the thumb's bulge at the inner side, wrist, and sleeve."""
-    if right:
-        outline = [*skyline(500, 948), (962, 1140), (940, 1250), (852, 1330), (834, 1420), (592, 1420), (576, 1340), (512, 1240), (500, 1100)]
-        sleeve = [(578, 1400), (848, 1400), (906, 1560), (1160, 2500), (600, 2500), (566, 1560)]
-        cuff = [(580, 1368), (846, 1368), (864, 1446), (572, 1450)]
-        knuckles, wrist, side, cuff_x = AT[7:] + (891,), 712, -1, 600
-    else:
-        outline = [*skyline(62, 514), (514, 1100), (504, 1240), (444, 1340), (426, 1420), (188, 1420), (168, 1330), (80, 1250), (52, 1140)]
-        sleeve = [(172, 1400), (442, 1400), (454, 1560), (420, 2500), (-140, 2500), (114, 1560)]
-        cuff = [(174, 1368), (440, 1368), (448, 1450), (156, 1446)]
-        knuckles, wrist, side, cuff_x = AT[:7:2], 308, 1, 192
-    stage.sheet(sleeve, SLEEVE, drop=22)
+    """One closed fist seen from behind it: four round knuckles in one line, the back of the hand, and the folded thumb.
+
+    The fingers are rolled in and out of sight, so nothing but a shallow notch parts one knuckle from the next; a long
+    cleft there reads as separate fingers. The thumb lies along the inner side with its nail up.
+    """
+    # The right fist is the left one mirrored about the middle of the pair, with its own skyline.
+    def m(points):
+        return [(1012 - x, y) for x, y in points] if right else points
+
+    edge = skyline(502, 948) if right else skyline(62, 510)
+    inner = [(516, 1076), (522, 1150), (500, 1220), (450, 1275), (432, 1330)]
+    outer = [(176, 1330), (158, 1272), (84, 1212), (52, 1130), (56, 1076)]
+    outline = [*edge, *m(outer)[::-1], *m(inner)[::-1]] if right else [*edge, *inner, *outer]
+    stage.sheet(m([(172, 1320), (436, 1320), (450, 1500), (420, 2500), (-140, 2500), (120, 1500)]), SLEEVE, drop=22)
     stage.sheet(outline, SKIN, drop=20)
     valleys = (623.5, 730.5, 837.5) if right else (178.5, 285.5, 392.5)
+    knuckles = (570, 677, 784, 891) if right else AT[:7:2]
+    wrist = 708 if right else 304
     for x in valleys:
-        lean = (wrist - x) * 0.06
-        stage.line(spline([(x, ridge(x) + 2), (x + lean * 0.4, ridge(x) + 40), (x + lean, ridge(x) + 74)], closed=False), SKIN_DARK, 7, 0.85)
+        stage.line([(x, ridge(x) + 2), (x + (wrist - x) * 0.02, ridge(x) + 20)], SKIN_DARK, 6, 0.8)
     for x in knuckles:
         top = ridge(x)
-        stage.flat(oval(x, top + 38, 30, 25), SKIN_LIGHT, 0.75)
-        stage.line(oval(x, top + 44, 34, 29, a0=20, a1=160), SKIN_DARK, 5, 0.65)
-        cord, _, _ = tube([(x + (wrist - x) * 0.14, top + 130), (wrist + (x - wrist) * 0.5, 1240), (wrist + (x - wrist) * 0.3, 1340)], (7, 11, 5))
-        stage.flat(cord, SKIN_LIGHT, 0.28)
-    edge = 512 if not right else 502
-    bulge = spline([(edge, 1120), (edge - side * 0, 1200), (edge - side * 26, 1300), (edge - side * 82, 1350),
-                    (edge - side * 104, 1290), (edge - side * 62, 1224), (edge - side * 44, 1140)])
-    stage.sheet(bulge, SKIN, drop=9)
-    for dy in (1228, 1250):
-        stage.line(oval(edge - side * 46, dy, 30, 10, a0=20, a1=160), SKIN_DARK, 4, 0.55)
-    outer = 74 if not right else 938
-    for dy in (1120, 1160):
-        stage.line([(outer, dy), (outer + side * 56, dy + 14)], SKIN_DARK, 5, 0.55)
-    stage.line([(wrist - 104, 1346), (wrist + 104, 1340)], SKIN_DARK, 4, 0.45)
-    stage.sheet(cuff, TEAL, drop=10)
+        stage.flat(oval(x, top + 30, 35, 24), SKIN_LIGHT, 0.85)
+        stage.line(oval(x, top + 34, 40, 30, a0=25, a1=155), SKIN_DARK, 6, 0.7)
+        stage.line(oval(x, top + 22, 16, 9, a0=30, a1=150), SKIN_DARK, 3, 0.5)
+        cord, _, _ = tube([(x + (wrist - x) * 0.14, top + 96), (wrist + (x - wrist) * 0.45, 1190), (wrist + (x - wrist) * 0.25, 1270)], (8, 10, 4))
+        stage.flat(cord, SKIN_LIGHT, 0.3)
+    thumb, _, _ = tube(m([(430, 1300), (480, 1240), (506, 1170), (503, 1108)]), (40, 34, 29, 22))
+    stage.sheet(thumb, SKIN_LIGHT if right else SKIN, drop=8)
+    stage.line([*thumb, thumb[0]], SKIN_DARK, 4, 0.6)
+    nail = m([(503, 1118)])[0]
+    stage.flat(oval(nail[0], nail[1], 13, 21), (236, 190, 168))
+    stage.line(oval(nail[0], nail[1], 13, 21), SKIN_DARK, 3, 0.55)
+    stage.line(m([(490, 1196), (522, 1204)]), SKIN_DARK, 4, 0.5)
+    stage.line(m([(200, 1262), (400, 1262)]), SKIN_DARK, 4, 0.3)
+    stage.sheet(m([(168, 1290), (440, 1290), (452, 1366), (160, 1370)]), TEAL, drop=10)
     for k in range(9):
-        stage.line([(cuff_x + 28 * k, 1382), (cuff_x + 2 + 28 * k, 1434)], SLEEVE_DARK, 8)
+        x = m([(190 + 29 * k, 0)])[0][0]
+        stage.line([(x, 1302), (x + 2, 1356)], SLEEVE_DARK, 8)
 
 
-def walker(stage: Stage, x: float, y: float, t: float, step: float, face: float, glad: bool, look=(1.0, 0.0)) -> None:
+def walker(stage: Stage, x: float, y: float, t: float, step: float, face: float, glad: bool, look=(1.0, 0.0), s=1.0) -> None:
     """The walker, feet at `(x, y)`: a sack of days, a wide red hat, and a face. `step` swings the legs."""
 
     def at(pairs):
         p = np.asarray(pairs, np.float64)
-        return p * (face, 1) + (x, y)
+        return p * (face * s, s) + (x, y)
 
     swing = 13 * math.sin(step)
     for side, shade in ((-1, (52, 40, 62)), (1, INK)):
-        stage.line(at([(side * 9, -48), (side * 11 + side * swing, -6)]), shade, 11)
+        stage.line(at([(side * 9, -48), (side * 11 + side * swing, -6)]), shade, 11 * s)
         stage.sheet(at(oval(side * 11 + side * swing + 7, -5, 14, 8)), shade, drop=2)
     bob = -4 * abs(math.sin(step)) + 1.5 * math.sin(t * 3)
     sack = spline(at([(-70, -108 + bob), (-48, -136 + bob), (-24, -126 + bob), (-10, -76 + bob), (-26, -44 + bob), (-66, -46 + bob), (-84, -76 + bob)]))
     stage.sheet(sack, GOLD, drop=7)
-    stage.line(at([(-50, -132 + bob), (-30, -124 + bob)]), (150, 100, 50), 7)
-    write(stage, x - 47 * face, y - 82 + bob, "365", 25, INK)
+    stage.line(at([(-50, -132 + bob), (-30, -124 + bob)]), (150, 100, 50), 7 * s)
+    write(stage, x - 47 * face * s, y + (bob - 82) * s, "365", 25 * s, INK)
     stage.sheet(at([(-18, -100 + bob), (18, -100 + bob), (28, -40 + bob), (-28, -40 + bob)]), RED, drop=6)
-    stage.line(at([(-10, -96 + bob), (-30, -112 + bob)]), INK, 5)
+    stage.line(at([(-10, -96 + bob), (-30, -112 + bob)]), INK, 5 * s)
     hand = at([(28, -70 + bob)])[0]
-    stage.line(at([(10, -88 + bob), (28, -70 + bob)]), CREAM, 9)
-    stage.flat(oval(hand[0], hand[1], 8, 8, n=12), SKIN_LIGHT)
+    stage.line(at([(10, -88 + bob), (28, -70 + bob)]), CREAM, 9 * s)
+    stage.flat(oval(hand[0], hand[1], 8 * s, 8 * s, n=12), SKIN_LIGHT)
     stage.sheet(at(oval(4, -122 + bob, 30, 28)), (232, 170, 128), drop=4)
     blink = 0.15 if (t % 2.7) > 2.58 else 1.0
     for ex in (4, 23):
@@ -143,12 +146,12 @@ def walker(stage: Stage, x: float, y: float, t: float, step: float, face: float,
         stage.flat(at(oval(ex + 2.5 * look[0], -123 + bob + 3 * look[1], 4.5, 5.5 * blink, n=12)), INK)
     stage.flat(at(oval(-4, -111 + bob, 7, 4, n=12)), RED, 0.5)
     if glad:
-        stage.line(at(oval(15, -111 + bob, 9, 7, a0=20, a1=160)), INK, 4)
+        stage.line(at(oval(15, -111 + bob, 9, 7, a0=20, a1=160)), INK, 4 * s)
     else:
         stage.flat(at(oval(15, -106 + bob, 4.5, 5.5, n=12)), INK)
     stage.sheet(spline(at([(-26, -142 + bob), (-18, -170 + bob), (6, -180 + bob), (28, -168 + bob), (34, -142 + bob)])), RED, drop=5)
     stage.sheet(at(oval(5, -142 + bob, 52, 10)), RED, drop=4)
-    stage.line(at([(-20, -150 + bob), (30, -150 + bob)]), GOLD, 7)
+    stage.line(at([(-20, -150 + bob), (30, -150 + bob)]), GOLD, 7 * s)
 
 
 # Where the walker goes: (cue, month reached). Each hop ends on its word.
@@ -180,12 +183,17 @@ def journey(t: float, at: dict) -> tuple[float, float, float, float, float]:
         x0, x1 = AT[here], AT[month]
         x = mix(x0, x1, u)
         # July to August is walked, not jumped: there is nothing to jump over.
-        lift = 0 if cue == "august" else {"so_land": 260, "birthday": 110}.get(cue, 70)
+        lift = 0 if cue == "august" else {"so_land": 40, "birthday": 90}.get(cue, 70)
         y = mix(ridge(x0), ridge(x1), u) - lift * math.sin(math.pi * u) if cue != "august" else ridge(x)
         y += 4
         step = u * math.pi * (6 if cue == "august" else 1)
         face = 1.0 if x1 >= x0 or u >= 1 else -1.0
         here = month
+    if t < 1.2:
+        u = min(1.0, t / 1.2)
+        x = mix(102, AT[0], u)
+        y = ridge(x) + 4 - 30 * abs(math.sin(u * math.pi * 3))
+        step = u * math.pi * 3
     sunk = span(t, at["sinks"] - 0.1, 0.4) * (1 - span(t, at["march"] - 0.3, 0.2))
     return x, y + 92 * sunk, step if 0 < step % (math.pi * 6) else 0.0, face, sunk
 
@@ -200,6 +208,7 @@ def labels(stage: Stage, t: float, at: dict) -> None:
         u = spring((t - at[cue]) / 0.5)
         x, y = AT[i], (1040 if hill else (1178 if i != 1 else 1200))
         pop = min(1.12, u)
+        pop *= 1 + 0.18 * span(t, at["tell"] + 0.4, 0.5)
         if i == 3:
             pop *= 1 + 0.45 * span(t, at["so_land"], 0.3) * (1 - span(t, at["birthday"] - 0.5, 0.3))
         half, tall = 40 * pop, 42 * pop
@@ -213,13 +222,13 @@ def labels(stage: Stage, t: float, at: dict) -> None:
 
 def camera(t: float, at: dict) -> tuple[float, float, float]:
     """The zoom and the point in the middle of the screen: close on the walker, out to the two hands, and in again."""
-    keys = ((0.0, 2.7, 150, 850), (1.15, 2.7, 150, 850), (2.5, 1.04, 520, 960), (at["hill"] - 0.3, 1.1, 500, 960), (at["hill"] + 0.2, 1.55, 340, 960),
-            (at["jan"] - 0.3, 1.62, 330, 960),
+    keys = ((0.0, 2.7, 150, 850), (1.15, 2.6, 160, 855), (2.5, 1.02, 458, 950), (at["hill"] - 0.3, 1.06, 462, 950), (at["hill"] + 0.2, 1.5, 325, 940),
+            (at["jan"] - 0.3, 1.55, 320, 940),
             (at["jan"] + 0.3, 1.9, 250, 960), (at["march"] - 0.3, 2.15, 215, 990), (at["march"] + 0.4, 1.5, 340, 970),
             (at["from"], 1.5, 370, 970), (at["from"] + 0.7, 1.75, 508, 950), (at["then"] - 0.2, 1.75, 520, 950),
-            (at["then"] + 0.4, 1.45, 670, 980), (at["so"], 1.45, 680, 980), (at["so_land"] + 0.1, 2.1, 300, 990),
-            (at["birthday"] - 0.6, 2.2, 300, 990), (at["birthday"] + 0.2, 1.65, 360, 930), (at["tell"] - 0.1, 1.65, 370, 930),
-            (at["tell"] + 1.0, 1.04, 520, 960))
+            (at["then"] + 0.4, 1.45, 670, 980), (at["so"], 1.45, 680, 980), (at["so_land"] + 0.1, 1.9, 300, 915),
+            (at["birthday"] - 0.6, 1.95, 300, 915), (at["birthday"] + 0.2, 1.65, 360, 930), (at["tell"] - 0.1, 1.65, 370, 930),
+            (at["tell"] + 1.0, 1.08, 505, 960))
     zoom, x, y = keys[0][1:]
     for (t0, *a), (t1, *b) in zip(keys, keys[1:]):
         if t >= t0:
@@ -232,6 +241,9 @@ def draw(t: float, at: dict) -> np.ndarray:
     """The whole picture at `t` seconds."""
     stage = Stage()
     zoom, ex, ey = camera(t, at)
+    if t < at["jan"] - 1.0:
+        # Zoom and aim ease apart on the way out, which would carry the walker's sack over the left edge.
+        ex = min(ex, AT[0] - 42 - 84 * min(1.5, max(1.0, 1.6 / zoom)) + 505 / zoom)
     stage.zoom, stage.eye = zoom, np.array((ex, ey))
     sky(stage, t)
     x, y, step, face, sunk = journey(t, at)
@@ -246,7 +258,9 @@ def draw(t: float, at: dict) -> np.ndarray:
     if t > at["open"]:
         hop = 34 * abs(math.sin((t - at["open"]) * 5.5))
     stage.eye = np.array((ex + gap, ey))
-    walker(stage, x, y - hop, t, step, face, glad, look)
+    # Larger while the camera holds both fists, so the walker does not shrink to a speck.
+    size = mix(min(1.5, max(1.0, 1.6 / zoom)), 1.0, span(t, at["jan"] - 0.4, 0.6))
+    walker(stage, x, y - hop, t, step, face, glad, look, size)
     fist(stage, False)
     stage.eye = np.array((ex - gap, ey))
     fist(stage, True)
@@ -278,7 +292,7 @@ def draw(t: float, at: dict) -> np.ndarray:
         stage.sheet(spline([(cx, cy - 66), (cx + 9, cy - 76), (cx, cy - 70 - 24 * f), (cx - 9, cy - 76)]), GOLD, shadow=0, drop=1)
     if t >= at["open"] - 0.1:
         u = spring((t - at["open"] + 0.1) / 0.5)
-        tag(stage, 520, 690, "moody.tools", 66 * min(1.08, u), min(1.0, u * 2), INK, CREAM)
+        tag(stage, 505, 650, "moody.tools", 66 * min(1.08, u), min(1.0, u * 2), INK, CREAM)
     return np.clip(stage.c, 0, 255)
 
 
