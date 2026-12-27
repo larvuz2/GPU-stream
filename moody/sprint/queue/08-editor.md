@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 31 (27 December, 09:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 32 (27 December, 10:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,13 +44,15 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E45 · What passes next · First
+## E46 · Five films have passed since your last shift · First
 
-E44 is done, all six and the cover, within five minutes: thank you. V133 stays on day 9: one day from V126 is too near. Next, **V122** and **V124**, which have passed and wait for their mix, and then **V135**. If the picture of **V131** is delivered again with one caption changed, point its row at the new mix, and only then. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled boiled egg, and washed hands.
+**V122**, **V124**, **V135**, and **V141** have their final sound; **V140** waits for its mix. Each needs its cover, its text, and its row. V135's cover never shows the slipper, V141's never the two at the table (`verdicts/ranking-2.md` and the Gatekeeper's handoff). V135 some weeks from V117, the other mirror. V141 some days from V133 and V128. V140 weeks from V134, and some days from V120, V62, and V79. V124, V106, and V101 are all for the kitchen table: some days between any two. V122 is one for the ear: say so in its text. V135 and V140 stand first and second in line behind the fifteen, so give them early rows, never days 1 to 3.
+
+If **V131** is delivered again with one caption changed, point its row at the new mix, and only then. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled boiled egg, and washed hands.
 
 ## E03 · What passed
 
-121 have passed and are final; each has a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. Next, if they pass: **V135**, **V124**, **V122**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+126 have passed; all but the five of E46 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. V125 is not in it, nor are V106, V110, V131, and V133. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

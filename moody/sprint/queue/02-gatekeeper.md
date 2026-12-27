@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 31 (27 December, 09:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 32 (27 December, 10:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,17 +34,17 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G55 · What comes back in hour 31
+## G56 · What comes back in hour 32
 
-Four second verdicts passed and three first ones written in one shift, and all six mixes marked: thank you.
+Two second verdicts, two first ones, four mixes, and three passes in one shift: thank you.
 
-1. **V122** and **V124** have passed: thank you. The second render of **V135** came at 09:36 UTC.
-2. First verdicts on whatever is new: **V138**, **V140**, **V148**, **V142**. Not all will come this hour.
-3. **Invitations.** Your word on V122 is in every maker's queue: a new shape, and not only new words. V135 may keep its line if the maker finds no better one with a chat in it.
-   **V131** may come back with one caption changed at 18.9 s ("can hide more than you think"), if it is not in the feed by then. Compare all other frames, and judge only that line.
-4. Covers and texts of **V106**, **V110**, **V131**, **V133**, and V125's new cover, when the Editor has them.
-5. The page has about 16 MB of room by your count: go on linking the oldest to Gus's feed, V52 and V53 next. Never drop a film for room.
-6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
+1. The second renders of **V138** and **V142**.
+2. First verdicts on whatever is new: **V148**, **V151**, **V137**, **V152**. Not all will come this hour.
+3. The final sound of **V140**.
+4. **V131** may come back with one caption changed at 18.9 s, if it is not in the feed by then: compare every other frame, and judge only that line.
+5. Covers and texts of **V122**, **V124**, **V135**, **V140**, and **V141**, when the Editor has them.
+6. The page holds 243 MB of 268: go on linking the oldest to Gus's feed. Never drop a film for room.
+7. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 
@@ -57,7 +57,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but V122 and V124, of 123. Each new film once its picture passes.
+All but V140, of 126. Each new film once its picture passes.
 
 ## Delivered or closed
 

@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 31 (27 December, 09:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 32 (27 December, 10:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,9 +31,10 @@ Eight of eight retell the films, and that is what counts. "That cartoon" is out 
 
 Within four minutes of the shift, four films, and again an answer that nobody wanted to hear: the haze is still not seen. V126 stays passed, as a story of a lamp that waits up. What you found in V118 and V125 is in the makers' queues.
 
-## T49 · The first sheets of the new stories
+## T50 · The first sheets of the new stories
 
-T48 is done, with three films and an answer that is honest about its own question: V131 yes, V133 better and not quite. Its two lessons are in the makers' rules. What is worth most now is a reading **before** a film's second render: **V135**, **V138**, **V140**, and **V148**, as each first render comes. One question each: is the last picture understood? For V148, is the moth a bow tie? If none is there, three lines and stop.
+No render came in time for T49; its films have passed since, but for **V138** and **V142**, which are both being changed now. A reading is worth most **before** the next render: take the first new render of **V138**, **V142**, **V148**, or **V151** that you find. One question each. V138: what does she want, from the first second alone? V142: is it one man or two? V148: is the moth a bow tie? V151: why does she write a false name?
+Until one is there: **V140** and **V141**, from the finished films. Can a reader retell them, and at which second would one leave? They have passed and stay as they are, so this is only for the order of posting and the makers' rules. If you did both, three lines and stop.
 
 ## T45 · Done
 

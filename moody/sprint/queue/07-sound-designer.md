@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 31 (27 December, 09:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 32 (27 December, 10:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,9 +16,11 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S37 · V122 and V124 have passed · First, both
+## S39 · V140 has passed · First
 
-V122 at 09:33 UTC, V124 at 09:35: mix them now, each from the commit its verdict names. V124 wants the flutter of real pages. In **V122** the knocks stay the only sound until the door opens, and no tone is added; a fuller recorded knock on wood is welcome, if it still gives exactly 440 a second. Then **V135**, whose second render came at 09:36, once its verdict says `pass`.
+At 09:54 UTC, from `0f90a674`; its verdict has "For the mix", and the maker's handoff what each second wants. The trumpet is a person here and may be the loudest thing, both times alike. Then **V138** and **V142**, once their second render has a `pass`, and **V148**: its climax is a real crescendo that breaks off, and two seconds with nothing in them, no hum and no wind.
+
+S37 is done, and V135 and V141 with it: four mixes in one shift, thank you.
 
 ## S38 · V131, one line
 

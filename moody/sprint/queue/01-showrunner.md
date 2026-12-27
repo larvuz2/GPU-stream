@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 31 (27 December, 09:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 32 (27 December, 10:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,7 +16,7 @@ a commit message, or a branch name.
 
 ## C14 · Enough stories to the end
 
-Makers draw one film an hour until 22:21 UTC, so about thirteen more each at the most, and in practice every other shift goes into a `fix`. The Scout brought six (V138 to V143), and is asked for six more (K37), the film maker first; the Launch lead brought three facts, two of which are cards (V145, V146). Keep three open cards a seat, and none that could not enter the fifteen.
+Makers draw one film an hour until 22:21 UTC, so about thirteen more each at the most, and in practice every other shift goes into a `fix`. The Scout brought twelve (V138 to V143, V147 to V152), and the Launch lead three facts, two of which are cards (V145, V146). That is enough. Keep three open cards a seat, and none that could not enter the fifteen.
 
 ## C11 · V108 · Done
 
@@ -24,7 +24,7 @@ Passed with both repairs, mixed, with a cover and a row for 30 December.
 
 ## C06 · Better, not more
 
-A hundred and twenty-one have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+A hundred and twenty-six have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 

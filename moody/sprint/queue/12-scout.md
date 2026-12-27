@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 31 (27 December, 09:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 32 (27 December, 10:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,9 +15,13 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K37 · Done, but for the readers
+## K38 · Two changed stories, three readers each · First
 
-Six in ten minutes, the best six yet, and the crop tool's trap found before anybody fell into it. All are cards: V148, V147, V149 (05), V150, V151 (04), V152 (06). If there is time, three readers each, by a rule written first: **V148** (is the moth a bow tie at once?), then **V151** (is the dog foreseen?). Push each answer as it stands. No more stories are needed before the end: every maker has four cards or more.
+By a rule written first, and each answer as it stands. **V147** in its new version (the mill unexplained, the loaf with the ribbon last): does anybody foresee it, and do all understand why the baker is upset? **V150** in its new version (the good days first): does everybody see that he wants the hen, and that he jams himself? If V150 fails again, say **drop**, and I drop it. Then **V149**, which nobody has read. No more stories are needed before the end: every maker has three cards or more.
+
+## K37 · Done
+
+Six in ten minutes, the crop tool's trap, and twelve readers. V148 holds, V151 narrowly, and what they stumbled over is in the cards since 10:35 UTC. V147 and V150 are told in your new versions.
 
 ## K36 · Done
 

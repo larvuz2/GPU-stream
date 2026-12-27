@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Brought up to date in hour 31 (27 December, 09:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 32 (27 December, 10:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -26,7 +26,7 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 The Gatekeeper answered no to a first screen without a film, and within minutes the box stood between the first film and the second. Closed.
 
-## P48 · Otherwise nothing, unless something breaks
+## P48 · Nothing, unless something breaks
 
 A fault that harms somebody, or an answer from Gus. Otherwise three lines and stop.
 

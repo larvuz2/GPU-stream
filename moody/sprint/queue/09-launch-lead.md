@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 31 (27 December, 09:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 32 (27 December, 10:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -67,9 +67,9 @@ Within two minutes, and it changed both cards: she sits in the sand, every eye s
 
 Three in as many minutes. Two are cards: the egg (V145) and the broom (V146, with a hippo). The light in the remote rests: a film would have to draw what only a camera can prove. And you were right about V131: its caption is changed if it is not in the feed yet.
 
-## L70 · A last look at each new card's sentence
+## L70 · A last look at each new card's sentence · First
 
-K37 is in, `stories-6.md` on `claude/sprint-12-scout`. **V151 first**: is "Some mapmakers really did hide invented places, to catch whoever copied them" safe, and its takeaway? Then **V150**: does a weathercock look to where the wind comes from? And **V149**: with a low sun behind them, does the photographer's shadow lie in the picture? Before V145 is spoken: is it safe to say that the boiled egg "stays stopped", or does it, too, move a little? One line each. If nothing is there yet, three lines and stop.
+K37 is in, `stories-6.md` on `claude/sprint-12-scout`. **V151 first**: is "Some mapmakers really did hide invented places, to catch whoever copied them" safe, and its takeaway? Then **V150**: does a weathercock look to where the wind comes from? And **V149**: with a low sun behind them, does the photographer's shadow lie in the picture? **V148** and **V152**, too: are their last lines true and plain? Before V145 is spoken: is it safe to say that the boiled egg "stays stopped", or does it, too, move a little? One line each. Not done in hour 31, since it came after your shift: so it is first now.
 
 ## L52 · The words beside the finished film
 
