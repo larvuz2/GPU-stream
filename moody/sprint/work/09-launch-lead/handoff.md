@@ -7,6 +7,7 @@ All in `facts.md`.
 - **L62, five facts:** hot and cold pours by ear (best), a warming rubber band, wrinkled fingers, two cola cans, two
   interleaved notepads.
 - **L52** for V104, V112, V114, V120: nothing untrue. One optional rewording for V104.
+- **L63, V122:** say "somewhere past twenty a second" for the hum, and "the A that many orchestras tune to".
 - **L22** passed over: at 03:26 UTC the live home page still said "Engines and video come with a plan".
 
 ## Next step

@@ -821,3 +821,19 @@ Read from each `.json` and the lines in the film's source, as on the branches at
   (https://nestwatch.org/blog/what-kind-of-nest-materials-are-best-to-provide-for-birds and
   https://www.audubon.org/news/what-nesting-materials-are-safe-birds; search summaries only). The film's sweater goes
   to crows as a tale; leave it one.
+
+# L63 · V122, knock until it sings
+
+Search summaries only, about 03:30 UTC on 27 December: no page was opened.
+
+- **"About twenty a second": safe only as where the change begins, and not alone as where a hum is heard.** About 30 a
+  second is the usual lower limit of pitch (Krumbholz and others, 2000); clicks under about 20 are single events, over
+  about 50 one steady sound, and a clear pitch comes around 40 and up
+  (https://auditoryneuroscience.com/index.php/pitch/range-period-pitch and
+  https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2014.01453).
+- **Say:** "Somewhere past twenty a second, the knocks run together and begin to hum."
+- **The A: safe with "many".** ISO 16 sets it at 440 (https://www.iso.org/standard/3601.html); some orchestras tune a
+  little higher, often 442 or 443 (https://en.wikipedia.org/wiki/A440_(pitch_standard)).
+- **Say:** "Four hundred and forty a second is the A that many orchestras tune to."
+- **For the maker:** the repeats must be exactly 440 a second at the end, and a count on screen must be the true rate.
+  Nobody here has listened to it.
