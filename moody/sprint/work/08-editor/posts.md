@@ -1925,7 +1925,7 @@ Headline: Can anybody see now?
 > ¿Y ahora quién ve? Una caricatura de sombras dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-Check: Passed with draft sound: waits for its mix. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
 
 ## V129 · The wall
 
@@ -1935,12 +1935,32 @@ Headline: A whole wall for one leaf?
 
 > One leaf was one too many. So he built a wall.  
 > Keep an eye on his house. A cartoon drawn in code.  
-> moody.tools  
+> Describe a silly feud of yours in a chat at moody.tools, and watch the cartoon.  
 
 **Español** (título de Shorts: Levantó un muro por una hoja)
 
 > Una hoja ya era demasiado. Así que levantó un muro.  
 > No pierdas de vista su casa. Una caricatura dibujada con código.  
-> (El video está en inglés.) moody.tools  
+> Cuenta en un chat de moody.tools un pleito tonto tuyo, y mira la caricatura.  
+> (El video está en inglés.)  
 
-Check: Passed with draft sound: waits for its mix. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V117 · Why a mirror does not turn words upside down
+
+Headline: Why not upside down?
+
+**English** (Shorts title: The mirror does not swap left and right)
+
+> The mirror wrote his word backward. So why not upside down?  
+> Try it with a clear freezer bag. A cartoon drawn in code.  
+> Describe what your bag did in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: El espejo no cambia la izquierda por la derecha)
+
+> El espejo le escribió la palabra al revés. ¿Y por qué no de cabeza?  
+> Pruébalo con una bolsa transparente. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools qué hizo tu bolsa, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. Not posted before somebody has tried the freezer bag at a real mirror. No source was opened. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
