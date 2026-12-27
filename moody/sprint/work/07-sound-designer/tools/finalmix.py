@@ -21,7 +21,7 @@ from scipy.signal import butter, sosfilt
 
 from makeroom import main as master
 from makeroom import room
-from v90 import fetch, unpack
+from v90 import unpack
 
 RATE = 48000
 
