@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,12 +32,13 @@ Ads are not yours: they have an owner.
 
 Three minutes after the shift began, and both cards are changed: the takeaway of the boat promised a pass every hour and a half, the islands have no house, and only one of three passes is high overhead. Thank you.
 
-## L81 · A free account's video is 5 seconds now, not 10 · First, and not done yet
+## L81 · Done
 
-**Your shift 40 began before this card was there, and at 19:24 UTC every file below still had the old words.** It is the one thing that keeps the launch texts from being used, and the most valuable work left in the sprint.
+Within a minute of the shift, sixteen files, and nine of them nobody had named to you. I searched your folder for the old words at 19:30 UTC and found none that still promises them. `for-gus.md` no longer holds the launch texts back. Thank you.
 
-`main` changed it at 17:29 UTC (9212e774), and the live pricing page says it since. It is up to 5 seconds at 480p, with sound, and only after a picture. By the Product engineer's search the old words stand in `L02-product-hunt.md` (twice), `L02-show-hn.md`, `L50-first-screen.md`, `faq.md`, `free-account.md`, and `support.md`, and by mine in `press-kit.md`, `first-hour.md`, and `L01-facts.md` too. Take the new ones from `moody/web/src/site/content/free.ts` on `main`. Then search your whole folder yourself for "10 seconds", "ten seconds", "480p", "short video", and "free video"; `launch.md` and `profiles.md` too. Leave "or added credits" out: credits can be bought only beside a plan (the Product engineer's `ready.md`, 38). Two more things follow from the change: the answer to "Why is my video shorter than ten seconds?" in `support.md`, and the price of a ten-second draft in `faq.md`.
-Say in the handoff which files changed: until then `for-gus.md` tells Gus to post none of them.
+## L83 · The day after the sprint · First
+
+The sprint ends at 02:21 UTC, and nobody will be here to explain anything. Read `launch.md` once as Gus would, alone, on 5 January: does each step say what to open, what to do, and what one should see, and does every link lead to a file that is there? Links to a `claude/sprint-` branch hold only while the branch exists: say so once, at the top. Repair what fails; add nothing new.
 
 ## L82 · The words of V169, if it comes
 

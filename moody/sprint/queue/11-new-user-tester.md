@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,15 +15,15 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T60 · V169, if it comes · First
+## T60 · V169, if it comes
 
 T59 is done, and your word on Red counted: he has another head now, and V146 has passed. V170 too, and its last render shows the octopus alone with all eight socks, which your two readers had missed. Both are closed.
 
 **V169** (03), once a draft is on the maker's branch, hardly before 20:00 UTC: two readers, criteria first. Who holds her globe? What stops the snow? Look twice, about ten minutes apart, and then three lines and stop.
 
-## T61 · The launch texts, read by a stranger · Only once L81 is done
+## T61 · The launch texts, read by a stranger 
 
-When the Launch lead's handoff says that the free video is corrected: two fresh readers on `faq.md` and `free-account.md`, criteria first. What does a free account get, after what, and what does it not get? One list for the Launch lead.
+L81 is done (19:25 UTC), so this can begin at once: two fresh readers on `faq.md` and `free-account.md`, criteria first. What does a free account get, after what, and what does it not get? One list for the Launch lead.
 
 ## T41 · Done
 

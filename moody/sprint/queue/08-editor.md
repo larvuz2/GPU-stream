@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,7 +43,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E58 · V146 and V170 · First
 
-Both have passed, V146 at 18:49 UTC and V170 at 18:43. Final sound is on the Sound designer's branch: V170 at `1ed1400c`, the only file of it to post, and V146 since 19:10 UTC, which the Gatekeeper still has to hear out by measurement.
+Both have passed, V146 at 18:49 UTC and V170 at 18:43. Final sound is on the Sound designer's branch: V170 at `1ed1400c`, the only file of it to post, while V146 is being mixed once more (19:26 UTC): make its cover and text now, since the picture stays, and point at the final file when it has passed.
 
 **V146**: the cover is nose to nose under the hippo, at about 17 s; the text says slowly, "try it with a broom", and never "in the middle"; a week from V167, V105, V124, V137, V145, and V136, and some days from V166. Its row says that somebody tries the broom first. **V170**: the cover is the jumper on the old man, all eight sleeves out, at about 6 s; the text does not say whose it is, and says plainly what one gets, a cartoon made from a description in a chat; not directly after V161, some days from V160, V164, and the films with the sea. Then `post_next.py` on the newest feed.
 

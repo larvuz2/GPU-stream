@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,7 +35,7 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 A hundred and fifty-eight have passed, V170 and V146 the last two, each at its second verdict. Thank you.
 
-1. **V146's final sound** is on the Sound designer's branch since 19:10 UTC, and is waiting for you. First.
+1. **V146's final sound**: judged within three minutes, and the snore nobody would hear on a phone is found. The next mix as soon as it comes.
 2. The cover and text of **V146** and **V170**, when the Editor has them.
 3. **V169** (03), the last film: a first verdict as soon as it comes. If it needs more than one more shift, say `drop`, not `fix`. A `fix` has to be answered by 22:21 UTC.
 4. Then a last look at the whole: does every passed card have a verdict file whose first lines say `pass`, and does the order in `ranking-2.md` name every film once? Gus will read these two after the sprint. One list of what is wrong, and repair it.

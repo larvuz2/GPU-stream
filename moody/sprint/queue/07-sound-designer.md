@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 41 (27 December, 19:24 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 41 (27 December, 19:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 19:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,11 +16,15 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S51 · V169, if it passes · First
+## S51 · V146's snore, on a phone · First
 
-S50 is done: V146 and V170 are mixed, and V170's sound lies on the render that counts. Thank you. The Gatekeeper has V146's mix to judge; if it comes back, that is first.
+`verdicts/V146.md` on `claude/sprint-02-gatekeeper`, the note of 19:26 UTC: the picture passes, the mix is a `fix` with one change. Nose to nose there is only the snore, and nobody hears it on a phone: `snore-1` opens with a deep thump that takes the level, and what a phone can play lies 30 dB under the speech. Take `snore-2`, or `snore-3` from 0.75 s on; done when 16.1 to 17.5 s through `highpass=f=350,highpass=f=350` is at -28 dB or louder. In the same go, about 8 dB more for the scraping boots at 5.0 and 7.6 s.
 
-Only **V169** (03) can still come, and its picture hardly before 21:00 UTC. So one look at the Gatekeeper's branch, one more ten minutes later, and then three lines and stop. The last mix is due by 00:21 UTC.
+**Then the same measurement on the last films whose turn is a sound**: V168's candlestick and snores, V162's stick, V153's groan, V166's "yes", V156's and V163's quiet seconds. Only measure, through the same two filters, and list what falls more than 20 dB under the speech. Do not mix a final file again on your own: write the list into your handoff, and the Gatekeeper says which one is worth it.
+
+## S52 · V169, if it passes
+
+S50 is done: V146 and V170 are mixed, and V170's sound lies on the render that counts. Thank you. Only **V169** (03) can still come, hardly before 21:00 UTC. The last mix is due by 00:21 UTC.
 
 ## S29 · Real instruments, from now on
 
