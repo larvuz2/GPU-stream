@@ -426,6 +426,12 @@ def number(st: Stage, x: float, y: float, n: int, size: float) -> None:
         st.line([(x + u * size * 0.7, y + v * size * 0.75) for u, v in stroke], INK, size * 0.2)
 
 
+def close_ends() -> float:
+    """When the night's close view of the dressed octopus cuts back to the two of them: at the word "cold"."""
+    data = json.loads((Path(__file__).parents[1] / "V170" / "cues.json").read_text())
+    return next(w["s"] for w in data["words"] if w["s"] > data["lines"][11] and w["w"].strip(".,").lower() == "cold") - 0.1
+
+
 def give_shot(st: Stage, t: float) -> None:
     """He lifts the jumper off and holds it out; the octopus puts it on, turns rosy, and his eight socks hop to its arm tips."""
     L = cues()
@@ -482,7 +488,8 @@ def night_shot(st: Stage, t: float) -> None:
         lines.append([(mix(root[0], hug[0], close), mix(root[1], hug[1], close)), mix(mid, mids[i], close), mix(end, ends[i], close)])
     mood = "bliss" if warm else "shock" if 0.1 < lift and close < 0.2 else "happy"
     dressed(st, ox, neck, 0.85, t, mood, -0.8, lines=lines, front=4 if close > 0 else 8)
-    man(st, 330, 960, t, "bliss" if warm else "cold", (250, 1180), (410, 1180), 1.0, 0.7, 1385, cold=close < 0.7)
+    if t >= close_ends():
+        man(st, 330, 960, t, "bliss" if warm else "cold", (250, 1180), (410, 1180), 1.0, 0.7, 1385, cold=close < 0.7)
     if close > 0:
         for i, line in enumerate(lines[4:], 4):
             cuffed(st, line, 0.6, OCTO)
@@ -544,7 +551,7 @@ def draw(t: float) -> np.ndarray:
     shots = (
         (0.0, first_shot, 500, 1030, 1.16), (L[2] - 0.1, heap_shot, 480, 1040, 1.12), (L[3] - 0.1, jumper_shot, 540, 1040, 1.08),
         (L[5] - 0.1, below_shot, 540, 1100, 1.0), (L[7] - 0.1, rise_shot, 540, 1090, 1.02), (L[8] - 0.1, count_shot, 540, 1040, 1.0),
-        (L[10] - 0.1, give_shot, 540, 1040, 1.02), (L[11] - 0.1, night_shot, 500, 1070, 1.08), (L[13] - 0.1, ask_shot, 540, 1060, 1.02),
+        (L[10] - 0.1, give_shot, 540, 1040, 1.02), (L[11] - 0.1, night_shot, 750, 1140, 1.52), (close_ends(), night_shot, 500, 1070, 1.08), (L[13] - 0.1, ask_shot, 540, 1060, 1.02),
     )
     start, scene, x, y, z = [s for s in shots if t >= s[0]][-1]
     st = Stage(x, y, z * (1.0 + 0.012 * min(5.0, t - start)))
