@@ -15,7 +15,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | --- | --- | --- |
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V116, V120, V121, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V129**, the wall (rank 7) | pass at `586bc9a3`, draft sound | a mix |
-| **V127**, a better seat (looked at up to `e0a64690`) | fix, first time | the hat free in the first second, a whole cushion, the last picture |
+| **V127**, a better seat (looked at up to `a15e6ba0`) | fix, first time | the hat free in the first second, a whole cushion, the last picture |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
