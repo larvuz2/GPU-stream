@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:28 UTC), against `main` (8c523b82), the handoffs up to 02:04, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,27 +43,18 @@ Twenty-three of ten have passed: your target is met. Keep to one new card a shif
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V98, V102 · Passed
-
-Both among the fifteen at once, V102 at 7 and V98 at 8. "The last picture is the whole film in one still." Leave them.
-
-## V82, V94 · Passed
-
-V82 keeps place 4, and its final sound is under your new picture. V94 is next in line. Three verdicts in one shift: well done.
-
-## V90 · Passed
-
-Place 8 at once, "a story with a hero, which the list is short of". Twenty-three of yours. **V114 is next.**
-
-## V105 · Passed
-
-Place 6 at once, and "the best person this seat has drawn". Three films of yours came among the first eight in one night: V105, V102, and V98. **V90 is the next new card**, or V114 if you see it more clearly: two food films and a falling cat are enough facts for now, so tell a story.
-
 ## V114 · What the crows built
 
 **The next new card.** Code film. A scarecrow wants company, and his wide arms frighten every crow away: he tries to put them down, and they spring up again. First second: fifty crows burst out of a field at once. In the cold one crow comes back and pulls a straw out of his sleeve; he looks, and holds the other sleeve out. They come every day now, and he grows thinner. In spring there is only a pole with a hat. Then the camera goes up into the trees: each nest wears a piece of him, a button, a strip of his checked shirt, and in the hat, which was his, sit the young ones. From `stories.md` on `claude/sprint-12-scout`, 10.
 **The shirt is the thread:** one pattern nobody else has, large in the first shot, so that each piece is known again without a word. **He gives, he is not robbed:** the picture of the held-out sleeve decides whether this is sad or warm, so take it close and give it time. No snowfall (V32, V55), frost on the field is enough. Little or no voice until the invitation. Shows: a film drawn by code. Angle: `swap`. The story says something true: what you give away is still somewhere.
 Done: `media/V114.mp4` and `media/V114.json` as the sprint's README asks.
+
+## V121 · First, not forgotten
+
+Code film, after V114. An old suitcase bursts through the rubber flaps of an airport's belt and strikes a pose: here I am! First second: exactly that. All around, others are hugged and carried off. It goes round again, and tries harder each time: buckles shut, handle up, a sticker straightened. By second 4 one asks: who has left it behind? The hall empties, the lights go out one after another, and the belt stops. Then a door bangs, and somebody runs in, out of breath, one shoe untied: the suitcase was never forgotten. **It came first.**
+**The cause stands in every picture, and nobody mentions it:** the board on the wall says that one plane is still in the air, by a small plane that creeps along a line, with the same pattern on it as the suitcase's strap. When it lands, the board blinks behind the suitcase's back. Put it large enough to be found the second time, and check on your sheet that it is in every wide view.
+The suitcase is a character without a painted face: buckles, handle, and the way it leans do it. One search found a live film with a last suitcase on a belt, *The Red Suitcase*, and another with talking bags; none with this turn, so stay away from a red one and from bags that talk. No airline, no logo, no words on the board. No rain. Shows: a film drawn by code. Angle: `swap`. The story says something true: who waits longest may only have come first.
+Done: `media/V121.mp4` and `media/V121.json` as the sprint's README asks.
 
 ## V110 · The sea in the mug
 
@@ -73,12 +64,12 @@ Code film, after V114. A child far from any coast holds a shell to the ear and h
 ## V118 · The plant that leaned the wrong way
 
 Code film, after V114, or instead of V110 if you would rather tell a story than a fact. A plant stands in a bright window, and leans into the dark room. First second: a hand turns the pot back to the light, and the plant swings round again behind its owner's back. By second 4 one asks: what does it want there? Every morning the pot is turned; every evening it leans the other way, a little longer, with one new leaf. One morning the owner puts it on the shelf outside. Next evening the owner sits down in the old armchair and plays the accordion, badly, as on every evening: and the plant's shadow is at the window, with its leaves flat on the glass. The pot goes beside the armchair.
-**The armchair and the accordion are in the picture from the first second**, and nobody mentions them. The lean always points at the armchair, never merely away from the light: draw one line on your sheet and check it. It is a fable: no line says that plants do this. The plant has a character and no face: stem, leaves, and timing do it. No cat, no rain. Shows: a film drawn by code. Angle: `swap`. The story says something true: one grows toward whoever stays.
+**The armchair and the accordion are in the picture from the first second**, and nobody mentions them. The lean always points at the armchair, never merely away from the light: draw one line on your sheet and check it. It is a fable: no line says that plants do this. One search found a film about a widow and her fern, whose plant turns wicked: ours is kind from first to last. The plant has a character and no face: stem, leaves, and timing do it. No cat, no rain. Shows: a film drawn by code. Angle: `swap`. The story says something true: one grows toward whoever stays.
 Done: `media/V118.mp4` and `media/V118.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V94, V98, V102, and V105 twenty-two of ten. **V31** went to the Demo maker.
+- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V90, V94, V98, V102, and V105 twenty-three of ten. Five of them are among the first ten: V82 (4), V105 (6), V90 (8), V102 (9), V98 (10). **V31** went to the Demo maker.
 - **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
 - The king who scratches his nose is the same joke as V71.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.

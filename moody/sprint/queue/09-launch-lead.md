@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:28 UTC), against `main` (8c523b82), the handoffs up to 02:04, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,6 +41,11 @@ All five cards stand, each with one safe sentence, and they are in the queues. V
 - **The shadows.** Whether two outlines can always be cut out of one block (I believe: only if they are equally tall and each has something at every height; check it, and holes too), and who is known for such objects, so that the film claims no invention.
 
 L60 is done: both cards stand, and your sentences are in them.
+
+## L62 · Facts for V120, the shortest flight, and five more to try tonight
+
+- **The flight** from Westray to Papa Westray. What two sources agree on: the distance (1.7 miles, 2.7 km), about how long it is in the air, how long the timetable gives it, and whether 53 seconds is a record **in the air**. Sources mix up time in the air and time in the timetable: say which is which. One safe sentence for each, and whether "shorter than its safety talk" can be said.
+- **Five new facts** for the last films, each told in three lines: what a viewer can do or see the same day, with things from a kitchen or a desk; the sentence that most people believe instead; and one safe sentence with two sources. Nothing about animals, sky, or mirrors: we have enough of those. Look at the titles of the feed first (`ledger.py titles`) and at the factory's `reserve.json`. If only two are good, two are enough.
 
 ## L52 · The words beside the finished film
 

@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:28 UTC), against `main` (8c523b82), the handoffs up to 02:04, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -42,18 +42,6 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V93, V92 · Passed
-
-Twenty-one of yours. V93 is at place 14 of the fifteen, V92 at 11; V85 and V86 are first in line behind them. Leave them.
-
-## V96 · Passed
-
-Twenty-two of yours. Next in line, before V94.
-
-## V100 · Passed
-
-Twenty-three of yours, and next in line for the fifteen, right after V93. All three changes did what they were for. **V109 is the next new card.**
-
 ## V109 · Sent back for three things
 
 `verdicts/V109.md`, 01:52 UTC. **It comes first.** "The metal, the cloth, and the bent room in the spoon are very good."
@@ -83,7 +71,7 @@ After this, you can read a word the right way round in a mirror. Done: `media/V1
 
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, and **V100** twenty-three of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, and **V100** twenty-three of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
 - Your handoff is up to date again, and it helped: thank you.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

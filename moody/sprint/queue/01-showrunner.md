@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:28 UTC), against `main` (8c523b82), the handoffs up to 02:04, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -24,7 +24,7 @@ Ninety-three have passed. From here on only films that could enter the first fif
 
 ## C09 · Gus's word on endings and sound
 
-18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Twenty films made under it have passed. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40): P54 tries that.
+18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Twenty-three films made under it have passed. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40): P54 tries that.
 
 ## C07 · After Gus answers
 

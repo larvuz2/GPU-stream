@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:28 UTC), against `main` (8c523b82), the handoffs up to 02:04, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -40,25 +40,13 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V108 · Passed with both repairs
-
-The line crosses Samoa in full view now, and only then does the Friday fall. It goes to its mix. Do not render it again.
-
-## V97, V79 · Passed
-
-Twenty-three of yours. V97 enters at place 9 once a person has seen the mouse vanish; V79 is next in line. Three deliveries, and each made a better film.
-
 ## V101 · Sent back for three things
 
-`verdicts/V101.md` of 01:52 UTC has them: **real fists**, fingers rolled in, four round knuckles in one line and shallow valleys, since the viewer copies them; the first step in the first half second, and the walker whole and large from 2 to 5 s; and the jump at 20 s clear of the caption. **V101 and V89 come before anything new**, whichever is quicker first.
+`verdicts/V101.md` of 01:52 UTC has them: **real fists**, fingers rolled in, four round knuckles in one line and shallow valleys, since the viewer copies them; the first step in the first half second, and the walker whole and large from 2 to 5 s; and the jump at 20 s clear of the caption. **It comes before anything new.** Then a story: **V116** or **V120** before V106, since you have made four facts in a row.
 
-## V89 · Sent back for three things
+## V89 · Delivered again at 02:04 UTC
 
-`verdicts/V89.md`, 01:25 UTC. "A chart that one watches like a sport": what is missing is the picture for the best sentence of the film.
-
-1. **The Moon landing happens behind the paper**, 0.8 to 2 s. Let the rocket fly in free from the first frame, from the right for example, and stand on the Moon by about 1.5 s.
-2. **The end of the proof lies too low.** "500 more", knot 5, and "about 2560 BC" have to stand above 1550 pixels: lift the wide view by about 120, or shorten the rope.
-3. **Cut or covered:** "Cleopatra" at the left edge at 11 to 12 s, the caption over her body at 13 s, and "moody.tools" half under the paper from 26 s.
+All three changes are in the file, by my sheet. It waits for its verdict: leave it, unless the verdict says otherwise.
 
 ## V101 · The card as it was: the year on two fists
 
@@ -75,8 +63,14 @@ After this, you can make a ring with only one side. Done: `media/V106.mp4` and `
 ## V116 · The hill at the end of the rope
 
 After V101 or V106, or before them if you see it more clearly: you have two facts ahead of you, and this is a story. Shadow play, your strongest style (V48, V24). A tightrope walker wants to cross to a hill, and the rope will not hold still. First second: somebody on a rope, and the rope walks. The walker bows to steady the pole, and the hill bows too, before second 4. Then the hill opens an eye: the rope is tied to an elephant's tail, and the elephant is going home. The walker sits down on the rope, and is carried along.
-**The outline has to be both:** a hill with two trees at first, and an elephant at once when the eye opens, without one line that moves in between. Draw that outline first, and look at it small, alone, and black: if you see the elephant at second 2, or no hill at all, change it before anything else. The elephant is never beaten, chained, or in a circus: it is somebody large who did not notice. No night with a street (V61), no lighthouse. Little or no voice until the invitation. From `stories.md` on `claude/sprint-12-scout`, 5. No other film with this turn was searched for.
+**The outline has to be both:** a hill with two trees at first, and an elephant at once when the eye opens, without one line that moves in between. Draw that outline first, and look at it small, alone, and black: if you see the elephant at second 2, or no hill at all, change it before anything else. The elephant is never beaten, chained, or in a circus: it is somebody large who did not notice. No night with a street (V61), no lighthouse. Little or no voice until the invitation. From `stories.md` on `claude/sprint-12-scout`, 5. One search at 02:25 UTC found no film with this turn.
 Shows: the style it is made in. Angle: `swap`. The story says something true: what will not hold still may only be on its way. Done: `media/V116.mp4` and `media/V116.json` as the sprint's README asks.
+
+## V120 · The flight that is over before the sandwich
+
+Map story, which passes at the first try more often than any other style of yours. Between two islands of Orkney, Westray and Papa Westray, goes the shortest scheduled flight there is: 1.7 miles. One passenger behaves as one does on a long flight: neck pillow, slippers, sleeping mask, a sandwich in much paper. First second: the plane leaves the ground, and the passenger pulls down the mask. Each time the passenger is ready for the next thing, the island in the window is larger. The sandwich is just free of its paper when the wheels touch. Then the plane turns round for the way back, and the passenger looks at the sandwich.
+**Two pictures at once:** the map from above, with the tiny plane and a line that is far too short for its label, and the cabin. The joke has to work without a word. Draw no airline, no logo, and no real livery. A caption may say "about a minute in the air"; the record of 53 seconds only if L62 finds it twice, and then as time in the air, never as the time in the timetable. Facts: L62; until it is there, use neither year nor record. No sheep on a runway unless a source has one. Shows: the style it is made in. Angle: `callback`.
+After this, you know a flight that is shorter than its safety talk; if L62 cannot support that sentence, "a flight of about a minute". Done: `media/V120.mp4` and `media/V120.json` as the sprint's README asks.
 
 ## Delivered or closed
 
