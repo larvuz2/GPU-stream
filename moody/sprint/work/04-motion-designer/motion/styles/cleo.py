@@ -183,7 +183,7 @@ def hand(stage: Stage, x: float, y: float, turn: float, grip: bool = False) -> N
 
 def queen(stage: Stage, t: float, look, mouth: str, arm: float) -> None:
     """The queen on her plank, one hand on the rope; `look` moves head and eyes, `arm` raises the free hand."""
-    px, py = 0.0, HER
+    py = HER
     sway = 4 * math.sin(t * 1.7)
     cx = 400 + sway
     kick = math.sin(t * 2.4)

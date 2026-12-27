@@ -252,7 +252,7 @@ def scene_leaving(stage: Stage, t: float, at: dict) -> None:
         hung(stage, t, x, y, s, swing * (1 - back), mood="worried" if t < 1.6 else "calm", look=look)
     else:
         release(stage, t - at["it"] - 1.0)
-        stone(stage, *SLOT, SLOT_S, t, mood="happy")
+        stone(stage, *SLOT, SLOT_S, t, mood="happy", number=0.0)
         u = span(t, at["it"] + 1.1, 0.5)
         for k in range(20):
             stage.line(oval(*SLOT, 100, 100, a0=k * 18, a1=k * 18 + 10, n=6), CREAM, 8, u)
@@ -282,7 +282,7 @@ def scene_heavy(stage: Stage, t: float, at: dict) -> None:
         u = span(t, at["which"] - 0.6 + 0.25 * k, 2.0)
         x = mix(start, stop, u)
         bus(stage, x, DECK + sag * math.exp(-(((x - 540) / 260) ** 2)) - 40, t * (u < 1 or t < at["so"]), 0.9)
-    stone(stage, SLOT[0], SLOT[1] + sag, SLOT_S, t, mood="worried" if t > at["which"] + 0.5 else "calm", look=(0, -1))
+    stone(stage, SLOT[0], SLOT[1] + sag, SLOT_S, t, mood="worried" if t > at["which"] + 0.5 else "calm", look=(0, -1), number=0.0)
     if at["which"] + 1.3 < t:
         for k in range(10):
             u = ((t * 0.9 + k * 0.137) % 1.0)
@@ -344,7 +344,7 @@ def scene_buyer(stage: Stage, t: float, at: dict) -> None:
                 x = 480 + i * 90
                 rect(stage, x - 45, 928, x + 45, 956, (110, 96, 104), shadow=0.1, drop=3)
                 stage.sheet([(x - 45, 956), (x - 45, 1010), (x - 28, 1010)] + [(x - 28 * math.cos(a), 1010 - 40 * math.sin(a)) for a in np.linspace(0, math.pi, 8)] + [(x + 45, 1010), (x + 45, 956)], GRANITE_DARK, shadow=0.1, drop=3)
-            stone(stage, 660, 877, 0.42, t, mood="happy")
+            stone(stage, 660, 877, 0.42, t, mood="happy", number=0.0)
     arrive = span(u, 1.7, 1.3)
     for k in range(7):
         x = mix(1250 + 90 * k, 390 + 105 * k, arrive)

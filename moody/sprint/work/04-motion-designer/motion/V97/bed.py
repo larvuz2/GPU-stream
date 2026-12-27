@@ -66,6 +66,8 @@ while t < words[-1]["e"]:
     t, i = t + 2 * BEAT, i + 1
 for k, note in enumerate(("E5", "C#5", "F#5", "C#5", "A5", "E5", "B5")):
     phrase(at["now"] + 1.7 + 0.72 * k, (note,), strength=0.26 + 0.015 * k, gain=-4)
+# One long low chord under the last of the quiet, so it never falls to nothing.
+band.play("marimba", [(beat(at["gone"] - 1.6), 4, ["E3", "B3"], 0.3)], gain=-4)
 # What happened, the eye, and the gap.
 phrase(at["gone"] - 0.05, ("E5", "A5"), 0.4, 0.55)
 phrase(at["the"] + 0.3, ("A4", "B4", "C#5", "E5", "F#5", "A5", "B5", "C#6"), 0.3, 0.42)
@@ -94,7 +96,6 @@ total = mix(
     music * 0.6,
     (hit("perc_swash", 1.0, 0.6), 0.35, -17),
     (hit("perc_snap", 1.4, 0.2), 2.15, -18),
-    (hit("perc_swash", 0.7, 0.8), at["gone"] + 1.0, -16),
     (hit("perc_swoosh", 1.0, 0.5), at["the"] - 0.25, -16),
     (hit("perc_swoosh", 1.2, 0.5), at["so"] - 0.35, -16),
     (hit("perc_swash", 1.3, 0.4), at["so"] + 0.5, -18),

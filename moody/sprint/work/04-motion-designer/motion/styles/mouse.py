@@ -251,13 +251,11 @@ def painted(stage: Stage, u: float) -> tuple[float, float]:
 def mantel(t: float, at: dict) -> np.ndarray:
     """The cat and the mouse: the hook, the experiment, what happened, and the brain's answer."""
     # From just before the call to look until the viewer is told what happened, only the tail moves.
-    still = at["look"] <= t < at["gone"]
+    still = at["look"] <= t < at["the"]
     calm = at["look"] if still else t
     close = 0.0
     if t < 3.0:
         close = span(t, 0.35, 0.55) - span(t, 1.9, 0.4)
-    elif at["gone"] <= t < at["the"]:
-        close = span(t, at["gone"] + 1.0, 0.8)
     # The eye sits above the wall's middle, so the room hangs lower than the frame's and the cat clears the captions.
     zoom, x, y = 1.0, W / 2, LEVEL
     if t >= at["what"] - 0.2:
@@ -296,7 +294,7 @@ def mantel(t: float, at: dict) -> np.ndarray:
         again = span(t, at["open"] + 0.35, 0.8)
         lift = 150 * math.sin(math.pi * hop) + 120 * math.sin(math.pi * again) + 14 * abs(math.sin((t - at["what"]) * 5)) * (hop >= 1) * (again in (0, 1))
     mouse(stage, *MOUSE, 0.69, calm, cover, wave, grin, lift)
-    if t < at["the"]:
+    if t < 3.0:
         patch(stage, close, 1.0 if close < 0.999 else 0.0)
     ring = span(t, at["look"] - 0.05, 0.5) * (1 - span(t, at["now"] - 0.1, 0.35))
     if ring > 0:
