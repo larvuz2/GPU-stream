@@ -1,0 +1,210 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.6,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "hop",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The flight that is over before the sandwich"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "show",
+   "kind": "shorthop",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "mask": {
+     "word": "mask",
+     "nth": 0,
+     "off": 0
+    },
+    "pillow": {
+     "word": "pillow",
+     "nth": 0,
+     "off": 0
+    },
+    "slippers": {
+     "word": "slippers",
+     "nth": 0,
+     "off": 0
+    },
+    "now": {
+     "word": "now",
+     "nth": 0,
+     "off": 0
+    },
+    "sandwich": {
+     "word": "sandwich",
+     "nth": 0,
+     "off": 0
+    },
+    "too": {
+     "word": "too",
+     "nth": 0,
+     "off": 0
+    },
+    "landed": {
+     "word": "landed",
+     "nth": 0,
+     "off": 0
+    },
+    "westray": {
+     "word": "westray",
+     "nth": 0,
+     "off": 0
+    },
+    "shortest": {
+     "word": "shortest",
+     "nth": 0,
+     "off": 0
+    },
+    "luckily": {
+     "word": "luckily",
+     "nth": 0,
+     "off": 0
+    },
+    "back": {
+     "word": "back",
+     "nth": 0,
+     "off": 0
+    },
+    "did": {
+     "word": "did",
+     "nth": 0,
+     "off": 0
+    },
+    "ask": {
+     "word": "ask",
+     "nth": 0,
+     "off": 0
+    },
+    "open": {
+     "word": "open",
+     "nth": 0,
+     "off": 0
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "mask",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Get comfortable. This flight is 1.7 miles."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "mask",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "and",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Mask down. Pillow on. Slippers."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "and",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "too",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "And now, a nice sandwich."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "too",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "westray",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Too late. You have landed, after about a minute in the air."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "westray",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "luckily",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Westray to Papa Westray, in Orkney: the shortest scheduled flight there is."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "luckily",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "did",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Luckily, there is a way back."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "did",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Did your snack outlast your trip? Ask a chat for a cartoon."
+  }
+ ]
+}
