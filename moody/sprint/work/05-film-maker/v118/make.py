@@ -40,7 +40,7 @@ LINES = [
     (10.6, "So out it went."),
     (16.0, "That night he played. Badly, as ever."),
     (22.3, "It was never the dark it wanted."),
-    (24.8, "Who do you end up beside? Describe them in a chat, get a cartoon."),
+    (24.8, "Who do you end up beside? Describe them in a chat, for a short cartoon."),
 ]
 
 # (shown from, shown until, rows)
@@ -53,7 +53,7 @@ CARDS = [
     (17.6, 19.4, ["Badly, as ever."]),
     (22.3, 24.6, ["It was never", "the dark it wanted."]),
     (24.8, 26.8, ["Who do you", "end up beside?"]),
-    (26.8, SECONDS, ["Describe them in a chat,", "get a cartoon."]),
+    (26.8, SECONDS, ["Describe them in a chat,", "for a short cartoon."]),
 ]
 ADDRESS = 27.8
 """When moody.tools comes on, under the second half of the invitation."""
@@ -122,10 +122,10 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     note("slow strings", 20.9, 3.6, ["B2", "F#3", "D4"], 0.34)
     # beside him, and the same tune comes out right
     for i, what in enumerate(["D4", "F#4", "A4", "D5", "B4", "A4", "F#4", "G4", "E4", "D4"]):
-        note("accordion", 25.7 + i * 0.4, 0.4 if i < 9 else 0.9, what, 0.38)
+        note("accordion", 26.7 + i * 0.32, 0.32 if i < 9 else 0.9, what, 0.38)
     note("slow strings", 24.4, 5.4, ["D3", "A3", "F#4"], 0.3)
-    for i in range(6):
-        note("upright bass", 25.7 + i * beat, 0.3, ["D2", "A2"][i % 2], 0.4)
+    for i in range(5):
+        note("upright bass", 26.7 + i * beat, 0.3, ["D2", "A2"][i % 2], 0.4)
     for instrument, notes in parts.items():
         b.play(instrument, notes)
     length = int(SECONDS * RATE)
@@ -134,10 +134,10 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     clock = np.arange(len(music)) / RATE
 
     knocks = [("perc_swoosh", 0.55, 0.7, at, -20) for at in (0.3, 2.6, 5.4, 6.2, 7.05, 7.7, 8.45, 9.1)]
-    knocks += [("drum_tom_mid_soft", 1.4, 0.2, at, -18) for at in (1.7, 12.0, 13.3, 25.6)]
-    knocks += [("perc_snap", 0.8, 0.15, at, -17) for at in (13.7, 13.95, 14.2)]
+    knocks += [("drum_tom_mid_soft", 1.4, 0.2, at, -18) for at in (1.7, 11.7, 13.0, 26.0)]
+    knocks += [("perc_snap", 0.8, 0.15, at, -17) for at in (14.0, 14.25, 14.5)]
     knocks += [("elec_blup", 1.1, 0.2, at, -20) for at in (20.3, 20.6, 20.85, 21.1, 21.3, 21.5, 21.75)]
-    knocks += [("perc_door", 1.2, 0.5, 24.4, -18), ("elec_ping", 1.5, 0.3, 26.9, -22)]
+    knocks += [("perc_door", 1.6, 0.4, 10.95, -20), ("perc_door", 1.2, 0.5, 13.65, -18), ("perc_door", 1.6, 0.4, 24.45, -20), ("elec_ping", 1.5, 0.3, 26.9, -22)]
     for name, pitch, long, at, gain in knocks:
         band.place(music, band.hit(name, pitch, long), at, gain)
 

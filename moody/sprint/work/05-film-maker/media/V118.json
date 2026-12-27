@@ -6,13 +6,13 @@
   "takeaway": "After this, you know one grows toward whoever stays.",
   "claims": [
     {
-      "text": "Describe them in a chat, get a cartoon.",
+      "text": "Describe them in a chat, for a short cartoon.",
       "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
     }
   ],
   "cta": {
     "angle": "swap",
-    "words": "Who do you end up beside? Describe them in a chat, get a cartoon.",
+    "words": "Who do you end up beside? Describe them in a chat, for a short cartoon.",
     "at": 24.8
   },
   "credits": [

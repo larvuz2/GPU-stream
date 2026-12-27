@@ -9,6 +9,10 @@
 // away from the window, so that the viewer can read what it wants before anybody says. The armchair and the accordion
 // are in every frame of the room. The pot turns in depth: `side` runs from -1 (toward the window) to 1 (toward the
 // chair), and the mark painted on the pot travels round with it.
+//
+// His hands are only ever the ends of his arms (`arm`), drawn after the pot so that they hold it, and every grip lies
+// within an arm's length of its shoulder: `room FRAME reach` reports on stderr a hand asked to go farther. The right
+// casement (`sash`) is shut glass until he swings it into the room, and the pot passes it only while it is open.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -139,7 +143,8 @@ static const V SHELF_POT{440, 1088};  // outside, on the shelf under the pane
 static const V HOME_POT{545, 1610};   // beside the armchair, at the end
 static const V SEAT_HEAD{862, 1085};  // where his head is when he sits and plays
 
-constexpr float OUT_AT = 12.0f, EVENING = 15.6f, PRESS = 20.6f, IN_AT = 24.3f, HOME = 25.6f;
+constexpr float OUT_AT = 11.7f, EVENING = 15.6f, PRESS = 20.6f, RISE = 23.7f, IN_AT = 24.9f, HOME = 26.0f, SAT = 26.8f;
+static bool report_reach = false;
 
 // Night, from 0 to 1: three short days and a long evening.
 static float night() {
@@ -153,7 +158,7 @@ static float night() {
 // A leaf from its foot `p` toward angle `a`, `l` long. `flat` turns it face on, as a leaf pressed against glass.
 static void leaf(V p, float a, float l, float flat) {
     V u = unit(a), w{-u.y, u.x};
-    float wide = l * mix(.27f, .36f, flat);
+    float wide = l * mix(.27f, .32f, flat);
     std::vector<V> v;
     for (int i = 0; i <= 12; i++) { float t = i / 12.f; v.push_back(p + u * (l * t) + w * (wide * std::sin(PI * std::pow(t, .75f)))); }
     for (int i = 11; i >= 1; i--) { float t = i / 12.f; v.push_back(p + u * (l * t) - w * (wide * std::sin(PI * std::pow(t, .75f)))); }
@@ -166,10 +171,11 @@ static void leaf(V p, float a, float l, float flat) {
 }
 
 // The stem and its leaves from the soil at `soil`, aiming at `aim`. `side` is the lean: 1 toward the aim, -1 its mirror.
-static void plant(V soil, V aim, float side, float length, int leaves, float s, float flat) {
-    static const V PANE[] = {{250, 900}, {290, 760}, {390, 650}, {500, 605}, {590, 700}, {600, 850}, {500, 760}, {590, 990},
-                             {485, 905}, {385, 790}};
-    static const float FAN[] = {2.9f, 3.6f, 4.3f, 4.9f, 5.7f, .1f, 5.2f, .7f, .35f, 4.6f};
+// `flat` presses every leaf against the pane, at places measured from the soil so that they travel with the pot and
+// relax as `flat` falls, and `slide` drags them down the glass. `nuzzle` takes the tip leaf over to his shoulder.
+static void plant(V soil, V aim, float side, float length, int leaves, float s, float flat, float slide = 0, float nuzzle = 0) {
+    static const V REL[] = {{-225, -108}, {105, -72}, {-212, -262}, {115, -225}, {-118, -365}, {35, -362}, {112, 66}};
+    static const float FAN[] = {2.75f, .35f, 3.5f, -.3f, 4.4f, 5.3f, .65f};
     V c = soil + V{0, -length * .72f * s};
     V d = aim - c;
     d = d * (1 / len(d));
@@ -183,25 +189,33 @@ static void plant(V soil, V aim, float side, float length, int leaves, float s, 
         line(p, q, (15 - i * .6f) * s, (14.4f - i * .6f) * s, STEM, 2.5f);
         p = q;
     }
+    struct Leaf { V foot; float way, size; };
+    std::vector<Leaf> all;
     for (int i = 0; i < leaves; i++) {
         float t = .28f + .72f * (leaves > 1 ? i / float(leaves - 1) : 1);
         V q = along(t), tg = along(min(1.f, t + .04f)) - along(t - .04f);
         float a = std::atan2(tg.y, tg.x);
         float out = (i % 2 ? 1.f : -1.f) * (i == leaves - 1 ? .06f : .95f);
-        float flutter = std::sin(T * 2.6f + i * 1.7f) * .07f;
+        float flutter = std::sin(T * 2.6f + i * 1.7f) * .07f * (1 - flat);
         float big = (118 + (i % 3) * 22) * s * (i == leaves - 1 ? 1.05f : 1);
-        float way = a + out + flutter;
-        if (flat <= 0) { leaf(q, way, big, 0); continue; }
-        float fan = std::remainder(FAN[i % 10] - way, 2 * PI) + way;
-        V to = PANE[i % 10] - unit(FAN[i % 10]) * 55;
-        V foot = mix(q, to, flat);
-        bend(q, mix(q, foot, .5f) + V{0, -40 * flat}, foot, 4 * s, STEM);
-        float size = mix(big, 138, flat);
-        V heart = foot + unit(mix(way, fan, flat)) * (size * .45f);
-        for (int k = 1; k <= 3; k++)  // the glass clouds round it
-            oval(heart, size * (.5f + .05f * k), size * (.3f + .05f * k), WHITE, 0, .06f * flat, mix(way, fan, flat));
-        leaf(foot, mix(way, fan, flat), size, flat);
+        Leaf l{q, a + out + flutter, big};
+        if (flat > 0) {
+            float fan = std::remainder(FAN[i % 7] - l.way, 2 * PI) + l.way;
+            float size = 180 * s / .86f;
+            V foot = soil + REL[i % 7] * (s / .86f) + V{0, slide * (.75f + .08f * i)} - unit(FAN[i % 7]) * (size * .45f);
+            l = {mix(q, foot, flat), mix(l.way, fan, flat), mix(big, size, flat)};
+        }
+        if (nuzzle > 0 && i == leaves - 1)
+            l = {mix(q, V{722, 1196}, nuzzle), mix(l.way, .08f + std::sin(T * 2.05f) * .06f, nuzzle), l.size};
+        float gap = len(l.foot - q);
+        if (gap > 4) {
+            V mid = mix(q, l.foot, .5f) + V{0, -min(46.f, gap * .3f)};
+            bend(q, mid, l.foot, 10.5f * s, INK);
+            bend(q, mid, l.foot, 7.5f * s, STEM);
+        }
+        all.push_back(l);
     }
+    for (const Leaf &l : all) leaf(l.foot, l.way, l.size, flat);
 }
 
 // A terracotta pot standing at `foot`, `s` its size, its painted mark turned by `side`.
@@ -214,6 +228,13 @@ static void pot(V foot, float s, float side) {
     float x = -std::sin(side * 1.2f) * 46;
     oval(P(x, -82), 20 * s * (1 - std::fabs(x) / 130), 24 * s, CREAM, 2.5f);
     oval(P(x, -82), 8 * s * (1 - std::fabs(x) / 130), 9 * s, RED);
+}
+
+// Where a hand takes the pot, `side` -1 or 1: by the rim when it is near and low, from under it when it is up at the
+// sill, so that no hand crosses his face.
+static V grip(float side, float size) {
+    float near = (size - .66f) / .34f;
+    return {side * mix(62, 92, near) * size, mix(-30, -160, near) * size};
 }
 
 // ---- him ---------------------------------------------------------------------------------------------------------
@@ -231,6 +252,7 @@ static void arm(V s, V to, float side) {
     constexpr float a = 130;
     V d = to - s;
     float l = max(1.f, len(d));
+    if (report_reach && l > 2 * a + 2) std::fprintf(stderr, "reach %.2f s: %.0f px\n", T, l);
     if (l > 2 * a - 4) to = s + d * ((2 * a - 4) / l), d = to - s, l = 2 * a - 4;
     V n{-d.y / l, d.x / l};
     float out = max(-1.f, min(1.f, 4 * dot(n, V{side * .8f, .6f})));
@@ -293,18 +315,27 @@ static void cardigan(V n, float h, float lean) {
     for (float s : {-1.f, 1.f}) bend(n + V{s * 66, h * .68f}, n + V{s * 46, h * .72f}, n + V{s * 24, h * .7f}, 3, WOODD);
 }
 
-// Standing, his feet on the floor at `x`; `hands` are places in the room.
-static void standing(float x, const Face &f, V left, V right, float walk, float stoop) {
-    V hip{x, 1340 + stoop * .4f - std::fabs(std::sin(walk)) * 14};
+// Standing, his feet on the floor at `x`, without his arms, which `arms` draws once what he holds is down. `crouch`
+// lowers him on bending knees, to set a thing on the floor or to sit. Returns the foot of his neck.
+static V standing(float x, const Face &f, float walk, float stoop, float crouch) {
+    float bob = std::fabs(std::sin(walk)) * 14;
+    V hip{x, 1340 + stoop * .4f + crouch * .72f - bob};
     for (float s : {-1.f, 1.f}) {
         float step = walk == 0 ? 0 : std::sin(walk + (s > 0 ? PI : 0));
         V foot{x + s * 46 + step * 46, FLOOR - 14 - max(0.f, step) * 34};
-        line(hip + V{s * 36, -10}, foot, 44, 30, TROUSER, 3.5f);
+        V knee = mix(hip + V{s * 36, -10}, foot, .5f) + V{s * crouch * .42f, crouch * .06f};
+        line(hip + V{s * 36, -10}, knee, 44, 37, TROUSER, 3.5f);
+        line(knee, foot, 38, 30, TROUSER, 3.5f);
+        oval(knee, 35, 35, TROUSER);
         oval(foot + V{s * 14, 8}, 46, 21, WOODD, 3);
     }
-    V neck{x + stoop * .7f, 1010 + stoop + std::sin(T * 2) * 3 - std::fabs(std::sin(walk)) * 14};
+    V neck{x + stoop * .7f + crouch * .35f, 1010 + stoop + crouch + std::sin(T * 2) * 3 - bob};
     cardigan(neck, hip.y - neck.y + 20, neck.x - hip.x);
     head(neck + V{stoop * .3f, -90}, 82, f);
+    return neck;
+}
+
+static void arms(V neck, V left, V right) {
     arm(neck + V{-88, 46}, left, -1);
     arm(neck + V{88, 46}, right, 1);
 }
@@ -416,6 +447,38 @@ static void wall() {
     oval({850, 760}, 46, 58, rgb(0x6fa0a8), 2.5f);
 }
 
+// How far the right casement has swung into the room, from 0, shut, to 1.
+static float swung() {
+    return T < RISE ? at(10.95f, 11.5f) - at(13.2f, 13.75f) : at(IN_AT - .45f, IN_AT - .05f);
+}
+
+// Where the casement's free edge stands, hinged on the right jamb.
+static float free_edge() { return WX1 - (WX1 - (WX0 + WX1) / 2) * std::cos(swung() * 2.0f); }
+
+// Its handle, held back to where a hand can follow.
+static V handle() { return {min(free_edge() + 22, 520.f), 915}; }
+
+// Two slanting gleams that say there is glass, between `x0` and `x1`.
+static void gleam(float x0, float x1, float a) {
+    float w = x1 - x0;
+    line({x0 + w * .14f, 830}, {x0 + w * .58f, 620}, 11, 4, WHITE, 0, a);
+    line({x0 + w * .28f, 865}, {x0 + w * .62f, 705}, 5, 2, WHITE, 0, a);
+    line({x0 + w * .5f, 1080}, {x0 + w * .82f, 930}, 8, 3, WHITE, 0, a * .8f);
+}
+
+// The casement once it leaves its frame: nearer the eye, so taller at its free edge.
+static void sash() {
+    float open = swung();
+    if (open <= 0) return;
+    float fx = free_edge(), k = 1 + .15f * std::sin(open * 2.0f), mid = (WY0 + WY1) / 2, h = (WY1 - WY0) / 2;
+    std::vector<V> v{{WX1, WY0}, {fx, mid - h * k}, {fx, mid + h * k}, {WX1, WY1}};
+    poly(v, rgb(0xcfe6ee), 0, .2f);
+    C f = rgb(0xf0e3c2);
+    for (int i = 0; i < 4; i++) line(v[i], v[(i + 1) % 4], 13, 13, f, 3.5f);
+    line(mix(v[0], v[1], .3f) + V{0, 90}, mix(v[0], v[1], .75f) + V{0, 20}, 7, 3, WHITE, 0, .5f);
+    oval({fx, 915}, 11, 24, WOODD, 3);
+}
+
 static void window_frame() {
     C f = rgb(0xf0e3c2);
     for (float x : {WX0, (WX0 + WX1) / 2, WX1}) line({x, WY0}, {x, WY1}, x == (WX0 + WX1) / 2 ? 8 : 20, x == (WX0 + WX1) / 2 ? 8 : 20, f, 4);
@@ -426,6 +489,7 @@ static void window_frame() {
         poly({{x - d * 46, WY0 - 44}, {x + d * 46, WY0 - 44}, {x + d * (26 + b), 840}, {x + d * (6 + b * .4f), 960}, {x + d * (40 + b), 1200}, {x - d * 46, 1200}}, rgb(0xc9584a), 3.5f);
     }
     line({WX0 - 90, WY0 - 50}, {WX1 + 90, WY0 - 50}, 9, 9, WOODD, 3);
+    if (swung() <= 0) oval({(WX0 + WX1) / 2 + 22, 915}, 9, 22, WOODD, 3);
 }
 
 static void stand() {
@@ -459,140 +523,186 @@ static Where growth() {
     return {side < 0 ? side * .2f : side, length, leaves};
 }
 
+// The turns, the putting out, and the walk to his chair.
+static void daytime(Where g) {
+    Face f;
+    float walk = 0, x = 265, stoop = 40;
+    V hl, hr;
+    f.look = {.8f, .5f}, f.turn = .2f, f.tilt = .08f, f.mouth = .4f;
+    float turning = at(.25f, 1.7f);
+    hl = mix(V{372, 1232}, V{356, 1292}, turning), hr = mix(V{512, 1300}, V{546, 1232}, turning);
+    if (T >= 1.9f) {  // pleased, he turns his back
+        float u = at(1.9f, 2.5f);
+        x = mix(265, 205, at(2.1f, 3.6f));
+        walk = T > 2.1f && T < 3.6f ? T * 9 : 0;
+        stoop = 40 * (1 - u);
+        hl = mix(hl, V{x - 140, 1270}, u), hr = mix(hr, V{x + 130, 1270}, u);
+        f.turn = -.34f * u + .2f * (1 - u), f.look = {-.9f, 0}, f.glad = u, f.shut = u, f.tilt = -.05f;
+    }
+    if (T >= 4.0f) {  // he looks round and finds it has swung back
+        f.turn = .3f, f.look = {.9f, .3f}, f.glad = 0, f.shut = 0, f.brow = -.1f, f.mouth = .8f, f.tilt = .1f;
+        float u = 1 - at(4.0f, 4.3f);
+        x = 205, stoop = 0;
+        hl = mix(V{100, 1270}, V{65, 1270}, u), hr = mix(V{320, 1250}, V{335, 1270}, u);
+    }
+    for (float m : {5.4f, 7.05f, 8.45f})  // three mornings: step in, turn it, step back
+        if (T >= m - .1f && T < m + .9f) {
+            float u = at(m - .1f, m + .2f) - at(m + .55f, m + .9f);
+            x = mix(205, 265, u), stoop = 40 * u;
+            hl = mix(V{100, 1270}, V{372, 1240}, u), hr = mix(V{320, 1250}, V{530, 1270}, u);
+            f.mouth = .1f, f.brow = .1f;
+        }
+    if (T >= 9.6f) {
+        float u = at(9.6f, 9.95f);
+        f.brow = -.12f, f.mouth = -1, f.turn = .34f, f.look = {.9f, .1f}, f.tilt = .16f, x = 205, stoop = 0;
+        hl = mix(V{100, 1270}, V{85, 1300}, u), hr = mix(V{320, 1250}, V{267, 1100}, u);
+    }
+    V carried = SILL_POT;
+    float size = 1;
+    bool holding = false;
+    if (T >= 10.45f) {  // decided: he opens the window
+        float u = at(10.5f, 10.95f);
+        x = mix(205, 290, u), walk = u > 0 && u < 1 ? T * 9 : 0, f.brow = .12f, f.mouth = -.5f, f.tilt = .05f, f.turn = .15f, f.look = {.5f, -.3f};
+        hl = mix(V{85, 1300}, V{150, 1280}, u), hr = mix(V{267, 1100}, handle(), at(10.7f, 10.95f));
+    }
+    if (T >= 11.3f) {  // and takes hold of the pot
+        float u = at(11.3f, OUT_AT);
+        stoop = 40 * u, f.turn = .2f, f.look = {.7f, .6f};
+        hl = mix(V{150, 1280}, SILL_POT + grip(-1, 1), u), hr = mix(handle(), SILL_POT + grip(1, 1), u);
+    }
+    if (T >= OUT_AT) {  // out over the sill, onto the shelf
+        float u = at(OUT_AT, OUT_AT + 1.25f);
+        carried = mix(SILL_POT, SHELF_POT, u) + V{0, -std::sin(u * PI) * 50};
+        size = mix(1, .66f, u), stoop = 40 * (1 - u), holding = true;
+        hl = carried + grip(-1, size), hr = carried + grip(1, size);
+        f.look = {.6f, -.2f};
+    }
+    if (T >= OUT_AT + 1.3f) {  // lets go, and pulls the window to
+        float u = at(OUT_AT + 1.3f, OUT_AT + 1.55f);
+        holding = false;
+        hl = mix(SHELF_POT + grip(-1, .66f), V{150, 1280}, u), hr = mix(SHELF_POT + grip(1, .66f), handle(), u);
+        f.mouth = 0, f.look = {.6f, -.2f};
+    }
+    if (T >= 13.85f) {  // dusts off his hands
+        float u = at(13.85f, 14.05f), c = std::fabs(std::sin((T - 13.85f) * 12.5f)) * 26;
+        f.mouth = .3f, f.brow = 0, f.glad = 1, f.shut = 1, f.turn = .25f;
+        hl = mix(V{150, 1280}, V{x - 20 - c, 1220}, u), hr = mix(handle(), V{x + 30 + c, 1220}, u);
+    }
+    if (T >= 14.6f) {  // and goes across to his chair
+        float v = at(14.6f, EVENING), u = at(14.6f, 14.85f);
+        x = mix(290, 700, v), walk = T * 9, f.turn = .3f, f.glad = 0, f.shut = 0, f.look = {.8f, 0};
+        hl = mix(V{270, 1220}, V{x - 130, 1280}, u), hr = mix(V{320, 1220}, V{x + 130, 1280}, u);
+    }
+    chair_front();
+    accordion({880, 1356}, 0, -.06f);
+    V neck = standing(x, f, walk, stoop, 0);
+    bool outdoors = T >= OUT_AT + 1.3f;
+    if (!outdoors) pot(carried, size, g.side);
+    arms(neck, hl, hr);
+    if (!outdoors) {
+        float u = (1 - size) / .34f;
+        plant(carried + V{0, -176 * size}, SEAT_HEAD, g.side, holding ? mix(g.length, 600, u) : g.length, g.leaves, mix(1, .86f, u), 0);
+    }
+    if (!outdoors && !holding) head(neck + V{stoop * .3f, -90}, 82, f);  // leaves pass behind his face, never across it
+}
+
+// His bad evening in the chair, the fetching, and the good one.
+static void evening(float press, float slide) {
+    Face f;
+    chair_front();
+    if (T < RISE) {
+        float phase = T * 4.1f + std::sin(T * 2.3f) * 1.4f;
+        float open = (.5f + .5f * std::sin(phase)) * at(16.2f, 16.8f);
+        float sway = std::sin(T * 2.05f) * 16;
+        f.glad = 1, f.shut = std::fmod(T, 2.6f) < 1.9f, f.mouth = .5f + .5f * std::sin(phase * 1.3f), f.tilt = std::sin(T * 2.05f) * .12f, f.turn = -.05f;
+        f.brow = -.08f * open, f.look = {-.5f, 0};
+        if (T >= PRESS + .8f) f.shut = 0, f.glad = 0, f.turn = -.34f, f.look = {-.9f, -.5f}, f.tilt = -.04f, f.mouth = .7f, f.brow = -.12f;
+        sway *= 1 - .7f * at(PRESS + .8f, PRESS + 1.4f);
+        sway *= 1 - at(RISE - .4f, RISE);
+        seated(f, open, sway - 60 * at(PRESS, PRESS + 1.2f) * (1 - at(RISE - .4f, RISE)));
+        for (int i = 0; i < 12; i++) note(16.5f + i * .42f, i);
+        return;
+    }
+    if (T >= SAT) {  // beside him
+        f.glad = 1, f.shut = 0, f.turn = -.3f, f.look = {-.8f, .2f}, f.tilt = -.1f, f.mouth = .5f, f.brow = -.05f;
+        float open = .45f + .35f * std::sin((T - SAT) * 2.2f);
+        if (std::fmod(T - SAT, 2.4f) > 1.2f) f.shut = 1;
+        seated(f, open, std::sin(T * 2.05f) * 10);
+        pot(HOME_POT, 1, 1);
+        plant(HOME_POT + V{0, -176}, SEAT_HEAD + V{0, 40}, 1, 400, 7, .8f, 0, 0, at(SAT, SAT + 1.0f));
+        for (int i = 0; i < 6; i++) note(SAT + .1f + i * .55f, i);
+        return;
+    }
+    accordion({880, 1356}, 0, -.06f);
+    float up = at(RISE, RISE + .4f), over = at(RISE + .25f, IN_AT - .35f);
+    float x = mix(804, 290, over), crouch = 165 * (1 - up), walk = over > 0 && over < 1 ? T * 12 : 0, stoop = 0;
+    f.glad = 0, f.mouth = .4f, f.turn = -.3f, f.look = {-.8f, -.2f};
+    V hl{x - 130, 1270}, hr{x + 130, 1270};
+    V carried = SHELF_POT;
+    float size = .66f, down = 0;
+    if (T >= IN_AT - .55f) {  // the window again
+        float u = at(IN_AT - .55f, IN_AT - .4f);
+        hr = mix(hr, handle(), u), f.turn = .15f, f.look = {.6f, -.3f};
+    }
+    if (T >= IN_AT - .2f) {
+        float u = at(IN_AT - .2f, IN_AT);
+        hl = mix(hl, SHELF_POT + grip(-1, .66f), u), hr = mix(handle(), SHELF_POT + grip(1, .66f), u);
+    }
+    if (T >= IN_AT) {  // in, down off his face first, and onto the floor
+        float back = at(IN_AT, HOME - .05f);
+        carried = {mix(SHELF_POT.x, HOME_POT.x, back), mix(SHELF_POT.y, HOME_POT.y, back)};
+        size = mix(.66f, 1, back);
+        x = mix(290, 400, back), down = at(IN_AT + .35f, HOME - .05f), crouch = 180 * down, walk = back > 0 && back < .5f ? T * 12 : 0;
+        hl = carried + grip(-1, size), hr = carried + grip(1, size);
+        f.glad = 1, f.turn = .3f, f.look = {.8f, .6f};
+    }
+    if (T >= HOME) {  // lets go, straightens, and backs into his chair
+        float go = at(HOME + .12f, SAT - .05f), u = at(HOME + .08f, HOME + .35f), sit = at(SAT - .3f, SAT);
+        x = mix(400, 804, go), crouch = mix(180, 0, u) + 165 * sit, walk = go > 0 && go < 1 ? T * 12 : 0;
+        hl = mix(HOME_POT + grip(-1, 1), V{x - 110, 1290 + 100 * sit}, u), hr = mix(HOME_POT + grip(1, 1), V{x + 130, 1290 + 100 * sit}, u);
+        f.turn = -.2f, f.look = {-.6f, .5f};
+    }
+    V neck = standing(x, f, walk, stoop, crouch);
+    bool indoors = T >= IN_AT;
+    if (indoors) pot(carried, size, 1);
+    arms(neck, hl, hr);
+    if (indoors) {
+        float back = (size - .66f) / .34f;
+        plant(carried + V{0, -176 * size}, SEAT_HEAD + V{0, 40}, 1, mix(600, 400, back), 7, mix(.86f, .8f, back), press * (1 - smooth(0, .8f, back)), slide * (1 - back));
+    }
+}
+
 static void frame() {
-    V cam = key({{0, {515, 1045}}, {2.0f, {530, 1045}}, {3.6f, {550, 1060}}, {10.5f, {560, 1060}}, {12.5f, {500, 1020}},
-                 {EVENING, {560, 1050}}, {18.2f, {620, 1060}}, {PRESS, {540, 960}}, {23.6f, {540, 950}}, {HOME, {690, 1170}}, {30, {700, 1170}}});
+    V cam = key({{0, {545, 1045}}, {2.0f, {550, 1045}}, {3.6f, {550, 1060}}, {10.5f, {560, 1060}}, {12.5f, {500, 1020}},
+                 {EVENING, {560, 1050}}, {18.2f, {620, 1060}}, {20.5f, {590, 1010}}, {21.9f, {532, 885}}, {23.6f, {532, 885}},
+                 {24.6f, {500, 1020}}, {HOME, {600, 1180}}, {SAT, {690, 1170}}, {30, {700, 1170}}});
     float zoom = key({{0, {1.21f, 0}}, {2.0f, {1.17f, 0}}, {3.6f, {1.07f, 0}}, {10.5f, {1.09f, 0}}, {12.5f, {1.14f, 0}},
-                      {EVENING, {1.04f, 0}}, {18.2f, {1.12f, 0}}, {PRESS, {1.13f, 0}}, {23.6f, {1.2f, 0}}, {HOME, {1.22f, 0}}, {30, {1.3f, 0}}}).x;
+                      {EVENING, {1.04f, 0}}, {18.2f, {1.12f, 0}}, {20.5f, {1.14f, 0}}, {21.9f, {1.35f, 0}}, {23.6f, {1.37f, 0}},
+                      {24.6f, {1.13f, 0}}, {HOME, {1.14f, 0}}, {SAT, {1.22f, 0}}, {30, {1.3f, 0}}}).x;
     CX = cam.x, CY = cam.y, Z = zoom;
     Where g = growth();
     bool outdoors = T >= OUT_AT + 1.3f && T < IN_AT;
-    float press = at(PRESS - .6f, PRESS + 1.6f);
+    float press = at(20.2f, 21.8f);
+    float slide = 0;  // down the glass, a step for every note he still gets out
+    for (int i = 0; i < 6; i++) slide += 9 * at(21.9f + i * .34f, 22.02f + i * .34f);
 
     wall();
     outside();
     if (outdoors) {  // on the shelf beyond the pane
         line({300, SHELF_POT.y + 12}, {590, SHELF_POT.y + 12}, 12, 12, WOOD, 3);
         pot(SHELF_POT, .66f, g.side);
-        plant(SHELF_POT + V{0, -112}, SEAT_HEAD, g.side, 520 + 40 * press, 7 + int(press * 3), .86f, press);
-        if (press > .2f)  // breath of the glass where the leaves touch it
-            for (int i = 0; i < 5; i++) line({420.f + i * 34, 700.f + i * 60}, {470.f + i * 34, 640.f + i * 60}, 5, 2, WHITE, 0, .16f * press);
+        plant(SHELF_POT + V{0, -116}, SEAT_HEAD, g.side, 600, 7, .86f, press, slide);
     }
+    gleam(WX0, (WX0 + WX1) / 2, .2f);
+    if (swung() <= 0) gleam((WX0 + WX1) / 2, WX1, .2f);
     beyond = img;
     window_frame();
+    sash();
     lamp();
     stand();
     chair_back();
-
-    Face f;
-    if (T < EVENING) {
-        float walk = 0, x = 190, stoop = 40;
-        V hl{360, 1262}, hr{545, 1262};
-        bool holding = false;
-        f.look = {.8f, .5f}, f.turn = .2f, f.tilt = .08f, f.mouth = .4f;
-        float turning = at(.25f, 1.7f);
-        hl = mix(V{372, 1232}, V{356, 1292}, turning), hr = mix(V{512, 1300}, V{546, 1232}, turning);
-        if (T >= 1.9f) {  // pleased, he turns his back
-            float u = at(1.9f, 2.5f);
-            x = key({{1.9f, {190, 0}}, {2.2f, {190, 0}}, {3.6f, {205, 0}}}).x;
-            walk = T > 2.2f && T < 3.6f ? T * 9 : 0;
-            stoop = 40 * (1 - u);
-            hl = mix(hl, V{x - 140, 1270}, u), hr = mix(hr, V{x + 130, 1270}, u);
-            f.turn = -.34f * u + .2f * (1 - u), f.look = {-.9f, 0}, f.glad = u, f.shut = u, f.tilt = -.05f;
-        }
-        if (T >= 4.0f) {  // he looks round and finds it has swung back
-            f.turn = .3f, f.look = {.9f, .3f}, f.glad = 0, f.shut = 0, f.brow = -.1f, f.mouth = .8f, f.tilt = .1f;
-            x = 205;
-            hl = {x - 105, 1250}, hr = {x + 115, 1240};
-        }
-        // three mornings: in, turn it, out
-        for (float m : {5.4f, 7.05f, 8.45f})
-            if (T >= m && T < m + .9f) {
-                float u = at(m - .1f, m + .2f) - at(m + .55f, m + .9f);
-                x = mix(205, 195, u), stoop = 40 * u;
-                hl = mix(V{x - 105, 1250}, V{372, 1240}, u), hr = mix(V{x + 120, 1240}, V{530, 1270}, u);
-                walk = 0, f.mouth = .1f, f.brow = .1f;
-            }
-        if (T >= 9.6f) f.brow = -.12f, f.mouth = -1, f.turn = .34f, f.look = {.9f, .1f}, f.tilt = .16f, x = 205, stoop = 0, hl = {x - 120, 1300}, hr = {x + 62, 1100};
-        if (T >= 11.2f) {  // decided: he picks it up and takes it out
-            float u = at(11.2f, 12.0f);
-            x = mix(205, 195, u), stoop = 40 * u, f.brow = .12f, f.mouth = -.5f, f.turn = .2f, f.tilt = .05f, f.look = {.7f, .6f};
-            hl = mix(V{x - 120, 1300}, SILL_POT + V{-80, -80}, u), hr = mix(V{x + 62, 1100}, SILL_POT + V{80, -80}, u);
-            holding = T >= OUT_AT;
-        }
-        V carried = SILL_POT;
-        if (holding) {
-            float u = at(OUT_AT, OUT_AT + 1.3f);
-            carried = mix(SILL_POT, SHELF_POT, u) + V{0, -std::sin(u * PI) * 70};
-            x = 190, stoop = 40 * (1 - u);
-            hl = carried + V{-80, -80}, hr = carried + V{80, -80};
-        }
-        if (T >= OUT_AT + 1.3f) {  // dusts off his hands
-            float u = at(OUT_AT + 1.3f, OUT_AT + 1.8f), c = std::fabs(std::sin((T - OUT_AT) * 11)) * 26;
-            x = 190, stoop = 0, f.mouth = .3f, f.brow = 0, f.glad = 1, f.shut = 1, f.turn = .25f;
-            hl = mix(SHELF_POT + V{-60, -60}, V{x - 20 - c, 1220}, u), hr = mix(SHELF_POT + V{60, -60}, V{x + 30 + c, 1220}, u);
-            if (T >= OUT_AT + 2.6f) {  // and goes across to his chair
-                float v = at(OUT_AT + 2.6f, EVENING);
-                x = mix(190, 700, v), walk = T * 9, hl = {x - 130, 1280}, hr = {x + 130, 1280}, f.turn = .3f, f.glad = 0, f.shut = 0, f.look = {.8f, 0};
-            }
-        }
-        chair_front();
-        accordion({880, 1356}, 0, -.06f);
-        standing(x, f, hl, hr, walk, stoop);
-        if (!outdoors) {
-            V at_pot = holding ? carried : SILL_POT;
-            float s = holding ? mix(1, .66f, at(OUT_AT, OUT_AT + 1.3f)) : 1;
-            pot(at_pot, s, g.side);
-            plant(at_pot + V{0, -176 * s}, SEAT_HEAD, g.side, g.length, g.leaves, mix(1, .86f, 1 - s > 0 ? (1 - s) / .34f : 0), 0);
-        }
-        if (T < 1.9f || holding || (T >= 5.4f && T < 9.4f && (T < 6.3f || (T > 7.0f && T < 7.95f) || (T > 8.4f && T < 9.35f)))) {  // his hands in front of the pot
-            if (T < 1.9f) hand(hl, -.2f, 27), hand(hr, PI + .2f, 27);
-            else hand(hl, 0, 27), hand(hr, PI, 27);
-        }
-    } else {
-        // the evening: he plays, badly
-        float playing = T < IN_AT - .3f ? 1.f : 0.f;
-        float phase = T * 4.1f + std::sin(T * 2.3f) * 1.4f;
-        float open = (.5f + .5f * std::sin(phase)) * at(16.2f, 16.8f);
-        float sway = std::sin(T * 2.05f) * 16 * playing;
-        f.glad = 1, f.shut = std::fmod(T, 2.6f) < 1.9f, f.mouth = .5f + .5f * std::sin(phase * 1.3f), f.tilt = std::sin(T * 2.05f) * .12f, f.turn = -.05f;
-        f.brow = -.08f * open, f.look = {-.5f, 0};
-        if (T >= PRESS + 1.0f) f.shut = 0, f.glad = 0, f.turn = -.34f, f.look = {-.9f, -.5f}, f.tilt = -.04f, f.mouth = .7f, f.brow = -.12f;
-        if (T >= PRESS + 1.0f) open = mix(open, .25f, at(PRESS + 1.0f, PRESS + 1.5f)), sway *= 1 - at(PRESS + 1.0f, PRESS + 1.6f);
-        chair_front();
-        if (T < IN_AT - .3f) {
-            seated(f, open, sway);
-            for (int i = 0; i < 12; i++) note(16.5f + i * .42f, i);
-        } else if (T < HOME) {  // up, and out for it
-            accordion({880, 1356}, 0, -.06f);
-            float u = at(IN_AT - .3f, HOME);
-            float back = at(IN_AT + .2f, HOME);
-            V carried{mix(SHELF_POT.x, HOME_POT.x, back), mix(SHELF_POT.y, HOME_POT.y, ease(back * 1.7f))};  // down off his face first
-            float x = T < IN_AT + .2f ? mix(760, 230, at(IN_AT - .3f, IN_AT + .2f)) : mix(230, 400, back);
-            f.glad = 1, f.shut = 0, f.mouth = .4f, f.turn = T < IN_AT + .2f ? -.3f : .3f, f.look = {T < IN_AT + .2f ? -.8f : .8f, .3f}, f.brow = 0;
-            bool has = T >= IN_AT;
-            float rise = 1 - at(IN_AT - .3f, IN_AT + .05f);
-            standing(x, f, has ? carried + V{-78, -80} : V{x - 130, 1270}, has ? carried + V{78, -80} : V{x + 130, 1270}, T * 12, 30 * u + 190 * rise);
-            if (has) {
-                float s = mix(.66f, 1, back);
-                pot(carried, s, 1);
-                plant(carried + V{0, -176 * s}, SEAT_HEAD + V{0, 40}, 1, 400, 8, mix(.86f, .8f, back), 0);
-                hand(carried + V{-80 * s, -80 * s}, 0, 27), hand(carried + V{80 * s, -80 * s}, PI, 27);
-            }
-        } else {  // beside him
-            f.glad = 1, f.shut = 0, f.turn = -.3f, f.look = {-.8f, .2f}, f.tilt = -.1f, f.mouth = .5f, f.brow = -.05f;
-            float open2 = .45f + .35f * std::sin((T - HOME) * 2.2f);
-            if (std::fmod(T - HOME, 3.2f) > 1.6f) f.shut = 1;
-            float sw = std::sin(T * 2.05f) * 10;
-            seated(f, open2, sw);
-            pot(HOME_POT, 1, 1);
-            float nuzzle = at(HOME + .3f, HOME + 1.5f);
-            plant(HOME_POT + V{0, -176}, mix(SEAT_HEAD + V{0, 40}, V{760 + sw, 1330}, nuzzle), 1, 370, 8, .78f, 0);
-            bend({650, 1230}, {690, 1180}, {730, 1192}, 6, STEM);
-            leaf({726, 1192}, mix(-1.1f, .1f, nuzzle) + std::sin(T * 2.05f) * .06f, 100, .2f);
-            for (int i = 0; i < 6; i++) note(HOME + .4f + i * .7f, i);
-        }
-    }
+    if (T < EVENING) daytime(g);
+    else evening(press, slide);
 }
 
 // The evening and the night: how much of each light falls on a point of the frame.
@@ -608,8 +718,9 @@ static C lit(C c, float x, float y, bool open) {
     return mix(day, dark, n);
 }
 
-int main(int, char **argv) {
+int main(int argc, char **argv) {
     T = std::atoi(argv[1]) / 30.f;
+    report_reach = argc > 2;
     frame();
     std::vector<unsigned char> out(W * H * 3);
     for (int i = 0; i < W * H; i++) {

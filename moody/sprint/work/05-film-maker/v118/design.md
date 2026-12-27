@@ -16,5 +16,5 @@ After this, you know one grows toward whoever stays.
 6. He: bald crown, white tufts, a big moustache, round glasses, a mustard cardigan, slippers.
 7. Look: a storybook print with ink outlines and paper grain.
 8. Beats: turned to the light; swings back behind him; three days, longer, one leaf more each.
-9. Then: out on the shelf; he plays, badly; the leaves come flat against the glass.
+9. Then: he opens the casement, puts it out, shuts it; plays badly; close on the leaves pressed to the glass.
 10. Last: the pot beside the armchair, one leaf on his shoulder. The lean always aims at the chair.
