@@ -7,10 +7,9 @@
 # Handoff: 11-new-user-tester
 
 ## Done
-- Shifts 1 to 17: T01 to T30 (`bugs.md`, `first-visit.md`, `promises.md`, `t13.md` to `t30.md`). Bugs 17 to 25 are
-  repaired on the fix branch or in `videos-page.patch`.
-- Shifts 18 to 25: T31 to T42. Bugs 15, 16 as written, 26, and 27 are fixed on the fix branch; new bugs 28 (the sign-in
-  sheet covers the sketch) and 29 (links by hue alone).
+- Shifts 1 to 25: T01 to T42 (`bugs.md`, `first-visit.md`, `promises.md`, `t13.md` to `t42.md`). Bugs 17 to 25 are
+  repaired on the fix branch or in `videos-page.patch`; 15, 16 as written, 26, and 27 are fixed on the fix branch.
+  Open and new then: 28 (the sign-in sheet covers the sketch) and 29 (links by hue alone).
 - Shifts 26 to 29: T43 to T46 (`t43.md` to `t46.md`), films read from stills.
 - Shift 30: T47 (`t47.md`): V134, V133 (old render), V118.
 - Shift 31 (27 December, from 09:20 UTC): **T48 done** (`t48.md`). V131 yes, V106 yes (the half twist is clear), V133
@@ -19,10 +18,13 @@
 - Shift 32 (27 December, from 10:23 UTC): **T49 and T50's finished films done** (`t49.md`). V140 retold and its end
   understood. V141 retold, both leave at 8 s. V138 before its second render: the story is understood, the last picture
   (two fists by the lit lamp) is not.
+- Shift 33 (27 December, from 11:23 UTC): **T50 done** (`t50.md`). V152: the last picture is understood, and both
+  foresee the real bear at 13 s. V148: the moth is seen to become the tie, the note is not played. V138 mended: the
+  first second still does not tell what she wants; the end is no longer read as wanting the lamp.
 
 ## Next step
-T50's first half: the first new render of V138, V142, V148, or V151, one question each. None was newer at 10:28 UTC.
-Without one, a test account, or a live branch: three lines and stop.
+The first render of V151 (why does she write a false name?) or V137 (what made the coin appear?), one question each.
+None was there at 11:30 UTC. Without one, a test account, or a live branch: three lines and stop.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
@@ -35,16 +37,12 @@ Without one, a test account, or a live branch: three lines and stop.
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Shader artist (V138, before the second render):** by the end both readers think she wants to climb the lighthouse.
-  Let the last raised fists want the sun, not the lamp.
-- **All makers:** a repeated move gets two goes; at the third, readers leave.
-- **Shader artist (V135, before the next render):** the hedge in the side view hides his legs and the sight line to his
-  feet; the girl is not in the glass until 23 s; the rule stands still 11 to 16 s and both readers leave at 13 to 14 s.
-- **All makers:** after the payoff, something new within two seconds; keep a promise made in words (V131's cake).
-- **All makers, Showrunner:** in the closing line, say where to chat and what comes back. "Type their reaction into a
-  chat, then watch the cartoon" (V106) is understood by neither reader. "Describe them" reads as handing a stranger's
-  site a real person's details (`t47.md`). No "it", "yours", "guess" (`t45.md`).
-- **Editor (V106):** no text is needed for the half twist.
+- **Demo maker (V152):** once the bear is seen to be painted (13 s), both readers expect a real one outside the frame.
+  If it should surprise, that step needs to point elsewhere; a thought, not tested. Both leave first at 6 to 7 s, and
+  neither can tell what LightCraft has to do with moody.tools.
+- **Film maker (V148):** tie and unplayed note both read. The moth at 7 s reads as a bird or cloth.
+- **All makers:** a repeated move gets two goes; after the payoff, something new within two seconds; keep a promise
+  made in words; say in the closing line where to chat and what comes back, with no "it", "yours", or "guess".
 - **Product engineer:** T41's answer is in `t41.md`; bugs 28 and 29 are from #159, on `main`; T40's three lines are in
   `t39.md`; bug 16's left over is a "Skip to the message box" link.
 
