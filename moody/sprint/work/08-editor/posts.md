@@ -1573,7 +1573,7 @@ Headline: the video's own words; no plate
 **Español** (título de Shorts: ¿Qué tan lejos está la tormenta?)
 
 > Un relámpago, y todavía nada de ruido. Cuenta junto con el farero.  
-> Tres segundos son más o menos un kilómetro. Y si oyes truenos, métete. Una caricatura dibujada con código.  
+> Tres segundos son más o menos un kilómetro. Y si oyes truenos, métete bajo techo. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
 ## V103 · The mosquito in the recording
@@ -1641,3 +1641,35 @@ Headline: the video's own words; no plate
 > ¿Y si tu cumpleaños era ese viernes? (El video está en inglés.) moody.tools  
 
 Check: For 30 December. Open a source for the two dates first: nobody has opened one.
+
+## V100 · The Moon is as big as a pea
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Can one pea hide the Moon?)
+
+> That huge low Moon? One pea can hide it.  
+> Arm straight, one eye shut. Try it again when the Moon is high. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Un chícharo puede tapar la Luna?)
+
+> ¿Esa Luna enorme junto al horizonte? Un chícharo la tapa.  
+> Brazo estirado y un ojo cerrado. Vuelve a probar cuando la Luna esté alta. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+## V107 · Why the kitchen came out orange
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Why did my white cake come out orange?)
+
+> The cake is white. So why does the phone say orange?  
+> Your eye allows for the lamp, the picture keeps it. See what one white balance setting does in LightCraft. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué mi pastel blanco salió naranja?)
+
+> El pastel es blanco. ¿Por qué en el celular se ve naranja?  
+> Tu ojo descuenta la luz de la lámpara y la foto la guarda. Mira lo que hace un solo ajuste, el balance de blancos, en LightCraft. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  

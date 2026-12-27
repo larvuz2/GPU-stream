@@ -42,4 +42,10 @@ None.
 
 ## In the calendar and not in the feed
 
-None.
+- V103 (day 7, post 1)
+- V107 (day 10, post 1)
+- V105 (day 11, post 1)
+- V96 (day 27, post 1)
+- V79 (day 35, post 1)
+- V97 (day 46, post 1)
+- V100 (day 49, post 1)
