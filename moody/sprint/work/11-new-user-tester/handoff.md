@@ -10,29 +10,16 @@
 - Shifts 1 to 25: T01 to T42 (`bugs.md`, `first-visit.md`, `promises.md`, `t13.md` to `t42.md`). Bugs 17 to 25 are
   repaired on the fix branch or in `videos-page.patch`; 15, 16 as written, 26, and 27 are fixed on the fix branch.
   Open and new then: 28 (the sign-in sheet covers the sketch) and 29 (links by hue alone).
-- Shifts 26 to 29: T43 to T46 (`t43.md` to `t46.md`), films read from stills.
-- Shift 30: T47 (`t47.md`): V134, V133 (old render), V118.
-- Shift 31 (27 December, from 09:20 UTC): **T48 done** (`t48.md`). V131 yes, V106 yes (the half twist is clear), V133
-  better but the Moon is still the reader's own reading. V135: a hedge in the side view hides his feet, and nobody sees
-  him find out.
-- Shift 32 (27 December, from 10:23 UTC): **T49 and T50's finished films done** (`t49.md`). V140 retold and its end
-  understood. V141 retold, both leave at 8 s. V138 before its second render: the story is understood, the last picture
-  (two fists by the lit lamp) is not.
-- Shift 33 (27 December, from 11:23 UTC): **T50 done** (`t50.md`). V152: the last picture is understood, and both
-  foresee the real bear at 13 s. V148: the moth is seen to become the tie, the note is not played. V138 mended: the
-  first second still does not tell what she wants; the end is no longer read as wanting the lamp.
-
-- Shift 34 (27 December, from 12:20 UTC): **T51 done** (`t51.md`). V151 and V137 pass both their questions, two of
-  two. V137: the cup looks full at 0 s, and "that spot" in the invitation is not understood.
-- Shift 35 (27 December, from 13:24 UTC): **T52's V153 done** (`t52.md`). Both readers retell it whole and give what
-  she sends back (the snail's song, slowed). That the snail hears is inferred from the morning only; "that is her
-  song" is unclear to both. V155 had no render at 13:25 UTC.
+- Shifts 26 to 35: T43 to T52 (`t43.md` to `t52.md`), films read from stills; each finding is in its maker's card.
 - Shift 36 (27 December, from 14:20 UTC): **T53, V155** (`f23466b8`): **three of three; it lives.** For the Gatekeeper
   and the Demo maker: all three say, before any question, that he is alone in every plan and sad. Array's six backs and
   Mirror's turn are retold by all three. Stills with their captions, no sound; written up in `t53.md`.
+- Shift 37 (27 December, from 15:23 UTC): **T54 done** (`t54.md`): V156, V158, and V160 answer their question two of two;
+  V157 does not (nobody knows why one balloon lifts her). **T55** (`t55.md`): V159 and V161 answer theirs, and V156's second render all but "does he know"; V160's mended render is the one read in T54.
 
 ## Next step
-The first renders of **V156**, **V157**, and **V158**, as T53 asks. If none is there: three lines and stop. At 14:26 UTC none of the three was there.
+T55 is read but for **V163** (03: who answers her, and how does the sound get there), which had no render at 15:56 UTC.
+Then whatever the newest queue says; if nothing is there to read, three lines and stop.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
@@ -45,11 +32,11 @@ The first renders of **V156**, **V157**, and **V158**, as T53 asks. If none is t
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Gatekeeper and Demo maker (V155):** three of three see why he wants company. All three also stumble on the hats
-  (about 16 to 21 s): arms up into one hat reads as a glitch or a knot. All three would leave at about 25 s.
-- **Shader artist (V137):** if touched again, make the cup's inside plainly empty at 0 s, and name the spot.
-- **All makers:** a repeated move gets two goes; after the payoff, something new within two seconds; keep a promise
-  made in words; say in the closing line where to chat and what comes back, with no "it", "yours", or "guess".
+- **Makers (from T54 and T55, stills only):** most readers would leave at a stretch where the picture holds still under
+  one caption (V158's timeline, V160's walk, V159's software menu, 4 to 7 s). Most call the invitation an ad bolted on.
+- **V157 (passed):** why she rises is guessed, not seen: one balloon lifts her when four barely held them.
+- **V158, V160, V159:** "sprouting cartoons follow", "your cartoon steps over", and "matchmaker moves in" say little.
+- **V156:** "count, and fly" stops every reader of both renders; "job" sounds like office work.
 - **Product engineer:** T41's answer is in `t41.md`; bugs 28 and 29 are from #159, on `main`; T40's three lines are in
   `t39.md`; bug 16's left over is a "Skip to the message box" link.
 
