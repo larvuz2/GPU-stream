@@ -28,7 +28,7 @@ captions = [
     for i, (c, text) in enumerate(zip(cue, SHOWN, strict=True))
 ]
 scene = {
-    "size": "1080x1920", "fps": 30, "voice": "voice.wav", "timing": "timing.json", "tail": 1.0,
+    "size": "1080x1920", "fps": 30, "voice": "voice.wav", "timing": "timing.json", "tail": 0.7,
     "music": {"file": "bed.wav", "gain": 1.0}, "sounds": "none", "style": "twowings", "world": {"setting": "space"}, "cast": {},
     "beats": [{"at": "start", "title": "Wings"}],
     "camera": [{"at": "start", "view": {"at": "center", "zoom": 1.0}}],

@@ -28,6 +28,8 @@ INK, WHITE, SKIN = paper.INK, paper.WHITE, paper.SKIN
 CORAL, SAGE, HAIR, RED = (232, 108, 100), (126, 160, 122), (48, 34, 46), (214, 52, 48)
 OLD_SKIN, PLASTER, BLANKET_A, BLANKET_B = (232, 170, 140), (244, 240, 230), (90, 120, 176), (176, 122, 84)
 LAMP_AT, CAST_TO, SCALE = (540.0, 1190.0), (540.0, 870.0), 1.85
+# How long before the evening line she is gone: her, her arms, and the bird together, then the light changes.
+GONE = 0.45
 
 
 @lru_cache(maxsize=1)
@@ -97,7 +99,7 @@ def shadow(s: Sheet, hands: list[Hand]) -> None:
     m = mask[..., None] * (0.88 / 255)
     s.img[:] = (s.img * (1 - m) + np.array((34, 26, 58)) * m).astype(np.uint8)
     if hands:
-        h = hands[0]
+        h = min(hands, key=lambda one: one.capsules()[-1][0][1])
         eye = cast(h.capsules()[-1][0])
         s.oval(eye[0], eye[1], 14 * h.size, 14 * h.size, (255, 224, 150), 0)
 
@@ -156,7 +158,7 @@ def pose(t: float) -> list[Hand]:
     if t < L[6]:
         u = span(t, L[5], 0.3)
         return [her_hand((532, 1202), -28 - 14 * math.sin((t - L[5]) * 6), 0.7 + 0.45 * u), his_hand((548, 1202), -152 + 14 * math.sin((t - L[5]) * 6), 0.55 + 0.6 * u)]
-    if t < L[8]:
+    if t < L[8] - 0.1:
         # Out of step, then counted, then together, and a round over the wall.
         together = span(t, word("count"), 0.5)
         hers = 17 * math.sin((t - L[6]) * 9)
@@ -169,21 +171,36 @@ def pose(t: float) -> list[Hand]:
         return []
     if t < L[11]:
         # Her two hands: a small whole bird of her own, then let down.
-        up = span(t, L[9] + 0.1, 0.6) - span(t, word("lets"), 1.0)
+        up = span(t, L[9] + 0.1, 0.6) - span(t, word("lets"), 0.6)
         f = 15 * math.sin((t - L[9]) * 7) * up
         y = 1440 - 300 * up
         # Wrists crossed, so the thumbs meet and make one head.
         left = Hand((500, y), -152 + f, -1, (150, 1410), spread=1.1, size=0.72)
         return [her_hand((448, y), -28 - f, 1.1, 0.72), left]
-    if t < L[12]:
+    if t < walk_start():
         return [his_hand((577, 1215 + 14 * math.sin(t * 2.5)), -150 + 9 * math.sin(t * 2.5), 0.9)]
-    come = span(t, L[12] + 0.15, 0.9)
+    come = span(t, L[12] + 0.2, 0.75)
     f = 16 * math.sin(t * 6) * span(t, L[12] + 1.0, 0.3)
     # Over the invitation the two take the bird for a round.
     round_t = max(0.0, t - L[14])
     roam = np.array((55 * math.sin(round_t * 2.0), 14 * (1 - math.cos(round_t * 2.0))))
-    hers = mix((150, 1330), (532, 1202), come) + roam
-    return [her_hand(hers, -28 - f, 1.1, shoulder=(285, 1345)), his_hand(np.array((548, 1202 + 13 * (1 - come))) + roam, -152 + f, 1.1)]
+    wait = (1 - come) * math.sin(t * 2.5)
+    his = his_hand(np.array((548 + 29 * (1 - come), 1202 + 13 * (1 - come) + 14 * wait)) + roam, -152 + f + 2 * (1 - come) + 9 * wait, 0.9 + 0.1 * come)
+    dx, bob = walk(t)
+    hers = mix((362 + dx, 1500 + bob), (532, 1202), come) + roam
+    angle = mix(72.0, -28.0, come) - f
+    return [her_hand(hers, float(angle), 1.1, float(mix(0.74, 1.0, come)), shoulder=(292 + dx, 1348 + bob)), his]
+
+
+def walk_start() -> float:
+    """When she first shows at the left edge."""
+    return cues()[0][12] - 1.0
+
+
+def walk(t: float) -> tuple[float, float]:
+    """Where she is on her way in: how far left of her place, and how high her step lifts her."""
+    u = min(1.0, max(0.0, (t - walk_start()) / 1.15))
+    return -370.0 * (1 - u) ** 1.5, -16.0 * abs(math.sin(u * math.pi * 3))
 
 
 def room(s: Sheet, t: float, day: float) -> None:
@@ -273,13 +290,16 @@ def lamp(s: Sheet, on: float) -> None:
 
 def standing_girl(s: Sheet, t: float) -> None:
     """Her on her feet, her back to us and one arm up into the light; the healed hand waits at the small of her back."""
-    for x in (192, 262):
-        s.stroke([(x, 1560), (x, 1780)], INK, 40)
-        s.stroke([(x, 1780), (x + 24, 1786)], INK, 34)
-    s.poly([(160, 1310), (300, 1310), (330, 1620), (130, 1620)], CORAL, 14, 5)
-    s.stroke([(230, 1345), (230, 1600)], (190, 76, 72), 7)
+    dx, bob = walk(t)
+    # Her legs swing while she walks and stand together once she is there.
+    swing = 34 * math.sin((t - walk_start()) / 1.15 * math.pi * 3) * min(1.0, -dx / 60)
+    for x, move in ((192, swing), (262, -swing)):
+        s.stroke([(x + dx, 1560 + bob), (x + dx + move, 1780)], INK, 40)
+        s.stroke([(x + dx + move, 1780), (x + dx + move + 24, 1786)], INK, 34)
+    s.poly([(160 + dx, 1310 + bob), (300 + dx, 1310 + bob), (330 + dx, 1620 + bob), (130 + dx, 1620 + bob)], CORAL, 14, 5)
+    s.stroke([(230 + dx, 1345 + bob), (230 + dx, 1600 + bob)], (190, 76, 72), 7)
     # Her head from behind, turned just far enough to show a smiling eye and cheek.
-    x, y = 232, 1220
+    x, y = 232 + dx, 1220 + bob
     s.oval(x + 46, y + 22, 76, 80, SKIN, 6, 5)
     s.oval(x - 6, y - 4, 104, 106, HAIR, 8, 5)
     s.stroke([(x + 98, y + 14), (x + 108, y + 6), (x + 118, y + 14)], INK, 7)
@@ -287,8 +307,8 @@ def standing_girl(s: Sheet, t: float) -> None:
     s.oval(x - 50, y - 62, 30, 17, RED, 4, 4, -25)
     # Elbow out, the forearm across her back.
     for color, w in ((INK, 60), (CORAL, 48)):
-        s.stroke([(172, 1350), (88, 1475), (178, 1500)], color, w)
-    palm(s, Hand((178, 1500), 8, 1, (88, 1475), size=0.62, spread=0.9), SKIN)
+        s.stroke([(172 + dx, 1350 + bob), (88 + dx, 1475 + bob), (178 + dx, 1500 + bob)], color, w)
+    palm(s, Hand((178 + dx, 1500 + bob), 8, 1, (88 + dx, 1475 + bob), size=0.62, spread=0.9), SKIN)
 
 
 def view_at(t: float) -> tuple[float, float, float]:
@@ -297,28 +317,37 @@ def view_at(t: float) -> tuple[float, float, float]:
     push = span(t, L[3], 0.8) - span(t, L[6], 0.6)
     look = span(t, L[13] + 0.1, 0.5) - span(t, L[14] - 0.1, 0.5)
     base = mix((540, 960, 1.0), (540, 995, 1.14), push)
-    cx, cy, z = mix(base, (270, 1385, 2.0), look)
+    cx, cy, z = mix(base, (515, 945, 1.15), look)
     return float(cx), float(cy), float(z)
 
 
 def draw(t: float) -> np.ndarray:
-    """The whole picture at `t` seconds."""
+    """The whole picture at `t` seconds; as she leaves, the ward with her fades into the ward without her."""
+    gone = cues()[0][11] - GONE
+    u = span(t, gone - 0.2, 0.2)
+    if u <= 0 or t >= gone:
+        return scene(t, t < gone)
+    return mix(scene(t, True), scene(t, False), u)
+
+
+def scene(t: float, here: bool) -> np.ndarray:
+    """The ward at `t` seconds; `here` is whether she is still in her bed with her hands and bird."""
     L = cues()[0]
-    day = span(t, L[8] - 0.1, 0.25) - span(t, L[11] - 0.15, 0.25)
+    gone = L[11] - GONE
+    day = span(t, L[8] - 0.1, 0.25) - span(t, gone, 0.25)
     night = L[7] <= t < L[8]
     s = Sheet(view_at(t), (44, 52, 96))
     room(s, t, day)
-    hands = pose(t)
+    hands = pose(t) if here or t >= L[11] else []
     if night:
         # Each night the lamp goes down and comes up again, and one more flower is on her plaster.
-        dim = max(0.0, math.cos((t - L[7]) / (L[8] - L[7]) * math.pi * 4)) ** 8
+        dim = math.sin(min(1.0, (t - L[7]) / (L[8] - 0.1 - L[7])) * math.pi) ** 2
     else:
         dim = 0.0
     if hands:
         shadow(s, hands)
-    standing = t >= L[12] - 0.1
-    if not standing:
-        bed(s, 20, BLANKET_A)
+    standing = t >= walk_start()
+    bed(s, 20, BLANKET_A)
     bed(s, 670, BLANKET_B)
     nights = 1 + int(min(6.0, max(0.0, (t - L[7]) / (L[8] - L[7]) * 7)))
     flowers = nights if t >= L[7] else (1 if t >= L[5] else 0)
@@ -337,17 +366,16 @@ def draw(t: float) -> np.ndarray:
     if L[11] <= t:
         him = "tired" if t < L[12] + 0.3 else "shock" if t < L[13] else "happy"
 
-    if t < L[11] - 0.1:
+    if here and t < L[11]:
         girl(s, her, t)
     man(s, him, t, turned_away=L[2] - 0.1 <= t < L[3] + 0.15)
-    if not standing:
-        covers(s, 20, BLANKET_A)
+    covers(s, 20, BLANKET_A)
     covers(s, 670, BLANKET_B)
     if not (L[2] - 0.1 <= t < L[3] + 0.15):
         # His plaster lies on the blanket.
         plaster(s, (945, 1400), (975, 1500), (850, 1515))
-    if t < L[11] - 0.1:
-        if t < L[8]:
+    if here and t < L[11]:
+        if t < L[8] - 0.1:
             plaster(s, (135, 1400), (105, 1500), (235, 1515), flowers)
         else:
             # Sawn off: the two halves and the saw on her blanket.

@@ -21,7 +21,7 @@ from band import RATE, Band, hit, mix  # noqa: E402
 
 cues = json.loads((HERE / "cues.json").read_text())
 words, L = cues["words"], cues["lines"]
-length = words[-1]["e"] + 1.0 + 0.4
+length = words[-1]["e"] + 0.7 + 0.4
 
 
 def at(name: str, nth: int = 0) -> float:
