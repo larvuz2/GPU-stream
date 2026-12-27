@@ -31,17 +31,16 @@
 
 ## Weakest parts of V147
 
-- On his back (13.6 to 16.4 s) his head reads oddly, and his arms only lie on the grass.
-- In the close mill shot (22.7 to 24.7 s) the stone hides most of the wheat; the burst and the flour carry it.
+- On his back (13.6 to 16.4 s) the slip at 14.4 to 15.4 s is small: the knees fold, and the stone drops only a little.
+- In the close mill shot (22.7 to 24.7 s) the wheat bends flat at both sides, but the stone fills the middle.
 - His standing poses are much alike, with bent knees; the limbs are smooth tubes.
 - The invitation starts while flour still pours (24.5 s), and the last wide picture has small figures.
 
 ## Checks
 
 - Contact sheets at one frame a second, the first three seconds, the safe zones, faces and hands enlarged, every third
-  frame around 7 to 10, 16.3 to 19.3, and 22 to 28 s. `codespell` on `v147/` and its `.json`.
-- Not checked: playback at speed or on a phone, the sound by ear (only measured), no fresh reader, the frames of the last
-  build one by one (its changes after the strips are the flick's place, the final camera, and the baker's waving arm),
+  frame of 2.6 to 5.6, 7 to 10, 13.4 to 19.3, and 22 to 30 s. `codespell` on `v147/` and its `.json`.
+- Not checked: playback at speed or on a phone, the sound by ear (only measured), no fresh reader,
   `scorecheck.py` (the music is ducked 19.5 dB under the line). `pre-commit` is not installed here; no code outside
   `moody/` changed.
 - The factory's `setup.sh` stops here: run from an extracted folder it misses `../../tools/setup.py`, and nps.gov is not

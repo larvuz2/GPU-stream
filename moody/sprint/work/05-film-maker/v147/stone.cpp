@@ -427,8 +427,8 @@ static Pose pushing(int how, float a, float go) {
         p.face = EFFORT, p.side = -1, p.tilt = .1f, p.look = {-1, 0}, p.kl = p.kr = 1, p.el = -1, p.er = -1, p.under = true;
     } else {
         float k = 24 * s;
-        p = {F(-262, 50), F(-334, 50), F(-392, 88), F(-420, 8), F(-318, 4), F(-166 + k, 84 + k), F(-150 - k, 172 - k)};
-        p.face = EFFORT, p.side = 1, p.tilt = -.45f, p.look = {1, 0}, p.kl = p.kr = -1, p.el = -1, p.er = 1, p.under = true;
+        p = {F(-262, 50), F(-334, 50), F(-394, 100), F(-452, 16), F(-300, 2), F(-166 + k, 84 + k), F(-150 - k, 172 - k)};
+        p.face = EFFORT, p.side = 1, p.tilt = -.12f, p.look = {1, 0}, p.kl = p.kr = -1, p.el = -1, p.er = 1, p.under = true;
     }
     return p;
 }
@@ -586,6 +586,8 @@ static void film() {
         p.lf = p.lf + slid, p.rf = p.rf + slid;
         float buckle = at(14.45f, 14.8f) * (1 - at(15.1f, 15.45f));
         if (buckle > .5f) p.face = AGOG;
+        for (V h : {p.lh, p.rh})
+            for (int i = -2; i <= 2; i++) line(h + OUT * -14, h + OUT * (26.f - 4 * std::abs(i)) + UP * (i * 11.f), 4, 1, mix(SAGE, rgb(0x3f5a38), .7f));
         man(p, white, true);
         for (int i = 0; i < 3; i++) {  // sweat
             float f = std::fmod(T * 1.7f + i / 3.f, 1.f);
@@ -670,6 +672,11 @@ static void film() {
         basinBack(since > 0 ? 3 : 9);
         baker({452, 1560 - at(23.5f, 23.8f) * std::fabs(std::sin(T * 11)) * 34}, .82f, 0, 0, at(23.5f, 23.8f) * .8f, false);  // he jumps for joy
         stone(rolled(a) + V{turn * 26, std::fabs(turn) * 8}, a / R + turn * 1.1f, .95f);
+        for (int i = 0; i < 4 && since > 0; i++)
+            for (float side : {-1.f, 1.f}) {
+                float press = clamp01(.55f + .45f * side * turn + since * .25f - i * .12f);
+                ear({165 + side * (62.f + i * 17), 1444}, -PI / 2 + side * mix(.25f, 1.45f, press), 1.05f - i * .06f);
+            }
         basinFront();
         flour(since);
         wheatFly(since < 1.4f ? since : -1);
