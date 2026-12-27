@@ -1,0 +1,27 @@
+{
+  "card": "V118",
+  "title": "The plant that leaned the wrong way",
+  "style": "code film, flat storybook print in our own C++",
+  "feature": "a film drawn by code",
+  "takeaway": "After this, you know one grows toward whoever stays.",
+  "claims": [
+    {
+      "text": "Describe them in a chat, get a cartoon.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "cta": {
+    "angle": "swap",
+    "words": "Who do you end up beside? Describe them in a chat, get a cartoon.",
+    "at": 24.8
+  },
+  "credits": [
+    "C++ helpers from this seat's earlier films",
+    "MuseScore General soundfont (MIT)",
+    "Sonic Pi samples (CC0)",
+    "Kokoro voice"
+  ],
+  "seconds": 30.0,
+  "sound": "draft",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v118/make.py --factory <factory tools> --reader <read_aloud.py>"
+}
