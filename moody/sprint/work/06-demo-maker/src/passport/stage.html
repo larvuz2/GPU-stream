@@ -237,13 +237,16 @@ function border(t) {
   bust(mix(255, 195, step), 960, mix(350, 300, step), { t, gx: .9, mouth: t > T.not + .4 ? (glad ? 'o' : 'flat') : 'smile', brow: t > T.not ? -.8 : .3, wide: bump(t, T.not + .2, 1), lid: blink(t, 1.4) });
   // the dummy, set down in the line with the luggage
   if (line2) {
-    const in_ = back((t - T.dummy + .5) / .6), x = mix(-300, 470, in_);
+    const in_ = back((t - T.dummy + .5) / .6), x = 480;
+    // set down from below the counter, so it crosses nobody's face on the way
+    g.save(); g.translate(0, (1 - in_) * 560);
     box(x - 190, 1330, 150, 190, '#8a5a32', 18); box(x - 150, 1300, 70, 40, '#5d3526', 10); box(x - 190, 1390, 150, 16, '#e9b94a');
     bust(x, 1090, 250, { t, dummy: true, nose: false, mouth: 'none', spots: 0, hat: true, gx: .7 });
+    g.restore();
   }
   // the counter in front
   box(0, 1340 + 0, 1080, 40, '#a8704a'); box(0, 1380, 1080, 540, '#7a4a33'); for (let x = 60; x < 1080; x += 250) box(x, 1430, 180, 330, '#6a3d2a', 14);
-  if (line2) {
+  if (t >= T.dummy + .1) { // the label, once the dummy it hangs from stands there
     const x = 420; line([[x - 40, 1350], [x + 10, 1420]], 5, INK);
     g.save(); g.translate(x + 20, 1450); g.rotate(.14 + Math.sin(t * 3) * .05); box(-132, -38, 270, 76, '#fbf1d4', 10); oval(-112, 0, 8, 8, INK); g.font = '28px "Archivo Black"'; g.textAlign = 'center'; g.fillStyle = INK; g.fillText('SHOP DUMMY', 16, 10); g.restore();
   }
