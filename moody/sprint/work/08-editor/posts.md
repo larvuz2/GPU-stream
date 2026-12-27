@@ -2211,3 +2211,98 @@ Headline: Where is the inside?
 > (El video está en inglés.)  
 
 Check: Passed, with its final sound. The claim of one ring twice as long rests on the sprint's own computation and search summaries: try it with paper. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V122 · Knock until it sings
+
+Headline: Why is it humming?
+
+**English** (Shorts title: Knock fast enough and a door hums)
+
+> Three knocks. Nobody opens. So he knocks faster.  
+> Somewhere past twenty a second, knocks turn into a note. A cartoon with SoundCraft.  
+> Describe who is loudest near you in a chat at moody.tools, then play your video.  
+
+**Español** (título de Shorts: Si tocas muy rápido, la puerta zumba)
+
+> Tres toquidos. Nadie abre. Así que toca más rápido.  
+> Pasando unos veinte por segundo, los toquidos se vuelven nota. Una caricatura con SoundCraft.  
+> Cuenta en un chat de moody.tools quién hace más ruido cerca de ti, y reproduce tu video.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. Its two facts (the hum past twenty a second, and 440 as a tuning A) come from search summaries: open a source before posting. SoundCraft was driven by a sprint script, so the post says "with SoundCraft" and nothing about the agent. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V124 · They are the glue
+
+Headline: No glue. So why?
+
+**English** (Shorts title: Two strong people, two notepads)
+
+> Two notepads, no glue, and two strong people cannot pull them apart.  
+> Then a child does something very small. A cartoon drawn in code.  
+> Describe what you both grab, in a chat at moody.tools, and cartoon rivals act it out.  
+
+**Español** (título de Shorts: Dos forzudos y dos libretas)
+
+> Dos libretas, sin pegamento, y dos forzudos no pueden separarlas.  
+> Luego un niño hace algo muy pequeño. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools qué se pelean ustedes, y dos rivales de caricatura lo actúan.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. Nobody has tried it with two notepads, and its two sources were read only as search summaries: do both before posting. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V135 · Step back, and you will see your shoes
+
+Headline: Can he see his shoes?
+
+**English** (Shorts title: How far back to see your shoes?)
+
+> He wants to see his shoes. So he steps back. And back.  
+> A flat mirror has other ideas. A cartoon drawn in code.  
+> Describe the outfit that left the house by mistake, in a chat at moody.tools. A cartoon follows.  
+
+**Español** (título de Shorts: ¿Qué tan atrás para verte los zapatos?)
+
+> Quiere verse los zapatos. Así que da un paso atrás. Y otro.  
+> Un espejo plano opina otra cosa. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools qué ropa se te escapó de la casa por error. Sale una caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. The post makes no claim of its own; the film's rule about flat mirrors is geometry, and no page was opened for it. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V141 · Two chairs
+
+Headline: How will she cross?
+
+**English** (Shorts title: Two chairs and a flooded street)
+
+> The street is under water. She has two chairs and someone to reach.  
+> Watch what she brings with her. A cartoon drawn in code, with hardly a word.  
+> Describe the silliest thing you ever hauled across town, in a chat at moody.tools, and watch it animated.  
+
+**Español** (título de Shorts: Dos sillas y una calle inundada)
+
+> La calle está bajo el agua. Ella tiene dos sillas y alguien a quien llegar.  
+> Fíjate en lo que trae. Una caricatura dibujada con código, casi sin palabras.  
+> Cuenta en un chat de moody.tools qué cosa rara cargaste por la ciudad, y mírala animada.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V140 · A letter to next door
+
+Headline: One door away
+
+**English** (Shorts title: The longest way to next door)
+
+> She is so angry she writes to number eight.  
+> The letter goes by van, train, and ship, and lands one door away. A cartoon drawn in code.  
+> Describe the racket that comes through your wall, in a chat at moody.tools, and watch a noisy cartoon.  
+
+**Español** (título de Shorts: El camino más largo a la casa de al lado)
+
+> Está tan enojada que le escribe al número ocho.  
+> La carta viaja en camioneta, tren y barco, y llega a la puerta de al lado. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools qué escándalo cruza tu pared, y mira una caricatura ruidosa.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
