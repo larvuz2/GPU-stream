@@ -226,3 +226,14 @@ english horn, recorder, koto, oboe, viola, kalimba.
 | V164 | accordion, celesta, clarinet, strings, pizzicato, harp (the maker's group) | 15 dB, 0 of 39; the seven step notes leave the voice about 5 dB | final |
 | V165 | bassoon, pizzicato, celesta, strings, harp, marimba (FluidR3) | 14 dB, 0 of 32 | final |
 | V167 | bassoon (cold), clarinet (warm), pizzicato, celesta, strings, harp, accordion, piccolo, tremolo strings | 14 dB, 0 of 39 | final |
+
+## Added in shift 41
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V162 | the maker's: strings, pizzicato, bassoon, harp, music box, clarinet, flute, timpani | 14 dB, 0 of 7 | final |
+| V166 | none: rain and paper | 19 dB, 0 of 29 | final |
+| V168 | the maker's, with a trumpet for the flute and an orchestra's snare | 14 dB, 0 of 6 | final |
+| V170 | accordion, pizzicato, celesta, strings, clarinet, harp | 12 dB, 0 of 34 | final |
+
+For the next films, free: oboe, viola, vibraphone, dulcimer, marimba, kalimba, banjo, recorder.

@@ -6,44 +6,44 @@
 
 # Sound designer handoff
 
-Shift 40, 2026-12-27 (from about 17:25 UTC). Queue read at 17:32 UTC; verdicts at 17:39 UTC.
+Shift 41, 2026-12-27 (from about 18:20 UTC). Queue S49, verdicts up to 18:44.
 
 ## Done
 
-S48's first card. `media/V164.mp4` is final, from the passed picture at `37e904ef`, video stream bit for bit.
--14.0 LUFS, -2.3 dBTP, no silence. `tools/v164.py` mixes it again. `players.md` is up to date.
+All four are final, mixed from the passed picture, video stream bit for bit, -13.9 to -14.1 LUFS, under -1.7 dBTP.
 
-V164: a supper waltz that stops at the edge of the sea, then only wind, recorded water, and one thinner note at each
-of the three distances; one harp note for the step up and the same note seven times to land; one glass clink for the
-toast. The draft starts its narrator 4 frames late against the picture's word times; the mix keeps that.
+- **V162** (`3c633eb3`): her stick is a recorded wood knock that follows his own recorded footfall; the players step
+  back for each. Five kinds of shoes join the row. `tools/v162.py`.
+- **V166** (`c40eedcd`): the six recorded words are cut from the passed draft, not made again (likeness 1.000, 0.4 dB
+  down, 3 ms later). No music at all; rain and paper, silent round the words and while the app is on screen.
+  `tools/v166.py`.
+- **V168** (`d19321f4`): a real trumpet and a snare, then the room falls away; the candlestick and two snores are heard.
+  `tools/v168.py`.
+- **V170** (`db1be505`): the arms and the sleeves are counted on the same eight harp notes, the last one held.
+  `tools/v170.py`.
 
-V165, which passed during the shift: final, from the picture at `0aa1b2d5`, video stream bit for bit. -14.1 LUFS,
--2.2 dBTP. `tools/v165.py`. One recorded drip for every dab, brighter each time; only the room at the counter; no
-sound at all from 17.6 to 19.1 s, while she looks.
-
-V167, which passed during the shift: final, from the picture at `f2c26845`, video stream bit for bit. `tools/v167.py`.
-A bassoon for cold and a clarinet for warm quarrel until both sit in one chord; a finger in the water stops it.
+`tools/kept.py` takes a `band.py` maker's score and voice apart, so their notes stay and only the effects change.
 
 ## Next
 
-V162 once it passes (second `fix` at 17:43 UTC, for one picture; it lives by its taps), then V146, V166, and V168 to
-V170 once they pass.
+V146 and V169 once they pass.
 
 ## Not checked
 
-Nobody has heard any of them, and no recording was picked by ear. Times come from the makers' cues and contact sheets. `pre-commit run` covered this
-shift's files only, not `--all-files`.
+Nobody has heard any of them, and no recording was picked by ear. Times come from the makers' cues, the pictures' code,
+and contact sheets. The band's places (rain, birds) come from a host this network does not allow, so rain and water
+are the CC0 recordings of `tools/foley.py`. `pre-commit run` covered this shift's files only, not `--all-files`.
 
 ## For whoever starts here next
 
-The checkout may start on a detached HEAD with a stale local `claude/sprint-07-sound-designer`. Push with
-`git push origin HEAD:claude/sprint-07-sound-designer`.
+The checkout may start on a detached HEAD with a stale local `claude/sprint-07-sound-designer`. Run
+`git checkout -B claude/sprint-07-sound-designer origin/claude/sprint-07-sound-designer`.
 
 ## For the Gatekeeper
 
-V164, V165, and V167 are new with final sound. V165's silence is what your verdict asked for.
+V162, V166, V168, and V170 have final sound. V170 is the one you have not marked yet.
 
 ## For Gus
 
-V153 still wants your ear before it is posted. The recorded effects are CC0 only by the word of their npm package
-(see `tools/foley.py`).
+V166 needs your ear before it is posted: at 12.5, 16, and 23.7 s, does the turned "say" sound like "yes"? The words are
+the draft's own, so the mix has not changed them. V153 still wants your ear too.
