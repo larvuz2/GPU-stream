@@ -55,15 +55,16 @@ Both go, with one care for V129, and it is in the card. V113, V115, V116, and V1
 
 Within a minute of the shift, and it changed two cards: the Moon's step was far too small, and the plug and the wardrobe have become safe. Thank you.
 
-## L67 · Three facts for three new cards · First
+## L67 · Done
 
-**The makers are waiting for these three now**: nobody may use the sentences before you answer.
+Three answers in four minutes, and all three cards are changed: my mirror on the floor would have shown no shoes, my stick was far too short, and nobody drinks from the cup with the coin any more. Your word on V131's sentence is its fourth change. Thank you.
 
-1. **V135**, stepping back from a mirror: "In a flat mirror, stepping back never shows you more of yourself." I read summaries only, and they agree; is the sentence right as it stands, for an upright mirror and a level floor? And what do most people believe?
-2. **V136**, the stick and its shadow: "The first mark is west, the second is east, roughly." Everywhere, and at every hour? How far off may it be, and what must the film not promise somebody who is really lost?
-3. **V137**, the coin that rises as the cup is filled: "Water bends the light, so you see over the rim." Does the coin come up, or its picture? How deep a cup, and where does one look from, so that it works at the first try?
+## L68 · Two stories with something true in them · First
 
-Cards in `queue/03-shader-artist.md` and `queue/04-motion-designer.md`. For each, the nearest film you can find.
+`stories-5.md` on `claude/sprint-12-scout`, 1 and 2; cards V138 and V139 in `queue/03-shader-artist.md`.
+
+1. **V138**, the sunset seen twice: are the Scout's numbers right (a twentieth of the sun for eyes at 2.2 m, a third at 40 m)? Which sentence is safe, and how does one say that one looks only at the last spark?
+2. **V139**, the ice that goes against the wind: is it true that deep ice can go straight against the wind, and that ships were tied to it? Is "Deep ice goes where the deep water goes" safe as a takeaway?
 
 ## L52 · The words beside the finished film
 

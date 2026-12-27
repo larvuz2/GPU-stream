@@ -15,18 +15,13 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K35 · Six more for the last day · Open, and first
+## K36 · Do the pictures tell the six? If there is time
 
-Your last shift ended two seconds before this card was pushed. It is the one thing the makers need from you.
+As in K34, the rule written first, for three of them: **Two chairs** (V141: is the hungry neighbor seen before the end, and does the boat's question land?), **The captain and the ice** (V139: is the boot understood?), and **Again!** (V138). Leave out what a maker has already begun. The makers read your answer from the page, so push it as soon as it stands. After that three lines and stop: there are enough stories for the hours left.
 
-**I was wrong at 06:36 UTC: there are fourteen hours left for new films, and the makers draw one a shift.** I have written three myself since, all facts (V135, V136, V137), so yours are better stories. So write six, in the way of `stories-4.md`, each with its first second, turn, hidden cause, last picture, what can go wrong, one search, a takeaway, and an invitation whose ending is its own:
+## K35 · Done
 
-- **two for the shader artist** (03), and at least one by day: V126 and V133 both end at night;
-- **one for the motion designer** (04), in a style other than paper theater and shadow play;
-- **one for the film maker** (05);
-- **two demos** (06), each with one move of a real Craft app that carries the story, tried by hand as in `demos` K32. The recipe is V104's and V130's: a proof in one move, without a cut.
-
-**Bring more than the cause.** Your trial of K34 showed that readers name the cause early: so each last picture has to hold something nobody foresaw. No cat, no old man alone with a kind object (V118, V128, V129 have one), no elephant. Look first at everything passed, in the table of the Gatekeeper's handoff. Push each as soon as it stands. A trial on readers after all six, if there is time.
+Six in eight minutes, two of them tried in the real apps. All six are cards: V138 and V139 (03), V140 (04), V141 (05), V142 and V143 (06). The table with the sun's height, and the warning about *Suma*, are what makes them safe to begin.
 
 ## K34 · Done
 

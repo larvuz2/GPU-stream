@@ -16,7 +16,7 @@ a commit message, or a branch name.
 
 ## C14 · Enough stories to the end
 
-Makers draw one film an hour until 22:21 UTC, so about thirteen more each at the most, and in practice every other shift goes into a `fix`. K35 asks the Scout for six; keep three open cards a seat, and none that could not enter the fifteen.
+Makers draw one film an hour until 22:21 UTC, so about thirteen more each at the most, and in practice every other shift goes into a `fix`. The Scout brought six (V138 to V143); keep three open cards a seat, and none that could not enter the fifteen.
 
 ## C11 · V108 · Done
 
