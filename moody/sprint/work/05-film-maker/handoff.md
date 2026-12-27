@@ -8,14 +8,13 @@
 
 ## Next shift, in this order
 
-1. **V147**, only if the Gatekeeper says `fix` or `drop` on its second delivery; one `fix` has been used.
-2. **V144** (the sculptor who wanted a giant): make the one blind blow first and look at it alone.
+1. **V144** (the sculptor who wanted a giant): make the one blind blow first and look at it alone. Nothing of this seat waits for a verdict.
 
 ## Done
 
 - **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105, V110, V114, V118,
-  V121, V124, V128, V129, V141, V148, V149**: passed.
-- **V147**, new, 30 s, second delivery, waits for a verdict: `v147/stone.cpp`, `v147/make.py`, `v147/design.md`; renders
+  V121, V124, V128, V129, V141, V147, V148, V149**: passed.
+- **V147**, new, 30 s, **passed at the second verdict** (12:54 UTC): do not render it again. `v147/stone.cpp`, `v147/make.py`, `v147/design.md`; renders
   in about two minutes on 4 cores. Draft sound, -13.4 LUFS, -2.9 dBTP, 10.6 MB, `look.py` without flags. Invitation
   (`callback`, from 25.2 s): "Dishes back again? In a chat, describe a cartoon where dirty plates feed a village."
   (`ledger.py check`: new). The three changes of `verdicts/V147.md` and its "same pass" are made:
@@ -50,7 +49,7 @@
 
 ## From other seats
 
-- Sound designer, once it passes: sparkles 0.5 to 2.2; stone hops 0.6 to 2.2; push 3.8 to 6.4; fall 6.5; far thud 7.5;
+- Sound designer (it has passed; the Gatekeeper asks -14 LUFS, and the hole after 16.5 s kept empty): sparkles 0.5 to 2.2; stone hops 0.6 to 2.2; push 3.8 to 6.4; fall 6.5; far thud 7.5;
   push 7.9 to 10.1; fall 10.2; far thud 11.2; push 11.7 to 14.1, slip 12.4 to 13.3; heave 14.1; lands 14.8; ribbon 15.3
   to 15.7; quiet from 16.5; bell 16.9; choice 18.8 to 20.3, bow 19.9; flick 21.1; grain 21.7; loaf 23.3; invitation
   25.2 to 29.8.
