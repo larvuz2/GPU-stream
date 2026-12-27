@@ -1,0 +1,306 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "tail": 1.0,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "twowings",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "Wings"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "ward",
+   "kind": "ward",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": {
+    "word": "half",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "she",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Half a bird\ncannot fly."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "she",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "so",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "She has one arm\nin plaster."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "slowly",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "So does the old\ngrump beside her."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "slowly",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "thumb",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Slowly, here\ncomes his hand."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "thumb",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "two",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Thumb hooks\ninto thumb."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "two",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "they",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Two wings!"
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "they",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "night",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "They flap badly,\ncount, and fly."
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "night",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "her",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "Night after night."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "her",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "alone",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Her plaster\ncomes off."
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "at": {
+    "word": "alone",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "perfect",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Alone, she makes\na whole bird."
+  },
+  {
+   "id": "c10",
+   "kind": "caption",
+   "at": {
+    "word": "perfect",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "that",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Perfect.\nShe lets it sink."
+  },
+  {
+   "id": "c11",
+   "kind": "caption",
+   "at": {
+    "word": "that",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "a",
+    "nth": 3,
+    "off": -4
+   },
+   "text": "That evening,\nhe has half a bird."
+  },
+  {
+   "id": "c12",
+   "kind": "caption",
+   "at": {
+    "word": "a",
+    "nth": 3,
+    "off": -2
+   },
+   "until": {
+    "word": "her",
+    "nth": 2,
+    "off": -4
+   },
+   "text": "A second wing\narrives."
+  },
+  {
+   "id": "c13",
+   "kind": "caption",
+   "at": {
+    "word": "her",
+    "nth": 2,
+    "off": -2
+   },
+   "until": {
+    "word": "who",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Her other hand stays\nbehind her back."
+  },
+  {
+   "id": "c14",
+   "kind": "caption",
+   "at": {
+    "word": "who",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "describe",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Who rescued your\nhalf-done job?"
+  },
+  {
+   "id": "c15",
+   "kind": "caption",
+   "at": {
+    "word": "describe",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "a",
+    "nth": 5,
+    "off": -4
+   },
+   "text": "Describe that day\nin a chat;"
+  },
+  {
+   "id": "c16",
+   "kind": "caption",
+   "at": {
+    "word": "a",
+    "nth": 5,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "a shadow play\nstarts."
+  },
+  {
+   "id": "c17",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}

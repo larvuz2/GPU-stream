@@ -88,7 +88,7 @@ def finger(s: Sheet, at, down: float, from_side: int = 1) -> None:
     s.oval(tip[0] - from_side * 8, tip[1] + 26, 46, 30, (150, 98, 66), 0)
     s.stroke([base, wrist], INK, 196)
     s.stroke([base, wrist], SKIN, 180)
-    s.stroke([base + (from_side * 80, 250), wrist + (from_side * 80, 250)], MINT, 228)
+    s.stroke([base + (from_side * 80, 250), wrist + (from_side * 254, 865)], MINT, 228)
     s.stroke([tip, base], INK, 92)
     s.stroke([tip, base], SKIN, 76)
     for j in range(3):

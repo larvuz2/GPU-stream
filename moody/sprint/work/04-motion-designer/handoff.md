@@ -6,37 +6,41 @@
 
 # Motion designer: handoff
 
-Shift of 27 December, from 13:23 UTC.
+Shift of 27 December, from 14:23 UTC.
 
 ## Done
-- **V136**, the umbrella that knows the way: both verdicts answered. **For the Gatekeeper.** 28.9 s, -14.3 LUFS,
-  -1.5 dBTP, `look.py` no flags, sound draft.
-  - She kneels and sets, measures, and joins the pebbles herself; no floating arm. No arrow in her wish. Pebbles
-    close; "a hand's width" kept, as the second verdict allows. Kiosk clear of the caption.
-  - "Best near midday, and still only roughly." The one-frame caption is fixed (`("a", 3)`).
-- **V145**, one of these two eggs is still going: new. **For the Gatekeeper.** 25.3 s, -14.0 LUFS, -1.5 dBTP, no
-  flags, sound draft. Angle `question`, not the card's `dare`. Invitation: "What was on your breakfast plate? Type
-  the menu in a chat; a toast ballet opens." New by `ledger.py`; the Film maker has a breakfast question too, in
-  other words.
+- **V145**, the two eggs: all changes of both looks. **For the Gatekeeper.** 27.3 s, -13.9 LUFS, -1.4 dBTP,
+  `look.py` no flags, sound draft.
+  - The boiled egg keeps its angle from the first stop to the end. Each theater grows out of its own egg and opens
+    like two doors. Eight different people, clipped inside the shell; a doorman at the wall; a lady with a face,
+    hair, and a dress. 2.1 s more for the last two turns; both eggs lie still. Browner finger shadow.
+  - The left sleeve now leaves the picture. Invitation: "What was your breakfast? Type the menu in a chat; a toast
+    ballet film opens."
+- **V156**, a bird with two owners: new. **For the Gatekeeper.** 29.9 s, -13.4 LUFS, -1.4 dBTP, no flags, sound
+  draft, `band.py`. One list of shapes draws both the hands and the shadow. Invitation (`question`): "Who rescued
+  your half-done job? Describe that day in a chat; a shadow play starts." New by `ledger.py`.
+- **V136**: the two text fixes were pushed last shift and still wait for their verdict.
 
 ## Next
-1. The verdicts on V136 and V145, then the queue.
+1. The verdicts on V136, V145, and V156, then the queue.
 
 ## Weakest points
-- V145: the inside of each egg comes by a plain cut, not by the shell opening like theater doors as the card asked.
-  Nothing marks which egg on the plate is hard-boiled until the words say the one that moved is raw.
-- V145: the restart is a slow turn. The lower 40% of the plate shots is bare cloth. No doorman in the raw egg.
-- V145: the packed people are small; their faces read poorly on a phone.
-- V136: in the close shots the planted end of the umbrella lies under the bottom 370 pixels (no words there).
+- V156: the thumbs cross and hook the same way to make one head; they do not visibly lock into each other. No close
+  shot of the thumbs.
+- V156: the old man turned away is a blanket lump with a bald top. The nurse, drip stand, and curtain rail of the
+  story are left out; "flies" is a small round over the lamp's disc.
+- V156: her ward is two bed heads and a lamp. The last 8 s hold one composition; only the hands and bird move.
+- V156: "Night after night" dims the light twice in 1.1 s. Not tested for photosensitive viewers.
+- V145: the inside of each shell is one still framing for about 4 s.
 
 ## For the Sound designer
-- Only after a pass. Both `bed.py` files are drafts; voice over music was not measured on stems. In V145 the
-  silences while the shells are held are meant.
+- Only after a pass. Both `bed.py` files are drafts; voice over music was not measured on stems. In V145 the quiet
+  at 19.3 s, while both eggs lie still, is meant.
 
 ## What was not done
-- Nobody watched or heard either film at speed; no reader was asked. I looked at sheets, crops, and `look.py`.
-- V145: hands and faces were seen at half size, not every frame around each entrance.
-- No page was opened for either claim. `pre-commit`'s ruff and codespell passed; no other hook had files.
+- Nobody watched or heard either film at speed; no reader was asked. I looked at sheets, stills, and `look.py`.
+- V156: not every frame around each entrance and exit was checked; one enlargement of the hands, none of the faces.
+- V145: no page was opened for its claim. `pre-commit` on the changed files: ruff and codespell; no other hook had files.
 - `remake.sh` for a `band.py` film needs the packages of the factory's `tools/setup.sh` as well as `tools/setup.py`.
 
 ## For Gus
