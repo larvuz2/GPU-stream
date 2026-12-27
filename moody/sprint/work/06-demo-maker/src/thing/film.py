@@ -27,16 +27,20 @@ HEARD = [("groan0", 0.0, 2.4), ("groan1", 7.0, 2.4), ("groan2", 11.0, 2.0), ("gr
 """Each bounce, the second it sounds, and for how long."""
 LINES = [
     (2.55, "Something in the wall is groaning.", "something in the wall|is *groaning*", {}),
-    (4.7, "She records it.", "she *records* it", {}),
+    (4.7, "What is it?", "what *is* it?", {}),
     (5.85, "Twice as fast.", "*twice as fast*", {}),
     (9.55, "Twice as fast again.", "twice as fast *again*", {}),
     (13.05, "And again.", "and *again*", {}),
     (17.0, "A snail!", "a *snail!*", {}),
-    (21.0, "Half. Half. Half.", "*half. half. half.*", {}),
-    (24.55, "Type your eeriest noise into a chat, and watch a cartoon snail sing back.",
-     "type your eeriest noise|into a chat, and watch|a cartoon snail *sing back*", {"size": 46}),
+    (18.1, "", "she *sings it back*", {"until": 19.3}),
+    (19.4, "", "too *fast* for a snail", {"until": 20.9}),
+    (21.0, "So she slows it down.", "so she *slows it down*", {}),
+    (22.6, "", "that is *her* song", {"until": 24.4}),
+    (24.55, "Describe your eeriest noise in a chat; a cartoon snail hums it back.",
+     "describe your eeriest noise|in a chat; a cartoon snail|*hums it back*", {"size": 46}),
 ]
-"""Each line's second, what is said, what is shown, and what differs in its caption."""
+"""Each line's second, what is said, what is shown, and what differs in its caption; an empty line is only shown,
+over a sound that must be heard."""
 
 
 def main(folder: Path) -> None:

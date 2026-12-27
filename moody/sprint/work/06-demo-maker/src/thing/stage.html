@@ -266,13 +266,13 @@ function bedroom(t) {
     arm(hx - 110, hy + 180, hx - 170, hy + 330, 190, 1300, .3);
     /* the snail, asleep to it: a question over its head */
     if (t >= 19.3 && t < 21) { g.font = `${90 * back((t - 19.3) / .3)}px "Archivo Black"`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('?', 815, 880); }
-    if (t >= 18.3 && t < 21) { box(640, 912, 310, 68, 30, '#12101a'); g.font = '34px "Archivo Black"'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('hears nothing', 795, 958); }
   }
 }
 /* The snail large: the camera has found it under the paper. */
 function closeup(t) {
   g.fillStyle = '#4a2c5e'; g.fillRect(0, 0, 1080, 1920);
   for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,220,240,.05)'; g.fillRect(i * 220, 0, 100, 1400); }
+  g.save(); g.translate(0, 190);
   path('M110 1130 Q90 520 540 470 Q990 520 970 1130Z', '#1a0f26');
   path('M110 1130 Q90 520 540 470 Q330 560 80 690Z', '#e6d3c4');
   g.fillStyle = '#e9d8c4'; g.fillRect(0, 1125, 1080, 130); g.fillStyle = '#6b3f3c'; g.fillRect(0, 1255, 1080, 700);
@@ -281,8 +281,7 @@ function closeup(t) {
   const k = back((t - 14.95) / .5);
   snail(560, 1130, mix(1.6, 2.35, k), t, true, false);
   notes(540, 640, t, 1.3);
-  /* a fingertip for scale */
-  g.save(); g.translate(905, 1010); g.rotate(-.95); box(-70, -40, 140, 330, 70, SKIN); oval(0, 8, 42, 52, '#f7cfb4'); path('M-48 130 q48 20 96 0', null, BLUSH, 7); g.restore();
+  g.restore();
 }
 /* A neighbor in a nightshirt and cap, woken. */
 function neighbor(x, y, s, color, t, i) {
@@ -357,7 +356,9 @@ window.frame = (t) => {
   else {
     /* the camera: close on shadow and eyes at first, pulls back, leans toward the wall with each step */
     const out = ease((t - .5) / 1.4), z = mix(1.22, 1, out) + .05 * ease((t - 7) / 6) - .02 * ease((t - 17.9) / .6);
-    g.translate(540, 1000); g.scale(z, z); g.translate(-mix(520, 540, out), -mix(930, 1000, out));
+    /* the middle step is seen closer, at the wall, so the three doublings are not one picture three times */
+    const near = t < 14.1 ? ease((t - 11) / .35) : 1 - ease((t - 14.1) / .35);
+    g.translate(540, 1000); g.scale(z * (1 + .24 * near), z * (1 + .24 * near)); g.translate(-mix(mix(520, 540, out), 620, near), -mix(mix(930, 1000, out), 1010, near));
     bedroom(t);
   }
   g.restore();

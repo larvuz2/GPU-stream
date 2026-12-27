@@ -17,10 +17,11 @@
 
 - Not heard: the whole film stands on its sound, and I only measured it. Does the song come through in the old man
   and the humming? The excerpts are 2 to 2.6 s of each step, so only the last two steps hold all six notes.
-- No fresh reader saw it; not watched at full speed, sheets and single frames only.
-- The "hears nothing" label is words doing what the picture should; the question mark alone may not carry it.
-- The close-up of the snail (14.9 to 16.7 s) has an empty lower third.
-- The voice never says why she speeds it up, and nothing says the strip on the tablet is shorter in words.
+- One fresh reader saw the stills of the first cut and told the story, unsure why she sings and slows it down, and
+  confused by "type your noise". Since then: four captions (three over sound, no voice), a new invitation, the
+  middle step seen closer, the close-up reframed. No reader has seen this cut.
+- That reader would leave at 9 to 10 s without sound: girl, tablet, a shorter strip, three times.
+- Not watched at full speed: sheets and single frames only.
 - moody.tools/ai-music-generator/ was read: it says recordings are imported into SoundCraft, and names no speed
   change. The film shows the app's own Varispeed; the command was sent by script, not by the agent (in the claims).
 
