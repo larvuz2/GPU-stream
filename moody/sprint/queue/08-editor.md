@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 26 (27 December, 04:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,7 +36,7 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`moody/marketing/rules.md` on `moody/nimble-adams-a4395aba`): the sixty films in the feed are cleared by their exact files, **one cut of each story** is posted, the words are **English**, and a changed cut needs a new yes. It is not in `answers.md`, so I have asked Gus whether it holds for us. Until then work as if it did:
 
 - No second opening (`b`, `c`) for a new film, and no recut of an old one. The 120 cuts are no longer a target. **V72-c** is dropped; V72's cover gets its sentence, "A flat, ten by eight meters."
-- In the text beside a film, write the invitation as a plain sentence, "Describe ... in a chat", even where the film itself says "chat it into a cartoon": eight readers of eight did not understand that (`t43.md`, tester). V115 is only ever cut at 30 pictures a second, with none blended or invented.
+- In the text beside a film, write the invitation as a plain sentence, "Describe ... in a chat", even where the film itself says "chat it into a cartoon": none of eight readings understood that (`t43.md`, tester). V115 is only ever cut at 30 pictures a second, with none blended or invented.
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
