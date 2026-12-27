@@ -2876,3 +2876,41 @@ Headline: Who can hush this?
 > (El video está en inglés.)  
 
 Check: Passed; its sound is final. The text and cover leave out the visitor. A short called *Burglar Sitter* has a near name and could not be opened: somebody should look at it first. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V146 · Two porters and a sleeping hippo
+
+Headline: Who is being stubborn?
+
+**English** (Shorts title: Two porters and a sleeping hippo)
+
+> Two porters, one sleeping hippo, and only one of them can walk.  
+> Try it with a broom: slide two fingers slowly together under it, and see where they meet. A cartoon drawn in code.  
+> Who never gives way at home? Describe one standoff in a chat at moody.tools, and watch it animated.  
+
+**Español** (título de Shorts: Dos mudanceros y un hipopótamo dormido)
+
+> Dos mudanceros, un hipopótamo dormido, y solo uno puede caminar.  
+> Pruébalo con una escoba: pon dos dedos debajo, júntalos despacio y mira dónde se encuentran. Una caricatura dibujada con código.  
+> ¿Quién nunca cede en tu casa? Describe un pleito de esos en un chat de moody.tools y míralo animado.  
+> (El video está en inglés.)  
+
+Check: The picture passed; wait for the new mix (its final sound was sent back). Before posting, somebody tries the broom: it takes ten seconds, and its source was read only as search summaries. Never say the hands meet "in the middle". Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V170 · Eight socks
+
+Headline: Who is missing this?
+
+**English** (Shorts title: Eight socks)
+
+> He fishes for supper. Up comes a sock, then seven more, then a sweater with eight sleeves.  
+> When luck is that good, somebody is missing it. A cartoon drawn in code.  
+> Fished out something odd? Describe it in a chat at moody.tools, and get a cartoon made from your description.  
+
+**Español** (título de Shorts: Ocho calcetines)
+
+> Pesca para la cena. Sale un calcetín, luego siete más, y luego un suéter con ocho mangas.  
+> Cuando la suerte es tanta, a alguien le hace falta. Una caricatura dibujada con código.  
+> ¿Pescaste algo raro? Descríbelo en un chat de moody.tools y recibe una caricatura hecha con tu descripción.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is final. A story. The text and cover do not say whose sweater it is. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
