@@ -191,8 +191,9 @@ Players are the maker's, read from their scripts and credits, with what was adde
 | V150 | the maker's: accordion, bassoon, clarinet, celesta, harp, pizzicato, slow strings, timpani; recorded creaks, wind, rain | not noted | final |
 | V151 | the maker's: accordion, bassoon, clarinet, celesta, harp, marimba, pizzicato, slow strings, trombone; recorded cup and cloth | not noted | final |
 | V147 | the maker's: flute, clarinet, bassoon, cello, harp, pizzicato, upright bass, strings, slow strings, xylophone, timpani, tubular bells; recorded grass, stone, cloth, grain | 14 dB, 0 of 7 | final |
-| V154 | the maker's: clarinet, pizzicato, celesta, harp, music box, silent from the tear to the new sea; recorded tear, sea, wood | 14 dB, 2 of 31 (4 dB at 16.0 s; 6 dB, rounded down, at 27.0 s) | final |
+| V154 | the maker's: clarinet, pizzicato, celesta, harp, music box, silent from the tear to the new sea; recorded tear, sea, wood | 14 dB, 0 of 31 (bed lowered at 16 and 27 s) | final |
 | V153 | SoundCraft's bounces of a soundfont choir, bare, with their own overtones; a celesta under the invitation | 0 of 21; no bounce shares a half second with a line | final |
+| V136 | the maker's: accordion, pizzicato, celesta, clarinet, bassoon, harp, marimba, slow strings; recorded tear, stones, cloth, goat, clock, steps | 13 dB, 0 of 37 | final |
 
 Pizzicato, clarinet, celesta, and harp are in nearly all of these: **for the next films** take none of them. Free:
 english horn, recorder, koto, oboe, viola, kalimba.

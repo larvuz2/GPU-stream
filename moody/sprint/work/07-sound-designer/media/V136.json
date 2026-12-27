@@ -1,0 +1,31 @@
+{
+  "card": "V136",
+  "title": "The umbrella that knows the way",
+  "style": "map story",
+  "feature": "motion videos made in a chat",
+  "takeaway": "After this, you can find east, roughly, with an umbrella, two pebbles, and a quarter of an hour.",
+  "claims": [
+    {
+      "text": "Mark where a shadow ends, wait a quarter of an hour, and mark it again: the first mark is west and the second east, best near midday, and roughly at any hour.",
+      "source": "https://www.artofmanliness.com/skills/survival/find-direction-without-compass/ (as the Launch lead's L67 cites it, from search results; no page was opened by this seat)"
+    },
+    {
+      "text": "In a quarter of an hour the shadow has moved a hand's width.",
+      "source": "computed by this seat from solar geometry for a 1 m upright, latitudes 30 to 50 north, three seasons, 9:00 to 15:00 solar time: the tip moves 6 to 36 cm in 15 minutes, median 11 cm; a shorter umbrella moves it less. Nobody has tried it outdoors."
+    }
+  ],
+  "cta": {
+    "angle": "question",
+    "words": "Who got your family lost? In a chat, describe that trip; a cartoon goat trots in.",
+    "at": 21.3
+  },
+  "credits": [
+    "Voice: Kokoro (af_bella)",
+    "Music: accordion, pizzicato, celesta, clarinet, bassoon, harp, marimba, and slow strings of MuseScore General (MIT), played by band.py",
+    "Lettering: Arvo (OFL)",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 28.9,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v136.py <empty work folder>"
+}
