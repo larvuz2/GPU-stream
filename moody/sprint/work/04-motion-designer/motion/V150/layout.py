@@ -11,23 +11,23 @@ HERE = Path(__file__).parent
 CUES = {
     "wind1": ("wind", 0), "was1": ("was", 0), "again": ("again", 0), "was2": ("was", 1), "storm": ("storm", 0),
     "jammed": ("jammed", 0), "held": ("held", 0), "gone": ("gone", 0), "waited": ("waited", 0), "rain": ("rain", 0),
-    "cluck": ("cluck", 0), "spat": ("spat", 0), "path": ("saw", 0), "keep": ("keep", 0),
+    "cluck": ("cluck", 0), "spat": ("spat", 0), "path": ("saw", 0), "keep": ("ever", 0), "open": ("open", 0),
 }
 LINES = [
-    (None, "A tin rooster loved a hen."),
-    (("the", 0), "The wind turned him. There she was!"),
+    (None, "A tin rooster\nloved a hen."),
+    (("he", 0), "He had to face the wind.\nThere she was!"),
     (("again", 0), "Again! There she was!"),
-    (("then", 0), "Then came a storm. He could lose her!"),
-    (("so", 0), "So he jammed his axle with a twig."),
-    (("he", 2), "He held still. And she was gone."),
-    (("he", 3), "He waited, even in the rain."),
+    (("then", 0), "Then came a storm.\nHe could lose her!"),
+    (("so", 0), "So he jammed his axle\nwith a twig."),
+    (("he", 3), "He held still.\nAnd she was gone."),
+    (("he", 4), "He waited,\neven in the rain."),
     (("then", 1), "Then, behind him: cluck!"),
-    (("he", 4), "He spat out the twig, and saw her path."),
-    (("weathercock", 0), "A weathercock faces the wind."),
-    (("keep", 0), "Keep missing somebody? Type that day into a chat and watch its cartoon circle round."),
+    (("he", 5), "He spat out the twig,\nand saw her path."),
+    (("ever", 0), "Ever kept missing\nsomebody?"),
+    (("in", 1), "In a chat,\ntype how;"),
+    (("a", 5), "a paper rooster\nwill act it out."),
     (("open", 0), "Open moody.tools"),
 ]
-
 
 def cue(word: tuple[str, int] | None, off: int = 0):
     """A word cue of the scene, or its start."""

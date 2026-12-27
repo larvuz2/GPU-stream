@@ -6,37 +6,42 @@
 
 # Motion designer: handoff
 
-Shift of 27 December, from 10:23 UTC.
+Shift of 27 December, from 11:24 UTC.
 
 ## Done
-- **V140 passed** at its second verdict: render it no more.
-- **V150**, the weathercock and the hen. Paper theater, 29.9 s, -14.6 LUFS, -1.2 dBTP, `look.py` no flags, sound draft.
-  **The Showrunner dropped this card at 10:28 UTC** (K38: six readers of storyboards, none saw that he jams
-  himself). I began at 10:24 on the queue of 09:25 and saw the drop only after the film was rendered.
+- **V151**, the town that was a trap: made, judged `fix` at `8bca85c4`, and the three changes made. 27.7 s,
+  -14.3 LUFS, -1.5 dBTP, `look.py` no flags, sound draft. **For the Gatekeeper.**
+  - The bow has its own line; the hats go up in silence; she beams, looks, sees, and follows their eyes to the dog.
+  - The window is curtained until he pulls it open. Tiny people stand at the crossroads on the maps: one, then two
+    with a bench, then a hut. The first reader sits. The first picture and the sign are lower.
+  - New invitation: "Could your pet be mayor? Describe its big day in a chat, where cartoon neighbors cheer."
+- **V150**, the weathercock and the hen, its one more try: the three changes of its verdict. 29.1 s, -14.6 LUFS,
+  -1.2 dBTP, no flags, sound draft. **For the Gatekeeper.**
+  - "So he jammed his axle with a twig." is word for word. The ring is about 7 s, lower, the hen clear of the captions.
+  - New thing: she leaves an egg on the path, and a chick opens it. Voice 1.12.
+  - "A weathercock faces the wind." went to save time; the second line now says "He had to face the wind."
+  - Invitation: "Ever kept missing somebody? In a chat, type how; a paper rooster will act it out."
 
 ## Next
-1. **Showrunner:** judge or discard V150. It differs from what was dropped: a line says the act ("So he jammed his
-   axle with a twig"), the twig blows in and he drives it home in close, and a dashed hen marks the empty spot.
-   No reader has seen this version. If it goes to the Gatekeeper, ask first: why did he stop turning?
-2. V151, the town that was a trap.
+1. Verdicts on V151 and V150, then V136.
 
-## Weakest points of V150
-- The ring runs from 20 s to the end, about 10 s; hearts and evening are all that is new in it.
-- The invitation, "... watch its cartoon circle round", is a stiff sentence, and 14 words said fast.
-- Voice speed is 1.19, to keep under 30 s.
-- In the low views her path is two small bare patches that may not read as a path.
-- At the top of the ring the hen comes close under the caption.
+## Weakest points
+- V151: the tiny people on the maps are a few pixels high; many will miss them. The street map at about 16 s still
+  reads as a second subject. The townspeople's turned heads are only shifted faces.
+- V151: the caption slip was not checked again on the two hats in the first 3 s at full size.
+- V150: "type how" is terse. The egg is small, and the chick shows for about 2 s.
 
 ## For the Sound designer
-- Only if V150 passes. `motion/V150/bed.py` is a draft; voice over music was not measured on stems. Rain, cluck,
-  and the turning vane want recorded sounds.
+- Only after a pass. Both `bed.py` are drafts; voice over music was not measured on stems. V151: the cup could knock
+  twice, hers and his.
 
-## What failed or was not done
-- I looked at stills and measurements only; nobody watched or heard the film at speed. No reader was asked.
-- The one claim rests on search results; no page was opened.
-- The invitation is new by the factory's ledger; no close match among the four makers' `cta` lines.
-- `ruff` and `codespell` passed on the new code and notes; `pre-commit` was not run.
-- `factory/tools/setup.sh` fails when unpacked outside the repository; I ran its `apt-get` and `pip` lines by hand.
+## What was not done
+- I looked at stills, sheets, and measurements; nobody watched or heard either film at speed. No reader was asked.
+- V151's final render: contact sheet looked at, hands and faces not enlarged again.
+- V151's claim rests on search results (Wikipedia, Atlas Obscura); no page was opened.
+- Both invitations are new by the factory's ledger and share no four words in a row with the four makers' `cta` lines
+  (132 files, checked before the last change of V151's line, then that line alone again).
+- `ruff` and `codespell` passed on what I touched; `pre-commit` was not run.
 
 ## For Gus
 - Nothing new.

@@ -15,12 +15,13 @@ LINES = [
     (("got", 0), "Got you!"),
     (("but", 0), "But it is there,\nhe said."),
     (("her", 2), "Her readers went\nlooking, and stayed."),
-    (("she", 1), "She bowed. The hats\nwere for the dog."),
+    (("she", 1), "She bowed."),
+    (("the", 0), "The hats were\nfor the dog."),
     (("some", 0), "Some mapmakers really\ndid hide invented places,"),
     (("to", 0), "to catch whoever\ncopied them."),
     (("could", 0), "Could your pet\nbe mayor?"),
-    (("in", 0), "In a chat,\ndescribe the ceremony:"),
-    (("your", 1), "your cartoon\nhas bunting."),
+    (("describe", 0), "Describe its big day\nin a chat,"),
+    (("where", 0), "where cartoon\nneighbors cheer."),
     (("open", 0), "Open moody.tools"),
 ]
 

@@ -103,7 +103,12 @@
      "off": 0
     },
     "keep": {
-     "word": "keep",
+     "word": "ever",
+     "nth": 0,
+     "off": 0
+    },
+    "open": {
+     "word": "open",
      "nth": 0,
      "off": 0
     }
@@ -114,17 +119,17 @@
    "kind": "caption",
    "at": "start",
    "until": {
-    "word": "the",
+    "word": "he",
     "nth": 0,
     "off": -5
    },
-   "text": "A tin rooster loved a hen."
+   "text": "A tin rooster\nloved a hen."
   },
   {
    "id": "c1",
    "kind": "caption",
    "at": {
-    "word": "the",
+    "word": "he",
     "nth": 0,
     "off": -2
    },
@@ -133,7 +138,7 @@
     "nth": 0,
     "off": -5
    },
-   "text": "The wind turned him. There she was!"
+   "text": "He had to face the wind.\nThere she was!"
   },
   {
    "id": "c2",
@@ -163,7 +168,7 @@
     "nth": 0,
     "off": -5
    },
-   "text": "Then came a storm. He could lose her!"
+   "text": "Then came a storm.\nHe could lose her!"
   },
   {
    "id": "c4",
@@ -175,32 +180,32 @@
    },
    "until": {
     "word": "he",
-    "nth": 2,
+    "nth": 3,
     "off": -5
    },
-   "text": "So he jammed his axle with a twig."
+   "text": "So he jammed his axle\nwith a twig."
   },
   {
    "id": "c5",
    "kind": "caption",
    "at": {
     "word": "he",
-    "nth": 2,
+    "nth": 3,
     "off": -2
    },
    "until": {
     "word": "he",
-    "nth": 3,
+    "nth": 4,
     "off": -5
    },
-   "text": "He held still. And she was gone."
+   "text": "He held still.\nAnd she was gone."
   },
   {
    "id": "c6",
    "kind": "caption",
    "at": {
     "word": "he",
-    "nth": 3,
+    "nth": 4,
     "off": -2
    },
    "until": {
@@ -208,7 +213,7 @@
     "nth": 1,
     "off": -5
    },
-   "text": "He waited, even in the rain."
+   "text": "He waited,\neven in the rain."
   },
   {
    "id": "c7",
@@ -220,7 +225,7 @@
    },
    "until": {
     "word": "he",
-    "nth": 4,
+    "nth": 5,
     "off": -5
    },
    "text": "Then, behind him: cluck!"
@@ -230,37 +235,52 @@
    "kind": "caption",
    "at": {
     "word": "he",
-    "nth": 4,
+    "nth": 5,
     "off": -2
    },
    "until": {
-    "word": "weathercock",
+    "word": "ever",
     "nth": 0,
     "off": -5
    },
-   "text": "He spat out the twig, and saw her path."
+   "text": "He spat out the twig,\nand saw her path."
   },
   {
    "id": "c9",
    "kind": "caption",
    "at": {
-    "word": "weathercock",
+    "word": "ever",
     "nth": 0,
     "off": -2
    },
    "until": {
-    "word": "keep",
-    "nth": 0,
+    "word": "in",
+    "nth": 1,
     "off": -5
    },
-   "text": "A weathercock faces the wind."
+   "text": "Ever kept missing\nsomebody?"
   },
   {
    "id": "c10",
    "kind": "caption",
    "at": {
-    "word": "keep",
-    "nth": 0,
+    "word": "in",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "a",
+    "nth": 5,
+    "off": -5
+   },
+   "text": "In a chat,\ntype how;"
+  },
+  {
+   "id": "c11",
+   "kind": "caption",
+   "at": {
+    "word": "a",
+    "nth": 5,
     "off": -2
    },
    "until": {
@@ -268,10 +288,10 @@
     "nth": 0,
     "off": -5
    },
-   "text": "Keep missing somebody? Type that day into a chat and watch its cartoon circle round."
+   "text": "a paper rooster\nwill act it out."
   },
   {
-   "id": "c11",
+   "id": "c12",
    "kind": "caption",
    "at": {
     "word": "open",

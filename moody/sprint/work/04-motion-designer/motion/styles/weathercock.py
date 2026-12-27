@@ -209,6 +209,11 @@ class State:
             return track(when - 0.08, turns, 0.0) - 47.5 * max(0.0, late - 0.8 * (1 - math.exp(-late)))
 
         self.walk_to = walk(t)
+        # Her egg is laid the first time she is on the near side once the question has been asked.
+        laid = next(w for w in np.arange(at["keep"] + 1.4, at["keep"] + 12, 1 / 30) if math.sin(math.radians(walk(w))) > 0.72)
+        self.egg_at = math.radians(walk(laid))
+        self.egg = t - laid
+        self.hatch = t - at["open"] - 0.5
         moved = math.cos(math.radians(walk(t + 0.03))) - math.cos(math.radians(walk(t - 0.03)))
         self.walking = abs(walk(t + 0.03) - walk(t - 0.03)) > 0.6
         self.heading = 1.0 if moved > 0 else -1.0
@@ -503,6 +508,26 @@ def missing_hen(st: Stage3, s: State) -> None:
     st.sheet(oval(px - 80, py - 188, 6, 6, n=8), (255, 250, 232), 0.0, 1, 0.0, s.missing)
 
 
+def egg(st: Stage3, s: State) -> None:
+    """The one new thing of the second round: an egg left on the path, which a chick opens at the end."""
+    if s.egg < 0:
+        return
+    px, py = st.at(R * math.cos(s.egg_at), 0, R * math.sin(s.egg_at))
+    pop = spring(s.egg / 0.6)
+    rock = 9 * math.sin(s.egg * 14) * math.exp(-s.egg * 1.5) + 7 * math.sin(s.t * 26) * (-0.6 < s.hatch < 0)
+    st.sheet(oval(px, py + 6, 54, 13), (40, 56, 36), 0.0, 1, 0.0, 0.35)
+    if s.hatch < 0:
+        st.sheet(spline(place([(0, -96), (30, -74), (40, -34), (26, -4), (0, 4), (-26, -4), (-40, -34), (-30, -74)], (px, py), rock, pop, pop)), (253, 246, 226), 0.35, 8)
+        return
+    up = spring(s.hatch / 0.5)
+    st.sheet(oval(px, py - 36 - 30 * up, 32, 32), (250, 208, 60), 0.3, 6)
+    for side in (-1, 1):
+        st.sheet(oval(px + side * 11, py - 42 - 30 * up, 4.5, 5.5), INK, 0.0, 1, 0.0)
+    st.sheet([(px - 10, py - 30 - 30 * up), (px + 10, py - 30 - 30 * up), (px, py - 14 - 30 * up)], (236, 140, 50), 0.2, 3)
+    st.sheet(place([(-40, -34), (-22, -50), (-8, -34), (8, -52), (22, -36), (40, -46), (26, -4), (0, 4), (-26, -4)], (px, py)), (253, 246, 226), 0.35, 8)
+    st.sheet(place([(-28, -10), (-14, -26), (2, -14), (16, -28), (30, -8), (16, 8), (-14, 6)], (px + 22 + 50 * up, py - 96 - 40 * up + 60 * up * up), 40 * up), (253, 246, 226), 0.3, 6)
+
+
 def hearts(st: Stage3, s: State) -> None:
     """While she goes round, his chimney's smoke comes out as paper hearts."""
     for i in range(5):
@@ -552,10 +577,11 @@ def draw(t: float, at: dict) -> np.ndarray:
     """The whole picture at `t` seconds."""
     s = State(t, at)
     st = Stage3(*camera(t, at))
-    st.view(s.elev, mix(1330.0, 1125.0, s.rise))
+    st.view(s.elev, mix(1330.0, 1245.0, s.rise))
     horizon = sky(st, s)
     meadow(st, s, horizon)
     washing(st, s)
+    egg(st, s)
     behind = math.sin(math.radians(s.walk_to)) < -0.02
     if behind:
         hen(st, s)

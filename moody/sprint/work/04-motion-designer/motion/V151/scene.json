@@ -150,14 +150,29 @@
     "off": -2
    },
    "until": {
+    "word": "the",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "She bowed."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "the",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
     "word": "some",
     "nth": 0,
     "off": -4
    },
-   "text": "She bowed. The hats\nwere for the dog."
+   "text": "The hats were\nfor the dog."
   },
   {
-   "id": "c8",
+   "id": "c9",
    "kind": "caption",
    "at": {
     "word": "some",
@@ -172,7 +187,7 @@
    "text": "Some mapmakers really\ndid hide invented places,"
   },
   {
-   "id": "c9",
+   "id": "c10",
    "kind": "caption",
    "at": {
     "word": "to",
@@ -187,7 +202,7 @@
    "text": "to catch whoever\ncopied them."
   },
   {
-   "id": "c10",
+   "id": "c11",
    "kind": "caption",
    "at": {
     "word": "could",
@@ -195,33 +210,33 @@
     "off": -2
    },
    "until": {
-    "word": "in",
+    "word": "describe",
     "nth": 0,
     "off": -4
    },
    "text": "Could your pet\nbe mayor?"
   },
   {
-   "id": "c11",
+   "id": "c12",
    "kind": "caption",
    "at": {
-    "word": "in",
+    "word": "describe",
     "nth": 0,
     "off": -2
    },
    "until": {
-    "word": "your",
-    "nth": 1,
+    "word": "where",
+    "nth": 0,
     "off": -4
    },
-   "text": "In a chat,\ndescribe the ceremony:"
+   "text": "Describe its big day\nin a chat,"
   },
   {
-   "id": "c12",
+   "id": "c13",
    "kind": "caption",
    "at": {
-    "word": "your",
-    "nth": 1,
+    "word": "where",
+    "nth": 0,
     "off": -2
    },
    "until": {
@@ -229,10 +244,10 @@
     "nth": 0,
     "off": -4
    },
-   "text": "your cartoon\nhas bunting."
+   "text": "where cartoon\nneighbors cheer."
   },
   {
-   "id": "c13",
+   "id": "c14",
    "kind": "caption",
    "at": {
     "word": "open",

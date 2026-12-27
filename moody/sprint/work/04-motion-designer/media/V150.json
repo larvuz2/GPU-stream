@@ -5,15 +5,22 @@
  "feature": "motion videos made in a chat",
  "takeaway": "After this, you know that a weathercock looks to where the wind comes from.",
  "claims": [
-  {"text": "A weathercock faces the wind.", "source": "https://en.wikipedia.org/wiki/Weather_vane and https://web.extension.illinois.edu/treehouse/airpressure.cfm?Slide=10, read as search results only; the pages were not opened"}
+  {
+   "text": "He had to face the wind. (a weathercock faces the wind)",
+   "source": "https://en.wikipedia.org/wiki/Weather_vane and https://web.extension.illinois.edu/treehouse/airpressure.cfm?Slide=10, read as search results only; the pages were not opened"
+  }
  ],
- "cta": {"angle": "callback", "words": "Keep missing somebody? Type that day into a chat and watch its cartoon circle round.", "at": 22.666},
+ "cta": {
+  "angle": "callback",
+  "words": "Ever kept missing somebody? In a chat, type how; a paper rooster will act it out.",
+  "at": 21.68
+ },
  "credits": [
   "Voice: Kokoro (bm_fable)",
   "Music: harp, pizzicato, clarinet, celesta, strings, timpani, bassoon, and accordion of MuseScore General (MIT), played by band.py",
   "Objects: Sonic Pi samples (CC0)"
  ],
- "seconds": 29.9,
+ "seconds": 29.1,
  "sound": "draft",
  "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V150"
 }

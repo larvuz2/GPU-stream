@@ -7,4 +7,5 @@
 - Moving when nobody acts: clouds, smoke, grass, washing, tail, the hen's pecking.
 - One number: the wind's angle turns the rooster, walks the hen, and streams the smoke and washing away from it.
 - Beats: spin, there she is; twice more; storm; the twig caught and driven home; an empty spot, dashed; rain at
-  dusk; cluck behind him; he spits it out; the view rises and the two bare patches are one ring; hearts.
+  dusk; cluck behind him; he spits it out; the view rises and the two bare patches are one ring; hearts;
+  she leaves an egg on the path, and a chick opens it.

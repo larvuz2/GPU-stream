@@ -35,7 +35,9 @@ NIGHT = (58, 52, 86)
 
 # Seconds, cut to the voice.
 STAIN, DREW, NAMED, NAME, COPY, GOT, BUT, THERE, GROW, BOW, HATS, DOG, SOME, CATCH, COULD, CHAT, CART, OPEN = (
-    1.07, 2.16, 4.11, 5.56, 6.26, 7.45, 8.24, 8.58, 9.55, 11.62, 12.43, 13.1, 13.7, 16.9, 18.38, 19.64, 21.6, 23.12)
+    1.07, 2.16, 4.11, 5.56, 6.26, 7.45, 8.24, 8.58, 9.55, 11.62, 12.43, 15.08, 15.8, 18.98, 20.49, 21.74, 23.52, 24.92)
+# She sees that the hats are not for her, then follows their eyes to the dog.
+UNSEEN, FOLLOW = 13.3, 14.0
 
 
 def bob(t: float, k: float = 0.0, amp: float = 4.0) -> float:
@@ -153,12 +155,13 @@ def dog(s, x, y, r, t, d: int = 1, happy: bool = True, chain: float = 0.0) -> No
         s.oval(cx, hy + 1.95 * r + drop, 0.12 * r, 0.12 * r, CHERRY, 0)
 
 
-def townie(s, x, y, t, who: int, look: int = 0, hat: float = 0.0, mood: str = "happy", k: float = 1.0) -> None:
+def townie(s, x, y, t, who: int, look: int = 0, hat: float = 0.0, mood: str = "happy", k: float = 1.0, sits: bool = False) -> None:
     """A townsperson: a baker, an old gardener, or a child, each with a hat that `hat` lifts off."""
     coat = (TEAL, BROWN, CHERRY)[who]
     size = (1.0, 0.95, 0.72)[who] * k
     for dx in (-24, 24):
-        s.stroke([(x + dx * size, y - 100 * size), (x + dx * size, y - 8)], INK, 26 * size)
+        knee = [(x + dx * 2.6 * size, y - 56 * size), (x + dx * 2.6 * size, y + 30 * size)]
+        s.stroke([(x + dx * size, y - 100 * size), *(knee if sits else [(x + dx * size, y - 8)])], INK, 26 * size)
     wide = (92, 66, 72)[who]
     s.poly([(x - 42 * size, y - 270 * size), (x + 42 * size, y - 270 * size), (x + wide * size, y - 86 * size), (x - wide * size, y - 86 * size)], coat, 8, 3)
     if who == 0:
@@ -225,6 +228,18 @@ def tree(s, x, y, r, t) -> None:
     s.stroke([(x, y), (x + sway * 0.4, y - r * 1.3)], BROWN, r * 0.26)
     for dx, dy, q in ((0, -1.9, 0.82), (-0.6, -1.45, 0.6), (0.62, -1.5, 0.58)):
         s.oval(x + dx * r + sway, y + dy * r, q * r, q * r, MOSS, 7, 3)
+
+
+def settlers(s, x, y, u, t, how: int) -> None:
+    """Tiny people at the crossroads, never mentioned: one, then two and a bench, then a hut too."""
+    if how >= 3:
+        house_small(s, x - 2.6 * u, y - 0.4 * u, 1.5 * u, (200, 160, 110), BROWN)
+    if how >= 2:
+        s.rect(x - 2.2 * u, y + 1.55 * u, x - 0.2 * u, y + 1.8 * u, WOOD, 4, 2)
+    for j, color in enumerate((PLUM, TEAL, CHERRY)[: min(how, 2)]):
+        px, py = x - (1.7 - 1.1 * j) * u, y + 1.5 * u + bob(t, j * 2, 0.08 * u)
+        s.poly([(px - 0.45 * u, py + 0.6 * u), (px, py - 0.5 * u), (px + 0.45 * u, py + 0.6 * u)], color, 4, 2)
+        s.oval(px, py - 0.7 * u, 0.34 * u, 0.34 * u, SKIN, 0, 2)
 
 
 def chart(s, x0, y0, x1, y1, t, name: str = "", letters: float = 7, stained: float = 1.0, drawn: float = 1.0, lines: bool = True) -> None:
@@ -321,7 +336,7 @@ def banner(s, x, y, t) -> None:
 
 def two_maps(t: float) -> np.ndarray:
     """Her map and his copy, side by side: his pen finishes a road, then his cup prints the same stain."""
-    s = Sheet((540, 1045 - 14 * t, 1.04 + 0.035 * t))
+    s = Sheet((540, 965 - 10 * t, 1.04 + 0.03 * t))
     desk(s)
     drawn = min(1.0, 0.42 + t / 1.5)
     press = span(t, 0.85, 0.2) - span(t, 1.25, 0.25)
@@ -350,6 +365,8 @@ def studio(t: float) -> np.ndarray:
     desk(s)
     chart(s, 100, 560, 980, 1500, t)
     cx, cy = 100 + 0.62 * 880, 560 + 0.55 * 940
+    if t > 3.0:
+        settlers(s, cx - 40, cy, 46, t, 1)
     if t < 3.0:
         ring = 1 + 0.16 * math.sin(t * 9)
         s.stroke([(cx + 96 * ring * math.cos(a), cy + 96 * ring * math.sin(a)) for a in np.linspace(0, 6.3, 40)], CHERRY, 7)
@@ -379,6 +396,7 @@ def tag(t: float) -> np.ndarray:
     chart(s, 100, 560, 980, 1500, t, "Biscuit", n)
     for dx, dy, w in ((-70, -14, 62), (30, -14, 76), (-30, 76, 52)):
         house_small(s, 646 + dx, 1077 + dy, w, WHITE, CHERRY)
+    settlers(s, 590, 985, 46, t, 2)
     if n < 7:
         pen(s, 560 + 27 * n, 1205 + 10 * math.sin(t * 40), PLUM, t)
     return s.img
@@ -391,6 +409,7 @@ def traced(t: float) -> np.ndarray:
     desk(s, (84, 74, 100))
     copier(s, 780, 1300, "happy", t, [(-160, -210), (60, -230)], -1, 0, 0, 1.2)
     chart(s, 110, 1030, 950, 1620, t, "Biscuit", n)
+    settlers(s, 110 + 0.62 * 840 - 60, 1030 + 0.55 * 590 - 90, 44, t, 3)
     x, y = 420 + 66 * n, 1455 + 14 * math.sin(t * 36)
     if t < GOT - 0.1:
         reach(s, (833, 918), (1000, 1200), (x + 72, y - 92), WHITE, 1.1)
@@ -435,10 +454,18 @@ def window(t: float) -> np.ndarray:
     s.img[b:d, a:c] = small[b - y0 : d - y0, a - x0 : c - x0]
     for seg in (((60, 540), (780, 540)), ((60, 1215), (780, 1215)), ((60, 540), (60, 1215)), ((780, 540), (780, 1215)), ((420, 540), (420, 1215))):
         s.stroke(seg, BROWN, 30)
+    pulled = span(t, THERE - 0.15, 0.4)
+    for x_in, x_out in ((420, 60), (420, 780)):
+        edge = float(mix(x_in, x_out + (40 if x_out < x_in else -40), pulled))
+        s.rect(min(edge, x_out), 540, max(edge, x_out), 1215, CHERRY, 10, 4)
+        for j in range(1, 4):
+            fold = float(mix(x_out, edge, j / 4))
+            s.stroke([(fold, 556), (fold, 1200)], (160, 34, 44), 12)
+    s.rect(30, 500, 810, 548, BROWN, 8, 4)
     s.rect(30, 1215, 810, 1260, WOOD, 12, 4)
     s.rect(-500, 1560, 1600, 2400, WOOD, 0, 4)
-    up = span(t, BUT + 0.25, 0.3)
-    point = span(t, THERE - 0.1, 0.25)
+    up = span(t, BUT + 0.1, 0.25)
+    point = span(t, THERE - 0.2, 0.3)
     copier(s, 870, 1570, "flat" if t < THERE else "soft", t,
            [tuple(mix((-90, -200), (-330, -470), point)), tuple(mix((80, -200), (110, -610), up))], -1, up, 1 - 0.7 * k)
     mapmaker(s, 160, 1640, "shock" if t > THERE else "angry", t, [(-80, -220), (100, -250)], 1)
@@ -482,7 +509,7 @@ def grow(t: float) -> np.ndarray:
         s.rect(170, 1280, 170 + 210 * q, 1305, WOOD, 4, 3)
     arrive = span(u, 0.0, 0.16)
     x = float(mix(170, 280, arrive))
-    townie(s, x, 1440 + 20 * math.sin(t * 20) * (arrive < 1), t, 1, 1, 0, "flat" if u < 0.3 else "happy", 0.9)
+    townie(s, x, 1440 + 20 * math.sin(t * 20) * (arrive < 1), t, 1, 1, 0, "flat" if u < 0.3 else "happy", 0.9, arrive >= 1)
     chart(s, x - 75, 1270, x + 75, 1385, t, "Biscuit", 7, 1, 1, False)
     if u > 0.28:
         townie(s, float(mix(1180, 850, span(u, 0.28, 0.14))), 1380, t, 0, -1, 0, "happy", 0.9)
@@ -496,21 +523,24 @@ def grow(t: float) -> np.ndarray:
 def welcome(t: float) -> np.ndarray:
     """She bows; they look past her, and the hats come off for the dog."""
     k = span(t, HATS, 0.55)
-    s = Sheet(tuple(mix((540, 1000, 1.05), (580, 1080, 1.12), k)))
+    s = Sheet(tuple(mix((540, 930, 1.05), (580, 1020, 1.12), k)))
     street(s, t)
     banner(s, 540, 750, t)
     looking = t > HATS - 0.15
     hat = span(t, HATS + 0.15, 0.35)
-    look = 1 if looking else -1
+    look = 2 if looking else -1
     townie(s, 420, 1350, t, 0, look, hat, "soft" if looking else "happy")
     townie(s, 630, 1330, t, 1, look, span(t, HATS + 0.3, 0.35), "soft" if looking else "happy")
     bow = span(t, BOW, 0.35) - span(t, HATS + 0.35, 0.25)
-    hy = 1490
     if bow > 0.4:
-        mapmaker(s, 230, hy, "bliss", t, [(-190, -250), (110, -190)], 1, 130 * bow, 0.92)
+        mapmaker(s, 230, 1490, "bliss", t, [(-190, -250), (110, -190)], 1, 130 * bow, 0.92)
+    elif t < UNSEEN:
+        mapmaker(s, 230, 1490, "bliss", t, [(-150, -370), (150, -370)], 1, 130 * bow)
+    elif t < FOLLOW:
+        mapmaker(s, 230, 1490, "flat", t, [(-100, -280), (110, -290)], 2)
     else:
-        mapmaker(s, 230, hy, "shock" if t > HATS + 0.5 else "happy", t, [(-80, -190), (90, -200)], 1, 130 * bow)
-    dog(s, 845, 1500, 98, t, -1, True, span(t, DOG, 0.3))
+        mapmaker(s, 230, 1490, "shock" if t < FOLLOW + 0.6 else "soft", t, [(-80, -190), (190, -260)], 2, 30 * span(t, FOLLOW, 0.3))
+    dog(s, 845, 1500, 98, t, -1, True, span(t, FOLLOW + 0.15, 0.35))
     return s.img
 
 
@@ -549,12 +579,12 @@ def hidden(t: float) -> np.ndarray:
     s = Sheet((550, 1010, 1.14 + 0.05 * span(t, SOME, 4.0)) if t < CATCH else (540, 970, 1.0 + 0.03 * span(t, CATCH, 1.5)))
     desk(s)
     if t < CATCH:
-        streets(s, 110, 620, span(t, 15.3, 0.3))
-        x = float(np.interp(t, [SOME, 14.7, 15.4, CATCH], [240, 440, 700, 705]))
-        y = float(np.interp(t, [SOME, 14.7, 15.4, CATCH], [720, 990, 880, 875]))
-        lens(s, x, y, 205, lambda b: streets(b, 110, 620, span(t, 15.3, 0.3)))
+        streets(s, 110, 620, span(t, SOME + 1.6, 0.3))
+        x = float(np.interp(t, [SOME, SOME + 1.0, SOME + 1.7, CATCH], [240, 440, 700, 705]))
+        y = float(np.interp(t, [SOME, SOME + 1.0, SOME + 1.7, CATCH], [720, 990, 880, 875]))
+        lens(s, x, y, 205, lambda b: streets(b, 110, 620, span(t, SOME + 1.6, 0.3)))
         mapmaker(s, 230, 1680, "happy", t, [(-80, -220), (140, -330)], 1)
-        dog_head(s, 830, 1390 + bob(t, 0, 10), 90, t, -1, t > 15.6)
+        dog_head(s, 830, 1390 + bob(t, 0, 10), 90, t, -1, t > SOME + 1.9)
     else:
         streets(s, 40, 560, 1)
         streets(s, 60, 1010, span(t, CATCH + 0.45, 0.2))
