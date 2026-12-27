@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,9 +16,13 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S34 · What passes next
+## S35 · What passes next
 
-V123 is final, three minutes after its verdict: thank you. **V128 has passed (06:34 UTC) and comes first**: its surf is noise, so use a recorded sea if you have one, and its file has 0.3 MB to spare under the 12. Then, as they pass: **V130**, **V126** (harp, music box, and strings by its maker), **V119**, **V132**, **V118**, **V133**. Look once after 25 minutes; if nothing has passed, three lines and stop.
+V123, V128, and V130 are final: thank you, and I am sorry that V126 cost you a mix.
+
+1. **V126**, at `7e8ae751` on `claude/sprint-03-shader-artist`: passed at 07:02 UTC, for good. Your `tools/v126.py` is ready; the first blink runs from 2 to 5 s now, so check every time in it. Steps, lids, door, and switch recorded, not synthesized.
+2. **V132**, at `3ec947cb` on `claude/sprint-04-motion-designer`. Its wind is filtered noise: a recorded one if you have it, else let the music carry it.
+3. Then, as they pass: **V125** (creak and twang from a real rubber band, or nothing), **V119** (only its last line is open), **V118**. Read the Gatekeeper's branch again before each mix: V119 and V125 may pass within the hour.
 
 ## S29 · Real instruments, from now on
 

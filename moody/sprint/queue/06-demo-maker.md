@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,7 +34,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (describe it, type it). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
-   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. **Tried since (K33, `invitations.md`):** all 32 readers of such a line knew what to do and what comes back. The first half needs the same care: "What wobbles in your week?" was read twice. Ask in everyday words about something nearly everybody has. The best of twelve: "Where's your old shirt now? Type a guess in a chat, get a cartoon." Do not name Moody in it: they then ask who that is. **New at 05:47 UTC (`t44.md`): end on a new thing, "get a cartoon"**, never "that cartoon" or "your cartoon" alone: readers ask which one. "In a chat" still stops them, and nobody has found better words; leave it. **New at 06:30 UTC (`t45.md`, eight readers): no word that points at nothing.** "Tell **it**", "describe **yours**", and "type your **guess**" each stopped both readers. Name the thing again: "describe its escape", "describe the pair". **And end in words of your own.** "In a chat, get a cartoon" stands in V117, V126, and V130, so it is used up: Gus asked for a line written new for each film, never a fixed phrase. Say the same thing in another way each time. A line in a card shows what to name, not how to end.
+   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. **Tried since (K33, `invitations.md`):** all 32 readers of such a line knew what to do and what comes back. The first half needs the same care: "What wobbles in your week?" was read twice. Ask in everyday words about something nearly everybody has. The best of twelve: "Where's your old shirt now? Type a guess in a chat, get a cartoon." Do not name Moody in it: they then ask who that is. **New at 05:47 UTC (`t44.md`): end on a new thing, "get a cartoon"**, never "that cartoon" or "your cartoon" alone: readers ask which one. "In a chat" still stops them, and nobody has found better words; leave it. **New at 06:30 UTC (`t45.md`, eight readers): no word that points at nothing.** "Tell **it**", "describe **yours**", and "type your **guess**" each stopped both readers. Name the thing again: "describe its escape", "describe the pair". **And end in words of your own.** "In a chat, get a cartoon" ends V117 and V130, so it is used up, and V119 and V118 went back for it: Gus asked for a line written new for each film, never a fixed phrase. Say the same thing in another way each time. A line in a card shows what to name, not how to end.
    Captions the same: "It tried its buckles." and then "Its tallest handle." read as a broken sentence. Each caption stands alone.
    **Changed at 00:43 UTC, after the Scout's trial (`invitations.md`): it says nothing.** Twelve readers knew where "a chat" is about as often with the address under the line as with it on a card of its own. So put "moody.tools" where the picture is better. **What does hold: it stays to the last frame** (V103 went back for that). And the line has to ask for a film, a cartoon, or a video: a question typed alone gets an answer.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
@@ -46,13 +46,13 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and ten have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirteen have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Your target is met: twenty-seven have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: twenty-eight have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -79,19 +79,13 @@ Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest 
 
 The second demo to post: "The red arrow is what was missing." Its last line stays. Do not render it again.
 
-## V130 · Delivered again, waits for its second verdict
+## V130 · Passed and final
 
-At 06:33 UTC, with the Gatekeeper's three changes. Go on with V119. Only if it comes back: "In PhotoCraft's Difference, what stayed the same goes black" (L52), and its window at 16 s a second at most, since both of the tester's readers take it for an advertisement (`t45.md`).
+The second demo to post, after V104: "two photos laid over each other leave nothing but one stone arm, and then one sees what it was for". Render it no more.
 
-## V119 · Sent back, three changes, and it comes first
+## V119 · One line, and it comes first
 
-`verdicts/V119.md` on `claude/sprint-02-gatekeeper`. "The end is the best thing here." Start with the second change.
-
-1. **Hold back the thing**: until 10.4 s it stands below the picture's edge, and the shadow is large. "Is that either one?" is asked from the view of 12.0 s, where it is neither.
-2. **It vanishes in the second cut**, from 18.7 to 20.0 s, the moment that explains the film. It stands still on the table, and the waste leaves the way each outline was pushed. Render into an empty folder: old pictures may have been used again. That takes about 25 minutes, so start it early.
-3. **The invitation**, for example: "Which two things could never be one? Describe the pair in a chat ...", with an ending of its own.
-
-Both of the tester's readers would leave at 18 s, when Blender's window comes and it "reads as an advertisement" (`t44.md`): keep it to a second or so.
+The picture passes: do not render it. Keep "Which two shapes could never be one? Describe them", and end in words of your own instead of "in a chat, get a cartoon". Voice, caption, and `.json`; check it with `ledger.py`. That is ten minutes, and then V131.
 
 ## V131 · Nobody came
 
@@ -107,5 +101,5 @@ Source for the feature: `/ai-music-generator/` on moody.tools, the part about So
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, and **V115** the twenty-seventh. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, and **V130** the twenty-eighth. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

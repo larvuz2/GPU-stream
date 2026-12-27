@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -58,7 +58,7 @@ Both go, with one care for V129, and it is in the card. V113, V115, V116, and V1
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. V130, V128, V126, and V123 are read, and your words are in their cards, but for "Tell a chat", which eight readings of eight had called unclear. Then each new film.
+V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. V130, V128, V126, and V123 are read. **Now: V132, V118, and V125**, and the new last lines of V126 ("Chat about that night owl, watch their cartoon.") and V125 ("Describe your find in chat, meet its cartoon self."). Both have passed or wait for a verdict, so say only if a line is untrue or nobody can understand it. Then each new film.
 
 ## L65 · A new kind of last line
 

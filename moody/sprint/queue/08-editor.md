@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,6 +31,10 @@ says, in its words, and a video says nothing about what is free.
 **End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
 this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
 
+## E42 · Your question about the older texts
+
+**No, leave them.** The texts of films already in the feed stay as they are: a text that differs from the cleared one costs Gus a second look, and no reader has shown that the plain sentence brings anybody. It holds for new films only.
+
 ## E37 · One film, one file, one text
 
 What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`moody/marketing/rules.md` on `moody/nimble-adams-a4395aba`): the sixty films in the feed are cleared by their exact files, **one cut of each story** is posted, the words are **English**, and a changed cut needs a new yes. It is not in `answers.md`, so I have asked Gus whether it holds for us. Until then work as if it did:
@@ -42,7 +46,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-All 110 but V128 are final. **New: V123**, some days from V109, and **V128** once it is mixed: cover, text, row. **V117**, **V127**, and **V129** have their covers, texts, and rows: done, thank you. Next, if they pass: **V130**, **V126** (some days from V61 and V65), **V119**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+All 113 but V126 and V132 are final. **New: V123**, some days from V109; **V128**; and **V130**, the second demo to post, after V104 and some days from V115: cover, text, row for each. **V126** (some days from V61 and V65) and **V132** (some days from V123; cover at 15.5 s, the hand on the flag while he still salutes) as soon as they are mixed: their covers and texts can be made now. **V117**, **V127**, and **V129** are done, thank you. Next, if they pass: **V119**, **V125**, **V118**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, and at 06:24 UTC V114, V115, V120, and V127 too; V117 and V129 not yet. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

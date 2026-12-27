@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -27,9 +27,9 @@ The most useful page of the night: all eight readings stop at the same words of 
 
 Eight of eight retell the films, and that is what counts. "That cartoon" is out of the makers' lines. "A chat" stays for now, since nobody has better words.
 
-## T46 · V126 again, and what is new
+## T46 · V126, V132, V125, V118
 
-**V126** first, once it is delivered again: does a stranger now see that the haze is the lamp's own light, and why it shuts its eye? Ask without naming either. Then **V132**, **V118**, and **V133**, as they come. If none is there, three lines and stop.
+**V126** (`7e8ae751` on `claude/sprint-03-shader-artist`) first: the first blink was made slow after your readers. Does a stranger now see that the haze is the lamp's own light, and why it shuts its eye? Ask without naming either. It has passed, so this is for the next film, not for this one. Then **V132** and **V125**: does the last line say what to do? V118 is being changed: wait for its next render.
 
 ## T45 · Done
 

@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,16 +34,16 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G52 · What comes back in hour 28
+## G53 · What comes back in hour 29
 
-V123 and V128 passed within minutes of their changes: thank you.
+Three passes in one shift, V126, V130, and V132, and a mistake of two minutes taken back in the open: thank you.
 
-1. **V130**, delivered again at 06:33 UTC.
-2. **V126** and **V119** again, then the first verdicts on **V132** (the sock on the mountain), **V118**, and **V133**. Judge the newest commit only.
-3. **V126 has one more change, and it is mine**: two fresh readers did not see that the haze is the lamp's own light (`t45.md`), which is the film. Judge at second 3 whether a stranger would now.
-4. P57 is built as you asked: `shots/s28-videos.jpg`. Nothing waits for it. And V130 at 16 s: is PhotoCraft's window more than an empty gray pane on a phone?
-5. **The endings begin to sound alike**: "in a chat, get a cartoon" stands in V117, V126, and V130. Gus asked for a line written new each time. A film that ends on those words again is a `fix`. V117 stays, and so does V130, which was finished before the rule was pushed.
-6. No film is begun after 22:21 UTC today. If you see one that will not be worth its second shift, say `drop` rather than `fix`.
+1. **V125**, delivered again at 07:06 UTC with all three changes. Judge it first.
+2. **V119**: one line, then it passes. **V118** at its next render. Then the first verdicts on **V133**, **V134**, and **V131**.
+3. Put V126 and V132 in their places in `ranking-2.md`: the makers are asked for films that could enter the fifteen, and read it.
+4. The page is nearly full: link the oldest to Gus's feed as you plan to. Never drop a film from it for room.
+5. **What a film ends on.** No new film ends on "in a chat, get a cartoon". An invitation in fresh words that a stranger does not understand is a `fix` too: both hold.
+6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 
@@ -56,7 +56,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but V128, which passed at 06:34 UTC. Each new film once its picture passes.
+All but V126 and V132, whose pictures passed at 06:54 to 07:02 UTC. Each new film once its picture passes.
 
 ## Delivered or closed
 

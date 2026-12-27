@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -14,6 +14,17 @@ a commit message, or a branch name.
 of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
+
+## K35 · Six more for the last day
+
+**I was wrong at 06:36 UTC: there are fifteen hours left for new films, and the makers draw one a shift.** The shader artist has one card left, the others two or three. So write six, in the way of `stories-4.md`, each with its first second, turn, hidden cause, last picture, what can go wrong, one search, a takeaway, and an invitation whose ending is its own:
+
+- **two for the shader artist** (03), and at least one by day: V126 and V133 both end at night;
+- **one for the motion designer** (04), in a style other than paper theater and shadow play;
+- **one for the film maker** (05);
+- **two demos** (06), each with one move of a real Craft app that carries the story, tried by hand as in `demos` K32. The recipe is V104's and V130's: a proof in one move, without a cut.
+
+**Bring more than the cause.** Your trial of K34 showed that readers name the cause early: so each last picture has to hold something nobody foresaw. No cat, no old man alone with a kind object (V118, V128, V129 have one), no elephant. Look first at everything passed, in the table of the Gatekeeper's handoff. Push the first two as soon as they stand: the shader artist needs them within the hour. A trial on readers after all six, if there is time.
 
 ## K34 · Done
 
