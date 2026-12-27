@@ -26,7 +26,7 @@ Two for paper theater and shadow play (04), two for a shader film (03). **The or
 
 ## Who draws it, and what can go wrong
 
-1. **The sock** (04, paper theater). The whole joke is that we stand on the wrong side of the mountain: no view from above, no meadow, and no bell before the last five seconds. The wind blows from the peak toward him in every picture, or the
+1. **The sock** (04, paper theater). The whole joke is that we stand on the wrong side of the mountain: no view from above, no meadow, and no bell before he is on the top. The wind blows from the peak toward him in every picture, or the
    laundry has no reason. Each piece must be a new joke, not the same one: the sock on his face, the shirt with its arms round his neck, the underpants he takes for a sail. The smoke is thin enough to be taken for a cloud. He is brave and not a
    fool: she is glad of the visit, and pours him a cup. The flag has a pattern of its own and is no country's. Snow and ice, no snowman.
 2. **The plug** (03). Wet sand, a retreating edge, and a path of moonlight are what a shader does best. Keep the plug large, with a rubber rim and a bead chain, and let the first water spin round the hole, or nobody reads it as a plug.
@@ -40,7 +40,7 @@ Two for paper theater and shadow play (04), two for a shader film (03). **The or
 4. **The night** (03). Each hole is a true shaft, and the light on her hands is the sum of the open ones: V126's method, turned round. Draw the seven stars of the Dipper where they are, and let her darn them in the order of the figure, or the end is a
    trick. Other stars may go too, unjoined. Cloth, thread, and thimble must be seen from the first second. **It is too near to V126 to follow it**: the same night, the same maker, the opposite thought.
 
-**Which first:** 1 for seat 04 and 2 for seat 03. In both, the cause is in plain sight, is taken for scenery, and the last picture explains every one before it. 3 comes third, since it needs most care to be more than a fight. 4 is the most beautiful and the least new:
+**Which first:** 1 for seat 04 and 2 for seat 03. In both, the cause is in plain sight, and the last picture brings something that nobody foresaw. 3 comes third, since it needs most care to be more than a fight. 4 is the most beautiful and the least new:
 make it only if there is time left, and weeks from V126.
 
 ## What the trial changed

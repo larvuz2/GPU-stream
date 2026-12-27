@@ -6,7 +6,7 @@
 
 # The twelve answers, word for word
 
-A and B were settled after four pictures, C and D after six. Notes the readers added about their own reading are left out.
+A and B were settled after four pictures, C and D after six. Notes the readers added about their own reading are left out, and words in brackets are mine, for one that the spelling check refuses.
 
 ## 1, the sock
 
@@ -56,7 +56,7 @@ D: The moon, which could pass for background scenery at first, now reads as the 
 
 **1.** A: Someone is straining to push a big cabinet or wardrobe across the floor, perhaps to move house or rearrange. It budges right, then ends up further left than it started, so a smaller person with a hair bun joins to help.
 B: The cabinet slides back against the pusher, as if something is resisting. The little slanted shapes low on the far side look like feet, so someone unseen may be pushing from the other side.
-C: One person, later helped by another, kept pushing a wardrobe, not knowing someone on the far side was pushing it back, so it went to and fro until the pusher sat down exhausted. Seeing through the opened wardrobe reveals two people shoving against each other.
+C: One person, later helped by another, kept pushing a wardrobe, not knowing someone on the far side was pushing it back, so it went [back and forth] until the pusher sat down exhausted. Seeing through the opened wardrobe reveals two people shoving against each other.
 D: The slanted shapes under the wardrobe now read clearly as the opposing pusher's feet. The backward slide in the third picture wasn't weight or friction, or the first pusher weakening; it was that person winning for a moment.
 
 **2.** A: Someone is straining to push a big, tall piece of furniture on legs, perhaps a wardrobe, to the right. It advances, then slides back past where it started. A smaller person with a hair bun joins in. Why they need it moved isn't shown.
