@@ -26,7 +26,6 @@ from pathlib import Path
 import numpy as np
 import soundfile
 from PIL import Image, ImageDraw
-from scipy.signal import butter, lfilter
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "media" / "V118.mp4"

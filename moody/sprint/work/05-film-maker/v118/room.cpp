@@ -167,9 +167,9 @@ static void leaf(V p, float a, float l, float flat) {
 
 // The stem and its leaves from the soil at `soil`, aiming at `aim`. `side` is the lean: 1 toward the aim, -1 its mirror.
 static void plant(V soil, V aim, float side, float length, int leaves, float s, float flat) {
-    static const V PANE[] = {{170, 930}, {175, 790}, {230, 660}, {330, 600}, {450, 615}, {555, 690}, {565, 830}, {470, 760},
-                             {290, 770}, {500, 950}};
-    static const float FAN[] = {2.9f, 3.5f, 4.0f, 4.6f, 5.0f, 5.6f, .3f, .7f, 3.9f, .9f};
+    static const V PANE[] = {{250, 900}, {290, 760}, {390, 650}, {500, 605}, {590, 700}, {600, 850}, {500, 760}, {590, 990},
+                             {485, 905}, {385, 790}};
+    static const float FAN[] = {2.9f, 3.6f, 4.3f, 4.9f, 5.7f, .1f, 5.2f, .7f, .35f, 4.6f};
     V c = soil + V{0, -length * .72f * s};
     V d = aim - c;
     d = d * (1 / len(d));
@@ -453,15 +453,15 @@ static Where growth() {
                       {7.0f, {1, 0}}, {7.4f, {-1, 0}}, {7.6f, {-1, 0}}, {8.2f, {1, 0}},
                       {8.4f, {1, 0}}, {8.8f, {-1, 0}}, {9.0f, {-1, 0}}, {9.7f, {1, 0}},
                       {OUT_AT, {1, 0}}, {OUT_AT + 1.4f, {.2f, 0}}, {EVENING, {.2f, 0}}, {PRESS, {1, 0}}}).x;
-    float length = key({{0, {380, 0}}, {5.8f, {380, 0}}, {6.7f, {430, 0}}, {7.4f, {430, 0}}, {8.2f, {480, 0}},
-                        {8.8f, {480, 0}}, {9.7f, {520, 0}}}).x;
+    float length = key({{0, {380, 0}}, {5.8f, {380, 0}}, {6.7f, {455, 0}}, {7.4f, {455, 0}}, {8.2f, {525, 0}},
+                        {8.8f, {525, 0}}, {9.7f, {600, 0}}}).x;
     int leaves = T < 6.4f ? 4 : T < 7.9f ? 5 : T < 9.4f ? 6 : 7;
     return {side < 0 ? side * .2f : side, length, leaves};
 }
 
 static void frame() {
-    V cam = key({{0, {540, 1085}}, {2.0f, {545, 1085}}, {3.6f, {550, 1100}}, {10.5f, {560, 1100}}, {12.5f, {500, 1060}},
-                 {EVENING, {560, 1090}}, {18.2f, {620, 1100}}, {PRESS, {540, 1000}}, {23.6f, {540, 990}}, {HOME, {690, 1210}}, {30, {700, 1210}}});
+    V cam = key({{0, {515, 1045}}, {2.0f, {530, 1045}}, {3.6f, {550, 1060}}, {10.5f, {560, 1060}}, {12.5f, {500, 1020}},
+                 {EVENING, {560, 1050}}, {18.2f, {620, 1060}}, {PRESS, {540, 960}}, {23.6f, {540, 950}}, {HOME, {690, 1170}}, {30, {700, 1170}}});
     float zoom = key({{0, {1.21f, 0}}, {2.0f, {1.17f, 0}}, {3.6f, {1.07f, 0}}, {10.5f, {1.09f, 0}}, {12.5f, {1.14f, 0}},
                       {EVENING, {1.04f, 0}}, {18.2f, {1.12f, 0}}, {PRESS, {1.13f, 0}}, {23.6f, {1.2f, 0}}, {HOME, {1.22f, 0}}, {30, {1.3f, 0}}}).x;
     CX = cam.x, CY = cam.y, Z = zoom;
