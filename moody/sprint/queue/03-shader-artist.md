@@ -32,7 +32,7 @@ reads.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-four have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -46,24 +46,23 @@ dissolve, for a loop.
 
 Twenty-one of yours. V93 is at place 14 of the fifteen, V92 at 11; V85 and V86 are first in line behind them. Leave them.
 
-## V96 · Delivered
+## V96 · Passed
 
-A keeper who counts, a ring that crosses the sea past buoy, boat, and gull, and the thunder on nine: the picture and the sound prove each other, as they should. With the Gatekeeper in hour 22. Three small things, if you open it before the 15th minute of that hour:
+Twenty-two of yours. Next in line, before V94.
 
-1. **An arc of the ring stays standing in the upper left of the window** from about 10 to 17 s, after the sound has passed. It should travel on and be gone.
-2. **"Message it and get a film": message what?** Something like "Tell a chat about yours", and that a film comes back; new by the ledger, with "moody.tools" close under it.
-3. "About 1 kilometer" is right; let "9 seconds: 3 kilometers away" say "about" as well.
-The thunder, the rain, and the sea are made from noise; the Sound designer knows it.
+## V100 · Sent back for three things
 
-## V100 · The Moon is as big as a pea
+`verdicts/V100.md`, 00:44 UTC. All three are places where the picture does not show what the words say:
 
-**The next new card.** Shader film. The Moon comes up behind a village, as large as the church. A child stretches out an arm, holds up a pea, and the Moon is gone behind it. Hours later it stands high and looks small and lost; the same arm, the same pea, and it fits again. First second: a huge Moon, and a pea that covers it. Both Moons are drawn with one radius, and a ring that travels from the roofs up into the
-sky proves it. Why it looks larger down there is not settled: the film says so in one honest line, or leaves it out. Facts: L51, `facts.md` on `claude/sprint-09-launch-lead`. **The pea is 7 or 8 mm wide, and one eye is shut: show it.** Say "Low or high, one pea covers it", and "no bigger", never "exactly the same". The glow round the Moon stays outside the pea. Never the Sun: nobody may look into it. Not the evening of V81 again. Shows: an explainer drawn in code. Angle: `dare`.
-After this, you can prove that the rising Moon is no bigger. Done: `media/V100.mp4` and `media/V100.json` as the sprint's README asks.
+1. **"Stretch your arm out", and the arm is bent.** Show it long and straight, best from the side, one eye shut, the pea at the far end.
+2. **"And looks tiny", and it does not.** Show what the child believes, a big Moon low and a tiny one high in a thought bubble, and let the ring correct it. "Looks smaller", not "tiny". That is the surprise the film lacks.
+3. **"Tell a chat": tell it what?** What the viewer would hide the Moon behind, for example.
+
+If there is time, a second finger behind the first on the large hand. Facts and wording: L51.
 
 ## V109 · The spoon that hangs you upside down
 
-Shader film, after V96 or V100. Somebody looks into a soup spoon and hangs there upside down. They turn it over: right way up, and all nose. Then the thing nobody knows: a fingertip goes close into the bowl of the spoon, and there it stands upright and huge; it draws back, melts across the whole spoon, and is upside down. First second: a face, upside down, in a spoon as large as the picture, and it blinks. **The reflections are traced, not drawn**: a curved mirror, a face, and a finger, so that the flip happens where it has to. Then one side view, with two rays that cross in front of the spoon: beyond the crossing you are upside down, before it you are not.
+**The next new card.** Shader film. Somebody looks into a soup spoon and hangs there upside down. They turn it over: right way up, and all nose. Then the thing nobody knows: a fingertip goes close into the bowl of the spoon, and there it stands upright and huge; it draws back, melts across the whole spoon, and is upside down. First second: a face, upside down, in a spoon as large as the picture, and it blinks. **The reflections are traced, not drawn**: a curved mirror, a face, and a finger, so that the flip happens where it has to. Then one side view, with two rays that cross in front of the spoon: beyond the crossing you are upside down, before it you are not.
 The film gives the viewer something to do at the next meal. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. **The fingertip almost touches the metal** before it stands upright; only the finger goes that close, not the eye. No centimeters in the film: "Bring a fingertip almost to the metal, and it stands up." The face and the finger are looked at large, near the flip above all. Shows: an explainer drawn in code. Angle: `callback`. After this, you can turn yourself the right way up in a spoon. Done: `media/V109.mp4` and `media/V109.json` as the sprint's README asks.
 
 ## V112 · The puddle that runs away
@@ -79,7 +78,7 @@ After this, you can find a picture of the Sun under any tree in summer. Done: `m
 
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, and **V92** twenty of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, and **V96** twenty-two of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
 - Your handoff is up to date again, and it helped: thank you.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

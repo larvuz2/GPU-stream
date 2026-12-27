@@ -42,7 +42,7 @@ All five cards stand, each with one safe sentence, and they are in the queues. V
 
 ## L52 · The words beside the finished film
 
-V93, V79, V97, V96, V102, and V103 are read. Next: **V108** and **V89** when they are delivered, then whatever is new.
+V93, V79, V97, V96, V102, and V103 are read. Next: **V108**, **V105**, **V107**, and **V100**, which are there, and **V89** when it is.
 
 ## L22 · The home page and the rest, once the patch is live
 

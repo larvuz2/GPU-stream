@@ -20,7 +20,7 @@ It has a date, 30 December. Follow it through maker, Gatekeeper, and sound; if i
 
 ## C06 · Better, not more
 
-Eighty-four have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+Eighty-six have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 

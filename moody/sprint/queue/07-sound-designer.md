@@ -18,7 +18,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S27 · What passes next
 
-Every film that has passed has its final sound. Next, each once it passes, and in its newest file: **V108** first, whose bed you have, fitted to the maker's times; it must be final by the evening of 27 December. **V96**, ready with you; look at the maker's new times first, since its ring and invitation changed. **V97** and **V79**, scored by their maker (V97 had no sound for a moment at 12.2 s). **V103**, where the sung take is the picture's own sound and has to stay, with the whistle gone at the cut: nothing that hums, silence round the voice. **V105** and **V100** are new.
+Every film that has passed has its final sound. Next, each once it passes, and in its newest file: **V108** first, whose bed you have, fitted to the maker's times; it must be final by the evening of 27 December. **V96** has passed, and your sound for it is ready: deliver it. **V105** has passed: the snaps are at 0.0, 3.4, 4.95, 8.75, 14.1, 18.3, and 20.5 s (`verdicts/V105.md`). **V97** and **V79**, scored by their maker (V97 had no sound for a moment at 12.2 s). **V103**, where the sung take is the picture's own sound and has to stay, with the whistle gone at the cut: nothing that hums, silence round the voice. **V100** and **V107** are with their makers.
 
 ## S29 · Real instruments, from now on
 

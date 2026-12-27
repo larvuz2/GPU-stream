@@ -21,7 +21,7 @@ After the hour's new files are there, and only then:
 
 - V93: done (`t38.md`), and it passed without a change.
 - **V97**, 10 to 17 s: do they understand that they should open the other eye, and why?
-- **V108**, if it is delivered: retold in three sentences. Do they get 1892?
+- **V108**, delivered at 00:50 UTC and about to change on its map: retold in three sentences. Do they get which side Samoa was on, and 1892? Take the newest file.
 
 If none is there, three lines and stop. **T37 paid at once**: "which chat, and where?" is now a rule for the makers, and the Scout tests a remedy (K29), so do not test that one too.
 

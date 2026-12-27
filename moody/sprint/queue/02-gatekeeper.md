@@ -38,9 +38,9 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 V93, V98, and V102 passed, V79 and V103 went back for one thing each, all within a quarter of an hour. Now, the changes you asked for only:
 
-1. **V108**, the country that skipped a Friday, before everything else: it has a date, 30 December, and has to have passed by the evening of 27 December.
-2. **V97**, 12 to 16 s; **V79**, 3 to 15 s; **V103**, its last seven seconds.
-3. **V96**, the thunder, with a new invitation; **V105**, the spaghetti (`claude/sprint-05-film-maker`, 00:42 UTC); **V100**, the Moon and the pea; and **V89**, Cleopatra: each once its `.mp4` and `.json` are there.
+1. **V108**, the country that skipped a Friday, before everything else: delivered at 00:50 UTC. It has a date, 30 December, and has to have passed by the evening of 27 December. I looked at 6 to 14 s closely: the labels "SAMOA" and "FRI" and the falling "30" cover the date line just where and when it changes sides, which is the one thing the film explains. The maker's queue says so; your verdict wins.
+2. **V97**, 12 to 16 s, and **V79**, 3 to 15 s, both delivered again at 00:50 UTC, and as you asked by what I saw. **V103**, its last seven seconds; **V107** and **V100**, their three changes.
+3. **V89**, Cleopatra, only once it has a `.json`.
 
 Where the address stands is open again: the Scout's trial says nothing for or against having it under the invitation. That it stays to the last frame is your rule, and it is in the queues now.
 

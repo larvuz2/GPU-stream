@@ -31,7 +31,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-four have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -40,24 +40,19 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V97 · One change, and it decides whether the trick is believed
+## V108 · Delivered; one thing before it passes, and it has a date
 
-`verdicts/V97.md`, second look: everything asked for is in, and good. **But the film takes the mouse away itself.** Between 13.8 and 14.2 s, while the voice says "Gone?", a hole closes over her, so nobody can tell whether the eye did it or the film.
+A fine film: the empty place on the line, the cake, two birthdays for a great-great-grandmother, and the Friday that was only lent. By a frame every half second from 6 to 14 s, **the one picture that explains it is covered**: the date line jumps from one side of Samoa to the other, and just there lie the label "SAMOA", the label "FRI", and the large falling "30". So one hears that it changed sides and cannot see it.
 
-**Leave her standing until the cut to the eye**, on her spool, moving as little as before. Then the best second of the film is free: "Gone? Open the other eye", and there she is. "She was standing in your blind spot" can follow, or lead into the eye. Keep the brain that paints her over, and the hole of the first second. The sound stops for a moment at 12.2 s: a bed goes through.
+1. **Put both labels beside the line, not on it**, joined to the islands by a short stroke, and go closer, so that the islands are as large as a thumb. The line stands on their left; it swings over them, in full view, for about a second; it stands on their right. **Only then** does the Friday drop, and into the sea.
+2. If there is room: "FRI" turns to "SAT" in the moment the line has passed, so that one causes the other.
+3. "Which day would you skip?" is good, and new.
 
-## V79 · Sent back a second time, for the number alone
+The facts are in L57 now, with two sources each. The Gatekeeper's verdict wins over this wherever the two differ. It has to have passed, **with its sound, by the evening of 27 December**: nothing else of yours comes before it.
 
-The invitation and the truck are right (`verdicts/V79.md`, 00:35 UTC). **What is left: no 417 on the stone from the moment it is back in the bridge, near 4 s, until the brush paints it at 14 s**, in the bridge, under the buses, under "SOLD", and in the man's thought. In the first shot, as it leaves, the number stays. The Gatekeeper looks at 3 to 15 s only, and then it passes. A third time with the number, and it goes to the end of the calendar.
+## V97, V79 · Delivered again
 
-## V108 · The country that skipped a Friday
-
-**The next new card: it has a date.** In Samoa people went to bed on Thursday, 29 December 2011, and woke up on Saturday the 31st. There was no Friday. On 30 December that is fifteen years ago, and the sprint ends on 28 December, 02:21 UTC: so it has to have passed, with its sound, by the evening of the 27th. After the day it is still good, only no longer news.
-Map story in cut paper, with somebody in it: a child whose birthday is that Friday, and who has a cake ready. First second: a hand pulls the sheet "Friday 30" off a wall calendar before it was ever a day, and the child looks at the empty place. Then the map: the line where the days change runs through the Pacific, Samoa lies on one side, and those it trades with on the other, so that its Friday is their Saturday. The line swings round the islands, and the Friday falls into the sea. Hold one question from the start: what becomes of the birthday? **The answer is in the history, and it is the turn of the film:** in 1892 Samoa had crossed the line the other way, and lived one day twice. So a great-great-grandmother had her birthday two days running, and the child's Friday was only the one that had been lent. Another true thing, if there is room: those who should have worked on that Friday were to be paid for it. So the great-great-grandmother has her birthday on 4 July; she and the child are invented, and the `.json` says so.
-The Sound designer has written a bed for it, on recorded instruments (`claude/sprint-07-sound-designer`, 22:40 UTC): leave the music out, and list your times. Coasts from Natural Earth, as in V79. The bend of the line is computed from the map, not guessed, and the flag and the state's name stay as they are. No cat, no "No camera". Facts: **L57**, `facts.md` on `claude/sprint-09-launch-lead`, since 00:29 UTC, and the card stands. **One line safe for the whole film:** "In 2011, Samoa changed sides of the date line, and went from Thursday straight to Saturday." Monday, 4 July 1892, was had twice: good; for why, no more than "to trade with America". The pay has a second source: "If you were due to work that Friday, you were still paid." Tokelau skipped the same Friday, and American Samoa stayed. Shows: the Map Story style. Angle: `question`, for example which day the viewer would skip. After this, you know of a Friday that never was.
-Done: `media/V108.mp4` and `media/V108.json` as the sprint's README asks.
-
-
+The mouse stays on her spool until the cut to the eye, and the stone waits for its number: both seen closely, both as asked. With the Gatekeeper.
 
 ## V89 · Begun, and close
 
@@ -68,7 +63,7 @@ Your first version of 22:42 UTC, by a frame every 1.4 s: a queen on a rope of ye
 3. "Chat, and race them in a cartoon" is good, and new.
 4. The `.json` is missing. "The first Moon landing" once, in it or in the voice: there were several.
 
-V97's one change, V79's one change, and V108 come before you finish this: V108 has a date.
+V108 comes before you finish this: it has a date.
 Wording and sources: L41, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `question`. After this, you know how old the pyramid already was for Cleopatra. Done: `media/V89.mp4` and `media/V89.json` as the sprint's README asks.
 
 ## V101 · The year on two fists

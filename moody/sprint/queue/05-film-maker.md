@@ -31,13 +31,13 @@ with only the rectangles around what moves drawn again.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-four have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Twenty-one of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
+Twenty-two of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
@@ -58,24 +58,24 @@ light from the first frame, and is never pointed at before the end. From `storie
 
 Angle: `dare`. The story says something true: some mornings can wait.
 
-## V105 · Delivered
+## V105 · Passed
 
-At 00:42 UTC, with the Gatekeeper. A `fix` on it comes before V90.
+Place 6 at once, and "the best person this seat has drawn". Three films of yours came among the first eight in one night: V105, V102, and V98. **V90 is the next new card**, or V114 if you see it more clearly: two food films and a falling cat are enough facts for now, so tell a story.
 
 ## V110 · The sea in the mug
 
-Code film, after V105 or V90. A child far from any coast holds a shell to the ear and hears the sea; behind the child the wall opens and there it is, with waves. The brother has no shell and takes his mug: the same sea. So where does it come from? Out of the kitchen: the fridge, the street, somebody's steps go into the hollow, and it makes some of them louder than others. In a room full of snow-quiet the shell has nothing to say. First second: a wave breaks out of a shell. Draw the sounds of the room as small things that walk in, and only a few come out large.
+Code film, after V90 or V114. A child far from any coast holds a shell to the ear and hears the sea; behind the child the wall opens and there it is, with waves. The brother has no shell and takes his mug: the same sea. So where does it come from? Out of the kitchen: the fridge, the street, somebody's steps go into the hollow, and it makes some of them louder than others. In a room full of snow-quiet the shell has nothing to say. First second: a wave breaks out of a shell. Draw the sounds of the room as small things that walk in, and only a few come out large.
 **It must work with the sound off**, and with it on the hum has to be there. L58 holds: "It is the room you hear, turned up by the hollow." The blood in one's ears is not what one hears, but no named study was found, so never "scientists proved". To try: the same mug in a quiet room and in a noisy one. The film gives the viewer something to try with a mug. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`. No cat. Shows: a film drawn by code. Angle: `swap`. After this, you can hear the sea in a mug, and know why. Done: `media/V110.mp4` and `media/V110.json` as the sprint's README asks.
 
 ## V114 · What the crows built
 
-Code film, after V90 or V105. A scarecrow wants company, and his wide arms frighten every crow away: he tries to put them down, and they spring up again. First second: fifty crows burst out of a field at once. In the cold one crow comes back and pulls a straw out of his sleeve; he looks, and holds the other sleeve out. They come every day now, and he grows thinner. In spring there is only a pole with a hat. Then the camera goes up into the trees: each nest wears a piece of him, a button, a strip of his checked shirt, and in the hat, which was his, sit the young ones. From `stories.md` on `claude/sprint-12-scout`, 10.
+Code film, after V90, or before it. A scarecrow wants company, and his wide arms frighten every crow away: he tries to put them down, and they spring up again. First second: fifty crows burst out of a field at once. In the cold one crow comes back and pulls a straw out of his sleeve; he looks, and holds the other sleeve out. They come every day now, and he grows thinner. In spring there is only a pole with a hat. Then the camera goes up into the trees: each nest wears a piece of him, a button, a strip of his checked shirt, and in the hat, which was his, sit the young ones. From `stories.md` on `claude/sprint-12-scout`, 10.
 **The shirt is the thread:** one pattern nobody else has, large in the first shot, so that each piece is known again without a word. **He gives, he is not robbed:** the picture of the held-out sleeve decides whether this is sad or warm, so take it close and give it time. No snowfall (V32, V55), frost on the field is enough. Little or no voice until the invitation. Shows: a film drawn by code. Angle: `swap`. The story says something true: what you give away is still somewhere.
 Done: `media/V114.mp4` and `media/V114.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V94, V98, and V102 twenty-one of ten. **V31** went to the Demo maker.
+- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V94, V98, V102, and V105 twenty-two of ten. **V31** went to the Demo maker.
 - **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
 - The king who scratches his nose is the same joke as V71.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.
