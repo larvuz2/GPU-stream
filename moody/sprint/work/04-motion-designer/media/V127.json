@@ -7,7 +7,7 @@
  "claims": [],
  "cta": {
   "angle": "swap",
-  "words": "Who always sits in front of you? Ask a chat for that cartoon.",
+  "words": "Who always blocks your view? Describe them in a chat, then watch that cartoon.",
   "at": 18.6
  },
  "credits": [
@@ -15,7 +15,7 @@
   "Music: pizzicato, clarinet, cello, music box, and nylon guitar of MuseScore General (MIT), played by band.py",
   "Objects: Sonic Pi samples (CC0)"
  ],
- "seconds": 25.54,
+ "seconds": 26.47,
  "sound": "draft",
  "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V127"
 }

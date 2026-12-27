@@ -216,6 +216,20 @@ HOUSE = (("hat", 470), ("man", 850), ("big", 1070), ("bun", 1280), ("tall", 1480
 """Who sits where, front row first."""
 
 
+BACK = (("tall", 1190), ("bun", 1390), ("man", 1600), ("big", 1800), ("hat", 2040), ("bun", 2250))
+"""The row behind, which makes a dozen people of the house."""
+
+
+def back_row(stage: Stage, t: float, every: float) -> None:
+    """Six more on towers of their own, washed toward the screen so that they stand farther off."""
+    for i, (who, x) in enumerate(BACK):
+        r = key(t, [(0, 0.0), (every + 0.2 + 0.13 * i, 500.0), (every + 1.5 + 0.13 * i, 820.0 + 70 * (i % 3))])
+        sway = 70 * math.sin(t * 1.7 + i * 2.1) * min(1.0, r / 700)
+        seat(stage, x, r, t, sway)
+        person(stage, t, x + sway * ((r + 110) / 1500) ** 2, FLOOR - 128 - r, who)
+    stage.c += (screen() - stage.c) * 0.5
+
+
 def draw(t: float, at: dict) -> np.ndarray:
     """The whole picture at `t` seconds."""
     pull = at["borrowed"] - 0.1
@@ -248,6 +262,7 @@ def draw(t: float, at: dict) -> np.ndarray:
     stage.zoom = mix(stage.zoom, 0.60, back)
     stage.c = screen().copy()
 
+    back_row(stage, t, every)
     lamps(stage, t)
     stage.sheet([(-800, FLOOR), (2800, FLOOR), (2800, 3600), (-800, 3600)], FAR, shadow=0, drop=2, edge=0, alpha=0.5)
     stage.line([(-800, FLOOR), (2800, FLOOR)], DARK, 12)

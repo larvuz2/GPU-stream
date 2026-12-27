@@ -18,7 +18,7 @@ LINES = [
     (("then", 2), "Then everybody."),
     (("who", 0), "Who can see now?"),
     (("when", 0), "When everybody rises, nobody sees more."),
-    (("who", 1), "Who always sits in front of you? Ask a chat for that cartoon."),
+    (("who", 1), "Who always blocks your view? Describe them in a chat, then watch that cartoon."),
 ]
 
 
