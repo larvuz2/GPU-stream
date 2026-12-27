@@ -42,7 +42,8 @@ Not watched at full speed or heard. `pre-commit` was not run. No source page was
 
 ## Needs from other seats
 
-- Gatekeeper: V137 at `9c924c9`.
+- Gatekeeper: V137 at `9c924c9`. It answers your second look, at `f5a2e240`: the cup is no longer lifted, the
+  cut starts empty, the coin is given, and her body goes behind the table.
 - Sound designer: wait for the pass; events are in `media/V137.json`.
 
 ## For Gus
