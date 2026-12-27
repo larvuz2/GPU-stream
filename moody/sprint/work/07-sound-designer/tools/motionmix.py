@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The final sound of a motion designer's card: their voice and score built apart, lightened, and mixed again.
 
-    /opt/moody-tools/bin/python motionmix.py V79|V97|V108|V116|V120|V127 <empty work folder> [maker's commit]
+    /opt/moody-tools/bin/python motionmix.py V79|V97|V108|V116|V120|V123|V127 <empty work folder> [maker's commit]
 
 The maker's own steps (`remake.sh` without the picture) rebuild `voice.wav` and `bed.wav`, so that the music can
 be held under the voice by `makeroom.py`, which keeps their picture bit for bit. A phone speaker plays little
@@ -31,8 +31,8 @@ from makeroom import main as master
 CLONE = "/tmp/sprint"
 SEAT = "04-motion-designer"
 RATE = 48000
-DIPS = {"V108": ("27.9:-4",), "V120": ("15.0:-4",), "V127": ("16.0:-7", "24.5:-6")}
-SHELF = {"V79": -6.0, "V97": -6.0, "V108": -2.0, "V116": -2.0, "V120": -2.0, "V127": -2.0}
+DIPS = {"V123": ("9.0:-9",), "V108": ("27.9:-4",), "V120": ("15.0:-4",), "V127": ("16.0:-7", "24.5:-6")}
+SHELF = {"V79": -6.0, "V97": -6.0, "V108": -2.0, "V116": -2.0, "V120": -2.0, "V127": -2.0, "V123": -2.0}
 
 
 def git(*arguments: str) -> bytes:

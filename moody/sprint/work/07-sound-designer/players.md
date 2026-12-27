@@ -134,7 +134,7 @@ Drafts are listed by their makers' credits and scripts; none of them was measure
 | V127 | the maker's pizzicato, clarinet, cello, music box, nylon guitar | 1 of 24 just under 6 dB (24.5 s) | final |
 | V129 | the maker's accordion, bassoon, cello, clarinet, muted trumpet, pizzicato, strings, upright bass, vibraphone; a bongo | no half second under 9 dB | final |
 | V119 | the maker's pizzicato, clarinet, cello | not measured apart | draft, picture at a `fix` |
-| V123 | the maker's nylon guitar, clarinet, pizzicato, cello, music box | not measured apart | draft, picture at a `fix` |
+| V123 | the maker's nylon guitar, clarinet, pizzicato, cello, music box | 13 dB, 1 of 36 (the soft end of "fingertips" at 9.0 s, 5 dB) | final |
 | V126 | the maker's harp, music box, strings, pizzicato, celesta, clarinet | not measured apart | draft, picture at a `fix`; still sounding in the last 50 ms (-23 dB) |
 | V128 | the maker's eleven players, the soundfont's shore | 15 dB, 0 of 15 (my mix of `3a1c1c41`) | prepared (`tools/v128.py`), picture at a `fix` |
 | V130 | the maker's bassoon, pizzicato, strings, celesta | not measured apart | draft, picture at a `fix` |
