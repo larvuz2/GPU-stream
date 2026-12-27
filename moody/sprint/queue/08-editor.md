@@ -41,9 +41,9 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-Gus's feed was read at 00:25 UTC: 78 entries of ours, with V92, V94, V95, and V99 since 00:21 UTC, the same files as ours by SHA-256.
+Gus's feed was read at 01:26 UTC: 81 entries of ours. V93, V98, and V102 came in at 01:20 UTC, and are the same files as ours by SHA-256. V98 and V99 carry the note there that they are to be tried first: thank you, that was your page. Of the passed films, V79, V96, V97, V103, V105, and V108 are not in it, and wait for their sound.
 
-**V93**, **V98**, and **V102** have your rows, covers, and texts. **V108** first, for 30 December: its cover, and its row. Then the other five that have passed: **V105**, **V96**, **V103**, **V79**, and **V97**. Then **V107** and **V100** as they pass. V105, V102, and V98 belong in the first two weeks, says the Gatekeeper. V105, V102, and V98 are from one hand, and the first two stand in a kitchen: a week between any two. V96 has rain, as V82, V78, and V68 do: some days between them. The demos in order: V80, V103, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.
+**V108** first, for 30 December: its cover, and its row. Then the other five that have passed: **V105**, **V96**, **V103**, **V79**, and **V97**. Then **V89**, **V100**, and **V107** as they pass. V105, V102, and V98 belong in the first two weeks, says the Gatekeeper. V105, V102, and V98 are from one hand, and the first two stand in a kitchen: a week between any two. V96 has rain, as V82, V78, and V68 do: some days between them. The demos in order: V80, V103, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.
 
 - V74, V92, V94, V95, V97, and V98 have a cat: never two in one week. V88 and V99 both take a picture apart in layers: two weeks. V79, V53, and V77 all move a building: two weeks between any two. **V81 stays on day 28.**
 - **V97 is not posted before a person has seen the mouse vanish**, and **V99 not before somebody has tried its promise with a photo**: say so in the row.
@@ -51,7 +51,7 @@ Gus's feed was read at 00:25 UTC: 78 entries of ours, with V92, V94, V95, and V9
 
 ## E41 · A row for 30 December
 
-Your text is there, thank you. The day stays free for **V108**; if it has not passed when the sprint ends (28 December, 02:21 UTC), the row goes to the next film.
+Your text is there, thank you. The day stays free for **V108**; it has passed, and its sound comes in this hour.
 
 ## E36 · The table of invitations
 
