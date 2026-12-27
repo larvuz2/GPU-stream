@@ -4,44 +4,36 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 38
+# Seat 06, Feature demo maker: handoff after shift 39
 
 ## Done
 
-- **V159: the three changes, and it has passed** (second verdict, 16:41 UTC). Do not render it again. One ground line
-  with a camera that walks rightward, the app's window wide enough that the circle is round, both of them beside it,
-  and two pointing fingers. Its `render.sh` was again run step by step, not as a whole.
-- **V165, the photo that was nobody: first delivery, `sound: draft`, for the Gatekeeper.** 30.0 s, about -14.1 LUFS,
-  -1.9 dBTP, no flag from `look.py`. Every healed picture of the photo is PhotoCraft 0.23.1's own Spot Healing Brush,
-  one dab after another (`src/passport/heal.py`, from the command line; the ring and the name tag are drawn).
+- **V165: the two repairs of the first verdict, rendered again** (`0aa1b2d5`). One man only: a cut from the flash to him
+  already holding the photo. The officer's hand has her color. Also: he tilts his head in the first third of a second,
+  his smile falls after "that is not you", and the plane stays below the last line. 30.0 s, -14.1 LUFS, -1.9 dBTP.
+- **V166, the word turned round: first delivery, `sound: draft`.** 30.0 s, -14.0 LUFS, -2.0 dBTP, no flag from
+  `look.py`. Every "yes" is SoundCraft 0.20.1's own bounce of a recorded "say". Cut from the finished mix, a recognizer
+  hears "say" where "say" is said and "yes" all three times it is turned. `render.sh` ran as a whole.
 
 ## Next
 
-1. The Gatekeeper's verdict on V165; a `fix` comes first.
-2. Then V166 (the word turned round), the next card in the queue.
+1. The Gatekeeper's verdicts on V165 and V166; a `fix` comes first.
+2. V166 was the last card of the queue. After that, only if the Showrunner adds one.
 
-## Weak points of V165, truthfully
+## Weak points of V166, truthfully
 
-- Checked from sheets at two frames a second and a few moments enlarged. Not watched at full speed, nothing heard.
-- The dummy differs from him only by hat, sweater, and missing marks; its missing nose and mouth are plain enough,
-  but small in the first shot.
-- The counter fills the lower third of the border scene and does nothing.
-- How the dummy gets there is short: it comes up from behind the counter with a suitcase that barely shows.
-- Under the invitation the man draws freckles that are small on a phone.
-- Two quiets, at 16.8 and 18.3 s, around her look. Meant, but nobody has heard them.
-- `ledger.py` calls the invitation new; it was not compared by hand with all four makers' `media/*.json`.
-
-## What the next maker of a PhotoCraft film should know
-
-- The mouth dab with a wide brush **copied an eye down** to where the mouth was. 70 pixels did not.
-- Draw the photo at the same coordinates as the brush's points; 20 pixels off left every freckle standing.
-- `dpkg-deb -x` may fail on a shell completion link; the two programs unpack all the same.
-- The app's canvas reads the pointer at twice the page's coordinates, and a wider window keeps handles small.
+- **It lives by one sound and no person has heard it.** The recognizer picks among eleven words.
+- Checked from sheets at one frame a second and a few stretches at six to eight. Not watched at full speed.
+- "Say... where are my glasses?" is spoken as two clips, so it may sound joined.
+- The girl's arm is long when she hands over the flowers. Her jump to the bow tie is quick.
+- The father's laugh and the walrus's slippers are small; nothing points at the slippers.
+- From 21 s the rain scene changes little apart from the walk, the laugh, and one jump into a puddle at 26.1 s.
+- The invitation is new by `ledger.py` and by a search of the four makers' `media/*.json` for its turns of phrase.
 
 ## Needs
 
-- Gatekeeper: V165. Sound designer: V159's draft (the verdict has a note) and V165's.
+- Gatekeeper: V165, V166. Sound designer: V159's draft, V165's, and V166's (keep the silence around each recorded word).
 
 ## For Gus
 
-Nothing.
+- **V166 needs an ear before it is posted:** does the reversed "say" (at 12.5, 16.0, and 23.7 s) sound like "yes"?

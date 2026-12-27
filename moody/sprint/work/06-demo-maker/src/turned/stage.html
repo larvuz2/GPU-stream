@@ -1,0 +1,261 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V166's picture: a living room with a walrus in its door, SoundCraft's own window around the two recorded words
+  (`sound.py`'s screenshots, cropped to the clip and set larger), and the same room's window in the rain.
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const c = document.getElementById('c'), g = c.getContext('2d');
+let T, A = [];
+const INK = '#2b2038', SKIN = '#efbb95', GIRLSKIN = '#f4c3a0', CREAM = '#fff3dc', RED = '#ff3b2f', PLUM = '#8a5a6e', DARK = '#6d4356', MUSTARD = '#d9a02b';
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const back = (v) => { v = clamp(v) - 1; return Math.max(0, 1 + v * v * (2.7 * v + 1.7)); };
+const mix = (a, b, k) => a + (b - a) * k;
+const span = (t, a, d) => ease((t - a) / d);
+const bump = (t, a, d) => Math.sin(clamp((t - a) / d) * Math.PI);
+const blink = (t, p) => bump((t + p) % 2.9, 0, .15);
+
+function oval(x, y, rx, ry, fill, turn = 0) { g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), turn, 0, 7); g.fillStyle = fill; g.fill(); }
+function box(x, y, w, h, fill, r = 0) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
+function line(points, width, color) {
+  g.beginPath(); g.moveTo(...points[0]);
+  if (points.length === 3) g.quadraticCurveTo(...points[1], ...points[2]); else for (const p of points.slice(1)) g.lineTo(...p);
+  g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
+}
+function path(d, fill) { g.fillStyle = fill; g.fill(new Path2D(d)); }
+
+
+/* A walrus from the floor up, `s` its height. `o`: gx, lid, smile, flowers, bow, slippers, laugh. */
+function walrus(x, y, s, o = {}) {
+  const t = o.t || 0, breathe = Math.sin(t * 2.4) * .015, k = s / 900;
+  g.save(); g.translate(x, y + (o.laugh ? -Math.abs(Math.sin(t * 9)) * 16 : 0)); g.scale(k * (1 + breathe), k * (1 - breathe));
+  oval(0, 10 + (o.air || 0) / k, 330, 40, 'rgba(30,10,40,.35)'); // the shadow stays on the ground
+  path('M-260 0 C-330 -260 -250 -520 -170 -640 C-190 -860 190 -860 170 -640 C250 -520 330 -260 260 0 Q0 60 -260 0 Z', PLUM);
+  path('M-150 -20 C-190 -260 -120 -430 0 -440 C120 -430 190 -260 150 -20 Q0 20 -150 -20 Z', '#a87486');
+  for (const side of [-1, 1]) { // flippers, or the slippers over them
+    path(`M${side * 200} -340 Q${side * 370} -200 ${side * 320} -90 Q${side * 250} -110 ${side * 190} -200 Z`, DARK);
+    if (o.slippers) { oval(side * 150, -6, 112, 52, '#b3372a', side * .08); oval(side * 150, -26, 62, 24, '#3a1d24'); for (let i = -2; i < 3; i++) line([[side * 150 + i * 40, 2], [side * 150 + i * 40 + 6, 40]], 9, '#e9b94a'); line([[side * 150 - 100, 14], [side * 150 + 100, 14]], 9, '#e9b94a'); }
+    else { oval(side * 170, -4, 130, 38, DARK, side * .12); for (let i = 0; i < 3; i++) line([[side * (230 + i * 22), -10], [side * (250 + i * 22), 14]], 7, '#4f2e40'); }
+  }
+  // the head's folds, muzzle, tusks, whiskers
+  line([[-150, -560], [0, -520], [150, -560]], 8, DARK);
+  for (const side of [-1, 1]) {
+    const ex = side * 82, ey = -700, lid = o.laugh ? 1 : o.lid || 0;
+    oval(ex, ey, 30, 32 * (1 - lid * .92), '#fffaf0');
+    if (lid < .6) { oval(ex + (o.gx || 0) * 9, ey + 4, 18, 20 * (1 - lid), INK); oval(ex + (o.gx || 0) * 9 - 6, ey - 5, 6, 6, '#fff'); }
+    else line([[ex - 30, ey + 4], [ex, ey - 16], [ex + 30, ey + 4]], 9, INK);
+    line([[ex - 34, ey - 52 - (o.hope || 0) * 16 + side * (o.hope || 0) * -10], [ex + 34, ey - 52 - (o.hope || 0) * 16 + side * (o.hope || 0) * 10]], 13, DARK);
+  }
+  path('M-62 -566 Q0 -505 62 -566 Q0 -545 -62 -566 Z', '#5a2336');
+  for (const side of [-1, 1]) path(`M${side * 62} -590 Q${side * 84} -440 ${side * 56} -390 Q${side * 34} -440 ${side * 30} -590 Z`, '#fdf3da');
+  for (const side of [-1, 1]) { oval(side * 74, -614, 96, 72, '#b98794'); for (let i = 0; i < 6; i++) { const a = i * 1.05, wx = side * (60 + Math.cos(a) * 46), wy = -612 + Math.sin(a) * 34; oval(wx, wy, 5, 5, DARK); line([[wx, wy], [wx + side * 60, wy + 18 + Math.sin(t * 7 + i) * 5]], 3, '#f4dfc4'); } }
+  oval(0, -650, 52, 32, '#4f2e40'); oval(-16, -660, 12, 8, '#c9a0ac');
+  // he is wet: drops fall from his chin and flippers
+  for (let i = 0; i < 6; i++) { const u = (t * .8 + i * .37) % 1; oval([-250, -120, 40, 130, 260, -10][i], -300 + i * 14 + u * u * 300, 7, 12, `rgba(170,220,255,${1 - u})`); }
+  if (o.bow) { g.save(); g.translate(0, -450); g.scale(o.bow, o.bow); path('M0 0 L-105 -55 L-105 55 Z M0 0 L105 -55 L105 55 Z', '#e9b94a'); oval(0, 0, 26, 30, '#c98a1f'); g.restore(); }
+  if (o.flowers) {
+    g.save(); g.translate(150, -250); g.scale(o.flowers, o.flowers);
+    for (const [fx, fy, col] of [[-70, -170, '#f7e26b'], [10, -215, '#fffaf0'], [80, -160, '#f08fb0'], [-20, -140, '#f08fb0'], [55, -100, '#f7e26b']]) { line([[0, 40], [fx, fy]], 10, '#4f8a4a'); for (let p = 0; p < 6; p++) oval(fx + Math.cos(p) * 24, fy + Math.sin(p) * 24, 21, 21, col); oval(fx, fy, 16, 16, '#d9772b'); }
+    path('M-55 -50 L55 -50 L14 80 L-14 80 Z', CREAM); oval(-14, 30, 52, 40, DARK);
+    g.restore();
+  }
+  g.restore();
+}
+
+/* A mitten hand at the end of an arm from `from` to `to`. */
+function arm(from, to, size, sleeve, skin) {
+  line([from, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + size * .5], to], size, sleeve);
+  oval(to[0], to[1], size * .66, size * .58, skin); oval(to[0] - size * .2, to[1] - size * .52, size * .22, size * .38, skin, -.3);
+}
+
+/* The girl, from her shoes up, about `s` tall. `o`: gx gy lid mouth brow. */
+function girl(x, y, s, o = {}) {
+  const t = o.t || 0, k = s / 420, hop = o.hop ? Math.abs(Math.sin(t * 8)) * 26 : Math.sin(t * 3) * 3;
+  g.save(); g.translate(x, y); g.scale(k, k);
+  oval(0, 4, 100, 16, 'rgba(30,10,40,.35)');
+  g.translate(0, -hop);
+  for (const side of [-1, 1]) { line([[side * 28, -100], [side * 34, -14]], 26, GIRLSKIN); oval(side * 42, -8, 34, 17, '#7d2b45'); }
+  path('M-48 -222 Q0 -238 48 -222 L100 -86 Q0 -62 -100 -86 Z', '#f2c14e'); for (const [dx, dy] of [[-40, -130], [30, -160], [45, -108], [-10, -100], [0, -185]]) oval(dx, dy, 9, 9, '#fff3dc');
+  g.save(); g.translate(0, -300); g.rotate((o.tilt || 0) + Math.sin(t * 2.1) * .02);
+  for (const side of [-1, 1]) { const sw = Math.sin(t * 4 + side) * 8; oval(side * 108 + sw, 8, 36, 56, '#4a2a1e', side * .5); oval(side * 86, -28, 16, 16, '#d8402a'); }
+  oval(0, -8, 98, 100, '#4a2a1e'); oval(0, 8, 84, 84, GIRLSKIN);
+  path('M-88 -5 C-90 -105 90 -110 88 -10 C50 -30 20 -36 0 -62 C-20 -30 -55 -18 -88 -5 Z', '#4a2a1e');
+  for (const side of [-1, 1]) {
+    const ex = side * 34, lid = o.lid || 0; oval(ex, 8, 19, 21 * (1 - lid * .9), '#fffaf0');
+    if (lid < .6) { oval(ex + (o.gx || 0) * 7, 10 + (o.gy || 0) * 7, 11, 13 * (1 - lid), INK); oval(ex + (o.gx || 0) * 7 - 4, 4 + (o.gy || 0) * 7, 4, 4, '#fff'); }
+    line([[ex - 18, -24 - (o.brow || 0) * 9 + side * (o.brow || 0) * -6], [ex + 18, -24 - (o.brow || 0) * 9 + side * (o.brow || 0) * 6]], 7, '#4a2a1e');
+    oval(side * 55, 38, 17, 11, 'rgba(236,100,100,.35)');
+  }
+  oval(0, 32, 9, 7, '#e3a080');
+  if (o.mouth === 'say') oval(0, 58, 17, 8 + Math.abs(Math.sin(t * 16)) * 12, '#7c2a30'); else if (o.mouth === 'grin') path('M-30 50 Q0 58 30 50 Q20 86 0 86 Q-20 86 -30 50 Z', '#7c2a30'); else line([[-20, 56], [0, 64], [20, 56]], 7, '#a33c38');
+  g.restore();
+  g.restore();
+}
+
+/* The recorder: a small box whose light is the film's one pure red. */
+function recorder(x, y, k, lit, t) {
+  g.save(); g.translate(x, y); g.scale(k, k);
+  box(-46, -66, 92, 132, '#e8e4da', 18); box(-32, -52, 64, 42, '#3a4560', 8); for (let i = 0; i < 4; i++) line([[-26, 8 + i * 13], [26, 8 + i * 13]], 6, '#8a8780');
+  if (lit) { const glow = g.createRadialGradient(0, -31, 2, 0, -31, 62); glow.addColorStop(0, 'rgba(255,60,45,.9)'); glow.addColorStop(1, 'rgba(255,60,45,0)'); oval(0, -31, 62, 62, glow); }
+  oval(0, -31, 12, 12, lit && Math.sin(t * 12) > -.6 ? RED : '#8c332d');
+  g.restore();
+}
+
+/* The father in his armchair; `o.up` lifts his head over the paper, `o.down` lowers the paper. */
+function father(t, o = {}) {
+  const up = o.up || 0, down = o.down || 0, x = 250;
+  box(20, 900, 450, 560, '#8c3b34', 110); for (let i = 60; i < 450; i += 62) box(i, 920, 22, 520, 'rgba(255,220,180,.10)');
+  path(`M${x - 160} 1360 C${x - 170} 1100 ${x - 80} 1040 ${x} 1040 C${x + 80} 1040 ${x + 170} 1100 ${x + 160} 1360 Z`, '#3f6d8f');
+  // head
+  g.save(); g.translate(x, 990 - up * 110 + Math.sin(t * 1.7) * 3); g.rotate(o.tilt || 0);
+  for (const side of [-1, 1]) oval(side * 122, 6, 24, 34, SKIN);
+  oval(0, 0, 122, 140, SKIN);
+  path('M-124 0 C-150 -140 -60 -175 0 -160 C90 -180 150 -110 124 0 C112 -60 100 -80 80 -92 C20 -70 -60 -80 -96 -100 C-112 -60 -118 -30 -124 0 Z', '#5b3a29');
+  const look = o.gx || 0, lid = o.lid || 0;
+  for (const side of [-1, 1]) {
+    oval(side * 46, 2, 24, 20 * (1 - lid * .9), '#fffaf0'); if (lid < .6) { oval(side * 46 + look * 10, 4, 11, 13 * (1 - lid), INK); oval(side * 46 + look * 10 - 4, -1, 4, 4, '#fff'); }
+    line([[side * 46 - 30, -30 - (o.brow || 0) * 12 + side * (o.brow || 0) * -4], [side * 46 + 30, -30 - (o.brow || 0) * 12 + side * (o.brow || 0) * 4]], 12, '#4a2a1e');
+  }
+  // the glasses he is looking for, pushed up on his forehead
+  for (const side of [-1, 1]) { oval(side * 46, -86, 36, 30, 'rgba(190,230,255,.55)'); g.beginPath(); g.ellipse(side * 46, -86, 36, 30, 0, 0, 7); g.lineWidth = 10; g.strokeStyle = '#20182c'; g.stroke(); line([[side * 80, -88], [side * 118, -40]], 8, '#20182c'); oval(side * 46 - 12, -96, 9, 6, '#fff'); }
+  line([[-12, -90], [12, -90]], 9, '#20182c');
+  path('M-8 10 C-26 50 -20 62 0 62 C20 62 26 50 8 10 Z', '#e8a582');
+  if (o.laugh) { path('M-52 76 Q0 90 52 76 Q34 134 0 134 Q-34 134 -52 76 Z', '#7c2a30'); path('M-42 80 Q0 92 42 80 L36 94 Q0 104 -36 94 Z', '#fffaf0'); }
+  else if (o.mouth === 'say') oval(0, 92, 24, 10 + Math.abs(Math.sin(t * 15)) * 14, '#7c2a30'); else line([[-30, 92], [30, 90]], 10, '#a33c38');
+  path('M-58 70 Q-24 52 0 70 Q24 52 58 70 Q24 84 0 76 Q-24 84 -58 70 Z', '#5b3a29');
+  g.restore();
+  // his legs and feet, in socks: the slippers are not where he left them
+  for (const side of [-1, 1]) { line([[x + side * 70, 1340], [x + side * 90, 1500]], 90, '#4a4560'); oval(x + side * 100, 1520, 62, 30, '#d8d4c8'); }
+  // the paper, held by both hands; it shakes when he refuses
+  const shake = (o.shake || 0) * Math.sin(t * 42) * 12, y = 985 + down * 330 + shake;
+  g.save(); g.translate(x, y); g.rotate(-.02 + down * .05 + shake * .001);
+  g.shadowColor = 'rgba(30,10,50,.35)'; g.shadowBlur = 24; box(-215, 0, 430, 330 - down * 100, '#f3ead2', 8); g.shadowColor = 'transparent';
+  line([[0, 4], [0, 326 - down * 100]], 4, '#cbbf9f');
+  g.font = '42px "Archivo Black"'; g.fillStyle = INK; g.textAlign = 'center'; g.fillText('THE DAILY NO', 0, 56);
+  for (const col of [-200, 16]) { box(col, 80, 184, 74 - down * 20, '#c3b999'); for (let i = 0; i < 7 - down * 4; i++) box(col, 172 + i * 20, 184 - (i % 3) * 22, 8, '#8d8672'); }
+  g.restore();
+  for (const side of [-1, 1]) if (!(o.offer && side > 0)) arm([x + side * 130, 1130], [x + side * 215, y + 180 - down * 60], 62, '#3f6d8f', SKIN);
+  if (!o.worn) for (const i of [0, 1]) { oval(112 + i * 118, 1650, 62, 28, '#b3372a', -.1); oval(100 + i * 118, 1640, 34, 14, '#3a1d24'); line([[80 + i * 118, 1665], [160 + i * 118, 1656]], 7, '#e9b94a'); }
+}
+
+function room(t) {
+  box(0, 0, 1080, 1920, '#1f5c63'); for (let x = 30; x < 1080; x += 120) box(x, 0, 34, 1450, 'rgba(255,255,255,.05)');
+  // the open door and the evening outside
+  box(520, 500, 540, 960, '#e2c08a', 26); const sky = g.createLinearGradient(0, 520, 0, 1450); sky.addColorStop(0, '#3a4f86'); sky.addColorStop(1, '#e58f70'); box(548, 528, 484, 930, sky);
+  for (let i = 0; i < 5; i++) oval(600 + i * 100, 590 + (i * 67) % 130 + Math.sin(t * 2 + i) * 4, 5, 5, '#fff3dc');
+  box(0, 1440, 1080, 480, '#7a4a33'); for (let y = 1440; y < 1920; y += 96) box(0, y, 1080, 5, '#5d3526');
+  oval(560, 1640, 500, 120, '#5a3550'); oval(560, 1640, 420, 90, '#7a4a68');
+  // the lamp
+  line([[60, 1440], [60, 640]], 14, '#2b2038'); path('M-10 660 L130 660 L100 540 L20 540 Z', MUSTARD);
+}
+function lamp(t) { const l = g.createRadialGradient(80, 680, 20, 160, 800, 900); l.addColorStop(0, 'rgba(255,200,120,.2)'); l.addColorStop(1, 'rgba(60,10,60,.3)'); box(0, 0, 1080, 1920, l); }
+
+/* Ask, three refusals, the glasses; after the app, the question again and what comes of it. */
+function home(t) {
+  room(t);
+  const second = t >= T.app;
+  const no = [T.no1, T.no2, T.no3].find((a) => t > a && t < a + .7);
+  const down = second ? back((t - T.down) / .6) : 0, laugh = second && t > T.down + 1.1 && t < T.offer;
+  const flowers = back((t - T.flowers) / .45), bow = back((t - T.bow) / .4);
+  const slide = 1 - ease(t / 1.1);
+  walrus(765 + slide * 110, 1530, 940, { t, gx: second && t > T.down ? -1 : -.5, lid: blink(t, .9), hope: second ? 0 : clamp((t - .9) * 2), flowers: !second && t > T.flowers ? flowers : 0, bow: !second && t > T.bow ? bow : second ? 1 : 0, slippers: second, laugh });
+  const offering = second && t > T.offer && t < T.rain;
+  const up = second ? down : span(t, T.say - .25, .5);
+  father(t, { up, down, shake: no ? 1 - (t - no) / .7 : 0, worn: second, offer: offering, laugh, mouth: (t > T.say && t < T.say + .6) || (t > T.glasses && t < T.glasses + 1.4) ? 'say' : '', brow: second ? (laugh ? .6 : t > T.yes2 ? 1.3 : 0) : t > T.glasses ? 1 : -.3, gx: second ? (t > T.down + .2 ? (offering ? .4 : 1) : t > T.yes2 + .3 ? 1 : 0) : t > T.glasses ? Math.sin((t - T.glasses) * 6) : 0, lid: blink(t, 1.6) });
+  // the girl, who hands him the flowers and ties the bow herself
+  let x = 510, y = 1640, reach = null;
+  const go = (a, b, to) => { const k = Math.min(span(t, a - .35, .35), 1 - span(t, a + .45, .35)); if (k > 0) { x = mix(510, b, k); reach = [mix(x + 70, to[0], k), mix(y - 150, to[1], k)]; } };
+  if (!second) { go(T.flowers, 640, [870, 1290]); go(T.bow, 650, [755, 1055]); }
+  if (second && t < T.rain) x = mix(510, 775, span(t, T.offer - .35, .45));
+  const talking = (!second && t > T.ask && t < T.ask + 1.5) || (second && ((t > T.ask2 && t < T.ask2 + 1.2) || (t > T.say2 && t < T.say2 + .6)));
+  girl(x, y - (second ? 0 : bump(t, T.bow - .2, .8) * 250), 420, { t, gx: second ? (t > T.offer ? -.9 : t > T.down ? .8 : -.9) : t < T.say - .2 ? (t > T.no1 ? -.9 : .7) : -1, gy: -.6, mouth: talking ? 'say' : second && t > T.yes2 + .5 ? 'grin' : '', brow: no ? -1 : 1, lid: blink(t, .2), hop: second && t > T.down + .5 && t < T.offer, tilt: -.05 });
+  const jump = second ? 0 : bump(t, T.bow - .2, .8) * 250;
+  if (reach) arm([x + 36, y - 195 - jump], reach, 30, '#f2c14e', GIRLSKIN);
+  if (!second && t > T.say - .4) { arm([x + 36, y - 195], [x + 105, y - 120], 30, '#f2c14e', GIRLSKIN); recorder(x + 125, y - 140, .8, t > T.say - .1, t); }
+  if (second) {
+    if (!offering) { arm([x + 36, y - 195], [x + 105, y - 120], 30, '#f2c14e', GIRLSKIN); recorder(x + 125, y - 140, .8, t > T.yes2 - .2 && t < T.yes2 + .8, t); }
+    else { const k = back((t - T.offer) / .5); const rx = mix(x + 125, 590, k), ry = mix(y - 140, 1300, k); arm([380, 1130], [rx - 30, ry + 66], 62, '#3f6d8f', SKIN); recorder(rx, ry, 1.1, t > T.say2 - .1, t);
+      const press = span(t, T.press - .35, .35); if (press > 0) arm([x - 30, y - 200], [mix(x - 60, rx + 30, press), mix(y - 120, ry + 10, press)], 28, '#f2c14e', GIRLSKIN); }
+    if (t > T.yes2 && t < T.yes2 + 1.2) rings(635, 1490, t - T.yes2);
+  }
+  lamp(t);
+}
+function rings(x, y, u) { for (let i = 0; i < 3; i++) { const r = 70 + ((u * 1.6 + i * .33) % 1) * 190; g.beginPath(); g.arc(x, y, r, -2.3, -.85); g.lineWidth = 12; g.strokeStyle = `rgba(255,243,220,${1 - r / 270})`; g.stroke(); } }
+
+/* The app: the clip as SoundCraft shows it, played, turned round, played. */
+function app(t) {
+  box(0, 0, 1080, 1920, '#161420');
+  const [before, after] = A, f = before.naturalWidth / 1600, flip = span(t, T.click, .5), turned = flip > .5, img = turned ? after : before;
+  const z = 1 + .03 * span(t, T.app, T.again - T.app);
+  g.save(); g.translate(540, 900); g.scale(z, z); g.translate(-540, -900);
+  box(40, 450, 1000, 1030, '#232131', 30);
+  g.font = '40px "Archivo Black"'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('SoundCraft', 80, 545);
+  // the app's own menu bar and clip, cropped from its window
+  g.drawImage(before, 0, 0, 620 * f, 23 * f, 80, 580, 920, 34);
+  g.drawImage(img, 308 * f, 194 * f, 330 * f, 13 * f, 80, 650, 920, 40);
+  g.save(); g.translate(540, 960); g.scale(Math.max(.02, Math.abs(1 - 2 * flip)), 1);
+  g.drawImage(img, 308 * f, 214 * f, 1046 * f, 60 * f, -460, -260, 920, 540);
+  g.restore();
+  // the playhead crosses while the word is heard
+  for (const [at, len] of [[T.play, .75], [T.yes, .75]]) if (t >= at && t < at + len + .1) { const px = 80 + 920 * clamp((t - at) / len); line([[px, 700], [px, 1240]], 8, MUSTARD); oval(px, 700, 16, 16, MUSTARD); }
+  const press = bump(t, T.click - .1, .3);
+  box(300, 1300 + press * 8, 480, 130, turned ? '#3f8f6a' : '#5a86e0', 65);
+  g.font = '54px "Archivo Black"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(turned ? 'Reversed' : 'Reverse', 540, 1383 + press * 8);
+  g.restore();
+  // the pointer
+  const k = span(t, T.click - .9, .8), px = mix(930, 640, k), py = mix(1750, 1385, k) + press * 10;
+  path(`M${px} ${py} l0 92 l24 -22 l20 46 l22 -10 l-20 -44 l34 -2 Z`, '#fff');
+  // the two of them, listening
+  g.save(); g.translate(0, 0);
+  girl(190, 1880, 360, { t, gx: .6, gy: -1, mouth: t > T.yes + .7 ? 'grin' : '', brow: t > T.yes ? 1 : 0, lid: blink(t, .4) });
+  recorder(320, 1760, .8, t < T.play + .8, t);
+  walrus(850, 1900, 430, { t, gx: -.8, hope: 1, laugh: t > T.yes + .8, bow: 1, lid: blink(t, 1.2) });
+  g.restore();
+}
+
+/* Night, rain: the father in the lit window, the girl and her walrus outside. */
+function rain(t) {
+  box(0, 0, 1080, 1920, '#232b4d');
+  box(0, 380, 1080, 1080, '#4a3350'); for (let y = 400; y < 1440; y += 70) for (let x = (y % 140 ? -60 : 0); x < 1080; x += 150) box(x, y, 140, 60, '#543a58', 6);
+  box(90, 600, 470, 600, '#e2c08a', 20); box(115, 625, 420, 550, '#ffd68a', 8);
+  g.save(); g.beginPath(); g.rect(115, 625, 420, 550); g.clip();
+  g.save(); g.translate(75, 40); father(t, { up: 1, down: 1, worn: true, offer: true, mouth: t > T.who && t < T.who + 1.7 ? 'say' : '', laugh: t > T.yes3 + .8, brow: t > T.yes3 ? .8 : t > T.who ? 1 : 0, gx: 1, lid: blink(t, .7) }); g.restore();
+  arm([430, 1150], [485, 1040], 60, '#3f6d8f', SKIN); recorder(490, 990, 1, t > T.yes3 - .25 && t < T.yes3 + .8, t);
+  g.restore();
+  line([[325, 625], [325, 700]], 12, '#e2c08a'); box(70, 1195, 510, 40, '#c99234', 8);
+  const glow = g.createRadialGradient(325, 900, 100, 325, 1000, 700); glow.addColorStop(0, 'rgba(255,200,110,.28)'); glow.addColorStop(1, 'rgba(255,200,110,0)'); box(0, 0, 1080, 1920, glow);
+  if (t > T.yes3 && t < T.yes3 + 1) rings(500, 1000, t - T.yes3);
+  box(0, 1440, 1080, 480, '#2c3358'); for (let i = 0; i < 6; i++) { const u = (t * .9 + i * .29) % 1; g.beginPath(); g.ellipse((i * 233) % 1080, 1700 + (i * 71) % 200, 20 + u * 80, 6 + u * 18, 0, 0, 7); g.lineWidth = 4; g.strokeStyle = `rgba(190,220,255,${1 - u})`; g.stroke(); }
+  const walk = Math.max(0, t - T.yes3 - .5) * 34, glad = t > T.yes3 + .3;
+  const wx = 830 - walk, gx = 585 - walk;
+  const leap = bump(t, 26.1, .8), splash = (t - 26.9) / .7;
+  walrus(wx, 1700 - leap * 170, 590, { t, gx: -.8, hope: t > T.who ? 1 : 0, laugh: glad, bow: 1, slippers: true, air: leap * 170 });
+  line([[gx + 75, 1560], [(gx + wx) / 2, 1610], [wx - 20, 1400 - leap * 170]], 9, '#e9b94a');
+  girl(gx, 1735, 360, { t, gx: glad || t > 26.1 ? .9 : -.8, gy: glad ? -.3 : -1, mouth: glad ? 'grin' : '', hop: glad, brow: 1, lid: blink(t, 1.9) });
+  arm([gx + 30, 1568], [gx + 75, 1560], 26, '#f2c14e', GIRLSKIN);
+  arm([gx - 30, 1568], [gx - 74, 1500], 26, '#f2c14e', GIRLSKIN);
+  line([[gx - 74, 1500], [gx - 20, 1270]], 10, '#3a2d44');
+  path(`M${gx - 190} 1300 Q${gx - 30} 1130 ${gx + 150} 1300 Q${gx + 107} 1274 ${gx + 65} 1300 Q${gx + 23} 1274 ${gx - 20} 1300 Q${gx - 62} 1274 ${gx - 105} 1300 Q${gx - 148} 1274 ${gx - 190} 1300 Z`, '#d8402a');
+  if (splash > 0 && splash < 1) for (let i = 0; i < 26; i++) { const a = 3.35 + i * .109, r = 120 + splash * (170 + (i % 4) * 45); oval(wx + Math.cos(a) * r * 1.3, 1700 + Math.sin(a) * r + splash * splash * 260, 13 * (1 - splash), 22 * (1 - splash), '#bfe2ff'); }
+  for (let i = 0; i < 150; i++) { const x = (i * 191) % 1130, y = ((i * 337) + t * 1500) % 1920; line([[x, y], [x - 12, y + 52]], 3, 'rgba(200,220,255,.4)'); }
+}
+
+window.load = async (data) => {
+  T = data.T;
+  for (const name of ['app-before', 'app-after']) { const img = new Image(); img.src = `${name}.png`; await img.decode(); A.push(img); }
+};
+
+window.frame = (t) => {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+  if (t >= T.app && t < T.again) app(t);
+  else if (t < T.rain) home(t);
+  else rain(t);
+};
+</script>
