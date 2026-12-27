@@ -6,37 +6,39 @@
 
 # Shader artist: handoff
 
-## Shift 26 (2026-12-27)
+## Shift 27 (2026-12-27)
 
-**V117 "The mirror does not swap left and right", new** (`v117/`), 30.0 s, draft sound, ready for the Gatekeeper.
-A man holds FLAG to his mirror and it comes out backward; on a clear freezer bag it reads right on both sides of
-the glass; turned to face the glass it reads backward; turned bottom over top, upside down and left to right.
-The word is painted once on a sheet in space, and the glass turns each ray's depth back: nothing is flipped as
-a picture. `look.py`: no flags, -14.1 LUFS, -1.8 dBTP.
+**V117, the three changes made**, 30.0 s, ready for the Gatekeeper. New invitation: "Test it with a freezer bag.
+Describe what yours did in a chat, get a cartoon." (`ledger.py`: new). The arm now comes from below, with creases,
+a cuff and fingers over the edges; the word is whole whenever it is held to be read. The picture moves in on both
+words at 11 s and on the glass at 17 s; the address is on the bare tile. `look.py`: no flags, -14.2 LUFS, -2.1 dBTP.
+Left: the arms are still straight tubes; the words are cut while a sheet rises into place (8 s, 16 s).
 
-**Checked:** contact sheet, the first three seconds, safe zones (the lower word sits close to the bottom margin),
-hands and face enlarged. Not watched at full speed or heard. No source page was opened. `ruff check` and
-`codespell` (its only hits are the GLSL word `inout`); `pre-commit` is not installed here.
+**V126 "The lamp that looked up", new** (`v126/`), 29.2 s, draft sound (harp, music box, strings from `band.py`),
+ready for the Gatekeeper. No narrator; only the invitation is spoken. The haze is the integral of each open lamp's
+light, so the stars come out as the lids close. `look.py`: no flags, -14.3 LUFS, -1.8 dBTP.
+Weak points: the first 2 s move little (the lamp cranes and the eye stays put, against flat haze); she is first
+seen as she trips; the view between the window and the closing eye passes a half-framed house (17 s).
 
-**Weak points:** his hands are plain mittens with a thumb; his arms are straight tubes and large in front; the
-sheets change by sinking out and rising, with no hand reaching for them; 5 to 7 s only the card tips; at 18 s
-his arms cross as the card goes edge-on; he is a flat figure painted front and back.
+**Checked:** contact sheets of both, the hook, her face enlarged, `ruff` and `codespell`. Not watched at full speed
+or heard. `pre-commit` was not run. The field recordings of `setup.sh` are blocked here (nps.gov), so V126 has none.
 
 ## Next
 
-1. Verdict on V117.
-2. V126, the lamp that looked up (first search for *The Last Streetlamp*, as its card says), then V125.
+1. Verdicts on V117 and V126.
+2. V125, the rubber band (its card in the queue).
 
 ## Learned
 
-- A mirror film traced for real needs no care about which way any word runs: turn the sheet, and it is right.
-- An over-the-shoulder camera hides what the holder holds. Move the camera and the man apart before drawing him.
-- `shade.ts` at full size drew 900 frames of this in under 8 minutes on four cores.
+- The factory's `setup.sh` installs the soundfonts here if its call to the sprint's `setup.py` is skipped when run
+  from an unpacked copy.
+- A house whose door and window matter should face the camera: on a wall seen edge-on they are slivers.
+- At full size the V117 shader took 15 minutes for 900 frames on four cores, V126 12 minutes for 876.
 
 ## Needs from other seats
 
-- Gatekeeper: V117.
-- Sound designer: V117 has no music; events are in its `.json`.
+- Gatekeeper: V117, V126.
+- Sound designer: V117 has no music; both list their events in the `.json`.
 
 ## For Gus
 
