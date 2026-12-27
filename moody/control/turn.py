@@ -609,6 +609,8 @@ class Draft:
     kind: str
     text: str = ""
     shown_at: float = 0.0
+    # When its first snapshot was written, which its whole event carries for a block shown while it was written
+    first_shown: str = ""
     final: bool = False
     # How many snapshots of it were written, which its whole event replaces in the log
     snapshots: int = 0
@@ -695,6 +697,7 @@ class Blocks:
             return
         draft.shown_at = self.clock()
         draft.snapshots += 1
+        draft.first_shown = draft.first_shown or datetime.now(timezone.utc).isoformat()
         await self.emit(
             draft.kind,
             {"text": draft.text, "block": draft.block, "partial": True},
@@ -744,7 +747,8 @@ class Blocks:
         """Show a block whole, once, then forget its snapshots; an empty one is not shown, and its snapshots stay."""
         draft.final = True
         if text.strip():
-            await self.emit(draft.kind, {"text": text, "block": draft.block})
+            since = {"first_shown": draft.first_shown} if draft.kind == "text" and draft.first_shown else {}
+            await self.emit(draft.kind, {"text": text, "block": draft.block, **since})
             if draft.snapshots and self.forget is not None:
                 await self.forget(draft.block)
 

@@ -5,7 +5,7 @@
  */
 
 /**
- * The admin page once the password opened it: the period picker, the overview's tiles, the series
+ * The admin page once the password opened it: the period picker, the overview's tiles, the first minutes, the series
  * by day, how the period divides, the pricing, and the users, turns, and engine sessions tables as
  * tabs. A switch in the header turns it to the Video and cinema view (`ApproachesSection.tsx`), which
  * has no period and reads its own route when first opened, and to the Agent view (`AgentSection.tsx`), which does
@@ -53,6 +53,7 @@ import {
 import { searchFor, VIEW_NAMES, VIEWS, viewOf, type View } from './approaches';
 import { ApproachesSection } from './ApproachesSection';
 import { DailyCharts } from './DailyChart';
+import { FirstMinutes } from './FirstMinutes';
 import { GrantDialog } from './GrantDialog';
 import { OffersSection } from './OffersSection';
 import { OverviewBreakdowns, OverviewTiles } from './OverviewTiles';
@@ -499,6 +500,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
         )}
 
         <OverviewTiles overview={overview} phrase={phrase} />
+        <FirstMinutes client={client} period={period} readKey={mainRead} onPasswordRefused={failed} />
         <DailyCharts
           days={overview.daily}
           turns={overview.turns.total}

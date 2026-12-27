@@ -13,13 +13,14 @@
  * material of its own, so a hit can flash it without touching any other. The gait is a function of
  * the ground speed: legs swing in diagonal pairs at a walk and in front and back pairs at a run,
  * the rabbit hops, the bird flaps, and the zombie shambles with its arms out. A `person` and a `zombie` are
- * {@link PersonRig} bodies in their outfit, which topple onto their backs.
+ * {@link PersonRig} bodies in their outfit, which topple onto their backs. Either can hold a pose
+ * ({@link Stance}) in place of its gait: sitting, lying, diving, or cheering.
  * @module
  */
 import { Group, Mesh, MeshLambertMaterial, type BufferGeometry } from 'three';
 import { blob, limb, merged, shade, slab, spike, type Point } from './art';
 import { PersonRig, type Outfit } from './people';
-import { outfitLook, type Species } from './things';
+import { outfitLook, type Species, type Stance } from './things';
 
 /** What a joint does with the gait. */
 type Role = 'leg' | 'knee' | 'arm' | 'wing' | 'head' | 'tail';
@@ -69,6 +70,9 @@ const FOX: Frame = { coat: '#d1621d', belly: '#f4e7d6', dark: '#2b1a12', bodyY: 
 const BEAR: Frame = { coat: '#5a3b24', belly: '#6e4a2e', dark: '#241710', bodyY: 0.92, body: [0.45, 0.46, 0.72], chest: 1.14, hip: [0.3, 0.46, 0.68], legs: 0.17, neck: [0, 1.12, 0.92], neckWidth: 0.28, head: [0.27, 0.25, 0.27], muzzle: 0.18, ears: 0.11, tail: 0.08, tailWidth: 0.07 };
 const RABBIT: Frame = { coat: '#a89484', belly: '#e9ded3', dark: '#4a3b31', bodyY: 0.2, body: [0.12, 0.13, 0.19], chest: 0.85, hip: [0.08, 0.1, 0.17], legs: 0.038, neck: [0, 0.31, 0.19], neckWidth: 0.08, head: [0.085, 0.085, 0.095], muzzle: 0.05, ears: 0.2, tail: 0.04, tailWidth: 0.055 };
 
+const CAT: Frame = { coat: '#e08a3c', belly: '#f5e2c8', dark: '#4a2f1e', bodyY: 0.27, body: [0.1, 0.11, 0.24], chest: 1.0, hip: [0.065, 0.16, 0.25], legs: 0.036, neck: [0, 0.37, 0.28], neckWidth: 0.065, head: [0.12, 0.105, 0.105], muzzle: 0.035, ears: 0.1, tail: 0.36, tailWidth: 0.04 };
+const DOG: Frame = { coat: '#b07a45', belly: '#ead7bb', dark: '#3a271a', bodyY: 0.46, body: [0.15, 0.17, 0.34], chest: 1.1, hip: [0.1, 0.25, 0.4], legs: 0.055, neck: [0, 0.68, 0.42], neckWidth: 0.1, head: [0.13, 0.125, 0.13], muzzle: 0.11, ears: 0.13, tail: 0.28, tailWidth: 0.038 };
+
 /** A creature in the scene: its body, its joints, and how it moves. */
 export class Creature {
   /** Placed and scaled by whoever shows it. */
@@ -87,6 +91,12 @@ export class Creature {
   private flash = 0;
   /** How far it has fallen, from 0 standing to 1 lying. */
   private fall = 0;
+  /** The pose it holds. */
+  stance: Stance = 'none';
+  /** The pose its joints were last set to. */
+  private shown: Stance = 'none';
+  /** A person's arms' own tilt off the body, which a pose changes. */
+  private readonly tucks = new Map<Group, number>();
 
   /**
    * Builds a species' body.
@@ -116,6 +126,8 @@ export class Creature {
           fox: FOX,
           bear: BEAR,
           rabbit: RABBIT,
+          cat: CAT,
+          dog: DOG,
         };
         const own = frames[species];
         this.quadruped(color === null ? own : { ...own, coat: color, belly: shade(color, 0.35) });
@@ -223,6 +235,9 @@ export class Creature {
       const base: Point = [side * rx * 0.62, ry * 0.7, -rz * 0.15];
       if (this.species === 'bear') {
         parts.push(blob([base[0], base[1] + f.ears * 0.45, base[2]], [f.ears * 0.6, f.ears * 0.6, f.ears * 0.3], f.coat));
+      } else if (this.species === 'dog') {
+        // Hanging beside the head.
+        parts.push(blob([side * rx * 1.02, ry * 0.05, -rz * 0.1], [f.ears * 0.28, f.ears * 0.8, f.ears * 0.5], f.dark));
       } else {
         const tip: Point = [base[0] + side * f.ears * (this.species === 'deer' ? 0.75 : 0.2), base[1] + f.ears, base[2] - f.ears * 0.2];
         parts.push(spike(base, tip, f.ears * 0.33, f.coat, 4));
@@ -253,7 +268,9 @@ export class Creature {
    */
   private tail(f: Frame): void {
     const at: Point = [0, f.bodyY + f.body[1] * 0.4, -f.body[2] * 0.98];
-    const end: Point = [0, -f.tail * (this.species === 'deer' ? -0.3 : 0.5), -f.tail];
+    // A cat and a dog carry their tails up.
+    const up = this.species === 'cat' ? 0.9 : this.species === 'dog' ? 0.55 : this.species === 'deer' ? 0.3 : -0.5;
+    const end: Point = [0, f.tail * up, -f.tail * (this.species === 'cat' ? 0.55 : 1)];
     const parts = [limb([0, 0, 0], end, f.tailWidth * 0.55, f.tailWidth, f.coat, 6)];
     parts.push(blob(end, [f.tailWidth, f.tailWidth, f.tailWidth * 1.4], this.species === 'fox' || this.species === 'rabbit' || this.species === 'deer' ? '#f5efe6' : f.coat, 0));
     this.joint(this.pose, at, 'tail', 0, 0, parts);
@@ -301,6 +318,7 @@ export class Creature {
     for (const [i, arm] of rig.arms.entries()) {
       arm.elbow.rotation.x = reaching ? -0.1 : -0.3;
       arm.shoulder.rotation.z = (i === 0 ? -1 : 1) * 0.12;
+      this.tucks.set(arm.shoulder, arm.shoulder.rotation.z);
       this.joints.push({ role: 'arm', group: arm.shoulder, walk: i / 2, run: i / 2, base: reaching ? -1.45 : 0, swing: reaching ? 0.15 : 0.55 });
     }
     for (const [i, leg] of rig.legs.entries()) {
@@ -358,9 +376,18 @@ export class Creature {
       this.fall = 0;
       this.pose.rotation.set(0, 0, 0);
     }
+    if (this.stance !== 'none' || this.shown !== 'none') {
+      const changed = this.stance !== this.shown;
+      this.shown = this.stance;
+      this.hold(this.stance, time);
+      // A held pose other than a cheer stands still; letting go of one hands back to the gait below.
+      if (this.stance !== 'none') {
+        return changed || this.stance === 'cheer';
+      }
+    }
     const running = speed > pace * 0.55;
     const moving = Math.min(1, speed / 0.6);
-    const size = this.species === 'rabbit' ? 0.5 : this.species === 'fox' ? 0.8 : this.species === 'bear' ? 1.6 : 1.2;
+    const size = this.species === 'cat' ? 0.55 : this.species === 'rabbit' ? 0.5 : this.species === 'fox' || this.species === 'dog' ? 0.8 : this.species === 'bear' ? 1.6 : 1.2;
     this.stride = (this.stride + (dt * speed) / (size * (running ? 1.8 : 1))) % 1;
     const swing = (running ? 0.85 : 0.5) * moving;
     const hops = this.species === 'rabbit';
@@ -395,12 +422,51 @@ export class Creature {
   }
 
   /**
+   * Sets the joints and the body to a pose, or back to standing for `none`.
+   *
+   * @param stance The pose.
+   * @param time Seconds of game time, which a cheer waves by.
+   */
+  private hold(stance: Stance, time: number): void {
+    const upright = this.rig !== null;
+    this.pose.rotation.set(0, 0, 0);
+    this.pose.position.y = 0;
+    if (stance === 'sit') {
+      this.pose.position.y = upright ? -0.4 : -this.flank() * 0.5;
+      this.pose.rotation.x = upright ? 0 : -0.45;
+    } else if (stance === 'lie') {
+      this.pose.position.y = this.flank();
+      if (upright) {
+        this.pose.rotation.x = -Math.PI / 2;
+      } else {
+        this.pose.rotation.z = Math.PI / 2;
+      }
+    } else if (stance === 'cheer') {
+      this.pose.position.y = Math.abs(Math.sin(time * 6)) * 0.12;
+    }
+    for (const { group, role } of this.joints) {
+      if (role === 'arm') {
+        const side = this.tucks.get(group) ?? 0;
+        group.rotation.x = stance === 'dive' ? -2.9 : stance === 'cheer' ? -2.7 + Math.sin(time * 9) * 0.25 : stance === 'sit' ? -0.6 : 0;
+        group.rotation.z = stance === 'cheer' ? side * 4 : side;
+      } else if (role === 'leg') {
+        const hind = group.position.z < 0;
+        group.rotation.x = stance === 'sit' ? (upright ? -1.5 : hind ? -1.1 : 0.45) : stance === 'dive' && !upright ? (hind ? 1 : -1.1) : 0;
+      } else if (role === 'knee') {
+        group.rotation.x = stance === 'sit' ? (upright ? 1.5 : 0.6) : 0;
+      } else if (role === 'head') {
+        group.rotation.x = !upright && stance === 'cheer' ? -0.4 : 0;
+      }
+    }
+  }
+
+  /**
    * How high its flank lies from its feet once on its side.
    *
    * @returns Meters.
    */
   private flank(): number {
-    return { deer: 0.24, boar: 0.3, wolf: 0.2, fox: 0.13, bear: 0.46, rabbit: 0.13, bird: 0.1, zombie: 0.2, person: 0.2 }[this.species];
+    return { deer: 0.24, boar: 0.3, wolf: 0.2, fox: 0.13, bear: 0.46, rabbit: 0.13, bird: 0.1, zombie: 0.2, person: 0.2, cat: 0.1, dog: 0.17 }[this.species];
   }
 
   /** Frees its geometry and material. */

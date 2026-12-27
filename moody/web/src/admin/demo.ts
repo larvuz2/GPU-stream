@@ -42,6 +42,7 @@ import {
   AdminError,
   NO_ACCOUNT,
   type AdminClient,
+  type FirstMinutes,
   type AgentModel,
   type AgentModels,
   type ConnectorUse,
@@ -898,6 +899,23 @@ function later<T>(answer: () => T): Promise<T> {
 }
 
 /**
+ * Made-up waits for the first words and the first real thing.
+ *
+ * @param days The period, or `0` for all time.
+ * @returns The figures.
+ */
+function firstMinutesOf(days: Period | 0): FirstMinutes {
+  const projects = days === 0 ? 640 : days * 6;
+  return {
+    days,
+    projects,
+    marks: [60, 180],
+    word: { reached: projects, median_seconds: 6, within_minute: 0.97, within_three: 1 },
+    thing: { reached: Math.round(projects * 0.9), median_seconds: 74, within_minute: 0.41, within_three: 0.78 },
+  };
+}
+
+/**
  * Builds the demo's client for one password: one that answers where it is {@link DEMO_PASSWORD}
  * and refuses as the control plane refuses otherwise.
  *
@@ -958,6 +976,11 @@ export function createDemoClient(password: string): AdminClient {
         const since = periodStart(days);
         const turns = TURNS.filter((turn) => Date.parse(turn.started_at) >= since && (user === null || turn.user.id === user));
         return { total: turns.length, turns };
+      }),
+    firstMinutes: (days) =>
+      later(() => {
+        check();
+        return firstMinutesOf(days);
       }),
     sessions: (days) =>
       later(() => {

@@ -18,6 +18,9 @@
  * - Gamepad (the standard mapping): the left stick moves, with how far it is pushed choosing walk
  *   or run, the right stick turns the camera, A jumps, B or X dashes. Gamepads are polled only
  *   once one has connected. With an action the right trigger fires, the left zooms, and Y reloads.
+ * - A game that moves no one ({@link Controls.shape}) has no joystick, Jump, or Dash, and one seen
+ *   flat takes no camera drag and never locks the pointer: its taps and drags are the game's own
+ *   (`pointer.ts`).
  * - Touch: a joystick appears where the left thumb lands on the left half of the screen, a drag
  *   on the right half turns the camera, and two buttons at the lower right jump and dash. The
  *   touch controls show on a touch screen, or from the first touch. With an action there is a
@@ -90,6 +93,11 @@ export class Controls {
   sensitivity = 1;
   /** Whether the game has an action to fire. */
   private armed = false;
+  /** Whether the player moves, and whether the view is flat. */
+  private moves = true;
+  private flat = false;
+  /** Whether Space jumps; where it does not, it fires. */
+  private jumps = true;
   private firePressed = false;
   private reloadPressed = false;
   /** Whether the mouse's button, the right button, or a trigger is down. */
@@ -204,6 +212,7 @@ export class Controls {
       // Without the lock, a click that did not drag fires.
       if (
         this.armed &&
+        !this.flat &&
         event.pointerType === 'mouse' &&
         event.button === 0 &&
         document.pointerLockElement !== surface &&
@@ -311,9 +320,33 @@ export class Controls {
     }
   }
 
+  /**
+   * Fits the controls to how the game is played.
+   *
+   * @param moves Whether the player moves by the stick.
+   * @param flat Whether the view is flat, so no drag turns it.
+   * @param jumps Whether Jump does anything.
+   * @param dashes Whether Dash does anything.
+   */
+  shape(moves: boolean, flat: boolean, jumps: boolean, dashes: boolean): void {
+    this.moves = moves;
+    this.flat = flat;
+    this.jumps = jumps;
+    this.jumpButton.hidden = !jumps;
+    this.dashButton.hidden = !dashes;
+    if (flat && document.pointerLockElement !== null) {
+      document.exitPointerLock();
+    }
+  }
+
+  /** The keys held, by `code`. */
+  get down(): ReadonlySet<string> {
+    return this.keys;
+  }
+
   /** Whether the fire button is held. */
   get fireHeld(): boolean {
-    return this.armed && (this.mouseFire || this.padFire || this.keys.has('KeyF') || this.keys.has('Enter') || this.holding('fire'));
+    return this.armed && (this.mouseFire || this.padFire || this.keys.has('KeyF') || this.keys.has('Enter') || (!this.jumps && this.keys.has('Space')) || this.holding('fire'));
   }
 
   /** Whether zoom is held. */
@@ -366,6 +399,7 @@ export class Controls {
     if (code === 'Space') {
       event.preventDefault();
       if (down && !event.repeat) {
+        this.firePressed ||= !this.jumps;
         this.jumpPressed = true;
         this.jumpHeld = true;
       } else if (!down) {
@@ -403,7 +437,7 @@ export class Controls {
     let role: PointerRole = 'look';
     if (event.pointerType === 'touch') {
       this.showTouch();
-      if (event.clientX < this.width / 2 && !this.holding('stick')) {
+      if (this.moves && event.clientX < this.width / 2 && !this.holding('stick')) {
         role = 'stick';
         this.stickX = event.clientX;
         this.stickY = event.clientY;
@@ -414,7 +448,11 @@ export class Controls {
         this.stickBase.classList.add('on');
       }
     }
-    if (this.armed && event.pointerType === 'mouse') {
+    if (this.armed && this.flat && role !== 'stick' && event.button !== 2) {
+      // Seen flat, a press on the picture is the action itself, aimed where it lands.
+      role = 'fire';
+      this.firePressed = true;
+    } else if (this.armed && event.pointerType === 'mouse') {
       if (event.button === 2) {
         this.mouseZoom = true;
       } else if (document.pointerLockElement === surface) {

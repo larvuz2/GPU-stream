@@ -81,6 +81,9 @@
  *   holds their words), and a question asked before it is no longer the open one. Nothing chooses
  *   one for the person. A take card it names (`take`) is a `ui` event written after it, and is part
  *   of the message rather than an entry of its own.
+ * - The `sketch` events of one `id` are one entry, the newest of them at the place of the first. It
+ *   is no part of the agent's answer: it takes no mark, and the entries around it are as though it
+ *   were not there.
  * - A turn's `plan` events are one entry, however many times the turn wrote the plan, holding the
  *   newest list under the key of the first, so a step ticking off changes that entry rather than
  *   adding one. It stands at the end of the turn's work: after the turn's last entry, but before
@@ -122,6 +125,7 @@ import type {
 } from '../lib/api';
 import { cardMedia, fileAddress } from '../lib/api';
 import type { MemoryEventData } from '../lib/memory';
+import type { Sketch } from '../lib/sketch';
 import { fileKind, mediaName, takeAway } from './kinds';
 import { retakenShot } from './movie';
 import { CATALOG } from './ui/catalog';
@@ -307,6 +311,13 @@ export type TranscriptItem =
   | { type: 'engine'; key: string; engine: Session }
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
   | { type: 'linked'; key: string; repo: string }
+  | {
+      type: 'sketch';
+      key: string;
+      sketch: Sketch;
+      /** When its first event was written, as an ISO 8601 timestamp. */
+      at: string;
+    }
   /** A change the agent made to the account's memory, or one it suggests, and when, as an ISO 8601 timestamp. */
   | { type: 'memory'; key: string; memory: MemoryEventData; at: string }
   | {
@@ -517,6 +528,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   const blocks = new Map<string, number>();
   /** Where each group's block of subagents is, and where each subagent's card is. */
   const groups = new Map<string, number>();
+  const sketches = new Map<string, number>();
   const agentBlocks = new Map<string, number>();
   /** Where each approval still waiting is, and the turn that waits on it. */
   const approvals = new Map<string, { index: number; turn: TurnId | null }>();
@@ -941,6 +953,17 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         });
         break;
       }
+      case 'sketch': {
+        const index = sketches.get(event.data.id);
+        const shown = index === undefined ? undefined : items[index];
+        if (index !== undefined && shown?.type === 'sketch') {
+          items[index] = { ...shown, sketch: event.data };
+        } else {
+          sketches.set(event.data.id, items.length);
+          items.push({ type: 'sketch', key: `sketch-${event.data.id}`, sketch: event.data, at: event.created_at });
+        }
+        break;
+      }
       case 'memory':
         items.push({ type: 'memory', key, memory: event.data, at: event.created_at });
         break;
@@ -980,7 +1003,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     if (!isAgents(item)) {
       return item;
     }
-    const before = placed[index - 1];
+    const before = placed.slice(0, index).findLast((entry) => entry.type !== 'sketch');
     const first = before === undefined || !AGENT_TYPES.has(before.type);
     if (item.type === 'agents') {
       const shown = carded.get(item.turn);
@@ -1338,7 +1361,7 @@ export function agentActivity(items: readonly TranscriptItem[]): Activity | null
     return { activity: running.activity, detail: running.title };
   }
   // The plan stands after the agent's newest words, which may still be being written.
-  const last = since.findLast((item) => item.type !== 'plan');
+  const last = since.findLast((item) => item.type !== 'plan' && item.type !== 'sketch');
   if ((last?.type === 'agent' || last?.type === 'thinking') && last.streaming) {
     return null;
   }

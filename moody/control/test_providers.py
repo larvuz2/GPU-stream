@@ -816,8 +816,8 @@ def test_an_openrouter_reply_streams_reasoning_and_words_and_keeps_its_reasoning
     shown = [step for step in steps if isinstance(step, (Opened, Grew, Closed))]
     assert shown == [
         Opened(0, "thinking"),
-        Grew(0, "Purple "),
-        Grew(0, "is a hue."),
+        Grew(0, "Purple"),
+        Grew(0, " is a hue."),
         Closed(0),
         Opened(1, "text"),
         Grew(1, "Done"),

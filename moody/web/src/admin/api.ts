@@ -7,7 +7,7 @@
 /**
  * The control plane's admin routes: their types, the guards that check their answers, and the client.
  *
- * The routes (`GET /v1/admin/overview`, `users`, `turns`, `sessions`, `pricing`, and `models`, documented in
+ * The routes (`GET /v1/admin/overview`, `users`, `turns`, `first-minutes`, `sessions`, `pricing`, and `models`, documented in
  * `moody/control/admin.py` and the contract in `moody/STUDIO.md`) take no user's token but the
  * deployment's admin password, sent in a header of its own, `X-Moody-Admin`, and only to the
  * control plane's address ({@link createAdminClient}): never in an address, a cookie, or a log.
@@ -973,6 +973,32 @@ export function isBelowCost(error: unknown): error is AdminError {
   return error instanceof AdminError && error.status === 409 && error.message.startsWith(BELOW_COST);
 }
 
+/** What a set of waits came to: how many had the thing, their median, and the share of all within each mark. */
+export interface FirstWait {
+  /** How many of the opened projects had it at all. */
+  reached: number;
+  /** The median of those that had it, in seconds; `null` where none did. */
+  median_seconds: number | null;
+  /** The share of all opened projects that had it within the first mark; `null` where none was opened. */
+  within_minute: number | null;
+  /** The share of all opened projects that had it within the second mark; `null` where none was opened. */
+  within_three: number | null;
+}
+
+/** How long people waited for the first words and the first real thing of the projects they opened. */
+export interface FirstMinutes {
+  /** The period asked for; `0` is all time. */
+  days: Period | 0;
+  /** How many opened projects are counted. */
+  projects: number;
+  /** The two marks, in seconds. */
+  marks: number[];
+  /** The waits for the first words. */
+  word: FirstWait;
+  /** The waits for the first real thing. */
+  thing: FirstWait;
+}
+
 /** What the page reads, whoever answers it: the control plane, or the demo. */
 export interface AdminClient {
   /**
@@ -993,6 +1019,12 @@ export interface AdminClient {
    * @throws AdminError For a refusal or no answer.
    */
   turns(days: Period, user: string | null): Promise<TurnsPage>;
+  /**
+   * Reads how long people waited for the first words and the first real thing, over a period or all time (`0`).
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  firstMinutes(days: Period | 0): Promise<FirstMinutes>;
   /**
    * Reads the engine sessions table.
    *
@@ -1773,6 +1805,21 @@ function refusal(status: number, payload: unknown, missing?: string): string {
   return `The control plane answered with status ${status}.`;
 }
 
+/** Checks a value into a {@link FirstWait}. */
+const isFirstWait: Guard<FirstWait> = (value): value is FirstWait =>
+  isRecord(value) &&
+  isNumber(value.reached) &&
+  ['median_seconds', 'within_minute', 'within_three'].every((name) => value[name] === null || isNumber(value[name]));
+
+/** Checks a value into {@link FirstMinutes}. */
+const isFirstMinutes: Guard<FirstMinutes> = (value): value is FirstMinutes =>
+  isRecord(value) &&
+  isNumber(value.days) &&
+  isNumber(value.projects) &&
+  arrayOf(isNumber)(value.marks) &&
+  isFirstWait(value.word) &&
+  isFirstWait(value.thing);
+
 /**
  * Builds the HTTP client of the admin routes for one password.
  *
@@ -1855,6 +1902,7 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
         (value: unknown): value is TurnsPage =>
           isRecord(value) && isNumber(value.total) && arrayOf(isTurnRow)(value.turns),
       ),
+    firstMinutes: (days) => ask('first-minutes', { days: String(days) }, isFirstMinutes),
     sessions: async (days) =>
       (
         await ask(

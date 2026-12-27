@@ -1232,7 +1232,7 @@ picture.
 ### The operator's admin routes
 
 The site's admin page (`moody/web/admin/`, served at `/admin/` and linked from
-nowhere) reads eight routes that answer the deployment's operator, not a user,
+nowhere) reads nine routes that answer the deployment's operator, not a user,
 and writes through three; the offers and the agent's settings have routes of
 their own beside them.
 `moody/control/admin.py` computes all but the list of approaches, which is a file
@@ -1251,6 +1251,13 @@ GET /v1/admin/overview?days=   {days, since, generated_at,
                                 engines: {sessions, minutes, credits, credit_usd, by_app: [{app, sessions}],
                                           by_tier: [{tier, sessions}]},
                                 daily: [{day, turns, active_users, spend_usd}]}
+GET /v1/admin/first-minutes?days=
+                               {days, projects, marks: [60, 180], word, thing}, each of `word` and `thing`
+                                {reached, median_seconds, within_minute, within_three}: how long the person of each
+                                project opened in the period (`days` 0: all time) waited from its first message to
+                                the turn's first words or card, and to its first preview, page, game, or file
+                                (never the studio's sketch); shares are of all the opened projects, and the team's
+                                accounts, guests, and projects opened under three minutes ago are left out
 GET /v1/admin/models           {models: [{id, label, input, output, new}], default: {model, chosen, automatic},
                                 balanced: {model, chosen, automatic}}: the Claude models on offer at the
                                 provider's price per million tokens (`new`: discovered), and for the default
@@ -1473,6 +1480,16 @@ is loaded by `ToolSearch`, by opening what uses it, or by calling it, which
 runs where its arguments hold against its schema. Loading writes nothing on the
 person's page. The start is the same bytes for every project of a kind and at
 every turn.
+
+**The first turn's route.** Where no kind's opening card stands for a project's
+first turn (no discipline yet, a discipline that opens on none, or a kind not
+chosen: `toolbox.routed`), that turn's state carries the table of routes, the
+`## The routes` section of `skills/studio/references/routes.md`: for each family
+of request, the first real thing to make and the one call that makes it. Such a
+project starts with those calls loaded (`toolbox.start`, `ROUTES`, `PLAY`). A
+game asked for in a project with no discipline, or a game project with no kind,
+makes it the catalog's first game kind as the game is first written
+(`Agent.make_playable`).
 
 How a definition arrives depends on the loop and the provider. On Claude's loop
 the program names the shelved tools and keeps their definitions, its
@@ -2419,7 +2436,10 @@ calls differs.
 - **The Moody loop** asks its model through a provider
   (`moody/control/providers.py`, the neutral form of a request and its
   streamed reply; `provider_anthropic.py`, `provider_openrouter.py`, the wire
-  formats). A turn is a cycle: ask, run the calls, give the results back in
+  formats). The source marks OpenAI's models write inside their words are
+  taken out as the words stream (`moody/control/citations.py`), a link to the
+  site left where the API sends the source, and the page takes them out of
+  what was saved before. A turn is a cycle: ask, run the calls, give the results back in
   one message in the calls' order, ask again, until the model answers with
   no call, a call's result ends the turn (a question), or a limit is
   reached. Calls of one reply that only read or depend on no other (the
@@ -3469,6 +3489,14 @@ names such an app; no kind's name is written in the page's code.
   sound, and particles, stains, and sounds made by the program. Things may be
   `animal`s (low-poly creatures that walk, run, and fall) and `scenery`
   (trees, rocks, and the like, `count` of them scattered over `spread`).
+  A `path` is a flat ribbon curved through its `points` (a road with lines, a
+  trail, or a river), walked over, which a script follows, measures along,
+  and reads laps from. A `chase` creature finds its way round solid things
+  (a grid search, `nav.ts`), loses the player out of sight, and its bite is
+  told to the script's `onTouch`; a script asks for the same way and sight
+  (`game.path`, `game.sees`), turns and shakes the view (`game.camera`), and
+  `play.torch` gives the player a flashlight. Things `tilt` and `lean`, and
+  creatures hold a `pose`.
   `world.limits` bounds scattered pieces, particles, stains, and shots.
   A `zombie` and a `person` are people made by code; a `person` wears an
   `outfit` of `world.outfits`. The player is one too until a character is
@@ -3478,15 +3506,25 @@ names such an app; no kind's name is written in the page's code.
   `little`, `moderate`, `much`; `world.gore` says what each throws) sets how
   much a hit sprays, splashes, and pools. The words on screen are `play`'s
   (`downText`, `scoreText`, `winText`, `fireText`, and the rest), and name a
-  target by its `label`, else its species or kind, never its id.
+  target by its `label`, else its species or kind, never its id. The kit's own
+  words (end card, hints, touch buttons, rod) are in `play.language`'s, from
+  `world.words`, which a game's own texts win over. The site itself speaks
+  English alone, so that table is the one list of the kit's languages.
 - **`game_play {steps?}`** calls the page's `game.play {steps}` (each
-  `{seconds, move?, turn?, aim?, fire?, jump?, zoom?}`): the program restarts
-  the game, plays the steps at once without waiting for frames, so a paused or
-  hidden game is played too, restarts it again, and answers shots, hits,
-  targets down and left, ammo, whether it was won, the player's place, the
-  scripts' lines, problems, and a frame's time, with a picture. With no steps
-  it aims at the nearest target and fires. A project no page has open is
-  refused as untried.
+  `{seconds, move?, turn?, aim?, fire?, jump?, zoom?, tap?, drag?, key?,
+  button?, to?, solve?, when?, at?}`; `solve` plays by the script's own
+  `game.solve`): the program restarts the game, plays the steps at once
+  without waiting for frames, so a paused or hidden game is played too,
+  restarts it again, and answers shots, hits, targets down and left, ammo,
+  whether it was won or lost, the player's place, the scripts' lines, stats,
+  and banners, the end card's title, words, and button (`end`), problems, and
+  a frame's time, with a picture. A `tap` is a thing, a screen place, or a
+  world place `[x, y, z]`; it passes lights, paths, and what is less than half
+  opaque. With no steps it
+  aims at the nearest target and fires. A project no page has open is refused
+  as untried. What a script keeps with `game.save` leaves the game's frame as
+  a `save` message, and the page holds it in its own storage (at most 32,000
+  characters a game) and hands it back with the next `apply`.
 - **`project_kind {kind}`** makes the project another of its discipline's
   kinds (`Sessions.set_kind`), keeping its library, chat, plan, and the game's
   manifest in the log, and sends a `library` event `{sections, format}`, on
@@ -4612,15 +4650,45 @@ the one thing Moody does for someone it does not know, so it is narrow
 POST   /v1/guest/replies                   {prompt, discipline?, format?, style?, captcha} -> 200 application/x-ndjson,
                                            no-store: {"type":"start","id","secret","expires_at"}, then
                                            {"type":"text","delta"} lines, then {"type":"done"} or
-                                           {"type":"failed"}. No credential. 422 for no captcha, an empty
+                                           {"type":"failed"}, and {"sketch": {...}} lines among them
+                                           or after ("Contract: the instant sketch"). No credential. 422 for no captcha, an empty
                                            prompt, or one over 2,000 characters; 400 for a `style` the catalog
                                            of video styles has not, kept with the reply otherwise and told to
                                            the model as a first turn is; 403 where Turnstile refuses
                                            the token; 429 at a cap; 503 where the deployment has no Turnstile
                                            secret and site key, no `MOODY_SECRET_KEY`, or no model
-GET    /v1/guest/replies/{id}              X-Moody-Guest: <secret> -> {reply, done, failed}, no-store; 404 for an
+GET    /v1/guest/replies/{id}              X-Moody-Guest: <secret> -> {reply, done, failed, sketch?}, no-store; 404 for an
                                            unknown id, a wrong secret, or a reply expired or claimed, alike
 ```
+
+## Contract: the instant sketch
+
+A message is answered with a picture before anything is made: a loose drawing of
+what the person asks for, on the page within seconds, while the agent starts the
+real work. It is a process picture, never a result, a library entry, or a listed
+file. The mechanism and every bound are in `moody/control/sketching.py`'s
+docblock; the numbers are the catalog's `sketch` entry, and the admin page's dial
+"Sketch while listening" switches it off.
+
+One event kind, `sketch`, written twice with the same `id`; the page shows the
+newest event of each `id` at the place of the first. `turn_id` is the turn the
+message started or was queued under.
+
+```json
+{"id": "...", "state": "drawing", "caption": "A boat on a lake at dawn", "width": 1024, "height": 576}
+{"id": "...", "state": "ready",   "caption": "...", "width": 1024, "height": 576, "url": "https://..."}
+{"id": "...", "state": "gone",    "caption": "", "width": 1024, "height": 576}
+```
+
+`drawing` holds the frame; `ready` carries the picture, kept by its path in the
+project's `sketches/` folder and signed as `url` at each reading; `gone` takes
+the frame away without a word, and a `drawing` watched for 45 seconds with
+nothing after it is treated as `gone`. A signed-out visitor's reply stream
+carries the same object as `{"sketch": {...}}` lines, its `url` a data URI, and
+those lines may follow `done`: the page reads the stream to its end. The reply's
+reading returns a finished one as `sketch`, and the claiming project takes it as
+a `ready` event. The agent's turn state says a sketch is on the page, and the
+reference `@sketch` names the project's newest one.
 
 ## Contract: work while the person is away
 
