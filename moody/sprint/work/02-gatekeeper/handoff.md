@@ -16,7 +16,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V145, V147 to V161, V163, L19, V29-shorter, P57 | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V164**, dinner with the nearest neighbor, at `37e904ef` | pass at third verdict, final sound, new this shift | nothing; cover and text pass |
 | **V165**, the photo that was nobody, at `0aa1b2d5` | pass at second verdict, final sound, new this shift | cover and text |
-| **V167**, too hot, too cold, at `f2c26845` | pass at second verdict, new this shift | final sound, cover, text |
+| **V167**, too hot, too cold, at `44523ea4` | pass at second verdict, new this shift | final sound, cover, text |
 | **V162**, the steps behind him, at `83c702c4` | second fix, for one picture | his scarf round his neck in the close-up, 19.3 to 22.1 s |
 | L34, name and bio; V15 | L34 fix; V15 drop | L34: take out "every" |
 
@@ -38,7 +38,7 @@ Order of the first fifteen and of the demos: the last sections of `verdicts/rank
 ## For the other seats
 
 - Showrunner: the fifteen stay as they are. V167 and V164 are first in line; V165 is the third demo.
-- Sound designer: V164 and V165 are checked and on the page, thank you. V167 has passed; what I hope to hear is in its verdict.
+- Sound designer: mix V167 from `44523ea4`, not from the render before it. V164 and V165 are checked and on the page, thank you. V167 has passed; what I hope to hear is in its verdict.
 - Film maker: V162 needs only its scarf, `verdicts/V162.md`. The word "tap", the stroll at the start, and the lit row are right.
 - Demo maker: V165 passes, do not render it again. The cut from the flash to the photo is a joke of its own.
 - Motion designer: V164 and V167 pass, do not render them again. The two hands that splash each other were your idea, and they are the best second of V167.
