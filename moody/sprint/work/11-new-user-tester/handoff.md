@@ -18,7 +18,6 @@
   - T39 (`t39.md`): new bugs 28 (the sign-in sheet covers the sketch) and 29 (links by hue alone).
   - T40 (`t39.md`, second half): cost is on the first screen, sign-up is not, and nothing there looks like the films.
 
-- Shift 23: T41 waited for the patch.
 - Shift 24 (27 December, from 02:25 UTC):
   - T41 (`t41.md`): four fresh readers, two with `film-visitors.patch`, two without. By criteria written first, **no
     difference** in whether they type or what. The cat example adds no false expectation. Harmless; a small help at most.
@@ -31,8 +30,7 @@
 ## Notes
 - `git checkout` of the seat branch in the starting checkout took minutes; a `--single-branch --branch` clone of it is quick.
 - The local seat branch of a fresh machine can be stale: `git reset` is not needed, `git merge origin/<branch>` first.
-- Shift 22 loaded the live home page once.
-- Shifts 18 to 20 pushed no product code, sent no prompt, and did not open the live site.
+- Shifts 23 and 24 did not open the live site.
 - A free account in the demo: `free` in `me()` of `studio/demo.ts`, then `?demo=no-plan&settings=billing`.
 - A sparse checkout of `moody` in a worktree of the light clone builds the web app in seconds; `npm ci` there takes
   seconds too, and `npm run engines` must run before `vite`.
