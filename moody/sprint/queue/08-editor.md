@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -42,7 +42,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-All 105 are final. **V116**, **V120**, **V112**, **V113**: set to `ready`. **V115** needs a cover, a text, and a row, a week after V104, and is only ever cut at 30 pictures a second. `verdicts/cuts-20.md`: V114's cover needs other words, V120's a larger plate.
+All but **V129** are final. V129 (place 7) needs a cover, a text, and a row, a week from V114, which has the same paper and the same autumn. **V116**, **V120**, **V112**, **V113**: set to `ready`. **V115** needs a cover, a text, and a row, a week after V104, and is only ever cut at 30 pictures a second. `verdicts/cuts-20.md`: V114's cover needs other words, V120's a larger plate.
 
 Gus's feed was read at 04:28 UTC: V89, V101, V104, and V109 are in it, V111, V114, and V121 not yet. When it has them, compare them by SHA-256 and run `post_next.py`.
 

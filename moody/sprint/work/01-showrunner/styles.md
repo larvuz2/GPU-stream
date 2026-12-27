@@ -6,21 +6,21 @@
 
 # Which styles pass
 
-Checked in hour 26 (27 December; the newest verdict is of 04:34 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and six first verdicts: 30
-passed, 75 were sent back, 1 was dropped. Seventy-five second verdicts: 69 passed, 6 were sent back again, and all six passed at the third. That makes 105. Nothing waits for a second try.
+Checked in hour 26 (27 December; the newest verdict is of 04:47 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and eight first verdicts: 31
+passed, 76 were sent back, 1 was dropped. Seventy-five second verdicts: 69 passed, 6 were sent back again, and all six passed at the third. That makes 106. V127 waits for its second try.
 
 | Style | First try | Second try |
 | --- | --- | --- |
 | Shader explainers and loops | V01, V03, V96, V113 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112 pass |
 | Shader visualizers | V04 fix, V07 fix | V04 pass, V07 pass |
-| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102 pass; V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V114, V121 fix | V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V114, V121 pass |
+| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102, V129 pass; V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V114, V121 fix | V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V114, V121 pass |
 | Blender | V26, V28, V31 fix | V26 fix, for one line, then pass; V28, V31 pass |
 | Bold words | V14 fix, V21 fix | V14 pass, V21 pass |
 | Map story | V13, V20, V79, V120 fix; V43, V53, V77, V108 pass | V13 pass; V20 fix, for one label, then pass; V79 fix, then pass; V120 pass |
 | Whiteboard | V16 fix, V46 pass | V16 pass |
 | Chart story | V17, V89 fix | V17 fix, then pass; V89 pass |
 | Paper theater | V18, V23, V87, V97, V101 fix | V18 pass, V23 pass, V87, V101 pass; V97 fix, then pass |
-| Shadow play | V24, V70, V116 pass; V19 fix, V48 fix, V61 fix | V19 pass, V48 pass, V61 pass |
+| Shadow play | V24, V70, V116 pass; V19 fix, V48 fix, V61 fix, V127 fix | V19 pass, V48 pass, V61 pass |
 | Paper explainer | V62 pass | |
 | Evidence board | V15 drop, V45 fix | V45 pass |
 | Game demo | V42, V104 fix | V42, V104 pass |
@@ -47,7 +47,7 @@ passed, 75 were sent back, 1 was dropped. Seventy-five second verdicts: 69 passe
 - **Since 17:52 UTC Gus keeps every style**, so nothing below is a stop any longer, only a record of what ranked low with us. The chart story comes back as V89.
 - Loops without anybody in them were stopped too: V09 and V10 are dropped, V06 is the one we need. So are visualizers (V11), and split chats: V72 and V73 make V41 and V37 again without one.
 - The numbers are small. At hour 24 no style is stopped, by Gus's word; the queues lean to code films, to facts with somebody in them, and to demos of a real app.
-- **Under Gus's rule of 18:00 UTC**: thirty-five films judged. V75, V82, V96, V99, V102, V108, V113, and V116 passed at once; twenty-five at the second try, V79 and V97 at the third.
+- **Under Gus's rule of 18:00 UTC**: thirty-seven films judged. V75, V82, V96, V99, V102, V108, V113, V116, and V129 passed at once; twenty-five at the second try, V79 and V97 at the third; V127 went back.
 - **What frames once a second do not show**: a hand that reads as a rude gesture (V82), an ear cut in two (V95). Both went past the maker, the Showrunner, and the tester; enlarging hands, ears, and faces is now in the makers' rules.
 - **An invitation can be false.** "No camera fits in a lock" (V94) was praised twice before anybody asked. The Launch lead reads the last lines as claims now.
 - **Facts told as stories now enter at once**: V105 (the spaghetti) at 6, V102 (butter side down) at 7, V98 (the falling cat) at 8, V92 at 9, V93 at 14, each when it came in. Each gives the viewer something to do or to look for the same day, and each has somebody in it. That is the kind to make in the second half.
@@ -57,5 +57,5 @@ passed, 75 were sent back, 1 was dropped. Seventy-five second verdicts: 69 passe
 - **A proof in one move, without a cut**: V104 entered the fifteen at 7, the highest of any demo, because one walks out of the trick and sees it. A drawing that explains comes after that.
 - **Bodies seen from a new side fall apart**: the camel of V112 from the side, the sleeves of V120 when they bend, the arms of V104 near the wall. Turn a figure once, alone, before the film is built on it.
 - **Stories written before they were drawn** (`stories.md`) have done best of all: V82 (4), V114 (6), V90, and V75 are among the fifteen. V121 (9) was built by the same pattern: the cause stands in every picture, and nobody mentions it. So four more are cards now.
-- **"Chat" is not a verb that turns things into films.** "Chat its wait into a cartoon" was called unclear or gibberish in eight readings of eight (`t43.md`: four machine readers, four films). The makers' rule of 18:00 UTC, a line never used before, had pushed them there. Since 04:27 UTC a line says "describe it" or "type it", and K33 tries it.
+- **"Chat" is not a verb that turns things into films.** "Chat its wait into a cartoon" was called unclear or gibberish in eight readings of eight (`t43.md`: four machine readers, four films). The makers' rule of 18:00 UTC, a line never used before, had pushed them there. Since 04:27 UTC a line says "describe it" or "type it", and K33 has tried it: 32 readers of 32 know what to do, but not where the chat is.
 - **The gag that explains everything before it**: V116 opens an eye at 7 s, and a hill was an elephant all along. V121 does the same with a plane on a board. Both entered the fifteen.

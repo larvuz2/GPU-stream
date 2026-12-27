@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,7 +21,7 @@ on two independent search results at least, and the `.json` says so.
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (describe it, type it). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
-   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. Read it to yourself without the film: if it needs a second reading, write another.
+   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. **Tried since (K33, `invitations.md`):** all 32 readers of such a line knew what to do and what comes back. The first half needs the same care: "What wobbles in your week?" was read twice. Ask in everyday words about something nearly everybody has. The best of twelve: "Where's your old shirt now? Type a guess in a chat, get a cartoon." Do not name Moody in it: they then ask who that is.
    Captions the same: "It tried its buckles." and then "Its tallest handle." read as a broken sentence. Each caption stands alone.
    **Changed at 00:43 UTC, after the Scout's trial (`invitations.md`): it says nothing.** Twelve readers knew where "a chat" is about as often with the address under the line as with it on a card of its own. So put "moody.tools" where the picture is better. **What does hold: it stays to the last frame** (V103 went back for that). And the line has to ask for a film, a cartoon, or a video: a question typed alone gets an answer.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
@@ -33,7 +33,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and five have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -44,12 +44,18 @@ Each film needs at least three clearly different pictures, one of them close.
 
 ## V116 · Passed and final
 
-Place 8 of the first fifteen, with its final sound. The gap beside the trunk stays as it is: two fresh readers of two see a hill in the first second (T43). Do not render it again.
+Among the first ten, with its final sound. The gap beside the trunk stays as it is: two fresh readers of two see a hill in the first second (T43). Do not render it again.
 
-## V127 · A better seat
+## V127 · Sent back, and little is left
 
-Shadow play, your strongest style, and the next new card. From `stories-2.md` on `claude/sprint-12-scout`, 3: read its three tables first, they hold the first second, the turn, the last picture, and what can go wrong. A small man cannot see past a hat as wide as the stage, and pulls the cushion from under the little girl beside him. The man behind him loses his view, and reaches for two. Three steps are enough: a cushion, a chair on a chair, the ceiling. At the end the whole house sways up among the lamps, all looking at each other's backs, and far below lies the girl on her stomach, and the puppet bows to her alone.
-**The girl is in every picture**, at the lower edge, a little further forward each time, and nobody mentions her. She is not hurt by it: she looks at the place where the cushion was, then at the gap under the seats. The light comes from the stage, so this is not V48's giant again. No fire and no fall: the towers sway and hold. Rows of heads are small on a phone: a dozen people, each with one large thing. Shows: the style it is made in. Little or no voice. Angle: `swap`. The story says something true: when everybody rises, nobody sees more. Done: `media/V127.mp4` and `media/V127.json` as the sprint's README asks.
+`verdicts/V127.md`, up to 04:47 UTC. **It comes first**; with these it enters the first fifteen: "one of the best stories in this style". The new words are good and stay.
+
+1. **The hat falls alone.** The paper "One big hat." comes in only when it sits, at about 0.8 s.
+2. **The girl's cushion whole**, red, under her, before it is gone: raise the two, or lower the dark strip, by about 40 pixels. The story starts with it.
+3. **The last picture:** the address off the knees of the man with the hat, and the ceiling up to the top edge.
+4. The second row of pale heads comes with "Then everybody", not before.
+
+Then one new card. If the rest of the shift is short, stop there: a finished V127 is worth more than a begun V123.
 
 ## V123 · Your fingers wrinkle on purpose
 

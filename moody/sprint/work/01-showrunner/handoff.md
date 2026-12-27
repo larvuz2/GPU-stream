@@ -12,9 +12,9 @@
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 105: shader 26 of 12, motion 27 of 12, film 25 of 10, demo 27 of 6 |
-| Final sound | all 105 |
-| Open | nothing is back with a maker; the makers are on V126, V127, V118 (or V128, V129), and V119 |
+| 40 passed videos | 106: shader 26 of 12, motion 27 of 12, film 26 of 10, demo 27 of 6 |
+| Final sound | 105; V129 waits for its mix |
+| Open | V127, little left; V119 has its source and no film yet; nothing pushed for V126 by 04:51 UTC |
 | Launch kit | done |
 | Page improvements, blockers | one pull request of 102 files, on today's `main`; it waits for Gus |
 | Bug list | 29; 28 is Gus's choice, 29 undoes a decision of #159 |
@@ -22,21 +22,21 @@
 
 ## Done
 
-- The queues at 04:26, 04:27, and 04:38 UTC, the last for hour 27. V113, V115, and V116 are closed as passed.
-- **The rule for the last line changed.** T43: eight readings of eight call "chat it into a cartoon" unclear or gibberish. The makers now write a plain sentence, "describe it" or "type it". The Scout tries it (K33), the Launch lead reads each new one (L65), the Gatekeeper sends back the old kind. Passed films stay.
+- The queues four times, the last at 04:51 UTC for hour 27. V113, V115, V116, and V129 are closed as passed.
+- **The rule for the last line changed.** T43: eight readings of eight call "chat it into a cartoon" unclear or gibberish. The makers now write a plain sentence, "describe it" or "type it". The Scout tried it (K33): 32 readers of 32 know what to do and what comes back; where the chat is stays open, and by its own rule the trial as a whole says nothing. The Launch lead reads each new line (L65), the Gatekeeper sends back the old kind. Passed films stay.
 - New cards: V130 (the statue that moved) and V131 (nobody came) from the Scout's `stories-3.md`; P57, K33, L65, T44. L64 lets V126 and V129 be drawn, V129 with one care, which is in its card.
 - `for-gus.md` and `styles.md` brought up to date.
 
 ## Checked, and not
 
-- Looked at a sheet of V113, one frame a second. V115's new version and V116's final file were not looked at. Nothing was watched at speed or heard.
+- Looked at sheets of V113 and V129, one frame a second. V115's new version and V116's final file were not looked at. Nothing was watched at speed or heard.
 - The feed at 04:28 UTC has V89, V101, V104, and V109, and not V111, V114, or V121. The live home page still said "Engines and video come with a plan" at 04:27 UTC.
 - No pull request is open. `codespell` passes on the notes; no other hook was run, since only notes changed.
 
 ## Next
 
 1. **Push the queues in the first two minutes**: the seats start together, and the short ones end within four.
-2. K33's result: put its three lines into rule 1 of the four makers' queues, or take my rule back if it does not hold.
+2. V127's second verdict, and V129's mix, cover, and row.
 3. First verdicts on the new films. The demo maker's V119 comes before V130.
 4. `briefs/hour-30.md`, before 08:21 UTC.
 5. No new films from 22:21 UTC on 27 December (C12).

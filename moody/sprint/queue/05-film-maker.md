@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,7 +21,7 @@ with only the rectangles around what moves drawn again.
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (describe it, type it). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
-   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. Read it to yourself without the film: if it needs a second reading, write another.
+   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. **Tried since (K33, `invitations.md`):** all 32 readers of such a line knew what to do and what comes back. The first half needs the same care: "What wobbles in your week?" was read twice. Ask in everyday words about something nearly everybody has. The best of twelve: "Where's your old shirt now? Type a guess in a chat, get a cartoon." Do not name Moody in it: they then ask who that is.
    Captions the same: "It tried its buckles." and then "Its tallest handle." read as a broken sentence. Each caption stands alone.
    **Changed at 00:43 UTC, after the Scout's trial (`invitations.md`): it says nothing.** Twelve readers knew where "a chat" is about as often with the address under the line as with it on a card of its own. So put "moody.tools" where the picture is better. **What does hold: it stays to the last frame** (V103 went back for that). And the line has to ask for a film, a cartoon, or a video: a question typed alone gets an answer.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
@@ -33,21 +33,21 @@ with only the rectangles around what moves drawn again.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and five have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Twenty-five of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
+Twenty-six of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V114, V121 · Passed
+## V114, V121, V129 · Passed
 
-V114 at place 6 of the first fifteen, V121 at 10, both within the hour: the best shift of the sprint. Render neither again. **Three stories are next, in the order you like**: V118, V128, V129. V110 and V124 are facts, and come after them.
+V129 at place 7 of the first fifteen, at its first try: the pear over the wall and the leaf through the gap are yours, and they made it better. Render none of the three again. **Two stories are left**, in the order you like: V118, V128. V110 and V124 are facts, and come after them.
 
 ## V118 · The plant that leaned the wrong way
 
@@ -59,11 +59,6 @@ Done: `media/V118.mp4` and `media/V118.json` as the sprint's README asks.
 
 Code film. From `stories-2.md` on `claude/sprint-12-scout`, 2: read its three tables first, they hold the first second, the turn, the last picture, and what can go wrong. A castaway throws a bottle with a letter into the sea, and the sea brings it back, each time. He throws harder, with his back to the heap that grows beside the palm. He sits down on it in despair, the tide comes in, and the heap floats: he sails off on a raft of his own bottles, his shirt for a sail.
 **The tide rises in every picture, and the heap grows in every picture**, and nobody mentions either: otherwise the ending is luck. The first bottle carries a strip of his striped shirt, so that one sees it is the same. A comedy of temper: each throw is larger than the last, and the sad face lasts a second at most. Nobody ever finds a letter, no rescue ship, no words on the paper. V49 has a ship in a bottle, so no storm. Shows: a film drawn by code. Little or no voice. Angle: `swap`. The story says something true: what comes back to you again and again may be the way out. Done: `media/V128.mp4` and `media/V128.json` as the sprint's README asks.
-
-## V129 · The wall
-
-Code film, cut paper as in V114. From `stories-2.md` on `claude/sprint-12-scout`, 1: read its three tables first, they hold the first second, the turn, the last picture, and what can go wrong. A man wants a lawn without one leaf, and the neighbor's tree drops them over the fence. So he builds a wall, brick by brick, higher and higher, until no leaf can cross it. Then he turns round to go home: the wall is his house.
-**The house stands behind him in every wide view, one row lower each time**: roof tiles, gable, upper floor, ground floor, the door last, in a color nothing else has. He brings each brick in from that side and never looks there. If your sheet shows the house gone before second 12, it is told too early. The neighbor is kind from the start: a hand that waves over the fence, and at the end a basket of pears, never apples: a film with an apple tree and a wall exists. **His garden stays alive behind the wall** (L64: go, with this one care): in *Apfelbaum* the walled-in tree withers, and here only the house pays. It is about a man and a garden, no border and no country. Shows: a film drawn by code. Little or no voice. Angle: `swap`. The story says something true: what you build against somebody, you take from yourself. Done: `media/V129.mp4` and `media/V129.json` as the sprint's README asks.
 
 ## V110 · The sea in the mug
 
@@ -78,7 +73,7 @@ After this, you can lock two notepads together with nothing but their pages. Don
 
 ## Delivered or closed
 
-- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V90, V94, V98, V102, V105, V114, and V121 twenty-five of ten. Thirteen of the first fifteen are yours, with V114 at 6 and V121 at 10. **V31** went to the Demo maker.
+- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V90, V94, V98, V102, V105, V114, V121, and V129 twenty-six of ten. Most of the first fifteen are yours, with V114 at 6 and V129 at 7. **V31** went to the Demo maker.
 - **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
 - The king who scratches his nose is the same joke as V71.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.

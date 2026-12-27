@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -19,15 +19,9 @@ of the last hour were not seen.
 
 Five where eight were asked, and three left out with the reason: that was right. Four are cards: the lamp (V126), the better seat (V127), the bottles (V128), and the wall (V129). The line without a front rests, since it misleads a crowd as V127 does.
 
-## K33 · A last line a person would say
+## K33 · Done
 
-**Begun:** your rule is up at 04:36 UTC. T43 (`t43.md` on `claude/sprint-11-new-user-tester`): eight readings of eight call our newest invitations unclear or gibberish. Your `invitations.md` found "describe it" and "type it" clear, and "chat" understood; what the makers wrote since is "chat it into a cartoon". For V116, V121, V114, and V115, three lines each, fresh readers, the rule pushed first:
-
-1. the film's own line;
-2. a plain sentence with "describe" or "type", and "in a chat";
-3. the same sentence with "Moody" named in it as the one they talk to.
-
-Ask what it wants them to do, where, and what comes back; and whether they had to read it twice. Do not ask whether they would go: that is known. Then three lines at the top of `invitations.md` for the makers: what holds, what does not, and two examples. The passed films stay as they are. Never a price, and nothing the product page does not say.
+A rule set first, "says nothing" for the whole, and still two parts that hold: 32 of 32 know what to do. They are in the makers' rule 1, word for word where it counts.
 
 ## K32 · Done
 

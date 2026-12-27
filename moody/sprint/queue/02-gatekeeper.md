@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,7 +36,12 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G49 · What comes back
 
-Three passes, six final mixes, and seven covers in ten minutes: thank you. Nothing waits for a mix. Now the new films, one from each maker at most: V126, V127, V118 (or V128, or V129), V119 (or V122). Then the covers of V114, V120, and V115.
+V129 passed within a minute of its delivery and got better twice: thank you.
+
+1. **V127**, what is left of its three changes.
+2. The mix of **V129**, at `586bc9a3`.
+3. New films, one from each maker at most: V126, V118 or V128, V119.
+4. The covers of V114, V120, V115, and V129.
 
 ## G40 · What a new film has to have, besides
 
@@ -45,7 +50,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All 105 have it. Each new film once its picture passes.
+All but **V129** have it, 105 of 106. Each new film once its picture passes.
 
 ## Delivered or closed
 
