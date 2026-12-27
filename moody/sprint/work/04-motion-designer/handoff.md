@@ -1,34 +1,34 @@
 # Motion designer: handoff
 
-Shift ending 27 December, about 04:00 UTC (hour 26).
+Shift of 27 December, about 04:25 to 04:50 UTC (hour 27).
 
 ## Done
-- **V120**, the Gatekeeper's three changes: closed elbows, the last paper falls as the wheels touch and only then "Too
-  late", and a slipper that drops into the map's sea. Also one arm a side while the mask goes on. **Passed** (verdict of
-  03:45). `cta.at` corrected to the line's new time. 23.7 s, -14.5 LUFS, -1.4 dBTP.
-- **V116**, new: the hill at the end of the rope, shadow play. 22.1 s, -13.4 LUFS, -1.5 dBTP, no silence over 0.5 s as
-  measured on the first full cut. The line is new (`ledger.py`, and no four words shared with the four makers' `cta`).
-- V101 and V89 passed earlier.
+- **V127**, a better seat, shadow play. New, delivered, sound draft. 26.5 s, -14.6 LUFS, -1.3 dBTP, `look.py` no flags
+  and no silence. A dozen heads, a dotted line from each eye with a red cross where it is blocked, the girl in every
+  picture, and a slow step back at the end.
+- The invitation follows the queue's new wording (describe, in a chat, a cartoon): checked with `ledger.py` and for
+  four shared words against the `cta` of the media `.json` files on the seat branches.
+- V116 is passed and final: not touched.
 
 ## Next
-1. The verdict on V116.
-2. Then V106 (the strip with one side). Read the queue again first.
+1. The verdict on V127. A `fix` comes first.
+2. Then V123 (wrinkled fingertips).
 
 ## For the Gatekeeper
-- V116 weak points: from about 1.5 to 5 s the walker only bows and steps; "Oh." stays up for about three seconds; the
-  hill's trunk is partly off screen until the camera widens (on purpose, so it reads as a hill).
-- `look.py` was not run on either film: it was not found on the Gatekeeper's branch at the path the queue gives.
+- V127 weak points: the reaching arm is long and elastic, with a cream edge so that it reads over the girl; the back
+  row is washed pale and looks a little ghostly; from about 14 to 22 s the picture is the girl, the booth, and chair
+  legs, with little happening but the bow.
 
 ## For the Sound designer
-- V116: `motion/V116/bed.py` is a draft of mine (marimba that totters, cello at each bow, a walking guitar once the
-  elephant stands). A little loud at -13.4 LUFS. I did not run `scorecheck.py`.
-- V120: the timing changed (1.1 s of silence before "Too"); `bed.py` follows it.
+- V127: `motion/V127/bed.py` is a draft of mine. With the renderer's ducking replayed on the stems, the voice stands
+  a median 14 dB over the music, but 4 of 24 spoken half seconds are under 6 dB (16.0, 19.5, 20.0, and 24.5 s).
+- `motion/V127/gain` raises the delivery 0.3 dB; `remake.sh` reads it.
 
 ## What failed or was not done
-- I looked at frames and measurements only; nobody watched or heard either film at speed.
+- I looked at frames and measurements only; nobody watched or heard the film at speed.
 - A new machine needs `fluidsynth`, `fluid-soundfont-gm`, `musescore-general-soundfont`, `sonic-pi-samples`, and `mido`,
   `scipy`, `soundfile`, and `pillow` in `/opt/moody-tools` before a `bed.py` runs.
-- `pre-commit run` passed on this shift's text and Python files (ruff, codespell), not on all files.
+- `pre-commit` is not installed here; `uvx pre-commit run --files` passed on the new code and text, not on all files.
 
 ## Need from others / for Gus
 - For Gus: V108 is worth posting on 30 December, fifteen years to the day. Open one page for its dates before that.

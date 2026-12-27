@@ -61,14 +61,14 @@ knocks = [(hit("drum_tom_mid_soft", 1.2 + 0.08 * k, 0.5), chairs + 0.16 * k, -16
 knocks += [(hit("drum_tom_lo_soft", 1.0 + 0.06 * k, 0.6), every + 0.19 * k, -17) for k in range(11)]
 total = mix(
     HERE / "bed.wav",
-    music * 1.8,
+    music * 1.15,
     (hit("perc_snap", 0.8, 0.4), pull + 0.25, -12),
     (hit("perc_swoosh", 1.0, 0.6), pull + 0.3, -15),
     (hit("perc_snap", 0.9, 0.4), two + 0.55, -13),
     (hit("perc_swoosh", 0.7, 0.8), down - 0.1, -17),
     *knocks,
 )
-soundfile.write(HERE / "bed.wav", total * (1 - 0.45 * talking)[:, None], RATE, subtype="FLOAT")
+soundfile.write(HERE / "bed.wav", total * (1 - 0.62 * talking)[:, None], RATE, subtype="FLOAT")
 # The renderer's ducking ends the music where the voice file ends, so the voice is padded to the film's length.
 voice, voice_rate = soundfile.read(HERE / "voice.wav")
 short = int(length * voice_rate) - len(voice)
