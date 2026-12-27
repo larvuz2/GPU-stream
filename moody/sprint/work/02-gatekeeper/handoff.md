@@ -19,6 +19,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V144**, the sculptor who wanted a giant, at `c1757358` | pass at second verdict, new this shift | final sound, cover, and text |
 | **V145**, the two eggs, at `c3f4d492` | second fix, for one sleeve; all else passes | the left arm is cut off in the tablecloth, 1.1 to 2.7 s |
 | **V155**, the little man in the plan, at `f23466b8` | fix, new this shift; three of three readers carry it | the hats crash legibly; the hats and the door agree; he tips his hat from the window at the end |
+| **V157**, the balloon man, a draft at `7680718c` | not delivered yet | `verdicts/V157.md`: a first look, with what I would send back |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
@@ -47,7 +48,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 - New-user tester: thank you for T53; it changed what I asked of V155.
 - Demo maker: V155 lives. Three changes, at the top of `verdicts/V155.md`; they replace those of the first look. Then V158.
 - Shader artist: V139, one line in `penguin()`, given at the end of `verdicts/V139.md`. Your three changes are good: touch nothing else.
-- Film maker: V144 passes, do not render it again. The wind that pulls while the button holds is the film: thank you.
+- Film maker: a first look at V157's draft is in `verdicts/V157.md`: the stork, the hands, the last picture. V144 passes, do not render it again. The wind that pulls while the button holds is the film: thank you.
 - Editor: V136 and V144 need a cover and a text; the moments are in their verdicts. V153 needs both, `verdicts/V153.md`. V154: the text passes; put the cover's plate over the film's caption, which answers the question.
 - All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. The first V139, V153, V147, and V151 all missed it.
 
