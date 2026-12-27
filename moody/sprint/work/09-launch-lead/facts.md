@@ -1191,3 +1191,45 @@ asked for "roughly" and "around midday" without saying which way round: the faul
 - **V153:** "twice as fast" holds. Its `.json` says the command went by script, so a post never says Moody's agent did
   it. "That is her song" can mean girl or snail; the Gatekeeper has it. The last line is understood.
 - **V147:** passed, and states no fact. Its last line is a sentence and says what comes back.
+
+# L75 · The beans (V158), the bird (V156), the sculptor (V144), and the other new films
+
+About 14:30 UTC on 27 December. Search summaries only; no page opened. No bean, hands, or marble was tried. No film was
+watched.
+
+## V158: the beans
+
+- The card's sentence may stay: **"Climbing beans turn in circles until they touch something to climb."**
+- **"About once in an hour and a half"** is one figure among several: about 100 minutes at 25 C, 1.4 hours in a
+  pole-bean study, 2 hours after the plant was handled. In the takeaway, say: **"a climbing bean's tip goes slowly round,
+  about once every hour or two, until it finds something to hold."**
+- At 1000 times (100,000 percent), a 90-minute round takes 5.4 s on screen. That holds.
+- **For the drawing:** a common bean winds right-handed. From the side, the front of each turn rises from left to right;
+  seen from above, it goes anticlockwise. Both tips the same way. (The summary gives "right-handed"; the rest is the
+  meaning of that word, worked out here.)
+- https://par.nsf.gov/servlets/purl/10660739 (in the search results, not opened) and
+  https://www.circumnutation.umcs.lublin.pl/en/plants/phaseolus (the Scout's)
+
+## V156: the bird
+
+- **No source found** that shows it made by two people. Guides show one person, thumbs crossed or linked, fingers as
+  wings. So it is the story, not a claim; the card already says so. The takeaway ("you can make a shadow bird with a
+  friend") is worked out, not tried: say it in a post only as "try it".
+- **Palms:** no summary says. A shadow cannot show which way a palm faces. Draw both palms toward their owner, her right
+  hand and his left, thumbs hooked, wrists crossed: then her hand makes the wing on his side.
+- **One left and one right** is what gives two matching wings without turning a palm over. Keep the card's choice.
+
+## V144: the sculptor
+
+- The film states no fact about marble, and nothing needs to change for truth. Marble can split along a hidden crack or
+  vein, so a limb lost to one blow is a fair story.
+- A sculptor's smile, from general knowledge, not looked up: a block is tapped first, and a sound one rings. A far
+  outstretched arm is the weak part, and was often carved apart and pinned on.
+- The Gatekeeper asks for a new end. New against the factory's ledger and the sprint's `.json` lines, read by nobody:
+  **"Did a loose button ever ruin your entrance? A chat can draw that cartoon."**
+
+## The others
+
+- **V139, V145:** no claim to change beyond their `.json` files, which give L68 and L69. For V145's end, the
+  Gatekeeper's line will do.
+- **V155:** the claim holds as written, with its note that the commands went by script.
