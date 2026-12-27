@@ -49,7 +49,7 @@ UNTIL = (3.9, 7.4, 11.2, 13.0, 23.3, 24.55, 99.0)
 MORE = (
     (24.55, 25.75, (515, 930), "Somebody's cake|too far away?"),
     (25.8, 27.2, (515, 930), "Describe the road|there in a chat;"),
-    (27.25, 28.65, (515, 1450), "your cartoon|steps over."),
+    (27.25, 28.65, (290, 304), "your cartoon|steps over."),
 )
 
 
