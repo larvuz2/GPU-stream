@@ -1,0 +1,263 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V107's picture. One kitchen drawn once, lit two ways: `eye` multiplies it by nearly white, as an eye that allows
+  for the lamp sees it, and `cam` by the lamp's own orange, as the phone kept it. The window's glass holds dusk and
+  is never multiplied. `window.photo()` is the cake alone as the phone took it, which LightCraft develops.
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const c = document.getElementById('c'), g = c.getContext('2d');
+const make = () => { const k = document.createElement('canvas'); k.width = 1080; k.height = 1920; return k; };
+const room = make(), photoCam = make();
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const back = (v) => { v = clamp(v) - 1; return 1 + v * v * (2.7 * v + 1.7); };
+const mix = (a, b, k) => a + (b - a) * k;
+const rnd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const EYE = [255, 241, 229], CAM = [255, 196, 122];
+let T, shots = [], ui;
+
+function round(x, a, b, w, h, r, fill) { x.beginPath(); x.roundRect(a, b, w, h, r); x.fillStyle = fill; x.fill(); }
+function oval(x, a, b, rx, ry, fill, turn = 0) { x.beginPath(); x.ellipse(a, b, rx, ry, turn, 0, 7); x.fillStyle = fill; x.fill(); }
+function path(x, d, fill, stroke, width = 1) {
+  const p = new Path2D(d);
+  if (fill) { x.fillStyle = fill; x.fill(p); }
+  if (stroke) { x.strokeStyle = stroke; x.lineWidth = width; x.lineCap = 'round'; x.lineJoin = 'round'; x.stroke(p); }
+  return p;
+}
+function grad(x, x0, y0, x1, y1, ...stops) {
+  const f = x.createLinearGradient(x0, y0, x1, y1);
+  stops.forEach((s, i) => f.addColorStop(i / (stops.length - 1), s));
+  return f;
+}
+
+/* The window's glass: dusk, with roofs, a few lit panes, a moon, and drifting cloud. Never lit by the lamp. */
+function glass(x, t) {
+  x.save(); x.beginPath(); x.rect(600, 340, 360, 520); x.clip();
+  x.fillStyle = grad(x, 0, 340, 0, 860, '#566fa8', '#7d93bf', '#b9b4c8'); x.fillRect(600, 340, 360, 520);
+  for (let i = 0; i < 24; i++) { x.globalAlpha = .3 + .4 * Math.sin(t * 2 + i) ** 2; oval(x, 600 + rnd(i) * 360, 350 + rnd(i + 1) * 170, 2.4, 2.4, '#f4f4ff'); }
+  x.globalAlpha = 1;
+  oval(x, 690, 430, 34, 34, '#f2f0e4'); oval(x, 706, 420, 30, 30, '#6178ae');
+  for (let i = 0; i < 3; i++) {
+    const cx = 520 + (t * (9 + i * 4) + i * 190) % 520, cy = 510 + i * 62;
+    x.globalAlpha = .55; oval(x, cx, cy, 80, 15, '#d8d3e2'); oval(x, cx + 40, cy - 12, 46, 17, '#d8d3e2'); x.globalAlpha = 1;
+  }
+  path(x, 'M600 720 L650 672 L700 720 L700 700 L720 700 L720 735 L780 735 L780 690 L850 640 L920 690 L920 740 L960 740 L960 860 L600 860Z', '#2e3558');
+  oval(x, 640, 800, 70, 90, '#25304a'); oval(x, 920, 815, 80, 100, '#25304a');
+  for (const [a, b] of [[672, 748], [820, 710], [866, 716], [742, 780], [838, 780]]) { x.fillStyle = '#ffd98a'; x.fillRect(a, b, 18, 24); }
+  x.restore();
+}
+/* Everything the lamp lights: wall, shelf, frame, lamp, table, and cake. The glass is left clear. */
+function lit(x, t, puff) {
+  x.fillStyle = grad(x, 0, 0, 1080, 1500, '#e9e4da', '#d5cfc6', '#aaa6a8'); x.fillRect(0, 0, 1080, 1920);
+  x.clearRect(600, 340, 360, 520);
+  for (let row = 0; row < 5; row++) for (let i = -1; i < 11; i++) round(x, i * 112 + (row & 1) * 56, 905 + row * 66, 104, 58, 8, row & 1 ? '#c9dcd8' : '#d3e4df');
+  // shelf, jars, and a hanging pan
+  round(x, 0, 470, 300, 24, 6, '#8d6f52'); path(x, 'M40 494 L70 494 L40 545Z', '#6e543e'); path(x, 'M250 494 L280 494 L280 545Z', '#6e543e');
+  for (const [a, w, h, col] of [[24, 74, 110, '#7fa88f'], [112, 66, 86, '#c9685a'], [192, 80, 130, '#6f8fb4']]) {
+    round(x, a, 470 - h, w, h, 16, col); round(x, a + 8, 455 - h, w - 16, 18, 5, '#8d6f52'); round(x, a + 12, 482 - h, 9, h - 30, 4, 'rgba(255,255,255,.45)');
+  }
+  // window frame, sill, and curtains that breathe
+  x.strokeStyle = '#f2efe8'; x.lineWidth = 28; x.strokeRect(600, 340, 360, 520);
+  x.lineWidth = 12; x.beginPath(); x.moveTo(780, 340); x.lineTo(780, 860); x.moveTo(600, 590); x.lineTo(960, 590); x.stroke();
+  round(x, 566, 866, 428, 30, 8, '#e8e3d8');
+  const s = Math.sin(t * 1.4) * 10;
+  path(x, `M940 310 C1010 330 1080 320 1080 320 L1080 900 C1030 880 990 910 ${948 + s} 870 C${975 + s} 700 ${930 + s} 500 940 310Z`, '#b84f4a');
+  path(x, `M1000 330 C${985 + s} 520 ${1030 + s} 700 ${1000 + s} 875`, null, 'rgba(80,20,30,.35)', 10);
+  round(x, 570, 296, 510, 18, 8, '#6e543e');
+  // the lamp
+  x.fillStyle = '#4a4050'; x.fillRect(425, 0, 8, 300);
+  path(x, 'M350 390 C352 316 388 292 429 292 C470 292 506 316 508 390Z', '#e9b44c', '#8a5f24', 5);
+  oval(x, 429, 394, 78, 14, '#fff7d8'); oval(x, 429, 404, 34, 24, '#fffef4');
+  path(x, 'M372 338 C386 314 402 308 418 306', null, 'rgba(255,255,255,.7)', 8);
+  // table
+  x.fillStyle = grad(x, 0, 1190, 0, 1920, '#c49a72', '#a97e58', '#5d4436'); x.fillRect(0, 1190, 1080, 730);
+  round(x, -10, 1182, 1100, 36, 8, '#d8b088');
+  for (let i = 0; i < 22; i++) path(x, `M${rnd(i) * 900} ${1250 + i * 28} q120 ${rnd(i + 2) * 16 - 8} ${140 + rnd(i + 3) * 200} 0`, null, 'rgba(90,55,35,.25)', 4);
+  cake(x, t, puff);
+}
+/* A white two-tier cake on its stand, a candle on top; `puff` is the second the candle was blown out, if it was. */
+function cake(x, t, puff) {
+  oval(x, 752, 1222, 190, 26, 'rgba(50,30,20,.28)');
+  path(x, 'M695 1210 C712 1180 718 1160 718 1140 L768 1140 C768 1160 774 1180 791 1210Z', '#cfd6da'); oval(x, 743, 1212, 70, 14, '#dfe5e8');
+  oval(x, 743, 1140, 200, 32, '#e6ecee'); oval(x, 743, 1134, 186, 26, '#f7f9fa');
+  const side = (a, w) => grad(x, a, 0, a + w, 0, '#ffffff', '#fbfbfb', '#c9cbd6');
+  for (const [a, top, w, h, ry] of [[593, 1012, 300, 118, 30], [643, 910, 200, 100, 23]]) {
+    x.fillStyle = side(a, w); x.fillRect(a, top, w, h); oval(x, a + w / 2, top + h, w / 2, ry, side(a, w));
+    oval(x, a + w / 2, top, w / 2, ry, '#ffffff'); x.strokeStyle = '#d4d6e0'; x.lineWidth = 3; x.stroke();
+    for (let i = 0; i < 9; i++) {
+      const u = (i + .5) / 9, px = a + u * w, py = top + Math.sin(u * Math.PI) * ry, len = 16 + rnd(i + w) * 40;
+      round(x, px - 11, py - 8, 22, len, 11, '#ffffff'); oval(x, px - 3, py - 12 + len, 3, 6, '#e3e5ee');
+    }
+    for (let i = 0; i < 11; i++) { const u = (i + .5) / 11; oval(x, a + u * w, top + h + Math.sin(u * Math.PI) * ry - 4, 13, 12, '#fff'); oval(x, a + u * w + 3, top + h + Math.sin(u * Math.PI) * ry + 1, 9, 5, '#d9dbe5'); }
+  }
+  for (const [a, b] of [[688, 906], [800, 908], [714, 924], [772, 924]]) { oval(x, a, b - 8, 17, 20, '#c73245'); oval(x, a - 5, b - 15, 4, 6, '#ff9aa2'); path(x, `M${a - 12} ${b - 25} l12 7 l12 -7`, null, '#3f7a47', 6); }
+  round(x, 737, 836, 14, 76, 5, '#7fb2e5'); path(x, 'M737 858 l14 -10 M737 882 l14 -10', null, '#fff', 4);
+  if (!puff || t < puff) {
+    const f = Math.sin(t * 17) * 3;
+    path(x, `M744 832 C724 820 ${736 + f} 796 ${745 + f * 2} 780 C${750 + f} 800 764 818 744 832Z`, '#ffc23d'); oval(x, 744 + f * .4, 818, 6, 11, '#fff5c8');
+  } else {
+    const a = t - puff; x.globalAlpha = clamp(1 - a / 2);
+    path(x, `M744 830 c-20 -30 25 -50 4 -${70 + a * 60} c-18 -25 14 -40 6 -${40 + a * 30}`, null, '#e8e8f0', 7); x.globalAlpha = 1;
+  }
+}
+/* The kitchen under one light, onto `to`: the lit layer multiplied, over the glass as it is. */
+function world(to, t, light, puff) {
+  const r = room.getContext('2d'), copy = world.copy || (world.copy = make()), k = copy.getContext('2d');
+  r.clearRect(0, 0, 1080, 1920); lit(r, t, puff);
+  k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, 1080, 1920); k.drawImage(room, 0, 0);
+  k.globalCompositeOperation = 'multiply'; k.fillStyle = `rgb(${light})`; k.fillRect(0, 0, 1080, 1920);
+  k.globalCompositeOperation = 'destination-in'; k.drawImage(room, 0, 0);
+  glass(to, t); to.drawImage(copy, 0, 0);
+  // the lamp's glow
+  const h = to.createRadialGradient(429, 410, 20, 429, 410, 620);
+  h.addColorStop(0, `rgba(${light},.42)`); h.addColorStop(1, `rgba(${light},0)`);
+  to.globalCompositeOperation = 'screen'; to.fillStyle = h; to.fillRect(0, 0, 1080, 1100); to.globalCompositeOperation = 'source-over';
+}
+
+/* The baker, to the hips behind the table. `look`: gaze from the phone (0) to the cake (1); `mouth`: 0 flat, 1 round, 2 smile. */
+function baker(x, t, o) {
+  const skin = '#d99773', shade = '#b06a55', hair = '#3a2230';
+  x.save(); x.translate(300, 1190);
+  path(x, 'M-205 30 C-200 -190 -150 -300 -40 -322 L60 -322 C170 -300 215 -190 225 30Z', '#3f7f86');
+  path(x, 'M-105 -230 C-60 -205 60 -205 110 -232 L135 30 L-135 30Z', '#efe3cf'); path(x, 'M-105 -230 L-60 -318 M110 -232 L66 -320', null, '#efe3cf', 20);
+  round(x, -55, -80, 112, 70, 14, 'rgba(150,120,90,.28)');
+  x.restore();
+  x.save(); x.translate(300, 870);
+  round(x, -42, 40, 86, 120, 34, skin); path(x, 'M-40 72 C-10 108 22 108 44 72 L44 100 L-40 100Z', shade);
+  x.rotate(mix(-.07, .09, o.look) + Math.sin(t * 1.3) * .012);
+  oval(x, 14, -172, 72, 62, hair); path(x, 'M-30 -190 q40 -40 82 -4', null, '#6a4356', 6);
+  oval(x, 0, -30, 138, 150, hair);
+  oval(x, -112, -2, 22, 32, skin); oval(x, 112, -2, 22, 32, skin); oval(x, -113, 26, 7, 7, '#e9b44c'); oval(x, 113, 26, 7, 7, '#e9b44c');
+  path(x, 'M-108 -40 C-116 60 -60 130 0 132 C60 130 116 60 108 -40 C90 -120 -90 -120 -108 -40Z', skin);
+  path(x, 'M74 -60 C112 -20 106 70 40 122 C110 96 124 20 108 -40Z', 'rgba(150,70,70,.35)');
+  path(x, 'M-118 -30 C-122 -150 -20 -180 60 -150 C118 -128 130 -70 118 -20 C92 -70 52 -96 18 -102 C10 -60 -60 -42 -100 -52 C-108 -44 -114 -38 -118 -30Z', hair);
+  path(x, `M-108 -50 C-140 0 -112 40 ${-128 + Math.sin(t * 2) * 5} 72`, null, hair, 8);
+  oval(x, -66, 46, 28, 16, 'rgba(220,90,90,.35)'); oval(x, 66, 46, 28, 16, 'rgba(220,90,90,.35)');
+  const blink = Math.max(0, 1 - Math.abs((t % 3.1) - 1.1) / .08);
+  const gx = mix(-4, 13, o.look), gy = mix(10, -3, o.look);
+  for (const s of [-1, 1]) {
+    const ex = s * 46, ey = -4;
+    const eye = new Path2D(); eye.ellipse(ex, ey, 29, 22 * (1 - .9 * blink) + 1, 0, 0, 7);
+    x.fillStyle = '#fff8ee'; x.fill(eye);
+    x.save(); x.clip(eye); oval(x, ex + gx, ey + gy, 14, 14, '#5a3426'); oval(x, ex + gx, ey + gy, 7, 7, '#1c0f12'); oval(x, ex + gx - 5, ey + gy - 5, 4, 4, '#fff'); x.restore();
+    path(x, `M${ex - 31} ${ey - 6} Q${ex} ${ey - 33 + blink * 30} ${ex + 31} ${ey - 6}`, null, '#2a1620', 7);
+    const lift = o.brow * 14;
+    path(x, `M${ex - 30} ${ey - 40 - lift + (s > 0 ? -o.brow * 6 : o.brow * 5)} Q${ex} ${ey - 56 - lift} ${ex + 30} ${ey - 40 - lift + (s < 0 ? -o.brow * 6 : o.brow * 5)}`, null, hair, 10);
+  }
+  path(x, 'M4 6 C6 28 18 42 16 48 C10 56 -4 56 -10 50', null, shade, 6);
+  if (o.mouth === 1) { oval(x, 4, 84, 17, 20, '#5c1f2c'); oval(x, 4, 95, 10, 7, '#c86670'); }
+  else if (o.mouth === 2) { path(x, 'M-36 74 Q4 128 44 72 Q4 90 -36 74Z', '#5c1f2c'); path(x, 'M-26 80 Q4 90 34 79', null, '#fff8ee', 7); }
+  else path(x, 'M-24 88 Q2 78 32 84', null, '#8a3442', 8);
+  x.restore();
+}
+/* The phone in both hands, its screen the photo; centered on `(cx, cy)`. */
+function phone(x, cx, cy, s, tilt, screen) {
+  x.save(); x.translate(cx, cy); x.rotate(tilt); x.scale(s, s);
+  const skin = '#d99773', line = '#a86250';
+  const arm = (side) => { path(x, `M${side * 150} 170 Q${side * 205} 260 ${side * 165} 440`, null, '#3f7f86', 92); oval(x, side * 160, 186, 52, 74, skin, side * .25); };
+  arm(-1); arm(1);
+  x.shadowColor = 'rgba(30,10,10,.5)'; x.shadowBlur = 36; x.shadowOffsetY = 18;
+  round(x, -152, -262, 304, 524, 42, '#1d1a26'); x.shadowColor = 'transparent';
+  x.save(); x.beginPath(); x.roundRect(-138, -246, 276, 492, 28); x.clip(); x.drawImage(screen, -138, -246, 276, 491); x.restore();
+  round(x, -40, -240, 80, 16, 8, '#1d1a26');
+  path(x, 'M-118 -220 L-40 -220 L-118 -80Z', 'rgba(255,255,255,.1)');
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) { x.save(); x.translate(side * 154, 84 + i * 46); round(x, -24, -20, 48, 40, 20, skin); x.strokeStyle = line; x.lineWidth = 3; x.stroke(); x.restore(); }
+    x.save(); x.translate(side * 148, 214); x.rotate(side * -.62);
+    round(x, -26, -76, 52, 122, 26, skin); x.strokeStyle = line; x.lineWidth = 3; x.stroke(); round(x, -13, -66, 26, 34, 13, '#efc0a8');
+    x.restore();
+  }
+  x.restore();
+}
+/* The photo as the phone took it: the same kitchen, closer, under the lamp's own orange, with no one in it. */
+function snap(to, t) {
+  const big = snap.big || (snap.big = make()), k = big.getContext('2d');
+  world(k, t, CAM);
+  to.drawImage(big, 500, 480, 500, 889, 0, 0, 1080, 1920);
+}
+window.load = async (data) => {
+  T = data.T;
+  for (let i = 0; i < data.shots; i++) { const im = new Image(); im.src = `s${i}.jpg`; await im.decode(); shots.push(im); }
+  if (data.shots) { ui = new Image(); ui.src = 'ui.png'; await ui.decode(); }
+};
+window.photo = () => { snap(g, 0); return c.toDataURL('image/jpeg', .95); };
+
+function pill(text, x, y, size, a = 1) {
+  g.save(); g.globalAlpha = a; g.font = `${size}px "Archivo Black"`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = g.measureText(text).width; round(g, x - w / 2 - 24, y - size * .8, w + 48, size * 1.6, size * .5, '#12101ae6');
+  g.fillStyle = '#fff'; g.fillText(text, x, y + 3); g.restore();
+}
+/* The kitchen with its baker. */
+function kitchen(t, o) {
+  world(g, t, o.light, o.puff);
+  baker(g, t, o);
+}
+window.frame = (t) => {
+  g.clearRect(0, 0, 1080, 1920);
+  const developing = t >= T.develop && t < T.cta;
+  if (!developing) {
+    const after = t >= T.cta;
+    const up = ease((t - T.up) / .35) * (1 - ease((t - T.down) / .35));
+    const who = ease((t - T.who) / .4);
+    const look = after ? .25 + .35 * Math.sin(t * 1.1) ** 2 : t < T.up ? 0 : t < T.down ? up : t < T.who ? 0 : t < T.lamp ? (Math.sin((t - T.who) * 6) > 0 ? 1 : 0) : .6;
+    const o = { light: EYE, look, brow: after ? .3 : ease((t - .9) / .3) * (1 - ease((t - T.lamp) / .4)) + .2, mouth: after ? (Math.abs(t - T.puff) < .45 ? 1 : 2) : t > 1.2 && t < 2.6 || t > T.down && t < T.down + 1 ? 1 : t > T.lamp + 1 ? 2 : 0, puff: T.puff };
+    // the truth of the light, swept across the room when the lamp is named
+    const sweep = after ? 0 : ease((t - T.lamp - .5) / 1.1);
+    photoCam.getContext('2d').clearRect(0, 0, 1080, 1920); snap(photoCam.getContext('2d'), t);
+    const zoom = 1.02 + .018 * Math.sin(t * .5);
+    g.save(); g.translate(540, 1000); g.scale(zoom, zoom); g.translate(-540, -1000);
+    kitchen(t, o);
+    if (sweep > 0) {
+      const edge = 1100 - sweep * 540;
+      g.save(); g.beginPath(); g.moveTo(edge + 80, -40); g.lineTo(1200, -40); g.lineTo(1200, 1960); g.lineTo(edge - 80, 1960); g.clip();
+      kitchen(t, { ...o, light: CAM }); g.restore();
+      if (sweep < 1) path(g, `M${edge + 80} -40 L${edge - 80} 1960`, null, '#fff6d0', 10);
+    }
+    // the phone: held up to us, lowered as the baker looks over it, raised again
+    const low = up * 120, enter = after ? ease((t - T.cta) / .5) : 1;
+    const shot = after ? shots[shots.length - 1] ?? photoCam : photoCam;
+    const s = after ? .92 : mix(1.2, 1.08, up) + .03 * who * Math.sin(t * 5);
+    phone(g, after ? mix(-300, 235, enter) : 318, (after ? 1300 : 1292) + low + Math.sin(t * 1.9) * 6, s, -.045 + Math.sin(t * 1.2) * .012, shot);
+    g.restore();
+    if (t > T.who && t < T.lamp) {
+      const a = back((t - T.who) / .4);
+      g.save(); g.font = `${150 * a}px "Archivo Black"`; g.textAlign = 'center'; g.lineWidth = 14; g.strokeStyle = '#12101a'; g.fillStyle = '#ffd166';
+      for (const [px, py, d] of [[505, 1010, 0], [640, 770, 1]]) { g.strokeText('?', px, py + Math.sin(t * 6 + d * 3) * 16); g.fillText('?', px, py + Math.sin(t * 6 + d * 3) * 16); }
+      g.restore();
+    }
+    if (t > T.eye && t < T.develop) {
+      pill('what your eye saw', 300, 520, 34, ease((t - T.eye) / .3));
+      pill('what the phone kept', 760, 520, 34, ease((t - T.eye - .9) / .3));
+    }
+  } else {
+    // LightCraft's own exports, one Temp value after another, then its own window
+    const n = Math.round(ease((t - T.slide) / 2.4) * (shots.length - 1));
+    const z = 1 + .06 * ease((t - T.develop) / 5);
+    g.save(); g.translate(720, 900); g.scale(z, z); g.translate(-720, -900);
+    g.drawImage(shots[n] ?? photoCam, 0, 0, 1080, 1920); g.restore();
+    const win = back((t - T.window) / .55);
+    if (t > T.window) {
+      g.save(); g.fillStyle = `rgba(10,8,20,${.62 * clamp(win)})`; g.fillRect(0, 0, 1080, 1920);
+      const w = 790, h = w * ui.height / ui.width;
+      g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 50; g.drawImage(ui, 130, 330 + (1 - win) * 1400, w, h); g.restore();
+      pill("LightCraft's own window", 525, 330 + h + 60 + (1 - win) * 1400, 36);
+    } else {
+      pill('LightCraft', 540, 1470, 52, ease((t - T.develop) / .3));
+      // the one slider
+      const u = n / Math.max(1, shots.length - 1), a = ease((t - T.develop - .2) / .3);
+      g.save(); g.globalAlpha = a; round(g, 140, 1215, 760, 130, 34, '#12101ae6');
+      g.font = '40px "Archivo Black"'; g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText('white balance: Temp', 180, 1268);
+      round(g, 180, 1298, 680, 14, 7, grad(g, 180, 0, 860, 0, '#4f86e8', '#e8e4da', '#f0a33a'));
+      oval(g, mix(mix(180, 860, .62), mix(180, 860, .16), u), 1305, 25, 25, '#fff'); g.restore();
+    }
+  }
+};
+window.ready = true;
+</script>

@@ -4,46 +4,43 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 21
+# Seat 06, Feature demo maker: handoff after shift 22
 
 ## Done
 
-- V95 and V99 passed (read in the queue and the Gatekeeper's handoff). No fix was waiting.
-- **V103 delivered**, for a verdict: a mosquito sits on the needle of a whistle over the moving hills of a sung line;
-  a slot closes on the needle, it breaks, the same voice goes on; then SoundCraft's own EQ window with the notch.
-  25.6 s, -14.0 LUFS, -1.8 dBTP, `look.py` no flags, 11.2 MB. `src/mosquito/render.sh` ran from an empty folder.
+- **V103**, the queue's three changes, pushed for a verdict: the mosquito hangs legs out, looks at us with both eyes,
+  drops into the lake, bursts out wet, and sits down on a cattail; "whistle" in place of "whine"; the invitation is
+  "Ask a chat to film it as a creature." A frog licks its lips at second 7, before the slot. 25.6 s, -14.2 LUFS,
+  -2.0 dBTP, 11.2 MB. The Gatekeeper's verdict, if already given, was on the old file.
+- **V107 delivered**: an orange cake on a phone beside the white one; the lamp; real LightCraft's Temp (6500 to 3200)
+  turns the cake white and the window blue. 27.8 s, -14.1 LUFS, -2.0 dBTP, 10.2 MB, `look.py` no flags.
+  `src/cake/render.sh` ran from an empty folder.
 
 ## Next
 
-1. A `fix` on V103.
-2. The next card in the queue (V104, or V107 if 3D is too much).
-
-## Worth knowing
-
-- SoundCraft 0.20.1's Linux package runs here under Xvfb with `--no-audio --control 7979`; no token is needed.
-  Its one-band EQ window shows the notch as a curve. A mono track bounces 3 dB down (center pan).
-- The voice is Kokoro's "la", resung with `pyworld` (needs `setuptools<81`); it has not been heard by anybody.
-- One notch: the whistle goes from -25 to -118 dB; the voice outside 2900 to 3400 Hz is unchanged (under 0.4 dB),
-  inside it loses 1.5 dB. The test whistle is a pure, steady tone, the easy case.
-- The hills and needle are the sprint's drawing from the sound (A-weighted), not a SoundCraft picture.
+1. A `fix` on V103 or V107.
+2. The next card: V104 (the crooked room, a whole shift), or V111.
 
 ## Weak points, truthfully
 
-- Muted, the mosquito stays on its perch until second 11; it blinks, rubs its legs, and slips once before that.
-- The hills are pointed rather than soft: each is one harmonic.
+- V107: the developed cake is a light gray, not paper white (one setting, no exposure added).
+- V107: the first 4 s move little (blink, breath, candle, clouds, a slow zoom).
+- V107: in LightCraft's window shot the Temp slider itself is out of view; the slider on screen is the sprint's graphic.
+- V103: at 13 to 14 s only the frog and the bubbles move, besides the hills.
 
 ## Not checked
 
-- Nobody has heard it or watched it at speed. Frames were sampled.
-- V103's offer ("message a chat and get its video") has not been tried with a real account.
-- `render.ts` and `stage.html` have had no type check or ESLint. `ruff` and `codespell` pass; `pre-commit` was not run.
-- No live page of moody.tools was opened; the source is the site's content on `main`.
+- Nobody has heard either film or watched it at speed. Frames were sampled.
+- Neither invitation was tried with a real account.
+- `stage.html` and `render.ts` have had no type check or ESLint; `codespell` is not installed here and `pre-commit`
+  was not run. `ruff check` passes.
+- The sources in both `.json` files were not opened this shift.
 
 ## Needs
 
-- Gatekeeper: judge V103.
-- Sound designer: V95 and V99 if not yet mixed, then V103 (lines are `LINES` in `src/mosquito/film.py`; the sung take
-  is the picture's own sound and has to stay, with the whistle gone at 11.5 s).
+- Gatekeeper: judge V103 (new file) and V107.
+- Sound designer: mix V103 (lines in `src/mosquito/film.py`; the sung take has to stay) and V107 (`src/cake/film.py`;
+  its music is already recorded instruments).
 
 ## For Gus
 
