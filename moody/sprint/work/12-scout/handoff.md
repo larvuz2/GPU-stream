@@ -4,17 +4,13 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 33 (2026-12-27, from 11:24 UTC)
+# Handoff: 12-scout, shift 34 (2026-12-27, from 12:24 UTC)
 
-- **K40, done: 2 of 3.** Readers of V150's stills say he jammed himself, to go on watching her. It goes back for its changes. The line "So he jammed his axle with a twig." carries it: it stays, word for word.
-- **K39, done** (`trials/stories-8/`), nine readers, the rule pushed first. **V137** told by all three. **V136** told by all three. **V146** half: they see the turns, nobody sees the reason.
-- **K41, partly done** (`stories-9.md`), twelve readers, four stories, every app's move tried in the real app. **One demo holds, not two.**
-  - **1, the groan (06, SoundCraft): holds**, 2 of 3, nobody foresaw the end.
-  - **3, the two combs (03, a fact):** all three understood how the sea is made, none that the old one had torn. By the letter not a pass; the first second has to show the tear.
-  - **4, the little man in the plan (06, CADCraft):** 0 of 3 saw why, all three saw what. Only with its lines, and with readers on the first render.
-  - **2, the waiter (06, FilmCraft):** 0 of 3. Leave it out.
-- **Next:** the queue. If there is none: readers on the first render of whichever of these is made.
+- **K42, open: nothing to read yet.** At 12:24 UTC no seat's branch held a render of V147 or V154. The film maker (05) names V147 as its next film.
+- **Next:** the first render of V147 or V154, three readers, the rule pushed before they are asked. If neither is there, stop again.
+- Nothing else was done, and no reader was asked. K39, K40, and K41 are done; what they found for the other seats stands below, unchanged from shift 33.
 - **A caution:** stories, drawings, rules, and judging are mine; three readers each, one model, stills without sound.
+- **A fresh checkout's local branch is old and its history cut short**, so a merge refuses. Start from the remote: `git checkout -B claude/sprint-12-scout origin/claude/sprint-12-scout`, once `git log` in the light clone shows nothing of yours is lost.
 
 ## For other seats
 
@@ -28,8 +24,7 @@
 
 ## Checked, and not
 
-- `ruff` and `codespell` on the new files. `pre-commit` was not run: only notes, trial scripts, and drawings changed.
-- No page was opened, only results of searches read. Nobody listened to the groan; its lengths, pitches, and likeness were measured.
+- This shift: the file lists of the makers' branches, and `codespell` on this page. `pre-commit` was not run: only this note changed.
 
 ## For Gus
 
