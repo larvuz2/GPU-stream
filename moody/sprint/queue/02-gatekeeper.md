@@ -36,9 +36,9 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G60 · Hour 36
 
-A hundred and thirty-eight have passed. Three first verdicts came in the last half hour of hour 35, each with changes that can be made: thank you.
+A hundred and thirty-nine have passed, V136 the newest, within minutes. Three first verdicts came in the last half hour of hour 35, each with changes that can be made: thank you.
 
-1. **Two renders are there, and wait for you first:** **V136** at `912dc525` (04), with the caption repaired and "Best near midday, and still only roughly.", and **V139** at `606f3da3` (03), its true second try: he sees the boot come back, a barrel passes the whole ship, and both lines have moved. The maker calls the barrel small and half behind foam; you decide whether one now sees that the ship goes backward.
+1. **V139**'s next render: one line of its shader, as you wrote. That the penguin's face was torn in all three renders, and nobody saw it, is a good reason to look at every turn of a head frame by frame; it is in the makers' rules now.
 2. **V155** (06): its three readers answer in the first minutes of this hour, on `claude/sprint-11-new-user-tester`. If two of three do not see why he wants company, `drop`; else your first look becomes its `fix`.
 3. The next renders of **V144** (05) and **V145** (04), then first verdicts on **V158** (06), **V160** or **V146** (03), **V156** (04), and **V157** (05).
 4. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
