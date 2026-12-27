@@ -6,12 +6,14 @@
 
 # Handoff: Product engineer
 
-Shift 38, 27 December 2026, 16:30 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
+Shift 39, 27 December 2026, 17:55 UTC. `main` is 48a9e9ee (#161), and it is in this branch. No other pull request was open at 17:15.
 
 ## Done
 
-- **Shifts 30 to 38: nothing changed, on purpose.** `main`, the open pull requests (none), days 1 to 3 of the calendar, and the nine films' files are as shift 29 left them
-  (the Editor's changes of 08:40 to 15:45 leave them alone: the last begin at day 8), and no seat reported a new fault. No test, merge, or patch was tried again: their inputs are the same.
+- **Shift 39: P58 done.** #161 was merged at 17:27 UTC; `main` is merged here without a conflict, and no code of ours changed. Build, types, lint, all 45 web test files,
+  and the control and catalog tests pass; the pull request is still 102 files. Four patches were tested, not only applied. `ready.md`, "Checks after #161", has the
+  numbers and what was not run. **The pull request is frozen again.**
+- Shifts 30 to 38: nothing changed, on purpose.
 - **Shift 29: nothing changed, on purpose.** `main`, the queue, and days 1 to 3 of the calendar have not moved, and no seat reported a new fault. Checked again:
   the merge of `pull-request.md` on `main` meets no conflict and gives 102 files; `free-lines.patch` applies on `main`, the other five for this branch on it. No test was run, as no code changed.
 - Shift 28: **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at 1,340 (before 495). Details: `ready.md`, "P57, shift 28".
@@ -40,7 +42,8 @@ If none of these has moved, a shift here is not worth running.
 - Nothing was tried against live Moody, a real account, a real scheduled run, or a real phone. That a free video really opens is not known: `for-gus.md`, list 5.
 - The Rust hooks do not run here (`libudev` is missing); no Rust was changed.
 - For the next shift: `HEAD` starts detached, and the local branch of the same name is an old copy: work from `origin`'s branch. `npm test` in `moody/web` runs every web test. The Cut Room's tests need
-  `python.lock` in an environment of their own, and a link to Chrome (`ready.md`, "Checks after #160").
+  `python.lock` in an environment of their own, and a link to Chrome (`ready.md`, "Checks after #160"). The control tests need `addons/modal/requirements.txt` too, with `numpy` and `pillow`.
+  The built demo is at `/app/?demo=...` under `vite preview`.
 
 ## Needed from others
 

@@ -13,7 +13,7 @@ Not `moody/sprint/` alone has to stay out, as this page said before; that page n
 home page, its answers, the video page, and the guest sign-in say that video needs a plan. The patch corrects only those lines, on
 `main` alone (24). Then the whole branch.
 
-The branch has `main` up to #160 in it, merges with the patch (made again on #159, 27 December) cleanly, and every text now agrees with #155. Pull requests that
+The branch has `main` up to #161 in it, merges with the patch (made again on #159, 27 December) cleanly, and every text now agrees with #155. Pull requests that
 change pages (A, B, C, E, H, K, P, Q, and R) can no longer be opened one by one: W corrects all of them together. **The simplest choice is
 the one in `pull-request.md`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, AA, AB, AC, and AE.
 Below them are write-ups that change no file. Pictures are in `shots/`.
@@ -1090,3 +1090,16 @@ A price does appear, on a video's card and on the page's line under a finished s
 
 Nothing marked `soon` is named on any page, and Nuke is said to be for Moody's team only. This was a search for the words
 of prices, asking, GPUs, and free credits, not a reading of every sentence on 58 pages.
+
+## Checks after #161 was merged, shift 39 (P58)
+
+On the branch with 48a9e9ee in it. No conflict, no code of ours changed, and `pull-request.md` still gives 102 files.
+
+- **Web:** the build, types, lint, and all 45 test files pass.
+- **`moody/control` and `moody/catalog`:** one full run gave 3,784 passed, 196 skipped, 4 failed, and 2 files that did not load. All six lacked `modal`, `numpy`,
+  or `PIL` in this shift's environment. With those installed, the three control files concerned and all of `moody/catalog` pass (566). The full run was not repeated.
+- **Patches:** `videos-page`, `cost-line-box`, `p31-box`, and `terms` were each applied alone; types, lint, and all web tests pass with each. No control test was run
+  with them. `film-visitors.patch` applies, and nothing more was run. `free-lines.patch` applies on `main` alone, as it should, and not on this branch.
+- **Looked at** in Chromium, `/app/?demo=schedule-ask` at 1440x900 and 390x664: the card, "Activate", then the task live in the conversation, and on the wide screen
+  under the Screen. On the phone our "1 machine on" stands in the header beside it, with nothing cut off sideways and no page error.
+- **Not run:** `addons/modal` and the Cut Room, which #161 does not touch, and the Rust hooks. `ruff` and `codespell` pass.

@@ -6,8 +6,8 @@
 
 # One pull request, ready to open
 
-All the repairs of this branch in one pull request: 102 files, without the sprint's own. Tried in a separate worktree on `main` at #160
-(8c523b82), and pushed nowhere.
+All the repairs of this branch in one pull request: 102 files, without the sprint's own. Tried in a separate worktree on `main` at #161
+(48a9e9ee), and pushed nowhere.
 
 **Three things of the sprint stay out**, not one: `moody/sprint/`, `.claude/settings.json` (it forbids tools to these sessions, and would do
 so to yours), and `moody/marketing/ads/split-chat/`, an advertisement the sprint's branch started with.
@@ -29,10 +29,11 @@ gh pr create --base main --title "Moody: what the site promises is what a new ac
 a conflict, `main` has moved: stop, and this seat brings the branch up to date.
 
 #159 (sketches, game blocks) clashed with this branch in one import of `GuestStudio.tsx`; that is settled in the branch, and the commands above meet
-no conflict. #160 (engine screens) is in the branch too, and met none.
+no conflict. #160 (engine screens) and #161 (the card that asks about a scheduled task) are in the branch too, and met none.
 
-Tried on this branch with `main` at #160 in it: the site builds, types, lint, and all 44 web tests pass, and so do all of `moody/control` and `moody/catalog`
-(3,814 passed, 196 skipped), `addons/modal` without the Cut Room (385 passed, 64 skipped, most for want of Blender), and the Cut Room (676 passed, 6 skipped: fonts,
+Tried on this branch with `main` at #161 in it: the site builds, types, lint, and all 45 web test files pass, and so do `moody/control` and `moody/catalog`
+(`ready.md`, "Checks after #161"). In the demo's `?demo=schedule-ask`, at 1440x900 and 390x664, the new card was answered with "Activate" and the task went live.
+With `main` at #160 in it, and not run again since #161 changes nothing there: `addons/modal` without the Cut Room (385 passed, 64 skipped, most for want of Blender), and the Cut Room (676 passed, 6 skipped: fonts,
 icons, and a library only its image has).
 A visitor's page was looked at in Chromium at 390x664, 320x568, and 1366x768 in the demo: the sketch, the reply, then the sign-in with its button in view.
 
