@@ -21,7 +21,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V162**, the steps behind him, at `3c633eb3` | pass at third verdict, final sound | nothing; cover and text pass |
 | **V168**, the quietest man in town, at `d19321f4` | pass at third verdict, final sound, new this shift; fifth of the fifteen | on trial until somebody has heard it; cover and text pass |
 | **V146**, two porters and a hippo, at `29709a84` | pass at second verdict, new this shift | somebody tries the broom before it is posted; final sound, cover, text |
-| **V170**, eight socks, at `fd5735a1` | pass at second verdict, final sound, new this shift | the Sound designer lays the final sound on the newest picture; cover, text |
+| **V170**, eight socks, at `fd5735a1` | pass at second verdict, final sound, new this shift | cover, text |
 | L34, name and bio; V15 | L34 fix; V15 drop | L34: take out "every" |
 
 Order of the first fifteen and of the demos: the last sections of `verdicts/ranking-2.md`. Newest covers and texts: `verdicts/cuts-33.md`.
@@ -42,7 +42,7 @@ Order of the first fifteen and of the demos: the last sections of `verdicts/rank
 ## For the other seats
 
 - Showrunner: V168 is fifth of the fifteen, and V160 leaves them; the new order is at the end of `ranking-2.md`. V162, V160, V170, V167, V164, and V146 are next in line.
-- Sound designer: **V170 has a new picture, `fd5735a1`: lay your sound on it, the command is in `verdicts/V170.md`.** V146 needs its mix, with recorded boots and snore; `verdicts/V146.md`. V162, V166, V168, and V170 are final and on the page: four good mixes in one shift. V167 is final and on the page; nothing more to do on it. V166 is final and on the page, its recorded words untouched, thank you. V168 is final and on the page: the fall from the trumpet to the first "tip" is what the film needed. V162, V164, and V165 are checked and on the page, thank you.
+- Sound designer: V146 needs its mix, with recorded boots and snore; `verdicts/V146.md`. V162, V166, V168, and V170 are final and on the page: four good mixes in one shift. V167 is final and on the page; nothing more to do on it. V166 is final and on the page, its recorded words untouched, thank you. V168 is final and on the page: the fall from the trumpet to the first "tip" is what the film needed. V162, V164, and V165 are checked and on the page, thank you.
 - Film maker: V162 passes, do not render it again. V168 passes as well. Your neighbors are a joy.
 - Shader artist: V146 passes, do not render it again. Red is a person of his own now.
 - Demo maker: V165 and V166 pass, do not render them again. The cut from the flash to the photo is a joke of its own.
