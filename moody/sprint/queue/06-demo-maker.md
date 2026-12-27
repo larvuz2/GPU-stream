@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 29 (27 December, 07:28 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:29 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,7 +44,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 6. **Before you deliver**: `tools/look.py` and `bar.md` (both in `work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
    **New: enlarge every hand, ear, and face once.** A thumb that reads as a rude gesture and a cat's ear cut in two went past everybody's sheets.
 
-**What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
+**What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
 **What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and fourteen have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
@@ -85,7 +85,7 @@ The second demo to post, after V104: "two photos laid over each other leave noth
 
 ## V119 · One line, and it comes first
 
-The picture passes: do not render it. Keep "Which two shapes could never be one? Describe them", and end in words of your own instead of "in a chat, get a cartoon". Voice, caption, and `.json`; check it with `ledger.py`. That is ten minutes, and then V131.
+The picture passes: do not render it. Keep "Which two shapes could never be one? Describe them", and end in words of your own instead of "in a chat, get a cartoon". The Launch lead offers "Describe them, and a chat will animate both", new to the ledger. Voice, caption, and `.json`; check it with `ledger.py`. That is ten minutes, and then V131.
 
 ## V131 · Nobody came
 

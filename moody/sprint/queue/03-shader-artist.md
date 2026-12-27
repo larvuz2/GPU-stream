@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 29 (27 December, 07:28 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:29 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,7 +32,7 @@ reads.
 6. **Before you deliver**: `tools/look.py` and `bar.md` (both in `work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
    **New: enlarge every hand, ear, and face once.** A thumb that reads as a rude gesture and a cat's ear cut in two went past everybody's sheets.
 
-**What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
+**What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
 **What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and fourteen have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
@@ -50,7 +50,7 @@ V113 is next in line behind V75: "One look, and the explanation before it is pro
 
 ## V126 · Passed
 
-At its third verdict, the first of the shader films: the blink now shows what the lamp's own light hides. Render it no more. The Sound designer has it.
+At its third verdict, the first of the shader films: the blink now shows what the lamp's own light hides. Render it no more. The Sound designer has it. Two more readers of stills took the closing eye for a lamp that dozes off (`t46.md`), and nobody named the haze. The film stays: they liked the story they saw. For the next one: a stranger must see what somebody wants before seeing what they do. Here no star shows before the lid falls.
 
 ## V125 · Passed
 
@@ -71,7 +71,7 @@ After this, you know that it is mostly the Moon that takes the sea out and bring
 
 Shader film, after V133, by bright day. First second: a man in his best suit, very pleased with himself, before a mirror in the hall that ends at his belt. He wants to see his shoes, so he steps back. Still the belt. Another step, out of the front door. Still the belt. By second 4 one asks how far he has to go. Backward across the street, past the baker, a dog, a brass band, and in the tiny mirror far away: hat, tie, belt.
 **The mirror is computed, and that is the proof:** a second camera behind the glass, seen from his own eye, so that the cut stays at the same button from one meter to fifty. Then once from the side: two thin lines, eye to glass and glass to belt, and as he walks the glass stays halfway up between them. **Unmentioned from the first second:** everybody he passes looks at his feet. He has no idea. At the end somebody small takes the mirror off its nail and stands it on the floor: and there are the shoes, one slipper with rabbit ears and one rubber boot.
-Never show the whole man before the end, and never cut him off by the frame alone without a reason: a hedge, a cart, a dog in front. The ground is level and the mirror flat and upright, or it is not true. After L67 only: "In a flat mirror, stepping back never shows you more of yourself." Three searches: teaching pages agree on the rule, and no film was found with this turn. Weeks from V117, V92, and V109 (mirrors and a spoon). Shows: an explainer drawn in code. Angle: `callback`; to begin with: "What have you worn outside by mistake?"
+Never show the whole man before the end, and never cut him off by the frame alone without a reason: a hedge, a cart, a dog in front. The ground is level and the mirror flat and upright, or it is not true. After L67 only: "In a flat mirror, stepping back never shows you more of yourself." Two searches: teaching pages agree on the rule, and no film was found with this turn. Weeks from V117, V92, and V109 (mirrors and a spoon). Shows: an explainer drawn in code. Angle: `callback`; to begin with: "What have you worn outside by mistake?"
 After this, you can win a bet at any bathroom mirror. Done: `media/V135.mp4` and `media/V135.json` as the sprint's README asks.
 
 ## V137 · The tip in the empty cup

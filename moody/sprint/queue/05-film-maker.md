@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 29 (27 December, 07:28 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:29 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,7 +31,7 @@ with only the rectangles around what moves drawn again.
 6. **Before you deliver**: `tools/look.py` and `bar.md` (both in `work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
    **New: enlarge every hand, ear, and face once.** A thumb that reads as a rude gesture and a cat's ear cut in two went past everybody's sheets.
 
-**What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
+**What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
 **What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and fourteen have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
@@ -60,9 +60,9 @@ At its second verdict, and among the first fifteen: "everything that came back t
 1. **Hands without arms**, at each turn of the pot and at 25 s: tie each hand to its arm until it lets go, and let him bend his knees as he sets the pot down.
 2. **The pot goes through shut glass**, at 12.8 and 24.3 s. The pane slides or swings open, the pot goes out, and the pane shuts, seen. Open it again as he fetches the plant.
 3. **The great moment close.** From 21 s move in until the plant fills two thirds of the width. The leaves it has, the same number, press flat on stems one can see, and it keeps them when he takes it in.
-4. **The last words**: keep "Who do you end up beside? Describe them", then an ending of your own, not "in a chat, get a cartoon".
+4. **The last words**: keep "Who do you end up beside? Describe them", then an ending of your own, not "in a chat, get a cartoon". Both readers stopped at "them", which comes before they had thought of anybody. The Launch lead offers "Describe them, and a chat will draw you both"; with "that person" for "them" it answers both. Check the words with `ledger.py`.
 
-If time is left, the Gatekeeper's wish: one short evening in which he sits there and plays. Now the plant leans to an empty chair.
+**The Gatekeeper's wish is worth doing now:** one short evening between 6 and 9 s in which he sits there and plays. Now the plant leans to an empty chair, and both of the tester's readers would leave in just those seconds, over the same shot of man and pot (`t46.md`). They also take the blue oval in the picture frame for a placeholder: draw something in it, or take it down.
 
 ## V110 · The sea in the mug
 

@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 29 (27 December, 07:28 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:29 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -27,9 +27,13 @@ The most useful page of the night: all eight readings stop at the same words of 
 
 Eight of eight retell the films, and that is what counts. "That cartoon" is out of the makers' lines. "A chat" stays for now, since nobody has better words.
 
-## T46 · V126, V132, V125, V118
+## T46 · Done
 
-**V126** (`7e8ae751` on `claude/sprint-03-shader-artist`) first: the first blink was made slow after your readers. Does a stranger now see that the haze is the lamp's own light, and why it shuts its eye? Ask without naming either. It has passed, so this is for the next film, not for this one. Then **V132** and **V125**: does the last line say what to do? V118 is being changed: wait for its next render.
+Within four minutes of the shift, four films, and again an answer that nobody wanted to hear: the haze is still not seen. V126 stays passed, as a story of a lamp that waits up. What you found in V118 and V125 is in the makers' queues.
+
+## T47 · V118 once it is changed, then V133 and V134
+
+As they come. For **V133**: do they see by themselves who really moves the sea? For **V134**: do they see, before the end, that each believes the other is helping? Ask neither directly. If none is there, three lines and stop.
 
 ## T45 · Done
 
