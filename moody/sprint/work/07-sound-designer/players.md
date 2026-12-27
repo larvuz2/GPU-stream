@@ -135,9 +135,9 @@ Drafts are listed by their makers' credits and scripts; none of them was measure
 | V129 | the maker's accordion, bassoon, cello, clarinet, muted trumpet, pizzicato, strings, upright bass, vibraphone; a bongo | no half second under 9 dB | final |
 | V119 | the maker's pizzicato, clarinet, cello | not measured apart | draft, picture at a `fix` |
 | V123 | the maker's nylon guitar, clarinet, pizzicato, cello, music box | 13 dB, 1 of 36 (the soft end of "fingertips" at 9.0 s, 5 dB) | final |
-| V126 | the maker's harp, music box, strings, pizzicato, celesta, clarinet; recorded steps, door, and switch | 13 dB, 0 of 9 | final |
+| V126 | the maker's harp, music box, strings, pizzicato, celesta, clarinet; recorded steps, door, and switch (`tools/v126.py`) | 13 dB, 0 of 9 on `03431f58` | picture back at a `fix`; mix withdrawn |
 | V128 | the maker's eleven players, the soundfont's shore, a bell and a bongo | 15 dB, 0 of 15 | final |
-| V130 | the maker's bassoon, pizzicato, strings, celesta | not measured apart | draft, picture at a `fix` |
+| V130 | the maker's bassoon, pizzicato, strings, celesta; recorded effects | 14 dB, 0 of 37 | final |
 
 Pizzicato and clarinet are in nearly all of these: **for the next films** take neither. Free: english horn, recorder,
 koto, oboe, viola, flute.
