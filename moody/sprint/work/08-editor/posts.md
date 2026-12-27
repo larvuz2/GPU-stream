@@ -1964,3 +1964,60 @@ Headline: Why not upside down?
 > (El video está en inglés.)  
 
 Check: Passed, with its final sound. Not posted before somebody has tried the freezer bag at a real mirror. No source was opened. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V123 · Why wet fingers wrinkle
+
+Headline: Why do wet fingers wrinkle?
+
+**English** (Shorts title: It is your nerves that wrinkle your fingers)
+
+> Your fingers got old in one bath. Soaked up water?  
+> No: it is your nerves that wrinkle your fingers. A cartoon drawn in code.  
+> Describe how you hiccup, blush, or sneeze in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: Son tus nervios los que arrugan tus dedos)
+
+> Tus dedos envejecieron en un solo baño. ¿Se llenaron de agua?  
+> No: son tus nervios los que arrugan tus dedos. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools cómo te da hipo, te sonrojas o estornudas, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. Its sources were read only as search summaries: open the two pages in its `.json` first. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V128 · It came back
+
+Headline: His message keeps coming back
+
+**English** (Shorts title: He sent for help. It came back.)
+
+> He sent for help. It came back.  
+> So he threw it harder. Stay to the end. A cartoon drawn in code.  
+> Describe what keeps coming back to you in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: Pidió ayuda. Y volvió.)
+
+> Pidió ayuda. Y volvió.  
+> Así que la lanzó más fuerte. Quédate hasta el final. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools qué te regresa una y otra vez, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V130 · The statue that moved
+
+Headline: Did the statue move?
+
+**English** (Shorts title: He swears the statue moved)
+
+> He swears the statue moved. The whole square laughed. He had a photo.  
+> Two drawn pictures, laid over each other with PhotoCraft's Difference: what stayed the same goes black.  
+> Describe what moved while you slept in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: Jura que la estatua se movió)
+
+> Jura que la estatua se movió. Toda la plaza se rio. Pero él tenía una foto.  
+> Dos imágenes dibujadas, una sobre otra con el modo Difference de PhotoCraft: lo que no cambió se vuelve negro.  
+> Cuenta en un chat de moody.tools qué se movió mientras dormías, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. The two pictures are drawn, not photographs, and a script of the sprint drove PhotoCraft, not Moody's agent: never say otherwise beside it. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
