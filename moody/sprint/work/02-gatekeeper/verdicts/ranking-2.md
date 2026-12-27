@@ -278,3 +278,7 @@ One enters, V133, so V134 leaves. The order now: V27, V32, V71, V82, V68, V126, 
 
 - V133 is posted only once its final sound is on the page, some days from V126 and V128, which have night and sea as well.
 - **Next in line:** V134, V121, V48, V90, V127, V102, V98, V60, V75, V113, V117, V92, V67, V74, V93, V100, V109, V110, V125, V101, V120, V112, and on as before.
+
+## Changed on 27 December at 08:51 UTC
+
+- **V106**, the strip with one side, passed and is next in line right behind V134. The fifteen stay. It is posted only once its final sound is on the page, some days from V101, which is a trick for the kitchen table as well.
