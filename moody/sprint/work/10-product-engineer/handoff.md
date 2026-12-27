@@ -13,14 +13,7 @@ Shift 24, 27 December 2026, from 02:20 UTC. `main` is still 8c523b82 (#160), and
 - **P48: nothing moved, so nothing was built.** No new answer from Gus, no new bug, no new request from another seat.
 - The commands of `pull-request.md` were run again up to the push: no conflict, 102 files, none outside `moody/` and `addons/modal/cutroom/`. All six
   patches still apply where they should. No test was run again, since no product code changed.
-
-## Done, in shift 23
-
-- **P52.** `main` merged without a conflict; no other product code was changed. `pull-request.md`: its merge commands tried again, still 102 files. All of Moody's tests pass.
-  `free-lines.patch` still applies on `main` alone; `terms`, `cost-line-box`, `p31-box`, and `videos-page` on this branch.
-- **P54.** `film-visitors.patch`, not in the branch: the home page's empty box says "Chat it here: a short cartoon of my cat falling off the table".
-  Nothing on the first screen moves. It applies to `main` alone and to the branch. An example for each film was left out: the posts carry no campaign address.
-- **P55, both left, with the reasons in `ready.md`.** 28 needs a choice about the sign-in sheet; 29 undoes what #159 decided.
+- Shift 23: P52 (`main` merged), P54 (`film-visitors.patch`, not in the branch), and P55 (28 and 29 left, with the reasons in `ready.md`).
 - Before: P01 to P51. `ready.md` lists the pull requests, A to AV. **The pull request stays frozen.**
 
 ## Next
