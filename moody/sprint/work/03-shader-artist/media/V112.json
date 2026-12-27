@@ -5,7 +5,7 @@
  "feature": "films drawn in code, made by chatting",
  "takeaway": "After this, you know that the water on a hot road is sky.",
  "cta": {
-  "angle": "reveal",
+  "angle": "callback",
   "words": "Chased water that ran away? Chat it over, and make that cartoon.",
   "at": 24.2
  },

@@ -243,6 +243,11 @@ void head(inout vec3 c, vec2 q, float soft, float t, float pant, float shut, flo
         float x = -0.008 + 0.017 * float(i);
         paint(c, LINE, limb(e, vec2(x, lid + 0.002), vec2(x + 0.02, lid + 0.018), 0.004, 0.001), soft);
     }
+    if (shut > 0.85) {
+        paint(c, HIDE, white - 0.009, soft);
+        paint(c, LINE, max(abs(length(e - vec2(0.0, -0.022)) - 0.032) - 0.0045, 0.0 - e.y), soft);
+        paint(c, LINE, limb(e, vec2(0.029, -0.004), vec2(0.046, 0.004), 0.0045, 0.001), soft);
+    }
     paint(c, HIDE_DARK, sdSeg(e, vec2(-0.03, 0.044), vec2(0.022, 0.05)) - 0.006, soft);
     // near ear
     part(c, HIDE, limb(q, vec2(-0.06, 0.035), vec2(-0.118 + flick, 0.082), 0.027, 0.008), soft, q, vec2(-0.08, 0.06));
@@ -303,7 +308,6 @@ void camel(inout vec3 c, vec2 p, float soft, float t, float phase, float shut, f
         float y = -0.01 - 0.095 * sqrt(max(1.0 - x * x / 0.0225, 0.0)) * 0.3 - 0.02;
         paint(c, vec3(0.90, 0.62, 0.08), limb(b, vec2(x, y), vec2(x + 0.008 * sin(t * 7.0 + float(i)), y - 0.035), 0.006, 0.003), soft);
     }
-    paint(c, LINE, sdEll(b - vec2(0.0, -0.115), vec2(0.062, 0.028)), soft);
     // tail with its tuft, late behind the hips
     float wag = 0.05 * sin(phase - 1.2);
     vec2 root = vec2(0.0, -0.10), mid = vec2(wag * 0.5, -0.17), tip = vec2(wag, -0.225);
@@ -372,7 +376,7 @@ vec3 side(vec2 uv, float t) {
     paint(c, vec3(0.045, 0.032, 0.045) * (0.8 + 0.5 * noise(vec2((p.x + scroll) * 90.0, p.y * 90.0))), max(p.y - g, g - 0.075 - p.y), px);
     paint(c, vec3(0.90, 0.58, 0.06), max(abs(p.y - g + 0.028) - 0.006, abs(fract((p.x + scroll) * 4.0) - 0.5) / 4.0 - 0.06), px);
     // the camel's head at the left, on its neck, and the handlebar under it
-    vec2 eye = vec2(-0.245 + roll, 0.27 + 0.004 * sin(t * 6.0));
+    vec2 eye = vec2(-0.228 + roll, 0.27 + 0.004 * sin(t * 6.0));
     vec2 h = eye - vec2(0.022, 0.018) * 1.7;
     vec2 chest = h + vec2(-0.09, -0.40);
     part(c, HIDE, smin(limb(p, h + vec2(-0.08, -0.03), h + vec2(-0.17, -0.21), 0.058, 0.058), limb(p, h + vec2(-0.17, -0.21), chest, 0.058, 0.09), 0.05), px, p, h + vec2(-0.15, -0.2));
@@ -462,8 +466,17 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float happy = ease(27.2, 27.6, t);
         float shut = max(happy, max(1.0 - sat(abs(t - 1.6) / 0.12), 1.0 - sat(abs(t - 8.1) / 0.12)));
         // it rides left of the middle, and leaves the right of the road to the water and the van
-        vec2 at = mix(vec2(-0.135 + 0.03 * sin(t * 0.7), -0.10), vec2(-0.30, -0.24), close);
+        vec2 at = mix(vec2(-0.135 + 0.03 * sin(t * 0.7), -0.10), vec2(-0.245, -0.24), close);
         float size = mix(1.12 - 0.05 * ease(0.0, 3.0, t), 0.88, close);
+        float fast = ease(6.3, 6.9, t) * (1.0 - close) * step(t, 13.0);
+        at.x += 0.045 * fast * sin(t * 5.0);
+        for (int i = 0; i < 9; i++) {
+            float k = fract(t * 1.7 + float(i) * 0.111);
+            float side = mod(float(i), 2.0) * 2.0 - 1.0;
+            vec2 puff = at + vec2(side * (0.04 + 0.30 * k), -0.54 + 0.07 * k + 0.02 * hash(vec2(float(i), 1.0)));
+            float d = length(uv - puff) - 0.018 - 0.05 * k + 0.02 * noise(uv * 40.0 + float(i));
+            c = mix(c, vec3(0.75, 0.50, 0.28), sat(0.5 - d / 0.02) * (1.0 - k) * fast);
+        }
         camel(c, (uv - at) / size, soft / size, t, phase, shut, ease(26.9, 27.4, t));
         float give = ease(25.6, 26.8, t);
         if (give > 0.0) {
