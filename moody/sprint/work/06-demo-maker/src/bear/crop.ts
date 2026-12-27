@@ -38,7 +38,7 @@ const [dir, site] = process.argv.slice(2);
     }, name);
     fs.writeFileSync(`${dir}/${name}`, Buffer.from(b64, 'base64'));
   };
-  const rects = { tight: [0.375, 0.37, 0.755, 0.78], down: [0.375, 0.37, 0.755, 0.95], left: [0.1, 0.37, 0.755, 0.95], right: [0.1, 0.37, 0.95, 0.95] };
+  const rects = { tight: [0.375, 0.37, 0.755, 0.78], down: [0.375, 0.37, 0.755, 0.887], left: [0.1, 0.37, 0.755, 0.887], right: [0.1, 0.37, 0.95, 0.887] };
   await save('whole.png');
   for (const [name, rect] of Object.entries(rects)) {
     await run('crop.set', { rect });

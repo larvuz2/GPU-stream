@@ -111,6 +111,68 @@ function bearHead(roar, rim) {
 function paw(x, y) { oval(x, y, 58, 40, '#7a4a2c', 7); for (let i = -1; i <= 1; i++) { oval(x + i * 30, y + 22, 17, 20, '#7a4a2c', 6); path(`M${x + i * 30} ${y + 36} l3 20`, null, '#2a1a14', 8); } }
 /* The bear's shoulders and chest under its head at (0, 0). */
 function bearBody(h) { path(`M-150 ${h} Q-190 190 -90 110 Q0 190 90 110 Q190 190 160 ${h}Z`, '#6b3f26', INK, 8); }
+/* A foot with its sole toward us, its middle at (x, y). */
+function sole(x, y, r) {
+  oval(x, y, 74 * r, 62 * r, '#6b3f26', 7);
+  oval(x, y + 16 * r, 40 * r, 30 * r, '#d4a677', 4);
+  for (let i = -1; i <= 1; i++) oval(x + i * 34 * r, y - 30 * r, 15 * r, 17 * r, '#d4a677', 4);
+}
+/* The bear's head from the side, looking left, its middle at (0, 0); the tip of its nose is at (-176, 34). */
+function sideHead(blink) {
+  oval(70, -104, 44, 46, '#7a4a2c', 8); oval(68, -100, 22, 24, '#b98561');
+  oval(0, 0, 124, 118, '#7a4a2c', 8);
+  path('M-60 -34 Q-140 -26 -168 8 Q-190 40 -160 66 Q-120 96 -44 82 Q-10 30 -60 -34Z', '#d4a677', INK, 7);
+  oval(-160, 30, 28, 24, '#231512', 5); oval(-166, 22, 8, 6, '#8a7a74');
+  path('M-154 62 Q-110 84 -66 62', null, INK, 6);
+  if (blink) path('M-66 -38 q18 12 36 0', null, INK, 7);
+  else { oval(-48, -38, 16, 19, '#1d1210'); oval(-53, -45, 6, 6, '#fff'); }
+  path('M-72 -72 Q-44 -90 -18 -74', null, '#4a2a18', 12);
+  path('M-30 -110 Q40 -126 92 -76', null, '#d99a55', 11);
+  oval(30, 40, 20, 13, 'rgba(220,90,70,.45)');
+}
+/* The whole bear, the floor under its middle at (0, 0). `sit` goes from standing to sitting, `step` is the walk's
+   phase, and `lean` (0 to 1) brings the head and the nose forward. */
+function wholeBear(t, { sit = 0, step = 0, lean = 0 } = {}) {
+  const walk = (1 - sit), bob = walk * Math.abs(Math.sin(step)) * 26;
+  oval(0, 8, 250, 34, 'rgba(40,15,10,.35)');
+  const hip = mix(-190, -130, sit) - bob;
+  // the far arm
+  limb(`M70 ${hip - 190} Q170 ${hip - 80} 140 ${hip + 20}`, '#5b351f', 84);
+  // the legs while it walks: one foot lifts, the other carries
+  if (walk > .02) for (const k of [-1, 1]) {
+    const lift = walk * Math.max(0, Math.sin(step) * k) * 50;
+    limb(`M${k * 62} ${hip} L${k * 72} ${-34 - lift}`, '#6b3f26', 96);
+    oval(k * 72 - 24, -24 - lift, 76, 34, '#7a4a2c', 7);
+  }
+  g.save(); g.translate(0, hip - 140 + 10 * sit * Math.sin(t * 2.6) * .4);
+  oval(0, 0, 162, 190, '#7a4a2c', 8); oval(-28, 36, 100, 122, '#b98561', 5);
+  path('M70 -160 Q156 -90 150 30', null, '#d99a55', 12);
+  g.restore();
+  // seated: both soles toward us, flat on the boards
+  if (sit > .02) {
+    g.globalAlpha = 1;
+    for (const k of [-1, 1]) {
+      const fx = k * mix(72, 128, sit), fy = mix(-24, -52, sit);
+      limb(`M${k * 70} ${hip - 20} L${fx} ${fy}`, '#6b3f26', 100);
+      sole(fx, fy, mix(.6, 1, sit));
+    }
+  }
+}
+/* The bear's head and near arm, drawn over the chair: the nose ends at (nx, ny) once it leans all the way. */
+function bearFront(t, x, { sit, step, lean }, chair) {
+  const bob = (1 - sit) * Math.abs(Math.sin(step)) * 26;
+  const hx = x - mix(10, 40, lean), hy = mix(1225, 1318, sit) - bob + 4 * Math.sin(t * 2.6) * (1 - lean);
+  // once it sits, the near paw rests on the arm of his chair
+  const px = mix(x - 130, chair, sit), py = mix(1600, 1546, sit) - bob;
+  limb(`M${x - 40} ${hy + 140} Q${mix(x - 150, x - 110, sit)} ${mix(1590, 1440, sit)} ${px} ${py}`, '#7a4a2c', 80);
+  paw(px, py);
+  g.save(); g.translate(hx, hy); g.rotate(-.04 * lean); sideHead((t % 2.9) < .13); g.restore();
+  // the other paw has the friend's sandwich
+  const sx = x + mix(40, 25, sit), sy = mix(1560, 1590, sit) - bob;
+  limb(`M${x + 90} ${hy + 150} Q${x + 170} ${sy + 20} ${sx + 30} ${sy + 20}`, '#7a4a2c', 70);
+  g.save(); g.translate(sx, sy); g.rotate(-.12); path('M-70 12 L68 -26 L60 40Z', '#eec987', INK, 6); path('M-62 20 L60 -10', null, '#6f9a45', 12); path('M-56 30 L60 4', null, '#c6503f', 9); g.restore();
+  paw(sx + 30, sy + 34);
+}
 
 function pine(x, y, h, color) { g.beginPath(); g.moveTo(x, y - h); for (let i = 1; i <= 4; i++) { g.lineTo(x + i * h * .075, y - h + i * h * .23); g.lineTo(x + i * h * .032, y - h + i * h * .23); } for (let i = 4; i >= 1; i--) { g.lineTo(x - i * h * .032, y - h + i * h * .23); g.lineTo(x - i * h * .075, y - h + i * h * .23); } g.closePath(); g.fillStyle = color; g.fill(); }
 /* The group photo, 2000 x 1500. */
@@ -121,37 +183,48 @@ function scene() {
   path('M0 1100 Q500 1060 1000 1110 T2000 1090 V1500 H0Z', '#8fa659', INK, 6);
   for (let i = 0; i < 260; i++) { const x = rnd(i) * 2000, y = 1130 + rnd(i + 1) * 360; path(`M${x} ${y} l-6 -20 M${x} ${y} l7 -17`, null, i % 9 ? '#6d8a43' : '#e7c94f', 4); }
   // the real bear stands behind the cloth
-  g.save(); g.translate(1140, 290); g.scale(1.12, 1.12); oval(10, 300, 210, 190, '#6b3f26', 8); bearHead(false, true); g.restore();
+  for (const [x, k] of [[850, -1], [1425, 1]]) {
+    limb(`M${x - k * 30} 1180 L${x} 1370`, '#6b3f26', 130);
+    oval(x + k * 14, 1388, 104, 52, '#7a4a2c', 8);
+    for (let i = -1; i <= 1; i++) { oval(x + k * 14 + i * 50, 1416, 28, 24, '#7a4a2c', 6); path(`M${x + k * 14 + i * 50} 1430 l4 22`, null, '#2a1a14', 11); }
+  }
+  g.save(); g.translate(1140, 322); g.scale(1.62, 1.62); oval(10, 300, 210, 190, '#6b3f26', 6); bearHead(false, true); g.restore();
   // the painted cloth: flatter trees, seams, and the painted bear
-  path('M525 445 Q1080 480 1635 445 L1640 1150 Q1080 1185 520 1150Z', '#b9b58a', INK, 8);
-  g.save(); g.clip(new Path2D('M525 445 Q1080 480 1635 445 L1640 1150 Q1080 1185 520 1150Z'));
+  path('M525 445 Q760 452 900 470 Q985 560 1075 500 Q1140 478 1215 502 Q1305 562 1390 472 Q1500 452 1635 445 L1640 1305 Q1080 1340 520 1305Z', '#b9b58a', INK, 8);
+  g.save(); g.clip(new Path2D('M525 445 Q760 452 900 470 Q985 560 1075 500 Q1140 478 1215 502 Q1305 562 1390 472 Q1500 452 1635 445 L1640 1305 Q1080 1340 520 1305Z'));
   for (let i = 0; i < 9; i++) pine(560 + i * 130, 1060, 420 + rnd(i + 60) * 120, '#8b9a72');
-  path('M520 1040 Q900 1000 1200 1045 T1640 1030 V1200 H520Z', '#a89a66');
-  for (const x of [800, 1400]) path(`M${x} 440 Q${x + 14} 800 ${x} 1180`, null, 'rgba(60,40,20,.25)', 7);
+  path('M520 1040 Q900 1000 1200 1045 T1640 1030 V1400 H520Z', '#a89a66');
+  // the belly behind pushes the cloth out: light on its swell, a fold under it
+  const swell = g.createRadialGradient(1120, 760, 20, 1160, 820, 340);
+  swell.addColorStop(0, 'rgba(255,248,214,.42)'); swell.addColorStop(1, 'rgba(255,248,214,0)');
+  g.fillStyle = swell; g.fillRect(520, 440, 1130, 900);
+  path('M900 1000 Q1150 1120 1420 980', null, 'rgba(60,40,20,.2)', 22);
+  for (const [x, y] of [[985, 535], [1305, 538]]) for (const k of [-1, 1]) path(`M${x + k * 30} ${y} Q${x + k * 70} ${y + 70} ${x + k * 62} ${y + 150}`, null, 'rgba(60,40,20,.3)', 8);
+  for (const x of [800, 1400]) path(`M${x} 470 Q${x + 14} 850 ${x} 1320`, null, 'rgba(60,40,20,.25)', 7);
   // the shadow of round ears along the upper edge
   g.save(); g.translate(935, 560); g.fillStyle = 'rgba(52,42,30,.5)'; g.beginPath(); g.arc(-66, 4, 36, 0, 7); g.arc(66, 4, 36, 0, 7); g.ellipse(0, 40, 96, 68, 0, 0, 7); g.rect(-120, -130, 240, 20); g.fill('nonzero'); g.restore();
   g.save(); g.translate(1292, 705); g.scale(.95, .95); bearBody(430); g.rotate(-.1); bearHead(true, false); g.restore();
   g.restore();
-  paw(1055, 462); paw(1250, 466);
-  for (const x of [520, 1640]) { box(x - 16, 380, 32, 930, 10, '#8a5a36', 7); oval(x, 378, 26, 26, '#c99a5b', 6); }
+  for (const x of [985, 1305]) { g.save(); g.translate(x, 484); g.scale(1.5, 1.4); paw(0, 0); g.restore(); }
+  for (const x of [520, 1640]) { box(x - 16, 380, 32, 1010, 10, '#8a5a36', 7); oval(x, 378, 26, 26, '#c99a5b', 6); }
   // the crate he stands on
   box(930, 1195, 260, 130, 10, '#c99a5b', 8); path('M940 1240 H1180 M940 1282 H1180', null, INK, 6);
   for (const x of [990, 1060, 1125]) oval(x, 1196, 24, 14, '#c6503f', 5);
   g.save(); g.translate(1045, 1192); man({ mood: 'brave', chin: -.06, look: 6 }); g.restore();
-  g.save(); g.translate(368, 1370); g.scale(1.08, 1.08); friend(); g.restore();
+  g.save(); g.translate(368, 1318); g.scale(1.08, 1.08); friend(); g.restore();
 }
 window.photo = () => {
-  const p = document.createElement('canvas'); p.width = 2000; p.height = 1500;
-  const keep = g; g = p.getContext('2d'); scene(); g = keep;
+  const p = document.createElement('canvas'); p.width = 4000; p.height = 3000;
+  const keep = g; g = p.getContext('2d'); g.scale(2, 2); scene(); g = keep;
   return p.toDataURL('image/png');
 };
 
 /* Each crop's left, top, right, and bottom, as shares of the photo (`crop.ts`). */
-const R = { tight: [.375, .37, .755, .78], down: [.375, .37, .755, .95], left: [.1, .37, .755, .95], right: [.1, .37, .95, .95], whole: [0, 0, 1, 1] };
+const R = { tight: [.375, .37, .755, .78], down: [.375, .37, .755, .887], left: [.1, .37, .755, .887], right: [.1, .37, .95, .887], up: [.1, 0, .95, .887], whole: [0, 0, 1, 1] };
 const pics = {}, ui = [];
 window.load = async () => {
   const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = '/' + n; });
-  for (const n of Object.keys(R)) pics[n] = await get(`${n}.png`);
+  for (const n of Object.keys(R).filter((k) => k !== 'up')) pics[n] = await get(`${n}.png`);
   for (let i = 0; i <= 24; i++) ui.push(await get(`ui${i}.png`));
 };
 /* The crop `a` opening into `b` by the share `k`, fitted in a gold frame inside the box. The pixels are those of
@@ -212,11 +285,11 @@ function grandpa(x, y, t, { s = 1, arms = 0, mood = 'brave', chin = -.08, pale =
 }
 function hook(t) {
   room(t);
-  const out = ease((t - 1.0) / 1.3), z = mix(1.55, 1, out);
-  g.save(); g.translate(540, 830); g.scale(z, z); g.translate(-540, -830 + mix(40, 0, out));
+  const u = clamp(t / 1.6), out = 1 - (1 - u) ** 2.2, z = mix(3.5, 1, out) * (1 + .012 * clamp(t - 1.6, 0, 2));
+  g.save(); g.translate(mix(540, 560, out), mix(820, 718, out)); g.scale(z, z); g.translate(-560, -718);
   framed('tight', 'tight', 0, 540, 850, 720, 600, .012 * Math.sin(t * 30) * clamp(1 - t));
   g.restore();
-  grandpa(420, mix(2500, 1800, out), t, { s: .95, arms: ease((t - 1.6) / .4), mood: 'brave' });
+  grandpa(420, mix(2500, 1800, ease((t - .5) / 1)), t, { s: .95, arms: ease((t - 1.7) / .4), mood: 'brave' });
 }
 /* One edge at a time: the photo large, and below it the two of them. */
 function edge(t, a, b, at, o) {
@@ -241,7 +314,7 @@ function app(t) {
 function reveal(t) {
   room(t);
   const z = mix(1.28, 1, ease((t - 19.4) / .7)) + .05 * clamp(t - 20.1, 0, 2);
-  g.save(); g.translate(580, 700); g.scale(z, z); g.translate(-580, -700); framed('whole', 'whole', 1, 540, 760, 920, 660); g.restore();
+  g.save(); g.translate(580, 700); g.scale(z, z); g.translate(-580, -700); framed('up', 'whole', ease((t - 20.6) / .5), 540, 760, 920, 660); g.restore();
   grandpa(350, 1800, t, { s: .7, arms: 2, mood: 'shock', pale: true, chin: 0, look: 8 });
   g.save(); g.translate(820, 1780); g.scale(1.15, 1.15); girl(t, .12, 'whole', 0); g.restore();
 }
@@ -252,16 +325,25 @@ function proud(t) {
   grandpa(420, 1800, t, { s: mix(.7, 1, up), arms: mix(2, 0, up), mood: up > .5 ? 'brave' : 'shock', pale: up < .5, chin: mix(.14, -.16, up) });
   g.save(); g.translate(mix(830, 920, ease((t - 24.4) / .8)), 1780); girl(t, -.1 * up, 'whole', 0); g.restore();
 }
-/* The real bear leans in from the right, and now he is nose to nose with one. */
+/* The real bear walks in, sits down beside the chair with an arm over its back, and leans until the noses meet. The
+   girl steps to the front corner as it passes behind her. */
 function ending(t) {
-  const up = ease((t - 21.9) / 1.2), touch = ease((t - 27.1) / .5), come = ease((t - 24.5) / 1.4);
+  const up = ease((t - 21.9) / 1.2), walk = clamp((t - 24.4) / 2.2), sit = ease((t - 26.5) / .55), lean = ease((t - 27.15) / .5);
+  const chair = mix(420, 340, ease((t - 24.4) / .9));
+  const x = mix(1420, 682, 1 - (1 - walk) ** 1.4), step = walk < 1 ? walk * Math.PI * 4 : 0;
+  // it lands with a squash
+  const squash = .06 * Math.sin(clamp((t - 26.85) / .45) * Math.PI);
   room(t);
   framed('whole', 'whole', 1, 540, 860, 820, 560);
-  g.save(); g.translate(920, 1780); girl(t, -.1 - .15 * touch, 'whole', 0); g.restore();
-  grandpa(400, 1800, t, { s: up, arms: mix(0, 2, ease((t - 26) / .5)), mood: t > 26 ? 'shock' : 'brave', chin: mix(-.16, -.04, touch), look: 9 });
-  // his nose stands about here in the room
-  g.save(); g.translate(mix(1400, 662, .72 * come + .28 * touch), 1275 + 9 * Math.sin(t * 3) * (1 - .4 * touch)); g.rotate(-.12 * touch + .05 * Math.sin(t * 2.2)); g.scale(.82, .82); bearBody(470); bearHead(false, true); g.restore();
-  if (touch > .9) for (const a of [-2.3, -1.6, -.9]) path(`M${530 + Math.cos(a) * 55} ${1230 + Math.sin(a) * 55} l${Math.cos(a) * 45} ${Math.sin(a) * 45}`, null, '#fff', 10);
+  const pose = { sit, step, lean };
+  g.save(); g.translate(x, 1812); g.scale(1 + squash, 1 - squash); g.translate(-x, -1812); g.translate(x, 1812); wholeBear(t, pose); g.restore();
+  grandpa(chair, 1800, t, { s: up, arms: mix(0, 2, ease((t - 25.6) / .5)), mood: t > 25.3 ? 'shock' : 'brave', chin: mix(-.16, -.02, lean), look: 9 });
+  // his nose: (chair + 70, 1356); the bear's ends there
+  const nose = x - 40 - 176, gap = (1 - lean) * 46;
+  bearFront(t, x + (chair + 74 + gap - nose) * sit, pose, chair + 215);
+  if (lean > .9) for (const a of [-2.2, -1.57, -.94]) path(`M${chair + 72 + Math.cos(a) * 62} ${1350 + Math.sin(a) * 62} l${Math.cos(a) * 46} ${Math.sin(a) * 46}`, null, '#fff', 10);
+  const hop = ease((t - 24.5) / .7);
+  g.save(); g.translate(mix(920, 976, hop), 1780 + 105 * hop - 60 * Math.sin(hop * Math.PI)); g.scale(mix(1, .86, hop), mix(1, .86, hop)); girl(t, -.1 - .15 * lean, 'whole', 0); g.restore();
   const shown = ease((t - 28.0) / .4);
   if (shown) { g.globalAlpha = shown; box(270, 455, 540, 96, 48, '#12101a'); g.fillStyle = '#ffd166'; g.font = '58px "Archivo Black"'; g.textAlign = 'center'; g.fillText('moody.tools', 540, 524); g.globalAlpha = 1; }
 }

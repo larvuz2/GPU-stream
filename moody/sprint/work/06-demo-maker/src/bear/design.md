@@ -15,4 +15,5 @@
 7. Each edge brings one thing: a crate, a friend with a sandwich, the pole of a painted cloth.
 8. He shrinks in the chair with each, and his arms come down.
 9. A shadow with two round ears lies on the cloth from the first picture.
-10. After the real bear: his chin comes up again, the tall frame goes on the wall, the bear gets the sandwich.
+10. After the real bear: his chin comes up again, the tall frame goes on the wall, and a whole bear walks in, sits by
+    the chair with the sandwich, and touches its nose to his.

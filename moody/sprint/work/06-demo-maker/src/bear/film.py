@@ -60,6 +60,10 @@ def music(folder: Path) -> None:
             lead.append((beat, 0.8, tune[bar * 3 + beat % 4], 0.4))
     # strings hold their breath at "Enough!" and open at the bear
     pad = [(14.6 * bpm / 60, 3.8, ["B3", "D4", "F4"], 0.34), (19.6 * bpm / 60, 5, ["C4", "E4", "G4"], 0.4)]
+    # a last chord, so the end is not left in silence
+    last = (END - 0.75) * bpm / 60
+    bass.append((last, 1.2, "C2", 0.5))
+    pluck.append((last, 1.0, ["C4", "E4", "G4"], 0.36))
     band.play("tuba", bass, gain=-5)
     band.play("pizzicato", pluck, gain=-7, pan=0.3)
     band.play("clarinet", lead, gain=-8, pan=-0.25)
@@ -102,8 +106,10 @@ def effects(folder: Path) -> None:
         place(16.7 + i * 0.1, knock(0.07, 900))
     place(19.4, growl(0.7, 150, 0.14))
     place(22.95, knock(0.4, 140))
-    place(27.0, slide(0.14))
-    place(27.5, growl(0.5, 170, 0.1))
+    for at in (24.95, 25.5, 26.05, 26.55):
+        place(at, knock(0.3, 78))
+    place(26.95, knock(0.55, 62))
+    place(27.6, growl(0.6, 150, 0.12))
     soundfile.write(folder / "effects.wav", np.repeat(sound[:, None], 2, axis=1), RATE, subtype="FLOAT")
 
 
@@ -114,7 +120,7 @@ def main(folder: Path) -> None:
     effects(folder)
     (folder / "film.json").write_text(json.dumps({
         "picture": "picture.mp4", "music": "music.wav", "effects": "effects.wav", "voice": "af_heart", "speed": 1.08,
-        "music_under": 12, "cover_at": 0.6, "caption": {"font": "Archivo Black", "size": 52, "y": 262},
+        "music_under": 12, "cover_at": 0.4, "caption": {"font": "Archivo Black", "size": 52, "y": 262},
         "lines": [{"at": at, "say": say, "show": show, **({"size": 44, "until": END} if at > 24 else {})}
                   for at, say, show in LINES],
     }, indent=1))
