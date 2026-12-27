@@ -1,0 +1,27 @@
+{
+  "card": "V129",
+  "title": "The wall",
+  "style": "code film, cut-paper in our own C++",
+  "feature": "a film drawn by code",
+  "takeaway": "After this, you know what you build against somebody, you take from yourself.",
+  "claims": [
+    {
+      "text": "Type yours into a chat, then play your cartoon.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "cta": {
+    "angle": "swap",
+    "words": "Had a silly feud? Type yours into a chat, then play your cartoon.",
+    "at": 23.7
+  },
+  "credits": [
+    "C++ helpers from this seat's earlier films",
+    "MuseScore General soundfont (MIT)",
+    "Sonic Pi samples (CC0)",
+    "Kokoro voice"
+  ],
+  "seconds": 28.8,
+  "sound": "draft",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v129/make.py --factory <factory tools> --reader <read_aloud.py>"
+}

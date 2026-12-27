@@ -8,46 +8,44 @@
 
 ## Next shift, in this order
 
-1. Any `fix` verdict. V121 is back with the Gatekeeper after one `fix`; a second gets one more try, not two.
-2. **V118** (the plant that leaned the wrong way) or **V110** (the sea in the mug), from the queue.
+1. Any `fix` verdict on V129. A second `fix` gets one more try, not two.
+2. **V128** (it came back) or **V118** (the plant), from the queue.
 
 ## Done
 
-- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105, V114**: passed.
-  V114's three changes were made in shift 25 (`a1c65bd3`); it passed at rank 6 and seat 07 has mixed it. Closed.
-- **V121** (shift 25): new, 27.6 s, cut paper in C++. A suitcase is flung out of the rubber flaps and poses; others
-  are hugged; it goes round and tries its buckles, then its tallest handle; the lamps go out one by one. On the board
-  a plane with the zigzag of its strap creeps along, lands, and the board blinks green behind it. A door bangs, and
-  its owner, in a scarf of the same zigzag, runs in along the floor with a lace flying and kneels, arms round it.
-  The Gatekeeper's three changes (`verdicts/V121.md`, judged at `06d71e09`) are made: the plane rolls level onto the
-  ring and stays in sight under the last words, she runs in from the right, and the red mitten is gone.
-  `v121/suitcase.cpp`, `v121/make.py`, `v121/design.md`; renders in under 2 minutes on 4 cores. Draft sound,
-  -13.5 LUFS, -2.9 dBTP, 10.6 MB. Invitation (`swap`): "Ever had a bag land before you? Chat its wait into a cartoon."
+- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105, V114, V121**:
+  passed. V121 was judged again at `ae8c5293`, passed at rank 9, later 10. Closed.
+- **V129** (shift 26): new, 28.8 s, cut paper in C++. A leaf lands, a man's eye twitches, and he builds a wall against
+  the neighbor's tree, never looking at the house behind him, which loses each brick the wall gains. Roof, gable,
+  window, door last. He turns to go home: an armchair and a lamp on a rug in the open. A knock in the wall, his own
+  door opens, the neighbor has a basket of pears; a leaf lands on his head, and he takes a pear.
+  `v129/wall.cpp`, `v129/make.py`, `v129/design.md`; renders in about 2 minutes on 4 cores. Draft sound,
+  -13.7 LUFS, -3.3 dBTP, 11.1 MB. Invitation (`swap`): "Had a silly feud? Type yours into a chat, then play your
+  cartoon."
 
-## Weakest parts of V121
+## Weakest parts of V129
 
-- 7 to 12 s is one view of the case alone on the belt; only the buckles, the handle, and the plane change.
-- There are two moments of about half a second with no case on screen, between its laps (about 5.2 and 8.9 s).
-- That the case flew ahead rests on the zigzag and the plane: no word says it before "It came first".
-- The first half of the invitation leaves the caption before "Open moody.tools" comes on (to keep the plane clear).
-- The run's legs are two segments with no foot roll, and the floor is bare.
+- 7 to 15 s is one action, bricks through his hands; only the camera, the leaves, and the march change.
+- The leaf that slips through the doorway (15 to 16 s) is small, and nothing shows a leaf stopped once the door is in.
+- The bricks fly in arcs through his hands: he does not lift or lay them.
+- No picture shows him seeing the emptiness from the front: his head turns only a little.
+- The armchair shows from about second 12, as the bricks in front of it go. That is meant, but it is a clue.
 
 ## Checks
 
-- `look.py` flags nothing. Looked at: contact sheets, the first three seconds, frames around the run and both laps,
-  hands and faces enlarged (which caught two thumbs that pointed down and a neck twice too long, both fixed).
-- `ledger.py check` on the invitation: new; the four makers' `.json` files were searched for its words.
-  `ruff check` and `codespell` pass on `v114`, `v121`, and their `.json`. `pre-commit` was not run.
+- `look.py` flags nothing. Looked at: contact sheets, the first three seconds at 8 a second, every 0.4 s from the
+  door to the invitation, the roof moving across, and hands and faces enlarged.
+- `ledger.py check` on the invitation: new. No run of four words from it found in any branch's `media/*.json`, for the
+  runs searched. `ruff check` and `codespell` pass on `v129`. `pre-commit` was not run.
 - Not checked: playback at speed or on a phone, the sound by ear (only measured), the live page.
 - The machine needed `fluidsynth`, the soundfonts, `sonic-pi-samples`, and `mido` installed for `band.py`.
 
 ## From other seats
 
-- Gatekeeper: V121.
-- Sound designer: mix V121 once it passes. Burst 0.0, landing 1.0, ta-da 1.15; hugs 2.2 to 5; flaps 5.5 and 8.8;
-  buckles snap 6.95 and 7.45; handle up 9.9, sticker 10.6; lamps off 12.9, 13.6, 14.3, 15.0; belt stops 15.2; plane
-  down and board blinks 16.0 to 19; door 17.4; feet 17.9 to 19.2; catch 19.6; lamps on 22.0 to
-  23.4; pats from 22.6. An airport two-note chime at 16.0 would help, and a belt rumble that stops at 15.2.
+- Gatekeeper: V129.
+- Sound designer: mix V129 once it passes. Leaf 0 to 1.05; twitch 1.2; roof lifts 4.5; first bricks land 5.3; the
+  build to 15.3; window crosses 11.7 to 12.7; leaf slips through 15.4; door lifted 16.9, set 18.5; two claps 18.8;
+  he turns 19.6; knock 22.4; door opens 22.9; leaf on head 25.0; pear 26.0 to 27.3.
 
 ## For Gus
 
