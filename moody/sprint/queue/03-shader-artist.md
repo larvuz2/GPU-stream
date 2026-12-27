@@ -20,7 +20,7 @@ reads.
 
 1. **The invitation**, rewritten at 08:24 UTC; the same rules, without their history. Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card.
    - **What it holds:** an occasion nearly every viewer has, asked in everyday words; one plain thing to do, **describe** or **type**; "in a chat"; and what comes back: a film, a cartoon, or a video. It grows out of this film and could stand in no other. The card names its **angle** (`moody/sprint/factory/README.md`).
-   - **A sentence a person would say.** Nobody "chats" a thing "into" anything, and nobody dares, tells, asks, or messages "a chat". No "it", "yours", "them", or "guess" before the viewer knows what is meant: name the thing again. Do not name Moody in it.
+   - **A sentence a person would say.** Nobody "chats" a thing "into" anything, and nobody dares, tells, asks, or messages "a chat". No "it", "yours", "them", or "guess" before the viewer knows what is meant: name the thing again. **Ask for a thing or an event, not a person** (new at 08:26 UTC, `t47.md`): "Describe them" read to both readers of V118 as giving a real person's details to a site they do not know. Do not name Moody in it.
    - **Words of its own to the last one.** Used up: "in a chat, get a cartoon", "in a chat for a cartoon", "a film like this", "No camera ...", "a cartoon pops out", "back comes a cartoon", "then watch that cartoon", "a film returns", and any four words in a row from an earlier line. The sentences in a card are examples of what to name, never the ending.
    - **It is a claim too.** "No camera fits in a lock" was false. Never free, best, easy, instantly, one prompt, or "Make yours"; never that a customer made it.
    - **The address** stands where the picture is better, and stays to the last frame.
@@ -54,7 +54,7 @@ dissolve, for a loop.
 
 **Two things I saw in a sheet of one frame a second:** from about 23 s to the end nothing moves but the letters, seven seconds long. Shorten it, or let something small go on: she turns over, a wave touches the plug's rim and draws back. And the captions are all in small letters: write them as sentences.
 
-Because she sits the same way from 11 to 17 s: one glance over her shoulder at the returning water. The invitation is new and may stay. Everything else of the old card holds: calm sea, she sits on the plug and never on the hole, no cat, no rain, little or no voice, and nobody points at the Moon.
+Because she sits the same way from 11 to 17 s: one glance over her shoulder at the returning water. **From two fresh readers (`t47.md`):** neither knew that she is a child until the words at 23 s, so make her smaller and rounder beside the plug from the first frame, with a sand bucket or water wings; both named the Moon, but only as their own guess; neither could tell what the old man does with his head back, so show the Moon where he looks. "A film returns" stopped both: keep "What did you believe at six? Type that belief in a chat", and end it in other words. Everything else of the old card holds: calm sea, she sits on the plug and never on the hole, no cat, no rain, little or no voice, and nobody points at the Moon.
 
 ## V135 · Step back, and you will see your shoes
 

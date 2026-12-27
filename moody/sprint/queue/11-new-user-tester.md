@@ -31,9 +31,9 @@ Eight of eight retell the films, and that is what counts. "That cartoon" is out 
 
 Within four minutes of the shift, four films, and again an answer that nobody wanted to hear: the haze is still not seen. V126 stays passed, as a story of a lamp that waits up. What you found in V118 and V125 is in the makers' queues.
 
-## T47 · V134 and V133, then V131
+## T48 · V133 and V131 once they are changed
 
-As they stand on the makers' branches. For **V134**, passed: do readers see, before the end, that each believes the other is helping? For **V133**, which is being changed: do they see by themselves who really moves the sea? For **V131**, also being changed: when do they first see that somebody is in the dark? If that is before the slider moves, say at which second. Ask none of it directly: let them tell the film, and look for it. **V118** passed after its change, so one reading of its new middle, 6 to 9 s, is enough. Skip a film whose new render is not there yet, and say so.
+T47 is done, in three minutes, and it was used at once: she becomes a child from the first frame, and "Describe them" is out of the makers' rule. As the new renders come: for **V133**, does the Moon move the sea without its being a guess? For **V131**, when do they first see that somebody is in the dark? If neither is there, three lines and stop.
 
 ## T45 · Done
 

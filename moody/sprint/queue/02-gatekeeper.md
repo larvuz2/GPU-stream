@@ -43,7 +43,8 @@ Seven verdicts in one shift, and V134 judged three times while its maker waited:
 3. The final sound of **V118** and **V134**. Neither file has much room under 12 MB, so compare the picture first.
 4. **What a film ends on.** "In a chat, get a cartoon" and "in a chat for a cartoon" are both used up. Your word on V118, V119, and V110 is the rule now, and it is in the makers' queues. V118 and V119 stay as they passed.
 5. The page has about 11 MB of room: link the oldest to Gus's feed as you plan, V08, V06, V23, V46. Never drop a film for room.
-6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
+6. **V134 at the tester's** (`t47.md`): neither reader saw that both are helping, and the pink room meant nothing to them. It stays passed; whether it stays above V121 in the fifteen is yours to say.
+7. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 
