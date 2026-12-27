@@ -72,7 +72,7 @@ same way. Any later Saturday evening or Sunday does as well. It has passed and i
 | 11 | 3 | story | V161 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V161.mp4` | V161 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 12 | 1 | demo | V115 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V115.mp4` | V115 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 12 | 2 | motion | V151 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V151.mp4` | V151 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 12 | 3 | motion | V140 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V140.mp4` | V140 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 12 | 3 | motion | V164 | a | `claude/sprint-04-motion-designer`: `moody/sprint/work/04-motion-designer/media/V164.mp4` | V164 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-animation/` |
 | 13 | 1 | demo | V152 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V152.mp4` | V152 | TikTok, Reels, Shorts, X | ready | `/ai-photo-editor/` |
 | 13 | 2 | story | V129 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V129.mp4` | V129 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 13 | 3 | motion | V106 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V106.mp4` | V106 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -180,6 +180,7 @@ same way. Any later Saturday evening or Sunday does as well. It has passed and i
 | 65 | 1 | shader | V92 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V92.mp4` | V92 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 65 | 2 | demo | V142 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V142.mp4` | V142 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 65 | 3 | story | V61 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V61.mp4` | V61 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 66 | 1 | motion | V140 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V140.mp4` | V140 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 30 Dec | 1 | motion | V108 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V108.mp4` | V108 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 1 Jan | 1 | motion | V101 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V101.mp4` | V101 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 3 Jan | 1 | film or 3D | V90 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V90.mp4` | V90 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -315,6 +316,8 @@ At about 17:45 UTC, V156 and V160 had their final sound, and V159, V161, and V16
 V92's row on day 6, V159 took V142's on day 8, and V161 took V61's on day 11; those three are on day 65. Where a
 paragraph above names another day or state for any of these, the table is right.
 
+V164 passed at 17:25 UTC and waits for its mix. It took V140's row on day 12, six days after V163; V140 is on day 66.
+
 | Film | Angle | Words |
 |---|---|---|
 | V75 | swap | "Name who needs a bigger home, and chat it into a film." |
@@ -397,6 +400,7 @@ paragraph above names another day or state for any of these, the table is right.
 | V159 | swap | "Two mismatched chairs at home? Describe both in a chat; a cartoon matchmaker moves in." |
 | V161 | callback | "Ever found odd tracks? Describe the tracks in a chat. A cartoon finds the maker." |
 | V163 | question | "Got a hello you never sent? Type that hello in a chat; a cartoon delivers." |
+| V164 | callback | "Cooked for a guest lately? Describe that dinner in a chat; a supper cartoon sets sail." |
 
 ## The linked pages
 
@@ -406,7 +410,7 @@ Read on 2026-12-26, from the HTML, except where a row says otherwise; none was l
 |---|---|---|
 | `/ai-video-editor/` | V91, V158 | Not read by this seat: its `.json` cites it for FilmCraft |
 | `/ai-photo-editor/` | V152, V143 | Not read by this seat: their `.json` cite it for LightCraft and PhotoCraft |
-| `/text-to-animation/` | V92, V94, V20, V86, V82, V85, V87, V75, V81, V77, V80, V69, V65, V70, V71, V64, V62, V67, V06, V08, V25, V32, V53, V61, V63, V66, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55, V68, V78, V74, V101, V109, V114, V121, V116, V120, V112, V113, V127, V129, V117, V123, V128, V126, V132, V125, V118, V134, V133, V110, V106, V135, V124, V141, V140, V142, V148, V138, V137, V149, V151, V150, V147, V154, V136, V144, V139, V145, V157, V156, V160, V161, V163 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
+| `/text-to-animation/` | V92, V94, V20, V86, V82, V85, V87, V75, V81, V77, V80, V69, V65, V70, V71, V64, V62, V67, V06, V08, V25, V32, V53, V61, V63, V66, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55, V68, V78, V74, V101, V109, V114, V121, V116, V120, V112, V113, V127, V129, V117, V123, V128, V126, V132, V125, V118, V134, V133, V110, V106, V135, V124, V141, V140, V142, V148, V138, V137, V149, V151, V150, V147, V154, V136, V144, V139, V145, V157, V156, V160, V161, V163, V164 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
 | `/ai-video-maker/` | V13, V16, V18, V19, V23, V48, V115 | Yes: Map Story, Whiteboard Sketch, Paper Theater, and Shadow Play, with the sky question. It says videos need a plan. Not read by this seat for V115 |
 | `/ai-film-maker/` | V59, V35 | Yes for V35 (two or three style frames) and V59 (a price on each video's card) |
 | `/ai-creative-agent/` | V36, V42 | Yes for V42 (a game in the browser you jump in). No for V36: it does not mention memory |

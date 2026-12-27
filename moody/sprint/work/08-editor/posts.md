@@ -2746,7 +2746,7 @@ Check: Passed; its sound is final. The text and cover leave out who made the pri
 
 ## V163 · The wall that kept the secret
 
-Headline: Can she shush a wall?
+Headline: Shush a wall?
 
 **English** (Shorts title: The wall that kept the secret)
 
@@ -2762,3 +2762,22 @@ Headline: Can she shush a wall?
 > (El video está en inglés.)  
 
 Check: Passed; its sound is final. It is silent for about a second and a half before the answer, on purpose: hear it once. The text and cover do not say who answers. Open a source on whispering galleries first: none was opened. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V164 · Dinner with the nearest neighbor
+
+Headline: Why two plates?
+
+**English** (Shorts title: Dinner with the nearest neighbor)
+
+> Soup, two plates, and the first land about 2,700 kilometers off.  
+> So who is the second plate for?  
+> Cooked for a guest lately? Describe that dinner in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: Cena con el vecino más cercano)
+
+> Sopa, dos platos, y la tierra más cercana a unos 2,700 kilómetros.  
+> Entonces, ¿para quién es el segundo plato?  
+> ¿Le cocinaste a alguien hace poco? Cuenta esa cena en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The sailor is made up. The text and cover leave out who passes overhead. Its sources were read only as search summaries: open them first. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
