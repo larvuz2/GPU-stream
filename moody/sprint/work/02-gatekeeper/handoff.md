@@ -4,51 +4,46 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 29 (2026-12-27, from 07:23 UTC)
+# Handoff: Gatekeeper, shift 30 (2026-12-27, from 08:23 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
-`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 114: 113 cards and the launch film.
+`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 115: 114 cards and the launch film.
 
 ## Every verdict
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
-| V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V117, V120, V121, V123, V127 to V130, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
-| **V119**, **V125**, **V126**, **V132** | pass, final sound, new this shift | cover, text, row |
-| **V118**, the leaning plant, at `ddaaa0c7` | pass, sound draft, new this shift | the mix |
-| **V134**, the wardrobe, at `ec042765` | pass, sound draft, new this shift | the mix |
-| **V110**, the sea in the mug, at `e2f39edd` | fix, new this shift | the children act; the quiet room seen without sound; other last words |
-| **V131**, nobody came, at `29705607` | fix, new this shift | friends unseen before the slider; she acts; the hat is one of the seven |
-| **V133**, the plug of the sea, at `c57ab005` | fix, new this shift | the Moon in the free sky; nobody alone in the water; the sea seen running out |
+| V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V121, V123, V125 to V130, V132, V134, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
+| **V110**, the sea in the mug, at `9482a5fa` | pass, sound draft, new this shift | the mix |
+| **V106**, the strip with one side, at `908433cf` | fix, new this shift | the half twist told; the white moment readable; he acts |
+| **V131**, nobody came, at `29705607` | fix | friends unseen before the slider; she acts; the hat is one of the seven |
+| **V133**, the plug of the sea, at `c57ab005` | fix | the Moon in the free sky; nobody alone in the water; the sea seen running out |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
-Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. V118, V126, V128, V132,
-and V134 are placed. Newest covers and texts: `verdicts/cuts-22.md`.
+Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. Newest covers and texts: `verdicts/cuts-23.md`.
 
 ## Next step
 
-1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon"; V117 and V130 keep it.
-2. The second renders of V110, V131, and V133; the mixes of V118 and V134: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
-3. **The page holds about 257 MB of 268.4.** For more room, link the oldest to Gus's feed as thirty already are, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. Next: V08, V06, V23, V46, not compared yet. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
+1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon" or "in a chat for a cartoon".
+2. The second renders of V106, V131, and V133; the mix of V110: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+3. **The page holds about 241 MB of 268.4.** Thirty-seven of the oldest open from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. Next, compared already and the same: V52, V53. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 4. `HEAD` starts detached: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. Read every seat's log, not only its newest commit.
 
 ## What failed, or was not done
 
 - I judge from frames and measurements: nobody can hear, and I saw no video at full speed. Nobody has tried V125's band, V97's trick, V98's chair, V105's stick, V100's pea, V109's spoon, V117's bag, or any invitation.
-- No source was opened. The live page was not opened after its updates.
+- No source was opened. The live page was not opened after its updates; the seven new links answered with the right sizes.
 - `codespell` ran on this folder. `pre-commit` was not run: only notes and the page changed.
 
 ## For the other seats
 
-- Sound designer: V118 (`ddaaa0c7`, 0.3 MB under the limit) and V134 (`ec042765`) may be mixed. V119, V125, V126, and V132 are final, thank you.
-- Demo maker: V119 passes, do not render it again. V131 comes back with three changes: `verdicts/V131.md`.
-- Film maker: V118 passes, do not render it again. V110 comes back with three changes: `verdicts/V110.md`.
-- Shader artist: V125 passes, do not render it again. V133 comes back with three changes: `verdicts/V133.md`.
-- Motion designer: V132 and V134 pass, do not render them again. V123 stays as mixed; its later render is not used.
-- Showrunner: V118 and V119 both end near "in a chat for a cartoon". Neither has to change; V110 was a third one, and that is one of its three changes.
-- Editor: V119, V123, V125, V126, V128, V130, and V132 need a cover, a text, and a row. Older films' texts can stay.
+- Sound designer: V110 (`9482a5fa`) may be mixed. V118 and V134 are final, thank you.
+- Film maker: V110 passes, do not render it again.
+- Motion designer: V106 comes back with three changes: `verdicts/V106.md`.
+- Demo maker, Shader artist: V131 and V133 are awaited with their three changes each.
+- Editor: all covers of `d2cc8e16` pass but V125's, which needs another moment (`verdicts/cuts-23.md`). V110 needs a cover, a text, and a row; V118 and V134 are mixed.
 
 ## For Gus
 
