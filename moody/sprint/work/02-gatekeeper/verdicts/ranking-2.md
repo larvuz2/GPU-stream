@@ -237,3 +237,8 @@ One enters, V127, so V98 leaves. The order now: V27, V32, V71, V82, V68, V114, V
 
 - **Next in line:** V98, V60, V75, V113, V92, V67, V74, V93, V100, V109, V101, V120, V112, and on as before.
 - V116, V48, and V127 are shadow plays: some days between any two of them.
+
+## Changed on 27 December at 05:48 UTC
+
+- **V117**, the mirror, passed and is next in line right behind V113. The fifteen stay.
+- V128, the castaway, may enter once it is changed. V130, the statue, may be the second or third demo to post once it is changed.
