@@ -252,44 +252,134 @@ static void athlete(V grip, V u, bool man, float strain, float gape, float kick,
         }
 }
 
-// The two pads locked together, centered at `c`, along `ang`: two spiral notepads, one under a cyan cover and one under
-// a mustard cover, seen a little from above so that each shows its cover, its label, and the edges of its pages, which
-// run shuffled through the middle. `half` is the distance from center to each spine, `thick` the shuffled stack's half
-// height, and `done` how far the pages have been turned out, 0 to 1.
-static void pads(V c, float ang, float half, float thick, float done) {
+// The two pads locked together, centered at `c`, along `ang`, lying flat and broad: many thin ruled pages shuffled
+// through the middle and one notepad's cover and spiral at each end, cyan and mustard. `half` is the distance from
+// center to each spine and `thick` how tall the shuffled stack's edge stands, which shrinks as the two pull.
+static void pads(V c, float ang, float half, float thick) {
     V u = unit(ang), n{-u.y, u.x};
-    float apart = done * done * 170;
+    float b = 112 + thick * .16f, e = 14 + thick * .42f, over = half * .46f;
     auto P = [&](float x, float y) { return c + u * x + n * y; };
-    V deep = n * -105 + u * 30;  // from the page edges back across the cover
-    float over = half * .5f * (1 - done) - done * 40;  // how far each block reaches past the center
-    float h0 = thick * .5f, h1 = thick * .8f;
-    for (int s : {-1, 1}) {
-        float sp = s * (half + apart), mid = s * (half * .5f + apart), end = -s * over + s * apart;
-        C cover = s < 0 ? CYAN : MUST;
-        poly({P(sp, -h0), P(mid, -h1), P(mid, h1), P(sp, h0)}, CREAM, 3);
-        poly({P(mid, -h1), P(end, -h1), P(end, h1), P(mid, h1)}, CREAM, 3);
-        line(P(sp, h0), P(mid, h1), 13, 13, cover, 3.5f), line(P(mid, h1), P(end, h1), 13, 13, cover, 3.5f);
+    // the edge of the stack, doubled in the middle
+    poly({P(-half, b), P(half, b), P(half, b + e * .5f), P(over, b + e), P(-over, b + e), P(-half, b + e * .5f)}, CREAM, 3.5f);
+    for (int i = 1; i < 9; i++) {
+        float k = i / 9.f;
+        bend(P(-half, b + e * .5f * k), P(0, b + e * 1.5f * k), P(half, b + e * .5f * k), 1.6f, mix(CREAM, INK, i % 2 ? .65f : .4f));
     }
-    // the shuffled middle, a page of one pad and then of the other, each tinted like its own cover
-    if (over > 0)
-        for (int i = 0; i < 11; i++) {
-            float y = (i - 5) * h1 * .17f;
-            line(P(-over, y), P(over, y), h1 * .06f, h1 * .06f, mix(CREAM, i % 2 ? CYAN : MUST, .7f), 2);
-        }
-    for (int s : {-1, 1}) {
-        float sp = s * (half + apart), mid = s * (half * .5f + apart), end = -s * over * .25f + s * apart;
+    poly({P(-half, -b), P(half, -b), P(half, b), P(-half, b)}, WHITE, 3.5f);
+    for (float x = -half + 82; x < half - 74; x += 27) line(P(x, -b + 12), P(x, b - 12), 1.3f, 1.3f, rgb(0x8fb4d8));
+    line(P(-half + 68, -b * .66f), P(half - 68, -b * .66f), 2, 2, rgb(0xe0807a));
+    for (int i = 0; i < 3; i++) {  // somebody's notes, so that it reads as paper
+        V from = P(over - 10 - i * 8, -b * .3f + i * b * .36f);
+        for (int k = 0; k < 6; k++) bend(from - u * (k * 17.f), from - u * (k * 17.f + 8) - n * (k % 2 ? 11.f : -9.f), from - u * (k * 17.f + 15), 2.4f, rgb(0x34406a));
+    }
+    line(P(-over, -b), P(-over, b), 2.5f, 2.5f, mix(WHITE, INK, .5f));  // where the top page ends
+    for (float s : {-1.f, 1.f}) {
         C cover = s < 0 ? CYAN : MUST;
-        for (int i = -2; i <= 2; i++) line(P(sp, i * h0 * .38f), P(mid, i * h1 * .38f), 2.5f, 2.5f, mix(CREAM, INK, .45f));
-        poly({P(sp, -h0), P(mid, -h1), P(end, -h1), P(end, -h1) + deep, P(mid, -h1) + deep, P(sp, -h0) + deep}, cover, 4.5f);
-        V lab = P((mid + end) * .5f, -h1) + deep * .5f, a = u * (std::fabs(mid - end) * .36f), d = deep * .28f;
-        poly({lab - a - d, lab + a - d, lab + a + d, lab - a + d}, CREAM, 3);
-        for (float k : {-.4f, .4f}) line(lab - a * .7f + d * k, lab + a * .7f + d * k, 2.5f, 2.5f, INK, 0, .6f);
-        line(P(sp, -h0), P(sp, h0), 9, 9, cover, 3.5f);
-        for (int i = 0; i < 6; i++) {
-            V q = P(sp, -h0) + deep * (i / 5.5f + .05f);
-            bend(q + u * (s * -26), q + u * (s * 16) - n * 30, q + u * (s * 18) + n * 6, 5.5f, INK);
+        float sp = s * half, in = s * (half - 62);
+        poly({P(in, -b), P(sp, -b), P(sp, b + e * .5f), P(in, b + e * .5f)}, cover, 4);
+        poly({P(s * (half - 46), -b * .34f), P(s * (half - 16), -b * .34f), P(s * (half - 16), b * .34f), P(s * (half - 46), b * .34f)}, CREAM, 3);
+        for (int i = 0; i < 7; i++) {
+            float y = -b + 16 + i * (2 * b - 32) / 6;
+            bend(P(s * (half - 14), y), P(s * (half + 34), y - 16), P(s * (half + 4), y + 12), 5, INK);
         }
     }
+}
+
+// A point of the table the pads lie on, seen from a little above: `x` across, `z` toward the viewer, `h` up.
+static V table_at(V c, float k, float x, float z, float h) { return c + V{x, z * .62f - h * .85f} * k; }
+
+constexpr float SPINE = 260, LEAF = 350, DEEP = 185;
+constexpr int LEAVES = 10;
+
+// One ruled leaf of the pad on side `s`, hinged at its spine `h` high, swung `a` radians from lying toward the other
+// pad. Returns its front free corner, where a hand takes it.
+static V leaf(V c, float k, float s, float a, float h) {
+    float hx = s * SPINE, tx = hx - s * LEAF * std::cos(a), th = h + LEAF * std::sin(a);
+    auto Q = [&](float t, float z) { return table_at(c, k, mix(hx, tx, t), z, mix(h, th, t)); };
+    poly({Q(0, -DEEP), Q(1, -DEEP), Q(1, DEEP), Q(0, DEEP)}, mix(WHITE, CREAM, clamp01(a)), 3.5f);
+    for (int i = 2; i < 10; i++) line(Q(i / 10.5f, -DEEP + 24), Q(i / 10.5f, DEEP - 24), 1.5f, 1.5f, s < 0 ? rgb(0x78b6d6) : rgb(0xe6ae5c));
+    line(Q(.06f, -DEEP * .66f), Q(.94f, -DEEP * .66f), 1.8f, 1.8f, rgb(0xe0807a));
+    return Q(1, DEEP);
+}
+
+// A hand `m` large pinching at `tip`, on an arm in the child's green sleeve from `from`.
+static void pinch(V from, V tip, float m) {
+    V d = tip - from;
+    V u = d * (1 / max(1.f, len(d))), n{-u.y, u.x};
+    V wrist = tip - u * (112 * m), elbow = mix(from, wrist, .5f) + V{wrist.x < from.x ? -46.f : 46.f, 58};
+    auto H = [&](V base, float along, float across) { return base + u * (along * m) + n * (across * m); };
+    float turn = std::atan2(u.y, u.x);
+    line(from, elbow, 40 * m, 32 * m, GREEN, 3.5f), line(elbow, wrist, 32 * m, 25 * m, GREEN, 3.5f);
+    line(H(wrist, -8, 0), H(wrist, 14, 0), 28 * m, 28 * m, CREAM, 3.5f);
+    // thumb and forefinger close on the corner from either side; the other three curl beside them
+    line(H(wrist, 40, -20), H(tip, -34, -34), 17 * m, 14 * m, SKIN, 3.5f);
+    line(H(tip, -34, -34), H(tip, 4, -7), 14 * m, 11 * m, SKIN, 3.5f);
+    line(H(wrist, 58, 14), H(tip, -24, 30), 15 * m, 13 * m, SKIN, 3.5f);
+    line(H(tip, -24, 30), H(tip, 5, 8), 13 * m, 11 * m, SKIN, 3.5f);
+    oval(H(wrist, 40, 3), 38 * m, 33 * m, SKIN, 3.5f, 1, turn);
+    for (int i = 0; i < 3; i++) oval(H(wrist, 68.f - i * 13, 22.f + i * 7), 17 * m, 11 * m, SKIN, 3, 1, turn - .25f);
+}
+
+// The two ordinary pads lying end to end on `c`, `k` large. Leaves go over in turn, left, right, left, right: `laid`
+// counts how many lie shuffled in the middle, and its fraction is the one in the air, held by its corner by a hand on
+// an arm from `from`. `out` turns that around for the child, who lifts the top leaf back off. `apart` slides the two
+// pads away from each other once nothing is laid.
+static void weave(V c, float k, float laid, bool out, V from, float apart = 0) {
+    int whole = int(laid);
+    float part = laid - whole;
+    auto side = [](int i) { return i % 2 ? 1.f : -1.f; };
+    auto shift = [&](float s) { return c + V{s * apart * k, 0}; };
+    for (float s : {-1.f, 1.f}) {  // the backing boards, one pad's color and the other's
+        V o = shift(s);
+        float x0 = s * (SPINE + 46), x1 = s * 6;
+        poly({table_at(o, k, x0, -DEEP - 16, 0), table_at(o, k, x1, -DEEP - 16, 0), table_at(o, k, x1, DEEP + 16, 0), table_at(o, k, x0, DEEP + 16, 0)},
+             s < 0 ? CYAN : MUST, 4.5f);
+        poly({table_at(o, k, x0, DEEP + 16, 0), table_at(o, k, x1, DEEP + 16, 0), table_at(o, k, x1, DEEP + 16, -18), table_at(o, k, x0, DEEP + 16, -18)},
+             mix(s < 0 ? CYAN : MUST, INK, .3f), 3);
+    }
+    const float up = PI * .53f;  // how a waiting leaf stands
+    // waiting leaves, the next to go innermost; in the child's direction the lifted ones wait the same way
+    for (float s : {-1.f, 1.f})
+        for (int i = LEAVES - 1; i >= 0; i--) {
+            bool waiting = i > whole - (part > 0 ? 0 : 1) || (part == 0 && i == whole);
+            if (side(i) != s || !waiting || (part > 0 && i == whole)) continue;
+            int rank = (i - whole) / 2;
+            leaf(shift(s), k, s, up + .07f * rank, 8 + i * .5f);
+        }
+    for (int i = 0; i < whole; i++) leaf(shift(side(i)), k, side(i), 0, 10 + i * 7.f);
+    for (float s : {-1.f, 1.f}) {
+        V o = shift(s);
+        for (int i = 0; i < 8; i++) {
+            float z = -DEEP + 22 + i * (2 * DEEP - 44) / 7;
+            bend(table_at(o, k, s * (SPINE - 12), z, 18), table_at(o, k, s * (SPINE + 12), z - 14, 78), table_at(o, k, s * (SPINE + 36), z, 8), 6 * k, INK);
+        }
+    }
+    if (from.x == 0 && from.y == 0) return;
+    // the leaf in the air and the hand: down or up with the corner, then across to the next one
+    int i = min(whole, LEAVES - 1);
+    float go = out ? 1 - part : part;  // how far this leaf's own movement has run
+    float fall = smooth(0, .74f, go);
+    float a = up * (out ? fall : 1 - fall);
+    float s = side(i), h = 10 + i * 7.f;
+    bool moving = part > 0;
+    V corner = moving ? leaf(shift(s), k, s, a, h) : table_at(shift(s), k, s * SPINE - s * LEAF * std::cos(up), DEEP, h + LEAF * std::sin(up));
+    int next = out ? i - 1 : i + 1;
+    if (moving && go > .74f && next >= 0 && next < LEAVES) {
+        float ns = side(next), na = out ? 0 : up, nh = 10 + next * 7.f;
+        V to = table_at(shift(ns), k, ns * SPINE - ns * LEAF * std::cos(na), DEEP, nh + LEAF * std::sin(na));
+        corner = mix(corner, to, smooth(.74f, 1, go)) + V{0, -70 * std::sin(PI * clamp01((go - .74f) / .26f))};
+    }
+    pinch(from, corner, out ? 1.05f : 1.6f);
+}
+
+// The table where the pages are laid into each other, large.
+static void shuffle() {
+    poly({{-200, -200}, {1280, -200}, {1280, 2200}, {-200, 2200}}, WOOD, 0);
+    for (int i = 0; i < 14; i++) line({-60, i * 148.f + 20}, {1140, i * 148.f + 44}, 4, 4, rgb(0x6e3f26));
+    for (int i = 0; i < 60; i++) line({hash(float(i), 3) * 1080, hash(float(i), 4) * 1900}, {hash(float(i), 3) * 1080 + 70, hash(float(i), 4) * 1900 + 2}, 2, 2, rgb(0xa06a44));
+    oval({540, 1180}, 620, 420, rgb(0xfff0c0), 0, .12f);
+    float laid = min(float(LEAVES), 1 + max(0.f, T - 5.05f) / .25f);
+    weave({540, 1110}, 1.34f, laid, false, laid < LEAVES ? V{760, 1960} : V{0, 0});
 }
 
 // An arrow from `a` to `b`, for the press of the pages.
@@ -301,49 +391,61 @@ static void arrow(V a, V b, float r, C c, float al = 1) {
           b - u * (r * 2.6f) - n * r, a - n * r}, c, 4, al);
 }
 
-// The pads seen from the side and large. Sheets leave each spine close packed and fan out to the doubled stack, so each
-// runs aslant; `pull` draws the spines apart and presses the stack, and the contacts light one after another.
+// The pads seen from the side and large: many thin sheets of paper, each pad's cover and spiral at its end. Sheets
+// leave each spine close packed and fan out to the doubled stack, so each runs aslant; `pull` draws the spines apart
+// and presses the stack, and the contacts light one after another.
 static void section() {
     poly({{-200, -200}, {1280, -200}, {1280, 2200}, {-200, 2200}}, rgb(0x2b3563), 0);
     for (int i = 0; i < 40; i++) oval({hash(float(i), 7) * 1080, std::fmod(hash(float(i), 8) * 1900 - T * 20 + 3800, 1900.f)}, 7, 7, rgb(0x4a5690));
-    float in = at(4.9f, 6.4f), pull = at(7.9f, 9.6f);
+    float pull = at(7.9f, 9.6f);
     float tug = pull * (1 + .1f * std::sin(T * 9) * at(9.6f, 10.0f));
-    float cy = 940, spine = 265 + tug * 40 + (1 - in) * 330, gap = 82 - 30 * tug;
-    for (int i = 0; i < 12; i++) {
+    float cy = 900, spine = 300 + tug * 40, gap = 30 - 10 * tug;
+    for (int i = 0; i < 22; i++) {
         bool left = i % 2 == 0;
-        float s = left ? -1 : 1, x0 = 540 + s * spine, k = (i / 2 - 2.5f);
-        float y0 = cy + k * (30 - 6 * tug), y1 = cy + (i - 5.5f) * gap;
-        float far = 540 - s * (185 - (1 - in) * 60) + s * (1 - in) * 330;
-        V a{x0, y0}, b{540 + s * 140 + s * (1 - in) * 330, y1}, e{far, y1};
-        C paper = left ? rgb(0xbfeaf0) : rgb(0xffe6a6);
-        line(a, b, 19, 19, paper, 3), line(b, e, 19, 19, paper, 3);
+        float s = left ? -1 : 1, x0 = 540 + s * spine, k = (i / 2 - 5.f);
+        float y0 = cy + k * (15 - 3 * tug), y1 = cy + (i - 10.5f) * gap;
+        V a{x0, y0}, b{540 + s * 170, y1}, e{540 - s * (190 + 6 * hash(float(i), 9)), y1};
+        C paper = left ? WHITE : rgb(0xfff1cc);
+        line(a, b, 7, 7, paper, 2), line(b, e, 7, 7, paper, 2);
     }
     for (float s : {-1.f, 1.f}) {
         float x = 540 + s * spine;
-        line({x, cy - 150}, {x, cy + 150}, 50, 50, s < 0 ? CYAN : MUST, 5);
-        arrow({x + s * 55, cy}, {x + s * (100 + 55 * tug), cy}, 24, CREAM, pull);
+        C cover = s < 0 ? CYAN : MUST;
+        line({x, cy - 118}, {x, cy + 118}, 24, 24, cover, 5);
+        for (int i = 0; i < 6; i++) {
+            float y = cy - 95 + i * 38.f;
+            bend({x - s * 8, y}, {x + s * 58, y - 24}, {x + s * 14, y + 16}, 6, INK);
+        }
+        arrow({x + s * 62, cy}, {x + s * (112 + 55 * tug), cy}, 22, CREAM, pull);
     }
     if (pull > 0)
         for (float x : {420.f, 540.f, 660.f}) {
-            float reach = 40 + 60 * tug, edge = 6 * gap + 10;
+            float reach = 55 + 70 * tug, edge = 11 * gap + 16;
             arrow({x, cy - edge - reach}, {x, cy - edge}, 20, RED, pull);
             arrow({x, cy + edge + reach}, {x, cy + edge}, 20, RED, pull);
         }
-    for (int i = 0; i < 11; i++) {
-        float lit = at(10.0f + i * .17f, 10.25f + i * .17f);
+    for (int i = 0; i < 21; i++) {
+        float lit = at(10.0f + i * .09f, 10.2f + i * .09f);
         if (lit <= 0) continue;
-        float y = cy + (i - 5) * gap;
+        float y = cy + (i - 10) * gap;
         std::vector<V> v;
-        for (int k = 0; k <= 16; k++) v.push_back({405 + k * 17.f, y + (k % 2 ? -9.f : 9.f) * lit});
-        for (int k = 0; k < 16; k++) line(v[k], v[k + 1], 5, 5, WHITE, 0, lit);
+        for (int k = 0; k <= 24; k++) v.push_back({390 + k * 12.5f, y + (k % 2 ? -4.f : 4.f) * lit});
+        for (int k = 0; k < 24; k++) line(v[k], v[k + 1], 3, 3, RED, 0, lit);
     }
-    // the two who pull, peering up at it from below
-    float strain = pull;
-    for (float s : {-1.f, 1.f}) athlete_head({540 + s * (250 + 8 * std::sin(T * 9) * strain), 1520}, s < 0, strain, 0, s * .12f, V{-s, -1});
+    // the two who pull, shoulders and all, peering up at it
+    for (float s : {-1.f, 1.f}) {
+        V head{540 + s * (285 + 7 * std::sin(T * 9) * pull), 1395};
+        C skin = s < 0 ? SKIN : SKIN2;
+        line(head + V{0, 60}, head + V{0, 130}, 42, 42, skin, 3.5f);
+        line(head + V{-s * 60, 215}, head + V{s * 70, 215}, 92, 92, s < 0 ? RED : CYAN, 4);
+        line(head + V{-s * 100, 190}, V{540 + s * spine, cy + 150}, 36, 24, skin, 3.5f);
+        fist({540 + s * spine, cy + 140}, V{0, -1}, skin);
+        athlete_head(head, s < 0, pull, 0, s * .12f, V{-s, -1});
+    }
 }
 
 // The child, feet at `p`: round glasses, a mustard cap, and pajama green. `reach` lifts both hands to `hands`.
-static void child(V p, V hands, V look, float open) {
+static void child(V p, V hands, V look, float open, bool arms = true) {
     float bob = std::sin(T * 2.6f) * 4;
     for (float s : {-1.f, 1.f}) {
         line(p + V{s * 34, -150}, p + V{s * 44, -20}, 30, 22, rgb(0x39446e), 3.5f);
@@ -367,6 +469,7 @@ static void child(V p, V hands, V look, float open) {
     line(h + V{-10, 14}, h + V{10, 14}, 3, 3, INK);
     if (open > .3f) oval(h + V{0, 68}, 16, 18 * open, rgb(0x6a2028), 3);
     else bend(h + V{-26, 60}, h + V{0, 80}, h + V{26, 60}, 6, INK);
+    if (!arms) return;
     for (float s : {-1.f, 1.f}) {
         V sh = neck + V{s * 56, 40}, hand = hands + V{s * 190, 0}, el = mix(sh, hand, .5f) + V{s * 50, 50};
         line(sh, el, 28, 22, GREEN, 3.5f), line(el, hand, 22, 16, GREEN, 3.5f);
@@ -417,7 +520,7 @@ static void tug(V c, float ang, float half, float hard, bool with_pads, float st
     float strain = 1 - stunned, kick = T * 7 * (1 - stunned * .8f);
     athlete(c - u * (half + 14), u * -1, true, strain, stunned * .8f, kick, V{0, 0});
     athlete(c + u * (half + 14), u, false, strain, stunned * .8f, kick + 1.4f, V{0, 0});
-    if (with_pads) pads(c, ang, half, 170 - 75 * hard, 0);
+    if (with_pads) pads(c, ang, half, 170 - 75 * hard);
     else doughnut(c, 1.5f);
     for (float s : {-1.f, 1.f}) {  // their fists again, closed over what they hold
         V out = u * s, up{out.y, -out.x}, grip = c + out * (half + 14);
@@ -428,8 +531,14 @@ static void tug(V c, float ang, float half, float hard, bool with_pads, float st
 }
 
 static void frame() {
-    if (T >= 4.9f && T < 12.3f) {
-        CX = 540, CY = 960, Z = key({{4.9f, {1.0f, 0}}, {12.3f, {1.07f, 0}}}).x;
+    if (T >= 4.9f && T < 7.55f) {
+        CX = 540, Z = key({{4.9f, {1.0f, 0}}, {7.55f, {1.05f, 0}}}).x;
+        CY = 1040;
+        shuffle();
+        return;
+    }
+    if (T >= 7.55f && T < 12.3f) {
+        CX = 540, CY = 960, Z = key({{7.55f, {1.0f, 0}}, {12.3f, {1.07f, 0}}}).x;
         section();
         return;
     }
@@ -437,7 +546,7 @@ static void frame() {
     float zoom = 1;
     if (T < 4.9f) cam = key({{0, {500, 1060}}, {2.6f, {540, 1080}}, {3.4f, {540, 1080}}, {4.9f, {500, 1090}}}), zoom = key({{0, {1.1f, 0}}, {3.2f, {1.0f, 0}}, {4.9f, {1.3f, 0}}}).x;
     else if (T < 16.8f) zoom = key({{12.3f, {1.0f, 0}}, {13.2f, {1.0f, 0}}, {14.8f, {1.13f, 0}}, {15.6f, {1.06f, 0}}, {16.8f, {1.12f, 0}}}).x, cam = key({{12.3f, {540, 1080}}, {13.2f, {540, 1080}}, {14.8f, {520, 990}}, {15.6f, {500, 1080}}});
-    if (T >= 16.8f && T < 22.0f) cam = {530, 1390}, zoom = key({{16.8f, {1.14f, 0}}, {22.0f, {1.24f, 0}}}).x;
+    if (T >= 16.8f && T < 22.0f) cam = {540, 960}, zoom = 1;
     CX = cam.x, CY = cam.y, Z = zoom;
     tent();
     if (T < 16.8f) {
@@ -452,22 +561,30 @@ static void frame() {
         return;
     }
     if (T < 22.0f) {
-        // they sit winded on the sawdust, and the child turns the pages out
-        float done = at(18.2f, 21.2f), drop = at(16.8f, 17.3f);
-        for (float x : {200.f, 860.f}) winded(x, x < 540, at(19.0f, 20.0f), drop);
-        V walk{525, mix(2200, 1760, at(17.0f, 17.9f))};
-        float fall = at(16.8f, 17.6f);
-        V held = mix(V{500, 1090}, walk + V{0, -140}, fall);
-        child(walk, walk + V{0, -140}, V{0, fall < 1 ? -.9f : .9f}, 0);
-        pads(held, .92f * (1 - fall), mix(205.f, 140.f, fall), 90, done);
-        if (T > 18.2f && done < 1) {  // one page at a time goes over
-            float t = std::fmod((T - 18.2f) / .375f, 1.f);
-            V u = unit(PI * (1 - t));
-            V root = held + V{0, -95}, tip = root + V{u.x * 190, -u.y * 210};
-            V low = root + V{0, 70}, far = tip + V{0, 100};
-            poly({root, tip, far, low}, WHITE, 3.5f);
-            for (float k : {.3f, .55f, .8f}) line(mix(mix(root, low, k), mix(tip, far, k), .1f), mix(mix(root, low, k), mix(tip, far, k), .9f), 3, 3, CYAN);
-        }
+        // they sit winded behind, and the child takes the leaves back off, one by one, on a stool
+        float drop = at(16.8f, 17.3f);
+        float zoom = key({{16.8f, {1.02f, 0}}, {22.0f, {1.09f, 0}}}).x;
+        CY = 1000, Z = zoom;
+        for (float x : {160.f, 920.f}) winded(x, x < 540, at(19.0f, 20.0f), drop * -.3f);
+        float taken = max(0.f, T - 18.05f) / .31f;
+        float laid = max(0.f, LEAVES - taken), apart = at(21.2f, 21.9f) * 70;
+        V top{540, 1270}, neck{540, 857};
+        // the stool
+        for (float s : {-1.f, 1.f}) line(top + V{s * 190, 40}, top + V{s * 250, 390}, 30, 24, mix(WOOD, INK, .2f), 4);
+        line(top + V{-222, 250}, top + V{222, 250}, 16, 16, WOOD, 3.5f);
+        CY = 960 + (CY - 960), Z = zoom * 1.3f;
+        V was{CX, CY};
+        CX = 540, CY = 1000;
+        child({540, 1000 + (857 - 1000) / 1.3f + 330}, V{}, V{laid > 0 && int(laid) % 2 ? .9f : -.9f, .9f}, 0, false);
+        CX = was.x, CY = was.y, Z = zoom;
+        oval(top + V{0, 30}, 400, 150, mix(WOOD, INK, .25f), 4);
+        oval(top + V{0, 0}, 400, 150, WOOD, 4);
+        V rest = top + V{-372, 26};
+        line(neck + V{-66, 60}, neck + V{-250, 190}, 36, 30, GREEN, 3.5f), line(neck + V{-250, 190}, rest, 30, 23, GREEN, 3.5f);
+        oval(rest, 36, 32, SKIN, 3.5f);
+        V down{0, -360 * (1 - at(16.8f, 17.6f))};  // the pads fall from the two onto the stool
+        weave(top + down + V{0, -8}, .8f, laid, true, T < 17.6f ? V{0, 0} : neck + V{74, 62}, apart);
+        if (T < 17.6f) line(neck + V{66, 60}, neck + V{230, 260}, 36, 26, GREEN, 3.5f), oval(neck + V{230, 260}, 34, 30, SKIN, 3.5f);
         return;
     }
     // once more: something else to pull at

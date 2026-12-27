@@ -103,14 +103,16 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     for i, what in enumerate(["D4", "F#4", "A4", "D5", "F#5"]):
         note("harp", 4.9 + i * 0.1, 1.0, what, 0.45)
     note("slow strings", 5.0, 7.4, ["D3", "A3", "F#4"], 0.28)
+    for i in range(9):
+        note("pizzicato", 5.05 + i * 0.25 + 0.18, 0.12, "D4" if i % 2 == 0 else "A4", 0.4)
     for i in range(11):
-        note("pizzicato", 10.0 + i * 0.17, 0.12, ["D4", "E4", "F#4", "G4", "A4", "B4", "C#5", "D5", "E5", "F#5", "G5"][i], 0.45)
+        note("pizzicato", 10.0 + i * 0.18, 0.12, ["D4", "E4", "F#4", "G4", "A4", "B4", "C#5", "D5", "E5", "F#5", "G5"][i], 0.45)
     step(12.3, 15.3, 0, 0.55)
     for i, what in enumerate(["D3", "E3", "F#3", "G3", "A3"]):
         note("bassoon", 12.3 + i * 0.6, 0.55, what, 0.34 + i * 0.03)
     note("bassoon", 15.4, 1.2, "D2", 0.4)
     for i in range(10):
-        note("celesta", 18.2 + i * 0.32, 0.5, ["D5", "E5", "F#5", "A5", "B5"][i % 5], 0.3)
+        note("celesta", 18.05 + i * 0.31 + 0.2, 0.5, ["D5", "E5", "F#5", "A5", "B5"][i % 5], 0.3)
     note("slow strings", 17.4, 4.4, ["G2", "D3", "B3"], 0.26)
     step(22.0, SECONDS - 0.4, 0, 0.48)
     for i, what in enumerate(["D4", "F#4", "A4", "D5", "B4", "A4", "F#4", "A4", "D5"]):
@@ -123,8 +125,10 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     clock = np.arange(len(music)) / RATE
 
     knocks = [("perc_swoosh", 0.6, 1.0, at, -18) for at in (0.02, 4.85, 12.2, 22.1)]
+    knocks += [("perc_swoosh", 2.6, 0.16, 5.05 + i * 0.25 + 0.08, -19) for i in range(9)]
+    knocks += [("perc_swoosh", 2.3, 0.18, 18.05 + i * 0.31, -19) for i in range(10)]
     knocks += [("drum_tom_mid_soft", 1.2, 0.2, at, -16) for at in (17.15, 17.22)]
-    knocks += [("elec_blup", 0.8, 0.3, 16.0, -20), ("perc_snap", 0.8, 0.15, 21.2, -18), ("elec_ping", 1.5, 0.3, 24.6, -22)]
+    knocks += [("elec_blup", 0.8, 0.3, 16.0, -20), ("perc_snap", 0.8, 0.15, 21.25, -18), ("elec_ping", 1.5, 0.3, 24.6, -22)]
     for name, pitch, long, at, gain in knocks:
         band.place(music, band.hit(name, pitch, long), at, gain)
 

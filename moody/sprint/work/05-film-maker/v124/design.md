@@ -15,6 +15,7 @@ After this, you can lock two notepads together with nothing but their pages.
 5. Moving when nobody acts: beams, bunting, heads, sweat, kicking legs.
 6. A bald man with a handlebar mustache; a woman with a red bun; a child in round glasses and a mustard cap.
 7. Look: flat print with ink outlines and paper grain.
-8. Beats: the tug; a side view where the slanting pages press together and the contacts light; the harder tug.
-9. Then: both sit winded while the child turns the pages out and the pads part.
+8. Beats: the tug; on a table a hand lays two open pads into each other, page by page; a side view where the
+   slanting pages press together and the contacts light; the harder tug.
+9. Then: both sit winded while the child, at a stool, lifts the pages off one by one and the pads part.
 10. Last: both leap at one ring cake, and the invitation.
