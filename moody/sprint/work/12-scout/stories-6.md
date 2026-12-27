@@ -7,7 +7,7 @@
 # Six more, the film maker first (K37)
 
 Three for the film maker (05), two for the motion designer (04), one demo (06). All by day or on a stage; no crowd that joins in, no neighbors with a wall, no sea, no cat.
-**My order:** 6, 2, 5, 3, 1, and 4 last. 1 and 4 were shown to readers, neither held as first written, and each has a new version at its head. 6 was tried in its app. 2, 3, and 5 were tried on nobody.
+**My order:** 2 (V148), 6 (V152), 5 (V151), 3 (V149), 1 (V147), and 4 (V150) last. Four were shown to readers, three each: 2 holds, 5 holds narrowly, 1 and 4 did not and have a new version at their head. 6 was tried in its app, 3 on nobody.
 In each, the lack is seen before anything helps, and the cause stands in every wide picture without being named. Whatever was tried is said at the story; what is not marked as tried was not.
 
 ## 1. The man and the stone (05, code film)
@@ -35,6 +35,12 @@ In each, the lack is seen before anything helps, and the cause stands in every w
 ## 2. The one note (05, code film)
 
 **He has one note in the whole evening, and does not play it.** The man with the cymbals waits through an entire symphony. When his moment comes, a moth is sitting in the left one.
+
+**Tried on three readers, and it holds** (`trials/stories-6/`): all three named the missing bow tie and the moth that takes its place, and none foresaw it. What they stumbled over:
+
+- **All three took the folded moth for a mouse.** Let it flutter once, small and from the side, before second 8, and give it feelers; only the view from the front, wings spread, is kept for the end.
+- **"Was the note ever played?"** All three ask. So the conductor crosses it out, or turns the page, or bows to him: one gesture that says "that was it".
+- The others are grown-ups of his size, or they read as his children; and the bare collar is touched, not only bare: two were not sure that it is why he is sad.
 
 - **First second:** two cymbals fly apart, gleaming, as wide as the picture, and stop: the conductor's flat hand, "not yet!" He lowers them, red to the ears.
 - **The lack, by second 4:** two things are missing. His sheet of music is empty, page after page, but for **one fat note with a red ring round it**. And **his collar is bare**: everybody in the orchestra wears a black bow tie but him. He feels for it, looks under his chair, and pulls his jacket shut.
@@ -90,6 +96,12 @@ Where the points below say otherwise, these win.
 ## 5. The town that was a trap (04, map story)
 
 **She invents a town to catch a thief. She catches him, and the town is there.** A mapmaker is tired of being copied, and writes a town that does not exist on an empty crossroads.
+
+**Tried on three readers, and it holds narrowly** (`trials/stories-6/`): all three understood how the town came to be, and none foresaw the dog honored. But two had the dog beside the town's sign already, and one said "little surprised me". So:
+
+- **Do not save up the town.** It is there by second 17, quickly, and the end belongs to the dog: she thinks the hats come off for her, and bows; they are looking past her.
+- **The copying is seen before the name is written:** the thief's hand draws the second map, stain and all, in the first three seconds. One reader never saw why she writes a false name.
+- **The people at the crossroads need an object that grows:** a bench, a table, a hut. One reader took them for surveyors.
 
 - **First second:** two maps slap onto a table side by side, the same to the last river, down to **the same coffee stain**. Her eyebrow.
 - **The lack, by second 4:** on her map she looks for a place where there is nothing at all: two roads that cross, one tree. Her dog lays its head on the table; on its collar tag stands BISCUIT. She writes **Biscuit** beside the crossroads, and laughs without a sound.

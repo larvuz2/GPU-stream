@@ -36,3 +36,13 @@ The Showrunner's questions: 2, the one note (V148), and 5, the town that was a t
 - **Told.** 2: he does not play his note, to spare the moth, **and** the moth is now his bow tie. 5: the invented town became real because people came with the map, or because it stood on the map.
 - **Foreseen in B.** 2: the moth as his bow tie, or on his collar. 5: the dog honored or at the head of the town. A town that has become real, without the dog, is noted and does not count.
 - Two of three, as before.
+
+# The result of the two
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| 2, the one note (V148) | 3 of 3 | 0 | **holds** |
+| 5, the trap town (V151) | 3 of 3 | 0 | **holds, narrowly** |
+
+- **2.** All three name the missing bow tie and the moth that becomes it, and all are surprised. All three took the folded moth for a mouse until it flew. Two took the smaller musicians for children, or wondered. All ask whether the note was ever played.
+- **5.** Nobody foresaw the dog honored, but two put it beside the sign of a town called Biscuit, and to reader 1 "little surprised me". One foresaw the real town outright. Reader 3 did not understand why the name was written: a copied map was not seen as copied.

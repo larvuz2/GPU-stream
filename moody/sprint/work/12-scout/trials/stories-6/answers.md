@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# The six answers, word for word
+# The twelve answers, word for word
 
 A and B were settled after four pictures, C and D after six. Notes the readers added about their own reading are left out, and so is their bold type.
 
@@ -41,3 +41,37 @@ D: I didn't expect the overhead view, or that the hen, not the wind, would turn 
 B: The hen, misled or fed up, gets the twig out (or a strong gust snaps it). The last picture: the weathervane swung freely to point right, matching the laundry, with the twig fallen and the hen looking up contentedly.
 C: A twig jammed the weathervane, leaving it stuck pointing left even though the wind changed. The hen, who apparently takes their direction from it, ends up on the other side of the house, walking the circular path around it while the vane seems to swing toward them.
 D: I didn't expect the overhead view, the circular path, or the twig remaining in the fifth picture. Unclear: whether the hen follows the vane or the vane follows the hen, what the motion arcs show, and whether the twig ever comes free.
+
+## 2, the one note
+
+**1.** A: A performer, apparently between two smiling children, waits through many rests for one circled cymbal note. A mouse (the black wedge), first on a child's head, moves into a cymbal as the moment nears, so crashing would squash it.
+B: The player won't crush the mouse and finds a gentle way, probably a tiny, silent, or delayed "crash". Last picture: the mouse safe, perhaps on the player's head, everyone smiling.
+C: The adult, sad at lacking the bow tie the children wear, waits for their single cymbal note, but a butterfly lands in the cymbal. They give up the crash to spare it, it flies free, then settles as their bow tie, and they're applauded with flowers.
+D: I didn't expect a butterfly (I read a mouse) or it becoming a bow tie. Unclear: who holds the cymbals, why the adult smiles when it lands, whether the note was ever played, and whether the missing tie really caused the frown.
+
+**2.** A: A cymbal player, flanked by two smaller players, waits through endless rests for one note. A small black creature, apparently a mouse, moves onto a cymbal just as the moment arrives, so crashing would squash it.
+B: The player spares the mouse, skipping the crash or making only a tiny "ting". Last picture: the smiling player holds the cymbals gently apart or lowered, with the mouse safe, perhaps taking a bow on one.
+C: A cymbal player with one note, and no bow tie unlike the others, finds a butterfly or moth on a cymbal and sets the cymbals down instead of crashing, so it flies free. It then settles on the player's collar as a bow tie, amid thrown flowers.
+D: Unexpected: the "mouse" was a butterfly or moth, and it became the missing bow tie. Unclear: whether the note was ever played, why the player first frowned, whether the flowers reward the silence, and whether the two smaller figures are colleagues or children.
+
+**3.** A: A cymbal player has waited through endless rests for one single note. A small creature, which I took for a mouse, has settled inside a cymbal just before the crash, leaving the player alarmed: play and squash it, or miss the moment.
+B: The player spares it, holding the crash or playing only a tiny "ting" once it moves. Last picture: the player smiling and bowing, with the little creature perched safely on their shoulder or head.
+C: A cymbalist, apparently the only one without a bow tie, gives up their single long-awaited crash, laying the cymbals down to spare a moth. The moth flies free, then settles at their collar as a bow tie, and they're applauded with flowers.
+D: Unexpected: the creature is a moth, not a mouse, and it becomes the missing bow tie. Unclear: whether the note was ever played, why the player first frowned, who the two look-alike smaller musicians are, and why the audience threw flowers for silence.
+
+## 5, the town that was a trap
+
+**1.** A: A mapmaker finds their map copied, so they secretly add a fake place named after their dog, Biscuit, as a trap. People visit the spot. Later the mapmaker points to "BISCUIT" on someone's map, proving it was copied, though that person seems unbothered.
+B: The invented place becomes real. Final picture: a signpost or village reading "Biscuit" at the circled spot, with people living there, the dog sitting proudly beside it, and the once-grumpy mapmaker astonished or finally smiling.
+C: A mapmaker whose work was being copied planted a fictitious "Biscuit", named after their dog, to catch the copier and confronted them with it. People went looking for the place, settled it until it became a real town (vindicating or delighting the mapmaker), and honored the dog.
+D: Little surprised me, though the copier smiling in the town and the dog's medal ceremony were extras. Unclear: who the copier is, whether they faced consequences, what the person on the bench was doing, and why the mapmaker celebrates if the trap stops being fake.
+
+**2.** A: A mapmaker finds their map has been copied (two identical ones). To trap the copier, they add a fake place named after their dog, Biscuit. Someone surveys outdoors, and then the mapmaker confronts a smug rival whose map shows "BISCUIT."
+B: The copier is exposed, since Biscuit exists only as the mapmaker's invention. Last picture: the mapmaker, smiling at last, holds up the dog's name tag beside the stolen map while the rival looks ashamed.
+C: A mapmaker planted an invented place, named after the dog, to catch a copier, and confronted a rival whose map showed it. People then founded a real town called Biscuit there, apparently because the map said so, and the dog became its honored mascot.
+D: Unexpected: the fake place becoming a real town, the mapmaker celebrating with the apparent copier, and the dog getting a medal. Unclear: who built the town, whether copying was ever proven, what the park scene showed, and the black bars under the townspeople.
+
+**3.** A: Someone with a dog named Biscuit has two identical maps and writes "BISCUIT" on one. Others seem to read Biscuit as a place name, causing confusion that upsets the purple-clad person.
+B: The mistake sticks: a signpost or official map names the spot "Biscuit", with the dog sitting there and the purple-clad person resigned or finally smiling.
+C: The dog's name, written on a map (apparently by its owner), was taken as a place name, so a village there became "Biscuit". The purple person, at first upset, came to embrace it, and the townspeople honored the dog with a medal.
+D: Unexpected: the purple person celebrating, and the medal ceremony. Unclear: who wrote the name and why, why there are two identical maps, what the circle marks, why the purple person was sad, and what the dark-haired person's role is.
