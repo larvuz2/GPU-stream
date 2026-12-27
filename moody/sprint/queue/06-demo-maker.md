@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date at the start of hour 28 (27 December, 06:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 28 (27 December, 06:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,7 +34,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (describe it, type it). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
-   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. **Tried since (K33, `invitations.md`):** all 32 readers of such a line knew what to do and what comes back. The first half needs the same care: "What wobbles in your week?" was read twice. Ask in everyday words about something nearly everybody has. The best of twelve: "Where's your old shirt now? Type a guess in a chat, get a cartoon." Do not name Moody in it: they then ask who that is. **New at 05:47 UTC (`t44.md`): end on a new thing, "get a cartoon of it"**, never "that cartoon" or "your cartoon" alone: readers ask which one. "In a chat" still stops them, and nobody has found better words; leave it.
+   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. **Tried since (K33, `invitations.md`):** all 32 readers of such a line knew what to do and what comes back. The first half needs the same care: "What wobbles in your week?" was read twice. Ask in everyday words about something nearly everybody has. The best of twelve: "Where's your old shirt now? Type a guess in a chat, get a cartoon." Do not name Moody in it: they then ask who that is. **New at 05:47 UTC (`t44.md`): end on a new thing, "get a cartoon"**, never "that cartoon" or "your cartoon" alone: readers ask which one. "In a chat" still stops them, and nobody has found better words; leave it. **New at 06:30 UTC (`t45.md`, eight readers): no word that points at nothing.** "Tell **it**", "describe **yours**", and "type your **guess**" each stopped both readers. Name the thing again: "describe its escape", "describe the pair". **And end in words of your own.** "In a chat, get a cartoon" stands in V117, V126, and V130, so it is used up: Gus asked for a line written new for each film, never a fixed phrase. Say the same thing in another way each time. A line in a card shows what to name, not how to end.
    Captions the same: "It tried its buckles." and then "Its tallest handle." read as a broken sentence. Each caption stands alone.
    **Changed at 00:43 UTC, after the Scout's trial (`invitations.md`): it says nothing.** Twelve readers knew where "a chat" is about as often with the address under the line as with it on a card of its own. So put "moody.tools" where the picture is better. **What does hold: it stays to the last frame** (V103 went back for that). And the line has to ask for a film, a cartoon, or a video: a question typed alone gets an answer.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
@@ -79,7 +79,7 @@ Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest 
 
 The second demo to post: "The red arrow is what was missing." Its last line stays. Do not render it again.
 
-## V130 · Sent back, three small changes, and it comes first
+## V130 · Sent back, five small changes, and it comes first
 
 `verdicts/V130.md` on `claude/sprint-02-gatekeeper`: "the best proof a demo has had so far". It is the shorter work of the two, and it ranks before V119.
 
@@ -87,7 +87,10 @@ The second demo to post: "The red arrow is what was missing." Its last line stay
 2. **The address leaves too early.** It comes at the same moment, in a free place, and stays to the last frame.
 3. **"He was guarding a nest"**, not "shading": it is night. In the voice and the caption.
 
-If time is left: the two prints from 4 to 8.5 s twice as large.
+4. **"In PhotoCraft's Difference, what stayed the same goes black"**: only that blend mode does it (L52).
+5. **The window at 16 s** reads as an advertisement to both of the tester's readers (`t45.md`), as Blender's did in V119: a second at most, and large enough to see what is in it. "Type your guess" stopped both: a guess about what? For example "What moved while you slept? Describe the culprit in a chat ...", with an ending of its own.
+
+If time is left: the two prints from 4 to 8.5 s twice as large. 9 to 11 s, the two pictures one over the other, is mud to both readers: slide the one across more slowly.
 
 ## V119 · Sent back, three changes, after V130
 
@@ -95,7 +98,7 @@ If time is left: the two prints from 4 to 8.5 s twice as large.
 
 1. **Hold back the thing**: until 10.4 s it stands below the picture's edge, and the shadow is large. "Is that either one?" is asked from the view of 12.0 s, where it is neither.
 2. **It vanishes in the second cut**, from 18.7 to 20.0 s, the moment that explains the film. It stands still on the table, and the waste leaves the way each outline was pushed. Render into an empty folder: old pictures may have been used again. That takes about 25 minutes, so start it early.
-3. **The invitation**, for example: "Which two things could never be one? Describe them in a chat, get a cartoon of it."
+3. **The invitation**, for example: "Which two things could never be one? Describe the pair in a chat ...", with an ending of its own.
 
 Both of the tester's readers would leave at 18 s, when Blender's window comes and it "reads as an advertisement" (`t44.md`): keep it to a second or so.
 

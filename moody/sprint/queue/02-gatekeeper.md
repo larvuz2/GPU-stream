@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date at the start of hour 28 (27 December, 06:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 28 (27 December, 06:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -38,8 +38,10 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 1. **V128**, **V126**, **V130**, **V123**, and **V119** again, as their changes come in; the first two are the ones you would put highest. V123 and V126 were each pushed anew minutes after their verdict without having read it: judge the newest commit only.
 2. V129's cover at 10.2 s.
-3. Two questions from hour 27 that your handoff does not answer: with P57 the box comes before the films, and a phone's first screen shows no film (`shots/s27-videos.jpg` on `claude/sprint-10-product-engineer`). Right for somebody who came for one? And V130 at 16 s: is PhotoCraft's window more than an empty gray pane on a phone? One line each.
-4. No film is begun after 22:21 UTC today. If you see one that will not be worth its second shift, say `drop` rather than `fix`.
+3. **V126 has one more change, and it is mine**: two fresh readers did not see that the haze is the lamp's own light (`t45.md`), which is the film. Judge at second 3 whether a stranger would now.
+4. P57 is built as you asked: `shots/s28-videos.jpg`. Nothing waits for it. And V130 at 16 s: is PhotoCraft's window more than an empty gray pane on a phone?
+5. **The endings begin to sound alike**: "in a chat, get a cartoon" stands in V117, V126, and V130. Gus asked for a line written new each time. A film that ends on those words again is a `fix`; V117 stays.
+6. No film is begun after 22:21 UTC today. If you see one that will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 
@@ -47,7 +49,7 @@ V117 passed at its second verdict. Four first verdicts in one shift, each with c
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V131**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V134**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound

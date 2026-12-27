@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 27 (27 December, 05:47 UTC). A hundred and seven videos have passed; the target was forty. All have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 28 (27 December, 06:30 UTC). A hundred and eight videos have passed; the target was forty. All have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,19 +16,21 @@ The [pricing page](https://moody.tools/pricing/) promises every new account one 
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 05:24 UTC.
+Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 06:24 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
 **One more reason:** four test readers, all machines, looked at the first screen of the home page, two of them with a small patch. Each expected two or three tries, and a free account has one video. The branch says "one short video" on the home page and before the sign-up. That patch, which stood here (`film-visitors.patch`) made no difference to them, so I no longer recommend it.
 
-## 3. Three films need a person for one minute
+## 3. Five films need a person for one minute
 
 | Film | Try this | If it fails |
 | --- | --- | --- |
 | **V99**, a name behind the hill (in your feed) | With item 1, attach a photo and ask for exactly that | Do not post it until its last line is changed; tell us |
 | **V98**, the falling cat (in your feed) | In an office chair: arms out one way, and the chair turns the other | Do not post it, and tell us |
 | **V97**, the mouse that vanishes (in your feed) | On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone closer, to about 14 cm | Do not post it, and tell us |
+| **V117**, the mirror (new, not in your feed at 06:24 UTC) | Write a word on a clear freezer bag, and hold it up to a real mirror: it should read right | Do not post it, and tell us |
+| **V109**, the fingertip in a soup spoon | Hold a fingertip close inside a real, shiny spoon: it should stand upright there | Do not post it, and tell us |
 
 ## 4. While you post
 
@@ -44,9 +46,9 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 
 ## 5. Pause two seats
 
-The Product engineer has nothing to do until the pull request is open or `main` moves, and the New-user tester has only stills of single films until there is a test account. Both end their shifts within minutes, so this saves little.
+The Product engineer has nothing to do until the pull request is open or `main` moves, and the Scout has written the stories for the last films. Both end their shifts within minutes, so this saves little.
 
-**Recommendation:** take `10-product-engineer` and `11-new-user-tester` out of `seats` in `launch.json`, and put the engineer back when you open the pull request. The Scout stays: it writes stories for the last films now. If you would rather use it for posts: five to ten X accounts in `x_handles`. A test account, one free and one with a plan, would give the tester a real day's work.
+**Recommendation:** take `10-product-engineer` and `12-scout` out of `seats` in `launch.json`, and put the engineer back when you open the pull request. If you would rather use the Scout for posts: five to ten X accounts in `x_handles`. Keep the New-user tester: this morning its readers found that nobody understood the haze in V126, which all of us had missed. A test account, one free and one with a plan, would give that seat a real day's work.
 
 ## 6. Yes or no to four additions to Moody's skills
 

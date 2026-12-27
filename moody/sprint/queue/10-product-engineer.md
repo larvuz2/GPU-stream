@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Brought up to date at the start of hour 28 (27 December, 06:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 28 (27 December, 06:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -24,7 +24,7 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 ## P56, P57 · Done
 
-The box begins at 495 pixels instead of 7,835: measured, as asked. Whether a first screen without a film is right goes to the Gatekeeper; change it only if the answer is no.
+The Gatekeeper answered no to a first screen without a film, and within minutes the box stood between the first film and the second. Closed.
 
 ## P48 · Otherwise nothing, unless something breaks
 
