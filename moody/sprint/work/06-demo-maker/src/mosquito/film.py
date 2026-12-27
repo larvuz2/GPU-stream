@@ -24,13 +24,13 @@ T = {"cut": 11.5, "window": 15.0, "cta": 18.6, "url": 23.0, "end": 25.6}
 LEAD = 0.5
 LINES = [
     (0.1, "Who invited the mosquito?", "who invited|the *mosquito?*"),
-    (2.2, "These soft hills are a voice. They move.", "these soft hills are a voice.|they *move*"),
+    (2.2, "These hills are a voice. They move.", "these hills are a voice.|they *move*"),
     (5.2, "This needle is a whistle. It never does.", "this needle is a whistle.|it *never* does"),
     (8.4, "It sits in one place. So cut just there.", "it sits in *one place.*|so cut just there"),
-    (12.6, "Same voice. No whine.", "same voice.|*no whine*"),
+    (12.6, "Same voice. No whistle.", "same voice.|*no whistle*"),
     (15.2, "That cut was made in SoundCraft.", "that cut was made|in *SoundCraft*"),
-    (18.8, "Which noise spoils your recording? Message a chat and get its video.",
-     "which noise spoils|your recording? message|a chat and get its *video*"),
+    (18.8, "Which noise spoils your recording? Ask a chat to film it as a creature.",
+     "which noise spoils|your recording? ask a chat|to film it as a *creature*"),
     (23.2, "moody dot tools.", "*moody.tools*"),
 ]
 """Each line's second, what is said, and what is shown."""
@@ -58,14 +58,18 @@ def hills(sound: np.ndarray) -> list[list[float]]:
 
 
 def effects(folder: Path, count: int) -> None:
-    """A snip at the cut and the mosquito's flutter as it is thrown off and as it lands."""
+    """A snip at the cut, two splashes as the mosquito falls in and bursts out, and its flutter."""
     noise = np.random.default_rng(5)
     sound = np.zeros(count)
     for at, seconds, gain in ((T["cut"] - 0.35, 0.3, 0.12), (T["cut"], 0.05, 0.6), (T["cut"] + 0.09, 0.04, 0.4)):
         n = round(seconds * RATE)
         air = np.diff(noise.standard_normal(n + 1))
         sound[round(at * RATE):][:n] += air * np.sin(np.linspace(0, np.pi, n)) ** 2 * gain * 0.5
-    for at, seconds, gain in ((T["cut"] + 0.1, 0.9, 0.035), (T["window"] + 0.2, 0.8, 0.025), (T["cta"], 0.8, 0.025)):
+    for at, seconds, gain in ((T["cut"] + 1.5, 0.55, 0.16), (T["cut"] + 3.0, 0.35, 0.09)):
+        n = round(seconds * RATE)
+        water = gaussian_filter1d(noise.standard_normal(n), 7) * np.exp(-np.arange(n) / RATE / (seconds / 4))
+        sound[round(at * RATE):][:n] += water * np.minimum(1, np.arange(n) / 200) * gain * 2
+    for at, seconds, gain in ((T["cut"] + 0.95, 0.5, 0.035), (T["cut"] + 3.05, 1.8, 0.025), (T["cta"], 0.8, 0.025), (T["url"], 0.9, 0.02)):
         clock = np.arange(round(seconds * RATE)) / RATE
         buzz = np.sign(np.sin(2 * np.pi * 410 * clock + 3 * np.sin(2 * np.pi * 7 * clock))) * np.sin(np.pi * clock / seconds) ** 2
         sound[round(at * RATE):][:len(clock)] += gaussian_filter1d(buzz, 6) * gain

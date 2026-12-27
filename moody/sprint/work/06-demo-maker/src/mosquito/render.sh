@@ -6,7 +6,7 @@
 # Renders V103 again, about 3 minutes: sh render.sh <empty work folder>
 # Needs `python3 moody/sprint/tools/setup.py` run once, Xvfb, xdotool, mesa-vulkan-drivers, libvulkan1,
 # libxkbcommon-x11-0, the Archivo Black font, and in /opt/moody-tools the packages pyworld, "setuptools<81",
-# scipy, soundfile, and pillow. It fetches SoundCraft 0.20.1, the release the studio installs
+# scipy, soundfile, pillow, and mido. It fetches SoundCraft 0.20.1, the release the studio installs
 # (addons/modal/sandbox.py), and checks it.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
