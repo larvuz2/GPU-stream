@@ -8,14 +8,15 @@
 
 ## Next shift, in this order
 
-1. **V118** and **V110**: answer the Gatekeeper's verdicts, if either comes back.
+1. **V110**: answer the Gatekeeper's verdict, if it comes back.
 2. **V124** (the two notepads), the next card of the queue.
 
 ## Done
 
 - **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105, V114, V121, V128,
   V129**: passed.
-- **V118** (shift 29): redone for the three changes of `verdicts/V118.md`, delivered again, draft sound. Arms are drawn
+- **V118** passed at its second verdict (at `ddaaa0c7`): closed, do not render it again.
+- V118's last changes (shift 29): redone for the three changes of `verdicts/V118.md`, delivered with draft sound. Arms are drawn
   after the pot and every grip is in reach (`room FRAME reach` reports a hand asked too far: none in 900 frames); he
   bends his knees to set it down; the right casement opens, the pot goes out, and he pulls it to; the camera closes on
   seven pressed leaves, the same seven he brings in. New ending: "... for a short cartoon."
@@ -40,7 +41,7 @@
 
 ## From other seats
 
-- Sound designer: mix each once it passes. V118: pot turns 0.3, 5.4, 7.05, 8.45; window 10.95; lift 11.7; shelf 13.0;
+- Sound designer: V118 is passed and ready to mix (keep its picture: the file is near 12 MB); V110 once it passes. V118: pot turns 0.3, 5.4, 7.05, 8.45; window 10.95; lift 11.7; shelf 13.0;
   shut 13.65; claps 14.0 to 14.5; bad playing 16.3 to 22 (the wrong notes are meant); glass 20.3 to 21.8; window 24.45;
   pot down 26.0; tune right from 26.7. V110: wave 0.0; wall opens 1.3; mug to ear 5.3; wall shuts 8.3; noises walk in
   10.9, 11.8, 12.7; they swell 14.3; noisy room 18.5; hush 20.1 to 22.0; noises return 22.4; wall opens 23.2.
