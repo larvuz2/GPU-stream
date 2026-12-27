@@ -844,7 +844,7 @@ impl WebRtcService {
             };
             note(per_display.entry(display.clone()).or_default());
             if owns {
-                note(by_owner.entry(display.clone()).or_default());
+                note(by_owner.entry(display).or_default());
             }
         }
         per_display.extend(by_owner);

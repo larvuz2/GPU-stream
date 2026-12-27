@@ -659,7 +659,6 @@ mod x265 {
             (unsafe { buf.as_mut_ptr().cast::<u8>().add(offset) }, len)
         }
 
-        #[allow(clippy::too_many_arguments)]
         /// Convert the host frame into the next in-place picture and encode it there.
         /// `constant` marks the 16x16 blocks x265 codes as skips without analysis.
         #[allow(clippy::too_many_arguments)]
