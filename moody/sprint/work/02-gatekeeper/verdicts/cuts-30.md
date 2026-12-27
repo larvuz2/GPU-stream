@@ -17,5 +17,5 @@ Judged at commit `056c2fdb` of `claude/sprint-08-editor`, on 2026-12-27, 15:33 U
 - **V155:** "always alone" over six of him is a good joke. Neither cover nor text names Mirror.
 - **V158:** the stare, with the bean at her cheek. Both the text and the note keep what is drawn apart from what is real.
 
-**The rows:** V139 and V157 have had their final sound since 15:32 UTC, so both can point at the Sound designer's files. V145, V155, and V158 still wait for theirs.
+**The rows:** V139 and V157 have had their final sound since 15:32 UTC, so both can point at the Sound designer's files. V145, V155, and V158 have it since 15:37 UTC, too.
 **Before posting:** open one source for V139, V145, and V158, and try V145 with two eggs.
