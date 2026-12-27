@@ -8,13 +8,12 @@
 
 ## Next shift, in this order
 
-1. **V149**: the first verdict was `fix`; answer the second, if it asks for anything.
-2. Then **V147** (the man and the stone), as the queue has it, unless the queue has moved on.
+1. **V147** (the man and the stone), unless the queue has moved on. Nothing of this seat waits for a verdict.
 
 ## Done
 
 - **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105, V110, V114, V118,
-  V121, V124, V128, V129, V141, V148**: passed.
+  V121, V124, V128, V129, V141, V148, V149**: passed.
 - **V149**, new, 30 s: `v149/album.cpp`, `v149/make.py`, `v149/design.md`; renders in about two minutes on 4 cores.
   A child names the faces in the album, asks the grandmother where they are, and finds one shadow with a hat on the
   lower edge of every photo. A crumb shows it, they look from the page to her hat, and she holds the hat beside it
@@ -22,7 +21,7 @@
   changes of the first verdict are made: every photo holds still until the flip; pages fall from the thumb, slow then
   fast, for 3.9 s; both on the bench have laps and arms, and heads are whole. Draft sound, -13.7 LUFS, -3.2 dBTP,
   10.4 MB, `look.py` without flags. Invitation (`first-line`): "Missed a great shot?
-  Describe that moment in a chat; a cartoon can still catch it." (`ledger.py check`: new). **Waits for a verdict.**
+  Describe that moment in a chat; a cartoon can still catch it." (`ledger.py check`: new). **Passed at the second verdict** (11:44 UTC): do not render it again.
 
 ## Changed from the queue's words
 
