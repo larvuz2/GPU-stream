@@ -420,7 +420,8 @@ static void thrown(const Curve &c, float tau, std::initializer_list<int> cuts, f
     int n = int(at.size()) - 1;
     for (int i = 0; i < n; i++) {
         float side = (i - (n - 1) * .5f) / ((n - 1) * .5f);
-        V v{side * 100 * speed + (side == 0 ? 190.f : 20.f), -(330 + 230 * (1 - std::fabs(side)) + 60 * hash(i, n)) * speed};
+        V v{side * 70 * speed + 15, -(330 + 60 * hash(i, n)) * speed};
+        if (std::fabs(side) < .4f) v = {side * 70 * speed + 40, -130 * speed};  // the middle one drops clear of the face
         float w = (side * 1.7f + (i & 1 ? 1.1f : -.5f)) * speed;
         piece(c, at[i] + (i ? 4 : 0), at[i + 1] - (i < n - 1 ? 3 : 0), tau, v, w, g, floor_y + (floor_y != COUNTER && i == 1 ? 66 : 0), badges ? i + 1 : 0, pop(T, badge_from + i * .2f));
     }
@@ -502,17 +503,18 @@ static void tries(float t) {
 // The curvature of one half, `tau` seconds after the first crack. `strong` is how much the running bend adds.
 static Curve after_crack(float tau, float angle, float strong, float &peak_u, float &peak) {
     float k0 = angle / HALF;
-    float run = smooth(1.3f, 5.2f, tau), uc = mix(HALF - 20, 150, run);
-    float spring = smooth(0, .5f, tau), back = smooth(.6f, 1.3f, tau);
+    // The ends hang free while the voice names them, then spring as it says so: the clock of the slow motion is the script.
+    float run = smooth(2.5f, 5.3f, tau), uc = mix(HALF - 20, 150, run);
+    float spring = .42f * smooth(0, .35f, tau) + .58f * smooth(1.45f, 2.05f, tau), back = smooth(2.1f, 2.8f, tau);
     Curve c = half(angle, [&](float u) {
         float free = smooth(-90, 90, u - (HALF - 420 * spring));  // the release runs in from the free end
         float k = k0 * (1 - free * (1.9f - .9f * back) * spring);
         float behind = smooth(uc, uc + 90, u);
         k += behind * std::sin((u - uc) * .034f) * k0 * 1.1f * run * std::exp(-(u - uc) / 120);
         float z = (u - uc) / 46;
-        return k + k0 * strong * smooth(1.1f, 4.9f, tau) * std::exp(-z * z) + k0 * 1.4f * smooth(1.2f, 2, tau) * std::exp(-z * z);
+        return k + k0 * strong * smooth(2.4f, 5.0f, tau) * std::exp(-z * z) + k0 * 1.4f * smooth(2.3f, 3, tau) * std::exp(-z * z);
     });
-    peak_u = uc, peak = smooth(1.3f, 2, tau);
+    peak_u = uc, peak = smooth(2.4f, 3, tau);
     return c;
 }
 static std::vector<V> placed(const Curve &c, float hx, bool mirror) {
@@ -532,7 +534,7 @@ static void slowmo(float t) {
     Face f;
     f.lid = .2f, f.brow = tau < 0 ? -.3f : .7f, f.mouth = tau < 0 ? 0 : .45f, f.smile = 0;
     f.look = {540, HY};
-    if (tau > 1.3f) f.look = placed(r, hx, true)[int(peak_u / 4)];
+    if (tau > 2.4f) f.look = placed(r, hx, true)[int(peak_u / 4)];
     if (t > CRACK2) f.look = {900, 700}, f.brow = 1, f.lid = 0, f.mouth = .8f;
     float slide = 1 - ease_out((t - SLOW) / .4f);
     V hl{hx, HY + 170 * slide}, hr{1080 - hx, HY + 170 * slide};
@@ -555,14 +557,20 @@ static void slowmo(float t) {
             float u = side ? peak_u : other_u, p = side ? peak : other;
             if (p <= 0 || (side && t >= CRACK2)) continue;
             V c = (side ? rp : lp)[int(u / 4)];
-            float grow = smooth(1.3f, 5.2f, tau), r0 = 46 + 8 * std::sin(T * 14) + 16 * grow;
+            float grow = smooth(2.5f, 5.3f, tau), r0 = 46 + 8 * std::sin(T * 14) + 16 * grow;
             C col = mix(CREAM, rgb(0xff5a3a), grow);
             for (float a = 0; a < 2 * PI; a += .05f) dsc(c.x + std::cos(a) * r0, c.y + std::sin(a) * r0, 4.5f, col, p * (side ? 1 : .55f));
             for (int i = 1; i <= 3; i++)  // and the way it has come
                 dsc(mix(c.x, side ? 540 : 540, i * .22f), c.y - r0 - 22, 7.f - i, col, p * (side ? .8f : .4f) * (1 - i * .25f));
         }
-        draw_line(lp, lh);
-        if (t < CRACK2) draw_line(rp, rh);
+        int gap = int(7 * smooth(0, .12f, tau));  // the break is drawn open: the ends hang apart, not point to point
+        float fresh = smooth(.1f, .3f, tau) * (1 - smooth(1.3f, 1.6f, tau));  // marks on the two new ends
+        for (V end : {lp[lp.size() - 1 - gap], rp[rp.size() - 1 - gap]}) {
+            float r0 = 25 + 4 * std::sin(T * 11);
+            for (float a = 0; fresh > 0 && a < 2 * PI; a += .1f) dsc(end.x + std::cos(a) * r0, end.y + std::sin(a) * r0, 3.5f, CREAM, fresh);
+        }
+        draw_line({lp.begin(), lp.end() - gap}, {lh.begin(), lh.end() - gap});
+        if (t < CRACK2) draw_line({rp.begin(), rp.end() - gap}, {rh.begin(), rh.end() - gap});
         else {
             int cut = int(150 / 4);
             draw_line({rp.begin(), rp.begin() + cut}, {rh.begin(), rh.begin() + cut});

@@ -35,8 +35,11 @@ TOP = 262
 # (spoken from, the words)
 LINES = [
     (0.15, "Snap! Three pieces."),
-    (2.1, "Try it gently. Four."),
-    (4.2, "Glare at it. Three again. Almost never two."),
+    (2.1, "Try it gently."),
+    (3.45, "Four."),
+    (4.1, "Glare at it."),
+    (5.0, "Three again."),
+    (5.97, "Almost never two."),
     (7.25, "Now slowly. The first crack sets two new ends free."),
     (10.3, "Each half springs back, and a bend races along it,"),
     (13.4, "sharp enough to crack it again."),
@@ -50,9 +53,11 @@ INVITE = ["Think you can get two?", "Ask a chat to cartoon", "your attempt."]
 # (shown from, shown until, rows)
 CARDS = [
     (0.15, 2.0, ["Snap!", "Three pieces."]),
-    (2.1, 4.1, ["Try it gently.", "Four."]),
-    (4.2, 5.7, ["Glare at it.", "Three again."]),
-    (5.7, 7.1, ["Almost never two."]),
+    (2.1, 3.45, ["Try it gently."]),
+    (3.45, 4.15, ["Try it gently.", "Four."]),
+    (4.15, 5.0, ["Glare at it."]),
+    (5.0, 5.95, ["Glare at it.", "Three again."]),
+    (5.95, 7.15, ["Almost never two."]),
     (7.25, 8.3, ["Now, slowly."]),
     (8.3, 10.25, ["The first crack sets", "two new ends free."]),
     (10.3, 13.35, ["Each half springs back,", "and a bend races along it,"]),
@@ -75,11 +80,14 @@ def caption(t: float) -> Image.Image:
     """The words over the frame at `t`."""
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
+    up: list[str] = []  # the rows of the card before, which stay where they are when a row is added under them
     for start, end, rows in CARDS:
-        if start - 0.05 <= t < end:
-            pop = int(20 * max(0.0, 1 - (t - start) / 0.2)) if start != 22.95 else 0
+        # a count waits for its snap, so it gets no lead
+        if start - (0 if rows[:-1] == up else 0.05) <= t < end:
             for row, text in enumerate(rows):
+                pop = 0 if text in up else int(20 * max(0.0, 1 - (t - start) / 0.2))
                 v25.pill(draw, text, TOP + 100 * row - pop, 54, "#fffaf0", (30, 24, 46, 225))
+        up = rows
     if t >= ADDRESS:
         pop = int(20 * max(0.0, 1 - (t - ADDRESS) / 0.2))
         v25.pill(draw, "Open moody.tools", TOP + 312 - pop, 62, "#12101a", (255, 209, 102, 255))
