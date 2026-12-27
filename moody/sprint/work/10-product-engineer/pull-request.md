@@ -6,8 +6,8 @@
 
 # One pull request, ready to open
 
-All the repairs of this branch in one pull request: 102 files, without the sprint's own. Tried in a separate worktree on `main` at #159
-(b700d507), and pushed nowhere.
+All the repairs of this branch in one pull request: 102 files, without the sprint's own. Tried in a separate worktree on `main` at #160
+(8c523b82), and pushed nowhere.
 
 **Three things of the sprint stay out**, not one: `moody/sprint/`, `.claude/settings.json` (it forbids tools to these sessions, and would do
 so to yours), and `moody/marketing/ads/split-chat/`, an advertisement the sprint's branch started with.
@@ -29,10 +29,11 @@ gh pr create --base main --title "Moody: what the site promises is what a new ac
 a conflict, `main` has moved: stop, and this seat brings the branch up to date.
 
 #159 (sketches, game blocks) clashed with this branch in one import of `GuestStudio.tsx`; that is settled in the branch, and the commands above meet
-no conflict. #160, open on 27 December, 00:20 UTC, merges with the branch without one too.
+no conflict. #160 (engine screens) is in the branch too, and met none.
 
-Tried on the two together: the site builds, types, lint, and all 44 web tests pass, and so do all of `moody/control` and `moody/catalog` (3,813 passed, 196
-skipped) and `addons/modal` without the Cut Room (366 passed, 64 skipped). The Cut Room's own tests were not run again: #159 changes none of its files.
+Tried on this branch with `main` at #160 in it: the site builds, types, lint, and all 44 web tests pass, and so do all of `moody/control` and `moody/catalog`
+(3,814 passed, 196 skipped), `addons/modal` without the Cut Room (385 passed, 64 skipped, most for want of Blender), and the Cut Room (676 passed, 6 skipped: fonts,
+icons, and a library only its image has).
 A visitor's page was looked at in Chromium at 390x664, 320x568, and 1366x768 in the demo: the sketch, the reply, then the sign-in with its button in view.
 
 ## Before it is merged
@@ -48,4 +49,5 @@ If you took `free-lines.patch` already, nothing changes: the two merge.
 ## After it is merged
 
 - The site deploys as it does for any merge. Look at the home page on a phone, `/pricing/`, and `/text-to-animation/`.
-- The control plane has to be deployed (the paused-account message, the game cards), and the Cut Room's image built again (its sound, the tall films).
+- The control plane has to be deployed (the paused-account message, the game cards), and the Cut Room's image built again (its sound, the tall films). #160 changed
+  that image too, so one build after this merge serves both.

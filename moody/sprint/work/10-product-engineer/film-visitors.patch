@@ -1,0 +1,26 @@
+diff --git a/moody/web/src/landing/PromptBox.tsx b/moody/web/src/landing/PromptBox.tsx
+index 4d75937..e039964 100644
+--- a/moody/web/src/landing/PromptBox.tsx
++++ b/moody/web/src/landing/PromptBox.tsx
+@@ -73,6 +73,12 @@ export interface PromptHandle {
+   suggestFormat: (brief: Brief) => void;
+ }
+ 
++/**
++ * What the hero's empty field shows: that this is the chat, and an example the one free video of a
++ * new account can make, so that it promises nothing that needs a plan.
++ */
++const HERO_EXAMPLE = 'Chat it here: a short cartoon of my cat falling off the table';
++
+ /** Props of {@link PromptBox}. */
+ interface PromptBoxProps {
+   /** Where a content page starts the box; the landing page's box offers every discipline when left out. */
+@@ -169,7 +175,7 @@ export function PromptBox({ start, onInspire, ref }: PromptBoxProps) {
+           name="prompt"
+           rows={3}
+           value={prompt}
+-          placeholder={compact ? 'What do you want to create?' : placeholder}
++          placeholder={compact ? HERO_EXAMPLE : placeholder}
+           aria-describedby={compact ? undefined : hintId}
+           className="prompt-field"
+           onChange={(event) => {

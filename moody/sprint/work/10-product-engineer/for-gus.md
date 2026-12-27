@@ -6,7 +6,7 @@
 
 # For Gus
 
-Six lists, and three answers for the launch after the fourth. None of the lists has been tried by an agent: no agent here can reach fal, Stripe, Resend, Modal, or the database.
+Eight lists, and three answers for the launch after the fourth. None of the lists has been tried by an agent: no agent here can reach fal, Stripe, Resend, Modal, or the database.
 Do 1 first: while the fal account is locked, nobody gets a picture or a video.
 
 ## 1. The fal account
@@ -132,3 +132,12 @@ under it, above the long paragraph; `/ai-film-maker/` gets the same order. Look 
 
 After the pull request is merged: `git apply moody/sprint/work/10-product-engineer/cost-line-box.patch` (from this branch), instead of `p31-box.patch`, never both.
 *You should see*, on a phone at `/text-to-animation/`, the heading, the sentence about the free video, and the box with its button.
+
+## 8. The home page, for whoever comes from a film
+
+Every film ends on moody.tools and asks the viewer to chat, and its first screen has no word "chat". `film-visitors.patch` puts an example in the empty box: "Chat it here: a
+short cartoon of my cat falling off the table". Look at `shots/s23-film-visitors.jpg`: left is now, right is with the patch. I recommend yes, once you have sent
+that prompt from a new account and seen a cartoon come back.
+
+Before or after the pull request: `git apply moody/sprint/work/10-product-engineer/film-visitors.patch` (from this branch).
+*You should see* the example in the box on the home page, and the button where it was.

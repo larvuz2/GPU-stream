@@ -13,7 +13,7 @@ Not `moody/sprint/` alone has to stay out, as this page said before; that page n
 home page, its answers, the video page, and the guest sign-in say that video needs a plan. The patch corrects only those lines, on
 `main` alone (24). Then the whole branch.
 
-The branch has `main` up to #159 in it, merges with the patch (made again on #159, 27 December) cleanly, and every text now agrees with #155. Pull requests that
+The branch has `main` up to #160 in it, merges with the patch (made again on #159, 27 December) cleanly, and every text now agrees with #155. Pull requests that
 change pages (A, B, C, E, H, K, P, Q, and R) can no longer be opened one by one: W corrects all of them together. **The simplest choice is
 the one in `pull-request.md`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, AA, AB, AC, and AE.
 Below them are write-ups that change no file. Pictures are in `shots/`.
@@ -70,6 +70,32 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | AV. The Cut Room needs a plan (46) | `930f7fb` | W |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
+
+## P54: whoever comes from a film finds the chat (`film-visitors.patch`, not in the branch)
+
+The empty prompt box of the home page says "Chat it here: a short cartoon of my cat falling off the table" where it said "What do you want to create?".
+It is an example, gone as soon as someone types, and one the free video can make. `shots/s23-film-visitors.jpg`: left is now, right is with the patch.
+
+1. **Reproduced before?** What the page says, yes. That a film's viewer is lost there is the tester's reading (`t39.md` of that seat, its second half), not a measurement.
+2. **There now?** In Chromium, in the demo build. Nothing on the first screen moves by a pixel at 390x664, 320x568, or 1366x768.
+3. **What else could it affect?** Every visitor of the home page sees it, not only those of a film. A screen reader still hears "What do you want to
+   create?", the field's label. The other pages keep their own examples. The patch applies to `main` alone (8c523b82) and to this branch; types, lint,
+   and the web tests pass on both (42 and 44).
+4. **Stripped?** Yes: one constant and the line that uses it.
+
+**Not known:** nobody sent this prompt to Moody, so what a free account gets for it was not seen.
+
+**Left out: an example for each film.** The feed's post texts hold no address with `utm_campaign`, so there is nothing to match, and a list in the code would need
+a new line for every film. **An option:** "A free account starts with 300 credits, no card needed." under the box takes no more lines at the three sizes either. The
+line is this branch's own (`START_FREE` in `lib/startFree.ts`), so it is not in the patch.
+
+## P55: bugs 28 and 29 of the tester, both left
+
+- **28, the sign-in sheet over the sketch.** Seen again: on a phone the sheet takes 512 of 664 pixels, from 152 down, and the sketch is 205 high. Neither a longer wait nor a
+  scroll makes room for both. What would is a choice for Gus: a sheet with Google alone and the email form behind a button, or no sheet once a sketch is
+  drawn, since the bar "Sign in to read the whole reply and keep going" is already under it. The second is the smaller change and may cost sign-ups.
+- **29, links by hue alone.** #159 decided it in so many words ("blue, never underlined"). Not undone here. An underline only for links inside a sentence would answer the
+  tester.
 
 ## 2. P02: when the fal account is out of money
 
@@ -863,6 +889,12 @@ rule (`opening_card`), for a demo account without a plan alone. Picture: `shots/
 2. Gone: yes, in the built demo, by pressing "Games": the words show at 1280 and 390 wide, and not in `?demo=subscribed`.
 3. Other effects: `kindCard` has one caller. `?demo=limit` still opens, with FilmCraft started and no approval asked. The movie scene was played through in shift 18.
 4. Stripped: seven added lines, two of them in docblocks, one of which the patch had left stale.
+
+## Checks after #160 was merged, shift 23
+
+On the branch with 8c523b82 in it; the numbers are in `pull-request.md`. Three control-plane tests failed at first: `brotli` was installed beside them, which
+the control plane does not carry and the workflow keeps apart. Without it the file passes whole. `/opt/hyperframes/chrome/chrome` has to lead to a Chrome, as
+the workflow links it, or 16 of the Cut Room's tests are skipped.
 
 ## Checks after #154, #156, and #157 were merged, shift 18
 
