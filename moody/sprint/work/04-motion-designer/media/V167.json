@@ -1,0 +1,28 @@
+{
+ "card": "V167",
+ "title": "Too hot, too cold",
+ "style": "paper theater",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you can make your own two hands disagree about the same water.",
+ "claims": [
+  {
+   "text": "The same water can feel warm to a cold hand and cool to a warm one (spoken as: the same water can feel warm or cool).",
+   "source": "https://www.experimentarchive.com/experiments/water-bowls/ and https://link.springer.com/content/pdf/10.3758/BF03334826.pdf (search summaries by the Scout, stories-16.md; no page was opened), and facts.md L78 of claude/sprint-09-launch-lead"
+  }
+ ],
+ "note_on_the_story": "The family is a story. The joke at the end (the water that stayed just right for hours) is not a claim.",
+ "cta": {
+  "angle": "callback",
+  "words": "Bickered at home lately? Describe that squabble in a chat; a cartoon referee arrives.",
+  "at": 21.87
+ },
+ "credits": [
+  "Voice: Kokoro (af_bella)",
+  "Music: bassoon, clarinet, pizzicato, celesta, strings, harp, and accordion of MuseScore General (MIT), played by band.py",
+  "Objects: Sonic Pi samples (CC0)",
+  "Lettering: the theater style's"
+ ],
+ "seconds": 28.43,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V167"
+}

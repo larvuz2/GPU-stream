@@ -1,0 +1,366 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "tail": 0.8,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "bath",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "Bath"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "tub",
+   "kind": "bath",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "both",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "He is frozen.\nShe is baking."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "both",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "too",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Both try\none tub."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "too",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "he",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "Too hot!\nToo cold!"
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "she",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "He shovels\nin snow."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "she",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "nothing",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "She pours in\nthe kettle."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "nothing",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "their",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Nothing changes."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "their",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "one",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "Their girl\nwaits:"
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "one",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "one",
+    "nth": 2,
+    "off": -4
+   },
+   "text": "one hand\nin snow,"
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "one",
+    "nth": 2,
+    "off": -2
+   },
+   "until": {
+    "word": "then",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "one round\na cup."
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "hot",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "Then both\ngo in."
+  },
+  {
+   "id": "c10",
+   "kind": "caption",
+   "at": {
+    "word": "hot",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "cold",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "\"Hot!\"\nsays one hand."
+  },
+  {
+   "id": "c11",
+   "kind": "caption",
+   "at": {
+    "word": "cold",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "the",
+    "nth": 2,
+    "off": -4
+   },
+   "text": "\"Cold!\"\nsays the other."
+  },
+  {
+   "id": "c12",
+   "kind": "caption",
+   "at": {
+    "word": "the",
+    "nth": 2,
+    "off": -2
+   },
+   "until": {
+    "word": "so",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "The same water can\nfeel warm or cool."
+  },
+  {
+   "id": "c13",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "just",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "So in\nthey climb."
+  },
+  {
+   "id": "c14",
+   "kind": "caption",
+   "at": {
+    "word": "just",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "still",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Just right."
+  },
+  {
+   "id": "c15",
+   "kind": "caption",
+   "at": {
+    "word": "still",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "just",
+    "nth": 2,
+    "off": -4
+   },
+   "text": "Still\njust right."
+  },
+  {
+   "id": "c16",
+   "kind": "caption",
+   "at": {
+    "word": "just",
+    "nth": 2,
+    "off": -2
+   },
+   "until": {
+    "word": "one",
+    "nth": 4,
+    "off": -4
+   },
+   "text": "Just right."
+  },
+  {
+   "id": "c17",
+   "kind": "caption",
+   "at": {
+    "word": "one",
+    "nth": 4,
+    "off": -2
+   },
+   "until": {
+    "word": "bickered",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "One finger:\nbrrr!"
+  },
+  {
+   "id": "c18",
+   "kind": "caption",
+   "at": {
+    "word": "bickered",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "describe",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Bickered at\nhome lately?"
+  },
+  {
+   "id": "c19",
+   "kind": "caption",
+   "at": {
+    "word": "describe",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "a",
+    "nth": 2,
+    "off": -4
+   },
+   "text": "Describe that\nsquabble in a chat;"
+  },
+  {
+   "id": "c20",
+   "kind": "caption",
+   "at": {
+    "word": "a",
+    "nth": 2,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "a cartoon\nreferee arrives."
+  },
+  {
+   "id": "c21",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}
