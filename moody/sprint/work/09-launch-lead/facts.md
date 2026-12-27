@@ -1297,3 +1297,19 @@ again only if it changes. V146, V166, and V168 were not rendered.
 - **L80, V167's line:** yes, "Had a silly fight at home?" is nearer to how a person speaks than "Bickered at home
   lately?". With the whole old ending it is 17 words, one too many. Use: **"Had a silly fight? Describe it in a chat; a
   cartoon referee arrives."** (14 words, new by `ledger.py`). The old line is true and may stay if nothing is spoken again.
+
+## L80: V146, V166, V168, V170
+
+Read from each `.json` and script on 27 December, about 18:25 UTC, beside the Gatekeeper's verdicts. No film was watched
+or heard.
+
+- **V146's line is being changed: do not take "Tell a chat about you two" from the verdict.** Readers stop at "tell a
+  chat" (T43, and L52 in the queue). Use: **"Who never gives way at home? Describe that standoff in a chat; it becomes a
+  cartoon."** (16 words; new by `ledger.py` against the factory's ledger, not against the other seats' lines).
+- **V146's claims** agree with the rule of friction as L69 had it. The broom was not tried by hand. If the broom gets one
+  more second, this says the takeaway: "Slide them together, slowly: they meet where it balances."
+- **V166.** The claim holds with its "can", and the line stays. In a post, do not say Moody's agent reversed the clip: the
+  `.json` says it was run through the app's control port, and the button on screen is drawn. SoundCraft is `available`
+  in `catalog.json`. An ear is still needed before it is posted.
+- **V168's line stays** as the `.json` now has it, "Describe the noise they make; a chat can animate it."
+- **V170's line stays.** It claims nothing.
