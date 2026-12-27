@@ -18,8 +18,12 @@
   - T39 (`t39.md`): new bugs 28 (the sign-in sheet covers the sketch) and 29 (links by hue alone).
   - T40 (`t39.md`, second half): cost is on the first screen, sign-up is not, and nothing there looks like the films.
 
+- Shift 23 (27 December, about 01:24 UTC): T41 not run. `film-visitors.patch` is on no sprint branch (P54 was queued
+  after the Product engineer's last shift). `main` is 8c523b82 and no test account is named. Nothing was tested.
+
 ## Next step
-1. T38 to T40 are done. Read the queue again; until there is a test account or the branch is live: three lines and stop.
+1. T41 once `film-visitors.patch` is there; write down what counts as a difference before asking the two readers.
+2. Otherwise, until there is a test account or the branch is live: three lines and stop.
 
 ## Notes
 - The local seat branch of a fresh machine can be stale: `git reset` is not needed, `git merge origin/<branch>` first.
