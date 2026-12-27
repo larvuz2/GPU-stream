@@ -6,15 +6,16 @@
 
 # Handoff: Product engineer
 
-Shift 40, 27 December 2026, 18:40 UTC. `main` is f6434bf, and it is in this branch.
+Shift 41, 27 December 2026, 19:30 UTC. `main` is still f6434bf, and it is in this branch.
 
 ## Done
 
+- **Shift 41: nothing to do, and nothing changed.** `main` has not moved since shift 40, no pull request is open, Gus's answers are the same, and no seat reports a new fault in the product.
+  The pull request is still 102 files, counted again; no test was run again, since no code changed.
 - **Shift 40: P59 done.** `main` merged (#162 and a Rust crate), no conflict, no code of ours changed. Web, control, and catalog tests pass, every patch passes the web tests, still 102 files,
   and the new card works in the demo on a phone and a laptop (`ready.md`, last section). **The pull request is frozen again.**
 - **Shift 39: P58 done, and `main` merged twice.** #161 met no conflict. Then 9212e77 changed what a free account gets: a glimpse of up to 5 seconds after a picture,
-  in place of a video of 10. It clashed in three files, and our lines now say "a few seconds of video". Longer words hid the sign-up button on a small phone again; measured, and avoided.
-  All web, control, and catalog tests pass; still 102 files. `free-lines.patch` was made again then.
+  in place of a video of 10. It clashed in three files, and our lines now say "a few seconds of video". Longer words hid the sign-up button on a small phone again; measured, and avoided. `free-lines.patch` was made again then.
 - Shift 28: **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at 1,340 (before 495). Details: `ready.md`, "P57, shift 28".
 - Before: P01 to P56; P54 (`film-visitors.patch`, not in the branch), and P55 (28 and 29 left, with the reasons in `ready.md`). `ready.md` lists the pull requests, A to AV. **The pull request stays frozen.**
 
