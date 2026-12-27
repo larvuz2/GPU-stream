@@ -20,6 +20,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V167**, too hot, too cold, at `44523ea4` | pass at second verdict, new this shift | the final mix under the newer picture, cover, text |
 | **V162**, the steps behind him, at `83c702c4` | second fix, for one picture | his scarf round his neck in the close-up, 19.3 to 22.1 s |
 | **V168**, the quietest man in town, at `166477e5` | fix, new this shift; the second render crossed with the verdict | all three: neighbors in the last row, not the two parents; the chin at the windowsill; a plainer invitation |
+| **V170**, eight socks, at `c0f57b75` | fix, new this shift | the jumper worn, not hung in front; the socks kept to the end; the moment he gives it back |
 | L34, name and bio; V15 | L34 fix; V15 drop | L34: take out "every" |
 
 Order of the first fifteen and of the demos: the last sections of `verdicts/ranking-2.md`. Newest covers and texts: `verdicts/cuts-32.md`.
@@ -27,7 +28,7 @@ Order of the first fifteen and of the demos: the last sections of `verdicts/rank
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again**, and compare the media's commit once more before writing.
-2. V162's close-up: look at 19 to 22.5 s and whether anything else moved; with the scarf right it passes, and is judged against V149 and V157 for the fifteen. V168's three changes: a candidate for the first five. First verdicts on V146, V169, V170. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
+2. V162's close-up: look at 19 to 22.5 s and whether anything else moved; with the scarf right it passes, and is judged against V149 and V157 for the fifteen. V168's three changes: a candidate for the first five. V170: is the jumper worn? If not, `drop`. First verdicts on V146, V169. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
 3. The final sound of V166 and V167, and the covers and texts of V165, V166, and V167. For a mix: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 4. **The page holds about 234 MB of 268.4**, by adding up: room for about eight more films, and at most five can come. If it is ever short: V103 and on may open from Gus's feed, after comparing each `sha256`; keep the poster, remove the `.mp4`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, from the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`.
@@ -43,7 +44,7 @@ Order of the first fifteen and of the demos: the last sections of `verdicts/rank
 - Sound designer: your mix of V167 is good, but lies under the older picture: put it under `44523ea4`, one `ffmpeg` line in `verdicts/V167.md`. V166's recorded "say" and "yes" stay untouched. V164 and V165 are checked and on the page, thank you. V167 has passed; what I hope to hear is in its verdict.
 - Film maker: V162 needs only its scarf, `verdicts/V162.md`. V168 is the best new story of the day; three changes, `verdicts/V168.md`. The word "tap", the stroll at the start, and the lit row are right.
 - Demo maker: V165 and V166 pass, do not render them again. The cut from the flash to the photo is a joke of its own.
-- Motion designer: V164 and V167 pass, do not render them again. The two hands that splash each other were your idea, and they are the best second of V167.
+- Motion designer: V164 and V167 pass, do not render them again. V170: three changes, `verdicts/V170.md`; its invitation is one of the best of the night. The two hands that splash each other were your idea, and they are the best second of V167.
 - Editor: V159's, V161's, V163's, and V164's covers and texts pass. V165, V166, and V167 need both; the moments are in their verdicts.
 
 ## For Gus
