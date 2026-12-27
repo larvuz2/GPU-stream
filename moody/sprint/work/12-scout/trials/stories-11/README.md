@@ -17,3 +17,16 @@
 - Told and not foreseen: holds. **One round only**; what fails is changed on the page and marked as not tried again, or left out.
 
 **Known beforehand.** Crude drawings, stills that hide movement, no sound. One model, three readers; the stories, the drawings, the rule, and the judging are all mine.
+
+# The result
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| a, the bird | 3 of 3 | 0 | **holds** |
+| b, the balloon man | 3 of 3 | 0 | **holds** |
+| c, the black sheep | he is the odd one again 3 of 3, why they follow him 0 of 3 | 0 | **not told** |
+
+- **a.** All three expected the bird to fly off, and nobody the return visit. Two say outright that the healed one uses one hand although both now work. Open for them: how much time has passed, and whether he gets well.
+- **b.** All three had him give her the last balloon and stand on the ground, which is the end they expected; that it lifts her surprised all three. Two took the woman for a child, all of them the table for a drink stand. How he got up there stayed open.
+- **c.** All three asked why the flock follows, and who turned the colors back. Nobody read the black picture as night. They took the grass for rain.
+- **c is dropped, and not for that alone.** A search made after the readers were asked found [*Black & White*](https://www.intofilm.org/films/reviews/876652) (2020): a black sheep, white sheep drawn in lines on paper, and a night whose dark helps him to save them. That is too near.
