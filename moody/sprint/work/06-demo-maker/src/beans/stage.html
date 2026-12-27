@@ -1,0 +1,462 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V158's picture: `window.frame(t)` is the film at second `t`, and `window.source(s)` is second `s` of the girl's
+  own recording of the two beans, which FilmCraft speeds up (`cut.py`). `before.png` and `after.png` are
+  FilmCraft's Timeline panel before and after the speed change.
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const c = document.getElementById('c'), g = c.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const back = (v) => { v = clamp(v); return 1 + 2.7 * (v - 1) ** 3 + 1.7 * (v - 1) ** 2; };
+const mix = (a, b, k) => a + (b - a) * k;
+const rnd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const INK = '#2b1b2e', SKIN = '#c98563', SHADE = '#a5624c', HAIR = '#2d1a22', MUSTARD = '#e6a32b', SAGE = '#8fb59a';
+const LEAF = '#3f9a52', DEEP = '#276b41', POT = '#c4623c', POTD = '#97432b';
+let D;
+const shots = {};
+window.load = async (d) => {
+  D = d;
+  for (const name of d.shots ?? []) {
+    const i = new Image();
+    await new Promise((ok) => { i.onload = ok; i.src = '/' + name + '.png'; });
+    shots[name] = i;
+  }
+};
+function path(d, fill, stroke, width = 1) {
+  const p = new Path2D(d);
+  if (fill) { g.fillStyle = fill; g.fill(p); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(p); }
+}
+function oval(x, y, rx, ry, fill, turn = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 7); g.fillStyle = fill; g.fill(); }
+function box(x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
+function glow(x, y, r, color) {
+  const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, color);
+  q.addColorStop(1, color.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+/* Zoom the picture so that (x, y) of the set stands at the middle of the frame. */
+function look(x, y, s) { g.translate(540, 960); g.scale(s, s); g.translate(-x, -y); }
+
+/* A pointed leaf from (x, y) toward `a`, with its rib. */
+function leaf(x, y, a, s, color = LEAF) {
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s);
+  path('M0 0 C20 -46 78 -52 118 0 C78 52 20 46 0 0Z', color);
+  path('M0 0 C20 -46 78 -52 118 0 C70 -6 30 -4 0 0Z', 'rgba(255,240,170,.18)');
+  path('M2 0 Q60 -5 108 0 M36 -2 l20 -18 M62 -3 l18 -16 M46 0 l18 18', null, DEEP, 4);
+  g.restore();
+}
+/* A tapered stem through `pts` (four Bézier points), `w0` thick at the foot and `w1` at the tip. */
+function stem(pts, w0, w1, color = LEAF) {
+  const [a, b, c2, d] = pts;
+  const at = (u) => [0, 1].map((i) => (1 - u) ** 3 * a[i] + 3 * (1 - u) ** 2 * u * b[i] + 3 * (1 - u) * u * u * c2[i] + u ** 3 * d[i]);
+  g.strokeStyle = color; g.lineCap = 'round';
+  let p = a;
+  for (let i = 1; i <= 36; i++) {
+    const q = at(i / 36);
+    g.lineWidth = mix(w0, w1, i / 36); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); p = q;
+  }
+  return at;
+}
+/* The curled tip of a shoot at (x, y), pointing toward `dir` (-1 left, 1 right), open by `dir`'s size. */
+function tip(x, y, dir, s = 1) {
+  g.save(); g.translate(x, y); g.scale(dir * s, s);
+  path('M-6 0 C18 -10 40 -2 36 18 C33 32 14 30 17 18', null, '#77c25c', 9);
+  leaf(-4, -2, -.9, .34, '#8ed06a'); leaf(-8, 4, .5, .26, '#8ed06a');
+  g.restore();
+}
+function pot(x, y, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  oval(18, 152, 118, 17, 'rgba(70,35,80,.3)');
+  path('M-90 14 L-68 150 Q0 168 68 150 L90 14Z', POT); path('M30 24 L90 14 L68 150 Q50 156 30 158Z', POTD);
+  oval(0, 10, 98, 20, '#4a2a1e'); box(-104, -4, 208, 34, 12, '#d9764b'); path('M-96 4 H40', null, 'rgba(255,225,180,.5)', 7);
+  path('M-30 78 q30 22 62 -4', null, POTD, 6);
+  g.restore();
+}
+/* One tall climbing bean in a pot at (x, y): its shoot's tip circles with angle `th`, reaching `reach` to the side.
+   The circle is seen from the front, so near tips are lower and larger. Returns the tip. */
+function bean(x, y, th, reach = 190, height = 470) {
+  const depth = Math.sin(th), tx = x + Math.cos(th) * reach, ty = y - height + depth * 34;
+  const pts = [[x, y], [x - 26, y - height * .45], [x + Math.cos(th) * reach * .12 + 24, y - height * .92], [tx, ty]];
+  const at = stem(pts, 19, 9);
+  for (const [u, side, k] of [[.22, -1, 1.05], [.34, 1, .95], [.52, -1, .8], [.66, 1, .68], [.82, -1, .45]]) {
+    const p = at(u), turn = Math.cos(th + u * 5) * .16;
+    leaf(p[0], p[1], side < 0 ? Math.PI + .35 + turn : -.35 + turn, k, side < 0 ? '#4aa85a' : LEAF);
+  }
+  tip(tx, ty, Math.cos(th) >= 0 ? 1 : -1, .9 + depth * .2);
+  return [tx, ty];
+}
+/* The small third bean, which nobody looks at; `wind` (0 to 1) takes its tip to (wx, wy) and round a finger. */
+function third(x, y, t, wind = 0, wx = 0, wy = 0) {
+  const th = t * 1.16 + 2, hx = x + Math.cos(th) * 46, hy = y - 170 + Math.sin(th) * 12;
+  const k = ease(wind * 1.6), ex = mix(hx, wx, k), ey = mix(hy, wy, k);
+  stem([[x, y], [x - 14, y - 90], [mix(x, ex, .4), mix(y - 190, ey - 70, k)], [ex, ey]], 12, 6);
+  leaf(x - 4, y - 60, Math.PI + .2, .48, '#4aa85a'); leaf(x, y - 104, -.45, .4);
+  if (wind < .55) tip(ex, ey, Math.cos(th) >= 0 ? 1 : -1, .55);
+  pot(x, y, .52);
+}
+/* The coils of a shoot round the finger at (x, y), drawn over it, one turn after another. */
+function coils(x, y, k) {
+  for (let i = 0; i < 3; i++) {
+    const p = clamp(k * 3 - i);
+    if (p <= 0) continue;
+    for (const [color, width] of [['#1d4a2e', 15], ['#8ee06a', 9]]) {
+      g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round';
+      g.beginPath(); g.ellipse(x + i * 24, y, 10, 33, .24, -1.75, -1.75 + Math.PI * 1.2 * p); g.stroke();
+    }
+  }
+  if (k > .9) leaf(x + 58, y - 30, -1, .36, '#8ed06a');
+}
+
+/* The window and the wall; `night` 0 to 1, `sun` sweeps the light while time runs fast. */
+function room(t, night = 0, sun = 0) {
+  const w = g.createLinearGradient(0, 0, 0, 1500);
+  w.addColorStop(0, night ? '#453a7c' : '#f3c977'); w.addColorStop(1, night ? '#6a4f86' : '#f7dda2');
+  g.fillStyle = w; g.fillRect(-900, -600, 2900, 2100);
+  for (let i = -10; i < 24; i++) for (let j = -3; j < 12; j++) {
+    const x = i * 118 + (j % 2) * 59, y = j * 130;
+    path(`M${x} ${y} q9 -13 18 0 q-9 13 -18 0Z`, 'rgba(180,110,60,.12)');
+  }
+  box(30, 270, 620, 880, 26, '#fbf1dc'); box(62, 302, 556, 820, 10, '#a9dcea');
+  g.save(); g.beginPath(); g.rect(62, 302, 556, 820); g.clip();
+  const sky = g.createLinearGradient(0, 302, 0, 1120);
+  sky.addColorStop(0, night ? '#1d2458' : '#8fd0ea'); sky.addColorStop(1, night ? '#4a4a8c' : '#e9f3dd');
+  g.fillStyle = sky; g.fillRect(62, 302, 556, 820);
+  if (night) {
+    for (let i = 0; i < 40; i++) oval(70 + rnd(i) * 540, 310 + rnd(i + 50) * 520, 2.5 + 2 * rnd(i + 9), 2.5 + 2 * rnd(i + 9), `rgba(255,248,210,${.4 + .5 * Math.sin(t * 2 + i) ** 2})`);
+    glow(190, 450, 220, 'rgba(230,235,255,.35)'); oval(190, 450, 62, 62, '#f4f1dc'); oval(215, 432, 55, 55, '#262d62');
+  } else {
+    const sx = 140 + ((sun * 560) % 560);
+    glow(sx, 460 + Math.abs(sx - 340) * .5, 200, 'rgba(255,230,140,.7)'); oval(sx, 460 + Math.abs(sx - 340) * .5, 46, 46, '#ffe59a');
+    for (const [cx, cy, k] of [[120, 560, 1], [470, 420, .7]]) {
+      const x = 62 + ((cx + t * 14 * k + sun * 900) % 700) - 80;
+      for (const [dx, dy, r] of [[0, 0, 46], [46, -20, 56], [104, 2, 42], [52, 16, 46]]) oval(x + dx * k, cy + dy * k, r * k, r * k * .8, 'rgba(255,255,255,.85)');
+    }
+  }
+  path('M62 940 L150 860 L240 940 V1122 H62Z M230 990 L330 890 L430 990 V1122 H230Z M420 920 L520 850 L618 920 V1122 H420Z', night ? '#20204a' : '#c98f78');
+  for (const [x, y] of [[120, 960], [320, 1020], [500, 950], [548, 1020]]) box(x, y, 34, 42, 6, night ? '#ffd37a' : '#8a5a63');
+  g.restore();
+  path('M340 302 V1122 M62 700 H618', null, '#fbf1dc', 20);
+  box(0, 1122, 690, 44, 12, '#e9d3b0');
+  path('M660 260 Q740 560 690 830 Q650 990 700 1140 L770 1140 Q730 700 790 260Z', '#d9684f');
+  path('M700 280 Q760 560 715 850 Q690 1000 730 1140', null, 'rgba(120,30,40,.3)', 12);
+}
+/* The sill in front, its top at `y`. */
+function sill(y, night = 0) {
+  g.fillStyle = '#a96b46'; g.fillRect(-900, y, 2900, 52); g.fillStyle = 'rgba(255,220,170,.45)'; g.fillRect(-900, y, 2900, 9);
+  g.fillStyle = '#7e4a36'; g.fillRect(-900, y + 52, 2900, 1200);
+  for (let i = -6; i < 16; i++) path(`M${i * 190} ${y + 66} V${y + 1000}`, null, 'rgba(40,15,20,.28)', 6);
+  for (let i = 0; i < 26; i++) path(`M${i * 97 - 500} ${y + 20 + rnd(i) * 22} h${20 + rnd(i + 3) * 60}`, null, 'rgba(70,35,20,.3)', 4);
+}
+function camera(x, y, t) {
+  path(`M${x} ${y + 40} L${x - 80} ${y + 330} M${x} ${y + 40} L${x + 70} ${y + 330} M${x} ${y + 40} V${y + 300}`, null, '#3a3346', 15);
+  box(x - 92, y - 62, 176, 116, 22, '#3a3346'); box(x - 70, y - 82, 66, 30, 8, '#52485f');
+  oval(x + 92, y - 4, 42, 52, '#221d2c'); oval(x + 100, y - 4, 26, 36, '#4d6e8c'); oval(x + 108, y - 16, 8, 11, '#cfe8ff');
+  const on = (t % 1) < .6;
+  if (on) glow(x - 58, y - 30, 70, 'rgba(255,60,50,.75)');
+  oval(x - 58, y - 30, 15, 15, on ? '#ff3b30' : '#7c2a2a');
+}
+function hand(x, y, turn, s = 1, point = false, flip = 1) {
+  g.save(); g.translate(x, y); g.rotate(turn); g.scale(s * flip, s);
+  if (point) box(20, -34, 118, 34, 17, SKIN);
+  box(-50, -42, 100, 86, 36, SKIN);
+  if (point) for (const i of [0, 1, 2]) { box(22, 0 + i * 17 - 4, 42 - i * 4, 22, 11, SKIN); path(`M26 ${i * 17 - 4} h30`, null, SHADE, 4); }
+  else for (const i of [0, 1, 2, 3]) { box(34, -40 + i * 21, 58 - Math.abs(i - 1.5) * 9, 21, 10, SKIN); path(`M42 ${-19 + i * 21} h34`, null, SHADE, 4); }
+  oval(8, -44, 36, 17, SKIN, -.5); path('M-18 -34 q22 -4 44 -18', null, SHADE, 4);
+  if (point) path('M116 -28 q14 8 0 20', null, '#e8b49a', 6);
+  g.restore();
+}
+function arm(x0, y0, x1, y1, bend, color = SAGE) {
+  const mx = (x0 + x1) / 2 + bend[0], my = (y0 + y1) / 2 + bend[1], ex = mix(mx, x1, .55), ey = mix(my, y1, .55);
+  path(`M${x0} ${y0} Q${mx} ${my} ${x1} ${y1}`, null, SKIN, 48);
+  path(`M${x0} ${y0} Q${mix(x0, mx, .9)} ${mix(y0, my, .9)} ${mix(mx, ex, .5)} ${mix(my, ey, .5)}`, null, color, 78);
+}
+/* Her head at (x, y): `lids` 0 shut to 1 open, `cross` turns the eyes to her nose, `lx`, `ly` look elsewhere. */
+function head(x, y, tilt, t, { lids = 1, cross = 0, lx = 0, ly = 0, mouth = 'flat', brow = 0, wide = 0, blink = true, asleep = false } = {}) {
+  g.save(); g.translate(x, y); g.rotate(tilt);
+  for (const s of [-1, 1]) {
+    for (const [dx, dy, r] of [[132, -96, 72], [170, -76, 46], [110, -140, 50], [158, -128, 46], [92, -112, 48]]) oval(s * dx, dy, r, r, HAIR);
+    path(`M${s * 116} -128 q${s * 30} -34 ${s * 62} -8`, null, 'rgba(150,90,110,.45)', 9);
+  }
+  oval(0, -18, 158, 150, HAIR);
+  box(-34, 108, 68, 66, 20, SHADE);
+  oval(-140, 26, 24, 34, SKIN); oval(140, 26, 24, 34, SKIN); path('M-146 18 q12 6 6 22 M146 18 q-12 6 -6 22', null, SHADE, 5);
+  path('M-142 -20 C-146 -132 146 -132 142 -20 C146 82 78 148 0 150 C-78 148 -146 82 -142 -20Z', SKIN);
+  g.save(); g.clip(new Path2D('M-142 -20 C-146 -132 146 -132 142 -20 C146 82 78 148 0 150 C-78 148 -146 82 -142 -20Z'));
+  glow(-120, 20, 210, 'rgba(255,205,130,.34)'); glow(160, 60, 170, 'rgba(90,40,120,.3)'); g.restore();
+  path('M-150 -6 C-166 -150 -40 -176 10 -150 C90 -184 172 -110 150 -6 C128 -70 98 -90 62 -92 C36 -60 -20 -52 -58 -64 C-44 -76 -40 -88 -36 -96 C-80 -62 -126 -56 -150 -6Z', HAIR);
+  path('M-20 -158 q-28 -44 18 -62 M40 -160 q10 -34 42 -30 M-132 -44 q-20 34 -8 74', null, HAIR, 10);
+  g.save(); g.translate(96, -90); g.rotate(.5); box(-36, -11, 72, 22, 11, '#ffd23f'); path('M-24 -2 h40', null, '#fff1b0', 4); g.restore();
+  const shut = asleep || (blink && (t % 3.1) > 2.98) || lids <= .08;
+  for (const s of [-1, 1]) {
+    const ex = s * 62, ey = 6, h = (34 + 9 * wide) * lids;
+    if (shut) path(`M${ex - 36} ${ey + 4} q36 ${asleep ? 24 : 16} 72 0`, null, INK, 8);
+    else {
+      g.save(); g.beginPath(); g.ellipse(ex, ey, 40, 34 + 9 * wide, 0, 0, 7); g.clip();
+      oval(ex, ey, 40, 34 + 9 * wide, '#fff8ee');
+      const px = ex - s * cross * 17 + lx * 13, py = ey + cross * 7 + ly * 11;
+      oval(px, py, 21, 23, '#5a3020'); oval(px, py, 11, 13, INK); oval(px - 8, py - 9, 7, 7, '#fff'); oval(px + 7, py + 7, 3, 3, '#fff');
+      const top = ey + 34 + 9 * wide - 2 * h - 4;
+      if (lids < 1) { g.fillStyle = SKIN; g.fillRect(ex - 46, ey - 50, 92, Math.max(0, top - ey + 50)); }
+      g.restore();
+      path(`M${ex - 40} ${ey - (lids < 1 ? h - 24 : 18 + 9 * wide)} q40 ${-22 * Math.max(.2, lids) - wide * 4} 80 0`, null, INK, 8);
+      path(`M${ex + s * 38} ${ey - 16 * lids} l${s * 13} -9`, null, INK, 5);
+    }
+    path(`M${ex - 34} ${-52 - brow * 20 - s * brow * 5} q34 ${-13 - wide * 8} 68 ${s * brow * 10}`, null, '#452530', 10);
+    oval(s * 94, 62, 26, 15, 'rgba(225,70,70,.32)');
+    for (const [dx, dy] of [[-18, -4], [0, 6], [17, -2]]) oval(s * 72 + dx, 52 + dy, 3.6, 3.6, '#8d4c38');
+  }
+  path('M-4 30 q20 26 -8 32', null, SHADE, 7);
+  if (mouth === 'o') oval(0, 100, 18, 22, '#6d2234');
+  else if (mouth === 'smile') { path('M-44 86 Q0 138 44 86 Q0 102 -44 86Z', '#6d2234'); path('M-26 96 q26 10 52 0', null, '#fff', 7); }
+  else if (mouth === 'tongue') { path('M-24 98 q24 -6 46 -2', null, '#6d2234', 8); oval(26, 102, 12, 9, '#e0717c'); }
+  else if (mouth === 'sleep') oval(4, 100, 9, 7 + 3 * Math.sin(t * 2), '#6d2234');
+  else path('M-24 100 q24 -9 46 2', null, '#6d2234', 8);
+  g.restore();
+}
+/* Her shoulders and dungarees, the neck's foot at (x, y). */
+function torso(x, y, lean = 0) {
+  path(`M${x - 128} ${y + 40} Q${x} ${y - 44} ${x + 128} ${y + 40} L${x + 152 - lean} ${y + 420} H${x - 162 - lean}Z`, SAGE);
+  path(`M${x - 84} ${y + 108} H${x + 84} L${x + 134 - lean} ${y + 420} H${x - 142 - lean}Z`, MUSTARD);
+  path(`M${x - 76} ${y + 112} L${x - 100} ${y + 4} M${x + 76} ${y + 112} L${x + 100} ${y + 4}`, null, MUSTARD, 30);
+  for (const s of [-1, 1]) oval(x + s * 72, y + 128, 13, 13, '#fff2bd');
+  path(`M${x - 46} ${y + 190} h92 v56 q-46 24 -92 0Z`, null, '#b97c17', 7);
+}
+function pencil(x, y, a) {
+  g.save(); g.translate(x, y); g.rotate(a); box(-70, -9, 130, 18, 3, '#e5483f'); path('M60 -9 L92 0 L60 9Z', '#f0c9a0'); path('M80 -3 L92 0 L80 3Z', INK); box(-84, -9, 16, 18, 4, '#d8d8e0'); g.restore();
+}
+
+/* 0 to 3.6: nose to nose with a bean. */
+function stare(t) {
+  const lean = ease(t / 2.4), rub = ease((t - 2.75) / .3);
+  g.save(); look(mix(440, 462, t / 3.6), mix(905, 892, t / 3.6), 1.34 + .1 * ease(t / 3.6));
+  room(t);
+  camera(130, 915, t);
+  third(772, 1190, t);
+  const hx = 620 - lean * 56, hy = 880 + lean * 12 + Math.sin(t * 2.4) * 4;
+  torso(hx + 34, hy + 140, 30);
+  const lids = t > 2.75 ? mix(.72, .08, rub) : mix(.95, .7, ease((t - 1.2) / 1.4));
+  head(hx, hy, -.07 - lean * .05 + (t < 2.75 ? Math.sin(t * 31) * .008 * ease(t / 2) : 0), t,
+    { lids, cross: 1, brow: -.5 + rub, mouth: t > 1.3 && t < 2.75 ? 'tongue' : 'flat', blink: false });
+  sill(1190);
+  /* the bean that stares back: it does not move by a hair */
+  const x = 300, y = 1066, nx = hx - 62, ny = hy + 52;
+  stem([[x, y], [x - 36, y - 90], [x + 44, ny + 60], [nx - 26, ny + 14]], 18, 8);
+  leaf(x - 12, y - 56, Math.PI + .3, .76); leaf(x + 2, y - 104, Math.PI + .9, .5);
+  tip(nx - 26, ny + 14, 1, 1.1);
+  pot(x, y, .82);
+  if (t > 1.5 && t < 2.8) { const k = (t - 1.5) / 1.3; path(`M${hx + 134} ${hy - 50 + k * 70} q17 26 0 36 q-17 -10 0 -36Z`, '#aee2f4'); }
+  if (t > 2.75) { arm(hx + 150, hy + 420, hx + 76, hy + 40 + Math.sin(t * 20) * 8, [150, 30]); hand(hx + 76, hy + 34 + Math.sin(t * 20) * 8, -2.2, 1.05); }
+  g.restore();
+}
+/* The tablet: her recording on top, FilmCraft's own timeline below. `fast` once the speed is changed. */
+function tablet(t) {
+  const click = 7.75, fast = t >= click;
+  g.fillStyle = '#8d5a46'; g.fillRect(0, 0, 1080, 1920);
+  for (let i = 0; i < 10; i++) path(`M-50 ${i * 210 + 40} q600 ${40 * rnd(i) - 20} 1200 0`, null, 'rgba(60,25,25,.25)', 6);
+  g.save(); look(540, 960, 1 + .045 * ease((t - 3.6) / 4));
+  box(62, 420, 956, 1010, 56, '#17131f'); box(88, 446, 904, 958, 30, '#232430');
+  /* the recording: two beans, standing as still as ever */
+  g.save(); g.beginPath(); g.roundRect(236, 470, 608, 474, 16); g.clip(); g.translate(236, 470); g.scale(608 / 1080, 608 / 1080);
+  plate(fast ? (t - click) * 1000 : 700 + drag(t) * 60); g.restore();
+  g.font = '32px "Archivo Black"'; g.fillStyle = '#b9bdd6'; g.textAlign = 'left'; g.fillText('FilmCraft', 112, 986);
+  const clock = (s) => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  g.textAlign = 'right'; g.fillStyle = '#ffd166'; g.fillText(fast ? '0:00:05' : clock(5400 * drag(t)), 968, 986);
+  /* the strip, FilmCraft's own pixels, over the whole ruler; afterwards one thousandth of it */
+  const x = 112, w = 856, y = 1012, h = 209;
+  box(x - 8, y - 8, w + 16, h + 16, 14, '#1d1d1d');
+  /* its ruler and video track; the clip is 1,359 of the window's pixels long, and 12 afterwards */
+  const shrink = ease((t - click) / .5), img = shrink >= 1 ? shots.after : shots.before, k = w / 1382;
+  if (img) {
+    g.drawImage(img, 408, 60, 1382, 338, x, y, w, h);
+    if (shrink > 0 && shrink < 1) {
+      g.fillStyle = '#1d1d1d'; g.fillRect(x, y + 218 * k, w, 120 * k);
+      g.drawImage(shots.before, 408, 278, 1359, 120, x, y + 218 * k, mix(1359, 12, shrink) * k, 120 * k);
+    }
+  }
+  const wide = mix(1359 * k, 12 * k, shrink);
+  g.strokeStyle = '#8fd6ff'; g.lineWidth = 6; g.strokeRect(x, y + 218 * k, Math.max(wide, 12), 120 * k);
+  if (fast) {
+    g.setLineDash([18, 12]); g.strokeStyle = 'rgba(255,209,102,.8)'; g.lineWidth = 5; g.strokeRect(x, y + 136, 842, 74); g.setLineDash([]);
+    if (shrink >= 1) {
+      const k = back((t - click - .5) / .3);
+      g.save(); g.translate(570, 1175); g.scale(k, k); g.textAlign = 'center'; g.font = '84px "Archivo Black"'; g.fillStyle = '#ffd166'; g.fillText('1000×', 0, 28); g.restore();
+      path(`M400 1184 H${x + 30} m0 0 l24 -18 m-24 18 l24 18`, null, '#ffd166', 9);
+    }
+  }
+  const px = x + w * (fast ? 0 : drag(t));
+  g.fillStyle = '#ff5a4e'; g.fillRect(px - 4, y + 20, 8, h - 20); path(`M${px - 20} ${y + 2} h40 l-20 26Z`, '#ff5a4e');
+  /* the knob she presses */
+  const press = clamp(1 - Math.abs(t - click) / .14);
+  box(330, 1244 + press * 8, 420, 112, 56, fast ? '#3f9a52' : '#4a4d66');
+  g.textAlign = 'center'; g.font = '44px "Archivo Black"'; g.fillStyle = '#fff'; g.fillText('speed', 540, 1316 + press * 8);
+  g.restore();
+  /* her finger: along the strip, along it again, and down on the knob */
+  let fx, fy;
+  if (t < 6.9) { fx = 112 + 856 * drag(t); fy = 1190; }
+  else if (t < 8.4) { const k = ease((t - 6.9) / .7); fx = mix(112 + 856 * drag(6.9), 660, k); fy = mix(1190, 1330, k) - Math.sin(k * Math.PI) * 60; }
+  else { const k = ease((t - 8.4) / .4); fx = mix(660, 900, k); fy = mix(1330, 1700, k); }
+  g.save(); g.translate(fx, fy); arm(330, 1120, 46, 96, [60, -10]); hand(20, 78, -1.9, 1.35, true); g.restore();
+}
+/* Where the playhead is, as a share of the strip: she drags it to and fro. */
+function drag(t) {
+  if (t < 4.2) return .03;
+  if (t < 5.5) return mix(.03, .78, ease((t - 4.2) / 1.3));
+  if (t < 5.9) return .78;
+  return mix(.78, .14, ease((t - 5.9) / .9));
+}
+/* How far round each of the two shoots is, `s` seconds into the recording: a round takes 5400 s. */
+const ROUND = 5400;
+const angle = (s) => -Math.PI / 2 + 2 * Math.PI * s / ROUND;
+/* The camera's picture: two beans against the window, 1080 by 840. */
+function plate(s) {
+  g.fillStyle = '#f6dca4'; g.fillRect(0, 0, 1080, 840); box(90, -40, 900, 700, 20, '#a9dcea'); path('M540 -40 V660 M90 330 H990', null, '#fbf1dc', 24);
+  g.fillStyle = '#a96b46'; g.fillRect(0, 710, 1080, 130);
+  bean(300, 640, angle(s), 190, 470); bean(780, 640, Math.PI - angle(s) + .0, 190, 470);
+  pot(300, 640, .78); pot(780, 640, .78);
+}
+window.source = (s) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1080, 1920); plate(s); };
+
+/* The pots on the sill: `push` moves the right one a thumb toward the left one. */
+const LX = 290, RX = 790, GAP = 140;
+const REACH = (RX - LX - GAP) / 2;
+/* Time-lapse: the two shoots, from each side, meet in the middle once a round (5.4 s) at `meet`. */
+function swing(t, meet) { return 2 * Math.PI * (t - meet) / 5.4; }
+function pair(t, meet, push = 0) {
+  const th = swing(t, meet);
+  const a = bean(LX, 1150, th, REACH, 500);
+  const b = bean(RX - push * GAP, 1150, Math.PI - th, REACH, 500);
+  return [a, b];
+}
+function potsFront(push = 0) { pot(LX, 1150); pot(RX - push * GAP, 1150); }
+/* A gap, or a touch, marked between the two tips. */
+function mark(a, b, k) {
+  if (k <= 0 || b[0] - a[0] < 30) return;
+  const x0 = a[0] + 40, x1 = b[0] - 40, y = a[1] + 6;
+  g.save(); g.globalAlpha = k;
+  path(`M${x0} ${y} H${x1} M${x0 + 14} ${y - 13} L${x0} ${y} l14 13 M${x1 - 14} ${y - 13} L${x1} ${y} l-14 13`, null, '#e5483f', 8);
+  g.restore();
+}
+/* 8.2 to 14.8: the hour made a few seconds. */
+function lapse(t) {
+  const meet = 9.7;
+  g.save(); look(540, mix(855, 830, ease((t - 8.2) / 6)), mix(1.12, 1.24, ease((t - 8.2) / 6)));
+  room(t, 0, (t - 8.2) * .16);
+  if (t > 12.2) {
+    const up = back((t - 12.2) / .6);
+    torso(540, mix(1500, 900, up));
+    head(540, mix(1320, 760, up), .03, t, { wide: ease((t - 12.6) / .3), brow: .9, mouth: 'o', ly: .7, lx: Math.sin(t * 3) * .4 });
+  }
+  third(985, 1190, t);
+  sill(1300);
+  const [a, b] = pair(t, meet);
+  potsFront();
+  mark(a, b, clamp(1 - Math.abs(t - meet) / .9));
+  if (t > 13.3) { const k = ease((t - 13.3) / .4), hy = mix(1600, 885, k); arm(720, 1330, 556, hy + 40, [160, 0]); hand(548, hy + 8, -1.85, 1.15); }
+  g.restore();
+}
+/* 14.8 to 18.6: no tool; she pushes the pot by one thumb, with both hands. */
+function push(t) {
+  const p = ease((t - 16.2) / 1.5) + (t > 16.2 && t < 17.7 ? Math.sin(t * 34) * .015 : 0);
+  const x = RX - p * GAP;
+  g.save(); look(mix(725, 700, p), 955, 1.14);
+  room(t);
+  third(1030, 1190, t);
+  const reachIn = ease((t - 14.9) / .9);
+  torso(1020 - p * 50, 800, -40);
+  head(mix(1040, 1000, reachIn) - p * 46, mix(690, 740, reachIn), -.16 * reachIn, t, { brow: -.7, mouth: 'tongue', lx: -1, ly: .9, lids: .85 });
+  sill(1300);
+  bean(LX, 1150, -1.2, REACH, 500); bean(x, 1150, -1.9, REACH, 500);
+  potsFront(p);
+  /* scrape marks and where the pot stood */
+  if (p > .03) { g.setLineDash([12, 10]); path(`M${RX + 92} 1150 L${RX + 70} 1300`, null, '#fbf1dc', 7); g.setLineDash([]);
+    for (let i = 0; i < 3; i++) path(`M${x + 120 + i * 18} ${1270 + i * 12} h${40 * p}`, null, '#fbf1dc', 6); }
+  const hx = mix(1140, x + 108, reachIn);
+  arm(1070 - p * 50, 910, hx + 26, 1190, [90, -30]); hand(hx + 16, 1185, Math.PI, 1.05);
+  arm(950 - p * 50, 930, mix(1100, x + 62, reachIn), 1262, [60, 80]); hand(mix(1090, x + 62, reachIn), 1262, Math.PI + .25, 1.0);
+  /* one thumb, measured */
+  if (t > 17.75) { g.globalAlpha = ease((t - 17.75) / .2); path(`M${x + 92} 1102 H${RX + 92} M${x + 92} 1082 v40 M${RX + 92} 1082 v40`, null, '#e5483f', 9); g.globalAlpha = 1; }
+  g.restore();
+}
+/* 18.6 to 21.6: a touch, a start, a turn, and round each other. */
+function meetBeans(t) {
+  const u = t - 18.6, touch = 1.0;
+  g.save(); look(540, mix(820, 690, ease(u / 3)), mix(1.2, 1.62, ease((u - .7) / 1.6)));
+  room(t, 0, .4 + u * .16);
+  third(985, 1190, t);
+  sill(1300);
+  const rx = RX - GAP;
+  if (u < touch) { bean(LX, 1150, swing(u, touch), REACH, 500); bean(rx, 1150, Math.PI - swing(u, touch), REACH, 500); }
+  else {
+    const start = Math.sin(clamp((u - touch) / .35) * Math.PI) * 26, k = ease((u - touch - .35) / 1.7);
+    const mid = (LX + rx) / 2, top = 650;
+    for (const [x, dir] of [[LX, 1], [rx, -1]]) {
+      const at = stem([[x, 1150], [x - 26, 925], [x + dir * 90, 700], [mid - dir * start, top]], 19, 11);
+      if (k <= .1) tip(mid - dir * start, top, dir, .9);
+      for (const [v, side, s] of [[.22, -1, 1.05], [.34, 1, .95], [.55, -dir, .7], [.74, -dir, .5]]) { const p = at(v); leaf(p[0], p[1], side < 0 ? Math.PI + .35 : -.35, s, side < 0 ? '#4aa85a' : LEAF); }
+    }
+    /* the braid climbs from where they met */
+    for (const dir of [1, -1]) {
+      g.strokeStyle = dir > 0 ? '#77c25c' : LEAF; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath();
+      for (let i = 0; i <= 90; i++) { const v = i / 90 * k, x = mid - dir * start * (1 - v) + Math.sin(v * 15) * 44 * dir * Math.min(1, v * 8), y = top - v * 250; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+      if (k > .1) tip(mid + Math.sin(k * 15) * 44 * dir, top - k * 250, Math.cos(k * 15) * dir >= 0 ? 1 : -1, .8);
+    }
+    for (const v of [.3, .62, .9]) if (k > v) { const s = back((k - v) * 6) * .4; leaf(mid - 30, top - v * 250, Math.PI + .5, s, '#8ed06a'); leaf(mid + 30, top - v * 250 - 24, -.6, s, '#8ed06a'); }
+    for (let i = 0; i < 7; i++) { const q = clamp((u - touch) / .5); if (q < 1) { const a = i * .9, r = 40 + q * 90; path(`M${mid + Math.cos(a) * r} ${top + Math.sin(a) * r} l${Math.cos(a) * 30 * (1 - q)} ${Math.sin(a) * 30 * (1 - q)}`, null, '#fff', 9); } }
+  }
+  potsFront(1);
+  g.restore();
+}
+/* 21.6 to 30: asleep on the sill, and the third bean finds her finger. */
+function night(t) {
+  const u = t - 21.6, wind = ease((u - 1.2) / 2.2);
+  const out = ease((t - 25.0) / 1.4);
+  g.save(); const close = ease((u - .5) / 1.3) * (1 - out);
+  look(mix(mix(520, 530, close), 540, out), mix(mix(1015, 1065, close), 1000, out), mix(mix(1.5, 1.95, close), 1.04, out) + .03 * ease((t - 26) / 4));
+  room(t, 1);
+  const breathe = Math.sin(t * 1.9) * 6;
+  torso(670, 990 + breathe * .5, -30);
+  sill(1190, 1);
+  /* the two, round each other in the dark */
+  for (const dir of [1, -1]) {
+    g.strokeStyle = dir > 0 ? '#77c25c' : LEAF; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath();
+    for (let i = 0; i <= 70; i++) { const v = i / 70, x = 190 + dir * (1 - clamp(v * 3)) * 70 + Math.sin(v * 17) * 30 * dir, y = 1060 - v * 560; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+  }
+  for (const [y, s] of [[960, 1], [850, .8], [730, .7], [620, .5]]) { leaf(180, y, Math.PI + .3, s, '#4aa85a'); leaf(200, y - 40, -.4, s * .8); }
+  tip(192, 498, 1, .9); pot(90, 1076, .7); pot(225, 1076, .7);
+  /* her head on her folded arm, one finger out over the sill */
+  head(662, 1032 + breathe, .34, t, { asleep: true, mouth: 'sleep', brow: .2 });
+  path('M900 1140 Q790 1225 610 1185', null, SKIN, 62); path('M915 1130 Q840 1205 730 1210', null, SAGE, 92);
+  pencil(600, 1215, .12);
+  g.fillStyle = 'rgba(30,34,120,.24)'; g.fillRect(-900, -600, 2900, 3100);
+  /* her hand and the third bean stay in the warm light: the finger is what the last turn is about */
+  glow(450, 1125, 190, 'rgba(255,215,150,.5)');
+  third(300, 1150, t, wind, 396, 1134);
+  g.save(); g.shadowColor = 'rgba(40,10,40,.7)'; g.shadowBlur = 14;
+  box(486, 1102, 130, 92, 40, '#d29270'); box(384, 1109, 150, 50, 25, '#d29270'); g.restore();
+  path('M392 1122 q12 -9 30 -7', null, '#f2c3a8', 9);
+  for (const i of [0, 1]) { box(476, 1158 + i * 21, 84, 24, 12, '#bd7c5e'); path(`M490 ${1158 + i * 21} h52`, null, '#8e5040', 3); }
+  if (wind > .5) coils(412, 1134, (wind - .5) / .5);
+  glow(190, 450, 900, 'rgba(120,150,255,.14)');
+  glow(470, 1120, 170, 'rgba(255,220,160,.42)');
+  for (let i = 0; i < 9; i++) { const x = 100 + rnd(i) * 800 + Math.sin(t * .8 + i) * 40, y = 560 + rnd(i + 20) * 520 + Math.cos(t * 1.1 + i * 2) * 26; glow(x, y, 22, `rgba(255,235,150,${.25 + .5 * Math.sin(t * 3 + i * 1.7) ** 2})`); }
+  for (let i = 0; i < 3; i++) { const k = ((t * .45 + i / 3) % 1); g.font = `${30 + k * 30}px "Archivo Black"`; g.fillStyle = `rgba(255,255,255,${(1 - k) * .8})`; g.fillText('z', 800 + k * 80, 900 - k * 140); }
+  g.restore();
+  if (t > 26) {
+    g.globalAlpha = ease((t - 26) / .5); g.font = '76px "Archivo Black"'; g.textAlign = 'center';
+    g.lineWidth = 16; g.strokeStyle = 'rgba(20,14,44,.85)'; g.strokeText('moody.tools', 520, 1530); g.fillStyle = '#ffd166'; g.fillText('moody.tools', 520, 1530); g.globalAlpha = 1;
+  }
+}
+window.frame = (t) => {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.textAlign = 'left';
+  if (t < 3.6) stare(t); else if (t < 8.6) tablet(t); else if (t < 14.8) lapse(t); else if (t < 18.6) push(t); else if (t < 21.6) meetBeans(t); else night(t);
+};
+</script>

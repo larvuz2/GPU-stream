@@ -1,0 +1,20 @@
+{
+ "card": "V158",
+ "title": "The two beans that kept missing each other",
+ "style": "flat code drawing, with the real FilmCraft's timeline",
+ "feature": "FilmCraft: speed (a long recording made a thousand times as fast)",
+ "takeaway": "After this, you know that a climbing bean goes round in circles, about once in an hour and a half, until it finds something to hold.",
+ "claims": [
+  {"text": "FilmCraft makes a recording a thousand times as fast.", "source": "src/beans/cut.py in FilmCraft 0.20.1: clip.speedDuration at 100000 percent made 5400 s into 5.40 s, mean difference 0.52 of 255 from the frames it should keep. The command was sent by script, not by Moody's agent. FilmCraft's page on moody.tools was not opened in this shift."},
+  {"text": "The timeline shown (the long strip and the sliver) is FilmCraft's own Timeline panel, cut and scaled; the tablet, the preview's frame, the 'speed' button, the clock, the dashed outline, and '1000x' are the film's own.", "source": "src/beans/stage.html"},
+  {"text": "Climbing beans turn in circles until they touch something to climb.", "source": "seat 12's stories-11.md, by search summaries: https://www.circumnutation.umcs.lublin.pl/en/plants/phaseolus"},
+  {"text": "About once in an hour and a half (the takeaway, and the speed the beans turn at).", "source": "the same search summaries; no page was opened in this shift"},
+  {"text": "The beans in the recording are drawn by the film, not filmed; that they reach for each other, and that one holds a finger, is the story, and no line says it of real beans.", "source": "the story"}
+ ],
+ "cta": {"angle": "callback", "words": "In a chat, a cartoon grows once you describe your laziest plant.", "at": 25.5},
+ "cues": {"stare": 0.0, "she drags the playhead": 4.2, "the click, the strip snaps short": 7.75, "the tips miss": 9.7, "she pushes the pot": 16.2, "they touch": 19.6, "night": 21.6, "the small bean takes her finger": 23.5},
+ "credits": ["Instruments: FluidR3 GM (MIT)", "Voice: Kokoro (Apache-2.0)", "FilmCraft 0.20.1"],
+ "seconds": 30.0,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/06-demo-maker/src/beans/render.sh <empty folder>"
+}
