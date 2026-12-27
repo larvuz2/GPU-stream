@@ -48,8 +48,8 @@ APRON = (244, 226, 196)
 WOOD = (146, 96, 66)
 
 # Seconds: each piece of washing arrives, the flag is planted and taken, and the card turns.
-SOCK, SECOND, SHIRT, PANTS, SHEET, TOP, TAKE, TURN = 0.45, 3.3, 5.6, 8.2, 11.0, 13.6, 15.6, 17.0
-TEA = 21.6
+SOCK, SECOND, SHIRT, PANTS, SHEET, TOP, TAKE, TURN = 0.45, 3.3, 5.6, 8.2, 11.0, 13.4, 15.5, 17.0
+TEA = 20.1
 
 
 def span(t: float, start: float, length: float) -> float:
@@ -272,8 +272,8 @@ def snow(stage: Stage, t: float, amount: int = 110) -> None:
         stage.line([(px + r * 4, py - r * 1.7), (px, py)], (246, 248, 255), r, 0.65)
 
 
-def peak(stage: Stage, t: float, tip=(790.0, 560.0), hidden=None) -> None:
-    """The mountain seen from the near side. `hidden` draws whatever stands behind the ridge."""
+def peak(stage: Stage, t: float, tip=(790.0, 560.0), hidden=None, flat: bool = False) -> None:
+    """The mountain seen from the near side. `hidden` draws whatever stands behind the ridge; `flat` widens the top."""
     x, y = tip
     smoke(stage, x + 120, y + 130, t)
     for bx, by, bw, color in ((-40, y + 520, 420, (118, 122, 176)), (1110, y + 640, 380, (132, 130, 180))):
@@ -282,6 +282,16 @@ def peak(stage: Stage, t: float, tip=(790.0, 560.0), hidden=None) -> None:
         hidden(stage)
     face = [(-260, y + 1100), (80, y + 700), (250, y + 560), (430, y + 300), (560, y + 250), (x - 40, y + 14), (x, y),
             (x + 36, y + 22), (x + 110, y + 240), (x + 190, y + 330), (x + 240, y + 700), (x + 420, y + 1200), (x + 500, 2300), (-260, 2300)]
+    if flat:
+        face = [(-260, y + 1100), (-40, y + 420), (170, y + 6), (400, y - 6), (640, y + 4), (830, y), (900, y + 130), (960, y + 420), (1140, y + 1200), (1200, 2300), (-260, 2300)]
+        stage.sheet(face, ICE, 0.45, 24, 0.4)
+        stage.sheet([(640, y + 4), (830, y), (900, y + 130), (960, y + 420), (1140, y + 1200), (1200, 2300), (760, 2300), (720, y + 600)], ICE_DARK, 0.0, 1, 0.1)
+        stage.sheet([(170, y + 6), (400, y - 6), (640, y + 4), (830, y), (890, y + 112), (800, y + 70), (740, y + 150), (640, y + 74), (520, y + 130),
+                     (420, y + 66), (300, y + 160), (220, y + 70), (120, y + 126)], SNOW, 0.25, 9, 0.3)
+        rng = np.random.default_rng(9)
+        for px, py, w in zip(rng.uniform(40, 1000, 16), rng.uniform(y + 280, 2000, 16), rng.uniform(40, 120, 16)):
+            stage.sheet([(px - w, py), (px - w * 0.2, py - w * 0.45), (px + w, py - w * 0.1), (px + w * 0.3, py + w * 0.18)], SNOW, 0.3, 10, 0.3)
+        return
     stage.sheet(face, ICE, 0.45, 24, 0.4)
     shade = [(x, y), (x + 36, y + 22), (x + 110, y + 240), (x + 190, y + 330), (x + 240, y + 700), (x + 420, y + 1200), (x + 500, 2300),
              (x + 60, 2300), (x + 20, y + 900), (x - 70, y + 520), (x + 20, y + 300)]
@@ -416,36 +426,62 @@ def flag(stage: Stage, x: float, y: float, s: float, t: float, wind: float = 1.0
     stage.line(np.stack([cx + r * np.cos(a) * s, cy + r * np.sin(a) * s + np.sin((x - cx - r * np.cos(a)) / (250 * s) * 7 - t * 9) * 8 * wind], 1), (246, 182, 60), 14 * s)
 
 
+def her_arm(stage: Stage, x: float, y: float) -> None:
+    """Her sleeve and cuff, coming up from the far side to a hand at `(x, y)`."""
+    stage.sheet(tube([(1220, y + 330), (x + 190, y + 150), (x + 30, y + 10)], [70, 46, 32])[0], DRESS, 0.3, 8, 0.3)
+    stage.sheet(tube([(x + 66, y + 34), (x + 28, y + 10)], [42, 40])[0], APRON, 0.25, 6, 0.3)
+
+
+def her_hand(stage: Stage, x: float, y: float) -> None:
+    """Her fingers wrapped round the pole at `(x, y)`, the thumb over them."""
+    stage.sheet(oval(x + 16, y + 4, 34, 40), SKIN, 0.3, 7, 0.3)
+    for k in range(4):
+        fy = y - 30 + 20 * k
+        stage.sheet(tube([(x + 22, fy), (x - 8, fy - 2), (x - 28, fy + 6)], [11, 10, 9])[0], SKIN, 0.3, 4, 0.3)
+    stage.sheet(tube([(x + 26, y - 30), (x + 6, y - 52), (x - 10, y - 48)], [13, 11, 9])[0], SKIN, 0.3, 4, 0.3)
+
+
 def topped(stage: Stage, t: float) -> None:
-    """The summit: the flag goes in, he is proud, and a hand from the other side takes it."""
+    """The summit: he rams the flag in and lets go, and her hand takes it down behind the ridge with a tidy tug."""
     sky(stage, t, 0.6)
-    tip = (540.0, 1130.0)
-    plant = spring((t - TOP - 0.25) / 0.5)
-    taken = span(t, TAKE + 0.25, 0.45)
-    pole = (850.0 + 260 * taken, 620.0 + 100 * min(1.0, plant) + 620 * taken**2)
+    top = 1134.0
+    plant = span(t, TOP + 0.2, 0.3)
+    let = span(t, TOP + 0.9, 0.35)
+    reach = span(t, TAKE - 0.6, 0.55)
+    lift = 55 * span(t, TAKE + 0.15, 0.25)
+    sink = span(t, TAKE + 0.55, 0.65)
+    px = 750.0 + 210 * sink
+    py = top - 480 - 90 * (1 - plant) - lift + 700 * sink**1.5
+    grab = (mix(1010.0, px, reach), mix(1420.0, top - 190 - lift + 700 * sink**1.5, reach))
+
+    def pole(st: Stage) -> None:
+        st.line([(px, py - 10), (px, py + 500)], WOOD, 18)
+        st.flat(oval(px, py - 20, 20, 20), RED)
+        flag(st, px - 6, py + 8, 1.05, t, 1.0)
 
     def behind(st: Stage) -> None:
-        reach = span(t, TAKE - 0.45, 0.45)
-        if reach > 0 and t < TURN:
-            hx = mix(960.0, pole[0] + 6, reach)
-            hy = mix(1500.0, pole[1] + 260, reach)
-            st.sheet(tube([(1200, 1760), (hx + 160, hy + 130), (hx, hy)], [86, 58, 38])[0], DRESS, 0.3, 8, 0.3)
-            st.sheet(oval(hx, hy, 58, 54), SKIN, 0.35, 8, 0.3)
+        if lift > 1:
+            pole(st)
+        if reach > 0:
+            her_arm(st, *grab)
+            if lift > 1:
+                her_hand(st, *grab)
 
-    peak(stage, t, tip, behind)
-    stage.line([(pole[0], pole[1] - 20), (pole[0] + 30 * taken, pole[1] + 430)], WOOD, 18)
-    stage.flat(oval(pole[0], pole[1] - 30, 20, 20), RED)
-    flag(stage, pole[0] - 6, pole[1], 1.05, t, 1.0)
-    if TAKE - 0.02 < t < TURN:
-        stage.sheet(oval(pole[0] + 16, pole[1] + 270, 36, 56, 20), SKIN, 0.3, 6, 0.3)
-    stun = span(t, TAKE + 0.45, 0.2)
-    proud = span(t, TOP + 0.6, 0.4) * (1 - stun)
-    grip = ((pole[0] - 390) / 1.05, (pole[1] + 200 - 800) / 1.05)
-    right = (mix(grip[0], 190, taken), mix(grip[1], -90, taken))
+    peak(stage, t, (540.0, top), behind, flat=True)
+    if lift <= 1:
+        pole(stage)
+        stage.sheet(oval(px, top + 6, 46, 16), SNOW, 0.2, 5, 0.3)
+        if reach > 0:
+            her_hand(stage, *grab)
+    stun = span(t, TAKE + 0.5, 0.2)
+    proud = let * (1 - stun)
+    grip = ((px - 330) / 1.05, (py + 250 - 800) / 1.05)
+    right = [mix(grip[0], 180, let), mix(grip[1], -230, let)]
+    right = (mix(right[0], 230, stun), mix(right[1], -40, stun))
     left = (mix(-190, -130, proud), mix(20, 80, proud))
-    climber(stage, 390.0, 800.0, 1.05, t, (left, right), ((-70, 310), (130, 318)), lean=-6 * proud + 8 * stun,
-            look=(mix(0.4, 1.0, stun), mix(-0.3 * proud, 0.7, stun)), brow=mix(-0.2, 1.4, stun), mouth=0.75 * stun, smile=proud,
-            lid=1.0 - 0.9 * proud)
+    climber(stage, 330.0, 800.0, 1.05, t, (left, right), ((-70, 310), (130, 318)), lean=-6 * proud + 8 * stun,
+            look=(mix(0.4, 1.0, max(stun, reach)), mix(-0.3 * proud, 0.7, stun)), brow=mix(-0.2, 1.4, stun), mouth=0.75 * stun, smile=proud,
+            lid=1.0 - 0.9 * proud * (1 - reach))
     snow(stage, t, 70)
 
 
@@ -481,6 +517,15 @@ def garden(stage: Stage, t: float) -> None:
         stage.glow(160 + k * 230, 240 + 90 * (k % 2), 170, (255, 240, 214), 0.55)
     stage.glow(960, 330, 330, (255, 214, 130), 0.8)
     for base, color, amp in ((760, (150, 176, 190), 90), (900, (158, 188, 110), 60), (1060, GRASS, 40)):
+        if base == 1060:
+            # The same summit, seen from the garden side, with his rope still on it and his prints coming down.
+            stage.sheet([(-200, 1250), (-60, 800), (110, 600), (170, 560), (230, 590), (330, 790), (520, 1250)], ICE, 0.35, 18, 0.35)
+            stage.sheet([(170, 560), (230, 590), (330, 790), (520, 1250), (300, 1250), (220, 800)], ICE_DARK, 0.0, 1, 0.1)
+            stage.sheet([(62, 660), (110, 600), (170, 560), (230, 590), (282, 690), (228, 668), (196, 730), (150, 660), (104, 712)], SNOW, 0.25, 8, 0.3)
+            stage.line(spline([(176, 566), (240, 740), (206, 900), (300, 1060)], closed=False), ROPE, 9)
+            stage.flat(oval(176, 566, 15, 15), INK)
+            for k in range(7):
+                stage.flat(oval(196 + 22 * k + 16 * (k % 2), 700 + 62 * k, 15, 9, 30), SNOW_SHADE)
         edge = [(x, base + amp * math.sin(x * 0.0055 + base)) for x in range(-200, 1400, 80)]
         stage.sheet([*edge, (1400, 2200), (-200, 2200)], color, 0.25, 14, 0.3)
     # The house, whose chimney made the thread of smoke.
@@ -495,7 +540,7 @@ def garden(stage: Stage, t: float) -> None:
     for wx in (-85, 80):
         stage.sheet([(hx + wx - 26, hy - 26), (hx + wx + 26, hy - 26), (hx + wx + 26, hy + 30), (hx + wx - 26, hy + 30)], (250, 206, 110), 0.2, 4)
         stage.line([(hx + wx, hy - 26), (hx + wx, hy + 30)], WOOD, 6)
-    cow(stage, 250, 940, t)
+    cow(stage, 560, 930, t)
     rng = np.random.default_rng(31)
     for x, y, c in zip(rng.uniform(0, 1080, 90), rng.uniform(1180, 1880, 90), rng.integers(0, 3, 90)):
         sway = 4 * math.sin(t * 2.4 + x)
@@ -510,64 +555,68 @@ def garden(stage: Stage, t: float) -> None:
 
     stage.line([(x, rope_y(x)) for x in range(50, 1031, 35)], (110, 80, 60), 8)
     flap = math.sin(t * 4)
-    bedsheet(stage, 170, rope_y(170) + 130, 230, 250, t * 0.6)
-    shirt(stage, 385, rope_y(385) + 96, 0.62, 7 + 6 * flap, t)
-    pants(stage, 562, rope_y(562) + 80, 0.56, 8 + 5 * flap, t, 0.45)
-    pegged = span(t, TURN + 0.7, 0.5)
-    pants(stage, 932, rope_y(932) + 80, 0.56, 6 - 5 * flap, t + 1, 0.45)
-    flag(stage, 848, rope_y(770) + 4, 0.66, t, 0.8)
-    gone = min(1.0, max(0.0, (t - 23.0) / 2.4))
-    sock(stage, 978, rope_y(978) + 76, 0.55, 8 + 8 * flap, t)
-    for px in (90, 250, 345, 425, 520, 605, 690, 820, 895, 970):
-        lift = 40 * (1 - pegged) if px in (690, 820) else 0
+    bedsheet(stage, 140, rope_y(140) + 120, 190, 230, t * 0.6)
+    shirt(stage, 300, rope_y(300) + 90, 0.56, 7 + 6 * flap, t)
+    sock(stage, 410, rope_y(410) + 72, 0.55, 8 + 8 * flap, t)
+    pants(stage, 522, rope_y(522) + 80, 0.52, 8 + 5 * flap, t, 0.4)
+    pants(stage, 850, rope_y(850) + 80, 0.52, 6 - 5 * flap, t + 1, 0.4)
+    flag(stage, 768, rope_y(690) + 4, 0.66, t, 0.8)
+    pegged = span(t, TURN + 0.6, 0.35)
+    for px in (80, 200, 250, 350, 410, 490, 556, 610, 760, 816, 884):
+        lift = 34 * (1 - pegged) if px == 760 else 0
         stage.sheet([(px - 8, rope_y(px) - 26 - lift), (px + 8, rope_y(px) - 26 - lift), (px + 6, rope_y(px) + 24 - lift), (px - 6, rope_y(px) + 24 - lift)],
                     (230, 180, 100), 0.25, 4)
-    # She pegs the flag, then pours him a cup; he holds the basket of pegs, then takes the cup.
-    pour = span(t, TEA, 0.5)
-    cup = (500.0, 1600.0)
-    peg = (798.0, rope_y(798) + 4)
-    down = span(t, TEA - 0.45, 0.45)
-    pot = (mix(peg[0], 586.0, down), mix(peg[1], 1530.0, down))
-    # She pegs from a stool and steps off it to pour.
-    gx, gy = mix(900.0, 800.0, down), mix(1345.0, 1545.0, down) - 40 * bump(t, TEA - 0.45, 0.45)
-    stage.sheet([(830, 1686), (1010, 1686), (1000, 1716), (840, 1716)], WOOD, 0.35, 10)
-    for px in (856, 984):
-        stage.line([(px, 1710), (px + (px - 920) * 0.25, 1895)], WOOD, 18)
-    right = (mix(1002.0, 880.0, down), mix(rope_y(1002) + 4, 1625.0, down))
-    granny(stage, gx, gy, 1.12, t, pot, right, look=(-0.7, mix(-0.8, 0.2, pour)))
-    stage.sheet([(930, 1750), (1060, 1750), (1050, 1770), (940, 1770)], WOOD, 0.35, 10)
-    for px in (945, 1045):
-        stage.line([(px, 1765), (px, 1860)], WOOD, 14)
-    stage.line([(1045, 1610), (1045, 1765)], WOOD, 16)
-    stage.line([(985, 1635), (1045, 1630)], WOOD, 26)
-    take = span(t, TEA - 0.2, 0.5)
-    hand_r = (mix(380.0, cup[0] - 34, take), mix(1560.0, cup[1] + 10, take))
-    cx, cy, s = 250.0, 1590.0, 0.95
-    hands = [(-150, 40), ((hand_r[0] - cx) / s, (hand_r[1] - cy) / s)]
+    # She puts in the last peg, sees him, comes down to the table, and hands him a cup before she pours.
+    seen = span(t, TURN + 1.2, 0.35)
+    walk = span(t, TURN + 1.8, 1.0)
+    give = span(t, TEA + 0.1, 0.45)
+    pour = span(t, TEA + 0.75, 0.4)
+    gx = mix(948.0, 800.0, walk)
+    gy = mix(1275.0, 1545.0, walk) - 24 * abs(math.sin(walk * 3 * math.pi))
+    gs = mix(0.98, 1.12, walk)
+    table = (560.0, 1690.0)
+    stage.line([(table[0], table[1]), (table[0], 1850)], WOOD, 22)
+    stage.sheet(oval(table[0], table[1], 130, 30), WOOD, 0.35, 10, 0.3)
+    carry = span(t, TURN + 2.8, 0.3)
+    peg_hand = (762.0, rope_y(760) - 16)
+    hip_left = (gx - 100 * gs, gy + 90)
+    left = (mix(peg_hand[0], hip_left[0], seen), mix(peg_hand[1], hip_left[1], seen))
+    pot_at = (mix(table[0] + 50, 640.0, carry), mix(table[1] - 56, 1530.0, carry))
+    cup_table = (table[0] - 60, table[1] - 52)
+    cup_hers = (622.0, 1570.0)
+    cup_his = (452.0, 1600.0)
+    cup = (mix(cup_table[0], cup_hers[0], carry), mix(cup_table[1], cup_hers[1], carry))
+    cup = (mix(cup[0], cup_his[0], give), mix(cup[1], cup_his[1], give))
+    left = (mix(left[0], cup[0] + 46, carry * (1 - pour)), mix(left[1], cup[1] + 4, carry * (1 - pour)))
+    left = (mix(left[0], pot_at[0] + 60, pour), mix(left[1], pot_at[1] + 6, pour))
+    hip_right = (gx + 100 * gs, gy + 90)
+    granny(stage, gx, gy, gs, t, left, hip_right, look=(mix(-1.0, -0.6, seen), mix(-0.8, 0.1, seen)), smile=mix(0.4, 1.6, seen))
+    # Him: down from the summit, then to his place by the table.
+    come = span(t, TURN, 1.3)
+    cx, cy = mix(150.0, 250.0, come), mix(1180.0, 1590.0, come) - 30 * abs(math.sin(come * 3 * math.pi))
+    s = mix(0.55, 0.95, come)
+    reach = span(t, TEA - 0.2, 0.4)
+    mitt = (mix(cx + 130 * s, cup_his[0] - 34, reach), mix(cy - 10, cup_his[1] + 10, reach))
     smile = span(t, TEA + 0.6, 0.4)
-    climber(stage, cx, cy, s, t, hands, ((-80, 300), (90, 300)), lean=3 * math.sin(t * 1.5),
-            look=(0.8, mix(-0.5, 0.3, pour)), brow=mix(1.0, -0.2, smile), mouth=0.5 * (1 - span(t, TURN + 1.4, 0.5)), smile=smile, lid=1.0 - 0.75 * span(t, 23.4, 0.3))
-    if pour > 0.02:
-        px, py = pot
-        stage.sheet(place(oval(0, 0, 56, 46), (px, py), -28 * span(t, TEA + 0.3, 0.3)), (226, 92, 90), 0.35, 9, 0.35)
-        stage.sheet(tube([(px - 40, py), (px - 78, py - 10), (px - 92, py + 8)], [14, 9, 6])[0], (226, 92, 90), 0.2, 4)
-        stage.flat(oval(px, py - 48, 14, 12), CREAM)
-        if t > TEA + 0.55:
-            stream = [(px - 92, py + 12), (cup[0] + 8, py + 30), (cup[0], cup[1] - 26)]
-            if t < TEA + 2.2:
-                stage.line(spline(stream, closed=False), (168, 96, 50), 9)
-    if take > 0.02:
-        # The cup rides in his mitten from the moment it shows.
-        cup = (hand_r[0] + 34, hand_r[1] - 10)
-        stage.sheet([(cup[0] - 36, cup[1] - 30), (cup[0] + 36, cup[1] - 30), (cup[0] + 24, cup[1] + 30), (cup[0] - 24, cup[1] + 30)], CREAM, 0.35, 7)
-        stage.line(oval(cup[0] + 40, cup[1] - 4, 16, 17, 0, -90, 90), CREAM, 8)
-        stage.line([(cup[0] - 32, cup[1] - 14), (cup[0] + 32, cup[1] - 14)], (112, 140, 204), 8)
-        for k in range(3):
-            u = (t * 0.7 + k / 3) % 1
-            stage.flat(oval(cup[0] + 14 * math.sin(u * 8 + k), cup[1] - 50 - 110 * u, 9 + 12 * u, 14 + 10 * u), (255, 250, 244), 0.6 * (1 - u) * span(t, TEA + 1.0, 0.5))
+    step = 30 * math.sin(come * 3 * math.pi)
+    climber(stage, cx, cy, s, t, [(-150, 40), ((mitt[0] - cx) / s, (mitt[1] - cy) / s)], ((-80, 300 - step), (90, 300 + step)),
+            lean=3 * math.sin(t * 1.5), look=(0.8, mix(-0.4, 0.2, walk)), brow=mix(1.0, -0.2, smile), mouth=0.5 * (1 - span(t, TURN + 1.6, 0.5)),
+            smile=smile, lid=1.0 - 0.85 * span(t, 23.4, 0.3))
+    stage.sheet(place(oval(0, 0, 56, 46), pot_at, -28 * pour), (226, 92, 90), 0.35, 9, 0.35)
+    stage.sheet(tube([(pot_at[0] - 40, pot_at[1]), (pot_at[0] - 78, pot_at[1] - 10), (pot_at[0] - 92, pot_at[1] + 8)], [14, 9, 6])[0], (226, 92, 90), 0.2, 4)
+    stage.flat(oval(pot_at[0], pot_at[1] - 48, 14, 12), CREAM)
+    if TEA + 1.15 < t < TEA + 2.6:
+        stage.line(spline([(pot_at[0] - 92, pot_at[1] + 12), (cup[0] + 8, pot_at[1] + 30), (cup[0], cup[1] - 26)], closed=False), (168, 96, 50), 9)
+    stage.sheet([(cup[0] - 36, cup[1] - 30), (cup[0] + 36, cup[1] - 30), (cup[0] + 24, cup[1] + 30), (cup[0] - 24, cup[1] + 30)], CREAM, 0.35, 7)
+    stage.line(oval(cup[0] + 40, cup[1] - 4, 16, 17, 0, -90, 90), CREAM, 8)
+    stage.line([(cup[0] - 32, cup[1] - 14), (cup[0] + 32, cup[1] - 14)], (112, 140, 204), 8)
+    for k in range(3):
+        u = (t * 0.7 + k / 3) % 1
+        stage.flat(oval(cup[0] + 14 * math.sin(u * 8 + k), cup[1] - 50 - 110 * u, 9 + 12 * u, 14 + 10 * u), (255, 250, 244), 0.6 * (1 - u) * span(t, TEA + 1.6, 0.5))
     # One more sock slips away and sets off for the mountain.
+    gone = min(1.0, max(0.0, (t - 23.0) / 2.4))
     if gone > 0:
-        sock(stage, 190 - 330 * gone**1.4, 1180 - 520 * gone + 55 * math.sin(gone * 9), 0.85, 14 + 320 * gone, t)
+        sock(stage, 420 - 300 * gone, rope_y(410) + 72 - 560 * gone + 55 * math.sin(gone * 9), 0.7, 14 + 320 * gone, t)
 
 
 SETS = ((0.0, clinging), (SHIRT - 0.45, shirted), (PANTS - 0.05, sailing), (SHEET - 0.1, sheeted), (TOP, topped), (TURN, garden))

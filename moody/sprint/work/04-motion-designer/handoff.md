@@ -14,20 +14,21 @@ Shift of 27 December, from about 06:23 UTC (hour 29).
   crossed out. The smooth hand has water under its foam. The line now reads "Hiccup, blush, or sneeze twice?
   Describe your hiccups in a chat." (15 words; two readers had stopped at "yours"). The belly thought sits lower.
   24.5 s, -14.3 LUFS, -1.5 dBTP, `look.py` no flags.
-- **V132**, the sock on the mountain. New, delivered, sound draft. Paper theater, 26.0 s, -14.0 LUFS, -1.4 dBTP,
-  `look.py` no flags. No words until 18.8 s: two socks, a shirt, long underpants as a sail, a bed sheet, the flag
-  taken, the card turns to the garden with all of it on the line. Invitation from the Scout's `stories-4.md`,
-  checked with `ledger.py` (new).
+- **V132**, the sock on the mountain. New, delivered, then all three changes of its first verdict (judged at
+  `a3a428d6`) made. Paper theater, 26.0 s, -14.0 LUFS, -1.5 dBTP, `look.py` no flags, sound draft. The summit holds
+  two boots and the flag, which he rams in and lets go; her hand, with fingers and a blue sleeve, tugs it out and
+  takes it down behind the ridge. In the meadow the same snowy tip stands at the left with his rope and prints, he
+  comes down from it, she pegs beside the flag, walks to a garden table, and hands him the cup before she pours.
+  Invitation from the Scout's `stories-4.md`, checked with `ledger.py` (new).
 
 ## Next
-1. The Gatekeeper's verdicts on V123 and V132.
+1. The Gatekeeper's second verdict on V132, and the one on V123.
 2. Then V134 (the wardrobe, shadow play), then V106.
 
 ## For the Gatekeeper
-- V132 weak points: the two socks in the climber's hand and on his hood are simply gone in the next set; the sheet's
-  turn into a "ghost" is one step, not a swallow; the hand that takes the flag is small and seen only from 15.2 to
-  16.2 s; the card turn is nearly blank for about two frames; the old woman is pegging for the first 4 s of the
-  garden, and her pouring comes late; the thread of smoke is thin and may read as cloud, which the card allows.
+- V132 weak points: the two socks in the climber's hand and on his hood are simply gone in the next set; the bed
+  sheet covers him in one step; the card turn is nearly blank for about two frames; the thread of smoke is there
+  from the start (your wish, not done); the meadow is crowded at phone size.
 - V123: the tub is glass in the two shots that need it and opaque in the last one.
 
 ## For the Sound designer

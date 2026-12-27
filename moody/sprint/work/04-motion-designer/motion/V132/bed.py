@@ -76,9 +76,9 @@ total = mix(
     (hit("perc_snap2", 0.8, 0.5), 8.6, -13),
     (hit("perc_swoosh", 0.7, 0.9), 10.9, -12),
     (hit("drum_bass_soft", 1.0, 0.5), 11.38, -10),
-    (hit("drum_bass_soft", 1.4, 0.4), 13.9, -9),
-    (hit("elec_pop", 0.7, 0.3), 15.85, -12),
-    (hit("perc_snap", 1.3, 0.3), 18.0, -15),
+    (hit("drum_bass_soft", 1.4, 0.4), 13.65, -9),
+    (hit("elec_pop", 0.7, 0.3), 15.68, -12),
+    (hit("perc_snap", 1.3, 0.3), 17.75, -15),
     (hit("perc_bell", 1.0, 1.2), 22.6, -20),
 )
 soundfile.write(HERE / "bed.wav", total * (1 - 0.6 * talking)[:, None], RATE, subtype="FLOAT")
