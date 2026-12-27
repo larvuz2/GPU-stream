@@ -1,0 +1,27 @@
+{
+  "card": "V121",
+  "title": "First, not forgotten",
+  "style": "code film, cut-paper in our own C++",
+  "feature": "a film drawn by code",
+  "takeaway": "After this, you know whoever waits longest may only have come first.",
+  "claims": [
+    {
+      "text": "Chat its wait into a cartoon.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "cta": {
+    "angle": "swap",
+    "words": "Ever had a bag land before you? Chat its wait into a cartoon.",
+    "at": 22.6
+  },
+  "credits": [
+    "C++ helpers in the manner of this seat's earlier films",
+    "MuseScore General soundfont (MIT)",
+    "Sonic Pi samples (CC0)",
+    "Kokoro voice"
+  ],
+  "seconds": 27.6,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v121.py <empty work folder>"
+}
