@@ -40,12 +40,12 @@ band.play("slow strings", [(11.6, 1.8, ["C3", "G3", "E4"], 0.45)], swell=0.6, ga
 band.play("marimba", [(13.96, 0.6, "C5", 0.6)], gain=-3)
 band.play("harp", [(14.56 + 0.1 * i, 1.6, n, 0.5) for i, n in enumerate(("F3", "A3", "C4", "F4"))], gain=-3)
 band.play("harp", [(15.96 + 0.1 * i, 1.8, n, 0.55) for i, n in enumerate(("G3", "B3", "D4", "G4", "B4"))], gain=-2)
-band.play("slow strings", [(17.21, 2.0, ["D3", "A3", "F4"], 0.4)], swell=0.5, gain=-6)
-march = int((length - 1.2 - 19.26) / 0.3)
-band.play("pizzicato", [(19.26 + 0.3 * i, 0.22, ("C3", "G3", "E3", "G3")[i % 4], 0.6) for i in range(march)], gain=-3)
-band.play("accordion", [(19.41 + 0.3 * i, 0.27, WALK[i % 8], 0.45) for i in range(march - 1)], pan=-0.2, gain=-6)
-band.play("clarinet", [(22.41 + 0.3 * i, 0.27, WALK[(i + 2) % 8], 0.45) for i in range(7)], pan=0.25, gain=-6)
-band.play("bassoon", [(24.71 + 0.2 * i, 0.18, n, 0.65) for i, n in enumerate(("G2", "B2", "D3", "G3"))], gain=-3)
+band.play("slow strings", [(17.21, 2.3, ["D3", "A3", "F4"], 0.4)], swell=0.5, gain=-6)
+march = int((length - 1.2 - 19.58) / 0.3)
+band.play("pizzicato", [(19.58 + 0.3 * i, 0.22, ("C3", "G3", "E3", "G3")[i % 4], 0.6) for i in range(march)], gain=-3)
+band.play("accordion", [(19.73 + 0.3 * i, 0.27, WALK[i % 8], 0.45) for i in range(march - 1)], pan=-0.2, gain=-6)
+band.play("clarinet", [(22.73 + 0.3 * i, 0.27, WALK[(i + 2) % 8], 0.45) for i in range(7)], pan=0.25, gain=-6)
+band.play("bassoon", [(25.03 + 0.2 * i, 0.18, n, 0.65) for i, n in enumerate(("G2", "B2", "D3", "G3"))], gain=-3)
 band.play("accordion", [(length - 1.1, 0.9, ["C4", "E4", "G4"], 0.5)], gain=-5)
 music = band.render(length)
 
@@ -67,7 +67,7 @@ total = mix(
     (hit("perc_snap", 1.3, 0.2), 14.01, -12),
     (hit("perc_swoosh", 0.7, 0.7), 14.53, -18),
     (hit("perc_bell", 1.6, 0.6), 16.06, -17),
-    (hit("perc_snap", 1.5, 0.2), 25.13, -9),
+    (hit("perc_snap", 1.5, 0.2), 25.45, -9),
     (hit("perc_bell", 1.3, 0.8), length - 1.1, -18),
 )
 soundfile.write(HERE / "bed.wav", total * (1 - 0.6 * talking)[:, None], RATE, subtype="FLOAT")

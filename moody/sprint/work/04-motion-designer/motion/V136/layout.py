@@ -20,11 +20,11 @@ LINES = [
     (("she", 2), "She marks\nit again."),
     (("the", 4), "The first pebble\nis west."),
     (("the", 5), "The second\nis east."),
-    (("around", 0), "Around midday,\nthat's only roughly."),
+    (("best", 0), "Best near midday,\nand still only roughly."),
     (("off", 0), "Off she goes,\nand they follow."),
     (("who", 0), "Who got your\nfamily lost?"),
     (("in", 1), "In a chat,\ndescribe that trip;"),
-    (("a", 2), "a cartoon goat\ntrots in."),
+    (("a", 3), "a cartoon goat\ntrots in."),
     (("open", 0), "Open moody.tools"),
 ]
 

@@ -210,7 +210,7 @@
     "off": -2
    },
    "until": {
-    "word": "around",
+    "word": "best",
     "nth": 0,
     "off": -4
    },
@@ -220,7 +220,7 @@
    "id": "c12",
    "kind": "caption",
    "at": {
-    "word": "around",
+    "word": "best",
     "nth": 0,
     "off": -2
    },
@@ -229,7 +229,7 @@
     "nth": 0,
     "off": -4
    },
-   "text": "Around midday,\nthat's only roughly."
+   "text": "Best near midday,\nand still only roughly."
   },
   {
    "id": "c13",
@@ -271,7 +271,7 @@
    },
    "until": {
     "word": "a",
-    "nth": 2,
+    "nth": 3,
     "off": -4
    },
    "text": "In a chat,\ndescribe that trip;"
@@ -281,7 +281,7 @@
    "kind": "caption",
    "at": {
     "word": "a",
-    "nth": 2,
+    "nth": 3,
     "off": -2
    },
    "until": {

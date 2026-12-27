@@ -41,8 +41,8 @@ PEBBLE = (252, 250, 244)
 
 # Seconds, cut to the voice.
 TEAR, ICE, WHICH, TAKE, STAB, MARK, WHAT, FIGHT, GOAT, LATER, MOVED, AGAIN, FIRST, SECOND, NOON, OFF, FOLLOW, LOST, CHAT, TRIP, TROT, OPEN = (
-    0.55, 1.46, 2.88, 4.17, 4.72, 5.49, 7.04, 8.12, 8.99, 10.18, 11.62, 13.48, 14.52, 15.92, 17.17, 19.25, 20.15,
-    21.01, 22.39, 23.46, 24.71, 25.76)
+    0.55, 1.46, 2.88, 4.17, 4.72, 5.49, 7.04, 8.12, 8.99, 10.18, 11.62, 13.48, 14.52, 15.92, 17.17, 19.57, 20.47,
+    21.33, 22.71, 23.78, 25.03, 26.08)
 
 # Where the umbrella stands in the wide shots, and how long its shadow is.
 FOOT, LONG, FLAT, SMALL = (540.0, 1350.0), 630.0, 0.66, 0.6
