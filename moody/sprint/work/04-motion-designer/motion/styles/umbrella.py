@@ -6,7 +6,8 @@
 Cut paper lit from the upper left, drawn with `letter.py`'s `Sheet` and `face`, loaded from beside this file. One
 function, `angle`, gives the sun's side of the sky at every second, and every shadow in every shot is built from it, so
 the shadows all creep from left (west) to right (east) as the story goes on; the two pebbles lie on the umbrella's
-shadow tip at two of those seconds. `draw` picks the shot from the time in seconds, cut to the voice.
+shadow tip at two of those seconds, a hand's width apart, as far as a meter's shadow goes in a quarter of an hour.
+Every pebble is set, measured, and joined by the girl herself, kneeling behind them. `draw` picks the shot from the time in seconds, cut to the voice.
 """
 
 import importlib.util
@@ -40,16 +41,16 @@ PEBBLE = (252, 250, 244)
 
 # Seconds, cut to the voice.
 TEAR, ICE, WHICH, TAKE, STAB, MARK, WHAT, FIGHT, GOAT, LATER, MOVED, AGAIN, FIRST, SECOND, NOON, OFF, FOLLOW, LOST, CHAT, TRIP, TROT, OPEN = (
-    0.55, 1.46, 2.88, 4.17, 4.72, 5.49, 7.04, 8.12, 8.99, 10.18, 11.62, 12.97, 14.01, 15.41, 16.66, 18.74, 19.64,
-    20.5, 21.88, 22.95, 24.2, 25.25)
+    0.55, 1.46, 2.88, 4.17, 4.72, 5.49, 7.04, 8.12, 8.99, 10.18, 11.62, 13.48, 14.52, 15.92, 17.17, 19.25, 20.15,
+    21.01, 22.39, 23.46, 24.71, 25.76)
 
 # Where the umbrella stands in the wide shots, and how long its shadow is.
-FOOT, LONG, FLAT, SMALL = (540.0, 1350.0), 760.0, 0.66, 0.6
+FOOT, LONG, FLAT, SMALL = (540.0, 1350.0), 630.0, 0.66, 0.6
 
 
 def angle(t: float) -> float:
     """The shadow's lean from straight away from us at `t` seconds, in degrees; negative is west."""
-    return float(np.interp(t, (0, MARK + 0.9, FIGHT, MOVED + 0.6, AGAIN + 0.5, 30), (-11.5, -10, -8.6, 9.4, 10, 12.5)))
+    return float(np.interp(t, (0, MARK + 0.9, FIGHT, MOVED + 0.6, AGAIN + 0.5, 30), (-7.1, -6.1, -5.1, 5.9, 6.2, 7.6)))
 
 
 def tip(t: float, foot=FOOT, long: float = LONG) -> np.ndarray:
@@ -104,24 +105,30 @@ def hand(s, at, k: float, toward, skin=SKIN) -> None:
     s.oval(at[0] + toward * 17 * k, at[1] - 17 * k, 9 * k, 14 * k, skin, 0, 2.5, toward * 34)
 
 
-def body(s, x, y, k: float, who: str, mood: str, t: float, hands, look: int = 0, lean: float = 0.0, walk: float = 0.0, hat: bool = True, shadow: bool = True) -> None:
-    """A member of the family standing on `y`: `who` is `dad`, `mom`, or `girl`; `hands` are offsets from the feet."""
+def body(s, x, y, k: float, who: str, mood: str, t: float, hands, look: int = 0, lean: float = 0.0, walk: float = 0.0, hat: bool = True, shadow: bool = True, kneel: bool = False) -> None:
+    """A member of the family on `y`, standing or kneeling: `who` is `dad`, `mom`, or `girl`; `hands` are offsets from
+    where the feet, or the knees, meet the ground."""
     tall = {"dad": 1.08, "mom": 1.0, "girl": 0.74}[who]
     skin = {"dad": SKIN, "mom": TAN, "girl": TAN}[who]
     if shadow:
         shade(s, (x, y), 400 * k * tall, 34 * k, t, 48 * k)
-    hip = 150 * k * tall
+    hip = (62 if kneel else 150) * k * tall
 
     def p(px, py):
         return np.array((x + px * k + lean * k * min(1.0, max(0.0, -py / 400)), y + py * k))
 
     legs = {"dad": (KHAKI, 42), "mom": (TAN, 30), "girl": (MUSTARD, 34)}[who]
-    for side in (-1, 1):
+    for side in (-1, 1) if kneel else ():
+        knee = (x + side * 62 * k, y - 4 * k)
+        heel = (x + side * 104 * k, y - 34 * k)
+        s.oval(heel[0], heel[1], 27 * k, 19 * k, (64, 74, 96), 3, 3, side * 30)
+        limb(s, (x + side * 24 * k, y - hip), knee, heel, legs[0], legs[1] * k)
+    for side in () if kneel else (-1, 1):
         lift = max(0.0, math.sin(walk * 9 + (0 if side < 0 else math.pi))) * 34 if walk else 0
         foot = np.array((x + side * 36 * k + (look * lift * 0.8), y - 12 * k - lift * k))
         limb(s, (x + side * 26 * k, y - hip), mix((x + side * 26 * k, y - hip), foot, 0.55) + (side * 8 * k + look * lift * k, 0), foot, legs[0], legs[1] * k)
         s.oval(foot[0] + (look or side) * 14 * k, foot[1] + 4 * k, 38 * k, 17 * k, {"dad": (110, 70, 48), "mom": CHERRY, "girl": (64, 74, 96)}[who], 3, 3)
-    shoulder = -150 * tall - 140 * tall
+    shoulder = -hip / k - 140 * tall
     if who == "dad":
         s.poly([p(-64, shoulder), p(64, shoulder), p(58, -hip / k + 8), p(-58, -hip / k + 8)], BRICK, 9, 3)
         s.stroke([p(0, shoulder + 16), p(0, -hip / k - 6)], (232, 196, 160), 6 * k)
@@ -342,10 +349,9 @@ def wish(t: float) -> Sheet:
     if u > 0.9:
         sign_e(s, 640, 955, t, 0.62)
         v = span(t, ICE + 0.3, 0.2)
-        s.stroke([(752, 900), (752 + 112 * v, 900)], INK, 24)
-        s.poly([(752 + 112 * v, 870), (752 + 112 * v + 48 * v, 900), (752 + 112 * v, 930)], INK, 0)
-        if v > 0.5:
-            s.text("EAST", 832, 834, 62)
+        if v > 0:
+            s.text("EAST", 826, 850, 56 * v + 1)
+            s.text("?", 826, 930 + math.sin(t * 5) * 6, 76 * v + 1)
     return s
 
 
@@ -385,24 +391,26 @@ def plant(t: float) -> Sheet:
     return s
 
 
+def kneeling(s: Sheet, t: float, x: float, hands, mood: str = "happy", look: int = 0, lean: float = 0.0) -> None:
+    """The girl on her knees just behind the pebbles; `hands` are the two places in the scene her hands are at."""
+    y, k = P1[1] - 34, 0.8
+    body(s, x, y, k, "girl", mood, t, [((hx - x) / k, (hy - y) / k) for hx, hy in hands], look, lean, kneel=True)
+
+
 def mark(t: float) -> Sheet:
-    """Close on the end of the shadow: the umbrella beyond, a hand setting a pebble on the tip."""
-    s = scene((P1[0] + 30, P1[1] + 40, 2.0), t, 690)
+    """Close on the end of the shadow: the umbrella beyond, and the girl on her knees setting a pebble on the tip."""
+    s = scene((P1[0] + 40, P1[1] - 78, 1.85), t, 690)
     shade(s, FOOT, LONG, 24, t, 40)
     umbrella(s, *FOOT, SMALL)
     u = span(t, MARK + 0.35, 0.55)
-    away = span(t, MARK + 1.05, 0.35)
-    at = mix((P1[0] - 190, P1[1] - 60), P1, u)
-    if t > MARK + 0.95:
-        pebble(s, P1)
-    off = np.array((-150 * away, -90 * away))
-    if away < 1:
-        if t <= MARK + 0.95:
-            pebble(s, at - (0, 0), 1.0)
-        a = at + off
-        limb(s, a + (-260, 90), a + (-130, -20), a + (-30, -16), TAN, 36)
-        s.stroke([a + (-260, 90), a + (-170, 22)], (236, 108, 84), 58)
-        hand(s, a + (-20, -16), 1.15, 1, TAN)
+    back = span(t, MARK + 1.05, 0.3)
+    x = P1[0] + 78
+    at = mix((P1[0] + 4, P1[1] - 120), P1, u)
+    held = mix(at + (26, -12), (x - 66, P1[1] - 70), back)
+    kneeling(s, t, x, [held, (x + 70, P1[1] - 62)], "happy" if t > MARK + 0.95 else "flat", -1, -22 * (1 - back))
+    pebble(s, P1 if t > MARK + 0.95 else at)
+    if back == 0:
+        hand(s, at + (26, -12), 0.8, -1, TAN)
     return s
 
 
@@ -462,50 +470,52 @@ def quarrel(t: float) -> Sheet:
 def ground(t: float, zoom: float = 1.85) -> Sheet:
     """Close on the pebbles and the shadow tip, seen from a little above."""
     mid = (P1 + P2) / 2
-    s = scene((mid[0], mid[1] + 40, zoom), t, 640)
+    s = scene((mid[0], mid[1] - 80, zoom), t, 640)
     shade(s, FOOT, LONG, 24, t, 40)
     umbrella(s, *FOOT, SMALL)
     return s
 
 
 def moved(t: float) -> Sheet:
-    """The shadow has left the pebble: the gap is the whole point."""
-    s = ground(t, 1.85 + 0.12 * (t - MOVED))
-    pebble(s, P1)
+    """The shadow has left the pebble: she lays her hand in the gap, which is the whole point."""
+    s = ground(t, 1.82 + 0.1 * (t - MOVED))
     now = tip(t)
-    u = span(t, MOVED + 0.4, 0.4)
-    for j in range(int(5 * u)):
-        a = mix(P1, now, (j + 1) / 6)
-        s.oval(a[0], a[1] - 2, 9, 6, WHITE, 0)
+    gap = mix(P1, now, 0.5)
+    u = span(t, MOVED + 0.25, 0.4)
+    x = float(gap[0]) + 8
+    down = mix((x - 66, P1[1] - 80), gap + (-4, -6), u)
+    kneeling(s, t, x, [down, (x + 66, P1[1] - 62)], "shock" if u >= 1 else "flat", 0, -10 * u)
+    pebble(s, P1)
+    hand(s, down, 0.95, 1, TAN)
     return s
 
 
 def again(t: float) -> Sheet:
-    """Her hand sets the second pebble on the new tip."""
-    s = ground(t, 1.95)
-    pebble(s, P1)
+    """She sets the second pebble on the new tip."""
+    s = ground(t, 1.9)
     u = span(t, AGAIN, 0.5)
-    away = span(t, AGAIN + 0.65, 0.3)
-    at = mix((P2[0] + 200, P2[1] - 70), P2, u)
+    back = span(t, AGAIN + 0.65, 0.3)
+    x = P2[0] - 74
+    at = mix((P2[0] - 4, P2[1] - 130), P2, u)
+    held = mix(at + (-26, -12), (x + 66, P2[1] - 70), back)
+    kneeling(s, t, x, [(x - 70, P1[1] - 62), held], "happy" if t > AGAIN + 0.55 else "flat", 1, 22 * (1 - back))
+    pebble(s, P1)
     pebble(s, P2 if t > AGAIN + 0.55 else at)
-    if away < 1:
-        a = at + (150 * away, -90 * away)
-        limb(s, a + (270, 90), a + (130, -20), a + (30, -16), TAN, 36)
-        s.stroke([a + (270, 90), a + (170, 22)], (236, 108, 84), 58)
-        hand(s, a + (20, -16), 1.15, -1, TAN)
+    if back == 0:
+        hand(s, at + (-26, -12), 0.8, 1, TAN)
     return s
 
 
 def line(t: float) -> Sheet:
-    """With the stick she scratches the line; West by the first pebble, East by the second; at noon it is only roughly."""
-    s = ground(t, 1.85 - 0.1 * span(t, NOON, 0.5))
+    """On her knees she scratches the line; West by the first pebble, East by the second; at noon it is only roughly."""
+    s = ground(t, 1.82 - 0.08 * span(t, NOON, 0.5))
     u = span(t, FIRST, 0.75)
-    a, b = P1 - (38, 0), P2 + (38, 0)
+    a, b = P1 - (38, 0), P2 + (46, 0)
     end = mix(a, b, u)
     fan = span(t, NOON + 0.55, 0.5)
     if fan > 0:
-        length = float(np.linalg.norm(b - P1))
-        base = math.atan2(b[1] - P1[1], b[0] - P1[0])
+        length = 270.0
+        base = math.atan2(P2[1] - P1[1], P2[0] - P1[0])
         arc = [(P1[0] + length * math.cos(base + q), P1[1] + length * math.sin(base + q)) for q in np.linspace(-0.4 * fan, 0.4 * fan, 16)]
         s.poly([tuple(P1)] + arc, (250, 214, 110), 0)
         for q in (arc[0], arc[-1]):
@@ -514,27 +524,31 @@ def line(t: float) -> Sheet:
     s.stroke([a + (0, -2), end + (0, -2)], CHERRY, 9)
     if u >= 1:
         s.poly([b + (-6, -22), b + (34, -1), b + (-6, 22)], CHERRY, 4, 2)
-    elif u > 0:
-        elbow = end + (-70, -10)
-        limb(s, end + (-260, 110), elbow, end + (26, -66), TAN, 36)
-        s.stroke([end + (-260, 110), end + (-150, 50)], (236, 108, 84), 58)
-        pop(s, end[0] + 24, end[1] - 58, 0.6, 205, 0.0)
-        hand(s, end + (38, -66), 0.9, -1, TAN)
+    middle = float(P1[0] + P2[0]) / 2
+    grip = end + (6, -40)
+    if u < 1:
+        x = middle + (float(end[0]) - middle) * 0.5 - 40
+        kneeling(s, t, x, [(x - 68, P1[1] - 62), grip], "happy", 1 if u > 0.5 else -1, (float(end[0]) - x) * 0.35)
+    elif t > SECOND + 0.35:
+        hop = abs(math.sin(t * 9)) * 14 if t < NOON + 0.4 else 0.0
+        x = middle
+        kneeling(s, t, x, [(x - 100, P1[1] - 230 - hop), (x + 100, P1[1] - 230 - hop)], "bliss")
+    else:
+        kneeling(s, t, middle, [(middle - 68, P1[1] - 62), (middle + 68, P1[1] - 62)], "happy", 1)
     pebble(s, P1)
     pebble(s, P2)
-    for label, at, since in (("WEST", P1 + (-10, -76), FIRST + 0.1), ("EAST", P2 + (0, -76), SECOND + 0.1)):
+    if 0 < u < 1:
+        pop(s, end[0] + 4, end[1] - 44, 0.6, 186, 0.0)
+        hand(s, grip, 0.85, -1, TAN)
+    for label, at, since in (("WEST", P1 + (-50, 72), FIRST + 0.1), ("EAST", P2 + (58, 72), SECOND + 0.1)):
         k = span(t, since, 0.2)
         if k > 0:
             w = 72 * k
             s.rect(at[0] - w, at[1] - 29 * k, at[0] + w, at[1] + 29 * k, CHERRY if label == "EAST" else WHITE, 6, 2.5, 12 * k)
             s.text(label, at[0], at[1], 40 * k + 1, WHITE if label == "EAST" else INK)
-    cheer = t > SECOND + 0.35
-    hop = abs(math.sin(t * 9)) * 16 if SECOND + 0.35 < t < NOON + 0.4 else 0.0
-    if t > SECOND:
-        body(s, 345, 1280 - hop, 0.85, "girl", "bliss" if cheer else "happy", t, [(-100, -300) if cheer else (-70, -130), (150, -250) if cheer else (80, -150)], 1, shadow=True)
     noon = span(t, NOON, 0.3)
     if noon > 0:
-        x, y, r = 540.0, 712.0, 70 * noon
+        x, y, r = float(P2[0]) + 112, float(P2[1]) - 184, 62 * noon
         s.oval(x, y, r * 1.14, r * 1.14, (198, 132, 72), 8, 3)
         s.oval(x, y, r, r, WHITE, 0, 2)
         s.stroke([(x, y), (x, y - r * 0.78)], INK, 10)
@@ -566,8 +580,8 @@ def march(t: float) -> Sheet:
 def kiosk(t: float) -> Sheet:
     """Over the hill: the kiosk, three ice pops, and the goat, who trots in and takes one."""
     s = scene((540, 1130, 1.04 + 0.012 * (t - LOST)), t, 800)
-    sign_e(s, 800, 1130, t, 1.1)
-    umbrella(s, 966, 1150, 0.55, -20)
+    sign_e(s, 752, 1215, t, 1.1)
+    umbrella(s, 905, 1232, 0.55, -20)
     u = span(t, LOST, 1.3)
     hop = abs(math.sin(t * 7)) * 18 * u
     has = t > CHAT

@@ -36,16 +36,16 @@ band.play("clarinet", [(7.05, 0.2, "G4", 0.5), (7.3, 0.2, "A4", 0.5), (7.55, 0.5
 band.play("bassoon", [(8.15 + 0.25 * i, 0.2, ("C3", "F#3", "C3", "G3")[i % 4], 0.65) for i in range(8)], pan=-0.25, gain=-3)
 band.play("clarinet", [(8.27 + 0.25 * i, 0.18, ("Eb5", "C5", "F#5", "D5")[i % 4], 0.55) for i in range(7)], pan=0.25, gain=-5)
 band.play("marimba", [(10.2 + 0.25 * i, 0.2, ("C4", "G4")[i % 2], 0.45) for i in range(6)], gain=-5)
-band.play("slow strings", [(11.6, 1.3, ["C3", "G3", "E4"], 0.45)], swell=0.6, gain=-6)
-band.play("marimba", [(13.45, 0.6, "C5", 0.6)], gain=-3)
-band.play("harp", [(14.05 + 0.1 * i, 1.6, n, 0.5) for i, n in enumerate(("F3", "A3", "C4", "F4"))], gain=-3)
-band.play("harp", [(15.45 + 0.1 * i, 1.8, n, 0.55) for i, n in enumerate(("G3", "B3", "D4", "G4", "B4"))], gain=-2)
-band.play("slow strings", [(16.7, 2.0, ["D3", "A3", "F4"], 0.4)], swell=0.5, gain=-6)
-march = int((length - 1.2 - 18.75) / 0.3)
-band.play("pizzicato", [(18.75 + 0.3 * i, 0.22, ("C3", "G3", "E3", "G3")[i % 4], 0.6) for i in range(march)], gain=-3)
-band.play("accordion", [(18.9 + 0.3 * i, 0.27, WALK[i % 8], 0.45) for i in range(march - 1)], pan=-0.2, gain=-6)
-band.play("clarinet", [(21.9 + 0.3 * i, 0.27, WALK[(i + 2) % 8], 0.45) for i in range(7)], pan=0.25, gain=-6)
-band.play("bassoon", [(24.2 + 0.2 * i, 0.18, n, 0.65) for i, n in enumerate(("G2", "B2", "D3", "G3"))], gain=-3)
+band.play("slow strings", [(11.6, 1.8, ["C3", "G3", "E4"], 0.45)], swell=0.6, gain=-6)
+band.play("marimba", [(13.96, 0.6, "C5", 0.6)], gain=-3)
+band.play("harp", [(14.56 + 0.1 * i, 1.6, n, 0.5) for i, n in enumerate(("F3", "A3", "C4", "F4"))], gain=-3)
+band.play("harp", [(15.96 + 0.1 * i, 1.8, n, 0.55) for i, n in enumerate(("G3", "B3", "D4", "G4", "B4"))], gain=-2)
+band.play("slow strings", [(17.21, 2.0, ["D3", "A3", "F4"], 0.4)], swell=0.5, gain=-6)
+march = int((length - 1.2 - 19.26) / 0.3)
+band.play("pizzicato", [(19.26 + 0.3 * i, 0.22, ("C3", "G3", "E3", "G3")[i % 4], 0.6) for i in range(march)], gain=-3)
+band.play("accordion", [(19.41 + 0.3 * i, 0.27, WALK[i % 8], 0.45) for i in range(march - 1)], pan=-0.2, gain=-6)
+band.play("clarinet", [(22.41 + 0.3 * i, 0.27, WALK[(i + 2) % 8], 0.45) for i in range(7)], pan=0.25, gain=-6)
+band.play("bassoon", [(24.71 + 0.2 * i, 0.18, n, 0.65) for i, n in enumerate(("G2", "B2", "D3", "G3"))], gain=-3)
 band.play("accordion", [(length - 1.1, 0.9, ["C4", "E4", "G4"], 0.5)], gain=-5)
 music = band.render(length)
 
@@ -64,10 +64,10 @@ total = mix(
     (hit("perc_snap", 1.3, 0.2), 6.45, -12),
     *[(hit("perc_swoosh", 1.3, 0.4), t, -17) for t in (8.47, 8.75)],
     *[(hit("perc_snap", 0.8, 0.25), t, -13) for t in (9.5, 9.75, 10.0)],
-    (hit("perc_snap", 1.3, 0.2), 13.5, -12),
-    (hit("perc_swoosh", 0.7, 0.7), 14.02, -18),
-    (hit("perc_bell", 1.6, 0.6), 15.55, -17),
-    (hit("perc_snap", 1.5, 0.2), 24.62, -9),
+    (hit("perc_snap", 1.3, 0.2), 14.01, -12),
+    (hit("perc_swoosh", 0.7, 0.7), 14.53, -18),
+    (hit("perc_bell", 1.6, 0.6), 16.06, -17),
+    (hit("perc_snap", 1.5, 0.2), 25.13, -9),
     (hit("perc_bell", 1.3, 0.8), length - 1.1, -18),
 )
 soundfile.write(HERE / "bed.wav", total * (1 - 0.6 * talking)[:, None], RATE, subtype="FLOAT")

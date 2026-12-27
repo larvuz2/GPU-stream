@@ -16,7 +16,7 @@ LINES = [
     (("what", 0), "What is she\nup to?"),
     (("they", 0), "They quarrel.\nThe goat eats lunch."),
     (("a", 0), "A quarter of\nan hour later,"),
-    (("the", 3), "the shadow\nhas moved."),
+    (("the", 3), "the shadow has moved\na hand's width."),
     (("she", 2), "She marks\nit again."),
     (("the", 4), "The first pebble\nis west."),
     (("the", 5), "The second\nis east."),
