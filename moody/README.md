@@ -673,6 +673,25 @@ To turn mail on:
 5. Add `invoice.paid` and `invoice.payment_failed` to the Stripe webhook
    endpoint (Stripe, above), and restart the service.
 
+**The owner's daily report.** `control/report_app.py` is a Modal app of its own
+that mails one address once a day (07:43 in the zone it names): the sign-ups,
+the people who wrote and how many messages, the share of requests that were
+delivered, each person's outcome and mood, and what Stripe took
+(`control/daily_report.py`). The share, the mood, and the reasons are a model's
+reading of each conversation, a cent or two a person. It changes nothing in the
+database and is apart from the control plane, so neither's deploy touches the
+other. To turn it on, make the Modal Secret `moody-report`, whose
+`MOODY_REPORT_TO` is exactly one address and whose
+`MOODY_REPORT_TEAM_DOMAINS` lists, with commas, the mail domains whose accounts
+are the team's and are left out, then deploy it:
+
+```bash
+addons/modal/selkies-modal modal deploy moody/control/report_app.py
+```
+
+`modal run moody/control/report_app.py::preview` prints the report and sends
+nothing.
+
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's
 publishable key, `sb_publishable_...`; a legacy `anon` key works too),
