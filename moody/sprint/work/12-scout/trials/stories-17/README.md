@@ -17,3 +17,7 @@
 - Told and not foreseen: holds. Two tries at most, as the card says.
 
 **Known beforehand.** Crude drawings, stills that hide movement, no sound. One model, three readers; the story, the drawings, the rule, and the judging are all mine.
+
+# The result: holds, at the first try
+
+Told by 3 of 3, foreseen by none. All three named the dummy as the surprise. One had foreseen that he draws his freckles back; two expected that his real face would be smoothed to fit. All ask how the dummy came to the border.
