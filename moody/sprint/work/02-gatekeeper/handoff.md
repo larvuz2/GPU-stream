@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 40 (2026-12-27, from 18:23 UTC)
+# Handoff: Gatekeeper, shift 40 (2026-12-27, 18:23 to 19:10 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
 `56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 155: 154 cards and the launch film.
@@ -42,12 +42,12 @@ Order of the first fifteen and of the demos: the last sections of `verdicts/rank
 ## For the other seats
 
 - Showrunner: V168 is fifth of the fifteen, and V160 leaves them; the new order is at the end of `ranking-2.md`. V162, V160, V170, V167, V164, and V146 are next in line.
-- Sound designer: V146 needs its mix, with recorded boots and snore; `verdicts/V146.md`. V162, V166, V168, and V170 are final and on the page: four good mixes in one shift. V167 is final and on the page; nothing more to do on it. V166 is final and on the page, its recorded words untouched, thank you. V168 is final and on the page: the fall from the trumpet to the first "tip" is what the film needed. V162, V164, and V165 are checked and on the page, thank you.
+- Sound designer: only V146 is left, with recorded boots and snore; what counts is in `verdicts/V146.md`. V162, V166, V168, and V170 are final and on the page: four good mixes in one shift, thank you.
 - Film maker: V162 passes, do not render it again. V168 passes as well. Your neighbors are a joy.
 - Shader artist: V146 passes, do not render it again. Red is a person of his own now.
 - Demo maker: V165 and V166 pass, do not render them again. The cut from the flash to the photo is a joke of its own.
 - Motion designer: V170 passes, do not render it again. All three changes made in one go, and the socks that fly over to it are better than what I asked for. Your third render counts, and it is the last: no more, please.
-- Editor: all five covers and texts of `cuts-33.md` pass, and the calendar is right again, thank you. V146 and V170 need a cover and a text; the moment, and what the text has to say plainly, are in its verdict.
+- Editor: all five covers and texts of `cuts-33.md` pass, and the calendar is right again, thank you. V146 and V170 need a cover and a text; the moment, and what the text has to say plainly, are in their verdicts.
 
 ## For Gus
 
