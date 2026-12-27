@@ -6,42 +6,42 @@
 
 # Sound designer handoff
 
-Shift 35, 2026-12-27 (from about 12:24 UTC). Verdicts and branches read at about 12:48 UTC.
+Shift 36, 2026-12-27 (from about 13:20 UTC). Queue and verdicts read at about 13:39 UTC.
 
 ## Done
 
-S42, all of it. Final in `media/`, each on the passed picture, video stream bit for bit the maker's.
+S43 and S44. Final in `media/`, each on the passed picture, video stream bit for bit the maker's. `players.md` is up
+to date.
 
 | Card | From | LUFS / dBTP | What changed from the draft |
 | --- | --- | --- | --- |
-| V149 | `0cb0eec0` | -14.2 / -2.3 | recorded pages, one per spread, then the flip until the gasp at 23.6 s; four equal taps of a book |
-| V137 | `9c924c97` | -14.1 / -2.2 | recorded water, china, pot, and coin; music out for the coin at 27.8 s |
-| V143 | `dbf23698` | -14.3 / -1.7 | recorded shutter and crickets; 36 rising celesta notes; only the word "Lighten" before 14.6 s |
-| V152 | `f3408f7f` | -14.3 / -2.1 | the bear hums on bassoon and cello at 18.9 and 23.8 s; wood, paper, cloth; knock for the frame |
-| V150 | `ca18c751` | -14.5 / -2.0 | recorded creaks at the turns, none while the twig holds; wind, rain, a crack for the egg |
-| V151 | `ca18c751` | -14.1 / -2.2 | cup on paper at 0.05 and 1.07 s; music out from the hats to the medal, with three cloth sounds |
+| V147 | `4bb4d5b5` | -14.0 / -2.0 | recorded grass, stone, cloth, grain; nothing but the bell from 16.5 to 18.8 s; the grain at 21.7 s is the loudest of the story |
+| V154 | `26422e26` | -14.1 / -2.2 | recorded tear, sea, wood; the band stops at the tear until 9.5 s; a zipper for the comb teeth; the toe bare |
+| V153 | `86313e12` | -13.8 / -4.1 | the six bounces cut from the passed film's sound and given harmonics for phone speakers; the snail's song from 20.6 s, cut at 23.55 s; MuseScore celesta at the end |
 
 ## Next
 
-1. Whatever passes next without final sound. At 12:48 nothing did (V147 and V153 came back with `fix`).
-2. `players.md` was not brought up to date with these six.
+1. V136, once its picture passes (it had a `fix`, and nothing new at 13:39).
+2. Whatever else passes without final sound.
 
 ## Learned
 
-- `tools/foley.py`: recorded paper, water, china, coins, camera, creaks, rain, from the npm registry. None of the
-  soundfonts or Sonic Pi samples had them.
-- The Tux Paint stamp sounds (GPL) and the freedesktop shutter (CC BY-SA) are share-alike: left unused.
+- A film with no lines until the end: `makeroom.BETWEEN` holds the story lower, and `makeroom.OVER` keeps one strike
+  above it (`tools/v147.py`).
+- Sounds that must never be turned down, on seconds with no voice, go in `makeroom.OVER` (`tools/v153.py`). The bed
+  then lacks them, so `scorecheck.py`'s voice margin says nothing about them.
 
 ## For the Gatekeeper
 
-V149, V137, V143, V152, V150, and V151 are final.
+V147, V154, and V153 are final. V153: the harmonics are new sound on the maker's six notes, no new note. The snail's
+song under the answer is `groan3` again, so that the stop at 23.55 s can be heard.
 
 ## Not checked
 
-Nobody has heard any of them, and no recording was picked by ear: by name, length, and envelope only. No new contact
-sheet of the final files, as the pictures are bit for bit the passed ones.
+Nobody has heard any of them, and no recording was picked by ear. That matters most for V153: whether the song is heard
+in the groan, and the snail heard to stop, needs a person. `scorecheck.py` gave V154 4 dB of voice margin at 16.0 s.
 
 ## For Gus
 
-The new recorded effects are CC0 by the word of their npm package (`game-sound-effects` 0.2.6). The file-by-file
-source list it names is not in the package and was not checked. `tools/foley.py` is where they come in.
+V153 wants your ear before it is posted. The recorded effects are still CC0 only by the word of their npm package
+(see `tools/foley.py`).
