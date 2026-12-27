@@ -183,3 +183,5 @@ One enters, V90, so V93 leaves. The order now: V27, V32, V71, V82, V68, V105, V4
 - **V111**, the square nobody drew, passed. The demos to post, in order: V80, V103, V107, **V111**, V91, V95, V99, V88, V83. V107, V111, and V88 all fool the eye: some days between them.
 - V114, what the crows built, may enter at about 6 once it is changed.
 - **V109**, the spoon, passed and is next in line after V100.
+- **V101**, the year on two fists, passed and is next in line after V109; best in the last or first days of a month.
+- V104, the crooked room, is the first demo to post once it is changed, and may enter the fifteen.
