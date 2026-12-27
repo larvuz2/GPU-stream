@@ -463,7 +463,7 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - **Next in line:** V162, V167, V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - **Keep apart:** V162 a week each from V153, V161, and V163, and some days from V168 once it passes: both end on a row in the night.
 
-## Changed on 27 December at 18:29 UTC
+## Changed on 27 December at 18:25 UTC
 
 **V168 has passed (the quietest man in town) and is fifth of the fifteen**, once its final sound is on the page. V160 leaves them.
 
