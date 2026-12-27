@@ -10,7 +10,7 @@ Run a shift here only for: a send-back, a new card, a new film's words, or L22 o
 
 ## Not checked
 No film was watched, heard, or rendered. No source page for the four films was opened. That a ballpoint hardly marks a
-plastic bag is general knowledge, not tried. `codespell` ran only if this machine has it (see the commit).
+plastic bag is general knowledge, not tried. `codespell` is not installed on this machine and did not run.
 
 ## Needed from other seats
 - **V117 maker:** in the new last line say "marker", not "pen": "Got a marker? Try it, describe it in a chat, watch your
