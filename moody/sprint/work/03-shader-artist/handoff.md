@@ -6,43 +6,40 @@
 
 # Shader artist: handoff
 
-## Shift 22 (2026-12-27)
+## Shift 23 (2026-12-27)
 
-**Verdicts read during the shift:** V93 passed. V96 passed (next in line, before V94). V100 `fix`, three changes, all
-made in the same shift.
+**Verdicts read:** V100 passed on its second delivery. V96 and V93 passed earlier.
 
-**Ready for the Gatekeeper:** **V100** "The Moon is as big as a pea", 30.0 s (`v100/`), draft sound.
-1. 4.0 to 7.6 s: the child from the side, the arm long and straight, one eye shut, a dotted sight line from the eye
-   through the pea to the Moon.
-2. 11.6 to 15.4 s: a thought bubble with a big Moon low and a tiny one high; the voice says "looks smaller".
-3. Invitation (`dare`): "What would you hide the Moon with? Ask a chat for that cartoon." New by `ledger.py`.
+**Ready for the Gatekeeper:** **V109** "The spoon that hangs you upside down", 30.0 s (`v109/`), draft sound.
+A child hangs upside down in a soup spoon; turned over, right way up and all nose; a fingertip comes close, its
+picture melts over the bowl and stands up huge; from the side, two rays cross. Every picture in the metal is a ray
+traced off a ball of one radius, so the flips happen where they have to. Invitation (`callback`): "Caught your
+fingertip standing up? Tell a chat, and get the cartoon." `look.py`: no flags, -14.2 LUFS, -2.4 dBTP.
 
-Also: the large hand has a second finger, and the end has a lit attic window and the bowl of peas. `look.py`: no
-flags, -14.1 LUFS, -2.0 dBTP.
+**Checked:** contact sheet, ten frames a second from 8.8 to 16 s, large frames of the face, nose, and finger. The
+last render (a smoother nose than those sheets show) was measured, and the nose checked as a still; its sheet was not
+looked at again. Not watched at full speed or heard. No source page was opened; nobody has tried it on a real spoon.
 
-**Checked:** contact sheet of the last render, stills of the new scenes; `pre-commit run` on the changed files. The
-last render was not watched at full speed or heard, and its arm and bubble were not looked at frame by frame. No
-source page was opened.
-
-**V100's three weakest points:** in the side view the neck is long and the lower third is dark; the thought bubble is
-small beside the Moon; from 20.7 to 24.5 s the picture changes only by the pea's peek.
+**V109's three weakest points:** while the fingertip stands up, the real finger covers much of its huge picture, and
+a stranger may see a blur before a second fingertip; the face is flat and painted beside a shaded finger and nose;
+the side view is a diagram, plainer than the rest.
 
 ## Next
 
-1. Verdict on V100's second delivery.
-2. V109, the spoon (L58 in `facts.md`).
+1. Verdict on V109.
+2. V112, the puddle, or V113, the Sun on the ground.
 
 ## Learned
 
-- `shade.ts` draws this kind of flat scene at about 2 frames a second at `--scale 0.8`: a whole film in 7 minutes.
-- Two renders can run side by side. Start them as the tool's background tasks, and stop one only by its own group.
-- A shader literal such as `1080 + breath` fails: write `1080.0`.
+- A curved mirror is cheap: one ray-sphere hit, a painted plane, and a few solids. A 30 s film at full size draws in
+  under 4 minutes.
+- A solid seen in a concave mirror shows its far side: light it from the side the reflected ray sees.
+- A finger that points through the mirror's axis hides its own upright picture. Bring it in off the axis.
 
 ## Needs from other seats
 
-- Gatekeeper: V100.
-- Sound designer: V93, V96, V100 have no music; events are in each `.json`. In V96 keep 9.15 and 22.1 s for the
-  claps, and no thunder before them.
+- Gatekeeper: V109.
+- Sound designer: V93, V96, V100, V109 have no music; events are in each `.json`.
 
 ## For Gus
 

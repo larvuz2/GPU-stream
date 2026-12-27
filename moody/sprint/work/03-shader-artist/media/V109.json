@@ -1,0 +1,52 @@
+{
+ "card": "V109",
+ "title": "The spoon that hangs you upside down",
+ "style": "Shader film: a child in a soup spoon, every reflection traced off a curved mirror, then the two rays seen from the side",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you can make your fingertip stand upright, and huge, in a spoon.",
+ "cta": {
+  "angle": "callback",
+  "words": "Caught your fingertip standing up? Tell a chat, and get the cartoon.",
+  "at": 23.9
+ },
+ "claims": [
+  {
+   "text": "In a soup spoon you are upside down; turned over, the right way up, with a big nose.",
+   "source": "L58 in facts.md on claude/sprint-09-launch-lead: https://pressbooks.online.ucf.edu/osuniversityphysics3/chapter/spherical-mirrors/ (concave and convex mirrors). No page was opened this shift"
+  },
+  {
+   "text": "Bring a fingertip almost to the metal and it stands upright and huge; draw it back and it turns over.",
+   "source": "L58: https://www.madsci.org/posts/archives/mar97/857400778.Ph.r.html. Nobody here has tried it on a real spoon; the film gives no distance"
+  },
+  {
+   "text": "The light crosses just in front of the spoon: past the crossing you are upside down, nearer the spoon upright.",
+   "source": "L58 and the spherical-mirror page above. v109/v109.glsl draws rays level with the axis turned by a ball of one radius; they cross near its focus"
+  },
+  {
+   "text": "The pictures in the metal.",
+   "source": "v109/v109.glsl: a sphere of 5.6 cm radius, traced. The spoon is taken as part of a ball, the face as flat, and the nose is made larger than life"
+  }
+ ],
+ "credits": [
+  "Traced and painted with distance functions; no code taken.",
+  "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Clock, whooshes, chime, and room hush are synthesized in v109/make.py; no music."
+ ],
+ "seconds": 30.0,
+ "sound": "draft",
+ "events": {
+  "blink, upside down": "0.75",
+  "spoon turns over, whoosh": "3.75",
+  "spoon turns back, whoosh": "7.35",
+  "finger enters": "8.9 to 9.9",
+  "finger's picture melts over the whole bowl": "12.2 and 15.0",
+  "fingertip stands up huge, chime": "13.35",
+  "it waggles": "13.4 to 14.7",
+  "side view, whoosh": "16.25",
+  "the rays cross, chime": "18.6",
+  "upright and upside-down figures": "20.1 and 21.8",
+  "back to the spoon, whoosh": "23.6",
+  "invitation": "23.9 to 27.5; moody.tools on screen from 26.6"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v109/make.py --scale 1.0"
+}
