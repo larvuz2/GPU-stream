@@ -7,12 +7,18 @@
  "drawing": "A drawing of a heat picture, not a measurement: the scale has no degrees and the amounts are ours.",
  "cta": {
   "angle": "dare",
-  "words": "Dig something odd out of a drawer. Describe it in a chat, get a cartoon.",
-  "at": 22.7
+  "words": "Dig something odd from a drawer. Describe your find in chat, meet its cartoon self.",
+  "at": 21.9
  },
  "claims": [
-  {"text": "Stretch a rubber band fast and it warms; let it go and it cools.", "source": "https://chem.washington.edu/lecture-demos/entropy-rubber-band and https://edu.rsc.org/resources/classic-chemistry-experiments-rubber-band/460.article"},
-  {"text": "Held stretched it cools to the room; let go then, it ends colder than the room.", "source": "the same two pages, by way of L62 on claude/sprint-09-launch-lead"}
+  {
+   "text": "Stretch a rubber band fast and it warms; let it go and it cools.",
+   "source": "https://chem.washington.edu/lecture-demos/entropy-rubber-band and https://edu.rsc.org/resources/classic-chemistry-experiments-rubber-band/460.article"
+  },
+  {
+   "text": "Held stretched it cools to the room; let go then, it ends colder than the room.",
+   "source": "the same two pages, by way of L62 on claude/sprint-09-launch-lead"
+  }
  ],
  "credits": [
   "Drawn with distance functions; no code was taken.",
@@ -30,9 +36,10 @@
   "touch, warm print": "15.2 to 17.4",
   "let go": "18.5",
   "touch, cold print": "19.3 to 21.8",
-  "invitation": "22.7 to the end",
   "third stretch behind the words": "25.0 to 27.3",
-  "moody.tools": "27.3 to the end"
+  "he yawns while it cools": "6.9 to 8.3",
+  "invitation, two parts": "21.9, 24.3",
+  "moody.tools": "25.9 to the end"
  },
  "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v125/make.py --scale 1.0"
 }

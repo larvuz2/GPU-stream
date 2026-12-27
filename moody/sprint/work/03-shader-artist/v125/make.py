@@ -41,12 +41,12 @@ LINES = (
     (5.6, "Hold it, and it cools down.", "hold it,|and it cools down."),
     (9.4, "Now let it go.", "now let it go."),
     (10.9, "Colder than the room!", "colder than the room!"),
-    (12.3, "Your turn. On your upper lip.", "your turn:|on your upper lip."),
-    (14.5, "Stretch it fast, and it warms.", "stretch it fast:|it warms."),
+    (12.3, "Your turn. On your lip, not your eyes.", "your turn: on your lip,|not your eyes."),
+    (14.9, "Stretch it fast, and it warms.", "stretch it fast:|it warms."),
     (18.6, "Let it go, and it cools.", "let it go:|it cools."),
-    (20.9, "Keep it clear of your eyes.", "keep it clear|of your eyes."),
-    (22.7, "Dig something odd out of a drawer. Describe it in a chat, get a cartoon.", "dig something odd|out of a drawer.|describe it in a chat,|get a cartoon."),
-    (27.6, "Moody dot tools.", ""),
+    (21.9, "Dig something odd from a drawer.", "dig something odd|from a drawer."),
+    (24.3, "Describe your find in chat, meet its cartoon self.", "describe your find in chat,|meet its cartoon self."),
+    (27.7, "Moody dot tools.", ""),
 )
 
 
@@ -79,12 +79,14 @@ def overlay(t: float) -> Image.Image:
 
     for index, (start, _, caption) in enumerate(LINES[:-1]):
         rows = caption.split("|")
-        asking = index == len(LINES) - 2
-        off = 99.0 if asking else min(LINES[index + 1][0] - 0.1, start + 2.6)
-        top = 300 if asking else 1510 - 70 * len(rows)
+        # the invitation's two parts stand at the top, one after the other
+        asking = index >= len(LINES) - 3
+        last = index == len(LINES) - 2
+        off = 99.0 if last else min(LINES[index + 1][0] - 0.1, start + 2.6)
+        top = 320 if asking else 1580 - 70 * len(rows)
         for row, text in enumerate(rows):
             word(top + 70 * row, text, CAPTION, WHITE, ramp(t, start - 0.1, off, 0.12))
-    word(1500, "moody.tools", ADDRESS, LIME, ramp(t, 27.3, 99.0))
+    word(1500, "moody.tools", ADDRESS, LIME, ramp(t, 25.9, 99.0))
     return picture
 
 

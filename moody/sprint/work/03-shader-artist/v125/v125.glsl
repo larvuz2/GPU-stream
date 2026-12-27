@@ -135,19 +135,19 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float lift = 0.045 * surprise + 0.02 * warmth;
     SHAPE(0.33, limb(e, vec2(-0.052, 0.090 + lift + 0.022 * chill), vec2(0.052, 0.092 + lift - 0.018 * chill), 0.014, 0.011));
     SHAPE(0.47, sdEll(h - vec2(0.0, -0.005), vec2(0.050, 0.043)));
-    // the upper lip, and the mouth under it
-    SHAPE(0.58, sdEll(h - vec2(0.0, -0.105), vec2(0.115, 0.052)));
-    float o = max(surprise, chill);
+    // one mouth, close under the nose: the upper lip is only the soft strip between them, with no rim
+    float yawn = ease(6.9, 7.3, t) * (1.0 - ease(7.9, 8.3, t));
+    float o = max(max(surprise, chill), yawn);
     float grin = sat(warmth + ease(22.4, 22.9, t));
-    vec2 m = h - vec2(0.0, -0.182);
-    float smile = max(sdEll(m - vec2(0.0, 0.012), vec2(0.085, 0.046)), -sdEll(m - vec2(0.0, 0.045), vec2(0.12, 0.053)));
-    float mouth = mix(limb(m, vec2(-0.05, 0.0), vec2(0.05, 0.004), 0.008, 0.008), smile, sat(grin));
-    mouth = mix(mouth, sdEll(m - vec2(0.0, -0.005), vec2(0.030, 0.037)), sat(o));
-    SHAPE(0.25, mouth);
+    vec2 m = h - vec2(0.0, -0.152);
+    float smile = max(sdEll(m - vec2(0.0, 0.012), vec2(0.105, 0.055)), -sdEll(m - vec2(0.0, 0.052), vec2(0.15, 0.062)));
+    float mouth = mix(limb(m, vec2(-0.075, 0.0), vec2(0.075, 0.004), 0.010, 0.010), smile, sat(grin));
+    mouth = mix(mouth, sdEll(m - vec2(0.0, -0.010), vec2(0.043, 0.036 + 0.022 * yawn)), sat(o));
+    SHAPE(0.22, mouth);
     // cheeks
     T += 0.07 * exp(-dot(vec2(abs(h.x) - 0.17, h.y + 0.06), vec2(abs(h.x) - 0.17, h.y + 0.06)) * 320.0);
     // what the touch left on the lip
-    float lipMark = sat(0.5 - sdEll(h - vec2(0.0, -0.100), vec2(0.108, 0.027)) / 0.022);
+    float lipMark = sat(0.5 - sdEll(h - vec2(0.0, -0.090), vec2(0.105, 0.028)) / 0.034);
     T = mix(T, 0.86, lipMark * pr.x);
     T = mix(T, 0.11, lipMark * pr.y);
 
@@ -156,7 +156,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float half_ = mix(0.105, 0.285, s);
     float rad = mix(0.062, 0.030, sat(s));
     // against the lip it is the upper strand that touches
-    float mid = mix(-0.335, -0.022 - rad, up) + tremble + 0.004 * sin(t * 1.9);
+    float mid = mix(-0.335, -0.010 - rad, up) + tremble + 0.004 * sin(t * 1.9);
     float thick = mix(0.026, 0.019, sat(s));
     vec2 b = uv - vec2(0.0, mid);
     float stad = length(vec2(max(abs(b.x) - half_, 0.0), b.y)) - rad;
