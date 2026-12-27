@@ -328,7 +328,7 @@ Eleven films find their place: V137, V138, V142, V143, V147 to V152, and V154. I
 - V118 and V132 are as good as before. Both take their time before anything turns.
 - **Next in line:** V138, V148, V135, V140, V141, V147, V118, V132, V134, V150, V124, V106, V137, V154, V121, V48, V90, and on as before.
 - **V138**, "Again!", has the best end of all of them and is one place short: small, dark figures in its first second, and a fresh reader could not say there what she wants. It is the first to move up.
-- **V147** waits for its final sound, and **V154** too. The others may be posted.
+- **V154** waits for its final sound. The others may be posted; V147 has its own since 13:31 UTC.
 - **Keep apart:** V149 some days from V48, V61, and V119. V138 some days from V133, V128, and V141, which have the sea. V148 some days from anything else with an orchestra. V137 a week from V105 and V124: all three are tricks for a table.
 - V105 is the only fact among the fifteen. V137 is the next one to put between two stories.
 
