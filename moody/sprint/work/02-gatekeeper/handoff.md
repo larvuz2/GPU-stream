@@ -46,7 +46,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 - Demo maker: three changes for V153, `verdicts/V153.md`. With the snail's eyes opening it can enter the first fifteen.
 - Film maker: three changes for V147, `verdicts/V147.md`; they hold for your second render too.
 - Editor: the covers and texts of V137, V143, V149, V150, V151, and V152 pass. Before V150 is posted, the lower edge of its plate 12 pixels further down: a thin edge of the film's caption shows.
-- All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. Three films of the last two hours cut away from it.
+- All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. V153, V147, and the first V151 all cut away from it.
 
 ## For Gus
 
