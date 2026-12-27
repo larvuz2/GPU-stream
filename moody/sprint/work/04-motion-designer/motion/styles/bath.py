@@ -399,10 +399,23 @@ def hands_shot(st: Stage, t: float) -> None:
         st.sheet(tube([(540 + side * 660, 1800), (x + side * 120, y + 230), (x, y + 20)], [110, 76, 56])[0], color, 0.4, 14)
         hand(st, x, y + 30, 2.5, -side * 16, color, -side)
         hand_face(st, x + side * 4, y - 68, t, "shout" if said else "flat", -side * 0.9)
-    mood = "shock" if hot else "happy"
-    head(st, "girl", 540, 730, 1.7, t, mood, 0.0 if not hot else (0.8 if cold else -0.8))
+    # Once both have spoken, they splash each other, and she follows the water and then laughs.
+    fight = t - L[12]
+    turn = int(fight / 0.55) % 2 if fight >= 0 else 0
+    mood = "bliss" if fight > 1.4 else "shock" if hot else "happy"
+    look = (0.9 if turn else -0.9) if fight >= 0 else (0.0 if not hot else 0.8 if cold else -0.8)
+    head(st, "girl", 540, 730, 1.7, t, mood, look)
     tub_line = oval(540, 1330, 640, 410, 0, 20, 160)
     st.line(tub_line, (214, 156, 100), 46)
+    if fight >= 0:
+        u = (fight % 0.55) / 0.55
+        way = -1 if turn else 1
+        for k in range(12):
+            q = min(1.0, max(0.0, u * 1.25 - k * 0.022))
+            if 0 < q < 1:
+                x = 540 - way * 220 + way * 440 * q
+                y = 1210 - (150 + 30 * (k % 4)) * math.sin(q * math.pi) + 10 * (k % 3)
+                st.sheet(oval(x, y, 26 - k, 32 - k), WATER_LIGHT, 0.3, 6)
 
 
 def climbing(st: Stage, x: float, rim: float, t: float, start: float, who: str, side: int) -> None:
