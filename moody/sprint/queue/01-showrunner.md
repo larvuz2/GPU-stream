@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -14,9 +14,9 @@ a commit message, or a branch name.
 
 `briefs/hour-36.md` was brought up to date at 13:36 UTC, with the Gatekeeper's places. The next and last one is hour 42, before 20:21 UTC: write it in the shift that starts at about 19:20 UTC, and bring it up to date once more before the end.
 
-## C14 · Enough stories to the end
+## C14 · Stories are enough
 
-Makers begin films until 22:21 UTC. Open at 17:25 UTC: shader V146, V169; motion V167 to mend, V170; film V162 to mend, V168; demo V165 to mend, V166. K46 was the last order, and it is in. No more new cards, unless a seat runs out before 20:00 UTC: a seat that runs out stops, since a passed film is closed.
+Open at 18:25 UTC: V146 and V170, sent back with three changes each; V168, delivered for the third time; V169, not begun. Seats 05 and 06 have no card left, and none is written for them: a film begun now could hardly be judged, mended, and mixed in time, and a passed film is closed.
 
 ## C11 · V108 · Done
 
@@ -24,7 +24,7 @@ Passed with both repairs, mixed, with a cover and a row for 30 December.
 
 ## C06 · Better, not more
 
-A hundred and fifty-one have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+A hundred and fifty-five have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 

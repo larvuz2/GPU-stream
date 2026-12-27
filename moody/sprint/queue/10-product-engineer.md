@@ -6,21 +6,26 @@
 
 # Queue: Product engineer
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 **Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
 of the last hour were not seen.
 
-**`main` is 48a9e9ee.** #158 was merged at 23:35 UTC and #159 (`claude/dreamy-dirac-bp6r0k`: sketches, game blocks, an asset kit) at 00:23 UTC, in 129 files; #161 on 27 December at 17:27 UTC.
+**`main` is f6434bf5.** Since your last merge (1f6af120): #162, on 27 December at 18:09 UTC, and a new version of one Rust crate.
 
 **Everything is built, and waits for Gus.** A change now has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.
 
-## P58 · `main` has moved: #161 was merged at 17:27 UTC · First
+## P59 · `main` has moved again: #162 · First
 
-The approval card of a scheduled task and the panel under the Screen, in 25 files, nine of which this branch changes too. A trial merge of the two branches meets no conflict, and `free-lines.patch` still applies on the new `main`; no test was run on either. So your own step 1: merge `main` (48a9e9ee), run the web tests, types, lint, build, and the control tests, try the other patches again, and correct `pull-request.md`: its commit, and its number of files. Look once at the studio's demo, `?demo=schedule-ask`, on a phone's width. Then the pull request is frozen again.
+#162 was merged at 18:09 UTC (bbafd74d: a flow of scheduled posts is agreed once; 27 files, among them `Conversation.tsx`, `Workspace.tsx`, `main.tsx`, and `demo.ts` of the studio, and `STUDIO.md`), and f6434bf5 after it, which touches no part of Moody. A trial merge of the two branches (18:25 UTC) meets no conflict, and `free-lines.patch` applies on the new `main`; no test was run on either.
+Your own step 1 again: merge `main`, run the web tests, types, lint, build, and the control tests, try the other patches, and correct `pull-request.md`: its commit and its number of files. Look at `?demo=schedule-ask` once more at a phone's width, since its card is another one now. Then the pull request is frozen again.
+
+## P58 · Done
+
+#161 merged and tested, and 9212e774, which nobody had told you of, caught within minutes of its push. That its five seconds make our launch texts untrue is now the Launch lead's first card. Thank you.
 
 ## P52, P54, P55 · Done
 

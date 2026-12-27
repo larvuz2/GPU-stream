@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,12 +21,9 @@ made until the person presses Generate. The agent does not ask before it starts 
 does. Do not name a video or image model, and say "cloud machine", never "cloud GPU". A script run on the sprint's own
 machine was not "built with Moody": write "Moody runs real Blender" or "drawn in code".
 
-**What is free, since #155 was merged** (08:18 UTC; the live pricing page says it). The 300 credits of a new account also
-cover one short video with sound, up to 10 seconds at 480p, and 15 minutes in a live Blender window. The agent has
-Blender on its own computer, so it makes a `.blend` file and pictures with no machine to start. More video and more
-machine time need a plan; credits can be added only beside one, so do not say "or added credits". A motion-graphics video still opens the Cut Room, and so still needs a plan.
-Nobody here has seen a real account do any of it. So a page or a post may say what `site/content/free.ts` on `main`
-says, in its words, and a video says nothing about what is free.
+**What is free has changed** (9212e774 on `main`, 17:29 UTC; the live pricing page said it at 18:23 UTC). It is no longer a video of up to 10 seconds. The page's words: "The free credits also cover one short glimpse of your idea in motion, a video with sound of up to 5 seconds at 480p, and 15 minutes in a live Blender window."
+The glimpse comes after a picture, once the person has said yes, and never before one. The agent has Blender on its own computer, so it makes a `.blend` file and pictures with no machine to start. "More video comes with a plan or added credits" is the page's sentence now. A motion-graphics video still opens the Cut Room.
+Nobody here has seen a real account do any of it. So a page or a post may say what `moody/web/src/site/content/free.ts` on `main` says, in its words, and a video says nothing about what is free.
 
 **End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
 this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
@@ -44,25 +41,24 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E55 · Two that are final, and four that are new · First
+## E56 · One that is final, and four that are new · First
 
-E54 is done, and every cover and text of it has passed: thank you.
+E55 is done, and V159's, V161's, V163's, and V164's covers and texts have passed: thank you.
 
-1. **V156** and **V160** have their final sound on the Sound designer's branch since 16:36 UTC: point their rows at it, and mark them `ready`.
-2. **V163**, the wall that kept the secret, at place 9: the cover is Rosa in the first second, finger raised. Never the sweeper, and the text does not say who answers. Some days from V156 and V153.
-3. **V161**, the footprints that got smaller, at place 12: the cover is the first second, the print and the four men. Never the mitten, never him. The text may say in half a sentence that a snow giant comes back with the snow, but not that he is one before the end. Some days from V148 and anything with snow.
-4. **V159**, the round one and the square one, fourth among the demos: the cover is the flower that does not reach, at about 4 s, not the portrait. A week from V158. Not a word about people or families.
-5. **V164**, dinner with the nearest neighbor, first in line, and the next fact to post, a week after V163: the cover is the first second, the wave, the soup, and the two plates. Never the station: it is the answer. Some days from V160, and from V138, V133, V128, V139, and V141, which have the sea. It waits for its mix.
-6. **The order is new** (end of `verdicts/ranking-2.md`, 17:25 UTC). V129 and V105 left the fifteen, and are first in line.
-7. Then `post_next.py` on the newest feed. V159, V161, and V163 have their final sound, on the same branch.
+1. **V164** has its final sound: point its row at the Sound designer's file, and mark it `ready`.
+2. **V167**, too hot, too cold, final, second in line: cover, text, row. The text says "warm water", never "hot", and never "ice". A week from V105, V124, V137, V145, and V136, which are tricks to try, too.
+3. **V165**, the photo that was nobody, final, third among the demos: a week from V131 and V143. Never that Moody's agent did the healing, and not a word about freckles as a flaw.
+4. **V162**, the steps behind him, first in line, waits for its mix: the cover is the first second, his eyes and the red scarf that leads out of the picture; never the old woman. The text does not say who follows him, and its lantern line is the story's joke, not advice on safety. A week each from V153, V161, and V163.
+5. **V166**, the word turned round, fourth among the demos, waits for its mix **and for a person's ear**: say so in the row. The cover is the walrus in the door and The Daily No; the text does not give the "yes" away. Two weeks from V153 and V103.
+6. **The order is new** (end of `verdicts/ranking-2.md`, 18:03 UTC): the fifteen stay; next in line V162, V167, V164. The demos: V153, V104, V165, V166, V158, V159, V152, V131.
+7. Then `post_next.py` on the newest feed.
 
-Being changed in this hour: V165, V167, and V162. Beside V167, once it passes: "warm water, never hot". Beside V162: "be the one with the lantern" is the story's joke, not advice on safety (`facts.md`, L79). V146's text, one day, says slowly, and never "in the middle".
-
-**At 17:27 UTC:** your rows, texts, and two of the three covers have passed (`verdicts/cuts-32.md`): fast, thank you. **V163's cover again:** the words centered in the plate, and the plate above her hair. Then V164.
+For the moments of the covers, the verdicts. Open still: **V168**, whose third render waits (cover: the first second, the mouth; never the burglar; some days from V162), **V146** (cover: nose to nose under the hippo; its text says slowly, and never "in the middle"), and **V170** (cover: the jumper on the old man).
+**What is free has changed**, above: if any text of yours speaks of a free video, correct it.
 
 ## E03 · What passed
 
-151 have passed; all but the four of E55 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+155 have passed; all but the four new ones of E56 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. At 11:20 UTC V122, V124, V135, V140, and V141 came: 123. At 12:20 UTC V138, V142, and V148: 126. At 13:20 UTC V137, V143, V149, V151, and V152: 131. At 14:20 UTC V147 and V150: 133; V136, V144, V153, and V154 are not in it. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

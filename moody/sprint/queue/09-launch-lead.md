@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -19,12 +19,9 @@ made until the person presses Generate. The agent does not ask before it starts 
 does. Do not name a video or image model, and say "cloud machine", never "cloud GPU". A script run on the sprint's own
 machine was not "built with Moody": write "Moody runs real Blender" or "drawn in code".
 
-**What is free, since #155 was merged** (08:18 UTC; the live pricing page says it). The 300 credits of a new account also
-cover one short video with sound, up to 10 seconds at 480p, and 15 minutes in a live Blender window. The agent has
-Blender on its own computer, so it makes a `.blend` file and pictures with no machine to start. More video and more
-machine time need a plan; credits can be added only beside one, so do not say "or added credits". A motion-graphics video still opens the Cut Room, and so still needs a plan.
-Nobody here has seen a real account do any of it. So a page or a post may say what `site/content/free.ts` on `main`
-says, in its words, and a video says nothing about what is free.
+**What is free has changed** (9212e774 on `main`, 17:29 UTC; the live pricing page said it at 18:23 UTC). It is no longer a video of up to 10 seconds. The page's words: "The free credits also cover one short glimpse of your idea in motion, a video with sound of up to 5 seconds at 480p, and 15 minutes in a live Blender window."
+The glimpse comes after a picture, once the person has said yes, and never before one. The agent has Blender on its own computer, so it makes a `.blend` file and pictures with no machine to start. "More video comes with a plan or added credits" is the page's sentence now. A motion-graphics video still opens the Cut Room.
+Nobody here has seen a real account do any of it. So a page or a post may say what `moody/web/src/site/content/free.ts` on `main` says, in its words, and a video says nothing about what is free.
 
 **End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
 this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
@@ -35,11 +32,14 @@ Ads are not yours: they have an owner.
 
 Three minutes after the shift began, and both cards are changed: the takeaway of the boat promised a pass every hour and a half, the islands have no house, and only one of three passes is high overhead. Thank you.
 
-## L80 · The last films, once they are rendered · First
+## L81 · A free account's video is 5 seconds now, not 10 · First
 
-L79 is done for V162, V165, and V167 within three minutes of the shift, before their makers had begun: thank you. Your plainer line is in V167's card, and the two cautions for the posts are with the Editor.
+`main` changed it at 17:29 UTC (9212e774), and the live pricing page says it since. It is up to 5 seconds at 480p, with sound, and only after a picture. By the Product engineer's search the old words stand in `L02-product-hunt.md` (twice), `L02-show-hn.md`, `L50-first-screen.md`, `faq.md`, `free-account.md`, and `support.md`. Take the new ones from `moody/web/src/site/content/free.ts` on `main`. Then search your whole folder yourself for "10 seconds", "ten seconds", "480p", "short video", and "free video"; `launch.md` and `profiles.md` too. "Or added credits" is the page's own phrase again.
+Say in the handoff which files changed: until then `for-gus.md` tells Gus to post none of them.
 
-The `cta` and claims of **V146** (03), **V168** (05), **V166** (06), **V170** (04), and **V169** (03), as in L52, once there is a render. If nothing is there, three lines and stop.
+## L82 · The last films, once they are rendered
+
+The `cta` and claims of **V168** (05, third render), **V166** (06, passed), and the next renders of **V146** (03) and **V170** (04), as in L52. **V169** (03) only if it comes. If nothing is there, three lines and stop. L80 is done.
 
 ## L74, L75 · Done
 

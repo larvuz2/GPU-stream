@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,11 +15,9 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K47 · Nothing more is asked
+## K48 · Nothing more is asked
 
-K46 is done in nine minutes: three stories, twelve readers, and all three hold. They are V168 (05), V169 (03), and V170 (now with 04), the last cards of the sprint. The stop and the eye that opens is what makes V168 a story.
-
-Every maker now has more than it can finish by 22:21 UTC. So three lines and stop, unless Gus answers about the four additions, or a maker's handoff asks you whether its film is understood. Do not order any story of your own.
+K47 is done. No maker needs another story: no film is begun after 22:21 UTC, and the last one, V169, is told already. So three lines and stop, unless Gus answers about the four additions, or a maker's handoff asks you whether its film is understood. If you stop at once, that is right.
 
 ## K45, K46 · Done
 

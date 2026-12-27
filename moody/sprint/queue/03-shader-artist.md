@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -50,19 +50,22 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V146 · Two porters and a sleeping hippo
+## V146 · Two porters and a sleeping hippo · Three changes, first
 
-**First.** Two readers are asked about it as soon as it is there.
+`verdicts/V146.md` on `claude/sprint-02-gatekeeper` (17:58 UTC): all of it. "It answers what none of the Scout's three readers could say: why only one of them can walk." The boots that spin, the turns, nose to nose under the hippo, and every line up to the broom stay.
 
-Moved to you from the film maker at 11:26 UTC. Flat and drawn in code, as V138 was; a fact with a story, after V163. L69, 2, in `facts.md` on `claude/sprint-09-launch-lead`. First second: a plank as long as a house lies across the heads of two porters, one at each end, and at one end of it a hippo snores in a nightcap. By second 4 both want to swap places, or to be the one in front, and both walk toward the middle. **Only one of them ever moves.** The other's head is stuck under the weight, until the walker has come so near that the weight shifts to them: then they are stuck, and the other one goes. They take it for stubbornness, and get angry.
-**Compute it:** the lighter loaded one slides, then it changes over; two numbers for the grip, one at rest and one sliding, give the turns by themselves. They meet nose to nose, not in the middle where everybody waits for them, but **right under the hippo**, and the plank lies level, with its long end out in the air. The hippo turns over in its sleep, and both take one small step together. Last, close: two fingers under a broom, the same thing.
-Nobody mentions the hippo. Safe: "Slide your fingers together under it, and they meet under its balance point", slowly; never "in the middle". Nothing falls on anybody. A pose of its own for stuck, for walking, and for nose to nose. Not V71's or V116's animals. Nobody here has tried the broom. Angle: `callback`, about two who would not give way.
-**Three readers of six drawings (K39, `trials/stories-8/` on `claude/sprint-12-scout`):** all see that they take turns, two that they meet under the balance point, and **none why only one of them can move**: they took it for a contest. So show the grip before the first step: the stuck one pulls, the plank dents their hair or hat, the feet run on the spot, and the walker's end lies light; then the weight visibly goes over. Nobody smiles on moving: that made a wish of it. The broom has to be known as one, bristles and all: all three took its head for a lampshade or a cup. A spoken line may carry the reason.
+1. **Red must not look like the famous plumber.** No brim, and another head: bald with a flat, round pad on it, as porters wear for a load, and a gray beard or none. His shirt may stay red. Blue gets the same kind of pad. If Red still looks like him, the film is dropped, so enlarge him alone first.
+2. **A plainer invitation**, and only once "Try it" has gone. The Gatekeeper's example: "Who never gives way at home? Tell a chat about you two; it becomes a cartoon." Better: ask for the standoff and not for a person, as rule 1 says, and nobody "tells a chat". Check yours against all four makers' `cta`.
+3. **Both porters whole and larger** from 2 to 5.5 s and from 8 to 9.5 s: a shorter plank or a nearer camera, and the street lower. Blue stays left of x = 950.
+
+If it is cheap: one second more for the broom, taken from the pointing at 2 to 4 s, and "they meet where it balances" said there; never "in the middle". Deliver, wait for the verdict, and only then begin V169.
+
+The card's cautions still hold: slowly, nothing falls on anybody, and nobody here has tried the broom.
 After this, you can find the balance point of a broom with two fingers. Done: `media/V146.mp4` and `media/V146.json` as the sprint's README asks.
 
 ## V169 · Two globes
 
-After V146, and begun before 21:00 UTC, so that it can still be mended. `stories-18.md` on `claude/sprint-12-scout`, 2: all of it first. She shakes a snow globe, and it snows on the little man in it; then it snows on her. She is angry and shakes harder. Close, about second 14: buried to the chin, she lifts the globe to throw it, and in it he stands, buried to the chin, and **lifts something round in both hands**. She sees it, and so do we, for one second. Both set it down, and the snow stops everywhere. Then **one move without a cut**, up through her sky, through the bent glass, and out: the one who is just setting her globe down is the little man himself. She lifts her cup to the globe, he lifts his, and above her roof a very large cup is lifted.
+**The last new film of the sprint.** After V146, and begun before 21:00 UTC, so that it can still be mended. If V146 takes until then, leave it: a passed V146 is worth more than two open films. `stories-18.md` on `claude/sprint-12-scout`, 2: all of it first. She shakes a snow globe, and it snows on the little man in it; then it snows on her. She is angry and shakes harder. Close, about second 14: buried to the chin, she lifts the globe to throw it, and in it he stands, buried to the chin, and **lifts something round in both hands**. She sees it, and so do we, for one second. Both set it down, and the snow stops everywhere. Then **one move without a cut**, up through her sky, through the bent glass, and out: the one who is just setting her globe down is the little man himself. She lifts her cup to the globe, he lifts his, and above her roof a very large cup is lifted.
 **It is worth it only as that one move:** try it first, small, and drop the card if it does not hold. The last frame can be the first.
 **Three readers:** all told the loop; one half foresaw it. That she is in a globe herself, two of three expect, so do not play that as the surprise: the turn is **who** holds it. The lifted globe above is new and was shown to nobody.
 Two colors only, she red and he blue, in every size; her hair and his cap known at the size of a thumb. The snow comes to her always after the same short delay, or nobody sees the cause. Some days from V49 and V161. Angle: `question`, asking for a quarrel, not a person.

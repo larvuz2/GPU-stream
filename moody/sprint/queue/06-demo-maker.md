@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,12 +18,9 @@ made until the person presses Generate. The agent does not ask before it starts 
 does. Do not name a video or image model, and say "cloud machine", never "cloud GPU". A script run on the sprint's own
 machine was not "built with Moody": write "Moody runs real Blender" or "drawn in code".
 
-**What is free, since #155 was merged** (08:18 UTC; the live pricing page says it). The 300 credits of a new account also
-cover one short video with sound, up to 10 seconds at 480p, and 15 minutes in a live Blender window. The agent has
-Blender on its own computer, so it makes a `.blend` file and pictures with no machine to start. More video and more
-machine time need a plan; credits can be added only beside one, so do not say "or added credits". A motion-graphics video still opens the Cut Room, and so still needs a plan.
-Nobody here has seen a real account do any of it. So a page or a post may say what `site/content/free.ts` on `main`
-says, in its words, and a video says nothing about what is free.
+**What is free has changed** (9212e774 on `main`, 17:29 UTC; the live pricing page said it at 18:23 UTC). It is no longer a video of up to 10 seconds. The page's words: "The free credits also cover one short glimpse of your idea in motion, a video with sound of up to 5 seconds at 480p, and 15 minutes in a live Blender window."
+The glimpse comes after a picture, once the person has said yes, and never before one. The agent has Blender on its own computer, so it makes a `.blend` file and pictures with no machine to start. "More video comes with a plan or added credits" is the page's sentence now. A motion-graphics video still opens the Cut Room.
+Nobody here has seen a real account do any of it. So a page or a post may say what `moody/web/src/site/content/free.ts` on `main` says, in its words, and a video says nothing about what is free.
 
 Never record the plan or billing dialog of the demo studio: until a fix is deployed it shows an offer that does not
 exist. The split-chat renderer belongs to another session, which is still changing it: keep working on your copy.
@@ -71,27 +68,9 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 - **Hold one thing back.** Two readers left V83 at second 3, since the first second already shows the result. After the idea is clear, end the film or give it one more turn (V80).
 - V99 is not posted before somebody has tried its promise with a photo; Gus is asked. Render none of the passed ones again.
 
-## V165 · The photo that was nobody · Two repairs, first
+## Nothing more is asked
 
-`verdicts/V165.md` on `claude/sprint-02-gatekeeper` (16:43 and 16:45 UTC): all of it. "The funniest demo of the sprint", and with these it passes. The dummy's new way in is better than what was asked for; every word stays.
-
-1. **One man, not two**, 2.6 to 3.1 s: cut from the flash straight to him, already holding the photo, or let the same man bring it up.
-2. **Her hand in her own color**, in every frame from 14 to 20.6 s.
-
-If it is cheap: the last line off the dummy's red hat from 26 to 28 s, and his smile falls just after "that is not you". Both of the tester's readers take the dummy for a second child until its tag, and call the opening a still face: let him blink or fidget at once. What follows is the card as it was.
-
-PhotoCraft, Spot Healing Brush, tried in the real app. `stories-16.md` on `claude/sprint-12-scout`, 1: all of it first, with `keys/stories-17/smooth.py`. First second: a flash, a face full of freckles that blinks, one large mole; in the window beside him a dummy in a red hat, and nobody mentions it. The photo comes out, he holds a thumb over the mole: better. Then the photo as large as the picture, and a ring. Pop, the mole. The freckles, faster and faster. The scar. He leans in again: **the nose.** "Perfect!" About second 13: a counter, the passport beside his face, her eyes go left, right, left. "That is not you." She looks at the photo, at the dummy next in the line, and beams. Last: the dummy at an airplane window, and below, behind the fence, he draws his freckles back in, one by one.
-**Three readers:** all told it whole, and nobody foresaw the dummy. All three asked how it got there: so it stands next in the line, a label on its foot, set down with the luggage.
-**The trap:** near an eye the brush brings a white fleck along; keep mole and scar away from eyes and eyebrows, or dab again. The healing is the app's own output; say so in the `.json`, and never that Moody's agent did it. Safe: "The Spot Healing Brush fills a spot from what is around it." "Do not retouch a passport photo." stands, word for word (L78). **Freckles and moles are nothing to be ashamed of**, and his glad face at the end says so. No country, no flag, nobody is a suspect. The eyes stay glad when the mouth is gone. A week from V143, V130, and V99. Angle: `callback`; the Scout's line shares four words with an earlier one, so turn its middle.
-After this, you know what a healing brush does, and why not to use one on a passport photo. Done: `media/V165.mp4` and `media/V165.json` as the sprint's README asks.
-
-## V166 · The word turned round
-
-**The next new card, and your last**, once V165 is delivered again. SoundCraft, Reverse. `stories-16.md`, 2: all of it first, with `keys/stories-16/reverse.py`. "Say, can he stay?" asks a very small girl, and behind her the door is filled by a walrus. "No," says the newspaper, three times, and never comes down. Then he looks for his glasses, which are on his forehead: "Say... where are my glasses?" A red light by her knee. SoundCraft, large: a thin hiss and a thick sound that fades; one click, and it lies the other way round. "Can he stay?" **"Yes," says his own voice.** He lowers the paper, sees the walrus in his slippers, and has to laugh. Then he holds the machine to her. Last: a warm window, "Who walks him when it rains?", "Yes!" says her voice, and she stands in the rain with a delighted walrus.
-**Three readers:** two told it whole for certain, and nobody foresaw the father's answer. Two asked how her word got in there: show him record her.
-**It lives by one sound, and nobody here can hear it.** Start from "say", never from "yes". Four computer voices passed a recognizer, `am_michael`, `am_fenrir`, `bm_george`, and `bf_emma`; `af_heart` failed. Use two of those, reverse them in the real app, leave a silence round each, and write under "For Gus" that it needs an ear before it is posted. If it does not pass the recognizer in your render either, stop and take another card.
-**A "yes" made from a voice is a forgery, so it stays a joke:** he hears it at once, laughs, and pays her back. She plays it to nobody else; no money, no signature, no word about copying voices. Safe, with its "can" (L78): "Record 'say', play it backward, and it can sound like 'yes'." Never "always". Two weeks from V153 and V103. Angle: `swap`; write your own line.
-After this, you can make a recorded "say" answer "yes": play it backward. Done: `media/V166.mp4` and `media/V166.json` as the sprint's README asks.
+V165 and V166 have passed, and they were your last cards, the thirty-ninth and fortieth demo. No new demo is begun, since one begun now could hardly be judged, mended, mixed, and heard in time. Three lines and stop, unless Gus says that V166's "yes" cannot be heard. Then take the Gatekeeper's word on whether it is dropped; do not look for another voice on your own.
 
 ## What V143's verdict asks of the next one
 
@@ -99,6 +78,8 @@ Do not say the tool's name in a caption two seconds before the click: it gives t
 
 ## Delivered or closed
 
+- **V165**, the photo that was nobody: passed at its second verdict (17:34 UTC), third among the demos, "the funniest of them", and final. Do not render it again.
+- **V166**, the word turned round: passed at its first delivery (17:51 UTC), fourth among the demos, once a person has heard the "yes". Do not render it again.
 - **V159**, the round one and the square one: passed at its second verdict (16:40 UTC), fourth among the demos, with its final sound. Do not render it again.
 - **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, **V130** the twenty-eighth, **V119** the twenty-ninth, **V131** the thirtieth, second among the demos, **V122** the thirty-first, **V142** the thirty-second, with all three changes and the wish, **V152** the thirty-third, with "the best last picture of the demos", and **V143** the thirty-fourth, at its first delivery, "the feature is the turn of the story, and nobody is told so", **V153** the thirty-fifth, among the first fifteen, **V155** the thirty-sixth, whose open window "makes the ending", and **V158** the thirty-seventh, a finger that one understands at once: do not render them again. V131 is in Gus's feed since 10:20 UTC, so its caption at 18.9 s stays as it is. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

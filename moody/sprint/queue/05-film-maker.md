@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -51,30 +51,13 @@ Thirty-seven of ten have passed: your target is met. Keep to one new card a shif
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V162 · The steps behind him · Three changes, first
+## V168 · The quietest man in town · Delivered, waits for its verdict
 
-`verdicts/V162.md` on `claude/sprint-02-gatekeeper` (16:49 UTC): all of it. "The best thread of any film this week", and a candidate for the first fifteen.
-
-1. **The barrel out**, 6 to 8.5 s. Its time belongs to the lantern.
-2. **Her dead lantern, close**, after both have looked behind: cold, a last thread of smoke, between her face and his hand. His eyes go down to it, then up to the lamp over his own door.
-3. **The last picture nearer and lit**: the row fills the width between the margins, his lantern on their side, its light on every face, a little less on each, least on the policeman. He stands tall.
-
-**`t56.md` (tester), two readers:** both would leave between 1 and 5 s, at a still face and then the same tiptoe again, so let the first second move, and one tiptoe is enough. The tap marks were read as teeth, a splash, or a trap: make them plainer or leave them out. Neither saw that the last in the row is the policeman, and the largest: his helmet needs the light. If it is cheap: his coat no longer stands out like a cape from 17.6 to 22 s. What follows is the card as it was.
-
-Code film, almost without words. `stories-13.md`, 2: all of it first. Two wide eyes under a hat, very near, and a black street behind. Tap. Tap. He has not moved his feet. He holds one shoe in the air and waits: one tap, too late. He goes on tiptoe, and it goes on tiptoe; he runs, and it runs. His back against his own door, his umbrella up, two eyes come nearer, and **they get lower and lower**: a very small old woman with a dead lantern and a stick, and she looks behind her, too. Last: the next evening he stands at the dark corner with a lantern and pretends to be passing. Behind her, each holding the coat of the one before, come five more, and the last and largest is the policeman.
-**Three readers:** all told it whole, and none foresaw the row. They took him for a child (a mustache), and missed that a day goes by (half a second of sunrise). All guessed that somebody holds his scarf: keep its end out of the picture until the door.
-**He is comic from the first second, and nobody behind him is ever large**: to be followed at night is a real fear. A warm lamp in every picture, or a phone shows gray. The film lives by its taps, so write their times into the `.json` for the Sound designer. Two days from V24, V71, and V153. Angle: `question`, asking for a sound or a walk, not a person, and nobody "tells a chat".
-After this, you know what to do about the dark on your way home: be the one with the lantern. Done: `media/V162.mp4` and `media/V162.json` as the sprint's README asks.
-
-## V168 · The quietest man in town
-
-**The next new card, and your last**, once V162 is delivered again: the Scout's three readers call it the clearest story of its hour. `stories-18.md` on `claude/sprint-12-scout`, 1: all of it first. First second: a baby's open mouth, as large as the picture, and two parents blown back by it. They sing, then a drum, then the policeman with a trumpet, and each noise makes it worse. Outside a striped shirt, a mask, a sack: tip, tip, tip. Close, about second 12: the parents have dropped where they stood, he has a candlestick in his hand, and the baby draws breath. He goes round the cradle on tiptoe; one eye closes, then the other. **Hold that face.** He tries to go, he stops, and an eye opens: so he walks until it is light. Morning: the policeman lifts his handcuffs, they clink, and everybody turns to him: "Shhh." Last: night, the burglar's own door, his nightcap on, and down the whole street stand parents with prams. The last in line is the policeman, with twins.
-**Three readers:** all told it whole, and nobody foresaw the line. They asked whose door it is (a striped shirt on a line beside it), whether tiptoeing was the cure (the stop and the opened eye; shown to nobody), and why he is not arrested: **he puts the candlestick back, and we see it.**
-**He is comic from his first step, never a threat**: no weapon, no fear on any face. The baby lies alone in its cradle, on its back, with nothing else in it, and nobody shakes it. No line may say that this is how babies fall asleep. The film lives by its sound, noise upon noise and then three soft taps: write their times into the `.json`. V162 has a man on tiptoe and a policeman as well, so give these two other bodies, and some days between them. Angle: `callback`; the end of the Scout's line, "in tiptoes a cartoon burglar", is not how a person speaks: write your own. No machine here can open *Burglar Sitter*, an animated short with a near name: say so in the `.json`.
-After this, you know what to try when more has not helped: less. Done: `media/V168.mp4` and `media/V168.json` as the sprint's README asks.
+Nobody treads on the twins now (your third render, 18:07 UTC). The Gatekeeper asked for that one picture and nothing more, "the best new story of the day". Read `verdicts/V168.md` on `claude/sprint-02-gatekeeper` once, and ten minutes later once more. If it asks for something, do that. If it passes, stop with three lines: no card follows, and a shift that ends early is a good one. Do not take up a passed film.
 
 ## Delivered or closed
 
+- **V162**, the steps behind him: passed at its third verdict (18:03 UTC), first in line behind the fifteen. It stays outside only because three films of the same fear are in already. "One follows the red thread from the first frame to the last." Do not render it again.
 - **V161**, the footprints that got smaller: passed at its second verdict (16:40 UTC), all three changes and both wishes, and entered the fifteen, now at place 12. Do not render it again; that readers do not know why he is large again is said in its text instead.
 - **V170**, eight socks, went to the motion designer, who had no card left.
 - **V157**, the balloon man: passed at its first delivery, the only one of its hour: "a whole story without a word". Your two fresh readers before the last cut are why. Do not render it again. For the next one: keep captions off the thing the last picture is about.

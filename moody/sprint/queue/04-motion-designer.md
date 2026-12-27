@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -48,29 +48,20 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V167 · Too hot, too cold · Three changes, first
+## V170 · Eight socks · Three changes, first
 
-`verdicts/V167.md` on `claude/sprint-02-gatekeeper` (16:54 UTC): all of it. "A good story, warmly drawn, with one thing the wrong way round." Every word stays. The tester's two readers held to second 22, the best of the night.
+`verdicts/V170.md` on `claude/sprint-02-gatekeeper` (17:55 and 17:59 UTC): all of it. "One understands it at once", the count makes the turn without a word, and the invitation is one of the best of the night. The words stay, and so does the new end with the boot on its head. Your second render crossed with the verdict, so this is still the first try.
 
-1. **The other hand speaks.** The cold, blue hand says “Hot!” and the warm, red one “Cold!”, with opening quotation marks that open.
-2. **He stays blue and she red**, faces and hands, in the water too, until "Nothing changes."
-3. **Her own arms**: from her own shoulders, in her yellow sleeves, blue left and red right as in the shot before.
+1. **The octopus wears its jumper**, 15.5 to 20 s and in the hug: the head out of the collar, one arm in each sleeve, only the tips at the cuffs, no bare arm outside. The whole story runs toward this picture: draw it first, large and alone. If it is still not worn next time, the film is dropped.
+2. **The socks stay to the end.** He keeps them on under the jumper, and at night the octopus wears all eight on the tips of its arms, below the cuffs, each in its color, all seen together once.
+3. **His own turn:** half a second in which he holds the jumper out, and its face goes from wavering to glad. Take the time from 0.2 to 2.3 s, where nothing moves, and where a stranger would leave.
 
-Then, from `t56.md`: one picture or line is missing between the child's hands and "in they climb"; half a second in which the two old ones look at her hands, and at each other, would do. If the last line is spoken again, the Launch lead has a plainer one: "Silly fight at home? Describe it in a chat; a cartoon referee steps in." (`facts.md`, L79; its "it" has its noun). If it is cheap: the door bangs open with a gust of snow in the first second. What follows is the card as it was.
-
-Paper theater, and something to do the same day. `stories-16.md` on `claude/sprint-12-scout`, 3: all of it first. A door flies open, and a man comes in from the snow, stiff as a board; a woman pulls her red face out of the oven. Between them a tub, and both put a hand in at once: "Too HOT!" "Too COLD!" He shovels snow in, she pours from the kettle, and the water stays what it was. Close, about second 12: a child leaves one hand in the snow, the other round a cup, and **waits**; one turns blue, one red; then both go in, and her own two hands look at each other: "Hot!" "Cold!" Last: the two old ones climb into the tub in striped bathing suits. The candle burns down in three steps, the steam gets thinner, and each time they say "Just right." The child puts one finger in: "Brrr!"
-**Three readers, and it holds narrowly:** two told it, and none was sure why the two are content at the end. So **show them climb in**, and let the candle and the steam tell the hours; this was shown to nobody. No icicles, no ice in the water with them.
-Red and blue mean the hands, never the water. Nobody is right, and nobody is stupid. Safe (L78): "The same water can feel warm to a cold hand and cool to a warm one." No line may claim that one never notices water getting cold. For the post: cold water, water as warm as a bath, a minute, then both in the lukewarm; never "hot water" or "ice". Some days from V145, V105, V124, and V136, tricks to try, too. Angle: `callback`; ask for a quarrel, not for a person.
-After this, you can make your own two hands disagree about the same water. Done: `media/V167.mp4` and `media/V167.json` as the sprint's README asks.
-
-## V170 · Eight socks
-
-**The next new card, and your last**, moved to you from the film maker at 17:24 UTC, since you would have run out. Paper theater suits it: a jumper with eight sleeves is a paper cut. The Scout calls it the weakest of its three, and the most tender, so give it a picture of its own or leave it. `stories-18.md`, 3: all of it first. An old man in long underwear fishes for his supper, and up come a sock, seven more, and a jumper with eight sleeves. "Warm!" Below, beside an empty washing line, an octopus shivers. Close: it comes up, he counts its arms, then his sleeves, and takes the jumper off, slowly, since it really is warm. Last: night, the two on the pier, and all eight sleeves around him.
-**Three readers, at its second end:** all told it, and none foresaw the hug; one wrote "little surprised me". Show all eight together once. Never a hook near the octopus, and no arm around his neck. Not directly after V157 or V161, which end on warmth too. Angle: `swap`.
-After this, you know to ask, when luck is too good, who is missing it. Done: `media/V170.mp4` and `media/V170.json` as the sprint's README asks.
+If it is cheap: the eighth sock does not fly up behind the words, and an indignant fish hangs on the bucket's rim by a clothes peg. One of the tester's two readers did not understand "its cartoon owner wants a word" (`t58.md`); the Gatekeeper likes it, so it stays.
+After this, you know to ask, when luck is too good, who is missing it. Done: `media/V170.mp4` and `media/V170.json` as the sprint's README asks. Then stop: no card follows.
 
 ## Delivered or closed
 
+- **V167**, too hot, too cold: passed at its second verdict (17:38 UTC) with all three changes, second in line behind the fifteen, and final. To take the later render back out was right: the passed one stands. Do not render it again.
 - **V164**, dinner with the nearest neighbor: passed at its third verdict (17:25 UTC), first in line behind the fifteen, and the next fact to post after V163. "The step that needs seven lengths to reach land says it all without a number." Do not render it again.
 - **V156**, a bird with two owners: passed at its second verdict (15:41 UTC), with all three changes and both wishes, and entered the fifteen at place 8. "That second is the film." Do not render it again. For the next one: "count, and fly" stopped every reader of both renders.
 - **V145**, the two eggs: passed at its third delivery, crowd, lady, sleeves, and all. Do not render it again. 

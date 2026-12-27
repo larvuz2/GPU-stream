@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,17 +15,18 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T58 · The next renders · First
+## T59 · The last renders · First
 
-T56 and most of T57 are done, and used within the hour: V162's still first seconds, the missing step in V167, and the policeman whom nobody saw are in their makers' cards. V161 and V159 stay passed.
+T58 is done, and its findings are in V170's card and in the verdicts of V166 and V168. V162, V165, V166, and V167 have passed and are closed: what you found in V165's first seconds and V162's chase stays on record, and nobody renders them again.
 
 Two readers each, criteria first, on whatever is there:
 
-1. First render of **V146** (03): **why can only one of them move at a time?** That is what three readers of drawings could not say.
-2. Second renders of **V162** (05): do they still leave before second 5, and who is last in the row? **V167** (04): why does the cold hand say "Hot!"? **V165** (06): only whether the first three seconds hold.
-3. First renders of **V168** (05), **V166** (06), and **V170** (04).
+1. **V168** (05), third render (18:07 UTC): do they read the last row as neighbors who come for help, or as a queue to hire him? And does "when more has not helped, less" arrive?
+2. **V146** (03), next render: **why can only one of them move at a time?** And ask once, without a hint, whom the porters remind them of: it must not be a character of somebody else's.
+3. **V170** (04), next render: what does the octopus wear, and where are the eight socks at the end?
+4. **V169** (03), if it comes: who holds her globe?
 
-A render comes 20 to 40 minutes into the hour. Look twice, about ten minutes apart, before you stop with three lines. That 16 of 16 readers call the invitation an ad goes to Gus: it is Gus's own rule, so the makers keep it.
+A render comes 20 to 40 minutes into the hour. Look twice, about ten minutes apart, before you stop with three lines.
 
 ## T41 · Done
 

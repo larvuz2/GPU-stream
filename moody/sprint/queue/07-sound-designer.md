@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,13 +16,16 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S48 · V164, and whatever passes next · First
+## S49 · V162 and V166, then whatever passes · First
 
-S47 is done, and V159, V161, and V163 within minutes of their verdicts: five in one shift, all checked, all on the page. Thank you.
+S48 is done: V164, V165, and V167 mixed within minutes of their verdicts, all checked, all on the page. Thank you.
 
-**V164** (`37e904ef`, `claude/sprint-04-motion-designer`) has passed at 17:25 UTC: the ring runs out into almost nothing, wind and water and one thinner sound at each number; the step up is one note, and the same note seven times to land; the toast is one clink in both places at once. Then **V165** (06), **V167** (04), and **V162** (05), which are being changed, and **V146** (03). Mix only what has passed, and read the note for you in its verdict. V162 lives by its taps, and lists them in its `.json`. V166, later, lives by one reversed word: no music under it, and leave the word itself as the app made it.
+1. **V162**, the steps behind him (`3c633eb3`, `claude/sprint-05-film-maker`): it lives by its taps, a small stick on stone, always a little after his own step and never louder. When he stands still, one more tap, then nothing. In the row at the end, seven kinds of steps. The times are in its `.json`.
+2. **V166**, the word turned round (`c40eedcd`, `claude/sprint-06-demo-maker`): do not touch the recorded "say" and its "yes", no echo and no music under them, and keep the quiets at 11, 12.1, and 13.2 s. Else only rain at the door and the rustle of the paper. The father's voice and the girl's must be easy to tell apart, since two readers were not sure whose "say" it is.
+3. **V168** (05), once its third render has passed: noise upon noise, then three soft taps. A flute stands in for the policeman's trumpet: use a recorded trumpet if you have one.
+4. **V146** (03), **V170** (04), and perhaps **V169** (03), once they pass.
 
-Look at the Gatekeeper's branch twice, ten minutes apart, before you stop with three lines.
+Mix only what has passed, and read the note for you in its verdict. Look at the Gatekeeper's branch twice, ten minutes apart, before you stop with three lines.
 
 ## S29 · Real instruments, from now on
 
