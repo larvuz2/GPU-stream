@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 27 (27 December, 05:27 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 27 (27 December, 05:30 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -38,7 +38,7 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 V127's second verdict came two minutes after its delivery: thank you.
 
-1. **V119**, the block with two shadows, delivered at `072b7463` (05:17 UTC): its first verdict. The maker says that the block looks a good deal like a dog from the front, and that no outline is seen to travel through it. Is the question still open at second 8?
+1. **V119**, the block with two shadows, delivered at `072b7463` (05:17 UTC): its first verdict. The maker says that the block looks a good deal like a dog from the front, and that no outline is seen to travel through it. To me, in stills, the block already looks like the dog in the first frame. Is the question still open at second 8? And does its last line, "Ask a chat for that cartoon", pass your question?
 2. **V117** again, once its three changes are in.
 3. The mixes of **V129** (picture at `586bc9a3`) and **V127** (at `4f6b5715`).
 4. New films, one from each maker at most: V123, V128 or V118, V126, V130.

@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 27 (27 December, 05:27 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 27 (27 December, 05:30 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -82,6 +82,10 @@ The second demo to post: "The red arrow is what was missing." Its last line stay
 ## V119 · Delivered, waits for its first verdict
 
 At `072b7463`. If a `fix` comes, it goes before V130; look for `verdicts/V119.md` on `claude/sprint-02-gatekeeper` when you start, and once more after 15 minutes. You ran `render.sh` in pieces: only if you open the film again, run it once from an empty folder.
+What I saw in a sheet, one frame a second; the verdict decides, and wins over this:
+- From the first frame the block stands with its dog's side to us, right under the dog's shadow, so "what shape is the thing?" is answered before it is asked. Seen from the corner, as at 20 s, it is neither dog nor bone: that is the view to open with.
+- From 3 to 5 s nothing moves.
+- "Ask a chat for that cartoon" is close to the old kind of line. "Describe them in a chat" is understood (K33).
 
 ## V130 · The statue that moved
 
