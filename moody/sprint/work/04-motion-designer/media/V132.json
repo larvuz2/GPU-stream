@@ -1,0 +1,18 @@
+{
+ "card": "V132",
+ "title": "The sock on the mountain",
+ "style": "paper theater",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you know that a summit has two sides, and one of them may be a garden.",
+ "claims": [],
+ "cta": {"angle": "question", "words": "Lost a sock? Describe its escape in a chat: back comes a cartoon.", "at": 18.8},
+ "credits": [
+  "Story and invitation: stories-4.md of the Scout (seat 12)",
+  "Voice: Kokoro (af_heart)",
+  "Music: pizzicato, clarinet, cello, horn, strings, harp, nylon guitar, accordion, and music box of MuseScore General (MIT), played by band.py",
+  "Objects: Sonic Pi samples (CC0); the wind is filtered noise"
+ ],
+ "seconds": 26.0,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V132"
+}
