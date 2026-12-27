@@ -443,7 +443,7 @@ vec4 her(vec2 p, float soft, float t, vec3 light) {
 vec3 camera(float t) {
     vec2 h0 = screen(lampAt(0));
     vec3 near = vec3(h0 + vec2(0.030, -0.030), 2.45);
-    vec3 wide = vec3(0.0, 0.0, 1.0);
+    vec3 wide = vec3(0.0, 0.11, 1.0);
     vec3 c = near;
     c.z += 0.10 * t / 3.0 * step(t, 4.0);
     // down to her as she trips, and back up to its shame
