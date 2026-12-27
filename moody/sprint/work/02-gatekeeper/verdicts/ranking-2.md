@@ -444,3 +444,12 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - **Next in line:** V167, V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - **When V162 passes**, it is judged against V149 and V157.
 - **Keep apart:** V167 a week from V105, V124, and V137, and from V145 and V136: all are tricks to try. V165 has its final sound and may be posted once its cover and text have passed.
+
+## Changed on 27 December at 17:52 UTC
+
+**V166 has passed (the word turned round) and is the fourth demo, on one condition:** a person has heard that the turned "say" sounds like "yes". Until then it is not posted. The fifteen stay as they are.
+
+**The demos to post, in order:** V153, V104, V165, V166, V158, V159, V152, V131, V142, V155, V143, V130, and on as before.
+
+- Its first second, a walrus in the door, is stronger than V165's. It stands behind it only because it lives by a sound.
+- **Keep apart:** V166 two weeks from V153 and V103.
