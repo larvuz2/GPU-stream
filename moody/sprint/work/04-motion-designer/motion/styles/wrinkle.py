@@ -33,6 +33,7 @@ WATER = (92, 168, 180)
 SKIN = (232, 162, 122)
 SKIN_SHADE = (184, 104, 98)
 SKIN_LIT = (250, 196, 158)
+SKIN_FOLD = (204, 128, 108)
 RED = (190, 58, 76)
 RED_LIT = (228, 108, 112)
 FLESH = (112, 48, 70)
@@ -85,15 +86,16 @@ def hand(stage: Stage, wrist, size: float, t: float, wrinkle: float, faces: floa
         return np.asarray(pairs, np.float64) * size + wrist
 
     palm = spline([(-96, 30), (-132, -90), (-146, -240), (-100, -292), (10, -310), (132, -268), (146, -170), (112, -40), (92, 30)])
-    polys, lines = [at(palm)], []
+    web = spline([(-132, -168), (-104, -190), (-70, -60), (-88, 24), (-116, -20)])
+    polys, lines = [at(palm), at(web)], []
     for i, (_, _, _, r) in enumerate(FINGERS):
         base, mid, tip, lean = finger_line(i, wiggle, t)
         outline, _, _ = tube([base, mid, tip], [r * 1.08, r * 0.9, r * 0.96, r * 0.86])
         polys += [at(outline), at(oval(tip[0], tip[1], r * 0.86, r * 0.86))]
         lines.append((base, mid, tip, lean, r))
-    arm, _, _ = tube([(0, -40), (6, 200), (26, reach)], [104, 92, 132])
+    arm, _, _ = tube([(0, -40), (6, 200), (26, reach)], [94, 90, 132])
     union(stage, [*polys, at(arm)], SKIN)
-    stage.sheet(at(spline([(-118, -70), (-120, -180), (-66, -200), (-30, -120), (-50, -30)])), SKIN_LIT, 0.0, 1, 0.0, 0.5)
+    stage.sheet(at(spline([(-118, -70), (-120, -180), (-66, -200), (-30, -120), (-50, -30)])), SKIN_LIT, 0.0, 1, 0.0, 0.25)
     for arc in ([(-60, -40), (-96, -140), (-70, -228)], [(-112, -222), (-20, -205), (110, -222)], [(-70, 14), (10, 24), (80, 12)]):
         stage.line(at(spline(arc, closed=False)), SKIN_SHADE, 5 * size, 0.55)
     tips = []
@@ -104,10 +106,13 @@ def hand(stage: Stage, wrist, size: float, t: float, wrinkle: float, faces: floa
         if wrinkle > 0.01:
             for k, (x, top, low) in enumerate(((-0.5, -0.25, 1.1), (-0.17, -0.62, 0.8), (0.19, -0.45, 1.45), (0.52, -0.2, 0.9))):
                 y = np.linspace(top * r, low * r, 16)
-                wave = x * r + np.sin(y * 0.085 + k * 1.9 + i) * r * 0.075 + np.sin(y * 0.23 + k + i * 2) * r * 0.03
+                wave = x * r + np.sin(y * 0.07 + k * 1.9 + i) * r * 0.04 - x * r * 0.35 * np.clip(-y / r, 0, 1) ** 2
                 groove = at(place(np.stack([wave, y], 1), tip, lean))
-                stage.line(groove, SKIN_SHADE, (3 + 5 * wrinkle) * size, min(1.0, wrinkle) * (1 - 0.45 * faces))
-                stage.line(groove[2:-2] + (6 * size, 0), SKIN_LIT, 4 * size, min(1.0, wrinkle) * (1 - 0.45 * faces))
+                # A fold, not a stroke: a wide soft valley, its narrow crease, and the lit ridge beside it.
+                depth = min(1.0, wrinkle) * (1 - 0.45 * faces)
+                stage.line(groove, SKIN_FOLD, 12 * wrinkle * size, 0.45 * depth)
+                stage.line(groove[2:-2], SKIN_SHADE, (1.5 + 2.5 * wrinkle) * size, 0.75 * depth)
+                stage.line(groove[2:-2] + (8 * size, 0), SKIN_LIT, 5 * wrinkle * size, 0.75 * depth)
         if faces > 0.01:
             old_face(stage, at(place([(0, r * 0.35)], tip, lean))[0], r * size, t + i * 0.63, faces)
         tips.append(at([tip])[0])
@@ -251,7 +256,7 @@ def bather(stage: Stage, x: float, y: float, f: Face, t: float) -> None:
     for a, b, c in (((-150, -140), (-30, -196), (110, -268)), ((-90, -108), (50, -150), (176, -196))):
         stage.line(at(spline([a, b, c], closed=False)), CREAM, 20, 0.95)
     stage.sheet(at(spline([(20, -276), (66, -348), (148, -340), (132, -264)])), MUSTARD, 0.3, 10, 0.35)
-    stage.line(at([(-152, -40), (-168, 30), (-150, 76)]), HAIR, 8)
+    stage.line(at(spline([(-148, -48), (-164, 6), (-158, 52), (-140, 74)], closed=False)), HAIR, 8)
 
 
 def tub(stage: Stage) -> None:
@@ -448,7 +453,7 @@ def chamber(stage: Stage, t: float, pull: float, rest: float, arrive: float, cre
         tug = pull * (1 - 0.3 * max(0.0, math.sin(t * 6.5 - i * 0.5)) * (1 - rest))
         worker(stage, x, GROUND, side, tug, hands, t, i * 2, rest)
     if 0 <= arrive < 1.0:
-        p = spline([(60, 2040), (300, 1780), (430, 1610), (547, 1180)], closed=False, steps=30)
+        p = spline([(60, 2040), (250, 1760), (340, 1520), (368, 1170)], closed=False, steps=30)
         at_p = p[min(len(p) - 1, int(ease(arrive / 0.75) * (len(p) - 1)))]
         message(stage, at_p[0], at_p[1], 74, t)
 

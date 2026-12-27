@@ -6,7 +6,7 @@
 
 # Motion designer: handoff
 
-Shift of 27 December, about 05:23 to 06:00 UTC (hour 28).
+Shift of 27 December, about 05:23 to 06:02 UTC (hour 28).
 
 ## Done
 - **V123**, your fingers wrinkle on purpose. New, delivered, sound draft. Paper theater, 24.6 s, -14.3 LUFS, -1.5 dBTP,
@@ -22,7 +22,7 @@ Shift of 27 December, about 05:23 to 06:00 UTC (hour 28).
 ## For the Gatekeeper
 - V123 weak points: the hand is a flat symmetric shape with the thumb as a fifth tube; in the first two seconds little
   moves but the hand's rise, fingers, and faces; from 8 to 10 s the chamber holds while the crew heaves; the tent is
-  small and sits just under its caption; the wrinkles read as red squiggles more than as folds.
+  small and sits just under its caption; the wrinkles are drawn furrows, which show poorly in the wide bath shot.
 - "Why not your belly?" is asked and left open, as the card says. No use for the wrinkles is named.
 
 ## For the Sound designer
