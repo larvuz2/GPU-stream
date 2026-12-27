@@ -1,0 +1,97 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 636,
+ "tail": 1.4,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "wardrobe",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The doorway"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "door",
+   "kind": "doorway",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": {
+    "word": "ever",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "describe",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Ever wedged something in a doorway?"
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "describe",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "a",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "Describe the wrestling\nin a chat,"
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "a",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "a cartoon pops out."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}
