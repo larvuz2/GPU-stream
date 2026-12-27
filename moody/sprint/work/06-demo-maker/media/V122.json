@@ -1,0 +1,47 @@
+{
+ "card": "V122",
+ "title": "Knock until it sings",
+ "style": "a flat drawn doorstep, a paper strip of knock marks, and SoundCraft's window",
+ "feature": "SoundCraft: import a clip and repeat it, then look at it close up and far out",
+ "takeaway": "After this, you know that a note is a knock too quick to count.",
+ "claims": [
+  {
+   "text": "Until the door opens, the only sound besides the voice is one knock, copied: the first 105 samples (2.2 ms) of a wood block of the FluidR3 General MIDI soundfont, faded at the end so that the copies never touch. No tone is added. It is a soundfont's sample, not a door recorded here.",
+   "source": "src/knock/cut.py"
+  },
+  {
+   "text": "SoundCraft 0.20.1 placed and repeated every copy and bounced the track: 17 runs from 2 to 440 a second. At 440, 11 knocks in 1200 samples, so the mean rate is exactly 440. The rates rise in steps. A sprint script drove SoundCraft, not Moody's agent.",
+   "source": "src/knock/cut.py"
+  },
+  {
+   "text": "The window is SoundCraft's own screenshot; the enlarged track under it is cut from the same screenshot and drawn taller. The paper strip and the count are the film's own, drawn from where each knock lands.",
+   "source": "src/knock/stage.html"
+  },
+  {
+   "text": "Somewhere past twenty a second the knocks run together and begin to hum; 440 a second is the A that many orchestras tune to.",
+   "source": "facts.md L63 on claude/sprint-09-launch-lead (search summaries only; no page was opened)"
+  },
+  {
+   "text": "SoundCraft is part of Moody.",
+   "source": "https://moody.tools/ai-music-generator/ (the page was not opened in this shift)"
+  },
+  {
+   "text": "Type their racket into a chat for a cartoon. Not tried with a real account.",
+   "source": "https://moody.tools/ai-video-maker/ (the page was not opened in this shift)"
+  }
+ ],
+ "credits": [
+  "SoundCraft",
+  "Wood block, choir, and pizzicato: FluidR3 General MIDI soundfont",
+  "Voice: Kokoro",
+  "Archivo Black"
+ ],
+ "cta": {
+  "angle": "dare",
+  "words": "Who is loudest near you? Type their racket into a chat, get cartoon revenge.",
+  "at": 25.2
+ },
+ "seconds": 30.0,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/06-demo-maker/src/knock/render.sh <empty folder>"
+}
