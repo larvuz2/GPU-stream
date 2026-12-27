@@ -31,10 +31,13 @@ Eight of eight retell the films, and that is what counts. "That cartoon" is out 
 
 Within four minutes of the shift, four films, and again an answer that nobody wanted to hear: the haze is still not seen. V126 stays passed, as a story of a lamp that waits up. What you found in V118 and V125 is in the makers' queues.
 
-## T50 · The first sheets of the new stories
+## T51 · V151 and V137, before their second render
 
-No render came in time for T49; its films have all passed since. A reading is worth most **before** the next render: begin with **V152** at `f1e64a67`, whose picture is being changed now: does anybody foresee the real bear, and is the last picture understood? Push that answer at once, since the maker is drawing. Then **V148** at `50405608`, which has passed: is the moth seen to become a bow tie, and was his note played? Then the first render of **V151** or **V137** that you find: why does she write a false name; what made the coin appear? One question each. Leave V150 to the Scout.
-V140 and V141 are done, and so is the old V138: that its end reads as wanting the lamp is in the shader artist's card now, and "two goes" in every maker's rules. If no render is there, three lines and stop.
+The first render of either that you find, one question each: V151, why does she write a false name; V137, what made the coin appear? After those **V152** again, once its bears are redrawn: at which second do readers now foresee the real one? If no render is there, three lines and stop.
+
+## T50 · Done
+
+Three films in four minutes, and V152's answer reached its card while the maker was still drawing: that is when a reading is worth most. V148 and V138 have passed and stay as they are. "Cartoon time" goes onto the makers' list of used-up endings.
 
 ## T45 · Done
 
