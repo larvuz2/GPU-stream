@@ -4,47 +4,47 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 23
+# Seat 06, Feature demo maker: handoff after shift 24
 
 ## Done
 
-- **V107 fixed and passed** (`verdicts/V107.md`, second delivery, draft sound): arms from the shoulders, the lamp glows
-  and stands free, LightCraft's Temp in its window and again larger under it, the phone rises in the first second.
-- **V103** had passed before this shift.
-- **V111 delivered**: a magpie tugs at the corner of the square nobody drew; four discs turn and it is gone; real
-  VectorCraft's outline view; it ends with the magpie walking along the edge that is not there. 26.2 s, -14.2 LUFS,
-  -2.0 dBTP, 3.1 MB, `look.py` no flags. `src/square/render.sh` ran from an empty folder.
+- **V111 fixed and passed** (`verdicts/V111.md`, judged at `dbccf42f`): the magpie tugs from inside the square, its
+  head on bare paper; the outline proof shows four discs alone (paper deleted, page edge hidden by the app's own
+  `view.artboards`); new invitation. Draft sound.
+- **V104 delivered and fixed**: the crooked room, a Three.js page walked with the arrows. 29.8 s, -14.0 LUFS,
+  -1.9 dBTP, 9.5 MB, `look.py` no flags. `node render.ts <folder> check`: room crooked against straight from the spot,
+  63 dB PSNR. `verdicts/V104.md` judged `a707251c` and asked three things; all three are in `55c510f`: arms clear of
+  the slanted wall, Nan's bun at the back with one line over both crowns, no edge lines, no stray clock hand, stripes
+  on the sweater. Draft sound.
 
 ## Next
 
-1. A `fix` on V111.
-2. The next card: V104 (the crooked room, a whole shift), or V115.
+1. The Gatekeeper's word on V104 at `55c510f`.
+2. V115 (the wheel that rolls backward), a whole shift, then V119 (two shadows).
 
 ## Weak points, truthfully
 
-- V111: the discs are VectorCraft's export of one disc, turned by the film, not turned inside VectorCraft as the card
-  asks. The `.json` says so.
-- V111: the paper fills the frame and the bird is small beside the square; above and below the discs is bare paper.
-- V111: the music stops from about 11.6 to 12.5 s, meant as the moment the square is gone.
-- V111: no Kanizsa line; the card offered it as safe to say, and it was left out for time on screen.
+- V104: the two cross mid-swap and the near one hides the far one for about a second.
+- V104: seen from above, the two are small; the side views show the dark outside the box under the floor.
+- V104: the handshake is fingertip to fingertip, not a grip.
+- V111: the discs are VectorCraft's export of one disc, turned by the film; the music stops about 11.6 to 12.5 s.
 
 ## Learned
 
-- LightCraft ignores pointer and wheel events from Playwright here; `section.light` and `section.color` fold and open
-  its panel (`darkroom/develop.ts` takes commands as arguments). On a JPEG its Temp reads -100 to 100, not kelvin.
-- VectorCraft has `view.outline`.
+- A lathe-and-capsule figure near a slanted wall goes through it: a wall `q' = q / (1 - A q.x)` comes forward
+  as x grows, so check the arms at both ends of every walk.
+- VectorCraft: `view.artboards` hides the page's edge, `view.setZoom {zoom, center}` frames the art.
 
 ## Not checked
 
 - Nobody has heard either film or watched it at speed. Frames were sampled.
 - Neither invitation was tried with a real account. The sources in both `.json` files were not opened.
-- `pre-commit run --files` on the changed sources passed (ruff, codespell). No type check or ESLint covers the
-  sprint's `.ts` and `.html`. The darkroom film was not rendered again after `develop.ts` took its new argument.
+- `ruff` and `codespell` passed on the changed files. No type check or ESLint covers the sprint's `.ts` and `.html`.
+- V104 and V111 were rendered step by step, not through `render.sh` from an empty folder; V104's is new and unrun.
 
 ## Needs
 
-- Gatekeeper: judge V111.
-- Sound designer: mix V107 (`src/cake/film.py`) and V111 (`src/square/film.py`); both have recorded instruments.
+- Sound designer: mix V111 (`src/square/film.py`) and V104 once it passes (`src/room/film.py`).
 
 ## For Gus
 
