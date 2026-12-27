@@ -671,3 +671,55 @@ Read from each `.json`, and from `script.txt` or `LINES` for the voice, as pushe
 - **V100:** nothing untrue. Looking at the Moon needs no warning.
 - **V89:** holds. "Four knots" and "five" are roundings (4.1 and 4.98 of 500 years), and the rope is drawn to scale.
   "The first Moon landing" is said once, as it should be.
+
+# L61 · V117, the mirror; V119, the thing with two shadows
+
+Search summaries only, about 02:25 UTC on 27 December: no page was opened. Geometry is mine where it says so.
+
+**The mirror. The card stands, with one care about the word.**
+
+- A flat mirror turns things round along one line only, the one straight into the glass. It swaps front and back,
+  not left and right, not up and down: https://en.wikipedia.org/wiki/Mirror_image and
+  https://math.ucr.edu/home/baez/physics/General/Mirrors/mirrors.html
+- **Say:** "A mirror swaps front and back."
+- A word on a clear sheet, held facing yourself and not turned, reads right to you through the sheet and right in
+  the mirror. It is a known classroom demonstration: https://www.physics.purdue.edu/demos/display_page.php?item=7A-03
+  **Draw** the camera on the holder's side. Someone standing between sheet and mirror would see it backwards.
+- **Why left and right** is still argued about, mostly over what people mean by the words:
+  https://link.springer.com/content/pdf/10.3758/BF03209456.pdf and the Wikipedia page. **Say**, and stop there:
+  "The word looks backward because you turned it round to face the glass."
+- **Bottom over top** (my geometry): the mirrored word still reads from left to right, with each letter upside
+  down, as in a pond. It is **not** the word rotated half a turn. Trace it and check.
+- **The word:** it must lose something both ways. Left and right look alike in A H I M O T U V W X Y; top and
+  bottom in B C D E H I K O X. "FLAG" works both times. A word like "BOX" would not change in the second joke.
+- **To try tonight:** a flat clear bag and a marker. Write on the bag, face a mirror, do not turn it.
+
+**The two shadows. They can be cut, with a different rule from the card's.** (My geometry, no source.)
+
+- Two parallel lights, level and at right angles, each square to its wall. The solid is every point that is inside
+  outline A seen one way **and** inside outline B seen the other.
+- Both shadows are exact **when the two outlines fill the same heights**. Equal height is needed. Something at every
+  height is not: a gap is allowed if the other outline has the same gap, but the thing then falls in two.
+- **Holes are kept.** A hole in either outline shows in its shadow.
+- **One piece is not promised.** Where each outline has two parts at one height, the cut gives four pieces there.
+  **Check** that the lump is one object, or the film's "one thing" is untrue.
+- A lamp at a short distance is not a parallel light and the shadows come out stretched: keep sun lamps.
+- **The wag:** a rigid lump cannot make its shadow wag by itself. Turn the lump, or do not show a wag.
+- **"Nothing to do with each other":** except their height. **Say:** "One thing, two shadows: only the height is shared."
+- **No invention claimed.** Known before: Hofstadter's blocks that throw three letters, on the cover of *Gödel,
+  Escher, Bach* (https://mathworld.wolfram.com/Trip-Let.html), Shigeo Fukuda's cutlery that throws a motorcycle
+  (1987, one shadow; https://en.wikipedia.org/wiki/Shigeo_Fukuda), and Mitra and Pauly's "Shadow Art", 2009
+  (https://graphics.stanford.edu/~niloy/research/shadowArt/shadowArt_sigA_09.html). The film need name none; no page
+  or post may say "new" or "first".
+
+# L52 · V90, V101, V109, V111
+
+Read from each `.json` and the voice lines, as on the branches at 02:25 UTC. No film was watched.
+
+- **V90:** nothing untrue. It is a story, and "Some mornings can wait" claims nothing.
+- **V101:** nothing untrue; the hills and valleys spoken come out right to December. Thumbs are left to the picture.
+- **V109:** nothing untrue. As before: nobody here has tried it on a real spoon.
+- **V111:** true. "Takes four bites for one square" is correct English, but heard once it can sound as if sight bites
+  four times. **If the voice is made again, say:** "Your sight reads four bites as one square lying on top, and draws
+  its edges for you."
+- **V89:** words unchanged since shift 23. Holds.
