@@ -1727,7 +1727,7 @@ Headline: Which one is the giant?
 > Tres pasos a un lado delatan el cuarto. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-Check: Waits for its mix. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
 
 ## V111 · The square nobody drew
 
@@ -1745,7 +1745,7 @@ Headline: See a square?
 > Mira lo que pasa al girar los mordiscos. Una caricatura dibujada con código; la vista de contornos es de VectorCraft, la app de dibujo vectorial de Moody.  
 > (El video está en inglés.) moody.tools  
 
-Check: Waits for its mix. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
 
 ## V109 · The spoon that hangs you upside down
 
@@ -1763,7 +1763,7 @@ Headline: Upside down in a spoon?
 > Luego mira una carita de papel en la punta de un dedo. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-Check: Waits for its mix. Not posted before somebody has tried the fingertip on a real soup spoon. No source was opened. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Not posted before somebody has tried the fingertip on a real soup spoon. No source was opened. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
 
 ## V101 · The year on two fists
 
@@ -1781,4 +1781,112 @@ Headline: How long is April?
 > Dos puños, nudillo por nudillo, los doce meses. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-Check: Waits for its mix. Made for the first or last days of a month. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Made for the first or last days of a month. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V114 · What the crows built
+
+Headline: He gave away a sleeve
+
+**English** (Shorts title: What the crows built)
+
+> A scarecrow wanted company. His arms had other ideas.  
+> Stay for spring. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Lo que construyeron los cuervos)
+
+> Un espantapájaros quería compañía. Sus brazos tenían otros planes.  
+> Quédate hasta la primavera. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed, with its final sound. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V121 · First, not forgotten
+
+Headline: Who forgot this one?
+
+**English** (Shorts title: The suitcase nobody picked up)
+
+> Everyone else got a hug. Who forgot this suitcase?  
+> Watch the little plane on the board. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: La maleta que nadie recogía)
+
+> A todos los demás los abrazaron. ¿Quién olvidó esta maleta?  
+> Fíjate en el avioncito de la pantalla. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed, with its final sound. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V116 · The hill at the end of the rope
+
+Headline: Why won't it hold still?
+
+**English** (Shorts title: The hill at the end of the rope)
+
+> This rope will not hold still.  
+> Keep your eye on the hill. A shadow cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: La colina al final de la cuerda)
+
+> Esta cuerda no se queda quieta.  
+> No le quites el ojo a la colina. Una caricatura de sombras dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed with draft sound: waits for its mix. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V120 · The flight that is over before the sandwich
+
+Headline: A one-minute flight?
+
+**English** (Shorts title: A flight shorter than a sandwich)
+
+> Mask down, pillow on, sandwich out. Too late, you have landed.  
+> Westray to Papa Westray, 1.7 miles. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Un vuelo que dura menos que un sándwich)
+
+> Antifaz, almohada, sándwich. Demasiado tarde: ya aterrizaste.  
+> De Westray a Papa Westray, 1.7 millas. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed with draft sound: waits for its mix. The two facts rest on search summaries only: open a source first (Guinness words it as the shortest domestic scheduled flight). Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V112 · The puddle that runs away
+
+Headline: Water ahead?
+
+**English** (Shorts title: Why the water on a hot road runs away)
+
+> Water ahead, with a duck in it. He gets there: bone dry.  
+> Where did it go? A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué huye el agua del asfalto caliente?)
+
+> Agua adelante, y con un pato. Llega y está todo seco.  
+> ¿Adónde se fue? Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed with draft sound: waits for its mix. Best in a hot season. No source was opened. The bending is drawn far stronger than on a real road. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V113 · The Sun, a hundred times on the ground
+
+Headline: Why are the spots round?
+
+**English** (Shorts title: Why are the spots under a tree round?)
+
+> Leaf gaps are not round. So why are the spots of light?  
+> Look under a tree. Watch the ground, never the Sun. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué son redondas las manchas de luz bajo un árbol?)
+
+> Los huecos entre las hojas no son redondos. ¿Y las manchas de luz sí?  
+> Mira bajo un árbol. Mira el suelo, nunca el Sol. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed with draft sound: waits for its mix. Keep the warning about the Sun in every version of the text. No source was opened. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.

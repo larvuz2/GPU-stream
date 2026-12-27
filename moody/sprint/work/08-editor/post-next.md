@@ -19,6 +19,14 @@ The next nine posts, in order, three a day. The order is a proposal: yours wins.
 
 **Check first:** Post it on 30 December. Nobody has opened a source for its two dates: open one first.
 
+## On 1 Jan: The year on two fists
+
+1 Jan, post 1 · V101 · 27 s · Facts
+
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v101-the-year-on-two-fists.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v101-the-year-on-two-fists.jpg)**
+
+**Check first:** Post it in the first or last days of a month. Its sources were read only as search summaries: open the pages in the sources link first.
+
 ## On 3 Jan: One minute to seven
 
 3 Jan, post 1 · V90 · 25 s · Story
