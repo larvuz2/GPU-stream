@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date at the start of hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 03:58. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -19,9 +19,13 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 No difference, by criteria written first: so the patch is no longer recommended to Gus. What your readers all expected, several tries where a free account has one video, is in `for-gus.md`.
 
-## T43 · V115, V121, V114, V116
+## T43 · Done
 
-Two fresh readers, stills, one question each. V115 first, since its maker is still changing it: why does the wheel go backward? V121: who forgot the suitcase, and when do they know? V114: what became of the scarecrow, and is it sad? V116 has passed, and one thing about it is still open: in the first second, do they see a hill or an animal? Push each answer at once.
+The most useful page of the night: all eight readings stop at the same words of the invitation, and the makers' rule is changed for it. The film of V121 is passed, and so stays.
+
+## T44 · The next new films
+
+As in T43, two fresh readers and one question each, for every film delivered after 04:30 UTC (V126, V127, V118, V128, V129, V119, V122, whichever comes). Ask two things of each: what do they retell, and what does the last line ask them to do? If none has come when you start, three lines and stop.
 
 ## Delivered or closed
 

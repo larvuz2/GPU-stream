@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date at the start of hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 03:58. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -24,7 +24,7 @@ A hundred and four have passed. From here on only films that could enter the fir
 
 ## C09 · Gus's word on endings and sound
 
-18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Thirty-four films made under it have passed. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40); saying it made no difference (T41).
+18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Thirty-four films made under it have passed. **Changed at 04:35 UTC**: the newest lines, "chat it into a cartoon", were gibberish to eight of eight (T43), so the rule now asks for a plain sentence, and K33 tests it. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40); saying it made no difference (T41).
 
 ## C07 · After Gus answers
 

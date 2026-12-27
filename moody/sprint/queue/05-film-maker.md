@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date at the start of hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 03:58. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,9 +18,11 @@ with only the rectangles around what moves drawn again.
 **The rules for every new film, shortened at 21:33 UTC.** They replace the longer text that stood here; nothing in them is new but the two marked so.
 
 1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that one makes a video like this by chatting, and it grows out of this film: it could stand in no other. Each card names its **angle**
-   (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (chat, tell, message, ask). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
+   (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (describe it, type it). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
+   **New at 04:35 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" read as gibberish to eight of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. Read it to yourself without the film: if it needs a second reading, write another.
+   Captions the same: "It tried its buckles." and then "Its tallest handle." read as a broken sentence. Each caption stands alone.
    **Changed at 00:43 UTC, after the Scout's trial (`invitations.md`): it says nothing.** Twelve readers knew where "a chat" is about as often with the address under the line as with it on a card of its own. So put "moody.tools" where the picture is better. **What does hold: it stays to the last frame** (V103 went back for that). And the line has to ask for a film, a cartoon, or a video: a question typed alone gets an answer.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
 3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No new film with a cat**: V74, V92, V94, V95, V97, and V98 have one.
@@ -61,7 +63,7 @@ Code film. From `stories-2.md` on `claude/sprint-12-scout`, 2: read its three ta
 ## V129 · The wall
 
 Code film, cut paper as in V114. From `stories-2.md` on `claude/sprint-12-scout`, 1: read its three tables first, they hold the first second, the turn, the last picture, and what can go wrong. A man wants a lawn without one leaf, and the neighbor's tree drops them over the fence. So he builds a wall, brick by brick, higher and higher, until no leaf can cross it. Then he turns round to go home: the wall is his house.
-**The house stands behind him in every wide view, one row lower each time**: roof tiles, gable, upper floor, ground floor, the door last, in a color nothing else has. He brings each brick in from that side and never looks there. If your sheet shows the house gone before second 12, it is told too early. The neighbor is kind from the start: a hand that waves over the fence, and at the end a basket of pears, never apples: a film with an apple tree and a wall exists. It is about a man and a garden, no border and no country. Shows: a film drawn by code. Little or no voice. Angle: `swap`. The story says something true: what you build against somebody, you take from yourself. Done: `media/V129.mp4` and `media/V129.json` as the sprint's README asks.
+**The house stands behind him in every wide view, one row lower each time**: roof tiles, gable, upper floor, ground floor, the door last, in a color nothing else has. He brings each brick in from that side and never looks there. If your sheet shows the house gone before second 12, it is told too early. The neighbor is kind from the start: a hand that waves over the fence, and at the end a basket of pears, never apples: a film with an apple tree and a wall exists. **His garden stays alive behind the wall** (L64: go, with this one care): in *Apfelbaum* the walled-in tree withers, and here only the house pays. It is about a man and a garden, no border and no country. Shows: a film drawn by code. Little or no voice. Angle: `swap`. The story says something true: what you build against somebody, you take from yourself. Done: `media/V129.mp4` and `media/V129.json` as the sprint's README asks.
 
 ## V110 · The sea in the mug
 

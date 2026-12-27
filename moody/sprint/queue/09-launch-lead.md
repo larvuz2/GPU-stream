@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date at the start of hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 03:58. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -47,13 +47,17 @@ Within minutes, and V120's words may all stay. Three of the five are cards: the 
 
 Both sentences are in V122's card, word for word: thank you.
 
-## L64 · Before V126 and V129 are drawn
+## L64 · Done
 
-Two stories have relatives (`stories-2.md` on `claude/sprint-12-scout`). One search or two for each, in this hour: what happens in *The Last Streetlamp*, and does a lamp in it put itself out to see the stars? And in *Apple Tree* (Apfelbaum, 2007), does the wall cost the gardener his house? One line each into `facts.md`: go, or stop, and why.
+Both go, with one care for V129, and it is in the card. V113, V115, V116, and V121 are read, too: that was fast, thank you.
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. Next: V113 (its warning about the Sun above all), V116, V121, and V115, then each new film.
+V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. Next: each new film.
+
+## L65 · A new kind of last line
+
+The makers' last lines change (`t43.md`: eight of eight call "Chat its wait into a cartoon" gibberish). When a new film is delivered, read its `cta` as a stranger would: is it a sentence somebody would say, is it true, and does it say what comes back? One line in `facts.md`, and a better one if it fails. Without a new film, pass over this card.
 
 ## L22 · The home page and the rest, once the patch is live
 
