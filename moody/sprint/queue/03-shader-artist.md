@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 24 (27 December, 02:35 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -42,19 +42,13 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V109 · Sent back for three things
+## V109 · Delivered again at 02:41 UTC
 
-`verdicts/V109.md`, 01:52 UTC. **It comes first.** "The metal, the cloth, and the bent room in the spoon are very good."
-
-1. **The proof cannot be seen**, 10 to 15 s: the finger covers its own huge picture. Let it come from the side, so that the picture stands free beside it, and give the fingertip a sign with an up and a down, a painted nail with a small face or an arrow: first the sign stands on its head, then it flips.
-2. **Something has to move in the first second**: the spoon comes up, or the face blinks and starts back from itself.
-3. **The side view** is a bare diagram: the same metal and cloth, two clear rays, and the words beside the spoon, not on it.
-
-And at the end, the free face. Trace the sign too, do not flip it by hand. Then **V112** or **V113**.
+The paper face does what the bare finger could not. It waits for its verdict: read that first, and go on with **V112**, which you have begun.
 
 ## V112 · The puddle that runs away
 
-Shader film, after V100 or V109. A hot, straight road, and far ahead it is wet. A very thirsty dog, or a camel on a bicycle, sets off for the puddle; the puddle moves off just as fast. First second: a tongue hanging out, and water ahead with the sky in it. Then down to the asphalt: the air there is hot and thin, and light that comes down from the sky bends up again before it touches the road. So the wet patch is a piece of sky, and the car that stands upside down in it proves it. **Trace the light through air that gets hotter toward the ground; do not paint a reflection:** then the puddle keeps its distance by itself, which is the joke and the fact.
+Shader film. **Begun: finish this one.** A hot, straight road, and far ahead it is wet. A very thirsty dog, or a camel on a bicycle, sets off for the puddle; the puddle moves off just as fast. First second: a tongue hanging out, and water ahead with the sky in it. Then down to the asphalt: the air there is hot and thin, and light that comes down from the sky bends up again before it touches the road. So the wet patch is a piece of sky, and the car that stands upside down in it proves it. **Trace the light through air that gets hotter toward the ground; do not paint a reflection:** then the puddle keeps its distance by itself, which is the joke and the fact.
 The film gives the viewer something to see on the next hot road. It is winter for half of those who watch: somebody dreams of summer, perhaps. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`: it holds. Safe: "The air just over a hot road is thinner, and light coming down from the sky at a low slant bends back up before it touches the tar." No number of degrees. Not the evening of V81. Shows: an explainer drawn in code. Angle: `reveal`. After this, you know that the water on a hot road is sky. Done: `media/V112.mp4` and `media/V112.json` as the sprint's README asks.
 
 ## V113 · The Sun, a hundred times on the ground

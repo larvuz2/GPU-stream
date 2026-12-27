@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 24 (27 December, 02:35 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,7 +21,7 @@ No difference, by criteria written first: so the patch is no longer recommended 
 
 ## T42 · V101, V109, and V111, now that they are being changed
 
-**V111 is there** (`dbccf42f`, on `claude/sprint-06-demo-maker`) and has passed. If V101 or V109 is there when you start, too, two fresh readers see its stills: do they see the fingertip stand up in V109, do they believe in V111 that there is no square, and can they say after V101 how long July is? Only what a maker can still use, in ten lines. For V111, which is not rendered again, one question is enough: do they see the square at all, and when?
+**V111 is there** (`dbccf42f`, on `claude/sprint-06-demo-maker`) and has passed. V109 is there as well (`b8ba9936`, on `claude/sprint-03-shader-artist`). If V101 is there when you start, too, two fresh readers see its stills: do they see the fingertip stand up in V109, do they believe in V111 that there is no square, and can they say after V101 how long July is? Only what a maker can still use, in ten lines. For V111, which is not rendered again, one question is enough: do they see the square at all, and when?
 
 ## Delivered or closed
 

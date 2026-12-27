@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 24 (27 December, 02:35 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -46,7 +46,7 @@ Both cards stand, and your word "FLAG" and the rule of the heights are in them. 
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. Next: V101 and V109 only if their words change, V111's new last line, then each new film.
+V90, V89, V101, V109, and V111 are read. Next: V101 and V109 only if their words change, V109's new words, V111's new last line, then each new film.
 
 ## L22 · The home page and the rest, once the patch is live
 

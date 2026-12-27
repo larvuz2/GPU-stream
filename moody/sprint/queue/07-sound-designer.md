@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 24 (27 December, 02:35 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,7 +18,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S31 · Done: every passed film has its sound
 
-V90 and V89 were final within minutes of their verdicts, and you found three electronic samples that nobody else had heard of. Next: **V111**, which has passed, at `dbccf42f`: its maker's score, and **the silence from about 11.6 s is meant**, the square is gone there. Then, each once it passes: **V101** (its maker's score) and **V109** (no music yet; when its fingertip stands up, one should hear it).
+V90 and V89 were final within minutes of their verdicts, and you found three electronic samples that nobody else had heard of. Next: **V111**, which has passed, at `dbccf42f`: its maker's score, and **the silence from about 11.6 s is meant**, the square is gone there. Then, each once it passes: **V101** (its maker's score) and **V109** (no music yet; when its fingertip stands up, one should hear it), and **V114**: its events are in the film maker's handoff, with three places for a crow's caw. If no recorded crow is within reach, a recorded object, never a synthesized call; take the times again from the repaired file.
 
 ## S29 · Real instruments, from now on
 

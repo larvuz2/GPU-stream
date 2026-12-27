@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 24 (27 December, 02:35 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:43 UTC), for hour 25, against `main` (8c523b82), the handoffs up to 02:41, and the verdicts of 02:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,15 +43,19 @@ Twenty-three of ten have passed: your target is met. Keep to one new card a shif
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V114 · What the crows built
+## V114 · Sent back for three things
 
-**The next new card.** Code film. A scarecrow wants company, and his wide arms frighten every crow away: he tries to put them down, and they spring up again. First second: fifty crows burst out of a field at once. In the cold one crow comes back and pulls a straw out of his sleeve; he looks, and holds the other sleeve out. They come every day now, and he grows thinner. In spring there is only a pole with a hat. Then the camera goes up into the trees: each nest wears a piece of him, a button, a strip of his checked shirt, and in the hat, which was his, sit the young ones. From `stories.md` on `claude/sprint-12-scout`, 10.
-**The shirt is the thread:** one pattern nobody else has, large in the first shot, so that each piece is known again without a word. **He gives, he is not robbed:** the picture of the held-out sleeve decides whether this is sad or warm, so take it close and give it time. No snowfall (V32, V55), frost on the field is enough. Little or no voice until the invitation. Shows: a film drawn by code. Angle: `swap`. The story says something true: what you give away is still somewhere.
-Done: `media/V114.mp4` and `media/V114.json` as the sprint's README asks.
+`verdicts/V114.md`, 02:42 UTC. **It comes first**: "one of the best stories of the sprint", and with the changes a candidate for place 6.
+
+1. **The bare pole is a cross on a green hill**, and the words say "he was gone": people will see a grave. The crossbar has come loose and hangs down along the pole, with a last straw and a thread of the shirt. The frost on the furrows is drawn with small white crosses, too: single strokes, or stars with six points.
+2. **He gives with a sly look**, 11 to 14.5 s, the lids half shut over a grin. Open, round eyes on the crow, or eyes closed with a smile; sleepy only at the last visit.
+3. **The last picture covers itself**: the young one's wings lie over the other two faces. Let it stand higher, or hold them above their heads.
+
+If you speak the invitation again: "old shirt", not "old sweater", since the shirt is what we followed. Then **V121** or **V118**.
 
 ## V121 · First, not forgotten
 
-Code film, after V114. An old suitcase bursts through the rubber flaps of an airport's belt and strikes a pose: here I am! First second: exactly that. All around, others are hugged and carried off. It goes round again, and tries harder each time: buckles shut, handle up, a sticker straightened. By second 4 one asks: who has left it behind? The hall empties, the lights go out one after another, and the belt stops. Then a door bangs, and somebody runs in, out of breath, one shoe untied: the suitcase was never forgotten. **It came first.**
+Code film. An old suitcase bursts through the rubber flaps of an airport's belt and strikes a pose: here I am! First second: exactly that. All around, others are hugged and carried off. It goes round again, and tries harder each time: buckles shut, handle up, a sticker straightened. By second 4 one asks: who has left it behind? The hall empties, the lights go out one after another, and the belt stops. Then a door bangs, and somebody runs in, out of breath, one shoe untied: the suitcase was never forgotten. **It came first.**
 **The cause stands in every picture, and nobody mentions it:** the board on the wall says that one plane is still in the air, by a small plane that creeps along a line, with the same pattern on it as the suitcase's strap. When it lands, the board blinks behind the suitcase's back. Put it large enough to be found the second time, and check on your sheet that it is in every wide view.
 The suitcase is a character without a painted face: buckles, handle, and the way it leans do it. One search found a live film with a last suitcase on a belt, *The Red Suitcase*, and another with talking bags; none with this turn, so stay away from a red one and from bags that talk. No airline, no logo, no words on the board. No rain. Shows: a film drawn by code. Angle: `swap`. The story says something true: who waits longest may only have come first.
 Done: `media/V121.mp4` and `media/V121.json` as the sprint's README asks.
@@ -63,7 +67,7 @@ Code film, after V114. A child far from any coast holds a shell to the ear and h
 
 ## V118 · The plant that leaned the wrong way
 
-Code film, after V114, or instead of V110 if you would rather tell a story than a fact. A plant stands in a bright window, and leans into the dark room. First second: a hand turns the pot back to the light, and the plant swings round again behind its owner's back. By second 4 one asks: what does it want there? Every morning the pot is turned; every evening it leans the other way, a little longer, with one new leaf. One morning the owner puts it on the shelf outside. Next evening the owner sits down in the old armchair and plays the accordion, badly, as on every evening: and the plant's shadow is at the window, with its leaves flat on the glass. The pot goes beside the armchair.
+Code film. A story, so it goes before V110. A plant stands in a bright window, and leans into the dark room. First second: a hand turns the pot back to the light, and the plant swings round again behind its owner's back. By second 4 one asks: what does it want there? Every morning the pot is turned; every evening it leans the other way, a little longer, with one new leaf. One morning the owner puts it on the shelf outside. Next evening the owner sits down in the old armchair and plays the accordion, badly, as on every evening: and the plant's shadow is at the window, with its leaves flat on the glass. The pot goes beside the armchair.
 **The armchair and the accordion are in the picture from the first second**, and nobody mentions them. The lean always points at the armchair, never merely away from the light: draw one line on your sheet and check it. It is a fable: no line says that plants do this. One search found a film about a widow and her fern, whose plant turns wicked: ours is kind from first to last. The plant has a character and no face: stem, leaves, and timing do it. No cat, no rain. Shows: a film drawn by code. Angle: `swap`. The story says something true: one grows toward whoever stays.
 Done: `media/V118.mp4` and `media/V118.json` as the sprint's README asks.
 
