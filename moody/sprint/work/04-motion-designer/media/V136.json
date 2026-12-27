@@ -1,0 +1,27 @@
+{
+ "card": "V136",
+ "title": "The umbrella that knows the way",
+ "style": "map story",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you can find east, roughly, with an umbrella, two pebbles, and a quarter of an hour.",
+ "claims": [
+  {
+   "text": "Mark where a shadow ends, wait a quarter of an hour, and mark it again: the first mark is west and the second east, only roughly around midday.",
+   "source": "https://www.artofmanliness.com/skills/survival/find-direction-without-compass/ (as the Launch lead's L67 cites it, from search results; no page was opened by this seat; the shadow's movement is drawn far larger than in life)"
+  }
+ ],
+ "cta": {
+  "angle": "question",
+  "words": "Who got your family lost? In a chat, describe that trip; a cartoon goat trots in.",
+  "at": 20.5
+ },
+ "credits": [
+  "Voice: Kokoro (af_bella)",
+  "Music: accordion, pizzicato, celesta, clarinet, bassoon, harp, marimba, and slow strings of MuseScore General (MIT), played by band.py",
+  "Objects: Sonic Pi samples (CC0)",
+  "Lettering: Arvo (OFL)"
+ ],
+ "seconds": 28.1,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V136"
+}
