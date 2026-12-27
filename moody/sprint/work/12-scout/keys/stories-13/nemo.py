@@ -42,6 +42,13 @@ def main() -> None:
     print(
         f"{len(passes) / 60:.1f} passes a day above the horizon; nearest {min(p[1] for p in passes):.0f} km"
     )
+    runs, now = [], 1
+    for gap in gaps:
+        if gap < 100:
+            now += 1
+        else:
+            runs, now = [*runs, now], 1
+    print("passes in a row, how often:", {n: runs.count(n) for n in sorted(set(runs))})
     print(
         f"longest pass {max(p[2] for p in passes) / 60:.0f} min; {np.mean(gaps < 100):.0%} of the next ones within 100 min"
     )

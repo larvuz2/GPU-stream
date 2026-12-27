@@ -17,3 +17,19 @@
 - Told and not foreseen: holds. **One round only**; what fails is changed on the page and marked as not tried again, or left out.
 
 **Known beforehand.** Crude drawings, stills that hide movement, no sound. One model, three readers; the stories, the drawings, the rule, and the judging are all mine.
+
+# The result: none of the four holds
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| a, the wall | 3 of 3 | **3 of 3** | **foreseen** |
+| b, the soup | that the station is nearest and comes again 3 of 3, that she keeps the soup for it 0 or 1 | 0 | **half told** |
+| c, the two fences | 3 of 3 | **3 of 3**, two of them with the number | **foreseen** |
+| d, the yawn | **0 of 3** | 0 | **not told** |
+
+- **a.** The trick is understood at once, and all three say after four pictures that the strict woman will try it herself.
+- **b.** The turn surprises all three, but they think that the soup traveled up to the station, and nobody knows what the beam is.
+- **c.** Two of three did the sum themselves before the fifth picture. Only the little goats were new.
+- **d.** All three read the yawns as shouting, so nothing after them can count for or against the story.
+
+A second round with changed stories is in `trials/stories-15/`.
