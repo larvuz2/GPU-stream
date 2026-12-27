@@ -38,10 +38,10 @@ band.play("bassoon", [(5.75 + 0.24 * i, 0.22, n, 0.5) for i, n in enumerate(("C2
 band.play("clarinet", [(7.65, 0.2, "C5", 0.5), (7.88, 0.2, "E5", 0.55), (8.11, 0.3, "G5", 0.55)], pan=-0.25, gain=-4)
 band.play("bassoon", [(8.55, 0.25, "F#2", 0.55), (8.85, 0.7, "C2", 0.55)], gain=-3)
 # Push two: a run, then the saw.
-band.play("pizzicato", [(10.0 + 0.11 * i, 0.15, 55 + i, 0.5) for i in range(9)], gain=-2)
+band.play("pizzicato", [(9.45 + 0.11 * i, 0.15, 55 + i, 0.5) for i in range(9)], gain=-2)
 half = np.pi / 3.6
-band.play("cello", [(11.0 + half * i, half * 0.92, "D3" if i % 2 else "G2", 0.55) for i in range(4)], swell=0.4, gain=-4)
-band.play("pizzicato", [(11.0 + half / 2 * i, 0.2, ("D4", "A4", "G3", "D4")[i % 4], 0.4) for i in range(8)], pan=0.3, gain=-5)
+band.play("cello", [(10.45 + half * i, half * 0.92, "D3" if i % 2 else "G2", 0.55) for i in range(4)], swell=0.4, gain=-4)
+band.play("pizzicato", [(10.45 + half / 2 * i, 0.2, ("D4", "A4", "G3", "D4")[i % 4], 0.4) for i in range(8)], pan=0.3, gain=-5)
 # Push three: everything at once.
 band.play("tuba", [(14.7 + 0.42 * i, 0.36, n, 0.55) for i, n in enumerate(("C2", "G1", "C2", "G1", "D2", "A1", "E2", "B1"))], gain=-3)
 band.play("tremolo strings", [(15.9, 2.3, ["C3", "Eb3", "F#3"], 0.45)], swell=0.6, gain=-4)
@@ -76,7 +76,7 @@ total = mix(
     (hit("drum_tom_lo_soft", 1.2, 0.4), 6.7, -6),
     (hit("drum_bass_soft", 1.2, 0.4), 8.5, -5),
     (hit("drum_tom_mid_soft", 1.1, 0.3), 9.0, -12),
-    *[(hit("drum_tom_lo_soft", 1.4, 0.3), 11.0 + half * (i + 0.9), -11) for i in range(4)],
+    *[(hit("drum_tom_lo_soft", 1.4, 0.3), 10.45 + half * (i + 0.9), -11) for i in range(4)],
     (hit("drum_bass_soft", 0.9, 0.6), 16.0, -7),
     (hit("drum_bass_soft", 1.0, 0.6), 17.0, -6),
     (hit("drum_tom_lo_soft", 0.8, 0.8), 18.3, -5),

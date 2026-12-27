@@ -29,12 +29,14 @@ W, H = 1080, 1920
 FLOOR = 1390
 INK = (30, 17, 36)
 AMBER = (255, 180, 84)
+WOOD = (124, 56, 50)
+GRAIN = (196, 116, 84)
 ROSE = (255, 150, 150)
 BLUE = (120, 170, 255)
 RED = (214, 62, 66)
 
 # Seconds: the why, her room, the three pushes, the collapse, the doors, and the open house.
-WHY, HERS, ONE, TWO, THREE, DOORS, HOUSE = 2.0, 4.1, 5.7, 10.0, 14.6, 19.3, 21.7
+WHY, HERS, ONE, TWO, THREE, DOORS, HOUSE = 2.0, 4.1, 5.7, 9.45, 14.6, 19.3, 21.7
 
 
 def span(t: float, start: float, length: float) -> float:
@@ -68,7 +70,6 @@ def screen(kind_name: str) -> np.ndarray:
     inner, outer, lx, ly = {
         "his": ((255, 205, 116), (150, 62, 58), 200, 780),
         "hers": ((255, 196, 176), (124, 58, 112), 900, 780),
-        "cool": ((176, 208, 255), (44, 44, 104), 640, 820),
         "dark": ((38, 22, 48), (16, 9, 24), 900, 1300),
     }[kind_name]
     d = np.clip(np.sqrt((xs - lx) ** 2 + ((ys - ly) * 0.8) ** 2) / 1050, 0, 1)[..., None]
@@ -118,11 +119,11 @@ def lintel(stage: Stage, shake: float = 0.0) -> None:
         stage.line([(576, 40 + 62 * k), (644, 72 + 62 * k)], (86, 46, 60), 6)
 
 
-def lamp(stage: Stage, x: float, t: float, swing: float, color=AMBER) -> None:
-    """A hanging lamp that swings, and its halo."""
+def lamp(stage: Stage, x: float, t: float, swing: float, color=AMBER, top: float = 60) -> None:
+    """A lamp that swings on its cord from `top`, and its halo."""
     a = math.radians(swing * math.sin(t * 7))
-    end = (x + 330 * math.sin(a), 90 + 330 * math.cos(a))
-    stage.line([(x, 60), end], INK, 6)
+    end = (x + (420 - top) * math.sin(a), top + (420 - top) * math.cos(a))
+    stage.line([(x, top), end], INK, 6)
     stage.glow(end[0], end[1] + 50, 130, color, 0.55)
     cut(stage, place([(-30, -6), (30, -6), (70, 56), (-70, 56)], end, -math.degrees(a)))
     stage.flat(oval(end[0], end[1] + 62, 26, 14), (255, 246, 206))
@@ -137,24 +138,24 @@ def wardrobe(stage: Stage, x: float, t: float, lean: float = 0.0, bulge: float =
         return place(np.asarray(pts, np.float64) - (210, 0), (x + 210, FLOOR), lean)
 
     for lx in (26, 394):
-        cut(stage, at([(lx - 24, -122), (lx + 24, -122), (lx + 16, -50), (lx + 30, -8), (lx + 8, 0), (lx - 26, -2), (lx - 8, -52)]))
+        cut(stage, at([(lx - 24, -122), (lx + 24, -122), (lx + 16, -50), (lx + 30, -8), (lx + 8, 0), (lx - 26, -2), (lx - 8, -52)]), color=WOOD)
     b = 34 * bulge
-    cut(stage, at(spline([(0, -760), (100, -764 - b), (320, -764 - b), (420, -760), (424 + b, -460), (420, -116), (320, -110 + b), (100, -110 + b), (0, -116), (-4 - b, -460)], steps=3)))
+    cut(stage, at(spline([(0, -760), (100, -764 - b), (320, -764 - b), (420, -760), (424 + b, -460), (420, -116), (320, -110 + b), (100, -110 + b), (0, -116), (-4 - b, -460)], steps=3)), color=WOOD)
     crown = [(-34, -756), (-28, -792), (40, -806), (120, -848), (210, -866), (300, -848), (380, -806), (448, -792), (454, -756)]
-    cut(stage, at(crown))
+    cut(stage, at(crown), color=WOOD)
     for cx, cy, r in ((210, -822, 17), (150, -804, 9), (270, -804, 9)):
         stage.flat(at(oval(cx, cy, r, r)), (255, 208, 120))
     for y0, y1 in ((-718, -450), (-420, -200)):
         for x0 in (40, 228):
             frame = [(x0, y0 + 34), (x0 + 76, y0), (x0 + 152, y0 + 34), (x0 + 152, y1), (x0, y1), (x0, y0 + 34)]
-            stage.line(at(frame), (148, 82, 72), 5)
+            stage.line(at(frame), GRAIN, 5)
     stage.flat(at(oval(196, -438, 11, 11)), (255, 208, 120))
     stage.flat(at([(192, -430), (200, -430), (204, -400), (188, -400)]), (255, 208, 120))
-    stage.line(at([(24, -152), (396, -152)]), (148, 82, 72), 5)
+    stage.line(at([(24, -152), (396, -152)]), GRAIN, 5)
     if door > 0.01:
         w = 190 * math.sin(door * math.pi / 2)
         stage.flat(at(rect(8, -740, 80, -130)), (255, 196, 108))
-        cut(stage, at([(8, -740), (8 - w, -766), (8 - w, -96), (8, -130)]))
+        cut(stage, at([(8, -740), (8 - w, -766), (8 - w, -96), (8, -130)]), color=WOOD)
         stage.flat(at(oval(30 - w, -430, 10, 10)), (255, 208, 120))
 
 
@@ -259,7 +260,8 @@ def person(stage: Stage, x: float, who: str, d: int, lean: float, hands, feet, s
     arm(0)
     if who in ("she", "gran"):
         wide = 100 if who == "gran" else 86
-        cut(stage, spline([hip + (-30 * s, -40 * s), hip + (34 * s, -40 * s), hip + (wide * s, 130 * s), hip + (0, 148 * s), hip + (-wide * s, 130 * s)], steps=5), rim)
+        skirt = spline([hip + (-30 * s, -40 * s), hip + (34 * s, -40 * s), hip + (wide * s, 130 * s), hip + (0, 148 * s), hip + (-wide * s, 130 * s)], steps=5)
+        cut(stage, np.minimum(skirt, (4000, FLOOR - 2)), rim)
     limb([hip + up * 8, hip + up * 95 * s, neck - up * 30 * s], [44 * fat, 38 * fat, 40 * fat])
     tilt = d * (lean * 0.25 + look)
     center = neck + up * 62 * s
@@ -338,8 +340,8 @@ def his_shot(stage: Stage, t: float) -> None:
     armchair(stage, -90)
     lean = 1.6 * math.sin(t * 40) * hit
     wx = 330 + x
-    wardrobe(stage, wx, t, lean, bump(t, 0.55, 0.45) + (0.5 + 0.5 * math.sin(t * 17)) * bump(t, THREE + 1.5, 2.6), span(t, 18.8, 0.45))
     lintel(stage, 7 * hit * math.sin(t * 46))
+    wardrobe(stage, wx, t, lean, bump(t, 0.55, 0.45) + (0.5 + 0.5 * math.sin(t * 17)) * bump(t, THREE + 1.5, 2.6), span(t, 18.8, 0.45))
     # A hanger thrown off the top by the first blow.
     u = span(t, 0.6, 0.7)
     if 0 < u < 1:
@@ -403,30 +405,40 @@ def his_shot(stage: Stage, t: float) -> None:
 
 def her_shot(stage: Stage, t: float) -> None:
     """Her side, with nobody in it: the taped outline, the folded clothes, and the wardrobe's far end."""
-    backdrop(stage, "cool")
+    backdrop(stage, "hers")
     # The empty place, marked out in tape.
     mark = silhouette(690)
-    stage.flat(mark, (226, 240, 255), 0.5)
+    stage.flat(mark, (255, 236, 224), 0.6)
     pts = np.asarray(mark + [mark[0]], np.float64)
     drawn = span(t, HERS, 0.8) * (len(pts) - 1)
     for i in range(len(pts) - 1):
         count = max(1, int(np.linalg.norm(pts[i + 1] - pts[i]) // 45))
         for k in range(count):
             if i + k / count < drawn:
-                stage.line([pts[i] + (pts[i + 1] - pts[i]) * k / count, pts[i] + (pts[i + 1] - pts[i]) * (k + 0.62) / count], (48, 40, 110), 11)
-    lamp(stage, 780, t, 3, BLUE)
+                stage.line([pts[i] + (pts[i + 1] - pts[i]) * k / count, pts[i] + (pts[i + 1] - pts[i]) * (k + 0.62) / count], (120, 36, 84), 11)
+    lamp(stage, 930, t, 3, ROSE)
+    cut(stage, rect(570, -300, 650, 602), ROSE)
     wardrobe(stage, 180 + 8 * math.sin((t - HERS) * 5) * bump(t, HERS + 0.4, 1.0), t)
-    cut(stage, rect(570, -300, 650, 602), BLUE)
-    floor(stage, rim=BLUE)
+    floor(stage, rim=ROSE)
     # A chair piled with what is to go in.
     cx = 930
     for seg in ([(cx - 70, FLOOR), (cx - 62, FLOOR - 180)], [(cx + 70, FLOOR), (cx + 62, FLOOR - 360)]):
         stage.line(seg, INK, 20)
-    cut(stage, rect(cx - 88, FLOOR - 196, cx + 80, FLOOR - 170), BLUE)
+    cut(stage, rect(cx - 88, FLOOR - 196, cx + 80, FLOOR - 170), ROSE)
     for k, (w, color) in enumerate(((140, (196, 70, 96)), (126, (232, 208, 160)), (134, (90, 120, 190)), (110, (222, 130, 80)))):
-        cut(stage, spline([(cx - w / 2, FLOOR - 200 - 44 * k), (cx + w / 2, FLOOR - 204 - 44 * k), (cx + w / 2 + 6, FLOOR - 234 - 44 * k), (cx - w / 2 - 4, FLOOR - 232 - 44 * k)], steps=4), BLUE, color)
-    stage.line([(cx - 50, FLOOR - 396), (cx, FLOOR - 430), (cx + 50, FLOOR - 396), (cx - 50, FLOOR - 396)], INK, 9)
-    stage.line(oval(cx + 8, FLOOR - 444, 12, 14, 0, 180, 420), INK, 7)
+        cut(stage, spline([(cx - w / 2, FLOOR - 200 - 44 * k), (cx + w / 2, FLOOR - 204 - 44 * k), (cx + w / 2 + 6, FLOOR - 234 - 44 * k), (cx - w / 2 - 4, FLOOR - 232 - 44 * k)], steps=4), ROSE, color)
+    # Her arm, from the doorway of the next room: one more shirt for the pile.
+    reach = keys(t, (HERS + 0.15, 0), (HERS + 0.75, 1), (HERS + 1.05, 1), (HERS + 1.5, 0.55))
+    down = span(t, HERS + 0.75, 0.25)
+    hand = np.array((mix(1330, 1002, reach), mix(FLOOR - 560, FLOOR - 408, reach)))
+    sy = mix(hand[1] - 16, FLOOR - 394, span(t, HERS + 0.75, 0.2))
+    sx = hand[0] - 66 if t < HERS + 0.95 else cx
+    cut(stage, spline([(sx - 64, sy - 18), (sx + 64, sy - 22), (sx + 68, sy + 20), (sx - 62, sy + 22)], steps=4), ROSE, (108, 156, 120))
+    cut(stage, tube([(1420, FLOOR - 330), (mix(1360, 1140, reach), FLOOR - 330), tuple(hand + (20, 4))], [58, 34, 19])[0], ROSE)
+    wrist = hand + (48, 0)
+    stage.line([wrist + (-4, -20), wrist + (8, 24)], (255, 214, 206), 15)
+    cut(stage, oval(hand[0], hand[1] + 2, 36, 22, -14 + 20 * down), ROSE)
+    cut(stage, tube([tuple(hand + (6, 8)), tuple(hand + (-14, 30)), tuple(hand + (-36, 34))], [13, 10, 8])[0], ROSE)
 
 
 def coat(stage: Stage, x: float, w: float, h: float, color, swing: float) -> None:
@@ -487,10 +499,11 @@ def house_shot(stage: Stage, t: float) -> None:
     # The last joke: the grandmother sends the new armchair after them, and it will not go through.
     chair = keys(u, (4.5, -20), (6.35, 268), (6.5, 236), (6.75, 262))
     jolt = bump(u, 6.35, 0.6)
-    lamp(stage, 150, t, 3 + 26 * jolt)
-    lamp(stage, 930, t + 1, 3, ROSE)
+    lamp(stage, 150, t, 3 + 26 * jolt, top=270)
+    lamp(stage, 930, t + 1, 3, ROSE, top=245)
     wx = 330
     # Seen open: the same wardrobe, its middle now lit from both rooms.
+    cut(stage, rect(570, 75, 650, 602))
     wardrobe(stage, wx, t)
     inner = [(wx + 26, FLOOR - 4), (wx + 26, FLOOR - 650), (wx + 210, FLOOR - 735), (wx + 394, FLOOR - 650), (wx + 394, FLOOR - 4)]
     stage.sheet(inner, (255, 210, 134), 0.0, 1, 0.0)
@@ -500,9 +513,7 @@ def house_shot(stage: Stage, t: float) -> None:
         sway = 4 * math.sin(t * 2 + x)
         cut(stage, [(x - 14, FLOOR - 634), (x + 14, FLOOR - 634), (x + 26 + sway, FLOOR - 450), (x - 26 + sway, FLOOR - 450)], AMBER, color)
     for side, x0 in ((-1, wx), (1, wx + 420)):
-        cut(stage, [(x0, FLOOR - 740), (x0 + side * 70, FLOOR - 766), (x0 + side * 70, FLOOR - 96), (x0, FLOOR - 130)])
-    cut(stage, rect(570, 75, 650, 602))
-    cut(stage, rect(548, 576, 672, 614))
+        cut(stage, [(x0, FLOOR - 740), (x0 + side * 70, FLOOR - 766), (x0 + side * 70, FLOOR - 96), (x0, FLOOR - 130)], color=WOOD)
     floor(stage)
     # The grandmother in his new chair, the big grandfather on her side.
     person(stage, 1010, "gramp", -1, 2, [(30, 150), (100, 80 - 40 * bump(u, 4.4, 1.4))], [(40, 0), (-30, 0)], smile=1, rim=ROSE)
@@ -552,7 +563,7 @@ def draw(t: float) -> np.ndarray:
         inside_shot(stage, t)
     elif t >= HOUSE:
         u = t - HOUSE
-        stage = Stage(keys(u, (0, 520), (1.6, 490)), keys(u, (0, 970), (1.6, 830)), keys(u, (0, 1.25), (1.6, 0.9), (8, 0.97)))
+        stage = Stage(keys(u, (0, 520), (1.6, 490)), keys(u, (0, 970), (1.6, 735)), keys(u, (0, 1.25), (1.6, 0.845), (8, 0.875)))
         house_shot(stage, t)
     elif HERS <= t < ONE:
         stage = Stage(720, 940, 1.1 + 0.04 * (t - HERS))
