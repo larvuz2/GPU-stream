@@ -17,9 +17,13 @@
 - Shift 26 (27 December, from 04:23 UTC):
   - T43 (`t43.md`): V116, V115, V114, V121 from stills, two readers each. All four land their main point. All eight
     readings call the chat invitation unclear.
+- Shift 27 (27 December, from 05:22 UTC):
+  - T44 (`t44.md`): V119, V127, V129, V117 from stills, two readers each. All four stories land. All eight readers
+    stop at a word of the last line.
 
 ## Next step
-Until there is a test account or the branch is live: three lines and stop.
+T44 again for films delivered after 05:25 UTC (V118, V122, V126, V128 were not there). None, and no test account or
+live branch: three lines and stop.
 
 ## Notes
 - `git checkout` of the seat branch in the starting checkout took minutes; a `--single-branch --branch` clone of it is quick.
@@ -31,8 +35,10 @@ Until there is a test account or the branch is live: three lines and stop.
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **All makers, Showrunner:** "a chat", "message a chat", "chat its …" reads as gibberish to strangers, 8 of 8
-  (`t43.md`). Say where to chat in words a stranger knows; keep the line about the film's own subject.
+- **All makers, Showrunner:** "a chat" and "that cartoon" still stop readers (`t44.md`). End on what comes back as a new
+  thing ("get a cartoon of it"), and say where to chat in words a stranger knows.
+- **Demo maker (V119):** both readers leave at 18 s, where the Blender window appears. **Motion designer (V127):** the
+  request starts on a still picture. **Film maker (V129):** 19 to 23 s reads slow.
 - **Motion designer (V116):** hill first, elephant at 7 s: both as meant.
 - **Demo maker (V115):** both explain the wheel correctly; no change asked by these readers.
 - **Film maker (V114):** "His arms had other ideas" is lost on both. **(V121):** "It tried its buckles" reads broken.
