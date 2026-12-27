@@ -54,7 +54,7 @@ After this, you know that the best thing somebody does tonight may be the thing 
 ## V149 · Who took this picture?
 
 Code film and a story, after V148. `stories-6.md`, 3: all of it first. A child's finger drums through the family album, "Mom. Uncle. Dog. Mom.", and stops: grandma is in none of the photos. She lifts an old camera on its strap. **In every photo, from the first, a shadow with a large hat and two elbows lies along the lower edge**, and nobody mentions it. A crumb falls on it. The child lets the pages run like a flip book, the people jump about, and only the shadow moves smoothly: it waves.
-**Make the flip first and look at it alone:** at least twelve photos, one shadow on one spot, each a step further in one wave. Faces are lit from the front, and all other shadows fall away from us. She is alive and sits beside the child; no ghost. Weeks from V48, V61, and V119. If a line is wanted, "look at the lower edge", never "in every photo". Angle: `first-line`.
+**Make the flip first and look at it alone:** at least twelve photos, one shadow on one spot, each a step further in one wave. Faces are lit from the front, and all other shadows fall away from us. She is alive and sits beside the child; no ghost. Weeks from V48, V61, and V119. **L70 has answered:** true with a **low** sun, morning or evening, or a camera tipped down; the hat is the far end of the shadow, so it is what reaches up into the picture from the lower edge. If a line is wanted, "look at the lower edge", never "in every photo" or "you will find". Angle: `first-line`.
 After this, you can look for whoever took an old photo: at its lower edge, on the ground. Done: `media/V149.mp4` and `media/V149.json` as the sprint's README asks.
 
 ## V147 · The man and the stone

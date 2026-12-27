@@ -75,10 +75,6 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 
 If time is left: from 3 to 6 s he only stamps, and a stranger leaves there. Let him find flour on the table and look for somebody to blame. Done: `media/V142.mp4` and `media/V142.json` as the sprint's README asks.
 
-## V131 · One caption, while it is still cheap
-
-Not made in hour 31. Minutes, after V142. V131 is final, but not yet in Gus's feed: look first (`ledger.py titles`), and **if it is in there, leave it.** At 18.9 s it says "a photo too dark to see is often not empty". Our file has 16 bits, a phone's photo usually 8, so "often" is more than we know. Caption, voice if it is spoken, takeaway, and claim become **"a photo too dark to see can hide more than you think"**. Nothing else moves, not a frame. Then tell the Gatekeeper and the Sound designer in the handoff that this one line changed.
-
 ## V152 · The bravest man in the village
 
 **The next new card.** LightCraft, Crop, some days from V142 and from V91. `stories-6.md` on `claude/sprint-12-scout`, 6, with its trial in the real app: all of it first. On his photo he stands nose to nose with a roaring bear, and each year he tells it larger. His granddaughter opens the crop. Down: a fruit crate. Left: somebody holds a pole and eats a sandwich. Right: the bear is painted on a cloth. He shrinks in his chair. Enough! She pulls the last edge up: **over the cloth looks a real bear**, large, friendly, watching them work.
@@ -87,10 +83,10 @@ After this, you know to ask what lies outside the edge of a photo. Done: `media/
 
 ## V143 · The firefly that could not sit still
 
-PhotoCraft, Lighten, after V142. A week from V131, which is the same app and the dark. `stories-5.md` on `claude/sprint-12-scout`, 6, with its trial: 36 dusk photos, one stroke of light in each, and one step shows the whole drawing. It is she herself, camera before her face, and the firefly comes back to add the gap in her teeth. No grain in the photos, or the picture turns pale at the great moment; nobody may guess the drawing before the move. Weeks from V65 and V131. Angle: `question`.
+PhotoCraft, Lighten, after V142. A week from V131, which is a dark photo too, though in LightCraft. `stories-5.md` on `claude/sprint-12-scout`, 6, with its trial: 36 dusk photos, one stroke of light in each, and one step shows the whole drawing. It is she herself, camera before her face, and the firefly comes back to add the gap in her teeth. No grain in the photos, or the picture turns pale at the great moment; nobody may guess the drawing before the move. Weeks from V65 and V131. Angle: `question`.
 After this, you can turn many dark photos into one drawing of light. Done: `media/V143.mp4` and `media/V143.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, **V130** the twenty-eighth, **V119** the twenty-ninth, **V131** the thirtieth, second among the demos, and **V122** the thirty-first: do not render them again, but for V131's one caption. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, **V130** the twenty-eighth, **V119** the twenty-ninth, **V131** the thirtieth, second among the demos, and **V122** the thirty-first: do not render them again. V131 is in Gus's feed since 10:20 UTC, so its caption at 18.9 s stays as it is. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

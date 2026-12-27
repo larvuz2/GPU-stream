@@ -52,6 +52,8 @@ dissolve, for a loop.
 2. **What she wants is hidden.** The sun in the gap between the two heads, a sliver one can see, out by 0.6 s, and the fist at once.
 3. **The words are too small.** "Again!" at least twice as large, near the fist that calls it, both times; the other lines about a third larger and clear of the lamp; "moody.tools" under the invitation in the free sky, not across the father's legs.
 
+The Launch lead offers a plainer last line, new to `ledger.py`: "Ever begged for one more go? Describe that evening in a chat; watch a cartoon." Take it, or keep yours: the Gatekeeper lets it stay.
+
 The film gets no longer: take the two seconds from 14 to 20 s, where the sun sets three times alike. It is flat 2D, so a draft of one row being lifted costs a minute: look at that alone before the whole render. Done: `media/V138.mp4` and `media/V138.json` as the sprint's README asks.
 
 ## V137 · The tip in the empty cup

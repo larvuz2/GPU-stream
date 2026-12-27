@@ -41,7 +41,7 @@ Two second verdicts, two first ones, four mixes, and three passes in one shift: 
 1. The second renders of **V138** and **V142**.
 2. First verdicts on whatever is new: **V148**, **V151**, **V137**, **V152**. Not all will come this hour.
 3. The final sound of **V140**.
-4. **V131** may come back with one caption changed at 18.9 s, if it is not in the feed by then: compare every other frame, and judge only that line.
+4. **V131** does not come back: it is in the feed since 10:20 UTC, and its caption stays.
 5. Covers and texts of **V122**, **V124**, **V135**, **V140**, and **V141**, when the Editor has them.
 6. The page holds 243 MB of 268: go on linking the oldest to Gus's feed. Never drop a film for room.
 7. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.

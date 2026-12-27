@@ -22,10 +22,6 @@ At 09:54 UTC, from `0f90a674`; its verdict has "For the mix", and the maker's ha
 
 S37 is done, and V135 and V141 with it: four mixes in one shift, thank you.
 
-## S38 · V131, one line
-
-The demo maker changes one caption of V131, at 18.9 s, because it said more than we know. Once that render has its `pass`, lay your finished mix under it again; only a spoken line, if there is one, is new. If V131 is in Gus's feed by then, it stays as it is, and so does your mix.
-
 ## S29 · Real instruments, from now on
 
 Gus, 18:00 UTC (`answers.md`): **the music must not sound computerized.** For every film begun from now on nothing is synthesized. `band.py` plays recorded instruments with the timing of hands, and `roles/composer.md` says how to write for it, both in `moody/sprint/factory/` on `claude/epic-wozniak-o4tvfa`.
