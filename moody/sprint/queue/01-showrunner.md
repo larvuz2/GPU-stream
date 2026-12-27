@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 36 (27 December, 14:42 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,7 +16,7 @@ a commit message, or a branch name.
 
 ## C14 · Enough stories to the end
 
-Makers begin films until 22:21 UTC. Open at 14:42 UTC: shader V139 to mend, V160, V146, V163; motion V145 to mend, V156, V164; film V157, V161, V162; demo V155 to mend, V158, V159. At a film a shift they last until about 18:00 UTC. K45 asks for two or three more, 06 first. Ids from V165 on. No new card after about 20:00 UTC, and none that could not enter the fifteen: a seat that runs out makes its weakest good film better, or stops.
+Makers begin films until 22:21 UTC. Open at 14:36 UTC: shader V139 to mend, V160, V146, V163; motion V145 to mend, V156, V164; film V157, V161, V162; demo V155 to mend, V158, V159. At a film a shift they last until about 18:00 UTC. K45 asks for two or three more, 06 first. Ids from V165 on. No new card after about 20:00 UTC, and none that could not enter the fifteen: a seat that runs out makes its weakest good film better, or stops.
 
 ## C11 · V108 · Done
 
