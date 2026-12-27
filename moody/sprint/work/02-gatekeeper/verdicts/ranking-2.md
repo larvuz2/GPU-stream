@@ -259,3 +259,10 @@ One enters, V118, so V48 leaves. The order now: V27, V32, V71, V82, V68, V126, V
 - V118 is posted only once its final sound is on the page, some days from V121 and V129, and weeks from V119, which ends on nearly the same words.
 - **Next in line:** V48, V90, V127, V102, V98, V60, V75, V113, V117, V92, V67, V74, V93, V100, V109, V125, V101, V120, V112, and on as before.
 - V134, the wardrobe, may enter once it is changed.
+
+## Changed on 27 December at 07:51 UTC
+
+One enters, V134, so V121 leaves. The order now: V27, V32, V71, V82, V68, V126, V114, V129, V128, V105, V116, V104, V118, V132, **V134** (it will not go through).
+
+- V134 is posted only once its final sound is on the page, some days from V116.
+- **Next in line:** V121, V48, V90, V127, V102, V98, V60, V75, V113, V117, V92, V67, V74, V93, V100, V109, V125, V101, V120, V112, and on as before.
