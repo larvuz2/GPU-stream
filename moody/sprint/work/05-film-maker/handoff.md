@@ -28,7 +28,7 @@
 - The moth from the side is angular; in wide shots it is small, and one reader in the Scout's trials saw a mouse
   before the flutter was added.
 - From 17 to 19.2 s only the moth, a drop of sweat, and the eyes move, on purpose.
-- Under the invitation the picture is one wide shot for 4.4 s; only the conductor's tie is new there.
+- Under the invitation the close shot of the conductor cuts the cymbal player at the right edge until 28.5 s.
 
 ## Checks
 
