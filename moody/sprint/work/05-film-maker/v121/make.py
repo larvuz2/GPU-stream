@@ -37,8 +37,8 @@ LINES = [
     (0.3, "A suitcase made an entrance."),
     (2.4, "Everyone else got a hug."),
     (4.1, "Who forgot this one?"),
-    (6.7, "It tried its buckles."),
-    (10.4, "Its tallest handle."),
+    (6.3, "It tried its buckles."),
+    (9.8, "Its tallest handle."),
     (13.0, "Then the lamps gave up."),
     (18.3, "Nobody had forgotten it."),
     (20.8, "It came first."),
@@ -51,8 +51,8 @@ CARDS = [
     (0.3, 2.2, ["A suitcase made", "an entrance."]),
     (2.4, 3.9, ["Everyone else", "got a hug."]),
     (4.1, 5.8, ["Who forgot", "this one?"]),
-    (6.7, 8.9, ["It tried its buckles."]),
-    (10.4, 12.3, ["Its tallest handle."]),
+    (6.3, 8.4, ["It tried its buckles."]),
+    (9.8, 11.8, ["Its tallest handle."]),
     (13.0, 15.0, ["Then the lamps", "gave up."]),
     (18.3, 20.4, ["Nobody had", "forgotten it."]),
     (20.8, 22.3, ["It came first."]),
@@ -109,12 +109,13 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     for at, long, what in ((4.1, 0.6, "D3"), (4.8, 0.8, "A#2"), (5.7, 0.4, "A2")):
         note("bassoon", at, long, what, 0.45)
     for k in range(20):
-        at = 6.2 + k * beat * 0.5
+        at = 5.8 + k * beat * 0.5
         if at < 12.4:
             note("upright bass" if k % 2 == 0 else "pizzicato", at, 0.25, ["C2", "E4", "G2", "G4", "A2", "E4", "G2", "D4"][k % 8], 0.45)
     for i, what in enumerate(["C4", "D4", "E4", "G4", "A4", "C5"]):
-        note("vibraphone", 10.65 + i * 0.1, 0.5, what, 0.45)
-    note("muted trumpet", 11.7, 0.6, "E5", 0.4)
+        note("vibraphone", 9.85 + i * 0.1, 0.5, what, 0.45)
+    note("muted trumpet", 10.9, 0.6, "E5", 0.4)
+    note("slow strings", 11.6, 1.7, ["E3", "G3", "C4"], 0.3)  # holds the hall between the last pose and the first lamp
     # a step down with every lamp
     for at, what in ((12.9, "A3"), (13.6, "F3"), (14.3, "D3"), (15.0, "A2")):
         note("cello", at, 0.9, what, 0.55)
@@ -142,8 +143,8 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
 
     # the flaps, hands round a bag, buckles, lamp switches, the door, feet, and the catch
     knocks = [("perc_swoosh", 0.9, 0.5, 0.0, -12), ("drum_tom_mid_soft", 1.0, 0.3, 1.0, -13),
-              ("perc_swoosh", 1.1, 0.4, 5.9, -17), ("perc_swoosh", 1.1, 0.4, 9.6, -17),
-              ("perc_snap", 0.9, 0.15, 7.35, -12), ("perc_snap", 1.0, 0.15, 7.85, -12), ("elec_blup", 1.5, 0.2, 11.4, -18),
+              ("perc_swoosh", 1.1, 0.4, 5.5, -17), ("perc_swoosh", 1.1, 0.4, 8.8, -17),
+              ("perc_snap", 0.9, 0.15, 6.95, -12), ("perc_snap", 1.0, 0.15, 7.45, -12), ("elec_blup", 1.5, 0.2, 10.6, -18),
               ("drum_bass_hard", 0.8, 0.5, 17.4, -8), ("perc_snap", 0.6, 0.3, 17.42, -12), ("perc_swoosh", 0.8, 0.6, 18.0, -15),
               ("drum_tom_mid_soft", 0.8, 0.5, 19.6, -12)]
     knocks += [("perc_snap", 0.55, 0.12, at, -15) for at in (12.9, 13.6, 14.3, 15.0, 22.0, 22.45, 22.9, 23.35)]

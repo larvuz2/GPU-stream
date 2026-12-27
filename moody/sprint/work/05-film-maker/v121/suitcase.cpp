@@ -37,6 +37,7 @@ static C mix(C a, C b, float t) { return {mix(a.r, b.r, t), mix(a.g, b.g, t), mi
 static std::vector<C> img(W * H);
 static std::vector<float> own(W * H);
 static float EMIT = 0;
+static int CLIP = 1080;
 static float T = 0, CX = 540, CY = 960, Z = 1;
 static V S(V p) { return {540 + (p.x - CX) * Z, 960 + (p.y - CY) * Z}; }
 
@@ -55,7 +56,7 @@ static C zigzag(float u, float v) {
 template <class P> static void raw(const std::vector<V> &v, P paint, float a, float soft) {
     V lo{1e9f, 1e9f}, hi{-1e9f, -1e9f};
     for (V q : v) lo = {min(lo.x, q.x), min(lo.y, q.y)}, hi = {max(hi.x, q.x), max(hi.y, q.y)};
-    int x0 = max(0, int(lo.x - 2 - soft)), x1 = min(W - 1, int(hi.x + 2 + soft));
+    int x0 = max(0, int(lo.x - 2 - soft)), x1 = min(CLIP - 1, int(hi.x + 2 + soft));
     int y0 = max(0, int(lo.y - 2 - soft)), y1 = min(H - 1, int(hi.y + 2 + soft));
     std::vector<float> cut;
     // scanline coverage, four samples high, so that wide shapes cost their area and not their corners
@@ -131,7 +132,7 @@ static void bend(V a, V m, V b, float r, C c) {
 
 // ---- time -------------------------------------------------------------------------------------------------------
 
-constexpr float LAP2 = 5.9f, LAP3 = 9.6f, DARK = 12.6f, STOP = 15.2f, LANDED = 16.0f, BANG = 17.4f, HUG = 19.6f, RELIT = 22.0f;
+constexpr float LAP2 = 5.5f, LAP3 = 8.8f, DARK = 12.6f, STOP = 15.2f, LANDED = 16.0f, BANG = 17.4f, HUG = 19.6f, RELIT = 22.0f;
 constexpr float DECK = 1330;  // where things stand on the belt
 
 static float ease(float t) { return t * t * (3 - 2 * t); }
@@ -286,7 +287,7 @@ static Case act() {
         k.tilt = -.11f * spring(x - .35f);  // the pose: cocked to one side
         k.handle = spring(x - .45f);
         if (T > 2.6f) k.tilt = -.11f + .2f * ease(clamp01((T - 2.6f) / .8f)) * (T < 3.9f ? 1 : 1 - ease(clamp01((T - 3.9f) / .5f))), k.handle = 1 - ease(clamp01((T - 3.0f) / .8f));
-        if (T > 4.6f) k.at.x = 505 + 660 * ease(clamp01((T - 4.6f) / 1.3f)) + 200 * clamp01((T - 5.9f) / .3f);  // off round the bend
+        if (T > 4.6f) k.at.x = 505 + 660 * ease(clamp01((T - 4.6f) / .9f));  // off round the bend
     }
     for (float lap : {LAP2, LAP3}) {
         if (T < lap) continue;
@@ -551,18 +552,20 @@ static void frame() {
     float in = 0;  // the flaps fly when something comes through
     for (float at : {0.f, LAP2 + .12f, LAP3 + .12f}) if (T >= at) in += std::exp(-(T - at) * 4) * std::cos((T - at) * 9);
     float outk = 0;
-    for (float at : {5.55f, 9.15f}) if (T > at) outk += std::exp(-(T - at) * 4) * std::sin((T - at) * 9);
+    for (float at : {5.0f, 8.4f}) if (T > at) outk += std::exp(-(T - at) * 4) * std::sin((T - at) * 9);
     belt();
     flaps(850, outk);
     if (T < .9f) suitcase(k);
     flaps(-130, in);
     greeter(2.0f, 165, rgb(0x6c4f9c), rgb(0x57351f), 3, 0);
     greeter(2.7f, 905, rgb(0xd9603c), rgb(0xd8d4dc), 2, 1);
+    if ((T > 4.6f && T < LAP2) || (T > LAP2 + 2.6f && T < LAP3)) CLIP = max(0, min(W, int(S({836, 0}).x)));
     if (T >= .9f) suitcase(k);
+    CLIP = W;
     if (T > LAP2 && T < LAP2 + .5f) flaps(-130, in);
     if (T > LAP3 && T < LAP3 + .5f) flaps(-130, in);
     // it sparkles when it has made itself fine
-    for (float at : {1.35f, 8.4f, 11.7f}) {
+    for (float at : {1.35f, 7.7f, 10.9f}) {
         float x = T - at;
         if (x > 0 && x < .7f) for (int i = 0; i < 4; i++) sparkle(k.at + V{-250 + 165.f * i, -420 + 70 * std::sin(i * 2.f)}, 50 * std::sin(clamp01((x - i * .08f) / .5f) * PI), 1);
     }
