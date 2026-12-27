@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 35 (27 December, 13:46 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -47,14 +47,22 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 
 ## V144 · The sculptor who wanted a giant
 
-**The next new card, and nothing of yours is open before it:** V147 has passed. Code film and a story. `stories-5.md`, 4: its row in all three tables, and all of its part under "what can go wrong". A marble arm as long as a man falls past him and bursts. He squints, shrugs, and makes a horse of the rest; the horse loses a leg and becomes a dog, the dog a mouse, and the mouse a button, the very one his coat has been missing all along.
+**First, three changes** (`verdicts/V144.md` on `claude/sprint-02-gatekeeper`, 13:48 UTC); the story, the five works, the red cross, the giant, and the pigeon all stay:
+
+1. **His forearm hides the missing button, both times** (2.5 s, and 19.6 to 20.2 s). Take it away. First two torn red threads, and the coat gapes as the wind rises; then the coat pulls, the button holds, and he looks down at it.
+2. **The coat over his eyes reads as a mask with two eyes.** The whole front blows up from below, broad and wrinkled, over his face to the crown of his head, one corner flapping behind, the shirt bare below. No button before his eyes.
+3. **New last words:** "A cartoon follows" is V135's. And the address off the giant's head, about 90 pixels.
+
+If it is cheap: the beginning of a face and a collar on the first giant, and less dust at 22 s. What follows is the card as it was.
+
+Code film and a story. `stories-5.md`, 4: its row in all three tables, and all of its part under "what can go wrong". A marble arm as long as a man falls past him and bursts. He squints, shrugs, and makes a horse of the rest; the horse loses a leg and becomes a dog, the dog a mouse, and the mouse a button, the very one his coat has been missing all along.
 **It hangs on one thing: the blow struck blind.** Gust, coat over the eyes, hammer, crack: three times, close, each time before the break. Make that one blow first and look at it alone: is it clear why the marble broke? If so, end on the giant in a marble coat with one enormous button, whose second block stands in the yard from the first picture. If not, end on the button, sewn on, amid a field of chips.
 What is left of the marble fits into the work before it. Each work is known in a second, and he is pleased with each. Nobody is hit. V130 has a stone general: weeks apart. Angle: `callback`, about a small thing that spoiled a big day.
 After this, you know that the small thing you lack may be what spoils the great one. Done: `media/V144.mp4` and `media/V144.json` as the sprint's README asks.
 
 ## V157 · The balloon man who could not land
 
-Code film, almost without words. After V144, or in its place if the first blow does not hold. `stories-11.md` on `claude/sprint-12-scout`, 2: all of it first. Two shoes dangle over a whole town: too many balloons have carried him off, and far below stands his coffee, with a woman in red who waves. He can only come down by giving them away, one at each height: the man at the weathercock, a girl in an attic window, a baker on a balcony. Three gifts, none twice the same way. Close, about second 16: one balloon is left, his soles hang **a hand's width above the ground**, and nobody is there but her. He holds it out. Both shoes on the stones; he looks up, beaming, and her chair is empty. **He catches her by one shoe.** Evening: he walks home with her by the hand, and she floats at the end of his arm, drinking her coffee.
+Code film, almost without words. **The next new card**, in this same shift once V144 is sent back. `stories-11.md` on `claude/sprint-12-scout`, 2: all of it first. Two shoes dangle over a whole town: too many balloons have carried him off, and far below stands his coffee, with a woman in red who waves. He can only come down by giving them away, one at each height: the man at the weathercock, a girl in an attic window, a baker on a balcony. Three gifts, none twice the same way. Close, about second 16: one balloon is left, his soles hang **a hand's width above the ground**, and nobody is there but her. He holds it out. Both shoes on the stones; he looks up, beaming, and her chair is empty. **He catches her by one shoe.** Evening: he walks home with her by the hand, and she floats at the end of his arm, drinking her coffee.
 **Three readers:** all told it whole, and all were surprised that she goes up. They stumbled over how he got up there (an empty string stand in the first picture) and over her, whom two took for a child: a grown-up, at a table with two chairs.
 **The weight must be believed:** he sinks one step at each gift, and hangs still between. Her scarf lifts in the wind from the first picture on, and nobody mentions it. He is annoyed, never afraid or in danger. Nine balloons at most, or the strings are a tangle on a phone. The hand that lets go and the hand that takes are seen, each time. A fable: no line says that one balloon lifts a person. Not V150's weathercock and hen. Angle: `callback`; the Scout's line is only an example, and "an animated balloon man drifts past your window" promises too much.
 After this, you know a way down from your high places: give something away at every floor. Done: `media/V157.mp4` and `media/V157.json` as the sprint's README asks.

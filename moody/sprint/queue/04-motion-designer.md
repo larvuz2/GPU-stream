@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 35 (27 December, 13:46 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -42,28 +42,28 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V136 · The umbrella that knows the way · Four small changes, first
+## V136 · The umbrella that knows the way · Waits for its verdict
 
-"Close to a pass" (`verdicts/V136.md` on `claude/sprint-02-gatekeeper`, 13:01 UTC): the wish, the goat, the ice pops, and the shadow all stay.
-
-1. From 14.4 to 14.6 s an arm floats in the meadow, its sleeve cut off. Not a longer arm: **let her kneel at the pebbles and draw the line herself.** That also puts a person into the seven seconds with one framing, where a stranger would leave.
-2. No arrow in her thought at second 2: it gives the answer away. The stall, the ice pop, the word, and a small question mark.
-3. **The pebbles much closer together: one or two hands apart.** Prefer the picture to a line; if a line is needed, "the shadow has crept a little way" (L73: "a hand's width" does not hold in winter).
-4. **New from L73, 13:30 UTC: one spoken line says it backwards.** The method is closest near midday, and worse in the hours before and after. So not "Around midday, that's only roughly", but **"Best near midday, and still only roughly."** The clock at 12 may stay.
-
-If it is cheap: the caption paper off the ice pop at the end. The limits stay as L67 set them: first mark west, second east, only roughly; never a promise of a way home, and nobody looks at the sun.
-After this, you can find east, roughly, with an umbrella, two pebbles, and a quarter of an hour. Done: `media/V136.mp4` and `media/V136.json` as the sprint's README asks.
+Both lines are changed at `912dc525`, and the Gatekeeper has said that with them it passes. Do not touch it again unless `verdicts/V136.md` says so. The first of "What sends a film back" holds here, too: after a line has changed, look at every caption against the voice once.
 
 ## V145 · One of these two eggs is still going
 
-Paper theater, a fact. **The next new card**, in this same shift once V136 is sent back. L69, 1, in `facts.md` on `claude/sprint-09-launch-lead`. First second: two eggs spin on a plate with a rim, and a finger comes down and stops them both. By second 4 the finger is lifted, and **one of the two starts again by itself.** Everybody expects both to stay.
+**First, three changes** (`verdicts/V145.md` on `claude/sprint-02-gatekeeper`, 14:02 UTC); the first four seconds stay as they are:
+
+1. **The hard-boiled egg keeps one angle** from second 2 to the last look at the plate. It lies turned round at second 16, and that is the very thing it must not do.
+2. **The two theaters.** Each shell opens on its own egg, so that one knows which it is. Five or six different people, larger and wedged together; a face, hair, and a dress for the lady; a doorman who holds the wall. No head or hat outside the shell.
+3. **Let the experiment run out:** each turn seen, the second smaller than the first, the last until both eggs lie still. There are three seconds for it. The finger's shadow a darker brown, not blue.
+
+The invitation should say that a film comes back: the verdict has a line. What follows is the card as it was.
+
+Paper theater, a fact. L69, 1, in `facts.md` on `claude/sprint-09-launch-lead`. First second: two eggs spin on a plate with a rim, and a finger comes down and stops them both. By second 4 the finger is lifted, and **one of the two starts again by itself.** Everybody expects both to stay.
 Then the two shells open like the doors of two small theaters. In the boiled one the audience, the band, and the dancers all sit packed tight as one block: when the shell stops, everything stops. In the raw one there is a ball, and nobody has told the dancers: the doorman holds the walls, and the round yellow lady waltzes on, until the walls go round with her again. The finger comes three times, each time surer of itself, and the ball outlasts it.
 **Show the act itself:** the finger down, the pause, the finger off, the first small turn, close and without a cut. The shell's turn after each stop is driven by one number, smaller each time. Safe: "You stopped the shell. The inside was still going." Never that the yolk remembers. Say "**hard-boiled**", never only "boiled": a soft one is still loose inside (L70). It may rock as it settles, but does not turn again. No knocking from inside an egg: a film of the factory has that. Not V105's kitchen and cook. An old experiment: never "new". Beside it, in the text: a plate with a rim, the boiled egg cooled, hands washed. Nobody here has tried it. Angle: `dare`.
 After this, you can tell a hard-boiled egg from a raw one without cracking either. Done: `media/V145.mp4` and `media/V145.json` as the sprint's README asks.
 
 ## V156 · A bird with two owners
 
-Shadow play, and a story: your strongest style. After V145, **or before it if you like it better; I do.** `stories-11.md` on `claude/sprint-12-scout`, 1: all of it first. She has one arm in plaster, so her shadow bird has one wing, tips over, and falls out of the picture. The grumpy old man in the next bed has the other wing. Close, about second 10: his hand comes slowly into the light, stops, hers waits, **thumb hooks into thumb**, and on the wall a second wing opens. It flies badly, they count, then it flies. Morning, a saw, her plaster on the floor: she makes the bird alone, once, small, and it is perfect. She lets it sink. Evening: he lies with half a bird, and **a second wing comes in from the edge**. We see what he does not: her other hand, healthy, behind her back.
+Shadow play, and a story: your strongest style. **The next new card**, in this same shift once V145 is sent back. `stories-11.md` on `claude/sprint-12-scout`, 1: all of it first. She has one arm in plaster, so her shadow bird has one wing, tips over, and falls out of the picture. The grumpy old man in the next bed has the other wing. Close, about second 10: his hand comes slowly into the light, stops, hers waits, **thumb hooks into thumb**, and on the wall a second wing opens. It flies badly, they count, then it flies. Morning, a saw, her plaster on the floor: she makes the bird alone, once, small, and it is perfect. She lets it sink. Evening: he lies with half a bird, and **a second wing comes in from the edge**. We see what he does not: her other hand, healthy, behind her back.
 **Three readers:** all told it whole, and nobody foresaw that she comes back. They stumbled over how much time passes: one more drawn flower on her plaster each night.
 **One set of numbers moves the hands and the shadow**, or it is a sticker of a bird. Opposite arms: her left is in plaster, and his right. Enlarge the hooked thumbs before anything else. A healthy hand that hides is the end, so hold that picture, and add nothing after it but the invitation. No blood, no pain; a saw is heard, not seen on skin. Not V48, V61, V126, or V149, which stand near it in the calendar. Nobody tried it with two people: it is the story, not a claim. Angle: `question`.
 After this, you can make a shadow bird with a friend: one hand each, thumbs hooked. Done: `media/V156.mp4` and `media/V156.json` as the sprint's README asks.

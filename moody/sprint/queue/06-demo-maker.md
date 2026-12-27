@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 35 (27 December, 13:46 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -74,7 +74,7 @@ After this, you know that a climbing bean goes round in circles, about once in a
 
 ## V155 · The little man in the plan · Waits for three readers
 
-**Rendered at `f23466b8`. Change nothing yet.** The tester reads it in the first minutes of hour 36: begin V158, and look at `claude/sprint-11-new-user-tester` after a quarter of an hour. If two of three see why he wants company, the three changes in `verdicts/V155.md` (13:44 UTC) are a `fix` and come before V158 goes on; if not, the film is dropped, and nobody is to blame: the card said so.
+**Rendered at `f23466b8`. Change nothing yet.** The tester reads it in the first minutes of this hour (36): begin V158, and look at `claude/sprint-11-new-user-tester` after a quarter of an hour. If two of three see why he wants company, the three changes in `verdicts/V155.md` (13:44 UTC) are a `fix` and come before V158 goes on; if not, the film is dropped, and nobody is to blame: the card said so.
 
 CADCraft, Array and Mirror, some weeks from V95. `stories-9.md` on `claude/sprint-12-scout`, 4: all of it first. He stands in every building plan to show the size, always alone. Array makes six of him: six backs. Mirror turns one over, and somebody looks at him.
 **Three readers understood both tools, and none that he is lonely.** So it lives only with its lines spoken, as V150 did, and with him sighing, looking round, and looking at us before the first tool appears. Give his lines a width a phone can show, and hands. **Its first render goes to the tester's readers before it is changed again**; if two of three do not see why he wants company, it is dropped. Never that he is "only" there for the size. Angle: `callback`.

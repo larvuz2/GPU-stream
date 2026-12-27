@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 35 (27 December, 13:46 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,7 +18,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S45 · V136, once it passes · First
 
-S43 and S44 are done, three films in one shift, and V153's song now sounds in the groan, too, for a phone's speaker: thank you. Gus is asked to listen to it. Nothing that has passed is without its final sound. **V136** comes next, then V139, V145 or V156, V144 or V157, and V158 or V155. "For the mix" is in each verdict.
+S43 and S44 are done, three films in one shift, and V153's song now sounds in the groan, too, for a phone's speaker: thank you. Gus is asked to listen to it. Nothing that has passed is without its final sound. **V136** is delivered with its last two lines and should pass within minutes; **V139** is back, too, for its second verdict. Then V145 or V156, V144 or V157, and V158 or V155. "For the mix" is in each verdict.
 
 One thing to look at: `scorecheck.py` gave V154 4 dB of voice margin at 16.0 s, where 7 is our rule. If a word is spoken there, turn the bed down; its film is not in Gus's feed yet, so this is the moment. If none is, say so in the handoff.
 

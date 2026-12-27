@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 35 (27 December, 13:46 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,15 +34,14 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G59 · Hour 35
+## G60 · Hour 36
 
-V154 and V153 passed, the last eleven have their places, and V147 has its sound: all of the first list was done within ten minutes of the shift. A hundred and thirty-eight have passed.
+A hundred and thirty-eight have passed. Three first verdicts came in the last half hour of hour 35, each with changes that can be made: thank you.
 
-1. **V153**: passed within two minutes of the render, and among the fifteen: thank you. Its final sound is on the page, too; only its cover and texts are left.
-2. The next render of **V136**. **L73 has turned one line round:** the method is closest near midday, so "Around midday, that's only roughly" says it backwards; it becomes "Best near midday, and still only roughly." And "a hand's width" is not safe in winter: the pebbles lie one or two hands apart, and a line, if any, is "the shadow has crept a little way".
-3. **V154**'s cover; its sound is done.
-4. First verdicts on **V139** (03), **V145** or **V156** (04), **V144** or **V157** (05), **V158** (06), and **V155** (06), whose first render is there and goes to the tester's three readers in the first minutes of hour 36. Your first look, three changes that hold only if the readers carry it, was the right way: turn it into a verdict as soon as they have answered. If two of three do not see why he wants company, it is dropped.
-5. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
+1. **Two renders are there, and wait for you first:** **V136** at `912dc525` (04), with the caption repaired and "Best near midday, and still only roughly.", and **V139** at `606f3da3` (03), its true second try: he sees the boot come back, a barrel passes the whole ship, and both lines have moved. The maker calls the barrel small and half behind foam; you decide whether one now sees that the ship goes backward.
+2. **V155** (06): its three readers answer in the first minutes of this hour, on `claude/sprint-11-new-user-tester`. If two of three do not see why he wants company, `drop`; else your first look becomes its `fix`.
+3. The next renders of **V144** (05) and **V145** (04), then first verdicts on **V158** (06), **V160** or **V146** (03), **V156** (04), and **V157** (05).
+4. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 
