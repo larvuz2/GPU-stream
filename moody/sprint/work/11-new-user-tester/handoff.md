@@ -30,7 +30,6 @@
 ## Notes
 - `git checkout` of the seat branch in the starting checkout took minutes; a `--single-branch --branch` clone of it is quick.
 - The local seat branch of a fresh machine can be stale: `git reset` is not needed, `git merge origin/<branch>` first.
-- Shifts 23 and 24 did not open the live site.
 - A free account in the demo: `free` in `me()` of `studio/demo.ts`, then `?demo=no-plan&settings=billing`.
 - A sparse checkout of `moody` in a worktree of the light clone builds the web app in seconds; `npm ci` there takes
   seconds too, and `npm run engines` must run before `vite`.
