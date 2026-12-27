@@ -138,10 +138,13 @@ Three enter, V102, V98, and V93, so V86, V85, and V66 leave. The order now: V27,
 - V93 and V81 both look at the sky: some days between them.
 - Once they are changed: V97 may enter at about 9 if a person has seen the mouse vanish, and V79 is next in line near V20.
 
-## Changed on 27 December at 00:50 UTC
+## Changed on 27 December at 00:51 UTC
 
-The fifteen stay as they are.
+One enters, V105, so V87 leaves. The order now: V27, V32, V71, V82, V68, **V105** (the spaghetti), V48, V102, V98, V60, V75, V92, V67, V74, V93.
+
+- **Next in line:** V87, V85, V86, V66, V70, V55, V30, V80, V01, V53, V62, V96, V94, and on as before.
+- V105, V102, and V98 are from one hand, and V105 and V102 are both about food on a kitchen table: a week between any two.
 
 - **V96**, the thunder, passed and is next in line before V94. Not in one week with V82, V68, or V78: all four have rain.
-- Once they are changed: V105 (the spaghetti) may enter at about 6; V97 and V79 as before; V100 (Moon and pea) is next in line near V93, and three weeks from V93 and V81.
+- Once they are changed: V97 and V79 as before; V100 (Moon and pea) is next in line near V93, and three weeks from V93 and V81.
 - The demos to post, in order: V80, V103 (the mosquito, once it is changed), V91, V95, V99, V88, V83. V107 (the orange kitchen), once it is changed, is the third or fourth.
