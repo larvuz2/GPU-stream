@@ -38,12 +38,12 @@ LINES = (
     (0.25, "The Moon is huge! And one pea can hide it.", "the moon is huge!|and one pea can hide it."),
     (4.1, "Stretch your arm right out, and shut one eye.", "stretch your arm out,|shut one eye."),
     (7.8, "Remember that size.", "remember that size."),
-    (10.6, "Hours later, it rides high, and looks tiny.", "hours later it's high,|and looks tiny."),
+    (10.6, "Hours later, it rides high, and looks smaller.", "hours later it's high,|and looks smaller."),
     (14.6, "Bring up the ring from the rooftops. It still fits.", "bring up the ring.|it still fits."),
     (18.15, "Same arm, same pea: gone again.", "same arm, same pea:|gone again."),
     (20.7, "Low or high, one pea covers it. It's no bigger down there.", "low or high,|one pea covers it.|it's no bigger low down."),
-    (24.65, "Got a pea? Tell a chat, and get a Moon film.", "got a pea? tell a chat,|and get a moon film"),
-    (27.75, "Open moody dot tools.", ""),
+    (24.45, "What would you hide the Moon with? Ask a chat for that cartoon.", "what would you hide|the moon with? ask a|chat for that cartoon"),
+    (28.15, "Open moody dot tools.", ""),
 )
 
 

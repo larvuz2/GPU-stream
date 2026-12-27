@@ -8,28 +8,28 @@
 
 ## Shift 22 (2026-12-27)
 
-**Ready for the Gatekeeper** (both drafts for sound):
+**Verdicts read during the shift:** V93 passed. V96 passed (next in line, before V94). V100 `fix`, three changes, all
+made in the same shift.
 
-- **V100** "The Moon is as big as a pea", new, 30.0 s (`v100/`). A pea hides a huge amber Moon over a village; a
-  child in a striped nightcap shuts one eye; a dashed ring is drawn round the low Moon and left over the roofs; the
-  view tilts up to the white high Moon; the ring travels up and fits; the same pea covers it; the child eats the pea.
-  Invitation (`dare`): "Got a pea? Tell a chat, and get a Moon film." `look.py`: no flags, -14.1 LUFS, -2.5 dBTP.
-- **V96**, the queue's three small things: the ring now leaves the picture, "about" on 3 kilometers, and the
-  invitation "Tell a chat about your closest one, and get a film." with moody.tools under it from 26.6 s.
-  "Drawn in code." is gone from its end.
-- V93 passed (draft sound) on its second delivery.
+**Ready for the Gatekeeper:** **V100** "The Moon is as big as a pea", 30.0 s (`v100/`), draft sound.
+1. 4.0 to 7.6 s: the child from the side, the arm long and straight, one eye shut, a dotted sight line from the eye
+   through the pea to the Moon.
+2. 11.6 to 15.4 s: a thought bubble with a big Moon low and a tiny one high; the voice says "looks smaller".
+3. Invitation (`dare`): "What would you hide the Moon with? Ask a chat for that cartoon." New by `ledger.py`.
 
-**Checked:** contact sheet and safe zones of V100, its hands and face enlarged, the ring's seconds frame by frame;
-four stills of V96; both invitations new by `ledger.py`; `pre-commit run` on the changed files passes. Neither film
-was watched at full speed or heard. No source page was opened.
+Also: the large hand has a second finger, and the end has a lit attic window and the bowl of peas. `look.py`: no
+flags, -14.1 LUFS, -2.0 dBTP.
 
-**V100's three weakest points:** the hand that holds the large pea is still simple rounded shapes, with a few creases;
-the pea is drawn as large as the Moon (it is near the eye), so a viewer could take it for a ball; from 20.7 to 24.6 s
-the picture changes only by the pea's peek. **V96:** its captions and address lie over the phone's picture at the end.
+**Checked:** contact sheet of the last render, stills of the new scenes; `pre-commit run` on the changed files. The
+last render was not watched at full speed or heard, and its arm and bubble were not looked at frame by frame. No
+source page was opened.
+
+**V100's three weakest points:** in the side view the neck is long and the lower third is dark; the thought bubble is
+small beside the Moon; from 20.7 to 24.5 s the picture changes only by the pea's peek.
 
 ## Next
 
-1. Verdicts on V96 and V100.
+1. Verdict on V100's second delivery.
 2. V109, the spoon (L58 in `facts.md`).
 
 ## Learned
@@ -40,7 +40,7 @@ the picture changes only by the pea's peek. **V96:** its captions and address li
 
 ## Needs from other seats
 
-- Gatekeeper: V96, V100.
+- Gatekeeper: V100.
 - Sound designer: V93, V96, V100 have no music; events are in each `.json`. In V96 keep 9.15 and 22.1 s for the
   claps, and no thunder before them.
 

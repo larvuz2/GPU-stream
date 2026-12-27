@@ -223,6 +223,7 @@ void hand(inout vec3 c, vec2 p, vec2 at) {
         limb(c, p, curl, vec2(-0.3, -1.0), at + vec2(120.0 + 30.0 * fi, 350.0 + 70.0 * fi), 0.16 - 0.03 * fi);
     }
     limb(c, p, palm, vec2(-0.6, -0.8), at + vec2(110, 420), 0.18);
+    limb(c, p, smin(cap(h, vec2(215, 370), vec2(268, 232), 66.0, 52.0), cap(h, vec2(268, 232), vec2(176, 192), 52.0, 36.0), 18.0), vec2(-0.2, -1.0), at + vec2(230, 270), 0.14);
     float fore = smin(cap(h, vec2(195, 360), vec2(215, 190), 74.0, 58.0), cap(h, vec2(215, 190), vec2(112, 162), 58.0, 42.0), 20.0);
     limb(c, p, fore, vec2(-0.2, -1.0), at + vec2(185, 240), 0.24);
     float thumb = smin(cap(h, vec2(10, 440), vec2(-70, 305), 84.0, 62.0), cap(h, vec2(-70, 305), vec2(-28, 228), 62.0, 45.0), 20.0);
@@ -252,12 +253,34 @@ vec2 peaAt() {
     return at + vec2(sin(T * 2.3) * 3.0, sin(T * 3.1) * 3.0);
 }
 
+// What the eye believes, as a thought: a big Moon low down and a little one high up.
+void thought(inout vec3 c, vec2 p) {
+    float on = ease(11.6, 12.1) - ease(15.0, 15.4);
+    if (on <= 0.0) return;
+    vec2 q = (p - vec2(255, 830)) / mix(0.6, 1.0, on) + vec2(255, 830);
+    float cloud = box(q, vec2(255, 830), vec2(185, 150), 90.0);
+    for (int i = 0; i < 10; i++) {
+        float a = 0.628 * float(i);
+        cloud = min(cloud, disc(q, vec2(255, 830) + vec2(165, 128) * vec2(cos(a), sin(a)), 52.0));
+    }
+    cloud = min(cloud, min(disc(p, vec2(135, 1050), 24.0), disc(p, vec2(95, 1100), 14.0)));
+    vec3 k = col(0xf4eee2);
+    float inside = cover(cloud);
+    paint(k, col(0x26305e), box(q, vec2(255, 832), vec2(170, 122), 26.0));
+    paint(k, col(0xffc063), disc(q, vec2(180, 866), 66.0));
+    paint(k, col(0xf1f3ff), disc(q, vec2(362, 752), 19.0));
+    paint(k, col(0x0d1028), max(924.0 - q.y + 12.0 * sin(q.x / 30.0), max(abs(q.x - 255.0) - 170.0, q.y - 954.0)));
+    paint(k, col(0x0d1028), min(roof(q, vec2(150, 862), 26.0, 60.0), box(q, vec2(150, 935), vec2(17, 19), 1.0)));
+    c = mix(c, k, inside * on);
+}
+
 vec3 eyeView(vec2 p) {
     float u = tilt();
     vec3 c = sky(p, u);
     moon(c, p);
     village(c, p, u);
     sill(c, p, u);
+    thought(c, p);
     ring(c, p);
     bat(c, p);
     vec2 at = peaAt();
@@ -418,14 +441,74 @@ vec3 childView(vec2 p) {
     return c;
 }
 
+// The child from the side, to show how: the arm long and straight, one eye shut, and the pea at its far end,
+// on the line from the open eye to the Moon.
+vec3 aimView(vec2 p) {
+    vec3 c = sky(p, 0.0);
+    vec2 moonCentre = vec2(850.0, 500.0);
+    moon(c, p - moonCentre + moonAt());
+    village(c, p - vec2(300.0, 290.0), 0.0);
+    float breath = 3.0 * sin(T * 2.2);
+    vec2 eyeOpen = vec2(318.0, 830.0 + breath);
+    float up = ease(4.0, 5.1);
+    vec2 shoulder = vec2(285.0, 1180.0 + breath);
+    vec2 aim = normalize(moonCentre - eyeOpen);
+    vec2 tip = eyeOpen + aim * 455.0;
+    vec2 hold = tip + vec2(-12, 52);
+    vec2 hand_ = shoulder + mix(vec2(90, 330), hold - shoulder, up);
+    vec2 pea_ = hand_ + vec2(12, -52);
+
+    // the sight line, from the eye through the pea to the Moon
+    float along = clamp(dot(p - eyeOpen, aim), 45.0, distance(eyeOpen, moonCentre) - R - 14.0);
+    float line = length(p - eyeOpen - aim * along) - 4.0;
+    float dots = step(0.5, fract((along - T * 60.0) / 30.0));
+    float drawn = step(along, mix(0.0, 700.0, ease(5.3, 6.3)));
+    c = mix(c, col(0xd7ff9a), cover(line) * dots * drawn);
+
+    // body, neck, and head turned toward the Moon
+    float body = smin(oval(p, vec2(215.0, 1330.0 + breath), vec2(165, 300)), box(p, vec2(205, 1700), vec2(190, 260), 60.0), 70.0);
+    paint(c, col(0x453676), body);
+    c += col(0xffb870) * 0.14 * cover(body) * smoothstep(-45.0, 0.0, body) * smoothstep(200.0, 330.0, p.x);
+    paint(c, col(0xb3685a), cap(p, vec2(220.0, 925.0), vec2(215, 1100.0 + breath), 46.0, 52.0));
+    // the head, drawn raised so that the straight arm passes under the chin
+    vec2 q = p - vec2(0.0, breath - 95.0);
+    paint(c, col(0x3b2030), oval(q, vec2(200, 925), vec2(158, 162)));
+    float face = smin(oval(q, vec2(235, 940), vec2(132, 142)), disc(q, vec2(375, 968), 20.0), 24.0);
+    paint(c, mix(col(0xa65f52), col(0xf2b183), clamp(1.2 - length(q - vec2(340, 880)) / 270.0, 0.0, 1.0)), face);
+    paint(c, col(0xc97a62), oval(q, vec2(118, 960), vec2(25, 36)));
+    float lid = max(abs(length(q - vec2(236, 907)) - 24.0) - 4.5, 926.0 - q.y);
+    paint(c, col(0x3a1e22), lid);
+    eye(c, p, eyeOpen + vec2(8, 0), 0.62, vec2(11, -8));
+    paint(c, col(0x3b2030), min(cap(q, vec2(206, 888), vec2(262, 884), 7.0, 6.0), cap(q, vec2(298, 877), vec2(350, 868), 6.0, 7.0)));
+    paint(c, col(0x8a3440), cap(q, vec2(292, 1020), vec2(340, 1010), 6.0, 4.0));
+    float hat = max(oval(q, vec2(205, 850), vec2(165, 120)), q.y - 848.0 + 0.1 * (q.x - 205.0));
+    hat = smin(hat, smin(cap(q, vec2(130, 790), vec2(55, 800), 60.0, 30.0), cap(q, vec2(55, 800), vec2(45, 905), 30.0, 12.0), 18.0), 20.0);
+    float stripe = smoothstep(0.22, 0.27, abs(fract((q.y + 0.3 * q.x) / 52.0) - 0.5));
+    paint(c, mix(col(0xd84545), col(0x6d1a30), stripe), hat);
+    paint(c, col(0xf2c46a), disc(q, vec2(45, 920), 20.0));
+
+    // the straight arm, the pinch, and the pea
+    float sleeve = cap(p, shoulder, mix(shoulder, hand_, 0.86), 58.0, 34.0);
+    paint(c, col(0x55428c) + col(0xffb870) * 0.12 * smoothstep(-30.0, 0.0, sleeve), sleeve);
+    vec2 g = p - hand_;
+    limb(c, p, cap(g, vec2(-48, 30), vec2(-2, 4), 32.0, 30.0), vec2(0.3, -1.0), hand_, 0.6);
+    limb(c, p, smin(cap(g, vec2(-12, -6), vec2(-20, -55), 17.0, 14.0), cap(g, vec2(-20, -55), vec2(0, -74), 14.0, 10.0), 6.0), vec2(0.3, -1.0), hand_, 0.66);
+    limb(c, p, smin(cap(g, vec2(4, 10), vec2(36, -20), 19.0, 15.0), cap(g, vec2(36, -20), vec2(28, -44), 15.0, 11.0), 6.0), vec2(0.3, -1.0), hand_, 0.7);
+    pea(c, p, pea_, 27.0, col(0xffc063));
+    return c;
+}
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 p = vec2(fragCoord.x / iResolution.x * 1080.0, (1.0 - fragCoord.y / iResolution.y) * 1920.0);
     T = iTime;
     bool child = (T >= 4.0 && T < 7.6) || T >= 24.6;
     vec3 c;
-    if (child) {
+    if (T >= 4.0 && T < 7.6) {
+        float z = 1.0 - 0.04 * ease(4.0, 7.6);
+        c = aimView((p - vec2(520, 850)) * z + vec2(520, 850));
+    } else if (child) {
         // a slow push toward the face
-        float z = 1.0 - 0.06 * (T < 10.0 ? ease(4.0, 7.6) : ease(24.6, 30.0));
+        float z = 1.0 - 0.06 * ease(24.6, 30.0);
         c = childView((p - vec2(520, 900)) * z + vec2(520, 900));
     } else {
         c = eyeView(p);

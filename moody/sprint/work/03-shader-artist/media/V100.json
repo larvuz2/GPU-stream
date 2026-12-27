@@ -6,8 +6,8 @@
  "takeaway": "After this, you can prove that the rising Moon is no bigger.",
  "cta": {
   "angle": "dare",
-  "words": "Got a pea? Tell a chat, and get a Moon film.",
-  "at": 24.65
+  "words": "What would you hide the Moon with? Ask a chat for that cartoon.",
+  "at": 24.45
  },
  "claims": [
   {
@@ -29,8 +29,7 @@
  "events": {
   "the pea covers the Moon": "1.15",
   "the pea peeks off and back": "2.7 to 3.8",
-  "cut to the child, the arm comes up": "4.0 to 4.9",
-  "the child blinks": "6.1",
+  "cut to the child, the arm comes up": "4.0 to 5.1, seen from the side",
   "cut to the sky, the pea leaves": "7.6 to 8.4",
   "the ring is drawn round the low Moon": "8.0 to 9.2",
   "a bat crosses the Moon": "8.7 to 10.3",
@@ -40,9 +39,11 @@
   "the pea covers the high Moon": "18.7 to 19.6",
   "a last peek": "21.9 to 23.5",
   "cut to the child": "24.6",
-  "invitation": "24.65 to 27.6; moody.tools on screen from 26.3",
+  "invitation": "24.45 to 28.1; moody.tools on screen from 26.3",
   "the pea goes into the mouth, a pop": "25.3 to 26.25",
-  "both eyes open, a grin": "27.3 to 27.9"
+  "both eyes open, a grin": "27.3 to 27.9",
+  "a dotted sight line runs from the eye through the pea to the Moon": "5.3 to 6.3",
+  "a thought: a big Moon low, a little one high": "11.6 to 15.4"
  },
  "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v100/make.py --scale 0.8"
 }
