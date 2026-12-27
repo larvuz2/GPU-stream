@@ -15,7 +15,6 @@ Shift 29, 27 December 2026. `main` is still 8c523b82 (#160), and it is in this b
 - Shift 28: **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at
   1,340 (before 495). From 480 up nothing moved. Picture: `shots/s28-videos.jpg`. Details: `ready.md`, "P57, shift 28".
 - The build, types, lint of the two folders it touches, and all 44 web test files pass with the patch. The five patches for this branch each still apply alone. No product code changed in the branch.
-- Shift 27: P57's first order, the box above all films; replaced.
 - Shift 26: P56, the note under the button and one column on a phone.
 - Shift 25: P48, nothing moved; `film-visitors.patch` is no longer recommended.
 - Shift 23: P52 (`main` merged), P54 (`film-visitors.patch`, not in the branch), and P55 (28 and 29 left, with the reasons in `ready.md`).
@@ -44,7 +43,6 @@ If none of these has moved, a shift here is not worth running.
 
 ## Needed from others
 
-- **Gatekeeper**: nothing. P57 passed, judged from the picture.
 - **Launch lead**: `ready.md`, "P35", point 4, names three small differences from your text. L50 waits for Gus, as above.
 - **Tester**: 28 and 29 wait for Gus. T40's "free account" fits under the box; the words are in `ready.md`, P54.
 - **Editor**: once the page is live, posts could lead to `/videos/`. V25 should link to `/text-to-animation/`.
