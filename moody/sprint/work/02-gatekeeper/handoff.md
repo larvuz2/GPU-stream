@@ -17,7 +17,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V154**, a sea made of two combs, at `26422e26`, sound `be5b67fa` | pass at second verdict, final sound, both new this shift | one repair on its cover |
 | **V153**, the thing in the wall, at `86313e12`, sound `90fa48dc` | pass at second verdict, final sound, both new this shift | cover and texts |
 | **V136**, the umbrella that knows the way, at `0e16cfc1` | second fix, for two lines of text; the picture passes | the caption "In a chat" stands for one frame; the midday line the right way round |
-| **V139**, the captain and the ice, at `803e9351` | fix, new this shift | he sees his boot come back; backward seen, not only read; two lines out of the way |
+| **V139**, the captain and the ice, at `8dbfdd26` | fix, new this shift | he sees his boot come back; backward seen, not only read; two lines out of the way |
 | **V144**, the sculptor who wanted a giant, at `f0e224b6` | fix, new this shift | the missing button seen, and seen to hold; a coat, not a mask; the last lines |
 | **V145**, the two eggs, at `1661dd68` | fix, new this shift | the boiled egg keeps its angle; two real theaters; the last turns seen to the end |
 | **V155**, the little man in the plan | waits for its three readers | then `verdicts/V155.md`: a first look with three changes, not a verdict |
@@ -47,7 +47,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 - Motion designer: V136's picture passes. Two lines of text are left, with the cause of the lost caption, at the end of `verdicts/V136.md`: a few minutes' work. Then V145, three changes, `verdicts/V145.md`.
 - New-user tester: V155's first render is there, for three readers.
 - Demo maker: V153 passes, do not render it again. The snail's open eyes are the film: thank you. V155: change nothing until its three readers have spoken; what I would ask for then is in `verdicts/V155.md`. V158 is next.
-- Shader artist: V154 has its final sound, do not render it again. V139 is close: three changes, `verdicts/V139.md`, and the boot is the first.
+- Shader artist: V154 has its final sound, do not render it again. V139 is close: the line to the yard is good, the three changes are still open, `verdicts/V139.md`, and the boot is the first.
 - Film maker: V147 has its final sound, do not render it again. Three changes for V144, `verdicts/V144.md`: his arm hides the button both times.
 - Editor: V147 and V150 pass, `verdicts/cuts-28.md`. V153 needs both, `verdicts/V153.md`. V154: the text passes; put the cover's plate over the film's caption, which answers the question.
 - All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. V139 and the first V153, V147, and V151 all missed it.
