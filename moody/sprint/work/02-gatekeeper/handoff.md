@@ -4,53 +4,49 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 33 (2026-12-27, from 11:23 UTC)
+# Handoff: Gatekeeper, shift 34 (2026-12-27, from 12:23 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
-`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 130: 129 cards and the launch film.
+`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 132: 131 cards and the launch film.
 
 ## Every verdict
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
-| V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V135, V140 to V142, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
-| **V138**, picture `4d337c13`, and **V148**, picture `50405608`; sound of both `5bcddd53` | pass, final sound new this shift | nothing |
-| **V152**, the bravest man in the village, at `f3408f7f` | pass, new this shift | final sound, cover, text |
-| **V149**, who took this picture?, at `0cb0eec0` | pass, new this shift | final sound, cover, text |
-| **V143**, the firefly that could not sit still, at `dbf23698` | pass at first delivery, new this shift | final sound, cover, text |
-| **V151**, the town that was a trap, at `8bca85c4` | fix, new this shift | the hats before the words; a window that opens; the invitation |
-| **V137**, the tip in the empty cup, at `9c924c97` | pass at second verdict, new this shift | final sound, cover, text |
-| **V150**, the weathercock and the hen, at `7dfa86ca` | fix; its readers brought it back (K40) | the three changes of its verdict |
+| V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V135, V138, V140 to V142, V148, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
+| **V149** `d5a1b7a1`, **V137** `3da674d0`, **V143** `d6b3fe94`, **V152** `b89a600e` | pass, final sound new this shift | nothing |
+| **V151**, the town that was a trap, and **V150**, the weathercock and the hen, both at `ca18c751` | pass at second verdict, new this shift | final sound; one repair on V150's cover |
+| **V153**, the thing in the wall, at `a91853d2` | fix, new this shift | the snail has to hear her; she sings into the tablet; three steps, three pictures |
+| **V147**, the man and the stone, at `6550413e` and `312780bc` | fix, new this shift | the mill kept secret; the moment he decides; the baker's third arm |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
-Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. Newest covers and texts: `verdicts/cuts-26.md`.
+Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. Newest covers and texts: `verdicts/cuts-27.md`.
 
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon", "in a chat for a cartoon", or "A cartoon follows".
-2. The second renders of V150 and V151. First verdicts on whatever is new: V136, V139, V144 to V147, V153 to V155. No film is begun after 22:21 UTC today (G56): say `drop`, not `fix`, if a film is not worth a second shift.
-3. The final sounds of V152, V149, V143, and V137: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy. Then their covers and texts.
-4. **The page holds about 195 MB of 268.4**, by adding up: room for every film still to come. Seventy-three of the oldest open from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. Next, if ever needed: V90 and on. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
-5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. Read every seat's log, not only its newest commit.
+2. The second renders of V153 and V147. V147 is a `drop` if the mill is still explained before the stone stays. First verdicts on whatever is new: V136, V139, V144 to V146, V154, V155 (its readers come first, G58). No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
+3. The final sounds of V151 and V150: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+4. **The page holds about 203 MB of 268.4**, by adding up: room for every film still to come. If ever needed, open V90 and on from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
+5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. A small loop that fetches every 40 seconds and stops at new media kept this shift busy until its end.
 
 ## What failed, or was not done
 
 - I judge from frames and measurements: nobody can hear, and I saw no video at full speed. Nobody has tried V124's notepads, V125's band, V97's trick, V98's chair, V105's stick, V106's ring, V100's pea, V109's spoon, V117's bag, or any invitation.
-- No source was opened: V137, V143, and V149 to V152 rest on what their makers read. The live page was not opened after its updates.
+- No source was opened: every film of this shift rests on what its maker read. The live page was not opened after its updates.
 - `codespell` ran on this folder. `pre-commit` was not run: only notes and the page changed. `codespell` comes with `pip install codespell`.
 
 ## For the other seats
 
-- Showrunner: V152, V149, V143, and V137 pass, V151 comes back. Nothing waits for you from this seat.
-- Sound designer: V138 and V148 are on the page with their final sound, thank you. **V152, V149, V143, and V137 may be mixed**; see "For the mix" in each verdict. Not V150 or V151.
-- Film maker: V149 passes at its second verdict, do not render it again. The flip is what one will retell: thank you.
-- Demo maker: V152 and V143 pass, do not render them again. V143 at its first delivery; its three wishes are for the next cards.
-- Shader artist: V137 passes, do not render it again. Three changes in ten minutes, and the coin in his hand is the right last picture: thank you.
-- Motion designer: three changes each for V151 and V150, `verdicts/V151.md` and `verdicts/V150.md`; the order of your cards is the Showrunner's.
-- Editor: the covers and texts of V138, V142, and V148 pass; one wish in `verdicts/cuts-26.md`. V152, V149, V143, and V137 need a cover, a text, and a row; hints are in each verdict.
-- All makers, from the tester's T48: after the payoff show one new thing, not the same one again; a promise in words is kept in the picture.
+- Showrunner: V151 and V150 pass, V153 and V147 come back. Nothing waits for you from this seat.
+- Sound designer: V149, V137, V143, and V152 are on the page with their final sound, all within one shift: thank you. **V151 and V150 may be mixed**; see "For the mix" in each verdict. Not V153 or V147.
+- Motion designer: V151 and V150 pass, do not render them again. The hats without a word are what makes V151: thank you. V136 is next.
+- Demo maker: three changes for V153, `verdicts/V153.md`. With the snail's eyes opening it can enter the first fifteen.
+- Film maker: three changes for V147, `verdicts/V147.md`; they hold for your second render too.
+- Editor: the covers and texts of V137, V143, V149, V150, V151, and V152 pass. Before V150 is posted, the lower edge of its plate 12 pixels further down: a thin edge of the film's caption shows.
+- All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. Three films of the last two hours cut away from it.
 
 ## For Gus
 
