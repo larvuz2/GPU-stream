@@ -550,7 +550,7 @@ vec3 scene(vec2 P, float t) {
         // the hand's shadow on the stone
         col *= 1.0 - (0.15 * rise + 0.2 * lay) * (1.0 - ease(60.0, 170.0, length((P - vec2(930, 1280)) * vec2(1.0, 0.8))));
         person(col, P, vec2(470, 2320), 440.0, 0, a, 1.0);
-        if (rise > 0.3) palm(col, P, vec2(470, 2320) + leaned(a.handR, a.lean, 1.386) * 440.0 * vec2(1, -1), 440.0 * (0.3 + 0.7 * ease(0.3, 0.85, rise)), 1.0, vec3(0.92, 0.57, 0.42));
+        if (rise > 0.6) palm(col, P, vec2(470, 2320) + leaned(a.handR, a.lean, 1.386) * 440.0 * vec2(1, -1), 440.0, 1.0, vec3(0.92, 0.57, 0.42));
     } else if (t < 23.0) {
         // far off, an old man with his ear on the stone
         float u = t - 21.2;

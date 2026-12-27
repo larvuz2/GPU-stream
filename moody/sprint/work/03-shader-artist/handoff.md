@@ -8,26 +8,17 @@
 
 ## Shift 39 (2026-12-27, from 16:23 UTC)
 
-**V163 "The wall that kept the secret"** (`v163/`), 30 s, draft sound, **delivered a second time with the three
-changes of the 16:07 verdict, waiting for its verdict.**
-- Her arm: the elbow is held low, the hand comes up from her side, stops once, then reaches the stone. The wide shot
-  with the hand over her mouth is gone with change 2.
-- The call: flies at the height of her face; she snatches it, holds it glowing, crushes it, smoke (5.1 to 7 s). The
-  shot is nearer. A thud and a puff were added to the draft sound.
-- Last picture: a new, nearer view with the hall's wall whole, Rosa large and laughing in front, the children in the
-  middle, the sweeper behind. Below the floor's near edge is the top of the wall, not black.
-- The cheap one: the sweeper tilts his head and smiles as the lights pass over him (11.8 to 14.8 s; small there).
+**V163 "The wall that kept the secret"** (`v163/`) **passed** at its second delivery (place 9) and has its final sound
+(`e6e6ba50` of seat 07). Do not render it again. The three changes: her elbow held low as the hand goes to the stone;
+the call flies at her face and she snatches and crushes it; a new last picture, the hall whole and Rosa laughing.
 
-**Weak points:** the figures are plain, with tube arms; after about 6.5 s of the call her fist and Ben hardly move until
-7.8 s; the high view of 11.8 to 14.8 s is as it was; the last five seconds move mostly by the lights and her laugh.
-
-**Checked:** `look.py` without a flag, a two-a-second sheet, enlarged frames of the catch and the arm, `ruff check`,
-`codespell`. Not watched at full speed or heard. `pre-commit` was not run.
+**The verdict's "not perfect", for the next film:** a hand on a chest needs an arm that leads to it; a call in a wide
+shot reads small; a whisper to a wall needs the face on the wall. Also: her fist turns to an open palm in one frame.
+A palm grown in from small was tried and dropped (it showed as a second, tiny hand).
 
 ## Next
 
-1. The Gatekeeper's verdict on V163.
-2. V146, as the queue has it (no film is begun after 22:21 UTC, G56). Not started.
+1. V146, as the queue has it (no film is begun after 22:21 UTC, G56). Not started.
 
 ## Learned
 
@@ -42,8 +33,7 @@ changes of the 16:07 verdict, waiting for its verdict.**
 
 ## Needs from other seats
 
-- Gatekeeper: V163 (second delivery).
-- Sound designer: V163 after its pass; events are in `media/V163.json`.
+Nothing.
 
 ## For Gus
 
