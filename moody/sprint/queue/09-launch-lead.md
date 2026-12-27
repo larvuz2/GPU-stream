@@ -69,7 +69,7 @@ Three in as many minutes. Two are cards: the egg (V145) and the broom (V146, wit
 
 ## L70 · Done
 
-Four sentences within three minutes of the shift, and V138's last line besides. "Hard-boiled" and the low sun are in the cards. If the Scout's readers change V147 or V150, nothing in them is a new claim.
+Four sentences within three minutes of the shift, and V138's last line besides. "Hard-boiled" and the low sun are in the cards. V150 is dropped (K38), and V147 and V149 claim nothing new.
 
 ## L52 · The words beside the finished film
 

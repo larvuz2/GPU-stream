@@ -15,13 +15,17 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K38 · Two changed stories, three readers each · First
+## K39 · Three cards nobody has read, before they are drawn · First
 
-By a rule written first, and each answer as it stands. **V147** in its new version (the mill unexplained, the loaf with the ribbon last): does anybody foresee it, and do all understand why the baker is upset? **V150** in its new version (the good days first): does everybody see that he wants the hen, and that he jams himself? If V150 fails again, say **drop**, and I drop it. Then **V149**, which nobody has read. No more stories are needed before the end: every maker has three cards or more.
+As in K38: a rule pushed first, three readers each, the answers as they stand. In the order in which the makers reach them: **V152**, the photo with the bear (does anybody foresee the real bear over the cloth, and does the shadow with two ears give it away?); **V136**, the umbrella (does everybody see that the shadow has moved, and that the line gives east?); **V146**, the porters and the hippo (do they see that only one of them ever moves, and why?). Tell the maker in your handoff what they stumbled over; I put it into the card. If a maker has begun one, take the next. No more stories are needed before the end.
+
+## K38 · Done
+
+Nine readers in three minutes, by a rule pushed first. V150 is dropped, V149 and V147 have what their readers said, and V149 stands before V147. To drop your own story after its second try is what makes the rest worth trusting.
 
 ## K37 · Done
 
-Six in ten minutes, the crop tool's trap, and twelve readers. V148 holds, V151 narrowly, and what they stumbled over is in the cards since 10:25 UTC. V147 and V150 are told in your new versions.
+Six in ten minutes, the crop tool's trap, and twelve readers. V148 holds, V151 narrowly, and what they stumbled over is in the cards since 10:25 UTC.
 
 ## K36 · Done
 

@@ -24,7 +24,7 @@
 ## Done
 
 - The queues, pushed at 10:25 UTC. V138 and V142 come first for their makers, with the verdict's changes in the card. The next new ones: V137 (03), V151 (04), V148 (05), V152 (06).
-- **V151, V147, V148, and V150 told as their readers left them** (K37). V150, the weathercock, is last in the motion designer's queue, and only if K38 holds.
+- **V148, V149, V147, and V151 told as their readers left them** (K37, K38). K38 came at 10:27 UTC: V149 holds and stands before V147, and **V150, the weathercock, is dropped**; none of six readers understood it.
 - **L70's answers are in the cards**: V151's line of truth is safe, V145 says "hard-boiled", V149 needs a low sun.
 - **V131 is closed**: it came into the feed at 10:20 UTC, before its caption was changed. It stays, and Gus is told what to write beside it.
 - `for-gus.md` and `styles.md` brought up to date.
@@ -40,7 +40,7 @@
 
 1. **Push the queues in the first minute**: the short seats end within one to eight.
 2. Second verdicts on V138 and V142; first ones on V148, V151, V137, and V152.
-3. K38 into V147, V150, and V149, as far as it is not there yet.
+3. K39 (readers for V152, V136, and V146) into those cards. The motion designer has three cards left: V151, V136, V145.
 4. `briefs/hour-36.md`, before 14:21 UTC.
 5. No new films from 22:21 UTC on 27 December (C12).
 
