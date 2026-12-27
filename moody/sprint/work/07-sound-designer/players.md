@@ -123,3 +123,21 @@ Free for the next films: accordion, oboe, viola, dulcimer, banjo.
 | V115 | the maker's banjo, tuba, clarinet, and cello; woodblock, triangle | 13 dB, 0 of 36 | final |
 
 Free for the next films: accordion, english horn, recorder, koto.
+
+## Added in shift 29
+
+Drafts are listed by their makers' credits and scripts; none of them was measured apart.
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V117 | clarinet, jazz guitar, upright bass; drum kit strikes | no half second of voice under 6 dB | final |
+| V127 | the maker's pizzicato, clarinet, cello, music box, nylon guitar | 1 of 24 just under 6 dB (24.5 s) | final |
+| V129 | the maker's accordion, bassoon, cello, clarinet, muted trumpet, pizzicato, strings, upright bass, vibraphone; a bongo | no half second under 9 dB | final |
+| V119 | the maker's pizzicato, clarinet, cello | not measured apart | draft, picture at a `fix` |
+| V123 | the maker's nylon guitar, clarinet, pizzicato, cello, music box | not measured apart | draft, picture at a `fix` |
+| V126 | the maker's harp, music box, strings, pizzicato, celesta, clarinet | not measured apart | draft, picture at a `fix`; still sounding in the last 50 ms (-23 dB) |
+| V128 | the maker's eleven players, the soundfont's shore | 15 dB, 0 of 15 (my mix of `3a1c1c41`) | prepared (`tools/v128.py`), picture at a `fix` |
+| V130 | the maker's bassoon, pizzicato, strings, celesta | not measured apart | draft, picture at a `fix` |
+
+Pizzicato and clarinet are in nearly all of these: **for the next films** take neither. Free: english horn, recorder,
+koto, oboe, viola, flute.
