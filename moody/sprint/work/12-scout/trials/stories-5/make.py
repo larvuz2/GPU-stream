@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Draw stories 1 to 4 of `stories-5.md` as six rough pictures each: `python3 make.py <folder>`.
+"""Draw six stories of `stories-5.md`, or their versions, as six rough pictures each: `python3 make.py <folder>`.
 
 Every story gets a folder with `first.png`, its first four pictures, and `second.png`, all six.
 """
@@ -480,6 +480,133 @@ def chairs() -> list:
     return [p1, p2, p3, p4, p5, p6]
 
 
+def letter_again() -> list:
+    """Story 3 with its second ending: the postman moves into number 7, beside the trumpet."""
+    first = letter()[:4]
+    p5 = Panel("#f4e8d4")
+    doors(p5)
+    p5.person(330, 490, 210, "#3a9a7a", "front")
+    p5.person(260, 490, 200, "#d98b2b", hair="#a33")
+    p5.box(155, 390, 60, 70, "#a5682c")
+    postman(p5, 90, 490, 190, 4, True)
+    p5.poly([(110, 330), (150, 330), (150, 345), (110, 345)], "#fc3")
+    p6 = Panel("#f2d9c0")
+    p6.box(205, -5, 12, H, "#888")
+    p6.poly([(300, 230), (225, 190), (225, 300), (300, 260)], "#e5b52a")
+    p6.line((300, 245), (345, 245), fill="#e5b52a", w=12)
+    p6.person(345, 480, 230, "#3a9a7a", "front")
+    p6.person(395, 490, 200, "#d98b2b", "up", hair="#a33")
+    for y in (150, 240, 330):
+        p6.line((190, y), (150, y - 15), w=5)
+    p6.poly([(20, 60), (80, 40), (95, 100), (35, 120)], "#9bd")
+    postman(p6, 80, 470, 200, 4, False)
+    p6.poly([(30, 440), (130, 440), (118, 490), (42, 490)], "#9ab")
+    p6.box(110, 340, 70, 46, "#fff")
+    p6.line((110, 340), (145, 366), (180, 340), w=3)
+    p6.d.text((139, 360), "8", fill="#d22", font_size=22)
+    return [*first, p5, p6]
+
+
+def coated(p: Panel, x: float, y: float, s: float, shut: bool) -> None:
+    """The sculptor; open, his coat flies up over his eyes, for its middle button is missing."""
+    p.person(x, y, s, "#e8dcc0" if not shut else "#b5432e", "front", hair="#444")
+    u = s / 10
+    if shut:
+        p.dot(x, y - 5 * u, 0.7 * u, "#fff")
+        return
+    p.poly(
+        [
+            (x - 1.6 * u, y - 7 * u),
+            (x - 0.5 * u, y - 7 * u),
+            (x - 1.2 * u, y - 2 * u),
+            (x - 2.4 * u, y - 2.4 * u),
+        ],
+        "#b5432e",
+    )
+    p.poly(
+        [
+            (x + 0.6 * u, y - 7 * u),
+            (x + 1.6 * u, y - 6.4 * u),
+            (x - 0.2 * u, y - 8.1 * u),
+            (x - 3.4 * u, y - 9.4 * u),
+            (x - 3 * u, y - 7.8 * u),
+        ],
+        "#b5432e",
+    )
+    p.line((x - 1.1 * u, y - 5 * u), (x - 0.8 * u, y - 4.4 * u), fill="#fff", w=3)
+
+
+def yard(chips: int) -> Panel:
+    p = Panel("#cfe6f2")
+    p.box(-5, 430, W + 10, 100, "#b7c48a")
+    for k in range(3):
+        p.line(
+            (250 + 40 * k, 40 + 26 * k), (330 + 40 * k, 34 + 26 * k), fill="#fff", w=4
+        )
+    for k in range(chips):
+        p.poly(
+            [
+                (10 + k * 37 % 390, 450 + k * 23 % 60),
+                (34 + k * 37 % 390, 446 + k * 23 % 60),
+                (26 + k * 37 % 390, 464 + k * 23 % 60),
+            ],
+            "#f4f4f4",
+        )
+    return p
+
+
+def giant(p: Panel, button: bool) -> None:
+    stone = "#f4f4f4"
+    p.box(180, 200, 190, 240, stone)
+    p.box(215, 60, 120, 140, stone)
+    for x in (245, 305):
+        p.dot(x, 115, 8, "#999")
+    p.line((250, 172), (300, 172), fill="#999")
+    if button:
+        p.poly([(275, 120), (262, 150), (290, 150)], "#ddd")
+        p.line((275, 200), (275, 440), fill="#999")
+        p.dot(275, 300, 24, "#ddd")
+
+
+def sculptor() -> list:
+    p1 = yard(4)
+    giant(p1, False)
+    p1.poly([(160, 200), (140, 250), (185, 240)], "#f4f4f4")
+    coated(p1, 90, 460, 190, False)
+    p2 = yard(12)
+    p2.dot(290, 340, 80, "#f4f4f4", 45)
+    p2.poly([(340, 320), (360, 220), (400, 235), (375, 340)], "#f4f4f4")
+    for x in (230, 270, 340):
+        p2.box(x, 370, 16, 70, "#f4f4f4")
+    p2.poly([(180, 440), (196, 440), (200, 480), (184, 480)], "#f4f4f4")
+    coated(p2, 90, 460, 190, False)
+    p3 = yard(22)
+    p3.box(230, 380, 110, 60, "#8a5530")
+    p3.dot(285, 350, 38, "#f4f4f4", 22)
+    p3.dot(325, 325, 17, "#f4f4f4")
+    for x in (258, 300):
+        p3.box(x, 362, 8, 20, "#f4f4f4")
+    p3.line((200, 420), (212, 440), fill="#f4f4f4", w=9)
+    coated(p3, 110, 460, 190, False)
+    p4 = yard(30)
+    p4.box(230, 380, 110, 60, "#8a5530")
+    p4.dot(285, 370, 13, "#f4f4f4", 9)
+    coated(p4, 130, 460, 210, False)
+    p5 = Panel("#cfe6f2")
+    p5.poly([(0, 60), (200, 60), (200, H), (0, H)], "#b5432e")
+    p5.poly([(215, 60), (W, 60), (W, H), (215, H)], "#c04c36")
+    p5.dot(208, 290, 62, "#f4f4f4")
+    for x, y in ((190, 272), (226, 272), (190, 308), (226, 308)):
+        p5.dot(x, y, 8, "#555")
+    p5.line((190, 272), (226, 308), fill="#224", w=5)
+    p5.line((226, 308), (350, 200), fill="#224", w=3)
+    p5.poly([(300, 230), (360, 180), (430, 200), (430, 290), (340, 270)], "#f0c09a")
+    p6 = yard(30)
+    giant(p6, True)
+    coated(p6, 90, 460, 190, True)
+    return [p1, p2, p3, p4, p5, p6]
+
+
 def sheet(panels: list) -> Image.Image:
     im = Image.new("RGB", (3 * (W + 12), (len(panels) + 2) // 3 * (H + 12)), "white")
     for i, p in enumerate(panels):
@@ -488,7 +615,7 @@ def sheet(panels: list) -> Image.Image:
 
 
 if __name__ == "__main__":
-    for n, story in enumerate((again, ice, letter, chairs), 1):
+    for n, story in enumerate((again, ice, letter, chairs, letter_again, sculptor), 1):
         folder = Path(sys.argv[1]) / f"s{n}"
         folder.mkdir(parents=True, exist_ok=True)
         pictures = story()
