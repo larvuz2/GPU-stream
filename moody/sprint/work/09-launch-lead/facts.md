@@ -902,3 +902,32 @@ heard, and no source page was opened.
 - **V126:** no claim of fact. **Last line half fails:** "Who ... ? Tell it in a chat" leaves "it" with nothing to point
   at. Better, and new to `ledger.py`: "Who do you leave a light on for? Tell a chat, get a cartoon." The film is being
   changed anyway. For any post: do not ask people to name or picture a real person.
+
+# L66 · The tide line, and the nearest relatives of V132 and V134
+
+About 07:30 UTC on 27 December. **Search summaries only:** the pages tried (NOAA, NTSLF, filmfestival.be) do not open from
+this machine. No film was watched.
+
+- **V133's line: go, word for word.** "Mostly it is the Moon that moves the tide." NOAA calls the Moon the dominant force
+  and puts the Sun's part at about half of it (https://oceanservice.noaa.gov/facts/tides.html). The UK's National Tidal
+  and Sea Level Facility puts it at 0.46 (https://ntslf.org/node/4).
+- **90 degrees: right for a film that names no place**, as the Moon's daily round: high to low water is about 6 hours 12
+  minutes where there are two tides a day. Some coasts have only one, so no line says how long it takes. The hour of
+  high water against the Moon differs from coast to coast, so any first position will do
+  (https://en.wikipedia.com/wiki/Lunitidal_interval).
+  - **One trap in the card:** 90 degrees is about nine hand's widths, not one. A hand's width is some 40 minutes. Either
+    the wide views are that close together, or the Moon steps farther than a hand.
+- **V133, what could hurt:** a sea that runs out fast is also how a tsunami warns. Keep it a gag about a plug: a calm
+  sea, the grandfather unworried, and never a child alone with water around her at night. She sits on the plug, **never on
+  the open hole** (drains hold children).
+- **V132: keep.** No film found with a washing line behind a summit, and no picture book. Relatives by their summaries:
+  *Summit* (the Scout's) and *Viacruxis*, two clay climbers bound for an unclimbed peak, whose ending no summary gives
+  (https://www.planetmountain.com/en/videos/viacruxis-marcel-and-andrezj-complete-legendary-animated-climb.html).
+  - **What could hurt:** washing on a line at a high summit can read as prayer flags. Keep it plainly laundry, with pegs
+    and garments, and give the old woman and her house no dress or roof of a real mountain people.
+- **V134: go.** No film or shadow play found with a wardrobe pushed from both sides. Relatives: the Scout's *Two Men and a
+  Wardrobe*, and Nina Shorina's *The Door* (1986): a house door is stuck, people use other ways in, and go on doing so
+  after it is mended (https://www.annecyfestival.com/about/archives/1987/official-selection/film-index:film-870420).
+  Its ending is the other way round from ours.
+  - **What could hurt:** two adults shoving can look like a fight at home, and a wardrobe can fall on a child. It never
+    tips, nobody is pinned or struck, and there is no child in the house.
