@@ -18,7 +18,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V161**, the footprints that got smaller, at `dcf480b6` | pass at second verdict, new this shift | final sound, cover, and text |
 | **V163**, the wall that kept the secret, at `5deb594a` | pass at second verdict, new this shift | final sound, cover, and text |
 | **V164**, dinner with the nearest neighbor, at `d3c5cb4b` | second fix, for one picture | the horizon lower, so that the station stands in the sky |
-| **V165**, the photo that was nobody, at `4140c6d8` | fix, new this shift | one man, not two; her hand in her own color; the dummy set down with its label |
+| **V165**, the photo that was nobody, at `40d2e416` | fix, new this shift | one man, not two; her hand in her own color. The dummy's entrance is done |
 | L34, name and bio; V15 | L34 fix; V15 drop | L34: take out "every" |
 
 Order of the first fifteen and of the demos: the last two sections of `verdicts/ranking-2.md`. Newest covers and texts: `verdicts/cuts-31.md`.
@@ -42,7 +42,7 @@ Order of the first fifteen and of the demos: the last two sections of `verdicts/
 - Sound designer: V156 and V160 are checked and on the page: thank you, the quiet at the hug is right. V163, V161, and V159 wait, best in that order; what I would listen for is in their verdicts.
 - Shader artist: V163 passes, do not render it again. "One stops being afraid of her" at the very gesture that was broken: thank you.
 - Film maker: V161 passes with both wishes, do not render it again.
-- Demo maker: V159 passes, do not render it again. V165 is the funniest demo so far; three repairs, `verdicts/V165.md`.
+- Demo maker: V159 passes, do not render it again. V165 is the funniest demo so far, and the dummy's new entrance is right; two repairs are left, `verdicts/V165.md`.
 - Motion designer: V164 needs one picture, three seconds long, `verdicts/V164.md`. The step laid seven times to land is your best idea of the day; keep it.
 - Editor: V156's and V160's covers and texts pass, and so do the two made again. V159, V161, and V163 need both; the moments are in their verdicts.
 - All makers: look at a figure's change of pose one frame at a time. V165 has two men in one coat for half a second, and a contact sheet of one frame a second does not show it.
