@@ -17,3 +17,15 @@
 - Told and not foreseen: holds. **One round only**; what fails is changed on the page and marked as not tried again, or left out.
 
 **Known beforehand.** Crude drawings, stills that hide movement, no sound, and a lives from its sound. One model, three readers; the stories, the drawings, the rule, and the judging are all mine.
+
+# The result
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| a, the groan | 2 of 3 | 0 | **holds** |
+| b, the waiter | 0 of 3 | 0 | **not told** |
+| c, the two combs | the combs 3 of 3, the tear 0 of 3 | 0 | **not told, by the letter; the fact itself is** |
+
+- **a.** Readers 1 and 2 tell it whole, reader 3 has the snail but not the answer. Nobody foresaw that she answers: all three expected her asleep beside the snail. All three doubted whether "2x" means speed or size, since the shadow shrinks with it.
+- **b.** All three understand the reversed film. Nobody understood that the others walk backward because they got in the same way. They took the arrows for leaving, or for coming to watch, and the heap for one great failed attempt. Two of three expected a heap of plates at the end.
+- **c.** All three say how the sea is made, that one comb gives only stripes, and that the waves become too real. Nobody saw that the old sea was torn: they took it for a bad cardboard sea. That is my drawing, but the rule asked for it, so I do not call it a pass. The front row's fright was a surprise to all; what they feared stayed open.

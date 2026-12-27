@@ -302,7 +302,7 @@ def comb(p: Panel, x: float, y: float, s: float) -> None:
         )
 
 
-def mane(p: Panel, x: float, y: float, s: float, arms: str, sad: bool) -> None:
+def wild(p: Panel, x: float, y: float, s: float, arms: str, sad: bool) -> None:
     """The stagehand with the wild hair."""
     u = s / 10
     for i in range(9):
@@ -333,10 +333,10 @@ def sea() -> list:
     p2 = stage(0, 1)
     p2.box(-5, 360, W + 10, 170, "#3a2a30")
     p2.dot(40, 440, 26, "#ffe27a")
-    mane(p2, 300, 520, 190, "front", True)
+    wild(p2, 300, 520, 190, "front", True)
     comb(p2, 95, 415, 1.1)
     p3 = Panel("#3a2a30")
-    mane(p3, 120, 500, 300, "front", False)
+    wild(p3, 120, 500, 300, "front", False)
     bald(p3, 310, 500, 280, "front")
     comb(p3, 40, 330, 0.9)
     comb(p3, 205, 330, 0.9)
@@ -346,7 +346,7 @@ def sea() -> list:
     p4.dot(40, 440, 26, "#ffe27a")
     comb(p4, 95, 400, 1.1)
     comb(p4, 125, 440, 1.1)
-    mane(p4, 330, 520, 190, "front", False)
+    wild(p4, 330, 520, 190, "front", False)
     p5 = stage(0.06, 2)
     ship(p5, 262, 0.42, True)
     for x in range(20, 420, 85):
@@ -359,7 +359,7 @@ def sea() -> list:
         p6.box(x - 4, 440, 62, 90, "#8a2a3a")
     for i, c in enumerate(("#c0503a", "#3c8f6a", "#d8a030", "#7a4fa0", "#4a78b0")):
         p6.person(47 + 85 * i, 440, 115, c)
-    mane(p6, 90, 345, 130, "up", False)
+    wild(p6, 90, 345, 130, "up", False)
     bald(p6, 345, 345, 130, "up")
     comb(p6, 318, 190, 0.45)
     return [p1, p2, p3, p4, p5, p6]
