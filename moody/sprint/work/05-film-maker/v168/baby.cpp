@@ -6,6 +6,7 @@
 // 30 fps. A baby will not sleep, every noise the house makes makes it worse, and a burglar on tiptoe is the only one
 // who knows how to be quiet. Each shot has its own stage in screen units at zoom 1; `CX`, `CY`, `Z` are the camera.
 #include "prims.inc"
+#include <functional>
 
 static const C CREAM = rgb(0xfbf0d8), WHITE = rgb(0xffffff), RED = rgb(0xe04a2f), SKIN = rgb(0xeeb08a), DARK = rgb(0x5a1a2a),
                WOOD = rgb(0x9a6238), IRON = rgb(0x2b2a40), WALL = rgb(0xe6b862), TEAL = rgb(0x1f6f7a), NIGHT = rgb(0x123246),
@@ -627,8 +628,9 @@ static void queue_() {
     b.hand[0] = {-112, -180}, b.hand[1] = {86, -190};
     person(BURGLAR, {850 - 20 * ease(24.6f, 25.0f), 1530}, 1.22f, b, {sees ? 1.35f : .5f, sees ? -.6f : .2f, sees ? .4f : yawn, 0, {-1, 0}});
     struct Who { float x, y, s; Kind kind; C hood; int babies; };
-    static const Who row[5] = {{665, 1640, .9f, BAKER, TEAL, 1}, {500, 1515, .84f, BALD, CORAL, 1}, {355, 1405, .78f, GRAN, MINT, 1},
-                               {240, 1310, .68f, LANKY, rgb(0x9a5a96), 1}, {105, 1420, 1.3f, POLICE, rgb(0xffc65c), 2}};
+    static const Who row[5] = {{665, 1640, .9f, BAKER, TEAL, 1}, {512, 1515, .84f, BALD, CORAL, 1}, {372, 1405, .78f, GRAN, MINT, 1},
+                               {240, 1310, .68f, LANKY, rgb(0x9a5a96), 1}, {105, 1480, 1.3f, POLICE, rgb(0xffc65c), 2}};
+    std::function<void()> twins;
     for (int i = 4; i >= 0; i--) {  // the far end first, so each stands behind the one nearer the door
         const Who &w = row[i];
         float rock = 7 * std::sin(T * 6 + i * 2), step = walk * 30 * (1 - .1f * i);
@@ -639,10 +641,15 @@ static void queue_() {
         bool turns = i == 4 && T > 28.4f && T < 29.6f;
         Held h = person(w.kind, f, w.s, p, {turns ? 1.3f : .6f, turns ? -.6f : -.45f, turns ? .3f : 0, turns ? 0 : .2f, {turns ? -1.f : .9f, turns ? 0 : .1f}});
         V pf = f + V{(w.babies > 1 ? 80 : 68) * w.s + rock, 16};
-        line(h.right, pf + V{-70, -106} * w.s, 6, 6, IRON, 2);
-        pram(pf, w.s * .72f, w.hood, w.babies);
-        fist(h.right, w.s);
+        auto wheel = [w, h, pf] {
+            line(h.right, pf + V{-70, -106} * w.s, 6, 6, IRON, 2);
+            pram(pf, w.s * .72f, w.hood, w.babies);
+            fist(h.right, w.s);
+        };
+        if (w.kind == POLICE) twins = wheel;  // in front of whoever stands before him
+        else wheel();
     }
+    twins();
 }
 
 static void film() {

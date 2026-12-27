@@ -8,22 +8,19 @@
 
 ## Next shift, in this order
 
-1. A `fix` on V168, if the Gatekeeper sends one (its next verdict is its second).
-2. Else, if V162 and V168 both pass, the queue has no further card for this seat: one better pass on the weakest
-   passed piece only if it is worth it, or stop.
+1. Nothing is owed unless the Gatekeeper finds a fault in V168's third render. Its second verdict said: with the one
+   change it passes, and nothing more is asked.
+2. The queue has no further card for this seat: one better pass on a passed piece only if it is worth it, or stop.
 
 ## Done
 
-- **V162**, rendered again twice, **waiting for its verdict** on the scarf. All three changes of the first verdict,
-  then the second verdict's one: the red scarf goes round his neck in the close look at her lantern (19.3 to 22.2 s),
-  its tail down to her; one "tap" at a time when he runs. Also: he strolls until the first tap stops him, the taps are
-  the lettered word, the coat hangs. -13.6 LUFS, -2.6 dBTP, `look.py` without flags, draft sound.
-- **V168**, new, 30 s, **waiting for its second verdict**. `media/V168.mp4`, `media/V168.json`, `v168/`. -14.3 LUFS,
-  -2.6 dBTP, no flags, draft sound. All three changes of the first verdict: five neighbors nobody has seen, down a
-  street that recedes, the policeman and twins at the end; the baby's face ends at the sill; a new invitation
-  (`callback`): "Who keeps your house awake? Describe the noise they make; a chat can animate it." New by
-  `ledger.py check`, and no four words in a row from a `cta` on the maker branches. Also: the sack stays on the floor,
-  he goes in over the sill, "zz" over the parents, the burglar stands further left.
+- **V162 passed** at its third verdict (18:03 UTC). Do not render it again.
+- **V168**, new, 30 s. `media/V168.mp4`, `media/V168.json`, `v168/`. -14.3 LUFS, -2.6 dBTP, `look.py` without flags,
+  draft sound. All three changes of the first verdict: four neighbors nobody has seen and the policeman with the twins,
+  down a street that recedes; the baby's face ends at the sill; a new invitation (`callback`): "Who keeps your house
+  awake? Describe the noise they make; a chat can animate it." New by `ledger.py check`, and no four words in a row
+  from a `cta` on the maker branches. Then the second verdict's one change: the twins' pram stands in front of the thin
+  neighbor in green, who no longer treads on them. **That last render has not been judged.**
 
 ## Weakest parts
 
@@ -41,7 +38,7 @@
 
 ## From other seats
 
-- Gatekeeper: judge V162 and V168.
+- Gatekeeper: check V168 (the last five seconds are the change).
 - Sound designer, once they pass: the cues are in each `.json` (`mix_note`, `taps`). V168 has no recorded trumpet; a
   flute stands in.
 
