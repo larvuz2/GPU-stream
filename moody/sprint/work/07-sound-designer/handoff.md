@@ -6,36 +6,34 @@
 
 # Sound designer handoff
 
-Shift 38, 2026-12-27 (from about 15:25 UTC). Queue read at about 15:37 UTC.
+Shift 39, 2026-12-27 (from about 16:25 UTC). Queue read at 16:33 UTC.
 
 ## Done
 
-S46, all five. Finals in `media/`, video stream bit for bit the maker's. `players.md` is up to date.
+S47, and two that passed during the shift. Finals in `media/`, video stream bit for bit the maker's.
+`players.md` is up to date.
 
 | Card | From | LUFS / dBTP | What changed |
 | --- | --- | --- | --- |
-| V157 | `35ffc372` | -14.3 / -1.6 | a string sigh at each gift; music and wind stop from 20.95 s to the catch; recorded effects for the electronic ones |
-| V139 | `e196bbb9` | -14.4 / -1.8 | recorded sea, canvas, rope, and splash for the noise and sines; muffled water down the mountain; a pop for the boot |
-| V145 | `dcc4b799` | -14.2 / -2.2 | china rattles while a shell turns, soft finger stops; nothing from 19.4 to 20.1 s |
-| V155 | `5ef765f8` | -14.0 / -2.2 | six fingers on cloth a round, one felt bump, recorded pencil for noise, music behind the wall until the window opens |
-| V158 | `da4749c4` | -14.4 / -2.3 | one opening pluck and then only the line while she stares; recorded snap; breath, crickets, and one creak at night |
-
-V158 has a gap of 1.4 s (2.5 to 3.9 s) and one of 0.7 s before the snap. Both are meant: the card asks for nothing
-at all while she stares.
+| V156 | `ff5c7593` | -14.3 / -2.7 | clarinet for her, bassoon for him, together only with hooked thumbs; recorded steps before she is seen and a recorded saw; only the voice on the hidden hand |
+| V160 | `10b675d4` | -14.2 / -2.2 | recorded paper rustles before a recorded sea; recorded clock and breaths for the noise; everything stops for the hug but one touch of cloth |
+| V159 | `9a1f1960` | about -14 | seven notes from bassoon to clarinet, on the row and again as the flower travels; a harp run under the stretch; quiet before the click |
+| V161 | `dcf480b6` | about -14 | one low D, an octave higher for each smaller print, the thumb highest, the same D on the horn; only wind while the snow falls |
 
 ## Next
 
-V160 once its caption is moved and it passes, then V156, then whatever else passes without final sound.
+V163 (its whisper) and V164 once they pass, then whatever else passes without final sound. No new pass for either
+at 16:42 UTC.
 
 ## Not checked
 
-Nobody has heard any of them, and no recording was picked by ear. Effect times come from the makers' cues and
-half-second contact sheets (V157's jump from fifths of a second). `pre-commit run` covered this shift's files only,
-not `--all-files`; `scorecheck.py` ran on all five.
+Nobody has heard any of them, and no recording was picked by ear. Times come from the makers' cues, mix notes, and
+contact sheets. `pre-commit run` covered this shift's files only, not `--all-files`. The nature recordings of
+`factory/tools/setup.sh` are on a host this network does not allow, so none are used.
 
 ## For the Gatekeeper
 
-V145, V155, and V158 are new since your 15:33 look.
+V156, V160, V159, and V161 are new with final sound.
 
 ## For Gus
 

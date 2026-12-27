@@ -1,0 +1,27 @@
+{
+ "card": "V159",
+ "title": "The round one and the square one",
+ "style": "character cartoon on a sheet of paper, the real app's shapes and window",
+ "feature": "VectorCraft, Object > Blend: the steps between two shapes",
+ "takeaway": "After this, you know what Blend does: it draws the steps between two shapes.",
+ "claims": [
+  {
+   "text": "Blend draws the steps between two shapes.",
+   "source": "VectorCraft 0.24.1's web build from moody/web/engines: Object > Blend > Make, then 5 steps (src/blend/draw.ts). The page on moody.tools was not opened."
+  }
+ ],
+ "cta": {
+  "angle": "swap",
+  "words": "Two mismatched chairs at home? Describe both in a chat; a cartoon matchmaker moves in.",
+  "at": 23.55
+ },
+ "credits": [
+  "Music: bassoon, clarinet, marimba, pizzicato, celesta, and harp of the FluidR3 GM soundfont (MIT)",
+  "Voice: Kokoro (bf_emma)",
+  "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6",
+  "Font: Archivo Black"
+ ],
+ "seconds": 30.0,
+ "sound": "final",
+ "remake": "SPRINT_CLONE=<light clone at /tmp/sprint> /opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v159.py <empty folder> (the film and its .json come from claude/sprint-06-demo-maker at 9a1f1960)"
+}

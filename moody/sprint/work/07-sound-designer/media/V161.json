@@ -1,0 +1,28 @@
+{
+ "card": "V161",
+ "title": "The footprints that got smaller",
+ "style": "flat gouache painter in C++, a snowbound village under a mountain",
+ "feature": "making a short animated film by describing it in a chat",
+ "takeaway": "After this, you know to follow a frightening trail to its end before you judge who made it.",
+ "cta": {
+  "angle": "callback",
+  "words": "Ever found odd tracks? Describe the tracks in a chat. A cartoon finds the maker.",
+  "at": 24.2
+ },
+ "claims": [
+  {
+   "text": "A cartoon described in a chat can be made.",
+   "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+  }
+ ],
+ "credits": [
+  "Drawn by our own C++ painter",
+  "Voice: Kokoro",
+  "Instruments: the factory's band.py with the MuseScore General soundfont (MIT)",
+  "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6",
+  "Story: the Scout's (stories-13, 1)"
+ ],
+ "seconds": 30.0,
+ "sound": "final",
+ "remake": "SPRINT_CLONE=<light clone at /tmp/sprint> /opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v161.py <empty folder> (the film and its .json come from claude/sprint-05-film-maker at dcf480b6)"
+}
