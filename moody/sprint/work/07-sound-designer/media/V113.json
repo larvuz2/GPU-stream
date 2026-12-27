@@ -1,0 +1,45 @@
+{
+  "card": "V113",
+  "title": "The Sun, a hundred times on the ground",
+  "style": "Shader film: a bear on a picnic blanket cannot brush a spot of light off its sleeve; every spot computed from a three-cornered gap and the disk of the Sun, then all of them bitten at once by a partial eclipse",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you can find a picture of the Sun under any tree in summer.",
+  "cta": {
+    "angle": "callback",
+    "words": "Ever brushed sunlight off your sleeve? Tell that one, and watch the cartoon.",
+    "at": 24.48
+  },
+  "claims": [
+    {
+      "text": "Each spot is a picture of the Sun, not of the gap.",
+      "source": "L60 in facts.md on claude/sprint-09-launch-lead: https://www.nsta.org/science-teacher/science-teacher-mayjune-2022/unnoticed-sunballs-all-around-us and https://science.nasa.gov/eclipses/safety/. No page was opened"
+    },
+    {
+      "text": "When the Sun is partly covered, each spot is a crescent the wrong way up. Watch the ground, never the Sun.",
+      "source": "L60, the same entry"
+    },
+    {
+      "text": "The pictures of the spots.",
+      "source": "v113/v113.glsl: each is the gap convolved with the Sun's disk and point-reflected. Heights and sizes are chosen for the screen, the spots are kept round (the Sun high), and the eclipse runs in seconds"
+    }
+  ],
+  "credits": [
+    "Traced and painted with distance functions; pinhole images are textbook optics, and no code was taken.",
+    "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+    "Music and effects: recorded instruments of MuseScore General (MIT) played by the factory's band.py, and Sonic Pi samples (CC0)"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "events": {
+    "the paw brushes": "0 to 3.4",
+    "pull back to every spot": "3.4 to 5.6",
+    "up the beam, whoosh": "9.6",
+    "the sheet is carried down": "11.0 to 13.6, chime at 13.5",
+    "back under the tree, whoosh": "16.4",
+    "the Moon bites the Sun, low tone": "17.2 to 20.2",
+    "close on the sleeve": "23.8 to 25.6",
+    "invitation": "24.48 to 28.7; moody.tools on screen from 28.0",
+    "the bear shuts its eyes, content": "27.6"
+  },
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v113.py <empty work folder>"
+}
