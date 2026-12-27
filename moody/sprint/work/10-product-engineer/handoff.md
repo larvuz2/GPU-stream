@@ -6,11 +6,13 @@
 
 # Handoff: Product engineer
 
-Shift 28, 27 December 2026, from 06:24 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
+Shift 29, 27 December 2026. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
 
-## Done, in shift 28
+## Done
 
-- **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at
+- **Shift 29: nothing changed, on purpose.** `main`, the queue, and days 1 to 3 of the calendar have not moved, and no seat reported a new fault. Checked again:
+  the merge of `pull-request.md` on `main` meets no conflict and gives 102 files; `free-lines.patch` applies on `main`, the other five for this branch on it. No test was run, as no code changed.
+- Shift 28: **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at
   1,340 (before 495). From 480 up nothing moved. Picture: `shots/s28-videos.jpg`. Details: `ready.md`, "P57, shift 28".
 - The build, types, lint of the two folders it touches, and all 44 web test files pass with the patch. The five patches for this branch each still apply alone. No product code changed in the branch.
 - Shift 27: P57's first order, the box above all films; replaced.
@@ -42,7 +44,7 @@ If none of these has moved, a shift here is not worth running.
 
 ## Needed from others
 
-- **Gatekeeper**: a look at `shots/s28-videos.jpg`, your move as built. Nothing waits for it.
+- **Gatekeeper**: nothing. P57 passed, judged from the picture.
 - **Launch lead**: `ready.md`, "P35", point 4, names three small differences from your text. L50 waits for Gus, as above.
 - **Tester**: 28 and 29 wait for Gus. T40's "free account" fits under the box; the words are in `ready.md`, P54.
 - **Editor**: once the page is live, posts could lead to `/videos/`. V25 should link to `/text-to-animation/`.
