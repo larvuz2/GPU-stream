@@ -1,0 +1,35 @@
+{
+  "card": "V124",
+  "title": "They are the glue",
+  "style": "code film, flat circus print in our own C++",
+  "feature": "a film drawn by code",
+  "takeaway": "After this, you can lock two notepads together with nothing but their pages.",
+  "claims": [
+    {
+      "text": "Your pull presses the pages together, and every page adds friction.",
+      "source": "https://physicstoday.aip.org/quick-study/why-cant-you-separate-interleaved-books and https://arxiv.org/abs/1508.03290, as L62 of facts.md on claude/sprint-09-launch-lead gives them; search summaries only, and this seat did not open the pages."
+    },
+    {
+      "text": "The harder they pull, the tighter it holds; turned out one by one with nobody pulling, the pages part.",
+      "source": "The same two pages, by way of L62 and the queue's card; not tried by hand."
+    },
+    {
+      "text": "Describe that tug in a chat; cartoon rivals act it out.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "cta": {
+    "angle": "callback",
+    "words": "What do you both grab? Describe that tug in a chat; cartoon rivals act it out.",
+    "at": 21.8
+  },
+  "credits": [
+    "C++ helpers from this seat's earlier films",
+    "MuseScore General soundfont (MIT)",
+    "Sonic Pi samples (CC0)",
+    "Kokoro voice"
+  ],
+  "seconds": 27.5,
+  "sound": "draft",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v124/make.py --factory <factory tools> --reader <read_aloud.py>"
+}
