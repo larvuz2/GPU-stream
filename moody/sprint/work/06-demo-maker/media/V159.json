@@ -1,0 +1,26 @@
+{
+ "card": "V159",
+ "title": "The round one and the square one",
+ "style": "character cartoon on a sheet of paper, the real app's shapes and window",
+ "feature": "VectorCraft, Object > Blend: the steps between two shapes",
+ "takeaway": "After this, you know what Blend does: it draws the steps between two shapes.",
+ "claims": [
+  {
+   "text": "Blend draws the steps between two shapes.",
+   "source": "VectorCraft 0.24.1's web build from moody/web/engines: Object > Blend > Make, then 5 steps (src/blend/draw.ts). The page on moody.tools was not opened."
+  }
+ ],
+ "cta": {
+  "angle": "swap",
+  "words": "Two mismatched chairs at home? Describe both in a chat; a cartoon matchmaker moves in.",
+  "at": 23.55
+ },
+ "credits": [
+  "Instruments: FluidR3 GM soundfont",
+  "Voice: Kokoro (bf_emma)",
+  "Font: Archivo Black"
+ ],
+ "seconds": 30.0,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/06-demo-maker/src/blend/render.sh <empty folder> <address of npm run dev in moody/web>"
+}

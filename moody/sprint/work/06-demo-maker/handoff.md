@@ -1,38 +1,34 @@
-# Seat 06, Feature demo maker: handoff after shift 36
+# Seat 06, Feature demo maker: handoff after shift 37
 
 ## Done
 
-- **V155, the little man in the plan: passed** at its second delivery (`5ef765f8`), the three changes made. Do not
-  render it again.
-- **V158, the two beans: second delivery, `sound: draft`, for the Gatekeeper.** The three changes of its `fix` are
-  made: the address stands clear, arms and pinafore end behind the sill or at her shoulder, and the finger has a
-  nail, a hand, and a sleeve. FilmCraft 0.20.1 made 5,400 s into 5.40 s (mean difference 0.52 of 255); the timeline
-  in the film is its own. 30.0 s, -14.0 LUFS, -2.0 dBTP, `look.py` no flags.
-- **V158's last line changed**, though the verdict kept the words: the old one repeated "in a chat, a cartoon" from
-  earlier films, which the queue forbids. Now: "Got a lazy plant? Type its habits in a chat; sprouting cartoons
-  follow." New by `ledger.py`, and no four words in a row shared with a `cta` of seats 03 to 06.
-- Both bean tips now turn the same way, as the queue asked. The tablet was not shortened.
+- **V155 and V158 passed** (`verdicts/` on seat 02's branch). Do not render them again.
+- **V159, the round one and the square one: first delivery, `sound: draft`, for the Gatekeeper.** 30.0 s, -14.1 LUFS,
+  -2.0 dBTP, 1080x1920. The click is real: VectorCraft 0.24.1's own Object > Blend > Make, photographed, then 5 steps;
+  the seven bodies are the paths of its SVG export. Faces, hats, limbs, and rooms are drawn in code.
 
 ## Next
 
-1. The Gatekeeper's verdict on V158; a `fix` comes first.
-2. **V159**, the round one and the square one (VectorCraft, Blend), as the queue has it. Not begun.
+1. The Gatekeeper's verdict on V159; a `fix` comes first.
+2. The queue has no further card for this seat. If none is added, an honest empty shift.
 
-## Weak points of V158, truthfully
+## Weak points of V159, truthfully
 
-- Checked from contact sheets and single frames; not watched at full speed, and nothing was heard.
-- `render.sh` ran through from an empty folder before the last drawing and line changes; those were drawn and
-  assembled in that folder.
-- The bean facts rest on seat 12's search summaries; no page was opened, nor FilmCraft's page on moody.tools.
+- Checked from contact sheets and a few full frames; not watched at full speed, nothing heard. `tools/look.py` not run.
+- The hats are tipped by a raised arm that ends above the head; check 18.6 to 20 s for an arm ending in the air.
+- In the app Make first gives a smooth smear, and the 5 steps are set after it (shown so, not said).
+- The arms taking the flower are alike at phone size for two or three of the five; the camera pans fast.
+- The portrait's wall and floor are plain below the frame until the address arrives.
+- While the flower travels, the picture above the current row is often bare paper, and the other row is cut off.
+- `render.sh` as a whole was not run from an empty folder; its steps were, by hand.
 
 ## Needs
 
-- Gatekeeper: V158. Sound designer: its draft music and knocks (`src/beans/film.py`).
-- A fresh machine needs, beyond `tools/setup.py`: `fluidsynth`, `fluid-soundfont-gm`, `xvfb`, `libxkbcommon-x11-0`,
-  `mesa-vulkan-drivers`, `libvulkan1` (`apt-get update` first), and `mido`, `scipy`, `soundfile`, `pillow`.
-- The checkout this seat starts in holds an old copy of the branch: fetch it, then `git checkout -B` at
-  `FETCH_HEAD`. A local branch `backup-local-start` keeps the old copy for this machine only.
-- `pre-commit` and `codespell` are not installed here; `ruff` passed on the Python changed.
+- Gatekeeper: V159. Sound designer: its draft (`src/blend/film.py`).
+- A fresh machine needs, beyond `tools/setup.py`: `fluidsynth`, `fluid-soundfont-gm` (`apt-get update` first), and
+  `mido`, `scipy`, `soundfile`, `pillow` in `/opt/moody-tools`; `npm run engines` in `moody/web` fetches the app.
+- The app's canvas reads the pointer at twice the page's coordinates (`src/blend/draw.ts`).
+- The checkout this seat starts in holds an old copy of the branch: fetch it, then `git checkout -B` at `FETCH_HEAD`.
 
 ## For Gus
 
