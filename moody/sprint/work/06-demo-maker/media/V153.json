@@ -1,0 +1,19 @@
+{
+ "card": "V153",
+ "title": "The thing in the wall",
+ "style": "flat code drawing, with the real SoundCraft's waveform",
+ "feature": "SoundCraft: an imported recording sped up with Varispeed",
+ "takeaway": "After this, you can speed up a slow sound and hear what is inside it: twice as fast, an octave higher.",
+ "claims": [
+  {"text": "SoundCraft takes in your recording.", "source": "https://moody.tools/ai-music-generator/ (vocals, recordings, and samples imported)"},
+  {"text": "Twice as fast (the strip half as long, the sound an octave higher), and half speed back.", "source": "src/thing/cut.py in SoundCraft 0.20.1: varispeed at 2 three times gave 20.64, 10.32, 5.16, 2.58 s and the song again (correlation 1.0); at 0.5 it doubled each time. The page does not name Varispeed. The command was sent by script, not by Moody's agent."},
+  {"text": "The waveform on the large tablet is SoundCraft's own, cut from its window and drawn taller; the frames, the playhead, and the small tablet in her hand are the film's own.", "source": "src/thing/stage.html"},
+  {"text": "That a snail sings, or that the groan is one, is a fable; no line says that snails sing.", "source": "the story"}
+ ],
+ "cta": {"angle": "callback", "words": "Type your eeriest noise into a chat, and watch a cartoon snail sing back.", "at": 24.55},
+ "cues": {"groan": 0.0, "old man (2x)": 7.0, "humming (4x)": 11.0, "the song (8x), the same six notes": 14.1, "she sings it back": 18.0, "her answer at half speed three times, the house groans": 22.5, "celesta, the song again": 24.5},
+ "credits": ["Instruments: FluidR3 GM (MIT)", "Voice: Kokoro (Apache-2.0)", "SoundCraft 0.20.1"],
+ "seconds": 30.0,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/06-demo-maker/src/thing/render.sh <empty folder>"
+}

@@ -1,0 +1,370 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V153's picture: `window.frame(t)` is the film at second `t`. The waveform on the tablet is cut from SoundCraft's
+  own window at each step (`groan0.png` to `groan3.png`, `answer0.png` to `answer3.png`), drawn taller.
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const c = document.getElementById('c'), g = c.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const back = (v) => { v = clamp(v); return 1 + 2.7 * (v - 1) ** 3 + 1.7 * (v - 1) ** 2; };
+const mix = (a, b, k) => a + (b - a) * k;
+const rnd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const INK = '#231a33', SKIN = '#f0b48c', BLUSH = '#d9806a', HAIR = '#6a3323', MINT = '#8fd6bb', SILVER = '#dfeaf6';
+const HEARD = [['groan', 0, 0, 2.4], ['groan', 1, 7, 2.4], ['groan', 2, 11, 2], ['groan', 3, 14.1, 2.58],
+  ['answer', 0, 18, 2.58], ['answer', 3, 22.5, 2]];
+/* The song's notes, start and length in seconds of the fast recording. */
+const NOTES = [[0, .24], [.32, .24], [.64, .36], [1.08, .24], [1.4, .48], [1.96, .54]];
+let D;
+const shots = {};
+window.load = async (d) => {
+  D = d;
+  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = '/' + n; });
+  for (const name of ['groan', 'answer']) for (let s = 0; s < 4; s++) shots[name + s] = await get(`${name}${s}.png`);
+};
+function path(d, fill, stroke, width = 1) {
+  const p = new Path2D(d);
+  if (fill) { g.fillStyle = fill; g.fill(p); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(p); }
+}
+function oval(x, y, rx, ry, fill, turn = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 7); g.fillStyle = fill; g.fill(); }
+function box(x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
+function glow(x, y, r, color) {
+  const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, color); q.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+/* What sounds at `t`: which bounce, how far in, and how loud the note there is (0 in a gap). */
+function sound(t) {
+  for (const [name, step, at, len] of HEARD) if (t >= at && t < at + len) {
+    const slow = name === 'groan' ? 8 / 2 ** step : 2 ** step, u = (t - at) / slow;
+    const n = NOTES.findIndex(([a, l]) => u >= a && u < a + l);
+    return { name, step, u: t - at, len, note: n, loud: n < 0 ? .25 : 1 };
+  }
+  return null;
+}
+/* A spiral shell, soft body, and two stalks; `sing` opens its mouth. Drawn facing left, its foot at (0, 0). */
+function snail(x, y, s, t, sing, asleep) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  const sway = Math.sin(t * 5) * 5 * (sing ? 1 : .3);
+  oval(20, 4, 150, 14, 'rgba(10,6,24,.35)');
+  path(`M150 0 Q60 8 -60 0 Q-135 -4 -138 -60 Q-140 -122 -95 -128 Q-52 -126 -52 -70 Q-45 -38 20 -38 Q100 -36 150 0Z`, '#e59a9a');
+  path('M-132 -30 Q-60 -8 120 -4', null, '#c4737f', 7);
+  for (const [bx, h, k] of [[-118, 70, -1], [-76, 78, 1]]) {
+    path(`M${bx} -112 Q${bx + k * 8} -150 ${bx + k * 14 + sway} ${-112 - h}`, null, '#e59a9a', 14);
+    oval(bx + k * 14 + sway, -114 - h, 17, 17, '#f2b6ae');
+    path(`M${bx + k * 14 + sway - 11} ${-116 - h} q11 ${asleep || sing ? 11 : -11} 22 0`, null, INK, 5);
+  }
+  if (sing) oval(-118, -58, 9 + 3 * Math.sin(t * 14), 14 + 4 * Math.sin(t * 14), '#6b2438');
+  else path('M-132 -62 q16 14 34 2', null, '#6b2438', 6);
+  oval(-82, -76, 13, 8, 'rgba(217,70,100,.45)');
+  oval(45, -122, 112, 106, '#b96a24'); oval(48, -126, 100, 95, '#e8a23c');
+  g.strokeStyle = '#8f4a17'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath();
+  for (let i = 0; i <= 120; i++) { const a = i / 120 * 13 + 1.2, r = 92 * (1 - i / 128); g.lineTo(48 + Math.cos(a) * r, -126 + Math.sin(a) * r * .95); }
+  g.stroke();
+  path('M-20 -185 Q5 -222 55 -218', null, '#ffe2a8', 13);
+  g.restore();
+}
+/* The horned shadow on the wall, never anything but a shadow. */
+function shadow(x, y, s, t) {
+  if (s <= 0) return;
+  const now = sound(t), breathe = 1 + .04 * Math.sin(t * 3) + (now ? .05 * now.loud : 0);
+  g.save(); g.translate(x, y); g.scale(s * breathe, s * breathe); g.globalAlpha = .72; g.filter = 'blur(6px)';
+  path(`M-250 40 Q-270 -190 -130 -290 Q-250 -330 -255 -520 Q-200 -400 -55 -385 Q0 -402 55 -385 Q200 -400 255 -520
+        Q250 -330 130 -290 Q270 -190 250 40 Z`, '#150c2a');
+  g.filter = 'none'; g.globalAlpha = .9;
+  for (const e of [-62, 62]) oval(e, -250, 26, now && now.note >= 0 ? 15 : 5, '#ffcf6a', e < 0 ? .35 : -.35);
+  g.restore();
+}
+/* The silver trail along the skirting, ending at `x1`: it grows leftward from the loose paper. */
+function trail(x0, x1, y, t) {
+  g.save(); g.globalAlpha = .85;
+  g.beginPath(); for (let x = x0; x <= x1; x += 8) g.lineTo(x, y + Math.sin(x * .045) * 5);
+  g.strokeStyle = 'rgba(40,20,60,.55)'; g.lineWidth = 21; g.lineCap = 'round'; g.stroke(); g.strokeStyle = SILVER; g.lineWidth = 15; g.lineCap = 'round'; g.stroke();
+  for (let i = 0; i < (x1 - x0) / 40; i++) oval(x0 + 20 + i * 40, y - 3 + Math.sin((x0 + i * 40) * .045) * 5, 6, 6, `rgba(255,255,255,${.4 + .6 * Math.sin(t * 4 + i * 2) ** 2})`);
+  g.restore();
+}
+function hand(x, y, turn, s = 1) {
+  g.save(); g.translate(x, y); g.rotate(turn); g.scale(s, s);
+  box(-30, -34, 58, 62, 26, SKIN); oval(30, -4, 15, 24, SKIN, .7);
+  for (const i of [-1, 0, 1]) path(`M${i * 13 - 4} -32 v20`, null, BLUSH, 4);
+  g.restore();
+}
+/* The girl's head: `eyes` opens them, `mouth` is 'o', 'smile', 'sing', or 'flat', `look` turns the pupils. */
+function head(x, y, tilt, t, { eyes = 1, mouth = 'flat', look = 0, brow = 0, shut = false } = {}) {
+  g.save(); g.translate(x, y); g.rotate(tilt);
+  oval(0, -30, 168, 158, HAIR); oval(-128, 62, 56, 86, HAIR, .4); oval(128, 62, 56, 86, HAIR, -.4);
+  oval(0, 130, 40, 40, BLUSH);
+  oval(-130, 24, 26, 34, SKIN); oval(130, 24, 26, 34, SKIN);
+  oval(0, 8, 128, 126, SKIN);
+  g.save(); g.beginPath(); g.ellipse(0, 8, 128, 126, 0, 0, 7); g.clip(); glow(-90, 60, 190, 'rgba(255,190,110,.35)'); glow(130, -40, 130, 'rgba(70,70,170,.35)'); g.restore();
+  path('M-134 -4 Q-140 -130 -20 -130 Q60 -170 130 -80 Q150 -40 136 10 Q100 -52 56 -68 Q40 -38 -2 -34 Q22 -62 14 -76 Q-50 -42 -134 -4Z', HAIR);
+  path('M10 -176 q-20 -46 22 -58 M-60 -160 q-44 -20 -34 -52 M96 -140 q40 -26 62 4', null, HAIR, 11);
+  const blink = shut || (t % 2.9) > 2.78;
+  for (const s of [-1, 1]) {
+    const ex = s * 52;
+    if (blink) path(`M${ex - 30} 14 q30 ${shut ? -24 : 16} 60 0`, null, INK, 8);
+    else {
+      oval(ex, 14, 33, 36 * eyes, '#fff'); oval(ex + look * 10, 16, 19, 22 * eyes, '#3c2a5c'); oval(ex + look * 10, 17, 10, 12 * eyes, INK);
+      oval(ex + look * 10 - 7, 7, 7, 7, '#fff');
+      path(`M${ex - 34} ${12 - 34 * eyes} q34 -16 68 0`, null, INK, 6);
+    }
+    path(`M${ex - 28} ${-42 - brow * 14 + s * brow * 6} q28 ${-14} 56 ${-s * brow * 8}`, null, '#4c2418', 9);
+    oval(s * 84, 62, 24, 14, 'rgba(230,90,90,.35)');
+  }
+  path('M-6 36 q12 22 -6 28', null, BLUSH, 6);
+  if (mouth === 'o') oval(0, 92, 19, 24, '#7a2638');
+  else if (mouth === 'sing') { const o = .5 + .5 * Math.abs(Math.sin(t * 11)); oval(0, 94, 26, 10 + 26 * o, '#7a2638'); oval(0, 104 + 12 * o, 15, 6, '#e8798a'); }
+  else if (mouth === 'smile') path('M-42 80 Q0 134 42 80 Q0 98 -42 80Z', '#7a2638');
+  else path('M-22 94 q22 -10 44 2', null, '#7a2638', 8);
+  g.restore();
+}
+/* The tablet with SoundCraft's own strip on it: `n` halvings' worth of picture, `len` the share of the ruler. */
+function tablet(x, y, t, name, step, rise) {
+  g.save(); g.translate(x, y + (1 - back(rise)) * 420);
+  box(-440, -150, 880, 300, 34, '#141019'); box(-420, -130, 840, 260, 16, '#22242e');
+  const img = shots[name + step], wide = 800;
+  g.drawImage(img, 616, 384, 2092, 172, -400, -72, wide, 172);
+  /* The window's lane shows 116.3 pixels a second, 2092 pixels of it, so the longest clip runs off its end. */
+  const secs = 20.64 * (name === 'groan' ? 1 / 2 ** step : 2 ** step / 8), px = (v) => Math.min(wide, v * 116.3 * wide / 2092);
+  /* the length before, as a dashed frame, so the halving is seen */
+  const before = px(name === 'groan' ? secs * 2 : secs / 2);
+  if (step) { g.setLineDash([16, 12]); g.strokeStyle = '#ffd166'; g.lineWidth = 5; g.strokeRect(-400, -76, before, 180); g.setLineDash([]); }
+  g.strokeStyle = '#8fd6ff'; g.lineWidth = 7; g.strokeRect(-400, -76, px(secs), 180);
+  const now = sound(t);
+  if (now && now.name === name && now.step === step) {
+    const u = px(Math.min(now.u, secs));
+    g.fillStyle = '#ffd166'; g.fillRect(-400 + u - 4, -84, 8, 196);
+  }
+  g.font = '30px "Archivo Black"'; g.fillStyle = '#9aa0b8'; g.textAlign = 'left'; g.fillText('SoundCraft', -400, -92);
+  g.restore();
+}
+/* Waves that the sound drives out of the wall, wide and slow for the groan, small and quick for the song. */
+function waves(x, y, t, size) {
+  const now = sound(t);
+  if (!now || now.note < 0) return;
+  for (let i = 0; i < 4; i++) {
+    const u = (t * 1.1 + i / 4) % 1;
+    g.strokeStyle = `rgba(255,226,170,${(1 - u) * .55})`; g.lineWidth = 3 + 9 * size;
+    g.beginPath(); g.arc(x, y, (60 + u * 420) * size, Math.PI * .7, Math.PI * 1.5); g.stroke();
+  }
+}
+/* A small gold note rising from a mouth for every note that sounds. */
+function notes(x, y, t, size, dir = -1) {
+  const now = sound(t);
+  if (!now) return;
+  for (let i = 0; i <= (now.note < 0 ? 5 : now.note); i++) {
+    const a = x + dir * (60 + i * 46 * size), b = y - 40 * size - Math.sin(i * 2 + t * 3) * 26 * size - (i % 2) * 40 * size;
+    oval(a, b, 18 * size, 13 * size, '#ffd166', -.4); path(`M${a + 15 * size} ${b} v${-52 * size} q${24 * size} ${6 * size} ${20 * size} ${28 * size}`, null, '#ffd166', 7 * size);
+  }
+}
+/* The bedroom. The loose paper and the snail behind it are at (860, 1180). */
+function room(t) {
+  const now = sound(t), deep = now && now.name === 'groan' && now.step === 0;
+  g.fillStyle = '#4a2c5e'; g.fillRect(-500, -300, 2100, 1600);
+  for (let i = -4; i < 14; i++) {
+    g.fillStyle = 'rgba(255,220,240,.05)'; g.fillRect(i * 150, -300, 62, 1600);
+    for (let j = 0; j < 12; j++) { const x = i * 150 + 105, y = j * 170 - 200 + (i % 2) * 85; for (let k = 0; k < 5; k++) oval(x + Math.cos(k * 1.26) * 13, y + Math.sin(k * 1.26) * 13, 8, 8, 'rgba(255,190,200,.13)'); }
+  }
+  g.fillStyle = '#e9d8c4'; g.fillRect(-500, 1220, 2100, 60); g.fillStyle = '#9d86a0'; g.fillRect(-500, 1272, 2100, 12);
+  const floor = g.createLinearGradient(0, 1284, 0, 1920); floor.addColorStop(0, '#6b3f3c'); floor.addColorStop(1, '#2c1a33');
+  g.fillStyle = floor; g.fillRect(-500, 1284, 2100, 940);
+  for (let i = 0; i < 9; i++) path(`M${-400 + i * 260} 1284 L${-820 + i * 340} 1920`, null, 'rgba(20,8,24,.35)', 5);
+  /* window and the house across the street */
+  box(60, 440, 270, 340, 12, '#d8c7b4'); g.fillStyle = '#1b2350'; g.fillRect(78, 458, 234, 304);
+  oval(262, 510, 30, 30, '#f4f0d8'); oval(276, 502, 28, 28, '#1b2350');
+  path('M90 762 V660 L150 610 L210 660 V762Z M200 762 V690 L255 650 L312 695 V762Z', '#0d1130');
+  path('M195 458 V762 M78 610 H312', null, '#d8c7b4', 12);
+  glow(20, 900, 800, 'rgba(255,170,90,.30)');
+  /* picture frames, shaking with the groan */
+  for (const [x, y, w, h, i] of [[520, 470, 190, 230, 1], [790, 560, 220, 170, 2]]) {
+    const shake = deep && now.loud > .5 ? Math.sin(t * 47 + i * 2) * .085 : now && now.name === 'answer' && now.step === 3 ? Math.sin(t * 51 + i) * .12 : Math.sin(t * 2 + i) * .004;
+    g.save(); g.translate(x + w / 2, y); g.rotate(shake); oval(0, -4, 8, 8, '#b9a080');
+    path(`M0 -4 L${-w * .3} 30 M0 -4 L${w * .3} 30`, null, '#b9a080', 3);
+    box(-w / 2, 24, w, h, 8, '#c9973f'); box(-w / 2 + 16, 40, w - 32, h - 32, 4, '#f2e6cf');
+    if (i === 1) { oval(0, 24 + h * .42, 36, 40, '#5a4570'); path(`M-60 ${h - 2} q60 -110 120 0Z`, '#5a4570'); }
+    else path(`M-90 ${h - 2} l60 -80 l34 40 l36 -56 l52 96Z`, '#5b7a63');
+    g.restore();
+  }
+}
+/* The bed in front, with its blanket up to `lift` (the girl's nose while she hides). */
+function bed(top) {
+  box(-80, 1150, 90, 560, 30, '#3a2030');
+  path(`M-60 ${top + 40} Q120 ${top - 40} 300 ${top} Q470 ${top + 50} 590 1330 Q640 1420 640 1560 L-60 1600Z`, '#2f6f86');
+  path(`M-60 ${top + 40} Q120 ${top - 40} 300 ${top} Q470 ${top + 50} 590 1330`, null, '#cfe6e4', 30);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) oval(40 + i * 130 - j * 25, 1330 + j * 90, 15, 15, 'rgba(255,230,170,.55)');
+}
+/* Her body in mint pajamas, sitting or kneeling: shoulders at (x, y). */
+function body(x, y, lean) {
+  path(`M${x - 110} ${y} Q${x + lean} ${y - 50} ${x + 110} ${y} L${x + 135 - lean} ${y + 300} Q${x} ${y + 340} ${x - 150 - lean} ${y + 295}Z`, MINT);
+  for (let i = -2; i <= 2; i++) path(`M${x + i * 44} ${y + 8} Q${x + i * 50 - lean * .5} ${y + 160} ${x + i * 56 - lean} ${y + 305}`, null, '#5fb094', 12);
+  path(`M${x - 40} ${y - 20} L${x} ${y + 34} L${x + 42} ${y - 20}`, '#f2f0e6');
+}
+function arm(x0, y0, mx, my, x1, y1, turn) { path(`M${x0} ${y0} Q${mx} ${my} ${x1} ${y1}`, null, MINT, 62); hand(x1, y1, turn, 1.05); }
+function loosePaper(open) {
+  if (open <= 0) { path('M835 1135 L925 1150 L905 1215', null, 'rgba(20,8,30,.7)', 5); return; }
+  path(`M700 1220 Q690 ${1220 - 250 * open} 860 ${1220 - 270 * open} Q1010 ${1220 - 240 * open} 1010 1220Z`, '#1a0f26');
+  path(`M700 1220 Q690 ${1220 - 250 * open} 860 ${1220 - 270 * open} Q800 ${1150 - 260 * open} 690 ${1120 - 210 * open}Z`, '#e6d3c4');
+}
+function bedroom(t) {
+  room(t);
+  /* the shadow is as big as the step says */
+  const size = [[0, 1.0], [7, .68], [11, .42], [14.1, .13]];
+  let s = 1, x = 720, y = 1090;
+  for (let i = 1; i < size.length; i++) if (t >= size[i][0] - .15) { const k = back((t - size[i][0] + .15) / .5); s = mix(size[i - 1][1], size[i][1], k); x = mix(x, [720, 760, 800, 890][i], clamp(k)); y = mix(y, [1090, 1140, 1180, 1100][i], clamp(k)); }
+  if (t < 16.6) shadow(x, y, s, t);
+  const open = back((t - 14.2) / .5);
+  loosePaper(t >= 14.2 ? open : 0);
+  /* a little longer with each step; its head end is under the loose paper */
+  const reach = 210 + 75 * [7, 11, 14.1].filter((a) => t >= a).length;
+  trail(800 - reach, 800, 1250, t);
+  if (t >= 14.2) snail(862, 1214, .62 * clamp(open), t, t < 16.7, false);
+  const now = sound(t);
+  waves(880, 1170, t, now && now.name === 'groan' ? [1.3, .9, .6, .25][now.step] : .3);
+  if (t < 3.9) {
+    /* hiding: only hair and eyes over the blanket */
+    const quake = now && now.loud > .5 ? Math.sin(t * 41) * 5 : 0;
+    box(30, 880, 420, 300, 90, '#ead9e8');
+    head(280 + quake, 1000, -.08, t, { eyes: 1.18, mouth: 'o', look: 1, brow: 1 });
+    bed(1075);
+    hand(160 + quake, 1085, -.1); hand(405 + quake, 1100, .15);
+  } else if (t < 12.9) {
+    /* sits up and holds the tablet to the wall, ear first */
+    const up = back((t - 3.9) / .6), lean = 30 * ease((t - 7) / .5);
+    const hx = mix(280, 340 + lean, up), hy = mix(1000, 850, up);
+    bed(1260);
+    body(hx - 20, hy + 150, lean);
+    head(hx, hy, .08 + lean * .003, t, t < 7 ? { mouth: 'flat', look: 1, brow: .5 } : t < 11 ? { mouth: 'o', look: 1, brow: 1, eyes: 1.1 } : { mouth: 'smile', look: 1, brow: .6 });
+    /* the small tablet in her hand, held to the paper */
+    const px = mix(520, 760, up), py = mix(1150, 1040, up);
+    arm(hx + 70, hy + 185, 600, 1190, px - 20, py + 60, -.2);
+    g.save(); g.translate(px, py); g.rotate(.12); box(-62, -86, 124, 172, 18, '#141019'); box(-50, -72, 100, 144, 8, '#2a3350');
+    for (let i = 0; i < 9; i++) { const h = 8 + (now ? now.loud : .2) * 44 * rnd(i + Math.floor(t * 12)); g.fillStyle = '#8fd6ff'; g.fillRect(-42 + i * 10, -h / 2, 6, h); }
+    g.restore();
+    arm(hx - 100, hy + 185, hx - 150, hy + 330, hx - 20, hy + 320, .4);
+  } else if (t < 17.85) {
+    /* kneels at the skirting and lifts the paper */
+    const k = ease((t - 12.9) / .7), hx = mix(340, 510, k), hy = mix(850, 940, k);
+    bed(1300);
+    body(hx - 50, hy + 140, 60 * k);
+    head(hx, hy, .2 * k, t, t < 14.3 ? { mouth: 'o', look: 1, brow: .4 } : { mouth: 'smile', look: 1, brow: .8, eyes: 1.1 });
+    arm(hx + 40, hy + 180, mix(600, 640, k), mix(1190, 1000, k), mix(700, 705, open), mix(1100, 1170 - 210 * clamp(open), k), .9);
+  } else {
+    /* sings into the tablet; then watches the snail, which hears nothing; then three halvings */
+    const sings = t < 20.65, hx = 400, hy = 900;
+    bed(1330);
+    body(hx - 30, hy + 145, sings ? 30 : 10);
+    head(hx, hy, sings ? .06 : .14, t, sings ? { mouth: 'sing', shut: true, brow: .8 } : t < 21.2 ? { mouth: 'flat', look: 1, brow: -.4 } : { mouth: 'smile', look: -.2, brow: .3, eyes: .8 });
+    if (sings) notes(hx + 90, hy + 90, t, .8, 1);
+    arm(hx + 70, hy + 180, 640, 1150, 560, 1290, -.3);
+    arm(hx - 110, hy + 180, hx - 170, hy + 330, 190, 1300, .3);
+    /* the snail, asleep to it: a question over its head */
+    if (t >= 19.3 && t < 21) { g.font = `${90 * back((t - 19.3) / .3)}px "Archivo Black"`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('?', 815, 880); }
+    if (t >= 18.3 && t < 21) { box(640, 912, 310, 68, 30, '#12101a'); g.font = '34px "Archivo Black"'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('hears nothing', 795, 958); }
+  }
+}
+/* The snail large: the camera has found it under the paper. */
+function closeup(t) {
+  g.fillStyle = '#4a2c5e'; g.fillRect(0, 0, 1080, 1920);
+  for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,220,240,.05)'; g.fillRect(i * 220, 0, 100, 1400); }
+  path('M110 1130 Q90 520 540 470 Q990 520 970 1130Z', '#1a0f26');
+  path('M110 1130 Q90 520 540 470 Q330 560 80 690Z', '#e6d3c4');
+  g.fillStyle = '#e9d8c4'; g.fillRect(0, 1125, 1080, 130); g.fillStyle = '#6b3f3c'; g.fillRect(0, 1255, 1080, 700);
+  glow(540, 900, 520, 'rgba(255,190,110,.35)');
+  trail(760, 1100, 1140, t);
+  const k = back((t - 14.95) / .5);
+  snail(560, 1130, mix(1.6, 2.35, k), t, true, false);
+  notes(540, 640, t, 1.3);
+  /* a fingertip for scale */
+  g.save(); g.translate(905, 1010); g.rotate(-.95); box(-70, -40, 140, 330, 70, SKIN); oval(0, 8, 42, 52, '#f7cfb4'); path('M-48 130 q48 20 96 0', null, BLUSH, 7); g.restore();
+}
+/* A neighbor in a nightshirt and cap, woken. */
+function neighbor(x, y, s, color, t, i) {
+  g.save(); g.translate(x, y + Math.sin(t * 30 + i) * 4); g.scale(s, s);
+  path('M-60 0 Q-55 -170 0 -176 Q55 -170 60 0Z', color); for (const k of [-22, 22]) oval(k, 6, 18, 11, SKIN);
+  oval(0, -215, 52, 54, i === 2 ? '#c98a66' : SKIN);
+  path('M-54 -232 Q-10 -310 62 -268 Q92 -240 96 -196 Q60 -250 54 -232Z', ['#d9556a', '#e8c15a', '#6f86d8'][i]); oval(98, -192, 14, 14, '#fff');
+  for (const e of [-19, 19]) { oval(e, -218, 13, 15, '#fff'); oval(e, -216, 6, 7, INK); }
+  oval(0, -184, 11, 15, '#6b2438');
+  for (const k of [-1, 1]) path(`M${k * 45} -130 Q${k * 100} -150 ${k * 58} -205`, null, color, 24);
+  g.restore();
+}
+function street(t) {
+  const now = sound(t), q = now && now.loud > .5 ? Math.sin(t * 53) * 9 : 0, z = 1 + .03 * (t - 22.45);
+  g.save(); g.translate(540, 1000); g.scale(z, z); g.translate(-540, -1000);
+  const sky = g.createLinearGradient(0, 0, 0, 1400); sky.addColorStop(0, '#0e1440'); sky.addColorStop(1, '#394080');
+  g.fillStyle = sky; g.fillRect(-100, -100, 1300, 2100);
+  for (let i = 0; i < 60; i++) oval(rnd(i) * 1080, rnd(i + 7) * 700, 3, 3, '#fff');
+  g.fillStyle = '#20203a'; g.fillRect(-100, 1330, 1300, 700);
+  g.save(); g.translate(q, 0);
+  path('M230 1330 V720 L540 500 L850 720 V1330Z', '#7a4a78'); path('M190 735 L540 480 L890 735', null, '#2a1c40', 46);
+  box(690, 540, 70, 130, 8, '#2a1c40');
+  [[320, 760], [620, 760], [320, 1010], [620, 1010]].forEach(([x, y], i) => {
+    const lit = t > 22.55 + i * .2;
+    box(x - 12, y - 12, 164, 194, 10, '#e9d8c4'); g.fillStyle = lit ? '#ffcf6a' : '#1b2350'; g.fillRect(x, y, 140, 170);
+    path(`M${x + 70} ${y} v170 M${x} ${y + 85} h140`, null, '#e9d8c4', 8);
+  });
+  /* her in the lit window, with the tablet, delighted */
+  g.save(); g.beginPath(); g.rect(320, 1010, 140, 170); g.clip(); g.translate(390, 1150); g.scale(.33, .33); body(0, 40, 0); head(0, -100, 0, t, { mouth: 'smile', brow: 1 }); g.restore();
+  box(478, 1130, 124, 200, 60, '#2a1c40'); oval(575, 1235, 9, 9, '#c9973f');
+  g.restore();
+  for (let i = 0; i < 5; i++) if (now) { g.strokeStyle = `rgba(255,226,170,${.5 - i * .08})`; g.lineWidth = 12; g.beginPath(); g.arc(540, 900, 400 + ((t * 260 + i * 110) % 550), Math.PI * .85, Math.PI * 2.15); g.stroke(); }
+  [[150, 1340, '#f2efe4', 0], [930, 1350, '#bfe0d2', 1], [760, 1420, '#f4cfd6', 2]].forEach(([x, y, col, i]) => { const k = back((t - 22.75 - i * .25) / .35); if (k > 0) neighbor(x, y + (1 - k) * 90, 1.25 * k, col, t, i); });
+  g.restore();
+}
+/* Morning: the trail is one arm long, the snail asleep at its end, its cheek to the tablet, her beside it. */
+function morning(t) {
+  const z = mix(1.12, 1, ease((t - 24.4) / 5.5));
+  g.save(); g.translate(540, 1000); g.scale(z, z); g.translate(-540, -1000);
+  g.fillStyle = '#f3c9a6'; g.fillRect(-100, -100, 1300, 1000);
+  for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(i * 150 - 60, -100, 62, 1000); }
+  g.fillStyle = '#fff1df'; g.fillRect(-100, 890, 1300, 60);
+  g.fillStyle = '#a8694f'; g.fillRect(-100, 950, 1300, 1100);
+  for (let i = 0; i < 9; i++) path(`M${-100 + i * 180} 950 L${-520 + i * 300} 1950`, null, 'rgba(70,30,30,.25)', 5);
+  path('M-60 640 L520 -100 L820 -100 L300 1400 L-60 1400Z', 'rgba(255,236,170,.28)');
+  loosePaperAt(900, 950);
+  /* she lies asleep on her side, one arm stretched toward the trail's far end */
+  const breathe = Math.sin(t * 2.2) * 5;
+  path(`M-80 1180 Q120 ${1070 - breathe} 300 1150 Q330 1260 290 1340 L-80 1370Z`, MINT);
+  for (let i = 0; i < 5; i++) path(`M${-30 + i * 62} ${1130 - breathe} q34 110 0 225`, null, '#5fb094', 13);
+  head(330, 1190, 1.0, t, { shut: t < 27.3, mouth: 'smile', look: 1, brow: t < 27.3 ? 0 : .8 });
+  /* the silver trail from the wall to the tablet */
+  g.save(); g.beginPath(); g.moveTo(880, 960); g.bezierCurveTo(990, 1100, 640, 1060, 780, 1220); g.bezierCurveTo(880, 1330, 780, 1390, 700, 1400);
+  g.strokeStyle = SILVER; g.lineWidth = 16; g.lineCap = 'round'; g.stroke(); g.restore();
+  for (let i = 0; i < 12; i++) oval(rnd(i) * 160 + 720, 1000 + i * 33, 6, 6, `rgba(255,255,255,${Math.sin(t * 4 + i * 1.7) ** 2})`);
+  g.save(); g.translate(560, 1420); g.rotate(-.08); box(-190, -110, 340, 180, 24, '#141019'); box(-172, -94, 304, 148, 12, '#2a3350');
+  for (let i = 0; i < 22; i++) { const h = 14 + 70 * rnd(i + 4); g.fillStyle = '#8fd6ff'; g.fillRect(-156 + i * 13, -20 - h / 2, 7, h); } g.restore();
+  const nuzzle = Math.sin(clamp((t - 25.9) / 1.2) * Math.PI * 3) * 22;
+  snail(715 - nuzzle, 1420 + Math.sin(t * 2.2) * 2, 1.05, t, t >= 28.2, t < 28.2);
+  if (t >= 28.2) for (let i = 0; i < 4; i++) { const u = ((t - 28.2) * .7 + i / 4) % 1, a = 600 - u * 120 + (i % 2) * 60, b = 1260 - u * 330; g.globalAlpha = 1 - u; oval(a, b, 22, 16, '#8a3f9e', -.4); path(`M${a + 18} ${b - 3} v-62 q28 8 24 34`, null, '#8a3f9e', 9); g.globalAlpha = 1; }
+  /* her hand beside it */
+  arm(230, 1280, 290, 1450, 420, 1460, 1.3);
+  for (let i = 0; i < (t < 27.3 ? 3 : 0); i++) { const u = (t * .4 + i / 3) % 1; g.globalAlpha = 1 - u; g.font = `${30 + 34 * u}px "Archivo Black"`; g.fillStyle = '#6a4a7a'; g.fillText('z', 800 + u * 80, 1260 - u * 160); g.globalAlpha = 1; }
+  g.restore();
+}
+function loosePaperAt(x, y) { path(`M${x - 130} ${y} Q${x - 140} ${y - 190} ${x} ${y - 200} Q${x + 110} ${y - 180} ${x + 110} ${y}Z`, '#5a3550'); path(`M${x - 130} ${y} Q${x - 140} ${y - 190} ${x} ${y - 200} Q${x - 80} ${y - 140} ${x - 170} ${y - 100}Z`, '#fff1df'); }
+window.frame = (t) => {
+  g.save(); g.textAlign = 'center';
+  if (t >= 14.85 && t < 16.75) closeup(t);
+  else if (t >= 22.45 && t < 24.45) street(t);
+  else if (t >= 24.45) morning(t);
+  else {
+    /* the camera: close on shadow and eyes at first, pulls back, leans toward the wall with each step */
+    const out = ease((t - .5) / 1.4), z = mix(1.22, 1, out) + .05 * ease((t - 7) / 6) - .02 * ease((t - 17.9) / .6);
+    g.translate(540, 1000); g.scale(z, z); g.translate(-mix(520, 540, out), -mix(930, 1000, out));
+    bedroom(t);
+  }
+  g.restore();
+  /* the tablet's screen, large: the real strip */
+  if (t >= 5.6 && t < 14.85) tablet(540, 1390, t, 'groan', t < 6.55 ? 0 : t < 10.1 ? 1 : t < 13.6 ? 2 : 3, (t - 5.6) / .45);
+  else if (t >= 16.75 && t < 17.85) tablet(540, 1390, t, 'groan', 3, 1);
+  else if (t >= 17.85 && t < 22.45) tablet(540, 1390, t, 'answer', t < 21.1 ? 0 : t < 21.5 ? 1 : t < 21.9 ? 2 : 3, 1);
+  if (t >= 28.3) { g.globalAlpha = ease((t - 28.3) / .35); box(270, 540, 540, 112, 56, '#12101a'); g.font = '62px "Archivo Black"'; g.fillStyle = '#ffd166'; g.textAlign = 'center'; g.fillText('moody.tools', 540, 619); g.globalAlpha = 1; }
+};
+</script>
