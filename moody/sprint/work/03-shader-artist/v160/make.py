@@ -39,13 +39,18 @@ LINES = (
     (9.0, "So she took hold of the map,", "So she took hold|of the map,", "af_heart", (515, 340)),
     (11.3, "and pulled!", "and pulled!", "bf_emma", (515, 340)),
     (20.9, "Folding a map makes strange neighbors.", "Folding a map makes|strange neighbors.", "af_heart", (515, 340)),
-    (23.35, "Somebody's cake too far away? Describe the road there in a chat; your cartoon steps over.", "Somebody's cake|too far away?", "af_heart", (515, 1450)),
+    (23.35, "Somebody's cake too far away? Describe the road there in a chat; your cartoon steps over.", "Somebody's cake|too far away?", "af_heart", (515, 340)),
     (28.68, "Moody dot tools.", "", "af_heart", (515, 0)),
 )
 # When each caption leaves.
-UNTIL = (3.9, 7.4, 11.2, 13.0, 23.4, 25.75, 99.0)
-# The invitation's later captions: when, until when, and what.
-MORE = ((25.8, 27.2, "Describe the road|there in a chat;"), (27.25, 28.65, "your cartoon|steps over."))
+UNTIL = (3.9, 7.4, 11.2, 13.0, 23.3, 24.55, 99.0)
+# The invitation's later captions: when, until when, where, and what. The first one moves down to the sea once
+# the camera has risen and Grandma's house takes the top.
+MORE = (
+    (24.55, 25.75, (515, 930), "Somebody's cake|too far away?"),
+    (25.8, 27.2, (515, 930), "Describe the road|there in a chat;"),
+    (27.25, 28.65, (515, 1450), "your cartoon|steps over."),
+)
 
 
 def font(size: int) -> ImageFont.FreeTypeFont:
@@ -77,8 +82,8 @@ def overlay(t: float) -> Image.Image:
     for (start, _, caption, _, center), off in zip(LINES, UNTIL):
         if caption:
             words(center, caption, CAPTION, WHITE, ramp(t, start - 0.1, off, 0.15))
-    for start, off, caption in MORE:
-        words(LINES[5][4], caption, CAPTION, WHITE, ramp(t, start, off, 0.12))
+    for start, off, center, caption in MORE:
+        words(center, caption, CAPTION, WHITE, ramp(t, start, off, 0.08))
     words((515, 1500), "moody.tools", ADDRESS, LIME, ramp(t, 28.7, 99.0))
     return picture
 

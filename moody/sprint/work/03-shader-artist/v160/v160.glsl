@@ -508,7 +508,7 @@ vec2 camelAt(float t) {
 }
 vec2 penguinAt(float t) {
     float cross_ = ease(22.6, 24.2, t);
-    float away = mix(-1.0, -1.9, ease(14.0, 15.6, t));
+    float away = mix(-2.3, -1.9, ease(14.0, 15.6, t));
     float come = ease(19.9, 21.0, t);
     return vec2(mix(mix(away, -0.1, come), -0.3, cross_) + 0.5 * sin(3.14159 * cross_), mix(4.3, 3.55, cross_));
 }
@@ -526,7 +526,7 @@ Cam camera(float t) {
     c = blend(c, key(0.0, 0.8, 4.35, 13.4 - 0.25 * (t - 12.0), -0.98, 0.36), ease(10.9, 12.0, t));
     c = blend(c, key(0.0, 0.7, 4.7, 10.6, -0.12, 0.56), ease(15.1, 16.3, t));
     c = blend(c, key(0.35, 1.15, 5.2, 6.0 - 0.15 * (t - 18.0), 0.06, 0.36), ease(17.3, 18.1, t));
-    c = blend(c, key(-1.0, 0.9, 4.75, 8.2 - 0.15 * (t - 20.0), 0.0, 0.47), ease(20.0, 20.6, t));
+    c = blend(c, key(-0.75, 0.9, 4.75, 9.3 - 0.15 * (t - 20.0), 0.0, 0.47), ease(20.7, 21.3, t));
     c = blend(c, key(-0.1, 0.0, 6.3, 18.6 - 0.2 * (t - 26.0), 0.0, 0.86), ease(24.1, 25.6, t));
     // under the last line, down to the far end, where two eat cake
     c = blend(c, key(0.25, 0.75, 10.5, 8.4 - 0.25 * (t - 28.0), 0.0, 0.42), ease(26.9, 28.6, t));
@@ -599,6 +599,10 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // contact shadows, then the cut-outs from far to near
     vec3 gAt = girlPlace(t);
     vec2 gxs = girlAt(t);
+    float round_ = ease(19.15, 19.7, t) * (1.0 - step(24.3, t));
+    gxs.x = mix(gxs.x, 0.17, round_);
+    gAt.x += 0.3 * round_;
+    gAt.y += 0.12 * abs(sin(3.14159 * 2.0 * round_));
     float granS = 10.75;
     vec3 base[8];
     float scale_[8];
@@ -619,12 +623,14 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     pl = place(psheet, t);
     base[5] = vec3(penguinAt(t).x, pl.y, pl.x);
     // the cake: on her head, put down, carried, and on the table by Grandma
-    vec3 cakeAt = base[0] + vec3(0.04, 2.02 + 0.06 * abs(sin(t * 11.0)) * (1.0 - ease(3.0, 3.4, t)), 0.0);
+    vec3 cakeAt = base[0] + up * (1.90 + 0.18 * ease(3.9, 4.8, t) + 0.06 * abs(sin(t * 11.0)) * (1.0 - ease(3.0, 3.4, t))) + vec3(0.04, 0.0, 0.0);
     float down_ = step(8.9, t);
     pl = place(3.3, t);
     cakeAt = mix(cakeAt, vec3(-1.05, pl.y + 0.06, pl.x), down_);
     cakeAt = mix(cakeAt, base[0] + vec3(0.62, 0.78, -0.02), ease(15.8, 16.3, t));
     cakeAt = mix(cakeAt, vec3(0.30, 0.56, base[1].z - 0.12), ease(17.3, 17.9, t));
+    // the table is pushed aside as she comes round it
+    cakeAt.x -= 0.85 * ease(19.15, 19.6, t) * step(t, 24.3);
     base[6] = cakeAt;
     scale_[0] = scale_[1] = scale_[4] = scale_[5] = 1.0;
     scale_[2] = 1.05; scale_[3] = 0.75; scale_[6] = t < 9.0 ? 0.9 : 0.85;
@@ -637,13 +643,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             col *= mix(vec3(1.0), vec3(0.50, 0.45, 0.68), (1.0 - ease(0.5, 1.2, length(r / size))) * step(base[i].y, 0.3));
         }
         // the table the cake ends on
-        if (t > 17.3) col *= 1.0 - 0.3 * (1.0 - ease(0.3, 0.8, length((wp - vec2(0.3, base[1].z)) / vec2(0.8, 0.4))));
+        if (t > 17.3) col *= 1.0 - 0.3 * (1.0 - ease(0.3, 0.8, length((wp - vec2(base[6].x, base[1].z)) / vec2(0.8, 0.4))));
     }
 
     float depth[8];
     for (int i = 0; i < 7; i++) depth[i] = dot(base[i] - ro, fwd);
     depth[2] += 0.4;
-    depth[6] -= 0.45;
+    depth[6] -= t < 19.15 ? 0.45 : -0.4;
     // the little table
     bool done[8] = bool[8](false, false, false, false, false, false, false, false);
     float stepk = ease(16.3, 17.3, t);
@@ -676,7 +682,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             g.cheek = pull * step(10.4, t) * step(t, 15.1);
             float blink = step(0.955, fract(t * 0.29));
             g.open = (1.0 - blink) * (1.0 - g.cheek * 0.45);
-            float gasp = ease(3.5, 3.8, t) * (1.0 - ease(4.6, 5.0, t)) + ease(19.2, 19.5, t) * (1.0 - ease(20.0, 20.4, t));
+            float gasp = ease(3.5, 3.8, t) * (1.0 - ease(4.6, 5.0, t)) + ease(19.1, 19.25, t) * (1.0 - ease(19.4, 19.6, t));
             g.mouth = max(gasp, run * 0.5);
             g.look = vec2(0.7, t > 3.4 && t < 4.6 ? 0.9 : 0.1);
             float ph = t * 11.0;
@@ -696,10 +702,16 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             float carry = ease(15.8, 16.3, t) * (1.0 - ease(17.4, 17.9, t));
             g.handA = mix(g.handA, vec2(0.55, 0.76), carry);
             g.handB = mix(g.handB, vec2(0.72, 0.78), carry);
-            float hug = ease(19.5, 19.9, t) * (1.0 - ease(24.0, 24.4, t));
-            g.handA = mix(g.handA, vec2(0.62, 1.05), hug);
+            float hug = ease(19.55, 19.95, t) * (1.0 - ease(24.0, 24.4, t));
+            g.handA = mix(g.handA, vec2(0.66, 1.00), hug);
+            g.lean -= 0.2 * hug;
             g.open *= 1.0 - hug;
             girl(p, g, t);
+            // Grandma's arm comes round her back, its hand on her far side
+            if (hug > 0.5) {
+                inked(vec3(0.45, 0.24, 0.55), limb(p, vec2(0.34, 0.80), vec2(-0.08, 0.84), 0.085, 0.060));
+                inked(vec3(0.93, 0.66, 0.53), min(length(p - vec2(-0.14, 0.85)) - 0.070, limb(p, vec2(-0.14, 0.85), vec2(-0.12, 0.93), 0.028, 0.022)));
+            }
             // the paper she has hold of, pinched up between her fists
             if (pull > 0.5) {
                 // the paper lifts off the ground to her fists, a pinched peak with a lit and a shaded side
