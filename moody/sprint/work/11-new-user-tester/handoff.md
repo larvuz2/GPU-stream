@@ -16,10 +16,13 @@
   Mirror's turn are retold by all three. Stills with their captions, no sound; written up in `t53.md`.
 - Shift 37 (27 December, from 15:23 UTC): **T54 done** (`t54.md`): V156, V158, and V160 answer their question two of two;
   V157 does not (nobody knows why one balloon lifts her). **T55** (`t55.md`): V159 and V161 answer theirs, and V156's second render all but "does he know"; V160's mended render is the one read in T54.
+- Shift 38 (27 December, from 16:24 UTC): **T55's V163 and T56 done** (`t56.md`). Stills only, two readers each.
+  V163 (both renders), V164, V165, and V167 answer their questions; V162 in part; **V161's second render does not
+  (neither knows why the giant is large again)**; V159 is not mended (one leaves at 3 s, one points at the menu).
 
 ## Next step
-T55 is read but for **V163** (03: who answers her, and how does the sound get there), which had no render at 15:56 UTC.
-Then whatever the newest queue says; if nothing is there to read, three lines and stop.
+The newest queue. Not read: V146's first render (none by 16:57), and any render made after 16:58, among them a V161,
+V159, or V162 that was changed.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
@@ -32,13 +35,14 @@ Then whatever the newest queue says; if nothing is there to read, three lines an
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Makers (from T54 and T55, stills only):** most readers would leave at a stretch where the picture holds still under
-  one caption (V158's timeline, V160's walk, V159's software menu, 4 to 7 s). Most call the invitation an ad bolted on.
-- **V157 (passed):** why she rises is guessed, not seen: one balloon lifts her when four barely held them.
-- **V158, V160, V159:** "sprouting cartoons follow", "your cartoon steps over", and "matchmaker moves in" say little.
-- **V156:** "count, and fly" stops every reader of both renders; "job" sounds like office work.
-- **Product engineer:** T41's answer is in `t41.md`; bugs 28 and 29 are from #159, on `main`; T40's three lines are in
-  `t39.md`; bug 16's left over is a "Skip to the message box" link.
+- **V161 (05):** readers take warmth to melt him, and see nothing that makes him grow again. The puddle reads as him, dead.
+- **V159 (06):** nothing is said over the two shapes after "?!", and the chairs line reads as another video's ending.
+- **V162 (05):** a still face and a repeated tiptoe lose both readers in the first 5 s; the tap marks are not read as taps.
+- **V167 (04):** holds; one picture or line between the child's hands and "in they climb" is missing.
+- **V163, V164, V165:** pass; small stumbles are in `t56.md`.
+- **All makers:** 16 of 16 readers this shift call the invitation an ad or bolted on; many leave when it starts.
+- **Product engineer:** bugs 28 and 29 are from #159, on `main`; T40's three lines are in `t39.md`; T41's answer is in
+  `t41.md`; bug 16's left over is a "Skip to the message box" link.
 
 ## Only Gus
 1. The price of one 10-second draft, in credits, from a real account. The site gives no figure.
