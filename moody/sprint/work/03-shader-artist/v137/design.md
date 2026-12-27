@@ -16,7 +16,8 @@
   With no water the near rim hides all of the bottom. Snell's law at the surface brings the coin into view
   as the level rises, and takes it away as it falls. The camera does not move and the coin does not move.
 - The water comes back out with a bulb baster, so that neither cup nor coin is moved, and goes to a flowerpot.
-- The cut: the straight line from coin to eye ends in the wall; the bent one clears the rim.
+- The cut starts with the cup empty: the straight line from coin to eye ends in the wall; then water
+  rises and the bent one clears the rim.
 - He is a waiter before anything: a red apron, a tray, a striped awning, and a hand held out for a tip.
 - The coin is stamped with a 1, and the same coin is what he hopes for over the other cups.
-- End: the waiter, with a jug, peers into one cup after another, then up on his toes into the soup pot.
+- End: the waiter, with a jug, peers into two cups and then the soup pot; she lays the coin in his open hand.

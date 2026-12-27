@@ -160,7 +160,7 @@ def things() -> np.ndarray:
 
     hiss = low(5) - low(40) * 0.3
     track = np.zeros(n)
-    for on, off, loud in ((4.2, 10.0, 1.0), (23.45, 23.95, 0.7), (24.85, 25.35, 0.7), (26.45, 27.0, 0.8)):
+    for on, off, loud in ((4.2, 10.0, 1.0), (23.45, 23.95, 0.7), (25.05, 25.6, 0.8)):
         track += 0.035 * loud * hiss * span(on, off, 0.2)
         for at in np.arange(on, off, 0.09):
             track += drop(at + random.uniform(0, 0.05), random.uniform(450, 1100) * (1 + 0.6 * (at - on) / (off - on)), 0.035 * loud)
@@ -172,7 +172,10 @@ def things() -> np.ndarray:
         track += 0.10 * low(3) * burst(at, 0.01)
     # the pot, and his head in it
     for pitch, loud in ((196, 0.12), (523, 0.05), (811, 0.03)):
-        track += loud * np.sin(2 * np.pi * pitch * t) * burst(27.45, 0.35)
+        track += loud * np.sin(2 * np.pi * pitch * t) * burst(26.35, 0.35)
+    # the coin laid in his hand
+    for pitch, loud in ((2093, 0.10), (3136, 0.05), (4434, 0.025)):
+        track += loud * np.sin(2 * np.pi * pitch * t) * burst(27.78, 0.22)
     return track
 
 

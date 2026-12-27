@@ -172,9 +172,9 @@ void hand(inout vec3 c, vec2 p, vec2 at, float turn, float side, vec3 skin, floa
     for (float i = 0.0; i < 3.0; i++) paint(c, LINE, max(sdSeg(q, vec2(-0.052, 0.0135 - 0.019 * i), vec2(-0.020, 0.018 - 0.019 * i)) - 0.0018, d), px);
 }
 
-/** An open hand held out palm up, its fingers spread toward `+x`: the sign for a tip. */
-void openHand(inout vec3 c, vec2 p, vec2 at, vec3 skin, float px) {
-    vec2 q = p - at;
+/** An open hand held out palm up, its fingers spread toward `side`: the sign for a tip. */
+void openHand(inout vec3 c, vec2 p, vec2 at, float side, vec3 skin, float px) {
+    vec2 q = (p - at) * vec2(side, 1.0);
     float d = sdEll(q, vec2(0.040, 0.030));
     for (float i = 0.0; i < 4.0; i++) {
         vec2 root = vec2(0.022, 0.018 - 0.014 * i);
@@ -236,30 +236,34 @@ vec3 meeting(vec2 p, float px, float t) {
     guestHead(c, rot(-0.10 * glee) * (g - vec2(0.0, 0.085)), px, t, vec2(-0.9, -0.2), 0.3 + 0.7 * glee, ease(2.9, 3.05, t));
 
     // the waiter leans over his cup, then turns his eyes to her
-    float lift = ease(1.15, 1.6, t);
-    float tip = 1.35 * ease(1.45, 2.05, t) - 0.25 * ease(2.3, 2.6, t);
-    float turn = ease(2.3, 2.65, t);
-    float lean = 1.0 - 0.6 * turn;
-    vec2 w = p - vec2(-0.155 + 0.030 * lean, 0.205 - 0.050 * lean);
-    waiterBody(c, rot(0.06 * lean) * w, px);
-    waiterHead(c, rot(0.16 * lean - 0.05) * (w - vec2(0.012 * lean, 0.125)), px, t,
-               mix(mix(vec2(1.0, -0.2), vec2(0.7, -0.9), lift), vec2(1.0, -0.15), turn), mix(mix(0.8, -0.2, lift), -0.9, turn),
-               mix(1.0 - lift, -0.5, turn), 0.5 * (1.0 - lift) + 0.35 * lift * (1.0 - turn), 0.0);
+    float peer = 1.0 - ease(1.25, 1.75, t);
+    float turn = ease(1.6, 2.0, t);
+    // a second café table behind them
+    vec2 far = p - vec2(0.085, 0.035);
+    inked(c, vec3(0.24, 0.16, 0.14), sdSeg(far, vec2(-0.035, -0.22), vec2(-0.035, 0.0)) - 0.008, px);
+    inked(c, vec3(0.96, 0.92, 0.82), sdEll(far - vec2(-0.035, 0.0), vec2(0.080, 0.018)), px);
+    inked(c, CUP, sdBox(far - vec2(-0.045, 0.040), vec2(0.022, 0.022), 0.008), px);
+
+    vec2 w = p - vec2(-0.165 + 0.055 * peer, 0.205 - 0.085 * peer - 0.012 * sin(t * 5.0) * peer);
+    waiterBody(c, rot(0.12 * peer) * w, px);
+    waiterHead(c, rot(0.30 * peer - 0.05) * (w - vec2(0.022 * peer, 0.125)), px, t,
+               mix(vec2(0.6, -1.0), vec2(1.0, -0.15), turn), mix(0.7, -0.9, turn),
+               mix(0.8, -0.5, turn), 0.4 * peer, 0.0);
     table(c, p, -0.405, px);
-    // the tray with the cup on it, on her table
-    vec2 tray = p - vec2(0.01, -0.405);
-    inked(c, vec3(0.74, 0.77, 0.84), sdEll(tray, vec2(0.170, 0.033)), px);
-    paint(c, vec3(0.90, 0.92, 0.97), sdEll(tray - vec2(-0.01, 0.004), vec2(0.138, 0.019)), px);
-    vec2 cup = mix(vec2(0.01, -0.350), vec2(0.005, -0.150 + 0.012 * sin(t * 8.0) * (1.0 - turn)), lift);
-    vec2 h1 = mix(vec2(-0.20, -0.33), cup + vec2(-0.085, -0.035), lift);
-    // the other hand is held out, flat, for his tip, and bounces hopefully
-    vec2 h2 = mix(vec2(0.020 + 0.008 * sin(t * 9.0), -0.135 + 0.018 * sin(t * 9.0)), vec2(-0.19, -0.33), lift);
-    arm(c, p, vec2(-0.215, 0.11), vec2(-0.305, -0.12), h1 - vec2(0.035, 0.0), vec3(0.97, 0.95, 0.90), px);
-    arm(c, p, vec2(-0.045, 0.11), mix(vec2(-0.085, -0.17), vec2(0.015, -0.29), lift), h2 + mix(vec2(-0.045, -0.005), vec2(0.035, 0.0), lift), vec3(0.97, 0.95, 0.90), px);
-    smallCup(c, (p - cup) / 1.2, tip, 0.45 + 0.55 * ease(1.2, 1.9, t), px / 1.2);
-    hand(c, p, h1, -0.25, -1.0, SKIN_W, px);
-    if (lift < 0.5) openHand(c, p, h2, SKIN_W, px);
-    else hand(c, p, h2, 0.5, 1.0, SKIN_W, px);
+    // the empty cup stays where it is, on its saucer
+    vec2 cup = vec2(0.035, -0.350);
+    inked(c, vec3(0.90, 0.87, 0.80), sdEll(p - cup - vec2(0.0, -0.062), vec2(0.125, 0.028)), px);
+    smallCup(c, (p - cup) / 1.2, 0.0, 1.0, px / 1.2);
+    // a round tray held at his side, and the other hand out, flat, for the tip
+    vec2 h1 = vec2(-0.285, -0.175);
+    inked(c, vec3(0.74, 0.77, 0.84), length(p - h1 - vec2(-0.015, -0.055)) - 0.095, px);
+    paint(c, vec3(0.90, 0.92, 0.97), length(p - h1 - vec2(-0.015, -0.055)) - 0.068, px);
+    arm(c, p, vec2(-0.255, 0.085) + vec2(0.04, 0.0) * peer, vec2(-0.345, -0.065), h1 - vec2(0.012, -0.030), vec3(0.97, 0.95, 0.90), px);
+    hand(c, p, h1, 1.2, -1.0, SKIN_W, px);
+    float bob = 0.022 * sin(t * 9.0);
+    vec2 h2 = vec2(0.045 + 0.5 * bob, -0.130 + bob);
+    arm(c, p, vec2(-0.075, 0.095) + vec2(0.04, -0.03) * peer, vec2(-0.075, -0.155), h2 + vec2(-0.048, -0.002), vec3(0.97, 0.95, 0.90), px);
+    openHand(c, p, h2, 1.0, SKIN_W, px);
     // her saucer and jug of water
     vec2 j = p - vec2(0.30, -0.335) - vec2(-0.02, 0.05) * glee;
     float jug = max(sdEll(j, vec2(0.075, 0.095)), j.y - 0.065);
@@ -500,7 +504,8 @@ float bendAt(vec2 from, vec2 to, float level) {
 
 vec3 sideCut(vec2 p, float px, float t) {
     vec3 c = wall(p * 0.8 + vec2(0.0, 0.05), t) * 0.55 + vec3(0.02, 0.03, 0.08);
-    float level = 6.55;
+    float level = 6.55 * ease(13.1, 14.3, t);
+    float wet = step(0.05, level);
     float k = 0.0455;
     vec2 eyeAt = vec2(-8.7, 7.0 + 5.2 * 0.966);
     waiterBody(c, (p - cut(eyeAt) - vec2(-0.050, -0.130)) / 0.95, px);
@@ -508,8 +513,8 @@ vec3 sideCut(vec2 p, float px, float t) {
     // the cup, cut open
     vec2 q = (p - cut(vec2(0.0))) / k;
     float water = max(abs(q.x) - R, max(-q.y, q.y - level - 0.05 * sin(q.x * 3.0 + t * 3.0)));
-    c = mix(c, vec3(0.30, 0.66, 0.85), 0.55 * sat(0.5 - water * k / px));
-    paint(c, vec3(0.75, 0.93, 1.0), (abs(q.y - level - 0.05 * sin(q.x * 3.0 + t * 3.0)) - 0.09) * k + max(abs(q.x) - R, 0.0), px);
+    c = mix(c, vec3(0.30, 0.66, 0.85), 0.55 * sat(0.5 - water * k / px) * wet);
+    paint(c, vec3(0.75, 0.93, 1.0), (abs(q.y - level - 0.05 * sin(q.x * 3.0 + t * 3.0)) - 0.09) * k + max(abs(q.x) - R, 0.0) + (1.0 - wet), px);
     float walls = min(sdBox(vec2(abs(q.x) - 0.5 * (R + RO), q.y - 0.5 * (H - 0.35)), vec2(0.5 * (RO - R), 0.5 * (H + 0.35)), 0.15),
                       sdBox(q - vec2(0.0, -0.175), vec2(RO, 0.175), 0.1));
     inked(c, CUP, walls * k, px);
@@ -539,7 +544,7 @@ vec3 sideCut(vec2 p, float px, float t) {
     // then the bent one, which clears the rim
     float xs = bendAt(from, to, level);
     vec2 s = vec2(xs, level);
-    float g1 = ease(13.6, 14.3, t), g2 = ease(14.3, 15.0, t);
+    float g1 = ease(14.3, 14.9, t), g2 = ease(14.9, 15.5, t);
     vec2 a = cut(from), b = cut(s), d = seeFrom;
     float ray = sdSeg(p, a, mix(a, b, g1));
     if (g2 > 0.0) ray = min(ray, sdSeg(p, b, mix(b, d, g2)));
@@ -553,10 +558,10 @@ vec3 sideCut(vec2 p, float px, float t) {
             vec2 at = u < l1 ? mix(a, b, u / l1) : mix(b, d, (u - l1) / l2);
             if ((u < l1 * g1) || (u > l1 && u < l1 + l2 * g2)) paint(c, vec3(1.0), length(p - at) - 0.011, px);
         }
-        paint(c, vec3(1.0), length(p - b) - 0.013 * ease(14.2, 14.4, t), px);
+        paint(c, vec3(1.0), length(p - b) - 0.013 * ease(14.8, 15.0, t), px);
     }
     // the eye looks straight back along the last piece: there the coin seems to be
-    float ghost = ease(15.3, 16.0, t);
+    float ghost = ease(15.7, 16.4, t);
     if (ghost > 0.0) {
         vec2 back = normalize(s - to);
         vec2 seen = s + back * length(from - s) * 0.80;
@@ -574,8 +579,13 @@ vec3 sideCut(vec2 p, float px, float t) {
 
 vec3 flowerpot(vec2 p, float px, float t) {
     vec3 c = wall(p, t);
-    table(c, p, -0.33, px);
     vec2 her = p;
+    // her body, down behind the table
+    vec2 lap = her - vec2(0.33, 0.37);
+    float body = sdEll(lap - vec2(0.02, -0.40), vec2(0.15, 0.31));
+    inked(c, GREEN, body, px);
+    inked(c, vec3(0.97, 0.92, 0.80), max(body, length(lap - vec2(0.0, -0.10)) - 0.07), px);
+    table(c, p, -0.33, px);
     p.x += 0.08;
     float drink = ease(21.0, 21.7, t);
     // the flower lifts its head as the water reaches it
@@ -600,10 +610,7 @@ vec3 flowerpot(vec2 p, float px, float t) {
         paint(c, vec3(0.60, 0.86, 1.0), max(abs(p.y - y) * 0.6 - 0.007 * squirt, max(tip.x - p.x, p.x - tip.x - 0.095)), px);
     }
     // her shoulders behind the table, and the head above them
-    vec2 g = her - vec2(0.31, 0.37);
-    float body = max(sdEll(g - vec2(0.02, -0.34), vec2(0.15, 0.25)), -g.y - 0.44);
-    inked(c, GREEN, body, px);
-    inked(c, vec3(0.97, 0.92, 0.80), max(body, length(g - vec2(0.0, -0.10)) - 0.07), px);
+    vec2 g = her - vec2(0.33, 0.37);
     baster(c, p, tip, 1.0 - ease(20.6, 21.6, t), squirt, -1.0, px);
     vec2 hold = tip + (rot(-0.55) * vec2(-0.045, 0.285)) * vec2(-1.0, 1.0);
     arm(c, p, vec2(-0.55, 0.12), hold + vec2(-0.14, -0.06), hold + vec2(-0.045, 0.0), GREEN, px);
@@ -613,19 +620,19 @@ vec3 flowerpot(vec2 p, float px, float t) {
 }
 
 /** How far along the row of cups he is, in cups: he steps, pours, looks, and steps on. */
-float station(float t) { return ease(23.2, 23.55, t) + ease(24.6, 24.95, t) + ease(26.0, 26.5, t); }
+float station(float t) { return ease(23.2, 23.55, t) + ease(24.6, 25.0, t); }
 
 vec3 rounds(vec2 p, float px, float t) {
     vec3 c = wall(p, t);
     float s = station(t);
-    bool pot = t > 26.0;
-    float local = t < 23.2 ? t - 22.0 : t < 24.6 ? t - 23.4 : t < 26.0 ? t - 24.8 : t - 26.4;
+    bool pot = t > 24.6;
+    float local = t < 23.2 ? t - 22.0 : t < 24.6 ? t - 23.4 : t - 25.0;
     float pour = ease(0.05, 0.2, local) * (1.0 - ease(0.55, 0.7, local));
-    float peer = ease(0.55, 0.8, local) * (1.0 - ease(1.05, 1.2, local) * (1.0 - step(26.0, t)));
+    float peer = ease(0.55, 0.8, local) * (1.0 - ease(1.05, 1.2, local) * (1.0 - step(24.6, t)));
     const float STEP = 0.40;
-    float cross_eye = ease(27.9, 28.2, t);
-    float dive = ease(27.0, 27.45, t);
-    float tiptoe = pot ? ease(26.4, 26.9, t) : 0.0;
+    float cross_eye = ease(27.85, 28.1, t);
+    float dive = ease(25.9, 26.35, t);
+    float tiptoe = pot ? ease(25.0, 25.5, t) : 0.0;
     float at = -0.17;
     // at the pot he goes up on his toes, then right down over its rim
     vec2 w = p - vec2(at + 0.02 * peer + 0.07 * tiptoe + 0.23 * dive, 0.20 - 0.14 * peer * (1.0 - tiptoe) + 0.06 * tiptoe - 0.29 * dive + 0.008 * sin(t * 6.0) + 0.05 * cross_eye);
@@ -635,7 +642,7 @@ vec3 rounds(vec2 p, float px, float t) {
     table(c, p, -0.335, px);
     // the row: three cups, then the soup pot, sliding past as he moves along
     float x0 = 0.11;
-    for (float i = 0.0; i < 3.0; i++) {
+    for (float i = 0.0; i < 2.0; i++) {
         vec2 at_ = vec2(x0 + (i - s) * STEP, -0.245);
         smallCup(c, (p - at_) / 1.25, 0.0, 0.8, px / 1.25);
         float had = i < s - 0.5 || (i == floor(s + 0.01) && local > 0.3) ? 1.0 : 0.0;
@@ -650,12 +657,12 @@ vec3 rounds(vec2 p, float px, float t) {
         if (!pot || p.y > -0.11) paint(c, vec3(0.60, 0.86, 1.0), stream, px);
     }
     vec2 hold = lip + rot(0.75) * vec2(0.215, -0.035);
-    vec2 potAt = vec2(x0 + (3.0 - s) * STEP + 0.05, -0.19);
+    vec2 potAt = vec2(x0 + (2.0 - s) * STEP + 0.05, -0.19);
     // what he hopes to find, over his head
-    float hope = ease(22.4, 22.7, t);
+    float hope = ease(22.4, 22.7, t) * (1.0 - ease(27.2, 27.4, t));
     vec2 dream = p - vec2(0.215 + 0.06 * dive, 0.470 - 0.050 * dive + 0.008 * sin(t * 2.5));
-    for (float i = 0.0; i < 2.0; i++) inked(c, vec3(1.0), length(dream - vec2(-0.125 + 0.035 * i, -0.095 + 0.030 * i)) - (0.010 + 0.007 * i) * hope, px);
-    inked(c, vec3(1.0), sdEll(dream, vec2(0.092, 0.070) * hope), px);
+    for (float i = 0.0; i < 2.0 && hope > 0.01; i++) inked(c, vec3(1.0), length(dream - vec2(-0.125 + 0.035 * i, -0.095 + 0.030 * i)) - (0.010 + 0.007 * i) * hope, px);
+    if (hope > 0.01) inked(c, vec3(1.0), sdEll(dream, vec2(0.092, 0.070) * hope), px);
     if (hope > 0.5) {
         inked(c, BRASS, length(dream) - 0.043, px);
         paint(c, BRASS * 0.40, min(sdSeg(dream, vec2(0.004, -0.022), vec2(0.004, 0.022)), sdSeg(dream, vec2(0.004, 0.022), vec2(-0.012, 0.008))) - 0.006, px);
@@ -663,7 +670,9 @@ vec3 rounds(vec2 p, float px, float t) {
     vec2 right = p - w + vec2(0.11, -0.05), left = p - w + vec2(-0.11, -0.05);
     // at the pot both hands leave their work and take it by its handles
     hold = mix(hold, potAt + vec2(0.21, 0.02), dive);
-    vec2 rest = mix(vec2(-0.20, -0.29), potAt + vec2(-0.21, 0.02), dive);
+    // and then one hand stays out, open, behind him
+    float ask = ease(26.55, 26.95, t);
+    vec2 rest = mix(mix(vec2(-0.20, -0.29), potAt + vec2(-0.21, 0.02), dive), vec2(-0.135, -0.085), ask);
     arm(c, p, right, mix(right, hold, 0.55) + vec2(0.07, -0.10), hold + vec2(0.035, 0.0), vec3(0.97, 0.95, 0.90), px);
     jugPouring(c, p, lip, 1.0, px);
     arm(c, p, left, mix(rest + vec2(-0.14, 0.13), mix(left, rest, 0.5) + vec2(-0.08, -0.04), dive), rest + vec2(-0.035, 0.01), vec3(0.97, 0.95, 0.90), px);
@@ -676,7 +685,31 @@ vec3 rounds(vec2 p, float px, float t) {
     inked(c, vec3(0.55, 0.60, 0.68), abs(length(vec2(abs(v.x) - 0.195, v.y - 0.02)) - 0.028) - 0.008, px);
 
     hand(c, p, hold, 0.2, 1.0, SKIN_W, px);
-    hand(c, p, rest, 0.4, -1.0, SKIN_W, px);
+    if (ask < 0.5) hand(c, p, rest, 0.4, -1.0, SKIN_W, px);
+    else openHand(c, p, rest, -1.0, SKIN_W, px);
+    // she comes, and lays the coin in it
+    float come = ease(26.7, 27.3, t);
+    if (come > 0.0) {
+        vec2 g = p - vec2(mix(-0.75, -0.305, come), 0.175);
+        float body = sdEll(g - vec2(-0.02, -0.36), vec2(0.14, 0.28));
+        vec3 behind = c;
+        inked(c, GREEN, body, px);
+        inked(c, vec3(0.97, 0.92, 0.80), max(body, length(g - vec2(0.0, -0.095)) - 0.07), px);
+        if (p.y < -0.335) c = behind;
+        guestHead(c, g, px, t, vec2(0.9, -0.5), 1.0, ease(28.1, 28.3, t));
+        float lay = ease(27.3, 27.75, t), back = ease(27.9, 28.3, t);
+        vec2 coin = mix(vec2(-0.215, 0.085), rest + vec2(-0.004, 0.006), lay) + vec2(mix(-0.45, 0.0, come), 0.0);
+        vec2 fingers = mix(coin + vec2(-0.045, 0.030), vec2(-0.300, -0.015), back);
+        arm(c, p, g + p - g + vec2(mix(-0.80, -0.365, come), 0.060), fingers + vec2(-0.12, -0.02), fingers + vec2(-0.035, 0.0), GREEN, px);
+        inked(c, BRASS, length(p - coin) - 0.033, px);
+        paint(c, BRASS * 0.40, min(sdSeg(p - coin, vec2(0.003, -0.017), vec2(0.003, 0.017)), sdSeg(p - coin, vec2(0.003, 0.017), vec2(-0.009, 0.006))) - 0.005, px);
+        hand(c, p, fingers, 0.5, -1.0, SKIN_G, px);
+        float shine = ease(27.75, 27.85, t) * (1.0 - ease(28.2, 28.5, t));
+        for (float i = 0.0; i < 6.0; i++) {
+            vec2 ray = vec2(cos(i * 1.047), sin(i * 1.047));
+            paint(c, vec3(1.0, 0.93, 0.45), sdSeg(p - rest, ray * 0.060, ray * (0.060 + 0.035 * shine)) - 0.005 * shine, px);
+        }
+    }
     return c;
 }
 
