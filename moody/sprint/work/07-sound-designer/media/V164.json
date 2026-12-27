@@ -1,0 +1,36 @@
+{
+  "card": "V164",
+  "title": "Dinner with the nearest neighbor",
+  "style": "map story",
+  "feature": "motion videos made in a chat",
+  "takeaway": "After this, you know who may be nearest at the loneliest place in the sea: the crew of the space station, when it passes over.",
+  "claims": [
+    {
+      "text": "The first land is about 2,700 km from the remotest spot in the sea (Point Nemo).",
+      "source": "https://oceanservice.noaa.gov/facts/nemo.html and https://www.guinnessworldrecords.com/world-records/66641-remotest-spot-from-land (search summaries; no page was opened)"
+    },
+    {
+      "text": "When the space station passes overhead, some 400 km up, its crew is nearer than any land.",
+      "source": "https://www.skyatnightmagazine.com/earth-from-space/point-nemo (search summary), and facts.md L76 of claude/sprint-09-launch-lead"
+    },
+    {
+      "text": "It comes back about an hour and a half later (drawn as 19:00, 20:35, 22:10, one high pass and two lower).",
+      "source": "A round-orbit model, keys/stories-13/nemo.py and facts.md L76; no forecast, and not every evening to the eye"
+    }
+  ],
+  "note_on_the_story": "The sailor, the dinner, and the person at the window are a story. The islands on that ring are uninhabited.",
+  "cta": {
+    "angle": "callback",
+    "words": "Cooked for a guest lately? Describe that dinner in a chat; a supper cartoon sets sail.",
+    "at": 22.1
+  },
+  "credits": [
+    "Voice: Kokoro (af_bella)",
+    "Lettering: Arvo (OFL)",
+    "Music: accordion, celesta, clarinet, strings, pizzicato, and harp of MuseScore General (MIT), played by factory/tools/band.py",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 28.77,
+  "sound": "final",
+  "remake": "SPRINT_CLONE=/tmp/sprint /opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v164.py <empty folder>"
+}

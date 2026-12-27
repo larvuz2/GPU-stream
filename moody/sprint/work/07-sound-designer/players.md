@@ -218,3 +218,9 @@ english horn, recorder, koto, oboe, viola, kalimba.
 | V159 | bassoon, clarinet, marimba, pizzicato, celesta, harp; recorded steps, cloth, click | 15 dB, 0 of 32 | final |
 | V161 | contrabass, cello, clarinet, flute, music box, French horn, harp, strings, timpani, pizzicato; recorded wind, snow, drips | 14 dB, 0 of 8 | final |
 | V163 | slow strings, harp, clarinet, music box; a xylophone and trumpet call; recorded breaths, cloth, thud | 12 dB, 0 of 33 | final |
+
+## Added in shift 40
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V164 | accordion, celesta, clarinet, strings, pizzicato, harp (the maker's group) | 15 dB, 0 of 39; the seven step notes leave the voice about 5 dB | final |
