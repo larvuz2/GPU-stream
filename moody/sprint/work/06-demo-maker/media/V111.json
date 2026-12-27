@@ -1,0 +1,22 @@
+{
+  "card": "V111",
+  "title": "The square nobody drew",
+  "style": "four bitten discs on flat paper, and a magpie that tries to steal the square between them",
+  "feature": "VectorCraft, the vector app in Moody: exact shapes, and an outline view that shows only what was drawn",
+  "claims": [
+    {"text": "There is no square. Just four discs, each missing a quarter.", "source": "src/square/draw.ts: the file holds a paper rectangle and four paths; stage.html fills the frame with one flat color"},
+    {"text": "Turn the bites away, and it's gone. Your sight takes four bites for one square on top, and draws its edges for you. No account of the brightness is claimed.", "source": "facts.md L59 on claude/sprint-09-launch-lead: https://en.wikipedia.org/wiki/Illusory_contour and https://www.illusionsindex.org/i/kanizsa-triangle (not opened this shift)"},
+    {"text": "VectorCraft's outlines: no square in there.", "source": "outline.png is VectorCraft 0.24.1's own window in outline view; the one rectangle in it is the page"},
+    {"text": "Each disc on screen is VectorCraft's own export of one disc; the film turns it about its center. The magpie, the captions, and the motion are the sprint's drawing. A sprint agent drew it, not Moody's agent.", "source": "src/square/stage.html, src/square/draw.ts"},
+    {"text": "Chat them your own cartoon. Not tried with a real account.", "source": "https://moody.tools/ai-video-maker/ (not opened this shift)"}
+  ],
+  "cta": {"angle": "dare", "words": "Dare a friend to grab it. Chat them your own cartoon.", "at": 20.85},
+  "takeaway": "After this, you can draw something by leaving it out.",
+  "credits": [
+    "Music: recorded pizzicato strings and clarinet (MuseScore General, MIT with parts in the public domain)",
+    "Voice: synthetic, the factory's read_aloud.py"
+  ],
+  "seconds": 26.2,
+  "sound": "draft",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/square/render.sh <empty work folder>"
+}
