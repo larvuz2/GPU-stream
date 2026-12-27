@@ -17,3 +17,13 @@
 - Told and not foreseen: holds. **Two tries at most**, as the card says; a second would have new readers and a new rule, and is worth less.
 
 **Known beforehand.** Crude drawings, stills that hide movement, no sound, and a lives by its sound. One model, three readers; the stories, the drawings, the rule, and the judging are all mine.
+
+# The result: both hold, at the first try
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| a, the word | 2 of 3 for certain | 0 | **holds** |
+| b, the bath | 2 of 3 | 0 | **holds**, narrowly |
+
+- **a.** All three told the trick, the payback, and the rain. Reader 2 did not know whose "yes" the last one is, so I count two and not three. Nobody saw the father record her.
+- **b.** Reader 2 never said why the two disagree, and does not count. None of the three was sure why they are content at the end.
