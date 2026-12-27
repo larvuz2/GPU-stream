@@ -8,5 +8,5 @@
 6. One bow tie outline for every collar, and for the moth at the end. Only the cymbal player's collar is bare.
 7. The moth is seen from the side only, wings shut or beating, until it settles spread on his collar.
 8. Waits: crash stopped, empty pages, bare collar, counting, polishing, up too early, the red ring, arms out.
-9. The hole: cymbals a finger apart, the moth on the rim, nothing sounds.
-10. Then it rises up the ray, the conductor bows to him, flowers, the bow tie; and the conductor's own tie takes wing.
+9. The hole: the rims almost on edge, a finger apart, the moth between them; then the face and one drop.
+10. Then it rises up the ray, the conductor bows, flowers, the bow tie; and the conductor's own flies to the open hand.

@@ -158,7 +158,8 @@ static void moth(V p, float s, float up, float face = 1, float rot = 0) {
     auto P = [&](float x, float y) { return p + (u * (x * face) + w * y) * s; };
     auto wing = [&](float lift, C c) {
         V tip = P(-62 - 2 * lift, -20 - 74 * lift), mid = P(-24 - 18 * lift, -52 - 42 * lift);
-        poly({P(18, -14), P(8, -36 - 26 * lift), mid, tip, P(-72 + 8 * lift, -2 - 40 * lift), P(-52, 8 - 18 * lift), P(-22, 2 - 6 * lift)}, c, 2.5f * min(1.f, s));
+        poly({P(18, -14), P(10, -32 - 24 * lift), P(-6, -46 - 38 * lift), mid, P(-44 - 12 * lift, -48 - 62 * lift), tip, P(-74 + 3 * lift, -10 - 66 * lift),
+              P(-76 + 8 * lift, -1 - 50 * lift), P(-68 + 8 * lift, 6 - 34 * lift), P(-52, 9 - 18 * lift), P(-22, 2 - 6 * lift)}, c, 2.5f * min(1.f, s));
         for (float k : {0.f, 1.f, 2.f}) bend(P(8, -14), P(-18, -30 - 26 * lift + k * 9), P(-56 + k * 4, -16 - 56 * lift + k * 9), 1.1f * s, rgb(0x7a6488));
     };
     wing(up * .8f, rgb(0x2a2034));
@@ -416,7 +417,7 @@ static void conductor() {
     q.lhand = {-110 - 30 * l * a, -190 - 80 * l * std::fabs(a)}, q.rhand = {150 + 20 * a, -230 - 100 * l * a};
     q.look = {1, -.4f}, q.mood = l > .8f ? OPEN : PLAIN;
     if (T < 2.0f) q.rhand = between(.45f, 1.55f) ? V{40, -60} : V{150, -250}, q.mood = T > .6f ? GRIT : PLAIN;  // the near arm is the big one
-    if (between(10.5f, 11.8f)) q.rhand = {200, -90}, q.mood = GRIT;
+    if (between(10.45f, 11.25f)) q.rhand = {200, -90}, q.mood = GRIT;
     if (between(14.2f, 20.2f)) q.lhand = {-140, -320}, q.rhand = {150, -340 + (T < 17 ? 8 * std::sin(T * 34) : 0)}, q.mood = SHUT;
     if (between(20.2f, 20.9f)) q.lhand = mix(V{-140, -320}, V{-60, -80}, at(20.2f, 20.9f)), q.rhand = mix(V{150, -340}, V{80, -80}, at(20.2f, 20.9f)), q.mood = SMILE;
     if (between(20.9f, 21.9f)) {  // the bow to him: that was it
@@ -425,15 +426,17 @@ static void conductor() {
     }
     if (T >= 21.9f) q.lhand = {6 - 30 * std::fabs(beat()), -110}, q.rhand = {46 + 30 * std::fabs(beat()), -110}, q.lbow = 1, q.rbow = -1, q.mood = SMILE;
     if (T >= 27.4f) q.tie = false;
-    if (T >= 27.9f) q.mood = OPEN, q.look = {.4f, -1}, q.lhand = q.neck + V{-40, 80}, q.rhand = q.neck + V{170, 40}, q.lbow = 1, q.rbow = 1;
+    if (T >= 27.9f) q.mood = OPEN, q.look = T < 28.6f ? V{.6f, -1} : V{1, -.1f}, q.lhand = q.neck + V{-40, 80}, q.rhand = q.neck + V{170, 40}, q.lbow = 1, q.rbow = 1;
     person(q, COND);
     if (T < 14.2f) line(q.rhand, q.rhand + V{90, -50 - 20 * a}, 4, 2.5f, CREAM, 2);
     O = {}, K = 1;
     if (T >= 27.4f) {  // and the conductor's own tie has somewhere to be
-        float f = at(27.6f, 29.6f);
-        V p = CONDAT + (q.neck + V{0, 2}) * CK + V{380 * std::sqrt(f), -430 * f * f + 20 * std::sin(T * 11) * f};
-        float open = .45f + .55f * std::fabs(std::cos((T - 27.4f) * 11));
-        bowtie(p, .9f, open);
+        float f = at(27.5f, 29.0f);
+        V from = CONDAT + (q.neck + V{0, 2}) * CK, over{540, 930}, palm = CONDAT + q.rhand * CK + V{8, -36};
+        V p = mix(mix(from, over, f), mix(over, palm, f), f);
+        float beating = 1 - at(28.9f, 29.2f);
+        float open = 1 - beating * .55f * std::fabs(std::sin((T - 27.4f) * 11));
+        bowtie(p, .8f, open);
     }
 }
 
@@ -470,14 +473,14 @@ static void himself() {
         float rub = at(8.2f, 8.5f);
         rh = mix(V{120, -10}, V{-60 + 46 * std::cos(T * 13), -70 + 40 * std::sin(T * 13)}, rub);
         q.neck = {-34, -148}, q.tilt = -.2f, q.mood = rub > .5f ? SMILE : BLOW, q.look = {-1, .7f};
-    } else if (T < 12.0f) {  // up far too early, and pushed down again
-        float up = at(10.0f, 10.4f), down = at(10.8f, 11.3f);
+    } else if (T < 11.4f) {  // up far too early, and pushed down again
+        float up = at(10.0f, 10.3f), down = at(10.65f, 11.0f);
         float s = up * (1 - down);
         lh = mix(V{-150, 40}, V{-190, -300}, s), rh = mix(V{150, 40}, V{190, -300}, s);
         q.hip = {0, -34 * s + 30 * down}, q.neck = q.hip + V{14 * down, -170 + 26 * down};
         q.mood = down > .4f ? SAD : OPEN, q.blush = down, q.look = {-1, .3f * down};
     } else if (T < 14.2f) {  // nearly there: rocking with the music, eyes on the baton
-        float a = at(12.2f, 14.2f);
+        float a = at(11.6f, 14.2f);
         lh = {-130 - 80 * a, -60 - 100 * a}, rh = {130 + 80 * a, -60 - 100 * a};
         q.neck = {10 * beat(), -170 - 8 * a}, q.mood = GRIT, q.look = {-1, .2f}, q.tilt = .06f * beat();
     } else if (T < 16.45f) {  // arms out
@@ -487,14 +490,14 @@ static void himself() {
         ry = 140, rx = 58, q.lfoot = {-90, 235}, q.rfoot = {90, 235};
     } else if (T < 19.4f) {  // the rush, and a finger's width
         float a = at(16.6f, 16.95f);
-        float gap = mix(262.f, 96.f, a * a) + (T > 16.95f && T < 17.4f ? 3 * std::sin(T * 60) : 0);
+        float gap = mix(262.f, 75.f, a * a) + (T > 16.95f && T < 17.4f ? 2 * std::sin(T * 60) : 0);
         lh = {-gap, -72}, rh = {gap, -72};
-        ry = 112, rx = 58, q.neck = {0, -175}, q.mood = a < 1 ? GRIT : OPEN, q.lfoot = {-90, 235}, q.rfoot = {90, 235};
+        ry = 112, rx = mix(58.f, 22.f, a), q.neck = {0, -175}, q.mood = a < 1 ? GRIT : OPEN, q.lfoot = {-90, 235}, q.rfoot = {90, 235};
         q.look = {a < 1 ? 0.f : -.7f + .3f * at(18.2f, 18.5f), a < 1 ? 0.f : .2f}, q.blush = .5f * at(17.4f, 19.0f);
     } else if (T < 21.6f) {  // letting the moth go
         float a = at(19.4f, 20.6f);
-        lh = mix(V{-90, -72}, V{-160, -10}, a), rh = mix(V{90, -72}, V{160, -10}, a);
-        ry = 112, rx = 56, q.look = {.4f * a, -1 + at(20.9f, 21.2f) * 1.2f}, q.mood = T < 20.6f ? OPEN : SMILE, q.tilt = .12f * a;
+        lh = mix(V{-75, -72}, V{-160, -10}, a), rh = mix(V{75, -72}, V{160, -10}, a);
+        ry = 112, rx = mix(22.f, 56.f, a), q.look = {.4f * a, -1 + at(20.9f, 21.2f) * 1.2f}, q.mood = T < 20.6f ? OPEN : SMILE, q.tilt = .12f * a;
     } else {  // the bow, and then what is on his collar
         cl = 1;
         float b = std::sin(PI * at(21.8f, 23.0f)), look = at(23.7f, 24.1f);
@@ -513,8 +516,8 @@ static void himself() {
         if (!between(7.4f, 9.8f)) hand(q.rhand + V{14, 0}, q.rhand + V{80, 30}, SKIN);
         else { oval(q.rhand, 34, 24, WHITE, 3, 1, T * 4); hand(q.rhand + V{14, -8}, q.rhand + V{80, 30}, SKIN); }
     }
-    if (between(17.4f, 19.2f)) {  // one drop, all the way down
-        float f = at(17.4f, 19.2f);
+    if (between(17.85f, 19.2f)) {  // one drop, all the way down
+        float f = at(17.85f, 19.2f);
         V d = q.neck + V{58 - 8 * f, -140 + 92 * f};
         poly({d + V{0, -20}, d + V{9, -2}, d + V{-9, -2}}, rgb(0xbfe6f4), 0);
         oval(d, 10, 11, rgb(0xbfe6f4), 2.5f);
@@ -550,10 +553,14 @@ static void theMoth() {
         V p = mix(a, b, f) + V{0, -lift * std::sin(PI * f) + 16 * std::sin(T * 23)};
         moth(p, s, .5f + .5f * std::sin(T * 34), b.x >= a.x ? 1.f : -1.f);
     };
-    if (between(16.45f, 19.2f)) {  // on the rim of the left cymbal
-        float a = at(16.6f, 16.95f), gap = mix(262.f, 96.f, a * a);
-        moth({HIMAT.x - gap - 16, HIMAT.y - 160}, 1.15f, between(18.1f, 18.4f) ? .6f : .03f);
+    if (between(16.45f, 19.2f)) {  // the ray finds it, so that it reads against the dark coat
+        float a = at(16.6f, 16.95f);
+        V p = HIMAT + V{83 - mix(262.f, 75.f, a * a), -100};
+        oval(p, 58, 48, AMBER, 0, .3f);
+        oval(p, 42, 34, AMBER, 0, .4f);
     }
+    if (between(16.45f, 19.2f))  // rides the left one's inner side, so that its feelers meet the other rim
+        moth(HIMAT + V{83 - mix(262.f, 75.f, at(16.6f, 16.95f) * at(16.6f, 16.95f)), -100}, .74f, between(17.3f, 17.55f) || between(18.4f, 18.6f) ? .45f : .03f);
     if (T < 6.0f) moth(harp, .8f, .04f * (1 + std::sin(T * 3)));
     else if (T < 7.4f) fly(harp, bald, 6.0f, 7.4f, .85f, 520);
     else if (T < 9.8f) moth(bald, .75f, between(8.6f, 8.9f) ? .5f : .03f, -1);
@@ -566,11 +573,11 @@ static void theMoth() {
 static void mothAfter() {
     O = {}, K = 1;
     if (between(19.2f, 23.2f)) {
-        V a{448, 770}, top{700, 300}, land = collar();
+        V a = HIMAT + V{8, -100}, top{700, 300}, land = collar();
         V p = T < 21.2f ? mix(mix(a, V{420, 380}, at(19.2f, 21.2f)), mix(V{420, 380}, top, at(19.2f, 21.2f)), at(19.2f, 21.2f))
                         : mix(mix(top, V{900, land.y + 30}, at(21.6f, 23.2f)), mix(V{900, land.y + 30}, land + V{0, 8}, at(21.6f, 23.2f)), at(21.6f, 23.2f));
         float near = at(22.3f, 23.0f);  // small and low-winged at the collar, clear of the face
-        moth(p + V{18 * std::sin(T * 7), 14 * std::sin(T * 19)} * (1 - near), mix(.95f, .55f, near), (.5f + .5f * std::sin(T * 30)) * (1 - .8f * near), T < 21.2f ? 1.f : -1.f);
+        moth(p + V{18 * std::sin(T * 7), 14 * std::sin(T * 19)} * (1 - near), mix(mix(.74f, .95f, at(19.2f, 19.8f)), .55f, near), (.5f + .5f * std::sin(T * 30)) * (1 - .8f * near), T < 21.2f ? 1.f : -1.f);
     }
     if (T >= 23.2f) {
         float pulse = T < 24.4f ? .72f + .28f * std::fabs(std::cos((T - 23.2f) * 7 * (1 - at(23.9f, 24.4f)))) : 1 - .12f * std::pow(std::max(0.f, std::sin(T * 2.6f)), 8.f);
@@ -634,20 +641,21 @@ static void sheet(float t, bool fromStart) {
             V c{540 + dx, 878};
             oval(c, 74, 54, BLACK, 0, 1, -.35f);
             line(c + V{66, -18}, c + V{66, -250}, 12, 12, BLACK);
-            float grow = fromStart ? at(2.9f, 3.25f) : at(13.45f, 13.85f);
+            float grow = fromStart ? at(2.9f, 3.25f) : at(13.4f, 13.6f);
             for (int i = 0; i < int(56 * grow); i++) {
                 auto R = [&](int k) { float a = -2 + k * .13f; return c + V{std::cos(a) * (170 + k * .5f), -40 + std::sin(a) * (200 - k * .4f)}; };
                 line(R(i), R(i + 1), 13, 13, RED);
             }
         }
     };
-    float f = fromStart ? t * 4.2f : t * 3.6f;
+    float f = fromStart ? t * 4.2f : t * 6.5f;
     int n = min(3, int(f));
     float turn = smooth(.45f, 1, f - n);
     if (n < 3) page(0, n == 2);
     else page(0, true);
     if (n < 3) page(-1000 * turn, false);
-    V tip{860 - 20 * std::sin(T * 3), 1440};
+    V tip = fromStart ? V{860 - 20 * std::sin(T * 3), 1440}
+                      : mix(V{860, 1440}, V{700, 1010}, at(13.1f, 13.55f));  // frozen at the ring's edge
     line({1160, 1940}, tip + V{90, 120}, 100, 70, COAT, 4);
     line(tip + V{100, 130}, tip + V{30, 40}, 58, 50, SKIN, 3);
     Z = 3.4f, CX = 540 - (tip.x - 540) / Z + (tip.x - 540), CY = 960 - (tip.y - 960) / Z + (tip.y - 960);
@@ -680,21 +688,23 @@ static void frame() {
     else if (T < 4.9f) cam(3.9f, 4.4f, {560, 800}, 2.2f, {540, 900}, 1.08f);
     else if (T < 7.4f) cam(5.9f, 6.5f, {550, 800}, 1.8f, {520, 800}, 1.12f);
     else if (T < 9.8f) cam(7.4f, 9.8f, {560, 900}, 1.45f, {600, 920}, 1.3f);
-    else if (T < 12.0f) cam(10.6f, 11.2f, {520, 860}, 1.25f, {450, 940}, 1.12f);
-    else if (T < 12.5f) cam(12, 12.5f, {200, 800}, 2.3f, {200, 790}, 2.5f);
-    else if (T < 13.0f) cam(12.5f, 13, {840, 1260}, 2.1f, {840, 1250}, 2.3f);
-    else if (T < 13.3f) cam(13, 13.3f, {900, 830}, 2.4f, {900, 820}, 2.6f);
-    else if (T < 14.2f) { sheet((T - 13.3f) * .95f, false); return; }
+    else if (T < 11.4f) cam(10.4f, 10.9f, {520, 860}, 1.25f, {450, 940}, 1.12f);
+    else if (T < 11.9f) cam(11.4f, 11.9f, {200, 800}, 2.3f, {200, 790}, 2.5f);
+    else if (T < 12.4f) cam(11.9f, 12.4f, {840, 1260}, 2.1f, {840, 1250}, 2.3f);
+    else if (T < 12.9f) cam(12.4f, 12.9f, {900, 830}, 2.4f, {900, 820}, 2.6f);
+    else if (T < 14.2f) { sheet(T - 12.9f, false); return; }
     else if (T < 15.0f) cam(14.2f, 15.0f, {540, 980}, 1.0f, {540, 940}, 1.08f);
     else if (T < 15.95f) { nest(); return; }
     else if (T < 16.45f) cam(15.95f, 16.45f, {560, 668}, 4.6f, {556, 666}, 5.1f);
-    else if (T < 19.2f) cam(16.9f, 19.2f, {560, 790}, 1.6f, {560, 770}, 1.92f);
+    else if (T < 16.75f) cam(16.45f, 16.75f, {560, 800}, 1.5f, {560, 800}, 1.65f);
+    else if (T < 17.85f) cam(16.9f, 17.85f, {560, 850}, 5.6f, {562, 848}, 6.2f);
+    else if (T < 19.2f) cam(17.85f, 19.2f, {560, 720}, 2.9f, {560, 700}, 3.4f);
     else if (T < 20.2f) cam(19.2f, 20.2f, {500, 760}, 1.2f, {530, 620}, 1.15f);
     else if (T < 21.6f) cam(20.2f, 21.6f, {230, 1100}, 1.95f, {260, 1100}, 1.85f);
     else if (T < 23.4f) cam(21.6f, 23.4f, {540, 970}, 1.0f, {550, 860}, 1.3f);
     else if (T < 25.4f) cam(23.4f, 24.6f, {560, 780}, 2.0f, {560, 790}, 3.0f);
-    else if (T < 27.3f) cam(25.4f, 27.3f, {480, 1010}, 1.22f, {440, 1050}, 1.14f);
-    else cam(27.6f, 29.8f, {290, 1010}, 2.0f, {400, 930}, 1.6f);
+    else if (T < 27.3f) cam(25.4f, 27.3f, {470, 950}, 1.22f, {440, 950}, 1.18f);
+    else cam(27.4f, 29.8f, {390, 900}, 1.3f, {375, 890}, 1.42f);
     CX = x, CY = y, Z = z;
     everyone();
 }

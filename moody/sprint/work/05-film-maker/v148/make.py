@@ -38,7 +38,7 @@ LINES = [
 # (shown from, shown until, rows)
 CARDS = [
     (24.0, 25.6, ["Ever stopped just short?"]),
-    (25.6, 27.2, ["Describe your near miss", "in a chat;"]),
+    (25.6, 27.2, ["Describe your near miss", "in a chat"]),
     (27.2, SECONDS, ["The encore is a cartoon."]),
 ]
 ADDRESS = 27.6
@@ -94,12 +94,12 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     run("harp", 7.4, 0.4, "D3 A3 F#3 A3 D3 A3", 0.35, 0.8)
     note("slow strings", 7.4, 2.4, ["D3", "F#3", "A3"], 0.25)
     run("trombone", 9.9, 0.18, "D3 F#3 A3", 0.6, 0.4)
-    run("bassoon", 10.85, 0.35, "F3 E3 D#3", 0.55)
+    run("bassoon", 10.65, 0.3, "F3 E3 D#3", 0.55)
     for i in range(20):  # the music grows
-        at, grow = 11.9 + i * 0.235, i / 19
+        at, grow = 11.4 + i * 0.26, i / 19
         note("upright bass", at, 0.22, ["D2", "D2", "A2", "A2"][i // 5], 0.35 + 0.5 * grow)
         note("pizzicato" if i < 10 else "violin", at, 0.2, "D4 F#4 A4 D5 E4 G4 A4 E5 F#4 A4 D5 F#5 G4 B4 D5 G5 A4 C#5 E5 A5".split()[i], 0.35 + 0.5 * grow)
-    note("slow strings", 11.9, 2.4, ["D3", "A3", "F#4"], 0.4)
+    note("slow strings", 11.4, 2.9, ["D3", "A3", "F#4"], 0.4)
     note("tremolo strings", 14.2, 2.42, ["A2", "E3", "C#4", "A4", "E5"], 0.85)
     note("french horn", 13.2, 1.0, ["D3", "A3"], 0.55)
     note("brass", 14.2, 2.42, ["A3", "C#4", "E4", "G4"], 0.8)
@@ -134,7 +134,7 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
         fade = min(1.0, (at - 21.6) / 0.5, (26.0 - at) / 1.6)
         band.place(music, band.hit("perc_snap", float(rng.uniform(0.7, 1.3)), 0.12), at, -27 + 8 * np.log10(max(fade, 0.05)) + float(rng.uniform(-4, 2)))
     for name, pitch, long, at, gain in [("perc_swoosh", 1.2, 0.4, 0.62, -15), ("perc_swoosh", 0.6, 0.5, 2.0, -20),
-                                        ("perc_swoosh", 0.6, 0.5, 13.3, -18), ("perc_swoosh", 2.0, 0.2, 27.6, -20)]:
+                                        ("perc_swoosh", 0.6, 0.5, 12.9, -18), ("perc_swoosh", 2.0, 0.2, 27.6, -20)]:
         band.place(music, band.hit(name, pitch, long), at, gain)
 
     (work / "script.txt").write_text("\n\n".join(words for _, words in LINES) + "\n", encoding="utf-8")
@@ -199,7 +199,7 @@ def main() -> None:
             encoder = subprocess.Popen(
                 ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                  "-i", str(track), "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-af", "loudnorm=I=-13.6:TP=-2.5:LRA=11,alimiter=limit=0.68:level=false",
-                 "-ar", str(RATE), "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "2900k", "-bufsize", "5800k",
+                 "-ar", str(RATE), "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "2600k", "-bufsize", "5200k",
                  "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                  "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(OUT)],
                 stdin=subprocess.PIPE)
