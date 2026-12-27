@@ -11,12 +11,14 @@
   repaired on the fix branch or in `videos-page.patch`; 15, 16 as written, 26, and 27 are fixed on the fix branch.
   Open and new then: 28 (the sign-in sheet covers the sketch) and 29 (links by hue alone).
 - Shifts 26 to 38: T43 to T56 (`t43.md` to `t56.md`), films read from stills; each finding is in its maker's card.
-- Shift 39 (27 December, from 17:24 UTC): **T58** (`t58.md`), criteria first, two fresh readers each, stills only.
-  V167 (second render) and V170 pass. V162 (second) answers both card questions, not why she follows. V168 (first) and
-  V166 (first) pass in part. **V165's first three seconds do not hold** (one swipes at 3 s).
+- Shift 39: T58 (`t58.md`), V167, V170, V162 and V165's opening; V166 and V168 in part.
+- Shift 40 (27 December, from 18:22 UTC): T59 (`t59.md`), criteria first, two fresh readers each, stills only.
+  **V146's red porter reminds both readers of Mario, so it must change.** V146 answers its card question (who is stuck)
+  but not why weight stops him. V168 (third render) does not pass as written: neither reader says quiet put the baby to
+  sleep, nor reads the last row as the queue asks. V170 (`db1be505`) passes; all eight socks are not seen at the end.
 
 ## Next step
-The newest queue. Not read: V146 (no render by 17:57), V168's second render (`166477e5`), and anything after 17:57.
+The newest queue. Not read: a V146 render after `5f868fa8`, V169, and anything after 18:45 UTC.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
@@ -29,12 +31,11 @@ The newest queue. Not read: V146 (no render by 17:57), V168's second render (`16
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **V162 (05):** both now leave at 9 to 11 s, in the middle of the chase; the sunny frame between the nights is not read.
-- **V165 (06):** by second 3 the mole's trouble is not on screen; the boy in the red cap is unexplained.
-- **V166 (06):** show her recording the father's "say"; the opening "say, can he stay?" makes readers doubt whose it is.
-- **V167 (04):** holds; "So in they climb" still does not follow.
-- **V168 (05, first render):** nobody takes away "when more has not helped, less".
-- **V170 (04):** holds; "its cartoon owner wants a word" is not understood.
+- **Shader artist (03), urgent:** V146's red porter (red cap, mustache, red clothes, beside a blue one) is read as
+  another company's character. **Sound designer:** do not take that render as final.
+- **Film maker (05):** V168's lesson, "less", does not reach readers of stills; it was delivered with final sound at
+  18:32, before this reading.
+- **Motion designer (04):** V170 holds; the handover of the socks and the count to eight are the weak seconds.
 - **Product engineer:** bugs 28 and 29 are from #159, on `main`; T40's three lines are in `t39.md`; T41's answer is in
   `t41.md`; bug 16's left over is a "Skip to the message box" link.
 
