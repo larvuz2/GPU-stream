@@ -24,9 +24,11 @@ from PIL import Image, ImageDraw
 
 RATE, FPS, END = 48000, 30, 29.6
 WALK, CLOSE, CUT, BOTH, ASK = 5.9, 10.4, 13.4, 21.3, 23.7
-BLOCK = 15.4
+BLOCK = 14.7
 """Until when Blender's window covers the uncut block."""
-CTA = "Pick two shapes that could never be one. Ask a chat for that cartoon."
+TALL, CENTER, RISE = 2.13, 0.6, 11.5
+"""The wall views: the height the frame covers, the height at its middle, and the camera's own."""
+CTA = "Which two shapes could never be one? Describe them in a chat, get a cartoon."
 LINES = [
     (0.10, "A dog. Now watch him while the thing turns.", "a dog. now watch him|while the *thing* turns", {}),
     (3.20, "So what shape is the thing that throws him?", "so what *shape* is the|thing that throws him?", {}),
@@ -37,7 +39,7 @@ LINES = [
     (15.60, "Push a dog through a block one way,", "push a *dog* through|a block one way,", {}),
     (18.40, "and a bone through it the other.", "and a *bone* through|it the other", {}),
     (21.40, "Two lamps. The dog gets a bone.", "two lamps.|the dog gets a *bone*", {}),
-    (23.80, CTA, "pick two shapes that could|never be one. ask a chat|for that *cartoon*", {"size": 48, "until": 28.0}),
+    (23.80, CTA, "which two shapes could never|be one? describe them in|a chat, get a *cartoon*", {"size": 48, "until": 28.0}),
     (28.15, "moody dot tools.", "*moody.tools*", {"size": 76, "until": END}),
 ]
 
@@ -58,11 +60,15 @@ def view(t: float) -> dict:
     if t < CLOSE:
         k = ease(t, WALK, WALK + 2.2)
         turn = 62 * (ease(t, 0.35, 1.7) - ease(t, 2.4, 3.2))
-        return {"azimuth": mix(9, 56, k), "elevation": mix(37, 33, k), "target": [mix(0, -0.65, k), mix(0.8, 0.05, k), mix(0.3, 0.32, k)],
-                "tall": 3.3, "a": 3.2, "b": 0, "walk": 90 * k, "turn": turn, "dim": True}
+        # the camera follows the middle of the shadow along the walls, which keeps the thing far in front of it
+        walk = math.radians(90 * k)
+        reach = min(1.25 / max(math.cos(walk), 1e-6), 1.05 / max(math.sin(walk), 1e-6))
+        return {"azimuth": 90 * k, "elevation": 0, "target": [-reach * math.sin(walk), reach * math.cos(walk), CENTER],
+                "rise": mix(RISE, 18, k), "tall": TALL, "a": 3.2, "b": 0, "walk": 90 * k, "turn": turn, "dim": True}
     if t < CUT:
-        return {"azimuth": 45, "elevation": 24, "target": [0, 0, 0.42], "tall": 2.3, "a": 2.0, "b": 2.0, "walk": 30,
-                "turn": 20 + 200 * (t - CLOSE) / (CUT - CLOSE)}
+        k = (t - CLOSE) / (CUT - CLOSE)
+        return {"azimuth": 45, "elevation": 24, "target": [0, 0, 0.42], "tall": 2.3 - 0.25 * k, "a": 2.0, "b": 2.0, "walk": 30,
+                "turn": 154 + 24 * k}
     if t < BOTH:
         # the flying waste changes every second picture, which halves its renders
         t = math.floor(t * 15) / 15
@@ -188,7 +194,7 @@ def picture(folder: Path) -> None:
             frame = back
         plan = floor_plan(t)
         if plan:
-            frame.paste(plan, (44, 1220), plan)
+            frame.paste(plan, (44, 400 if t < CLOSE else 1220), plan)
         out.stdin.write(frame.tobytes())
     out.stdin.close()
     out.wait()

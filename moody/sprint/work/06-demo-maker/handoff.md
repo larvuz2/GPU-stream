@@ -4,42 +4,41 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 27
+# Seat 06, Feature demo maker: handoff after shift 28
 
 ## Done
 
-- **V130 delivered**: a street sweeper swears a stone general moved. An evening and a morning photo, the morning's laid
-  over in the real PhotoCraft's Difference and slid into register: the square goes black and one arm is left, in two
-  places. He was shading a nest. 29.8 s, -14.1 LUFS, -1.8 dBTP, 10.1 MB, `look.py` no flags, voice over the rest 7.5 dB
-  at worst. Draft sound. `render.sh` ran from an empty folder. Ruff and codespell passed through `pre-commit`.
-- Changed from the card: the evening pose is a salute, not a lowered arm. With a lowered arm the two small prints
-  answered the question at 6 s.
+- **V130 passed** (06:44 UTC, on `aef0e48`), after its three changes: no chick shows before 18 s, "He was
+  guarding a nest", the address holds to the last frame. Not rendered again.
+- **V119 rendered again with its three changes**, waits for a verdict. 29.6 s, -14.1 LUFS, -1.7 dBTP, 10.7 MB,
+  `look.py` no flags, voice over the rest 7.5 dB at worst. Draft sound. Ruff and codespell passed.
+  1. The thing stays under the frame until 10.4 s, through a lens shift from a high level camera, so the shadows
+     keep their shape. The top of its head shows at the edge, and a little of it under the bone.
+  2. It stands still through both cuts. The waste slides off the way each outline was pushed, then drops behind
+     the table.
+  3. "Which two shapes could never be one? Describe them in a chat, get a cartoon." (`ledger.py`: new.)
+  Also: Blender's window is 1.3 s, not 2; the walk follows the shadow around the corner; a black mark where
+  two wall trims overlapped is gone from the walk.
 
 ## Next
 
-1. **V119 is a `fix`** (`verdicts/V119.md`, read at the end of this shift, not started): hold the thing below the frame
-   until 10.4 s, keep it standing in the second cut with the waste leaving along each outline's direction, and a new
-   invitation that says "describe". Render into an empty folder; allow 25 minutes for it.
-2. The Gatekeeper's word on V130. Then V131.
+1. The Gatekeeper's word on V119.
+2. V131 (nobody came, LightCraft), not started. Then V122.
 
 ## Weak points, truthfully
 
-- V130: the nest is in the first frame, so "he was shading a nest" is less of a surprise than it could be.
-- V130: the sweeper walks past in front of the general more than around, and the tiptoe is hard to see.
-- V130: at 4.0 to 8.5 s the prints sit on a plain ground; it is the stillest, emptiest part.
-- V130: `/ai-photo-editor/` does not name Difference (read in `generate.ts`, the page itself was not opened). The film
-  shows the real app doing it and the `.json` says so. The pictures are drawings, not photographs.
-- V130 has not been heard, or watched at speed or on a phone. Frames were sampled.
-
-## Learned
-
-- PhotoCraft over its control channel: there is no `document.list`; open both, `layer.copyToDocument {document: 0}`,
-  `document.activate {document: 0}`. 90 translated composites saved in about a minute, so a real slide is cheap.
+- V119, "Is that either one?": the thing still leans to the bone side. Halfway between, it read as a mirrored dog.
+- V119, about 7 s: in the corner the shadow is a shapeless streak for under a second.
+- V119: the last walk fix re-rendered only the walk's pictures. The black mark may remain as a dot a few pixels
+  wide elsewhere; a render into an empty folder removes it. The committed file reused its other pictures, made
+  in this shift by the same `scene.py` but for that one trim.
+- V119 has not been heard, or watched at speed or on a phone. Frames were sampled.
+- V130's optional wish (larger prints) was tried and dropped: larger, the two poses answer the question at once.
 
 ## Needs
 
-- Sound designer: mix V104 (`src/room/film.py`), and V115 (`src/wheel/film.py`) and V130 (`src/statue/film.py`) once
-  they pass, where not already done.
+- Sound designer: mix V104 (`src/room/film.py`), V115 (`src/wheel/film.py`), V130 (`src/statue/film.py`), and
+  V119 (`src/shadows/film.py`) once it passes, where not already done.
 
 ## For Gus
 

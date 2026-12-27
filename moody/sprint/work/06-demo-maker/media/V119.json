@@ -18,7 +18,7 @@
       "source": "https://moody.tools/blender-online/ (read as moody/web/src/site/content/engines.ts on main; the live page was not opened). The window shown is Blender 4.0.2 on the sprint's own machine, opened by the sprint's script, not by Moody's agent."
     },
     {
-      "text": "A chat makes a cartoon from a message.",
+      "text": "Describe them in a chat, get a cartoon: a chat makes a cartoon from a message.",
       "source": "https://moody.tools/ai-video-maker/ (the page was not opened in this shift)"
     }
   ],
@@ -28,8 +28,8 @@
     "Voice: Kokoro"
   ],
   "cta": {
-    "angle": "dare",
-    "words": "Pick two shapes that could never be one. Ask a chat for that cartoon.",
+    "angle": "question",
+    "words": "Which two shapes could never be one? Describe them in a chat, get a cartoon.",
     "at": 23.8
   },
   "seconds": 29.6,

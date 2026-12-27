@@ -124,11 +124,6 @@ def parts(source: bpy.types.Object) -> list[bpy.types.Object]:
     return [source, *(set(bpy.data.objects) - before)]
 
 
-def middle(part: bpy.types.Object, axis: int) -> float:
-    """The mean of a part's vertices on one axis."""
-    return sum(v.co[axis] for v in part.data.vertices) / max(1, len(part.data.vertices))
-
-
 def islands(source: bpy.types.Object) -> int:
     """How many separate solids a mesh is."""
     built = bmesh.new()
@@ -163,7 +158,7 @@ def build(folder: Path) -> dict:
     box("left", (LEFT - 0.2, -6, -1.6), (LEFT, BACK, 5), left)
     for height, deep, tall, paint in ((-1.6, 0.012, 1.15, low), (-0.45, 0.04, 0.06, rail), (1.62, 0.03, 0.04, rail)):
         box("trim", (LEFT, BACK - deep, height), (5, BACK, height + tall), paint)
-        box("trim", (LEFT, -6, height), (LEFT + deep, BACK, height + tall), paint)
+        box("trim", (LEFT, -6, height), (LEFT + deep, BACK - deep, height + tall), paint)
     box("floor", (LEFT, -6, -1.7), (5, BACK, -1.55), walnut)
     for radius, depth, height in ((0.72, 0.07, -0.035), (0.09, 1.5, -0.8), (0.34, 0.08, -1.51)):
         bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=radius, depth=depth, location=(0, 0, height))
@@ -258,6 +253,16 @@ def build(folder: Path) -> dict:
     return {"others": others, "fill": fill, "thing": thing, "core": core, "first": first, "second": second, "lines": lines, "lamps": lamps, "eye": eye}
 
 
+def slide(gone: float) -> tuple[float, float]:
+    """How far a pile of waste has gone, and how far it has dropped, `gone` of the way.
+
+    It slides straight along the direction its outline was pushed, which never passes through what stays, and drops
+    only once it is past the table.
+    """
+    far = 1.9 * gone
+    return far, 5.0 * max(0.0, far - 1.15) ** 2
+
+
 def pose(made: dict, job: dict) -> None:
     """Set the scene as one job asks."""
     eye = made["eye"]
@@ -265,6 +270,13 @@ def pose(made: dict, job: dict) -> None:
     target = Vector(job["target"])
     away = Vector((math.sin(turn_to) * math.cos(lift), -math.cos(turn_to) * math.cos(lift), math.sin(lift)))
     eye.location = target + away * 9
+    eye.data.shift_y = 0
+    if "rise" in job:
+        # a lens shift from a high level camera: the wall keeps its shape and the thing drops below the frame
+        away = Vector((math.sin(turn_to), -math.cos(turn_to), 0))
+        eye.location = target + away * 9
+        eye.location.z = job["rise"]
+        eye.data.shift_y = (target.z - job["rise"]) / job["tall"]
     eye.rotation_euler = (-away).to_track_quat("-Z", "Y").to_euler()
     eye.data.angle_y = 2 * math.atan(job["tall"] / 2 / 9)
     for lamp, power, walk in zip(made["lamps"], (job["a"], job["b"]), (job["walk"], 90)):
@@ -283,12 +295,12 @@ def pose(made: dict, job: dict) -> None:
     made["core"].hide_render = True
     for piece in made["first"]:
         piece.hide_render = stage == "thing" or first >= 1
-        side = math.copysign(1, middle(piece, 0))
-        piece.location = (side * first ** 2 * 3.0, -0.004 if first > 0 else 0.0, first ** 2 * 1.8)
+        far, drop = slide(first)
+        piece.location = (0, far, -drop)
     for piece in made["second"]:
         piece.hide_render = stage == "thing" or second >= 1
-        side = math.copysign(1, middle(piece, 1))
-        piece.location = (0, side * second ** 2 * 3.0, second ** 2 * 1.8)
+        far, drop = slide(second)
+        piece.location = (-far, 0, -drop)
     for line, shown in zip(made["lines"], job.get("lines", (False, False))):
         line.hide_render = not shown
 
