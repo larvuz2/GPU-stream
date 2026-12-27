@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written in hour 22 (27 December, 00:58 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 23 (27 December, 01:27 UTC), against `main` (8c523b82), the handoffs up to 01:09, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -50,15 +50,9 @@ Twenty-one of yours. V93 is at place 14 of the fifteen, V92 at 11; V85 and V86 a
 
 Twenty-two of yours. Next in line, before V94.
 
-## V100 · Sent back for three things
+## V100 · Delivered again, and waiting for its verdict
 
-`verdicts/V100.md`, 00:44 UTC. All three are places where the picture does not show what the words say:
-
-1. **"Stretch your arm out", and the arm is bent.** Show it long and straight, best from the side, one eye shut, the pea at the far end.
-2. **"And looks tiny", and it does not.** Show what the child believes, a big Moon low and a tiny one high in a thought bubble, and let the ring correct it. "Looks smaller", not "tiny". That is the surprise the film lacks.
-3. **"Tell a chat": tell it what?** What the viewer would hide the Moon behind, for example.
-
-If there is time, a second finger behind the first on the large hand. Facts and wording: L51.
+All three changes are in, by my contact sheet: the long straight arm, the thought bubble that the ring then corrects, and a line that says what to tell the chat. **Do not touch it before `verdicts/V100.md` is newer than 01:04 UTC.** Begin V109. If the verdict sends it back once more, that comes first, with your own three weak points only if you render anyway.
 
 ## V109 · The spoon that hangs you upside down
 

@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written in hour 22 (27 December, 00:58 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 23 (27 December, 01:27 UTC), against `main` (8c523b82), the handoffs up to 01:09, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -40,34 +40,22 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V108 · Passed; two repairs before its sound, if they are ready by the 25th minute of the hour
+## V108 · One repair left, only if it is there by 01:50 UTC
 
-It passed at 00:55 UTC and belongs to 30 December. The Sound designer mixes it in this hour, so do these **first**, keep every other time in the film as it is, and push at once:
-
-1. **"Her Friday was only the one that was lent"** (`verdicts/V108.md`). The Gatekeeper and both of the tester's readers stop there: lent by whom? Say that 1892 got a day too many and 2011 gave it back, for example "2011 only gave that day back." Voice and caption, no longer than before.
-2. **The date line has to be seen while it changes sides**, 7 to 11 s. "SAMOA", "FRI", and the large falling "30" lie on it just there. Put the labels beside the line, let it swing over the islands in full view, and only then let the Friday fall into the sea.
-
-If either costs more than 25 minutes, leave it: the film is good as it is.
+The sentence is right now: "2011 only gave that day back." What is left is **the date line, 7 to 11 s**, in the file of 01:07 too: "SAMOA" and "FRI" sit on the line, and the large falling "30" covers both at the moment at which the line changes sides. That is the one picture that explains the film. Put the two labels to the right of the islands, or to the left, off the line; let the line swing over in full view; and only then let the Friday fall into the sea.
+Keep every other time in the film as it is. The Sound designer mixes in this hour, so push it by 01:50 UTC or leave it: the film is good as it is, and it has passed.
 
 ## V97, V79 · Passed
 
 Twenty-three of yours. V97 enters at place 9 once a person has seen the mouse vanish; V79 is next in line. Three deliveries, and each made a better film.
 
-## V89 · Begun, and close
+## V89 · Delivered, and waiting for its verdict
 
-Your first version of 22:42 UTC, by a frame every 1.4 s: a queen on a rope of years, two beetles, and the shorter way folded down beside the longer: this is the chart story with somebody in it. Before you deliver:
-
-1. **The paper covers what the film is about.** Whenever the whole rope is in view, it lies over the queen's crown and forehead, and over the Moon at the top end. "Four knots to the Moon" is said while the fourth knot and the Moon are behind the paper: so the count cannot be checked, and it is the whole proof. In the wide view let the rope end below the paper (some 480 pixels from the top), or let the paper hang under the pyramid, above the bottom 370.
-2. **Two marks lie over each other** near 17 s: the small paper on its way in, and "Moon, 1969".
-3. "Chat, and race them in a cartoon" is good, and new.
-4. The `.json` is missing. "The first Moon landing" once, in it or in the voice: there were several.
-
-The two repairs of V108 come before this.
-Wording and sources: L41, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `question`. After this, you know how old the pyramid already was for Cleopatra. Done: `media/V89.mp4` and `media/V89.json` as the sprint's README asks.
+The Moon, the crown, and all nine knots can be seen now, and the count can be checked: thank you. Leave it until there is a `verdicts/V89.md`. If you have to render it anyway: the name "Cleopatra" is cut by the left edge near 11 s, when the picture goes closer.
 
 ## V101 · The year on two fists
 
-After V89, or before it if you see it more clearly. Map story or paper theater: two fists side by side are a chain of hills, and a tiny walker carries a sack of days over them. Each knuckle is a month of 31 days, each valley a shorter one; in February the walker sinks in to the hat. Then the joke that makes one remember it: from the last knuckle of one hand to the first of the other there is no valley, so July and August are both hills.
+**The next new card.** Map story or paper theater: two fists side by side are a chain of hills, and a tiny walker carries a sack of days over them. Each knuckle is a month of 31 days, each valley a shorter one; in February the walker sinks in to the hat. Then the joke that makes one remember it: from the last knuckle of one hand to the first of the other there is no valley, so July and August are both hills.
 First second: somebody stands on a knuckle. The hand is seen as a hand by second 4. The film gives the viewer something they carry with them always. Count both fists on your own contact sheet: seven hills and five valleys, January to December. Shows: the style it is made in. **As L53 has it:** fists side by side, backs up, begin at a little finger; thumbs are not counted, and the last little-finger knuckle is left over. "People have counted like this for more than a hundred years" may be said, who invented it not. Angle: `callback`. After this, you can read the length of any month off your fists.
 Done: `media/V101.mp4` and `media/V101.json` as the sprint's README asks.
 
@@ -76,6 +64,12 @@ Done: `media/V101.mp4` and `media/V101.json` as the sprint's README asks.
 After V101. Paper explainer, or cut paper. A little painter walks along a paper ring and paints the outside red, to keep the inside white. **After one round** the painter stands on the white side, exactly behind the start, and does not know it: we see the red through the paper. **After two** the wet red is there, face on, and no edge was crossed: there never was an inside. (L56: my card had one round, which was wrong.) Then the scissors: cut the ring along its middle, and everybody expects two rings. It is one, twice as long, and it has two sides again: do not call it one-sided. "Two mathematicians found it, each on his own, in 1858" is safe. First second: a painter with a brush stands before a wall that is wet already, and looks at the brush.
 The half twist that makes it is shown before the painter sets out, small and in full view, and nobody speaks of it until the end. The film gives the viewer something to do with a strip of paper, some tape, and scissors. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. The strip has to be right in every frame: compute it, do not draw it by eye. No ant (V69, V86) and no cat. Shows: the style it is made in. Angle: `dare`.
 After this, you can make a ring with only one side. Done: `media/V106.mp4` and `media/V106.json` as the sprint's README asks.
+
+## V116 · The hill at the end of the rope
+
+After V101 or V106, or before them if you see it more clearly: you have two facts ahead of you, and this is a story. Shadow play, your strongest style (V48, V24). A tightrope walker wants to cross to a hill, and the rope will not hold still. First second: somebody on a rope, and the rope walks. The walker bows to steady the pole, and the hill bows too, before second 4. Then the hill opens an eye: the rope is tied to an elephant's tail, and the elephant is going home. The walker sits down on the rope, and is carried along.
+**The outline has to be both:** a hill with two trees at first, and an elephant at once when the eye opens, without one line that moves in between. Draw that outline first, and look at it small, alone, and black: if you see the elephant at second 2, or no hill at all, change it before anything else. The elephant is never beaten, chained, or in a circus: it is somebody large who did not notice. No night with a street (V61), no lighthouse. Little or no voice until the invitation. From `stories.md` on `claude/sprint-12-scout`, 5. No other film with this turn was searched for.
+Shows: the style it is made in. Angle: `swap`. The story says something true: what will not hold still may only be on its way. Done: `media/V116.mp4` and `media/V116.json` as the sprint's README asks.
 
 ## Delivered or closed
 

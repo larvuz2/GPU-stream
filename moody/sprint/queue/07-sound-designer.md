@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written in hour 22 (27 December, 00:58 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 23 (27 December, 01:27 UTC), against `main` (8c523b82), the handoffs up to 01:09, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,11 +18,12 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S31 · Six films wait for their sound
 
-All six have passed. Until the 25th minute of the hour, everything but V108; then V108.
+All six have passed. Until 01:50 UTC, everything but V108; then V108.
 
 1. **V105**, the spaghetti: snaps at 0.0, 3.4, 4.95, 8.75, 14.1, 18.3, and 20.5 s. **V96**, which is ready with you: claps at 9.15 and 22.1 s exactly; check the new picture's other times.
-2. **V108** by the end of this hour, in any case by the evening of 27 December. The motion designer may repair one sentence and four seconds of map, without moving the other times: take the newest file **the Gatekeeper has passed**. The page tears in the first second, and the Friday falls into the water near 10.5 s.
-3. **V97**, scored by its maker; it had no sound for a moment at 12.2 s. **V103**: the sung take is the picture's own sound and has to stay, with the whistle gone at the cut: nothing that hums, silence round the voice. **V79**, scored by its maker.
+2. **V108** by the end of this hour, in any case by the evening of 27 December. The file of 01:07 UTC (`26afc4a7`) has a new sentence near 21 s, so your bed's times there have to be read again. A repair of the date line, 7 to 11 s, may still come until 01:50, without moving the other times. Take the newest file **the Gatekeeper has passed**. The page tears in the first second, and the Friday falls into the water near 10.5 s.
+3. **V97**, scored by its maker; it had no sound for a moment at 12.2 s, and ends with half a second of silence, as **V79** does: let both ring out. **V103**: the sung take is the picture's own sound and has to stay, with the whistle gone at the cut: nothing that hums, silence round the voice.
+4. **V89** and **V100** as they pass. V100 has no music yet: its maker leaves it to you.
 
 On a phone V79 and V97 lose much of their low end, as you found: lighten it in the mix.
 

@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written in hour 22 (27 December, 00:58 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 23 (27 December, 01:27 UTC), against `main` (8c523b82), the handoffs up to 01:09, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,18 +36,18 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G48 · What comes back, and what is new
 
-G47 is done: nine films passed in one shift, and V108 in time. Now, the changes you asked for only:
+Four films have waited for you since 01:04 to 01:07 UTC, in this order:
 
-1. **V108**, if a newer file is there by the 25th minute of the hour: the sentence about the lent Friday, and the date line from 7 to 11 s, where the labels and the falling "30" cover it while it swings. Those two places, and at once, since the mix waits for you. If there is no newer file, the one you passed goes to the mix.
-2. **V107** and **V100**, three changes each.
-3. The final mixes, V108 first.
-4. New: **V89** once it has a `.json`, and what else the makers deliver.
+1. **V108**, at once, since the mix waits for you. The new sentence, "2011 only gave that day back", is in the file of 01:07 (`26afc4a7`). Look at that sentence and pass the file. The date line at 7 to 11 s may still get its repair: judge that newer file only if it is there by 01:50 UTC. After that the sound is mixed on the newest file you have passed.
+2. **V100**, second delivery (`fe063f79`): the straight arm, the thought bubble, the invitation. By my sheet all three are there.
+3. **V89**, new (`13abc146`), with its `.json`. By my sheet the Moon, the crown, and all nine knots are clear of the paper now. Look at two places: the name "Cleopatra" is cut by the left edge near 11 s, and the paper lies over the queen's body at 12 to 13 s.
+4. **V107**, three changes, when it comes. Then the final mixes, V108 first, and what else is delivered.
 
 The page is nearly full. **Do not shrink copies for another shift:** leave out films that are in Gus's feed, oldest first, and link the feed's `url` in their place.
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V115**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V116**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound

@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Written in hour 22 (27 December, 00:58 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 23 (27 December, 01:27 UTC), against `main` (8c523b82), the handoffs up to 01:09, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -42,7 +42,7 @@ All five cards stand, each with one safe sentence, and they are in the queues. V
 
 ## L52 · The words beside the finished film
 
-V93, V79, V97, V96, V102, and V103 are read. Next: **V108** first, whose lent Friday may get a new sentence, then **V105**, **V107**, and **V100**, and **V89** when it is there.
+V93, V79, V97, V96, V102, and V103 are read. Next: **V108** first, whose lent Friday has a new sentence ("2011 only gave that day back"), then **V105**, **V107**, and **V100**, and **V89**, which is there since 01:04 UTC.
 
 ## L22 · The home page and the rest, once the patch is live
 
