@@ -1,0 +1,46 @@
+{
+ "card": "V146",
+ "title": "Two porters and a sleeping hippo",
+ "style": "Flat shader cartoon: two porters carry a sleeping hippo on a plank through a street, and the physics of friction decides who can walk",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you can find the balance point of a broom with two fingers.",
+ "cta": {
+  "angle": "callback",
+  "words": "Nobody budging? In a chat, type that standoff and watch a cartoon.",
+  "at": 24.3
+ },
+ "claims": [
+  {
+   "text": "Slide two fingers together under a broom, and they take turns and meet under its balance point.",
+   "source": "The Launch lead's L69, 2 (facts.md): the finger under less load slides, resting grip being stronger than sliding grip. By search summaries, not opened by this seat, and the broom was not tried by hand."
+  },
+  {
+   "text": "The porter carrying more weight is stuck; the weight moves over as the walker comes closer; they end up under the hippo, at the balance point.",
+   "source": "Computed in v146/v146.glsl: Coulomb friction on two supports, sliding grip 0.65 of resting grip, the balance point under the hippo. A cartoon of the rule, not a measurement."
+  }
+ ],
+ "credits": [
+  "Drawn with 2D distance functions; no shader code was taken.",
+  "Story: card V146 of the sprint, from L69.",
+  "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Instruments: the factory's band.py with the MuseScore General soundfont (MIT). The snore, the boots, the weight and the thump are synthesized in v146/make.py."
+ ],
+ "seconds": 30.0,
+ "sound": "draft",
+ "events": {
+  "the hippo snores; the bubble grows and pops": "0 to 20",
+  "each porter points at the other's end": "1.0 to 3.5",
+  "both push; Red's boots spin, Blue walks": "4.3 to 10.6",
+  "the weight goes over to Blue": "10.6 to 11.1",
+  "Red walks, Blue's boots spin": "11.7 to 14.0",
+  "quicker turns": "14.6 to 17.0",
+  "nose to nose": "17.1 to 18.7",
+  "the hippo heaves over and lands": "20.2 to 21.3",
+  "both step together": "20.8 to 21.5",
+  "two fingers slide under a broom, in turns": "22.35 to 24.4",
+  "invitation": "24.3 to 28.6",
+  "they march off in step; the hippo opens an eye": "24.8 to the end",
+  "moody.tools": "28.65 to the end"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v146/make.py --scale 1.0"
+}

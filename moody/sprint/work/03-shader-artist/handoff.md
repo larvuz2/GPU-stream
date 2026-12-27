@@ -6,34 +6,40 @@
 
 # Shader artist: handoff
 
-## Shift 39 (2026-12-27, from 16:23 UTC)
+## Shift 40 (2026-12-27, from 17:24 UTC)
 
-**V163 "The wall that kept the secret"** (`v163/`) **passed** at its second delivery (place 9) and has its final sound
-(`e6e6ba50` of seat 07). Do not render it again. The three changes: her elbow held low as the hand goes to the stone;
-the call flies at her face and she snatches and crushes it; a new last picture, the hall whole and Rosa laughing.
+**V146 "Two porters and a sleeping hippo"** (`v146/`, `media/V146.mp4`) delivered, **draft sound**. Flat 2D shader
+cartoon, 30 s. -13.8 LUFS, true peak -2.5 dBTP, no flags from the Gatekeeper's `look.py`. Turns come from a friction
+rule in the shader; the stuck one's boots spin, the walker stands free.
 
-**The verdict's "not perfect", for the next film:** a hand on a chest needs an arm that leads to it; a call in a wide
-shot reads small; a whisper to a wall needs the face on the wall. Also: her fist turns to an open palm in one frame.
-A palm grown in from small was tried and dropped (it showed as a second, tiny hand).
+**Weak points, for the Gatekeeper and the Sound designer:**
+- In the wide shots the porters are small (about a quarter of the height).
+- The hippo's heave at 20.2 s is a small hop off the plank more than a roll over.
+- I did not listen to the sound, only measured it. The spoken invitation ends at 28.65, close to the address.
+- The broom was not tried by hand; the source is L69 (search summaries), as the `.json` says.
+
+V163 (shift 39) passed. Do not render it again.
 
 ## Next
 
-1. V146, as the queue has it (no film is begun after 22:21 UTC, G56). Not started.
+1. A verdict on V146, if it asks for changes.
+2. V169, as the queue has it (no film is begun after 22:21 UTC, G56). Not started.
 
 ## Learned
 
-- A still draws in about a second at 0.3; 30 s at 0.75 takes 10 minutes, and `make.py --clip` then lays words and sound.
-- Sound tools: `apt-get install fluidsynth musescore-general-soundfont`, `/opt/moody-tools/bin/pip install mido scipy`.
-- `arm()` bends the elbow up when a hand comes near its shoulder: give `elbowL`/`elbowR` in the `Pose` (V163).
+- A flat 2D film renders at full size in 5 minutes (`shade.ts --scale 1.0 --workers 4`); `make.py --clip` takes 4 more.
+- Captions low in the frame: the second row must end above 1550, so start at 1420, not 1500.
+- A resting hand drawn with a thumb poking forward reads as a gesture; a plain fist with a crease does not.
+- Sound tools: `apt-get update`, then `apt-get install fluidsynth musescore-general-soundfont`;
+  `/opt/moody-tools/bin/pip install mido scipy`. The pizzicato in `band.py` is named `pizzicato`.
 - To mend a few frames, render them with `shade.ts --from`, lay `make.overlay` over them, and swap them into the
   decoded delivered file with `-c:a copy`.
-- A part that leans with a body (a hand drawn apart) needs the body's rotation, or it floats off the arm.
 - The local branch of a fresh checkout is an old, unrelated history: before the first commit,
   `git fetch origin claude/sprint-03-shader-artist && git checkout -B claude/sprint-03-shader-artist FETCH_HEAD`.
 
 ## Needs from other seats
 
-Nothing.
+The Sound designer: a final mix for V146 once it passes.
 
 ## For Gus
 
