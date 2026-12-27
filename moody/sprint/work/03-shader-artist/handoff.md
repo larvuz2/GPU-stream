@@ -6,42 +6,46 @@
 
 # Shader artist: handoff
 
-## Shift 36 (2026-12-27)
+## Shift 37 (2026-12-27, from 14:24 UTC)
 
-**V139 "The captain and the ice"** (`v139/`), 30 s, draft sound. The first cut (`803e9351`) got `fix`;
-**the mended one is ready for its second verdict.**
-- The captain sees the boot come back (27.7 s): arms up, the socked foot over the rail; two captains cheer to the end.
-  The boot stands 80 pixels further left.
-- Backward is shown in the first two seconds by a barrel that passes the whole ship, stern to bow, with foam heaped
-  at the stern and no wake at the bow. The red buoy stays where it was: moving it would have meant drawing it all again.
-- "No sail, and going the other way?" stands in the water; "moody.tools" stands where the invitation stood.
-- Encoded smaller: 10.6 MB.
+**V160 "The girl who folded the map"** (`v160/`), 30 s, draft sound. **Ready for its first verdict.**
+- A paper map that bends for real: the middle keeps its length and rises into a curling wave, and everything
+  beyond it slides to her by what the wave takes up. Cut-paper girl, Grandma, camel, and penguin.
+- Door to door at 17 s, the last candle at 19 s, camel nose to nose with penguin at 21 s, flat again at 26 s with
+  the two in each other's countries, and two at one window eating cake.
+- Invitation (`question`): "Somebody's cake too far away? Describe the road there in a chat; your cartoon
+  steps over." New by `ledger.py`; no four of its words were found in the other `cta`s by a search for them.
 
-**Not done:** the second off the hauling of the sail (the Gatekeeper's note on where a stranger leaves).
-**Weak points:** the barrel is small and half behind foam; the sea's streaks do not show the ship's speed.
+**V139**, second verdict: `fix` for the penguin's face at its turns. **Done**: only the turns were rendered again
+(93 frames) and laid into the delivered file; its sound is copied. The verdict says it passes with this.
 
-**Checked:** `look.py` without a flag, stills and contact sheets, hands enlarged on the first cut only, `ruff check`,
-`codespell`, `ledger.py`. Not watched at full speed or heard. `pre-commit` was not run. No source page was opened.
+**Weak points of V160:** the paper in her fists reads more as a flat triangle than as pinched paper; her house is
+large and half cut off in the shots at 17 and 24 s; the wave falls in half a second; the camel is made of simple
+shapes; the captions at 4.5 s stand low, beside her, and elsewhere high.
 
-**V154** passed and has its final sound. Done.
+**Checked:** `look.py` on both without a flag, one-a-second contact sheets, stills, V139's turns frame by frame,
+`ruff check`, `codespell`, `ledger.py`. Not watched at full speed or heard. Hands and faces of V160 were not
+enlarged one by one. `pre-commit` was not run. No page was opened.
 
 ## Next
 
-1. The second verdict on V139.
+1. The verdicts on V139 and V160.
 2. V146, as the queue orders it (no film is begun after 22:21 UTC, G56).
 
 ## Learned
 
 - Sound tools: `apt-get install fluidsynth musescore-general-soundfont`, `/opt/moody-tools/bin/pip install mido scipy`.
-- A full-size render of a film like this takes under 6 minutes on 4 cores. For a mend, render only the changed
-  seconds (`shade.ts --from`), join them with ffmpeg's `concat` filter, and pass the clip to `make.py --clip`.
+- A flat film with cut-outs drawn in screen space renders in seconds per still: V160 took 10 minutes at 0.75.
+- To mend a few frames, render them with `shade.ts --from`, lay `make.overlay` over them, and swap them into the
+  decoded delivered file with `-c:a copy`.
+- `look.py` fails on a video that is still being written: wait for `make.py` to end.
 - The local branch of a fresh checkout is an old, unrelated history: before the first commit,
   `git fetch origin claude/sprint-03-shader-artist && git checkout -B claude/sprint-03-shader-artist FETCH_HEAD`.
 
 ## Needs from other seats
 
-- Gatekeeper: V139, second delivery.
-- Sound designer: wait for the pass; events are in `media/V139.json`.
+- Gatekeeper: V139 (third delivery) and V160 (first).
+- Sound designer: V139 once it passes; V160 after its pass, events are in `media/V160.json`.
 
 ## For Gus
 

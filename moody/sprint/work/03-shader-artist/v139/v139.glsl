@@ -248,12 +248,13 @@ void penguin(vec2 p, float t, float back, float shy, float peep) {
     inked(black, body);
     paint(vec3(0.97, 0.98, 1.0), sdEll(q - vec2(0.008 * face, 0.047), vec2(0.028, 0.041)));
     vec2 h = q - vec2(0.004 * face, 0.102);
-    h.x *= face;
+    h.x /= (face < 0.0 ? -1.0 : 1.0) * max(abs(face), 0.35);
     paint(vec3(0.97, 0.98, 1.0), sdEll(h - vec2(0.011, 0.000), vec2(0.018, 0.019)));
     vec2 ey = h - vec2(0.012, 0.005);
     paint(LINE, length(ey) - 0.0065);
     paint(vec3(1.0), length(ey - vec2(0.002, 0.002)) - 0.0022);
-    float lid = max(shy * 0.55, step(0.93, fract(t * 0.43)));
+    // shut while the head is turned to us, so the jump from one side to the other is a blink
+    float lid = max(max(shy * 0.55, step(0.93, fract(t * 0.43))), step(abs(face), 0.35));
     paint(black, max(length(ey) - 0.0075, 0.0065 - 0.013 * lid - ey.y));
     inked(vec3(1.0, 0.62, 0.12), limb(h, vec2(0.024, -0.004), vec2(0.050, -0.010 - 0.014 * shy), 0.008, 0.002));
     paint(mix(gC, vec3(0.98, 0.35, 0.40), 0.75 * shy), sdEll(h - vec2(0.010, -0.012), vec2(0.009, 0.006)));
