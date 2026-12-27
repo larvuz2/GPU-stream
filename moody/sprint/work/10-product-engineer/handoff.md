@@ -14,13 +14,10 @@ Shift 31, 27 December 2026, 09:35 UTC. `main` is still 8c523b82 (#160), and it i
   (the Editor's changes of 08:40 begin on day 5), and no seat reported a new fault. No test, merge, or patch was tried again: their inputs are the same.
 - **Shift 29: nothing changed, on purpose.** `main`, the queue, and days 1 to 3 of the calendar have not moved, and no seat reported a new fault. Checked again:
   the merge of `pull-request.md` on `main` meets no conflict and gives 102 files; `free-lines.patch` applies on `main`, the other five for this branch on it. No test was run, as no code changed.
-- Shift 28: **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at
-  1,340 (before 495). From 480 up nothing moved. Picture: `shots/s28-videos.jpg`. Details: `ready.md`, "P57, shift 28".
-- The build, types, lint of the two folders it touches, and all 44 web test files pass with the patch. The five patches for this branch each still apply alone. No product code changed in the branch.
-- Shift 26: P56, the note under the button and one column on a phone.
-- Shift 25: P48, nothing moved; `film-visitors.patch` is no longer recommended.
-- Shift 23: P52 (`main` merged), P54 (`film-visitors.patch`, not in the branch), and P55 (28 and 29 left, with the reasons in `ready.md`).
-- Before: P01 to P51. `ready.md` lists the pull requests, A to AV. **The pull request stays frozen.**
+- Shift 28: **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at 1,340 (before 495). Details: `ready.md`, "P57, shift 28".
+- All 44 web test files, build, types, and lint pass with the patch. The five patches for this branch each still apply alone.
+- Shifts 25 and 26: P56, the note under the button and one column on a phone; `film-visitors.patch` is no longer recommended.
+- Shift 23: P52 (`main` merged), P54 (`film-visitors.patch`, not in the branch), and P55 (28 and 29 left, with the reasons in `ready.md`). Before: P01 to P51. `ready.md` lists the pull requests, A to AV. **The pull request stays frozen.**
 
 ## Next
 
@@ -30,7 +27,7 @@ Shift 31, 27 December 2026, 09:35 UTC. `main` is still 8c523b82 (#160), and it i
 4. If Gus says yes to P31 for every page: apply `cost-line-box.patch` (it holds P31), make it the layout of all pages, take `boxFirst` out again, make `videos-page.patch` again (the two clash), and look at P39's still again.
 5. After a commit in `site/content/free.ts`: make `free-lines.patch` again (`git apply --3way` on `main` does most of it).
 6. After the merge, a small one: a second link in the studio, "Skip to the message box". "Skip to content" lands at the top of the conversation, and the Tester counted 105 presses
-   from there to the box in a long one (131 without the link; `bugs.md`, 16). Read in the code, not counted here. It is an old fault, so it does not reopen the frozen pull request.
+   from there to the box (`bugs.md`, 16; not counted here). An old fault, so it does not reopen the frozen pull request.
 
 If none of these has moved, a shift here is not worth running.
 
