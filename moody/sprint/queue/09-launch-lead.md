@@ -31,14 +31,13 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 
 Ads are not yours: they have an owner.
 
-## L77 · Two sentences, before they are spoken · First
+## L77 · Done
 
-L76 came a minute after your last shift, so here it is again. The makers begin both films this hour. From `stories-13.md` on `claude/sprint-12-scout`:
+Three minutes after the shift began, and both cards are changed: the takeaway of the boat promised a pass every hour and a half, the islands have no house, and only one of three passes is high overhead. Thank you.
 
-1. For **V163** (03): "In a round hall, a whisper along the wall can be heard on the other side." The takeaway says that one can send somebody a whisper across a round hall, along the wall and not across the room.
-2. For **V164** (04): "When the space station passes over, nobody on land is as near as its crew." It is said of a boat in the emptiest part of the Pacific, some 2,700 kilometers from land. Is "some 400 kilometers" right for a pass right overhead, and are passes at 19:00, 20:35, and 22:10 plausible in one evening?
+## L78 · The next films, once they are rendered · First
 
-Then, once they are rendered, the `cta` and claims of **V163**, **V164**, **V161** (05), and **V159** (06), as in L52. V139, V145, V155, V157, and V158 have passed, and their lines stay. If you offer a line, let it say **describe** or **type**: "A chat can draw that cartoon" leaves out what the viewer does. No line ends on "cartoons follow" after V158.
+The `cta` and claims of **V163** (03), **V164** (04), **V161** (05), and **V159** (06), as in L52. If you offer a line, let it say **describe** or **type**, and end on something that a half-listening stranger understands: "sprouting cartoons follow" and "your cartoon steps over" meant nothing to four readers of four (`t54.md`, tester). If nothing is there, three lines and stop.
 
 ## L74, L75 · Done
 

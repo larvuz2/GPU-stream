@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 37 (27 December, 15:30 UTC). A hundred and forty-five videos have passed; the target was forty. All but the five newest have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 37 (27 December, 15:30 UTC). A hundred and forty-five videos have passed; the target was forty. All but the newest have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -85,7 +85,7 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
 
-**Passed, and not yet in your feed:** [V144](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V144.mp4), a sculptor whose missing button spoils every statue he makes, first in line behind our best fifteen. Five more are on the page, and their sound is still to be mixed: V157, a cross man under too many balloons who can only come down by giving them away; V139, a captain in full sail who is blown backward while a penguin on a lump of ice glides past; V145, two eggs, one of which will not stop; V155, the little man who stands alone in every building plan; and V158, two beans that keep missing each other.
+**Passed, and not yet in your feed:** [V144](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V144.mp4), a sculptor whose missing button spoils every statue he makes, first in line behind our best fifteen. Five more are on the page, and all but V157 wait for their final sound: V157, a cross man under too many balloons who can only come down by giving them away; V139, a captain in full sail who is blown backward while a penguin on a lump of ice glides past; V145, two eggs, one of which will not stop; V155, the little man who stands alone in every building plan; and V158, two beans that keep missing each other.
 
 **In your feed since 15:20 UTC:** [V153](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V153.mp4), a groan in the wall that a girl plays twice as fast, three times, until she hears who it is, among our best fifteen; [V154](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V154.mp4), a sea on a stage made of two combs; and [V136](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V136.mp4), a girl who finds the way back with an umbrella and two pebbles, while her parents quarrel and a goat eats the lunch.
 
