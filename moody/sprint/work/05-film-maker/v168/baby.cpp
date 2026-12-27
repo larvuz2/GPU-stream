@@ -258,6 +258,17 @@ static void room(float day) {
     oval({820, 1000 - 440 * day}, 70 * day, 70 * day, rgb(0xfff0a8), 0, day);
     line({820, 420}, {820, 900}, 8, 8, CREAM, 2);
     line({640, 660}, {1000, 660}, 8, 8, CREAM, 2);
+    if (T > 2.15f) {  // the pane the third howl cracked
+        float g = ease(2.15f, 2.3f);
+        V hit{748, 565};
+        static const V kink[5] = {{722, 500}, {790, 512}, {784, 622}, {706, 604}, {690, 548}};
+        static const V edge[5] = {{690, 424}, {814, 470}, {808, 656}, {646, 640}, {646, 520}};
+        for (int i = 0; i < 5; i++) {
+            V mid = mix(hit, kink[i], g);
+            line(hit, mid, 3, 2.5f, CREAM, 0, .9f);
+            line(mid, mix(mid, edge[i], g), 2.5f, 1, CREAM, 0, .9f);
+        }
+    }
     float sway = 10 * std::sin(T * 1.7f);
     for (float k : {-1.f, 1.f}) {
         float x = 820 + k * 200;
@@ -275,29 +286,22 @@ static void room(float day) {
     for (int i = 0; i < 6; i++) line({-900, 1545.f + i * i * 16}, {2000, 1545.f + i * i * 16}, 3, 3, INK, 0, .35f);
     oval({540, 1590}, 430, 90, mix(TEAL, NIGHT, .2f), 3);
 }
-// Rings of noise going out from `c`, stronger with `k`.
+// Strokes of noise flying out to both sides of `c`, stronger with `k`.
 static void din(V c, float k, float r0) {
     for (int i = 0; i < 3; i++) {
-        float u = std::fmod(T * 1.9f + i / 3.f, 1.f), r = r0 + 330 * u;
+        float u = std::fmod(T * 2.3f + i / 3.f, 1.f), r = r0 + 260 * u;
         for (float side : {0.f, PI})
-            arc(c, r, r, side - .4f, side + .4f, 4 + 5 * k, CREAM, (1 - u) * k);
+            for (float a : {-.42f, 0.f, .42f}) {
+                V d = unit(side + a);
+                line(c + d * r, c + d * (r + 30 + 45 * k), 3 + 7 * k, 1.5f, CREAM, 0, (1 - u) * min(1.f, k + .2f));
+            }
     }
 }
-
 // Very near: the open mouth, and two parents blown back by it.
 static void wail() {
     float again = ease(1.15f, 1.35f), shake = std::sin(T * 47) * (5 + 6 * again);
     cam(540 + shake, 960, 1.0f + .06f * ease(0, 3.2f) + .05f * pulse(1.15f, .4f) + .06f * pulse(2.15f, .4f));
     room(0);
-    if (T > 2.15f) {  // at the third howl a pane cracks
-        float g = ease(2.15f, 2.3f);
-        V hit{730, 540};
-        for (int i = 0; i < 7; i++) {
-            V mid = hit + unit(i * .9f + .3f) * (75 * g), end = mid + unit(i * .9f + (i % 2 ? .9f : -.2f)) * (80 * g);
-            line(hit, mid, 6, 4, CREAM);
-            line(mid, end, 4, 2, CREAM);
-        }
-    }
     float out = 30 * ease(0, .5f) + 80 * again + 45 * ease(2.15f, 2.35f);
     Pose mum, dad;
     mum.lean = -55 - out * .4f, mum.blown = -1, mum.hand[0] = {-200, -500 - out * .3f}, mum.hand[1] = {110, -470 - out * .5f};
@@ -333,12 +337,12 @@ static void noises() {
     if (step == 2) {  // the officer at the window, cheeks full
         Pose o;
         o.hand[0] = {-120, -395}, o.hand[1] = {-35, -390};
-        Held h = person(POLICE, {670, 1210}, 1.05f, o, {.12f, -.5f, 0, 0});
-        V mouthpiece = h.head + V{-22, 44}, bell{360 + 30 * std::sin(T * 9), 640};
+        Held h = person(POLICE, {730, 1500}, 1.42f, o, {.12f, -.5f, 0, 0});
+        V mouthpiece = h.head + V{-22, 44}, bell{400 + 30 * std::sin(T * 9), 640};
         line(mouthpiece, bell, 9, 15, rgb(0xffc65c), 3.5f);
         poly({bell + V{6, -20}, bell + V{-78, -78}, bell + V{-96, 26}, bell + V{-4, 14}}, rgb(0xffc65c), 4);
         line(mix(mouthpiece, bell, .5f), mix(mouthpiece, bell, .5f) + V{6 * std::sin(T * 12), 90}, 8, 14, RED, 3);
-        for (float k : {-1.f, 1.f}) oval(h.head + V{k * 34, 30}, 22, 20, mix(SKIN, RED, .35f), 2);
+        for (float k : {-1.f, 1.f}) oval(h.head + V{k * 58, 28}, 25, 23, mix(SKIN, RED, .3f), 0, .75f);
         fist(h.left, 1.05f);
     }
     person(MOTHER, {195, 1500}, 1.1f, mum, fm);
@@ -416,12 +420,13 @@ static void freeze() {
     p.crouch = 24 * jump + 10;
     p.lean = -30 * back;
     float hush = ease(13.0f, 13.3f);
-    p.hand[0] = T < 13.35f ? mix(V{-110, -215 - 40 * jump}, V{-150, -340}, back) : mix(V{-150, -340}, V{-105, -215}, ease(13.35f, 13.6f));
-    p.hand[1] = mix(V{105, -250 - 30 * jump}, V{14, -232}, hush);
+    p.hand[0] = T < 13.35f ? mix(V{-110, -215 - 40 * jump}, V{-150, -340}, back) : mix(V{-150, -340}, V{-120, -180}, ease(13.35f, 13.6f));
+    p.hand[1] = mix(V{105, -250 - 30 * jump}, V{1.25f * p.lean + 3, -230}, hush);
     V f{660 - 24 * jump, 1520 - 40 * jump};
     Face fc{1.2f + .25f * breath, -.6f * breath, T > 13.2f ? 0.f : .3f * breath, T > 13.2f ? .5f : 0, {-1, .5f - .7f * back * (1 - ease(13.1f, 13.4f))}};
     Held h = person(BURGLAR, f, 1.15f, p, fc);
-    box(400, 1146, 556, 1168, WOOD, 3.5f);  // the little shelf it came from
+    box(400, 1146, 560, 1172, CREAM, 4);  // the little shelf it came from
+    for (float x : {425.f, 535.f}) poly({{x - 12, 1172}, {x + 12, 1172}, {x, 1225}}, CREAM, 3.5f);
     candlestick(T < 13.35f ? mix(h.left + V{0, 50}, V{486, 1146}, ease(12.8f, 13.3f)) : V{486, 1146}, 1.0f);
     if (T < 13.35f) fist(h.left, 1.15f);
     if (hush > .7f) line(h.right + V{0, -9}, h.right + V{-2, -52}, 9, 8, SKIN, 2.5f);
@@ -536,6 +541,9 @@ static void pram(V f, float s, C hood, int babies) {
         for (float k : {-1.f, 1.f}) bend(b + V{k * 11 - 6, -4} * s, b + V{k * 11, -9} * s, b + V{k * 11 + 6, -4} * s, 2.5f * s, INK);
     }
     blob({f + V{-82, -112} * s, f + V{0, -96} * s, f + V{82, -112} * s, f + V{56, -48} * s, f + V{-56, -48} * s}, hood, 4);
+    blob({f + V{86, -108} * s, f + V{88, -168} * s, f + V{50, -192} * s, f + V{18, -176} * s, f + V{52, -150} * s, f + V{58, -108} * s}, mix(hood, INK, .2f), 4);
+    for (float k : {-1.f, 1.f})
+        for (int i = 0; i < 4; i++) line(f + V{k * 52, -24} * s, f + V{k * 52, -24} * s + unit(i * PI / 2 + f.x * .02f) * (20 * s), 3 * s, 3 * s, IRON);
 }
 // His own door at night, and down the whole street the parents with prams; the officer last, with twins.
 static void queue_() {
@@ -556,12 +564,20 @@ static void queue_() {
     box(800, 800, 1300, 1430, rgb(0x8a5a66), 5);
     box(850, 930, 1010, 1430, mix(rgb(0xffd98a), WOOD, .1f), 6);
     glow({930, 1200}, 380, rgb(0xffd070), .5f);
-    // the line with his shirt, over the door
-    bend({700, 770}, {900, 850}, {1100, 790}, 4, CREAM);
-    float sw = 8 * std::sin(T * 2);
-    V sh{905, 815};
-    blob({sh + V{-70, 0}, sh + V{70, 0}, sh + V{92, 40}, sh + V{52, 52}, sh + V{48 + sw, 120}, sh + V{-48 + sw, 120}, sh + V{-52, 52}, sh + V{-92, 40}}, CREAM, 4);
-    for (int i = 0; i < 3; i++) line(sh + V{-46 + sw * i / 3, 28.f + 30 * i}, sh + V{46 + sw * i / 3, 28.f + 30 * i}, 7, 7, IRON);
+    // his striped shirt, pegged to a line beside the door
+    bend({420, 700}, {760, 800}, {1120, 690}, 5, CREAM);
+    float sw = 9 * std::sin(T * 2);
+    V sh{690, 752};
+    for (float k : {-1.f, 1.f}) {
+        line(sh + V{k * 62, 22}, sh + V{k * 122 + sw, 96}, 27, 20, CREAM, 4);
+        for (float t : {.45f, .75f}) {
+            V c = mix(sh + V{k * 62, 22}, sh + V{k * 122 + sw, 96}, t);
+            line(c + V{-19, 13 * k}, c + V{19, -13 * k}, 6, 6, IRON);
+        }
+    }
+    poly({sh + V{-74, 0}, sh + V{-24, 0}, sh + V{0, 24}, sh + V{24, 0}, sh + V{74, 0}, sh + V{66 + sw, 176}, sh + V{-66 + sw, 176}}, CREAM, 4);
+    for (int i = 0; i < 4; i++) line(sh + V{-62 + sw * i / 4, 52.f + 32 * i}, sh + V{62 + sw * i / 4, 52.f + 32 * i}, 8, 8, IRON);
+    for (float k : {-58.f, 58.f}) box(sh.x + k - 9, sh.y - 26, sh.x + k + 9, sh.y + 14, WOOD, 3);
     Pose b;
     b.night = true, b.hand[0] = {-130, -180}, b.hand[1] = {100, -190};
     float yawn = pulse(25.1f, 1.0f);
