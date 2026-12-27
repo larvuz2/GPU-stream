@@ -16,7 +16,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V117, V120, V121, V127, V129, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V119**, one thing with two shadows, at `072b7463` | fix, first time | hide the block until 10.4 s, keep it on the table in the second cut, the invitation |
 | **V123**, wrinkled fingers, at `dfcca0b7` | fix, first time | the hand in the water while the message runs, the foam that hangs in the air; the wrinkles are done |
-| **V126**, the lamp that looked up, at `647af471` | fix, first time | the door that does not open, the curtain that vanishes, the last words on the lamp |
+| **V126**, the lamp that looked up, at `63dd3cee` | fix, first time | the door that does not open, the curtain that vanishes, the last words on the lamp |
 | **V128**, it came back, at `3a1c1c41` | fix, first time | the bottle in his hand, the mast that flies by itself, he does not sit |
 | **V130**, the statue that moved, at `74f4e84e` | fix, first time | the nest told in the first frame, the address to the end, "shading" at night |
 | L34, name and bio | fix | take out "every" |
