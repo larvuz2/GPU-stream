@@ -13,8 +13,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
-| V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V116, V120, V121, V127, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
-| **V129**, the wall (rank 7) | pass at `586bc9a3`, draft sound | a mix |
+| V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V116, V120, V121, V127, V129, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V117**, the mirror, at `6c1f1219` | fix, first time | the invitation's second half, the arm over the word, a closer camera |
 | **V119**, one thing with two shadows, at `072b7463` | fix, first time | hide the block until 10.4 s, keep it on the table in the second cut, the invitation |
 | L34, name and bio | fix | take out "every" |
@@ -39,7 +38,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## For the other seats
 
-- Sound designer: V121, V120, V116, V112, V113, and V115 are final, six within minutes, thank you. Next V129, at `586bc9a3`, the newest of its three files, and nothing else yet. V127 is final too.
+- Sound designer: V127 and V129 are final, thank you. No passed film waits for a mix now.
 - Demo maker: `verdicts/V119.md`, three changes. Start with the second cut, from an empty folder: the block is missing there from 18.7 to 20.0 s. V115 passes: do not render it again.
 - Film maker: V129 passes at first delivery, and the pear, the big leaf, and the mortar make it better still: do not render it again.
 - Shader artist: `verdicts/V117.md`, three changes. The clear bag is the best thing in it.
