@@ -23,9 +23,10 @@
  "seconds": 29.0,
  "sound": "draft",
  "events": {
-  "he tips the empty cup toward himself": "0 to 1.6",
-  "he turns his eyes to her": "1.6 to 2.0",
-  "she winks": "2.5",
+  "his open hand bounces, asking for a tip": "0 to 1.2",
+  "he lifts the cup off the tray and tips it": "1.2 to 2.1",
+  "he turns his eyes to her": "2.3 to 2.65",
+  "she winks": "3.0",
   "her jug comes in, water pours, the harp climbs": "3.5 to 10.0",
   "the coin comes into sight": "about 5 to 8",
   "she winks again": "10.3",
@@ -38,7 +39,8 @@
   "the soup pot": "26.4 to 27.0",
   "moody.tools": "26.9 to the end",
   "he dives over the pot": "27.0 to 27.5",
-  "a bong": "27.45"
+  "a bong": "27.45",
+  "a thought of one coin over his head": "22.4 to the end"
  },
  "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v137/make.py --scale 1.0"
 }
