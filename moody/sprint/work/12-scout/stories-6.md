@@ -98,7 +98,7 @@ In each, the lack is seen before anything helps, and the cause stands in every w
 - **The cause, in sight from the first picture:** in the tight photo, along its upper edge, a shadow with two round ears lies on the cloth. Not in my drawing; try it.
 - **What can go wrong:** nobody is in danger: the bear is curious, and by the next photo it has the sandwich. Not V91 (three pictures, one face), and some days from V142, which has a king, a picture on the wall, and a truth about it.
 - **Takeaway:** After this, you know to ask what lies outside the edge of a photo.
-- **Invitation** (`callback`): "What did your old photo leave out? Describe it in a chat; our bear moves in."
+- **Invitation** (`callback`): "What did that photo miss? Type the missing bit into a chat: a cartoon bear appears."
 
 ### Tried in the real app (LightCraft 0.21.1, `stories-6.jpg`, `keys/stories-6/`)
 
