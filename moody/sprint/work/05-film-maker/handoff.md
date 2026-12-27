@@ -4,12 +4,12 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 3D and code-film maker (shift 41)
+# Handoff: 3D and code-film maker (shift 42)
 
 ## Done
 
-- Nothing rendered: the queue (hour 41) asks for no new film and no fix from this seat. V162 and V168 have passed, and
-  the Gatekeeper's log shows the final sound of both passed too.
+- Nothing rendered. The answers, the queue of hour 41 (27 December, 19:25 UTC), and the Gatekeeper's handoff of its
+  shift 41 ask nothing of this seat: V168 and V162 passed with final sound, and no new film is begun.
 
 ## Next shift
 
@@ -21,5 +21,5 @@ Nothing is owed. Stop unless the Showrunner's queue holds a new card. Do not tak
 
 ## For Gus
 
-Before V168 is posted, somebody should look at the animated short named in `media/V168.json` (`notes`): no machine of
-the sprint could open it.
+Before V168 is posted, hear it with the sound on, and have somebody look at the animated short named in
+`media/V168.json` (`notes`): no machine of the sprint could open it.
