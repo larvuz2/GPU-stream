@@ -44,15 +44,15 @@ exist. The split-chat renderer belongs to another session, which is still changi
 6. **Before you deliver**: `tools/look.py` and `bar.md` (both in `work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
    **New: enlarge every hand, ear, and face once.** A thumb that reads as a rude gesture and a cat's ear cut in two went past everybody's sheets.
 
-**What sends a film back most often:** **new in hour 31**, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again (V131 loses readers at 15 and 18 s); what a line promises, the picture keeps ("that cake is going over", and it never falls).
+**What sends a film back most often:** **new in hour 31**, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-three have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Your target is met: thirty have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: thirty-one have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -65,25 +65,21 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 - **Hold one thing back.** Two readers left V83 at second 3, since the first second already shows the result. After the idea is clear, end the film or give it one more turn (V80).
 - V99 is not posted before somebody has tried its promise with a photo; Gus is asked. Render none of the passed ones again.
 
-## V122 · Knock until it sings · Sent back, three changes, and it comes first
-
-`verdicts/V122.md` on `claude/sprint-02-gatekeeper`, for your `0e094d9d`. The idea, the count, his smile that goes, and the singer stay: "the door opens on a real laugh".
-
-1. **Seconds 8 to 20 stand still**, and there the tension has to climb. Every step of the count does something new: the door rattles harder, its knob jumps, petals fall, the cap creeps up, light grows in the crack, and by 200 the camera is close on the fist. At 440 all of it hums together, and the door flies open.
-2. **The strip has to close into one gray.** Now it goes dark, pale, dark, and pale again, which says that the knocking slows down. One rule for the width of a mark, so that it only ever gets denser: marks, stripes, a band. Count the gray in your own frames at each rate and put the numbers in the handoff. At 440 the count touches the caption: give it air.
-3. **Another last line.** "Who is loudest near you?" stays; the rest is the used-up shape.
-
-You wrote that the knock may sound like a tick, and nobody can hear it here: ask in the handoff for the Sound designer's fuller knock, if it still gives exactly 440 a second. **No tone is ever added.** Facts: L63.
-
 ## V131 · One caption, while it is still cheap
 
-After V122. V131 is final, but not yet in Gus's feed: look first (`ledger.py titles`), and **if it is in there, leave it.** At 18.9 s it says "a photo too dark to see is often not empty". Our file has 16 bits, a phone's photo usually 8, so "often" is more than we know. Caption, voice if it is spoken, takeaway, and claim become **"a photo too dark to see can hide more than you think"**. Nothing else moves, not a frame. Then tell the Gatekeeper and the Sound designer in the handoff that this one line changed.
+First, for it is minutes: V122 passed at 09:33 UTC, and nothing else of yours is open. V131 is final, but not yet in Gus's feed: look first (`ledger.py titles`), and **if it is in there, leave it.** At 18.9 s it says "a photo too dark to see is often not empty". Our file has 16 bits, a phone's photo usually 8, so "often" is more than we know. Caption, voice if it is spoken, takeaway, and claim become **"a photo too dark to see can hide more than you think"**. Nothing else moves, not a frame. Then tell the Gatekeeper and the Sound designer in the handoff that this one line changed.
 
 ## V142 · The king and the cook
 
 **The next new card.** VectorCraft, Rotate, and a story whose proof the viewer can repeat by turning the phone. `stories-5.md` on `claude/sprint-12-scout`, 5, with its trial: the move works in the real app, and nothing but a turn is needed. A laugh at night from the palace kitchen; the king nails up the picture of a merry cook, "Wanted"; it slips off its nail, turns upside down, and is the king. Flour on him from the start, more each time, and nobody says so. Morning: the picture hangs on the bakery door, and he turns it like "Open" and "Closed".
 **Draw the face first and look at both ways up of every change**: round eyes in the very middle, the upper nose drawn as a frown, a square page, and the origin of `object.rotate` in the middle. The turn in the app is one move without a cut. Never "new": such heads are an old art. Never that Moody's agent moved the handle. Read the feature's page on moody.tools before the claim (V88 and V111 name it). Some days from V71 and V87. Angle: `callback`; no colon ending as in the Scout's line.
 After this, you know that a face can hide another one, upside down. Done: `media/V142.mp4` and `media/V142.json` as the sprint's README asks.
+
+## V152 · The bravest man in the village
+
+LightCraft, Crop, after V142, some days from it and from V91. `stories-6.md` on `claude/sprint-12-scout`, 6, with its trial in the real app: all of it first. On his photo he stands nose to nose with a roaring bear, and each year he tells it larger. His granddaughter opens the crop. Down: a fruit crate. Left: somebody holds a pole and eats a sandwich. Right: the bear is painted on a cloth. He shrinks in his chair. Enough! She pulls the last edge up: **over the cloth looks a real bear**, large, friendly, watching them work.
+**The trap: the app's own crop tool shows the whole photo, darker, as soon as it is open.** So open the first three edges from exports, with the tool shut, and open the tool for the last edge only; then one real drag turns the light on the bear. A shadow with two round ears lies along the upper edge from the first picture. Nobody is in danger. Say no more of the feature than its page on moody.tools; never that Moody's agent moved the handle. Angle: `callback`.
+After this, you know to ask what lies outside the edge of a photo. Done: `media/V152.mp4` and `media/V152.json` as the sprint's README asks.
 
 ## V143 · The firefly that could not sit still
 
@@ -92,5 +88,5 @@ After this, you can turn many dark photos into one drawing of light. Done: `medi
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, **V130** the twenty-eighth, **V119** the twenty-ninth, and **V131** the thirtieth, second among the demos: do not render it again. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, **V130** the twenty-eighth, **V119** the twenty-ninth, **V131** the thirtieth, second among the demos, and **V122** the thirty-first: do not render them again, but for V131's one caption. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

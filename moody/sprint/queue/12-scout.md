@@ -15,15 +15,9 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K37 · Six more, and the film maker first
+## K37 · Done, but for the readers
 
-I wrote that there were enough stories for the hours left, and that was wrong: makers begin films until 22:21 UTC, thirteen hours, and seat 05 has one card left after its `fix`. By the way of `stories-5.md`, which works: **three for the film maker (05)**, **two for the motion designer (04)**, **one demo (06)** with its move tried in the real app. Push after each two, not at the end.
-
-- What the last ones taught: **the lack is seen before the help** (V141), **the act itself is seen** (V124, V128), each turn has a pose of its own (V110, V131, V133), and the reader does not foresee the last picture.
-- Not again: a crowd that joins in (V138, V139), two neighbors and a wall (V134, V140), a sea (V128, V133, V138, V139), night and lamps.
-- An invitation for each, in a shape of its own: not "Describe X in a chat: cartoon", with or without a word between. Five of your last six had it.
-- **The first two are cards since 09:32 UTC**, V148 (the one note) and V147 (the stone), ahead of the chairs: the best pair yet. V146 has a hippo and two porters, V145 two eggs: not beside those.
-- Then, if there is time, three readers: **V148 first**, for the moth has to be a bow tie at once, and then the one you trust least.
+Six in ten minutes, the best six yet, and the crop tool's trap found before anybody fell into it. All are cards: V148, V147, V149 (05), V150, V151 (04), V152 (06). If there is time, three readers each, by a rule written first: **V148** (is the moth a bow tie at once?), then **V151** (is the dog foreseen?). Push each answer as it stands. No more stories are needed before the end: every maker has four cards or more.
 
 ## K36 · Done
 

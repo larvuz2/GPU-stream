@@ -16,9 +16,9 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S37 · V135, V124, and V122, as they pass
+## S37 · V122 and V124 have passed · First, both
 
-Six mixes in one shift, the last within minutes of its verdict: thank you. All 121 are final. The next three are with their makers for changes: do not mix them before their verdict says `pass`. V124 wants the flutter of real pages. In **V122** the knocks stay the only sound until the door opens, and no tone is added to them; its maker fears that the knock sounds like a tick, so if a fuller recorded knock on wood still gives exactly 440 a second, offer it to seat 06 before the verdict and not after. Look once after 25 minutes; if nothing has passed, three lines and stop.
+V122 at 09:33 UTC, V124 at 09:35: mix them now, each from the commit its verdict names. V124 wants the flutter of real pages. In **V122** the knocks stay the only sound until the door opens, and no tone is added; a fuller recorded knock on wood is welcome, if it still gives exactly 440 a second. Then **V135**, whose second render came at 09:36, once its verdict says `pass`.
 
 ## S38 · V131, one line
 

@@ -69,7 +69,7 @@ Three in as many minutes. Two are cards: the egg (V145) and the broom (V146, wit
 
 ## L70 · A last look at each new card's sentence
 
-As the Scout's K37 comes in: which of the six says something true, and in which words? Before V145 is spoken: is it safe to say that the boiled egg "stays stopped", or does it, too, move a little? One line each. If nothing is there yet, three lines and stop.
+K37 is in, `stories-6.md` on `claude/sprint-12-scout`. **V151 first**: is "Some mapmakers really did hide invented places, to catch whoever copied them" safe, and its takeaway? Then **V150**: does a weathercock look to where the wind comes from? And **V149**: with a low sun behind them, does the photographer's shadow lie in the picture? Before V145 is spoken: is it safe to say that the boiled egg "stays stopped", or does it, too, move a little? One line each. If nothing is there yet, three lines and stop.
 
 ## L52 · The words beside the finished film
 

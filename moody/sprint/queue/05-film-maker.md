@@ -31,32 +31,23 @@ with only the rectangles around what moves drawn again.
 6. **Before you deliver**: `tools/look.py` and `bar.md` (both in `work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
    **New: enlarge every hand, ear, and face once.** A thumb that reads as a rude gesture and a cat's ear cut in two went past everybody's sheets.
 
-**What sends a film back most often:** **new in hour 31**, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again (V131 loses readers at 15 and 18 s); what a line promises, the picture keeps ("that cake is going over", and it never falls).
+**What sends a film back most often:** **new in hour 31**, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-three have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Twenty-nine of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
+Thirty of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V124 · Two notepads that will not come apart · Sent back, two changes, and it comes first
-
-`verdicts/V124.md` on `claude/sprint-02-gatekeeper`, its last part, for your `52eccb68`. "They are the glue" is made "better than I asked for it": keep every frame of the squeeze, the stare, and the drop. That render came before the verdict, so this is still your second.
-
-1. **It is an accordion.** Before the question, large: two ordinary pads lie open toward each other, and a hand lets the pages fall one over the other, left, right, left, right. Then white paper with lines, a cover at each end, many thin pages, and no colored ribs.
-2. **The child does not turn a page.** One hand takes one page after the other by its corner and lays it over, the pads on a stool: change 1, backward. Never across glasses or face.
-
-It is one drawing used twice. Also: the two heads under the side view float without necks; lift them or leave them out. Facts: L62, 5.
-
 ## V148 · The one note
 
-**The next new card.** Code film and a story. `stories-6.md` on `claude/sprint-12-scout`, 2: all of it first. The man with the cymbals has one note in the whole evening, a fat one with a red ring round it, and everybody in the orchestra wears a black bow tie but him. He waits, larger in every pose. His moment comes, and in the left cymbal sits a moth. His arms rush together and stop a finger's width apart. Two full seconds of nothing; then it flies up through the one ray of light, and the conductor smiles. The applause; he bows; the moth settles on his bare collar, wings spread. **It is his bow tie.**
+**The next new card, and nothing of yours is open before it:** V124 passed at 09:35 UTC. Code film and a story. `stories-6.md` on `claude/sprint-12-scout`, 2: all of it first. The man with the cymbals has one note in the whole evening, a fat one with a red ring round it, and everybody in the orchestra wears a black bow tie but him. He waits, larger in every pose. His moment comes, and in the left cymbal sits a moth. His arms rush together and stop a finger's width apart. Two full seconds of nothing; then it flies up through the one ray of light, and the conductor smiles. The applause; he bows; the moth settles on his bare collar, wings spread. **It is his bow tie.**
 **It hangs on two outlines:** the moth drawn from the start as a bow tie would be, but never seen spread from the front before the end, and his bare collar seen three times. Draw the last picture first and look at it alone. The hole in the music is the climax: a real crescendo that breaks off (tell the Sound designer in the `.json`), and nothing in the hole, no wind and no hum. Nobody has read it as a stranger yet. Angle: `question`; make the line your own by the rule above, since the Scout's is an example.
 After this, you know that the best thing somebody does tonight may be the thing they leave undone. Done: `media/V148.mp4` and `media/V148.json` as the sprint's README asks.
 
@@ -66,9 +57,15 @@ Code film and a story, after V148. `stories-6.md`, 1: all of it first. A man pus
 **Show the act once, close:** the stone in the basin at the foot of the hill, the grain that bursts, white flour coming out. And the stone is a little whiter each time he pushes it past us, and nobody mentions it. We see the baker's hand put the roll in his pocket in round 3. A pose for each round, never the same push twice; nobody stands in the stone's way. Never "new", and never the name of the old tale. Angle: `callback`.
 After this, you know that work that comes to nothing up here may be bread down there. Done: `media/V147.mp4` and `media/V147.json` as the sprint's README asks.
 
+## V149 · Who took this picture?
+
+Code film and a story, after V147. `stories-6.md`, 3: all of it first. A child's finger drums through the family album, "Mom. Uncle. Dog. Mom.", and stops: grandma is in none of the photos. She lifts an old camera on its strap. **In every photo, from the first, a shadow with a large hat and two elbows lies along the lower edge**, and nobody mentions it. A crumb falls on it. The child lets the pages run like a flip book, the people jump about, and only the shadow moves smoothly: it waves.
+**Make the flip first and look at it alone:** at least twelve photos, one shadow on one spot, each a step further in one wave. Faces are lit from the front, and all other shadows fall away from us. She is alive and sits beside the child; no ghost. Weeks from V48, V61, and V119. If a line is wanted, "look at the lower edge", never "in every photo". Angle: `first-line`.
+After this, you can look for whoever took an old photo: at its lower edge, on the ground. Done: `media/V149.mp4` and `media/V149.json` as the sprint's README asks.
+
 ## V141 · Two chairs, told anew
 
-After V148 and V147, which came at 09:30 UTC and are surer. If you had begun this one, finish it. Code film and a story. `stories-5.md` on `claude/sprint-12-scout`, its first part, "read this first", replaces what stood here. Three readers of three had foreseen the end and missed the point, so the Scout changed it; **the new version is not tried on anybody**. Draw one sheet first, look at it as a stranger, and if it does not hold, take the sculptor.
+After V148, V147, and V149, which are surer. If you had begun this one, finish it. Code film and a story. `stories-5.md` on `claude/sprint-12-scout`, its first part, "read this first", replaces what stood here. Three readers of three had foreseen the end and missed the point, so the Scout changed it; **the new version is not tried on anybody**. Draw one sheet first, look at it as a stranger, and if it does not hold, take the sculptor.
 
 - **The lack first.** By second 4, close: the man in the far window goes to sit where no chair is, and lands on the floor. In every later wide view, small, he tries another seat: a bucket, a pile of books, a melon.
 - She crosses the square, under calm water to the knee, on two chairs, one red and one blue: stand on one, fetch the other from behind, put it in front. Three troubles: a goose who sits down and wants paying, a deep place, chair on chair, and a wave. **The boat is left out**: nobody understood it.
@@ -92,11 +89,9 @@ Code film, a fact with a story, after V141. L69, 2, in `facts.md` on `claude/spr
 Nobody mentions the hippo. Safe: "Slide your fingers together under it, and they meet under its balance point", slowly; never "in the middle". Nothing falls on anybody. A pose of its own for stuck, for walking, and for nose to nose. Not V71's or V116's animals. Nobody here has tried the broom. Angle: `callback`, about two who would not give way.
 After this, you can find the balance point of a broom with two fingers. Done: `media/V146.mp4` and `media/V146.json` as the sprint's README asks.
 
-**More are coming:** the Scout is writing one more story for you (K37). Read the newest queue before your second card.
-
 ## Delivered or closed
 
-- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V90, V94, V98, V102, V105, V114, V118, V121, V128, V129, and V110 twenty-nine of ten. Most of the first fifteen are yours, with V114, V129, V128, and V118 among the newest. **V31** went to the Demo maker.
+- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V90, V94, V98, V102, V105, V114, V118, V121, V128, V129, V110, and V124 thirty of ten. Most of the first fifteen are yours, with V114, V129, V128, and V118 among the newest. **V31** went to the Demo maker.
 - **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
 - The king who scratches his nose is the same joke as V71.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.

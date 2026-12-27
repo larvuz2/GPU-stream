@@ -46,7 +46,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E45 · What passes next · First
 
-E44 is done, all six and the cover, within five minutes: thank you. V133 stays on day 9: one day from V126 is too near. Next, as each passes and is mixed: **V135**, **V124**, **V122**. If the picture of **V131** is delivered again with one caption changed, point its row at the new mix, and only then. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled boiled egg, and washed hands.
+E44 is done, all six and the cover, within five minutes: thank you. V133 stays on day 9: one day from V126 is too near. Next, **V122** and **V124**, which have passed and wait for their mix, and then **V135**. If the picture of **V131** is delivered again with one caption changed, point its row at the new mix, and only then. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled boiled egg, and washed hands.
 
 ## E03 · What passed
 
