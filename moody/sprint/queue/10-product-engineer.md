@@ -6,21 +6,21 @@
 
 # Queue: Product engineer
 
-Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 **Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
 of the last hour were not seen.
 
-**`main` is 8c523b82.** #158 was merged at 23:35 UTC and #159 (`claude/dreamy-dirac-bp6r0k`: sketches, game blocks, an asset kit) at 00:23 UTC, in 129 files.
+**`main` is 48a9e9ee.** #158 was merged at 23:35 UTC and #159 (`claude/dreamy-dirac-bp6r0k`: sketches, game blocks, an asset kit) at 00:23 UTC, in 129 files; #161 on 27 December at 17:27 UTC.
 
 **Everything is built, and waits for Gus.** A change now has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.
 
-## P58 · Pull request 161 is open · First
+## P58 · `main` has moved: #161 was merged at 17:27 UTC · First
 
-`claude/dreamy-dirac-bp6r0k`, opened at about 17:11 UTC, by another session: the approval card of a scheduled task, and the panel under the Screen, in 25 files, most of them in the studio. It is not in `main` yet. Leave its files alone. **Only try the merge**, in a scratch checkout, and write into your handoff which files of ours clash, and how each clash is settled. Once it is in `main`: your own step 1. Nothing else.
+The approval card of a scheduled task and the panel under the Screen, in 25 files, nine of which this branch changes too. A trial merge of the two branches meets no conflict, and `free-lines.patch` still applies on the new `main`; no test was run on either. So your own step 1: merge `main` (48a9e9ee), run the web tests, types, lint, build, and the control tests, try the other patches again, and correct `pull-request.md`: its commit, and its number of files. Look once at the studio's demo, `?demo=schedule-ask`, on a phone's width. Then the pull request is frozen again.
 
 ## P52, P54, P55 · Done
 

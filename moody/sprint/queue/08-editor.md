@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:32 UTC), against `main` (48a9e9ee), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -57,6 +57,8 @@ E54 is done, and every cover and text of it has passed: thank you.
 7. Then `post_next.py` on the newest feed. V159, V161, and V163 have their final sound, on the same branch.
 
 Being changed in this hour: V165, V167, and V162. Beside V167, once it passes: "warm water, never hot". Beside V162: "be the one with the lantern" is the story's joke, not advice on safety (`facts.md`, L79). V146's text, one day, says slowly, and never "in the middle".
+
+**At 17:27 UTC:** your rows, texts, and two of the three covers have passed (`verdicts/cuts-32.md`): fast, thank you. **V163's cover again:** the words centered in the plate, and the plate above her hair. Then V164.
 
 ## E03 · What passed
 

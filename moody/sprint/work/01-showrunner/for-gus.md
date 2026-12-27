@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 39 (27 December, 17:27 UTC). A hundred and fifty-one videos have passed; the target was forty. All but the newest have their final sound. The sprint ends at 02:21 UTC on 28 December. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 39 (27 December, 17:32 UTC). A hundred and fifty-one videos have passed; the target was forty. All but the newest have their final sound. The sprint ends at 02:21 UTC on 28 December. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,9 +16,9 @@ The [pricing page](https://moody.tools/pricing/) promises every new account one 
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 17:26 UTC.
+Nothing known holds it: 102 files, tried on `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 17:26 UTC.
 
-**New: #161 is open** (the card and the panel of scheduled tasks, from another session). It changes nine files that ours changes too. I merged the two branches as a trial, and git met no conflict; no test was run on the result. **Recommendation:** either order works; whichever comes second has its tests run again first.
+**#161 was merged at 17:27 UTC.** It changes nine files that ours changes too. I merged the two as a trial, and git met no conflict; the tests run on the result in this hour. `free-lines.patch` still applies as it is.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
@@ -64,7 +64,7 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 [One page from the Scout](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-12-scout/moody/sprint/work/12-scout/for-gus.md) shows each with a picture. Each was tried blind against the skill without it: `shaders` (fast motion that blurs as a camera would) won, one half modestly; `code-film` (how to tell a story of your own) won about two to one, on one pair of films; `motion` (a word that does what it means) won clearly, three times; `blender` (render only what moves) looks the same and was about six times quicker.
 
-**Recommendation:** yes to all four. They go onto today's `main`, with #160 in it, without a conflict, and all 3,973 tests of the control plane pass with them.
+**Recommendation:** yes to all four. They go onto `main` with #160 in it (not tried since #161), without a conflict, and all 3,973 tests of the control plane pass with them.
 
 ## 7. Five short questions
 
@@ -89,7 +89,7 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch. Your feed holds 144 films of the sprint, the launch film among them, at 17:21 UTC.
 
-**Passed, and not yet in your feed:** four, all new in this last hour, and all but V164 final. Their covers and texts are being made now.
+**Passed, and not yet in your feed:** four, all new in this last hour, and all but V164 final. V163's cover is being made again; the texts have passed.
 
 - [V163](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V163.mp4), a stern woman in a round hall, and a wall that carries a whisper: place 9. Just before the answer, at about 20 s, it is fully silent for a second and a half. That is meant: does it feel like held breath, or like a fault?
 - [V161](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V161.mp4), a monster's footprints that get smaller with every step: place 12.
