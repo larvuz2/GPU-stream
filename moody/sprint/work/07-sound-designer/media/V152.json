@@ -1,0 +1,44 @@
+{
+  "card": "V152",
+  "title": "The bravest man in the village",
+  "style": "a flat drawn living room, an old group photo, and LightCraft's crop tool",
+  "feature": "LightCraft: Crop keeps the whole photo, and a crop can be opened again",
+  "takeaway": "After this, you know to ask what lies outside the edge of a photo.",
+  "claims": [
+    {
+      "text": "The framed photo and every step of its opening are LightCraft 0.21.1's own exports of one picture at five crops, and the whole picture. The slide from one edge to the next is the film's own, over the pixels of the wider export.",
+      "source": "src/bear/crop.ts and stage.html"
+    },
+    {
+      "text": "In LightCraft, she drags the last edge up. The window is LightCraft's own crop tool, pictured 25 times while a real mouse drag pulls the upper edge; the pointer drawn over it is the film's. A sprint script dragged it, not Moody's agent.",
+      "source": "src/bear/crop.ts; https://moody.tools/ai-photo-editor/ for the app (the page was not opened in this shift)"
+    },
+    {
+      "text": "After the drag the film widens to the whole photo, showing the sliver below the cloth that the upper edge alone does not reach. That last slide is the film's own, over LightCraft's export of the whole photo.",
+      "source": "src/bear/stage.html, reveal"
+    },
+    {
+      "text": "The photo is the sprint's own drawing. No camera took anything, and there is no grandfather.",
+      "source": "src/bear/stage.html"
+    },
+    {
+      "text": "Type the missing bit into a chat: a cartoon bear appears. Not tried with a real account.",
+      "source": "https://moody.tools/ai-video-maker/ (the page was not opened in this shift)"
+    }
+  ],
+  "credits": [
+    "LightCraft",
+    "Instruments: the system's General MIDI soundfonts, played by band.py",
+    "Voice: Kokoro",
+    "Archivo Black",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "cta": {
+    "angle": "callback",
+    "words": "What did that photo miss? Type the missing bit into a chat: a cartoon bear appears.",
+    "at": 24.6
+  },
+  "seconds": 29.8,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v152.py <empty work folder>"
+}
