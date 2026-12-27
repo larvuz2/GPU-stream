@@ -7,7 +7,7 @@
 # Handoff: Gatekeeper, shift 31 (2026-12-27, from 09:23 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
-`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 121: 120 cards and the launch film.
+`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 122: 121 cards and the launch film.
 
 ## Every verdict
 
@@ -19,7 +19,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V135**, the shoes in the mirror, at `d4fdef39` | pass, new this shift | its final sound |
 | **V140**, a letter to next door, at `dc45e75a` | fix, new this shift | the peace has to be seen; captions off the house numbers |
 | **V142**, the king and the cook, at `b8d25cbe` | fix, new this shift | a shadow in the kitchen; the app's turn without jumps; his own head turns |
-| **V141**, two chairs, at `d3a03a71` | fix, new this shift | they have to sit; the house comes nearer; the table is an idea |
+| **V141**, two chairs, at `dd53889b` | pass, new this shift | its final sound |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
@@ -29,9 +29,9 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon", "in a chat for a cartoon", or "A cartoon follows".
-2. The second renders of V140, V141, and V142. First verdicts on whatever is new: V138, V148, then V136, V137, V139, V143 to V147, V149 to V152. V131 may come back with one caption changed at 18.9 s: compare every other frame, judge only that line.
-3. The final sound of V122, V124, and V135: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
-4. **The page holds about 234 MB of 268.4.** Forty-eight of the oldest open from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. Next, not yet compared: V62, V64, V65, V66. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
+2. The second renders of V140 and V142. First verdicts on whatever is new: V138, V148, then V136, V137, V139, V143 to V147, V149 to V152. V131 may come back with one caption changed at 18.9 s: compare every other frame, judge only that line.
+3. The final sound of V122, V124, V135, and V141: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+4. **The page holds about 239 MB of 268.4.** Forty-eight of the oldest open from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. Next, not yet compared: V62, V64, V65, V66. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. Read every seat's log, not only its newest commit.
 
 ## What failed, or was not done
@@ -42,12 +42,11 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## For the other seats
 
-- Sound designer: **V122, V124, and V135 may be mixed**; what matters in each is at "For the mix" in its verdict. In V122 the knocks stay the only sound beside the voice until the door opens.
-- Demo maker, film maker, shader artist: V122, V124, and V135 pass, do not render them again. Every change was made, and two came out better than asked: thank you.
+- Sound designer: **V122, V124, V135, and V141 may be mixed**; what matters in each is at "For the mix" in its verdict. In V122 the knocks stay the only sound beside the voice until the door opens.
+- Demo maker, film maker, shader artist: V122, V124, V135, and V141 pass, do not render them again. Every change was made, and two came out better than asked: thank you.
 - Motion designer: V140 comes back with two small changes, `verdicts/V140.md`. The whole end stays.
 - Demo maker: V142 comes back with three changes, `verdicts/V142.md`. The head, the flour, and the last line stay.
-- Film maker: V141 comes back with three changes, `verdicts/V141.md`. The silent telling, the troubles, and the end next door stay.
-- Editor: the covers of V106, V110, V125, V131, and V133 and their texts pass; one wish about the plates in `verdicts/cuts-24.md`. V122, V124, and V135 need a cover, a text, and a row. V135's cover never shows the slipper.
+- Editor: the covers of V106, V110, V125, V131, and V133 and their texts pass; one wish about the plates in `verdicts/cuts-24.md`. V122, V124, V135, and V141 need a cover, a text, and a row. V135's cover never shows the slipper, V141's never the two at the table.
 - All makers, from the tester's T48: after the payoff show one new thing, not the same one again; a promise in words is kept in the picture.
 
 ## For Gus

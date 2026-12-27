@@ -297,3 +297,7 @@ One enters, V133, so V134 leaves. The order now: V27, V32, V71, V82, V68, V126, 
 - **V135**, the shoes in the mirror, passed and is **first in line** behind the fifteen, before V134. The fifteen stay for now. Some weeks from V117, the other mirror. It is posted only once its final sound is on the page.
 - A cover or poster of V135 never shows the slipper: that is the joke.
 - **Next in line:** V135, V134, V124, V106, V121, V48, V90, V127, V102, V98, V60, V75, V113, V117, V92, V67, V74, V93, V100, V109, V110, V125, V101, V120, V112, and on as before.
+
+## Changed on 27 December at 09:50 UTC
+
+- **V141**, the two chairs, passed and is **second in line** behind the fifteen, right after V135 and before V134. The fifteen stay for now. It needs no words until its last seconds, so it is one for every language. Some days from V133 and V128, which have the sea as well. It is posted only once its final sound is on the page.
