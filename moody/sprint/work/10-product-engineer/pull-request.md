@@ -46,7 +46,7 @@ A visitor's page was looked at in Chromium at 390x664, 320x568, and 1366x768 in 
 3. Say yes or no to the price on the closed video card (`ready.md`, 16).
 4. Say yes or no to the corrected sentence in the terms (`for-gus.md`, 6).
 
-If you took `free-lines.patch` already (as made again on 27 December, 18:30 UTC), nothing changes: the two merge.
+If you took `free-lines.patch` already (as made again on 27 December, 17:55 UTC), nothing changes: the two merge.
 
 ## After it is merged
 
