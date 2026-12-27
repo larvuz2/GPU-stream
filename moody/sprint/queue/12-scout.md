@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 32 (27 December, 10:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 32 (27 December, 10:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,7 +21,7 @@ By a rule written first, and each answer as it stands. **V147** in its new versi
 
 ## K37 · Done
 
-Six in ten minutes, the crop tool's trap, and twelve readers. V148 holds, V151 narrowly, and what they stumbled over is in the cards since 10:35 UTC. V147 and V150 are told in your new versions.
+Six in ten minutes, the crop tool's trap, and twelve readers. V148 holds, V151 narrowly, and what they stumbled over is in the cards since 10:25 UTC. V147 and V150 are told in your new versions.
 
 ## K36 · Done
 
