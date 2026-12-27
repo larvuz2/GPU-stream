@@ -333,6 +333,7 @@ import { demoTakePreview, isTakeScene, takeLibrary, takeOpening, takeReply } fro
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
 import { VIEWER_SCENE, viewerAssets, viewerTurn } from './demoViewer';
 import { WORK_SCENE, workLibraries, workLogs, workProjects } from './demoWork';
+import { SKETCH_PROJECT, sketchProject, sketchScript } from './demoSketch';
 import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
 import {
   STYLE_START_PROJECT,
@@ -2819,6 +2820,7 @@ export function createDemoControlPlane(
   const styleStart = scene === 'style-picker' || scene === 'versions';
   const ownVoice = scene === 'own-voice';
   const shelf = scene === 'catalog';
+  const sketching = scene === 'sketch' || scene === 'sketch-gone';
   const filed = scene === LIBRARY_SCENE;
   // The shape of the movie a timeline scene opens on, or `null` in any other scene.
   const timelineShape = scene === null ? null : (TIMELINE_SCENES[scene] ?? null);
@@ -2831,6 +2833,7 @@ export function createDemoControlPlane(
         ...(styleStart ? [styleStartProject(opened)] : []),
         ...(ownVoice ? [ownVoiceProject(opened)] : []),
         ...(shelf ? [shelfProject(opened)] : []),
+        ...(sketching ? [sketchProject(opened)] : []),
         ...(filed ? [libraryProject(opened)] : []),
         ...(scene === WORK_SCENE ? workProjects(opened) : []),
         ...demoProjects(opened),
@@ -3805,6 +3808,9 @@ export function createDemoControlPlane(
   }
   if (ownVoice) {
     play(OWN_VOICE_PROJECT, ownVoiceOpening(opened));
+  }
+  if (sketching) {
+    play(SKETCH_PROJECT, sketchScript(opened, scene === 'sketch-gone'));
   }
   if (scene === MEMORY_SCENE) {
     play('demo-film', memoryTurns(memory, opened));

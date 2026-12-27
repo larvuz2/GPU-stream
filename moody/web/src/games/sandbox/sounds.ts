@@ -17,7 +17,11 @@
 import type { Action, Play } from './things';
 
 /** A sound the game can play. */
-export type Effect = Exclude<Action, 'none'> | 'hit' | 'down' | 'reload' | 'empty' | 'win' | 'bite';
+export type Effect =
+  | Exclude<Action, 'none'>
+  | 'hit' | 'down' | 'reload' | 'empty' | 'win' | 'bite'
+  | 'ding' | 'cash' | 'sizzle' | 'knock' | 'plop' | 'meow' | 'purr'
+  | 'footstep' | 'growl' | 'heartbeat' | 'kick' | 'crowd';
 
 /** A burst of filtered noise: how long, the filter's kind and sweep, and how loud. */
 interface Hiss {
@@ -87,6 +91,8 @@ const EFFECTS: Readonly<Record<Effect, { noise?: readonly Hiss[]; tones?: readon
     ],
   },
   ball: { noise: [{ seconds: 0.22, filter: 'bandpass', from: 500, to: 1400, volume: 0.9 }] },
+  // A rod's whip through the air and the line paying out.
+  cast: { noise: [{ seconds: 0.35, filter: 'bandpass', from: 700, to: 3200, volume: 0.5 }] },
   hit: {
     noise: [{ seconds: 0.14, filter: 'lowpass', from: 1400, to: 250, volume: 0.6 }],
     tones: [{ wave: 'sine', from: 160, to: 60, seconds: 0.12, volume: 0.5 }],
@@ -106,6 +112,87 @@ const EFFECTS: Readonly<Record<Effect, { noise?: readonly Hiss[]; tones?: readon
     tones: [523, 659, 784, 1047].map((pitch, i) => ({ wave: 'triangle' as const, from: pitch, to: pitch, seconds: 0.35, volume: 0.6, delay: i * 0.13 })),
   },
   bite: { tones: [{ wave: 'sawtooth', from: 110, to: 55, seconds: 0.3, volume: 0.5 }] },
+  // A counter bell.
+  ding: {
+    tones: [
+      { wave: 'sine', from: 1760, to: 1760, seconds: 0.7, volume: 0.45 },
+      { wave: 'sine', from: 2637, to: 2637, seconds: 0.45, volume: 0.2 },
+    ],
+  },
+  // A register: the drawer's clunk, then two bright rings.
+  cash: {
+    noise: [{ seconds: 0.08, filter: 'lowpass', from: 2200, to: 500, volume: 0.6 }],
+    tones: [
+      { wave: 'triangle', from: 1568, to: 1568, seconds: 0.16, volume: 0.4, delay: 0.07 },
+      { wave: 'triangle', from: 2093, to: 2093, seconds: 0.4, volume: 0.4, delay: 0.16 },
+    ],
+  },
+  sizzle: {
+    noise: [
+      { seconds: 0.9, filter: 'highpass', from: 5000, to: 3500, volume: 0.3 },
+      { seconds: 0.5, filter: 'bandpass', from: 2400, to: 3200, volume: 0.2, delay: 0.1 },
+    ],
+  },
+  knock: {
+    noise: [{ seconds: 0.04, filter: 'lowpass', from: 1800, to: 600, volume: 0.5 }],
+    tones: [{ wave: 'sine', from: 230, to: 160, seconds: 0.08, volume: 0.5 }],
+  },
+  // A ball dropping into a cup, or anything into water.
+  plop: {
+    tones: [
+      { wave: 'sine', from: 520, to: 160, seconds: 0.14, volume: 0.6 },
+      { wave: 'sine', from: 300, to: 620, seconds: 0.09, volume: 0.3, delay: 0.13 },
+    ],
+  },
+  meow: {
+    tones: [
+      { wave: 'triangle', from: 560, to: 900, seconds: 0.18, volume: 0.45 },
+      { wave: 'triangle', from: 900, to: 480, seconds: 0.34, volume: 0.45, delay: 0.17 },
+    ],
+  },
+  footstep: {
+    noise: [{ seconds: 0.09, filter: 'lowpass', from: 700, to: 150, volume: 0.7 }],
+    tones: [{ wave: 'sine', from: 90, to: 50, seconds: 0.08, volume: 0.4 }],
+  },
+  growl: {
+    noise: [{ seconds: 0.9, filter: 'bandpass', from: 260, to: 140, volume: 0.6 }],
+    tones: [
+      { wave: 'sawtooth', from: 85, to: 60, seconds: 0.9, volume: 0.45 },
+      { wave: 'sawtooth', from: 89, to: 63, seconds: 0.9, volume: 0.35 },
+    ],
+  },
+  // Lub, dub.
+  heartbeat: {
+    tones: [
+      { wave: 'sine', from: 70, to: 40, seconds: 0.14, volume: 0.9 },
+      { wave: 'sine', from: 60, to: 35, seconds: 0.18, volume: 0.7, delay: 0.22 },
+    ],
+  },
+  // A foot on a ball.
+  kick: {
+    noise: [{ seconds: 0.07, filter: 'lowpass', from: 2600, to: 400, volume: 0.7 }],
+    tones: [{ wave: 'sine', from: 180, to: 55, seconds: 0.16, volume: 0.9 }],
+  },
+  // A crowd's cheer swelling and dying.
+  crowd: {
+    noise: [
+      { seconds: 1.8, filter: 'bandpass', from: 700, to: 1300, volume: 0.55 },
+      { seconds: 1.5, filter: 'bandpass', from: 1700, to: 900, volume: 0.35, delay: 0.15 },
+    ],
+  },
+  // Soft bursts at a purr's pace.
+  purr: { noise: Array.from({ length: 22 }, (_, i): Hiss => ({ seconds: 0.03, filter: 'lowpass', from: 320, to: 200, volume: 0.45, delay: i * 0.042 })) },
+};
+
+/** Each ambience's bed of noise, its filter and level, and how often a voice may call over it, in ms. */
+const AMBIENT: Readonly<Record<Exclude<Play['ambience'], 'none'>, { type: BiquadFilterType; frequency: number; level: number; every: number }>> = {
+  forest: { type: 'lowpass', frequency: 260, level: 0.07, every: 1600 },
+  night: { type: 'lowpass', frequency: 260, level: 0.07, every: 700 },
+  wind: { type: 'lowpass', frequency: 450, level: 0.16, every: 0 },
+  rain: { type: 'highpass', frequency: 1800, level: 0.08, every: 0 },
+  crowd: { type: 'bandpass', frequency: 650, level: 0.14, every: 1500 },
+  farm: { type: 'lowpass', frequency: 320, level: 0.06, every: 2200 },
+  room: { type: 'lowpass', frequency: 140, level: 0.12, every: 2600 },
 };
 
 /** The game's sound. */
@@ -172,6 +259,36 @@ export class Sounds {
     }
   }
 
+  /** Plays one of an ambience's occasional voices. */
+  private call(context: AudioContext, master: AudioNode, name: Play['ambience']): void {
+    if (name === 'farm') {
+      // A hen or a cow.
+      if (Math.random() < 0.7) {
+        for (let i = 0; i < 3; i += 1) {
+          this.tone(context, master, { wave: 'square', from: 620, to: 480, seconds: 0.07, volume: 0.02, delay: i * 0.12 });
+        }
+      } else {
+        this.tone(context, master, { wave: 'sawtooth', from: 150, to: 110, seconds: 0.9, volume: 0.05 });
+      }
+    } else if (name === 'crowd') {
+      this.hiss(context, master, { seconds: 1.4, filter: 'bandpass', from: 600 + Math.random() * 500, to: 900, volume: 0.12 });
+    } else if (name === 'room') {
+      // A creak, or a drip.
+      if (Math.random() < 0.5) {
+        this.tone(context, master, { wave: 'sawtooth', from: 190, to: 140 + Math.random() * 90, seconds: 0.5, volume: 0.018 });
+      } else {
+        this.tone(context, master, { wave: 'sine', from: 1300, to: 500, seconds: 0.06, volume: 0.05 });
+      }
+    } else {
+      const night = name === 'night';
+      const pitch = night ? 4200 : 2200 + Math.random() * 1400;
+      for (let i = 0; i < 3; i += 1) {
+        const rise = night ? pitch : pitch * (1.25 - i * 0.12);
+        this.tone(context, master, { wave: 'sine', from: pitch, to: rise, seconds: night ? 0.05 : 0.11, volume: 0.035, delay: i * 0.13 });
+      }
+    }
+  }
+
   /** Plays a burst of filtered noise. */
   private hiss(context: AudioContext, out: AudioNode, { seconds, filter, from, to, volume, delay = 0 }: Hiss): void {
     const at = context.currentTime + delay;
@@ -220,29 +337,22 @@ export class Sounds {
     const source = context.createBufferSource();
     source.buffer = this.noise;
     source.loop = true;
+    const { type, frequency, level, every } = AMBIENT[name];
     const filter = context.createBiquadFilter();
-    filter.type = name === 'rain' ? 'highpass' : 'lowpass';
-    filter.frequency.value = name === 'rain' ? 1800 : name === 'wind' ? 450 : 260;
+    filter.type = type;
+    filter.frequency.value = frequency;
     const gain = context.createGain();
-    gain.gain.value = name === 'rain' ? 0.08 : name === 'wind' ? 0.16 : 0.07;
+    gain.gain.value = level;
     source.connect(filter).connect(gain).connect(master);
     source.start();
-    // Birds over a forest and crickets over a night, at random times.
-    const chirp = name === 'forest' || name === 'night';
-    const timer = chirp
-      ? window.setInterval(
-          () => {
-            if (this.muted || context.state !== 'running' || Math.random() < 0.45) {
-              return;
-            }
-            const pitch = name === 'night' ? 4200 : 2200 + Math.random() * 1400;
-            for (let i = 0; i < 3; i += 1) {
-              const rise = name === 'night' ? pitch : pitch * (1.25 - i * 0.12);
-              this.tone(context, master, { wave: 'sine', from: pitch, to: rise, seconds: name === 'night' ? 0.05 : 0.11, volume: 0.035, delay: i * 0.13 });
-            }
-          },
-          name === 'night' ? 700 : 1600,
-        )
+    // Birds, crickets, animals, shouts, or a room's creaks, at random times over the noise.
+    const timer = every > 0
+      ? window.setInterval(() => {
+          if (this.muted || context.state !== 'running' || Math.random() < 0.45) {
+            return;
+          }
+          this.call(context, master, name);
+        }, every)
       : 0;
     this.playing = {
       name,

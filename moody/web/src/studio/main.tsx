@@ -63,7 +63,9 @@
  * `?demo=x-post` the film with an answer that links to a post on X, which shows as the post,
  * `?demo=shapes` the film with a teaser cut as a vertical, a wide, a square, and an ultra-wide video,
  * `?demo=usage` the film on an account with a weekly allowance, used as far as `&usage=` says,
- * and `?demo=catalog` a new Three.js game with the ready-made shelf to add pieces from.
+ * `?demo=catalog` a new Three.js game with the ready-made shelf to add pieces from.
+ * `?demo=sketch` opens a project with nothing made as its sketch is drawn and revealed, and
+ * `?demo=sketch-gone` one whose sketch ends without a picture (`demoSketch.ts`).
  *
  * GitHub's callback returns here with `?github=` and what happened (`connected`, `installed` for
  * the GitHub App installed on more repositories, `requested` for an installation an organization's

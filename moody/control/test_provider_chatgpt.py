@@ -238,8 +238,8 @@ def test_a_reasoning_summary_is_shown_and_its_item_goes_back_verbatim_before_the
     steps = run(provider, request(PLAN))
     assert [step for step in steps if isinstance(step, (Opened, Grew, Closed))][:5] == [
         Opened(0, "thinking"),
-        Grew(0, "Purple is "),
-        Grew(0, "\n\na hue."),
+        Grew(0, "Purple is"),
+        Grew(0, " \n\na hue."),
         Closed(0),
         Opened(1, "text"),
     ]

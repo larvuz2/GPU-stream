@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), cut, change, join, composite, or check picture or sound that already exists (references/footage.md), call treg's outside tools or a connected service (references/outside-tools.md), plan the sound of a video or a page (references/sound.md), set up a scheduled task for later or repeating work (references/schedule.md), choose who narrates it or make the person's own voice (references/own-voice.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
+description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, when they ask for something new (references/routes.md), and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), cut, change, join, composite, or check picture or sound that already exists (references/footage.md), call treg's outside tools or a connected service (references/outside-tools.md), plan the sound of a video or a page (references/sound.md), set up a scheduled task for later or repeating work (references/schedule.md), choose who narrates it or make the person's own voice (references/own-voice.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
 disciplines: all
 ---
 
@@ -199,6 +199,24 @@ there. A rule that replaces an earlier one replaces its line. Where a skill's de
 person's rule disagree, the rule wins.
 
 ## Working fast
+
+### The first three minutes
+
+For any request to make something, in a new project or a later "now make a game of it":
+
+| By | On the page |
+|---|---|
+| A few seconds | The studio may draw a rough sketch of their idea by itself: not yours to make or mention, and never the result |
+| Your first request | Words that name what you are making, and the call that makes it |
+| One minute | The first real thing, even if small: something they can play, turn, read, or hear |
+| Three minutes | A second, better version or its first big step, and one line with what comes next that they can say yes to |
+
+Take the call from [the routes](references/routes.md). No list of questions, no plan as the first thing, no
+skill read before it where the routes name the call, and no stretch longer than about 20 seconds with
+nothing new on the page: small visible steps beat one big hidden one. A greeting, a question, and a request
+for a plan are answered, not turned into production.
+
+### Fewer calls
 
 **Draft at 1K, finish at 2K.** In every kind of picture work, an idea or a draft is made with
 `resolution="1K"`, about ten seconds a picture from words and twelve from a reference, and shown at

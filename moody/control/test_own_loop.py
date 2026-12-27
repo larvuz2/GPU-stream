@@ -607,7 +607,8 @@ def test_an_answer_is_seen_growing_from_its_first_words_and_the_log_keeps_it_onc
     assert len(snapshots) >= 2 and len(snapshots[0].split()) < 10, "it shows from its first few words, and again as it grows"
     assert all(written.startswith(snapshot) for snapshot in snapshots)
     shown = [row["data"] for row in moody.store.tables["project_events"].values() if row["kind"] == "text"]
-    assert shown == [{"text": written, "block": shown[0]["block"]}], "once whole, the block is in the log once"
+    assert shown == [{"text": written, "block": shown[0]["block"], "first_shown": shown[0]["first_shown"]}], "once whole, the block is in the log once"
+    assert datetime.fromisoformat(shown[0]["first_shown"]), "with when its first words were on the page"
 
 
 def test_a_message_sent_during_a_call_is_read_after_its_results_in_the_same_turn_on_both_loops(moody):

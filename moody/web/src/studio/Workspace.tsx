@@ -411,6 +411,7 @@ export function Workspace(props: WorkspaceProps) {
   const [adding, setAdding] = useState(false);
   const [ledTo, setLedTo] = useState<Reveal | null>(null);
   const items = useMemo(() => buildTranscript(data.events), [data.events]);
+  const sketch = useMemo(() => items.findLast((item) => item.type === 'sketch') ?? null, [items]);
   // A run asked for from another project is led to once its line is read.
   const runKey = items.find((item) => item.type === 'scheduled' && item.runId === props.openRun)?.key;
   const runLed = useMemo((): Reveal | null => (runKey === undefined ? null : { key: runKey, agentId: null, seq: 1 }), [runKey]);
@@ -1035,6 +1036,7 @@ export function Workspace(props: WorkspaceProps) {
               versions: played,
               movie,
               pointer,
+              sketch,
               onPick: (one) => {
                 setPickedPiece({ key: one.key, newest: newest?.key ?? null });
                 setGameOver(null);

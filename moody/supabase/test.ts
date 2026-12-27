@@ -1076,12 +1076,37 @@ check("a claim writes the words and the reply as the project's first events, wit
   took.prompt === "a lighthouse" && JSON.stringify(firsts) === JSON.stringify([
     { kind: "user_message", data: { text: "a lighthouse" }, turn_id: null }, { kind: "text", data: { text: "A keeper and a radio." }, turn_id: null }]), firsts);
 check("and is made once", /guest_reply_gone/.test(await refused(claim, [g1.id, "h-secret", B, pg.id]) ?? ""));
+const drawn = await one(admit, ["net-7", "a boat", 9, 9, 99, 0]);
+await db.query("update guest_replies set reply = 'A boat, then.', status = 'done', sketch = $2 where id = $1",
+  [drawn.id, { id: "s1", state: "ready", caption: "A boat", url: "data:image/jpeg;base64,xx" }]);
+const pd = await one("insert into projects (user_id,name,discipline) values ($1,'Untitled','') returning *", [B]);
+await one(claim, [drawn.id, "h-secret", B, pd.id]);
+const framed = (await db.query<Row>("select kind, data from project_events where project_id = $1 order by id", [pd.id])).rows;
+check("a claimed reply's sketch opens its frame between the words and the reply, without its picture",
+  framed.map((row) => row.kind).join() === "user_message,sketch,text"
+  && JSON.stringify(framed[1].data) === JSON.stringify({ id: "s1", state: "drawing", caption: "A boat" }), framed);
+
+// The sketches of a message: capped by project and by account a day, one admission at a time.
+const sketched = async (user: string, project: unknown, byProject: number, byAccount: number): Promise<boolean> =>
+  (await one("select moody_sketch_admit($1,$2,$3,$4) r", [user, project, byProject, byAccount])).r !== null;
+check("a project's sketches stop at its day's cap",
+  await sketched(B, pg.id, 1, 9) && !(await sketched(B, pg.id, 1, 9)) && await sketched(B, pd.id, 1, 9));
+check("and an account's at its own, whatever the project", !(await sketched(B, pd.id, 9, 2)) && await sketched(A, pd.id, 9, 2));
+await db.exec("update sketches set drawn = false");
+check("a message with nothing to draw takes no room", await sketched(B, pg.id, 1, 1));
 await db.exec("update guest_replies set expires_at = now() - interval '1 second', status = 'done'");
 check("a reply past its hour is gone", /guest_reply_gone/.test(await refused(claim, [g1.id, "h-secret", B, pg.id]) ?? ""));
 await db.exec("update guest_admissions set admitted_at = now() - interval '3 days' where network = 'net-2'");
 check("the upkeep deletes replies past their hour and admissions past their day",
   Number((await one("select moody_guest_purge() n")).n) >= 3 && (await one("select count(*)::int n from guest_replies")).n === 0
   && (await one("select count(*)::int n from guest_admissions where network = 'net-2'")).n === 0);
+
+// The kinds of event a project's log takes, a list a migration that adds one writes anew.
+const kinds = [...new Set(migrations.flatMap((sql) => [...sql.matchAll(/project_events_kind_check check \(kind in \(([^)]*)\)/g)])
+  .flatMap((found) => found[1].match(/[a-z_]+/g) ?? []))];
+const allowed = String((await one("select pg_get_constraintdef(oid) d from pg_constraint where conname = 'project_events_kind_check'")).d);
+check("a kind of event one migration adds is kept by those after it",
+  kinds.length > 20 && kinds.every((kind) => allowed.includes(`'${kind}'`)), kinds.filter((kind) => !allowed.includes(`'${kind}'`)));
 
 // A video style chosen on the landing page: kept with a guest reply and by a project, in the catalog's id shape alone.
 const styled = await one("select * from moody_guest_admit($1,'h-styled','a storm','animation','Short',9,9,99,0,$2)", ["net-4", "cf-503"]);
@@ -1783,10 +1808,11 @@ for (const role of ["anon", "authenticated"]) {
     /row-level security/.test(await refused("insert into agent_models (role, model) values ('default', 'claude-opus-5-6')") ?? ""));
   check(`${role} cannot set the agent`,
     /permission denied|row-level security/.test(await refused("insert into agent_controls (controls) values ('{}')") ?? ""));
-  check(`${role} cannot admit, read, or claim a guest reply, or grant sign-up credits`,
+  check(`${role} cannot admit, read, or claim a guest reply, admit a sketch, or grant sign-up credits`,
     /permission denied/.test(await refused("select * from moody_guest_admit('n','h','p','','',9,9,9,0)") ?? "")
     && /permission denied/.test(await refused("select * from moody_claim_guest_reply($1,'h',$2,$3)", [pa.id, A, pa.id]) ?? "")
     && /permission denied/.test(await refused("select moody_guest_purge()") ?? "")
+    && /permission denied/.test(await refused("select moody_sketch_admit($1,$2,9,9)", [A, pa.id]) ?? "")
     && /permission denied/.test(await refused("select * from moody_signup_grant($1,'i','n',300,3)", [A]) ?? ""));
   check(`${role} sees no catalog row and cannot search it`,
     (await one("select count(*)::int n from catalog_assets")).n === 0

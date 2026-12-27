@@ -397,7 +397,29 @@ A full render that could outlast a command's wait is run as a session job,
 `selkies-modal-job start render -- selkies-modal-blender-tool render FILE
 --final`, which the session counts as use while it runs.
 
-`selkies-modal-pose-tool` poses a rigged character like a reference picture
+A script run with `run` imports the asset kit (`import asset_kit as k`,
+`blender/asset_kit.py`, materials in `blender/material_kit.py`): verbs for
+building any object (rounded boxes, lathes, tubes, lofts, cushions, limbs,
+scattered leaves, cuts, mirrors, text) and `finish`, which sizes it in meters,
+stands it on the floor, names it, lights it, checks that nothing floats, and
+saves a `.blend` and a `.glb`; the run's answer reports its size, parts,
+triangles, and what floats and how far.
+
+`selkies-modal-pose-tool pose FILE POSE...` poses a humanoid or a four-legged
+model from words: named poses (`blender/poses.json`) or a table of body parts
+(`blender/body_pose.py`), on rigs of any naming, giving a model without one a
+skeleton (`blender/auto_rig.py`), which reads it as it renders and keeps its
+separate hard parts rigid. Skirts, capes, long hair, and beards hang loose by
+their own rules (`blender/drape.py`), and `--seat` and `--hold` set the figure
+on a thing and put things in its hands (`blender/props.py`). A kit script names its figure's joints
+(`asset_kit.joints`), which `finish` keeps on the model; without them they are
+read from its parts, or a one-piece figure's outline (`blender/figure_parts.py`).
+Each pose is checked in words, a part that came away, stretched, or stands far
+off said first,
+and drawn from two sides, a kit model in its materials; several make a sheet,
+and `--loop` a keyed loop.
+
+`selkies-modal-pose-tool` also poses a rigged character like a reference picture
 (`blender/pose_tool.py`, its side inside Blender `blender/pose_kit.py`, the
 arithmetic `blender/pose_math.py`): the poses the files already hold, the rig
 in words, a gridded reference to read joints from, the reference's camera, a

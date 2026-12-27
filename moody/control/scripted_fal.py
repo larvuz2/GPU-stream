@@ -28,6 +28,10 @@ call, and what a run of it answers. Any other endpoint the queue is sent (a
 preset's) answers with images where it was asked for a number of them, and
 with a song otherwise.
 
+A run of fal's direct address (`https://fal.run/<endpoint>`) is answered at
+once with a drawing in a data URI (`DRAWING`), unless `answers` or `refusing`
+say otherwise.
+
 Fal's search is its own, and a page past the first is asked by `cursor`, as on
 fal. This one ranks an entry by how many of the query's
 words are in its id, name, and description, and lists retired entries as
@@ -50,6 +54,7 @@ whose length is read when it is kept).
 
 from __future__ import annotations
 
+import base64
 import itertools
 import json
 import re
@@ -92,6 +97,8 @@ DRAFT = "meta/muse-image-2"
 DRAFT_EDIT = "meta/muse-image-2/edit"
 # The dates the catalog gives the entries that have one, newest entries first in the list of models
 DATES = {KLING: "2026-12-21", KLING_WORDS: "2026-12-21", KLING_FRAME: "2026-12-21", NANO_BANANA_2: "2026-02-26"}
+# A drawing as fal's direct address hands one back, in base64: a picture's opening bytes
+DRAWING = base64.b64encode(b"\xff\xd8\xff\xe0 a sketch").decode()
 SIZE_CLASSES = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
 FILE = {
     "type": "object",
@@ -497,6 +504,8 @@ class ScriptedFal:
             return httpx.Response(200, json={"estimate_type": "historical_api_price", "total_cost": total, "currency": "USD"})
         if url.host == "fal.ai" and url.path == "/api/openapi/queue/openapi.json":
             return self.schema(url.params["endpoint_id"])
+        if url.host == "fal.run":
+            return self.direct(request)
         if url.host == "queue.fal.run":
             return self.queue(request)
         if url.host == "v3.fal.media":
@@ -559,6 +568,18 @@ class ScriptedFal:
         if endpoint not in ENDPOINTS or "schema" not in ENDPOINTS[endpoint]:
             return httpx.Response(404, content=b"null")
         return httpx.Response(200, json=openapi(endpoint, *ENDPOINTS[endpoint]["schema"]))
+
+    def direct(self, request: httpx.Request) -> httpx.Response:
+        """A run asked of fal's direct address, answered in the same request: a drawing held in the answer (`sync_mode`)."""
+        endpoint, body = request.url.path.lstrip("/"), json.loads(request.content)
+        self.runs.append((endpoint, body))
+        if endpoint in self.refusing:
+            return httpx.Response(500, json={"detail": "the model failed"})
+        if endpoint in self.answers:
+            return httpx.Response(200, json=self.answers[endpoint])
+        size = body["image_size"]
+        image = {"url": f"data:image/jpeg;base64,{DRAWING}", "content_type": "image/jpeg", **size}
+        return httpx.Response(200, json={"images": [image], "has_nsfw_concepts": [False], "seed": 3})
 
     def queue(self, request: httpx.Request) -> httpx.Response:
         """fal's queue: a run submitted and answered at once, its status, its result, and its cancel."""
