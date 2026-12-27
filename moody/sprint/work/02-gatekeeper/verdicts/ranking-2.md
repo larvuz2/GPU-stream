@@ -483,7 +483,7 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - **Next in line:** V162, V160, V170, V167, V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - **Keep apart:** V170 not directly after V161, and some days from V160, V164, and the films with the sea.
 
-## Changed on 27 December at 18:51 UTC
+## Changed on 27 December at 18:49 UTC
 
 **V146 has passed (two porters and a sleeping hippo) and is sixth in line behind the fifteen.** The fifteen stay as they are. I placed it from its own frames and my notes on the others.
 
