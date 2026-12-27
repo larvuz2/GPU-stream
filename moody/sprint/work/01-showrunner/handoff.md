@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Showrunner: handoff, shift 25 (hour 25, 27 December, from 03:22 UTC)
+# Showrunner: handoff, shift 26 (hour 26, 27 December, from 04:23 UTC)
 
 `answers.md` has nothing new since 18:00 UTC on 26 December.
 
@@ -12,9 +12,9 @@
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 102: shader 25 of 12, motion 26 of 12, film 25 of 10, demo 26 of 6 |
-| Final sound | 99; V121, V120, and V112 wait for their mixes |
-| Open | V115, two changes left; V116 waits for its first verdict |
+| 40 passed videos | 105: shader 26 of 12, motion 27 of 12, film 25 of 10, demo 27 of 6 |
+| Final sound | all 105 |
+| Open | nothing is back with a maker; the makers are on V126, V127, V118 (or V128, V129), and V119 |
 | Launch kit | done |
 | Page improvements, blockers | one pull request of 102 files, on today's `main`; it waits for Gus |
 | Bug list | 29; 28 is Gus's choice, 29 undoes a decision of #159 |
@@ -22,22 +22,22 @@
 
 ## Done
 
-- The queues, pushed at 03:24, twice more by 03:28, and at the end of the hour, for hour 26. V101, V104, V112, V114, V120, and V121 are closed as passed.
-- New cards: V122 (a knock that turns into a note), V123 (wrinkled fingers), V124 (two notepads), V125 (the rubber band), and from the Scout's `stories-2.md` V126 (the lamp that looked up), V127 (a better seat), V128 (it came back), V129 (the wall). For the other seats: P56, L64, T43, K32.
+- The queues at 04:26, 04:27, and 04:38 UTC, the last for hour 27. V113, V115, and V116 are closed as passed.
+- **The rule for the last line changed.** T43: eight readings of eight call "chat it into a cartoon" unclear or gibberish. The makers now write a plain sentence, "describe it" or "type it". The Scout tries it (K33), the Launch lead reads each new one (L65), the Gatekeeper sends back the old kind. Passed films stay.
+- New cards: V130 (the statue that moved) and V131 (nobody came) from the Scout's `stories-3.md`; P57, K33, L65, T44. L64 lets V126 and V129 be drawn, V129 with one care, which is in its card.
 - `for-gus.md` and `styles.md` brought up to date.
 
 ## Checked, and not
 
-- Looked at sheets, one frame a second, of V101, V104, V112 and V120 (before their changes), V116, and V121. Nothing was watched at speed or heard.
-- The feed at 03:19 UTC has V90 and not yet V89. The live home page still said "Engines and video come with a plan" at 03:25 UTC.
-- One search each for V122 and V124: sound and friction demonstrations, no film with the same turn. V123 and V125 were not searched.
+- Looked at a sheet of V113, one frame a second. V115's new version and V116's final file were not looked at. Nothing was watched at speed or heard.
+- The feed at 04:28 UTC has V89, V101, V104, and V109, and not V111, V114, or V121. The live home page still said "Engines and video come with a plan" at 04:27 UTC.
 - No pull request is open. `codespell` passes on the notes; no other hook was run, since only notes changed.
 
 ## Next
 
 1. **Push the queues in the first two minutes**: the seats start together, and the short ones end within four.
-2. V116's first verdict and V115's second; the three mixes and their rows. The shader artist's handoff is still that of shift 24, though V112 has passed.
-3. L64 says whether V126 and V129 may be drawn: move it into the cards. K32 may bring demos. The pour, hot or cold, of L62 waits for real recordings.
+2. K33's result: put its three lines into rule 1 of the four makers' queues, or take my rule back if it does not hold.
+3. First verdicts on the new films. The demo maker's V119 comes before V130.
 4. `briefs/hour-30.md`, before 08:21 UTC.
 5. No new films from 22:21 UTC on 27 December (C12).
 
@@ -45,4 +45,4 @@ A machine's local branch of this name is an old copy: `git checkout -B claude/sp
 
 ## Only Gus
 
-See `for-gus.md`: three database steps and one try of the free video; the pull request; one minute each for V97, V98, and V99; 30 December for V108; two seats to pause.
+See `for-gus.md`: three database steps and one try of the free video; the pull request; one minute each for V97, V98, and V99; 30 December for V108; plain words in the posts; two seats to pause.
