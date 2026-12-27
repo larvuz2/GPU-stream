@@ -1,0 +1,41 @@
+{
+  "card": "V135",
+  "title": "Step back, and you will see your shoes",
+  "style": "Shader film, a gag with a proof: above, what a pleased man sees in a flat mirror, computed from his eye; below, the same moment from the side",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you know that stepping back from a flat mirror never shows you more of yourself, and that lowering the mirror shows you something else.",
+  "cta": {
+    "angle": "callback",
+    "words": "Which outfit escaped the house by mistake? In a chat, describe that outfit. A cartoon follows.",
+    "at": 21.8
+  },
+  "claims": [
+    {
+      "text": "In a flat mirror, stepping back never shows you more of yourself.",
+      "source": "Geometry of an upright flat mirror on level ground: the lower edge at height b shows the viewer from 2b minus eye height up, at any distance. Computed in v135.glsl; L67 of the sprint checked the wording. No page was opened in this shift."
+    }
+  ],
+  "credits": [
+    "Drawn with distance functions; no shader code was taken.",
+    "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+    "Instruments, steps, gasps (its sung vowels), and the knock: the factory's band.py with the MuseScore General soundfont (MIT) and a Sonic Pi drum sample (CC0)"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "events": {
+    "he admires himself, thumbs tapping his belt": "0 to 2.4",
+    "six steps back": "2.4 to 10.3, one every 1.45 s",
+    "through his front door": "3.9 to 5.3",
+    "a baker, a tuba player, and a lady turn up behind him, in the glass and from the side": "5.2, 8.0, 10.6",
+    "the two lines from eye to glass to belt": "10.4 to 16.7",
+    "a child takes the mirror down to a stool": "15.0 to 19.6",
+    "one rabbit slipper and one rubber boot": "19.6",
+    "the side view grows to fill the picture": "20.3 to 21.0",
+    "he sees: brows and hat up, mustache and rabbit ears droop (three falling tuba notes)": "21.1 to 23.0",
+    "invitation": "21.8 to 28.2",
+    "she crouches and pokes an ear: ears and mustache spring up (three plucked notes)": "23.0",
+    "he laughs, she giggles, she pokes again": "24.4 to the end",
+    "moody.tools": "27.9 to the end"
+  },
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v135.py <empty folder>"
+}
