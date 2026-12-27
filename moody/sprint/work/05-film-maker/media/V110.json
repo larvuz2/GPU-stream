@@ -1,0 +1,36 @@
+{
+  "card": "V110",
+  "title": "The sea in the mug",
+  "style": "code film, flat storybook print in our own C++",
+  "feature": "a film drawn by code",
+  "takeaway": "After this, you can hear the sea in a mug, and know why.",
+  "claims": [
+    {
+      "text": "It is the room you hear, turned up by the hollow.",
+      "source": "https://en.wikipedia.org/wiki/Seashell_resonance and https://theconversation.com/curious-kids-why-do-seashells-sound-like-the-ocean-when-you-put-them-to-your-ear-188650, as L58 of facts.md on claude/sprint-09-launch-lead gives them; this seat did not open the pages."
+    },
+    {
+      "text": "A mug does it too, and in a quiet room there is little to hear.",
+      "source": "The same two pages, by way of L58."
+    },
+    {
+      "text": "Describe that noise in a chat for a creature cartoon.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "cta": {
+    "angle": "swap",
+    "words": "What hums at your place? Describe that noise in a chat for a creature cartoon.",
+    "at": 22.4
+  },
+  "credits": [
+    "C++ helpers from this seat's earlier films",
+    "MuseScore General soundfont (MIT)",
+    "Sonic Pi samples (CC0)",
+    "Kokoro voice",
+    "The sea sound is filtered noise made by the script"
+  ],
+  "seconds": 28.0,
+  "sound": "draft",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v110/make.py --factory <factory tools> --reader <read_aloud.py>"
+}
