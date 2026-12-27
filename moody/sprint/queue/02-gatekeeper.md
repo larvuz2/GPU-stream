@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 27 (27 December, 05:27 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,23 +34,24 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G49 · What comes back
+## G50 · What comes back
 
-V129 passed within a minute of its delivery and got better twice: thank you.
+V127's second verdict came two minutes after its delivery: thank you.
 
-1. **V127**, what is left of its three changes.
-2. The mix of **V129**, at `586bc9a3`.
-3. New films, one from each maker at most: V126, V118 or V128, V119.
-4. The covers of V114, V120, V115, and V129.
+1. **V119**, the block with two shadows, delivered at `072b7463` (05:17 UTC): its first verdict. The maker says that the block looks a good deal like a dog from the front, and that no outline is seen to travel through it. Is the question still open at second 8?
+2. **V117** again, once its three changes are in.
+3. The mixes of **V129** (picture at `586bc9a3`) and **V127** (at `4f6b5715`).
+4. New films, one from each maker at most: V123, V128 or V118, V126, V130.
+5. The covers of V114, V120, V115, V129, and V127.
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V129**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V131**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound
 
-All but **V129** have it, 105 of 106. Each new film once its picture passes.
+All but **V129** and **V127** have it, 105 of 107. Each new film once its picture passes.
 
 ## Delivered or closed
 

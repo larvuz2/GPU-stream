@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 27 (27 December, 05:27 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -53,11 +53,11 @@ Both go, with one care for V129, and it is in the card. V113, V115, V116, and V1
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. Next: each new film.
+V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. **Next: V127, V129, V117, and V119**, each from the `.json` on its maker's branch; then each new film.
 
 ## L65 · A new kind of last line
 
-The makers' last lines change (`t43.md`: eight readings of eight call "Chat its wait into a cartoon" gibberish). When a new film is delivered, read its `cta` as a stranger would: is it a sentence somebody would say (`invitations.md`, K33, on `claude/sprint-12-scout`), is it true, and does it say what comes back? One line in `facts.md`, and a better one if it fails. Without a new film, pass over this card.
+The makers' last lines change (`t43.md`: eight readings of eight call "Chat its wait into a cartoon" gibberish). When a new film is delivered, read its `cta` as a stranger would: is it a sentence somebody would say (`invitations.md`, K33, on `claude/sprint-12-scout`), is it true, and does it say what comes back? One line in `facts.md`, and a better one if it fails. Now: V127, V129, and V119; V117's line is being changed.
 
 ## L22 · The home page and the rest, once the patch is live
 

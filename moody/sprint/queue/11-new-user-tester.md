@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 27 (27 December, 05:27 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -25,7 +25,7 @@ The most useful page of the night: all eight readings stop at the same words of 
 
 ## T44 · The next new films
 
-As in T43, two fresh readers and one question each, for every film delivered after 04:30 UTC (V126, V127, V118, V128, V129, V119, V122, whichever comes). Ask two things of each: what do they retell, and what does the last line ask them to do? If none has come when you start, three lines and stop.
+As in T43, two fresh readers and one question each, for every film delivered after 04:30 UTC (**V127**, **V129**, **V117**, and **V119** are there now). Ask two things of each: what do they retell, and what does the last line ask them to do? If none has come when you start, three lines and stop.
 
 ## Delivered or closed
 

@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 27 (27 December, 05:27 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,7 +34,7 @@ reads.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -48,20 +48,24 @@ dissolve, for a loop.
 
 V113 is next in line behind V75: "One look, and the explanation before it is proved." Render neither again. The Gatekeeper would leave V113 at second 7, while the picture stands still under the question: in the next film, let nothing wait there.
 
+## V117 · Sent back, three changes, and it comes first
+
+`verdicts/V117.md` on `claude/sprint-02-gatekeeper`. The clear bag, which reads right twice, is "the best thing here", and every claim holds. What is left:
+
+1. **The invitation's second half.** "Then ask for that cartoon" does not say whom. For example: "Try it with a freezer bag and a pen. Then describe it in a chat, and watch your cartoon."
+2. **The arm in front** covers the foot of the F and part of the G. Elbow down and out, only the fingers at the edges of the sheet, a cuff and folds on the sleeve. The word is whole whenever one is meant to read it.
+3. **One picture for 30 seconds.** Move in at 11 s until the two words fill the picture one above the other, and again as the card turns at 17 s. The address gets a free place at the end, off the rim of the bag.
+
+A second `fix` would need something new, so these three are the whole of it. Facts: L61, `facts.md` on `claude/sprint-09-launch-lead`.
+
 ## V126 · The lamp that looked up
 
-**The next new card.** Shader film, and a story, since you have made facts for a day. From `stories-2.md` on `claude/sprint-12-scout`, 4: read its three tables first, they hold the first second, the turn, the last picture, and what can go wrong. A street lamp bends back its neck and sees only its own haze. For a blink it shuts its eye: one star! Somebody below stumbles, and it lights up again, ashamed. When the last one is home, it dares; the whole street does the same, and the sky is full.
+**The next new card, once V117 is mended.** Shader film, and a story, since you have made facts for a day. From `stories-2.md` on `claude/sprint-12-scout`, 4: read its three tables first, they hold the first second, the turn, the last picture, and what can go wrong. A street lamp bends back its neck and sees only its own haze. For a blink it shuts its eye: one star! Somebody below stumbles, and it lights up again, ashamed. When the last one is home, it dares; the whole street does the same, and the sky is full.
 **The haze is the true sum of the lamps' light**, so the stars come out by themselves as the lamps close. A lid and a neck, no mouth. The woman is home, and her window goes out, **before** the lamp closes. It is a fable: no line says that streets should be dark. The Launch lead looked for its nearest relative (L64): **go.** No lamp there puts itself out to see the stars. Some days from V61 and V65. Little or no voice. Shows: a film drawn in code. Angle: `swap`. The story says something true: you see the stars by putting out your own light. Done: `media/V126.mp4` and `media/V126.json` as the sprint's README asks.
-
-## V117 · The mirror does not swap left and right
-
-Shader film, after V126. Everybody believes it does. First second: somebody holds a word up to a mirror, and in the mirror it stands the wrong way round; the somebody is offended. The question by second 4: why left and right, and never up and down? Then the word is written on something **clear**, and held up without turning it: we read it through the sheet, and in the mirror it reads right, too. So the mirror swapped nothing: **we turned the paper around** to show it. Then the second half of the joke: turn the paper over the other way, bottom over top, and now the mirror has "swapped" up and down.
-**Trace the mirror, do not flip a picture:** a flat mirror, a sheet, a person, one ray for each point. The word has to lose something when it is turned round, so no word like "OTTO" or "MOM"; four or five letters, large. **"FLAG" works both ways** (L61); "BOX" would not change in the second joke. Not V81's or V93's sky, and no spoon: some weeks between this one and V109. Facts: L61, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. Say "A mirror swaps front and back", and "The word looks backward because you turned it round to face the glass", and stop there. **Keep the camera on the holder's side of the clear sheet**, or the word reads backward. Turned bottom over top, it still runs from left to right with each letter upside down, as in a pond: not half a turn. The film gives the viewer something to try tonight, with a freezer bag and a pen. Shows: an explainer drawn in code. Angle: `dare`.
-After this, you can read a word the right way round in a mirror. Done: `media/V117.mp4` and `media/V117.json` as the sprint's README asks.
 
 ## V125 · The rubber band that runs a fever
 
-Shader film, after V126 and V117. First second: a thick rubber band is pulled long by two hands, seen as a heat camera sees it, and it flares from violet to orange. The question by second 4: nobody lit anything, so where does the warmth come from? It is held, and cools down to the color of the room. Then it is let go, and turns **colder than the room**, a dark blue that nobody expects. Then the viewer's turn: a band, the upper lip, stretch it fast, touch; hold; let it go slack, touch again.
+Shader film, after V126. First second: a thick rubber band is pulled long by two hands, seen as a heat camera sees it, and it flares from violet to orange. The question by second 4: nobody lit anything, so where does the warmth come from? It is held, and cools down to the color of the room. Then it is let go, and turns **colder than the room**, a dark blue that nobody expects. Then the viewer's turn: a band, the upper lip, stretch it fast, touch; hold; let it go slack, touch again.
 **Compute the color from the stretch and the time, do not paint it:** warmer with a quick pull, fading toward the room, below the room when it slackens. Give the scale no degrees; ours is a drawing of a heat picture, and the `.json` says so. Somebody designed holds it: a face, a lip, a look of surprise. **Keep the band clear of the eyes** in every picture. Facts: L62, 2, `facts.md` on `claude/sprint-09-launch-lead`. Say "Stretch a rubber band fast and it warms; let it go and it cools", and no reason beyond what L62's pages carry. Shows: an explainer drawn in code. Angle: `dare`.
 After this, you can feel a rubber band warm up and cool down on your own lip. Done: `media/V125.mp4` and `media/V125.json` as the sprint's README asks.
 

@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 27 (27 December, 05:27 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -14,6 +14,11 @@ a commit message, or a branch name.
 of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
+
+## K34 · Four stories for the last day
+
+New films may be begun until 22:21 UTC on 27 December, and two makers run out of stories: the Motion designer has two facts left, the Shader artist one story and one fact. Your written stories have done best of all in the sprint. So: **two for shadow play or paper theater, two for a shader film**, in `stories-4.md`, in the form of `stories-2.md`: the first second, the turn, the last picture, the cause that stands in every picture and that nobody mentions, one search for the nearest relative, and a plain last line by K33.
+Two are enough if the others would only fill a page. No cat, no rain, no elephant, no lamp or street lamp, no wall between neighbors, no hat in a theater, no bottles; none of the factory's subjects (`ledger.py titles`, `reserve.json`). Push the first two as soon as they stand: the makers start at the next full round.
 
 ## K31 · Done
 

@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 27 (27 December, 05:27 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -46,7 +46,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -79,15 +79,13 @@ Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest 
 
 The second demo to post: "The red arrow is what was missing." Its last line stays. Do not render it again.
 
-## V119 · One thing with two shadows
+## V119 · Delivered, waits for its first verdict
 
-Real Blender. **The next new card**, if you have not begun another. A lamp shines on a strange lump on a table, and on the wall behind it stands the shadow of a dog. First second: the lump turns a little, and the dog melts. **It cannot wag:** a stiff thing cannot move a part of its shadow. The question: what does this thing look like? Then the lamp walks a quarter round, and on the other wall the same lump throws a bone. Hold back the lump itself, seen close, until second 8 or so, and hold back **why** longer: Blender pushes the dog through a block one way and the bone the other, and what is left of the block is the thing. Then both lamps at once.
-**The shadows are the real ones of the real object:** two outlines pushed through one block and cut with each other, one sun lamp for each. What makes it work (L61, on `claude/sprint-09-launch-lead`): both outlines fill the same heights, and the lights are sun lamps, level, at right angles, each square to its wall. **Check that the lump is one piece**, or "one thing" is untrue, and lay each shadow over its outline. Choose the pair for a joke that needs no word; the dog and its bone are only a proposal. Render as V28 found it. Say "Moody runs real Blender", and show its own window once, with the two outlines before the cut. Some weeks between this one and V61. Safe: "One thing, two shadows: only the height is shared." Never "new" or "first": such things are well known. Angle: `dare`.
-After this, you know how one thing can throw two shadows that share nothing but their height. Done: `media/V119.mp4` and `media/V119.json` as the sprint's README asks.
+At `072b7463`. If a `fix` comes, it goes before V130; look for `verdicts/V119.md` on `claude/sprint-02-gatekeeper` when you start, and once more after 15 minutes. You ran `render.sh` in pieces: only if you open the film again, run it once from an empty folder.
 
 ## V130 · The statue that moved
 
-PhotoCraft, after V119. From `stories-3.md` on `claude/sprint-12-scout`, 2: read its tables and "What the trials showed" first; the move was tried in the real app, and there are pictures of it in `stories-3.jpg`. A street sweeper swears that the stone general moved in the night, and the whole square laughs. He lays the evening's photo over the morning's, with the real Difference: doubled railings and windows close up as it slides, and when it clicks into place the square is black but for an arm. In the raised hand's shade is a nest. The sweeper takes off his cap, and sweeps around the general on tiptoe.
+**The next new card.** PhotoCraft. From `stories-3.md` on `claude/sprint-12-scout`, 2: read its tables and "What the trials showed" first; the move was tried in the real app, and there are pictures of it in `stories-3.jpg`. A street sweeper swears that the stone general moved in the night, and the whole square laughs. He lays the evening's photo over the morning's, with the real Difference: doubled railings and windows close up as it slides, and when it clicks into place the square is black but for an arm. In the raised hand's shade is a nest. The sweeper takes off his cap, and sweeps around the general on tiptoe.
 First second: the general's stone head, large, and the sweeper's nose almost touching it: did it blink? **Both arms stay in the picture, the old place and the new:** mark them "evening" and "morning". Real output of the real PhotoCraft, shown large, slid in one move without a cut. It works because nothing else changed, so say "same spot, same light", and never that it works on any two photos. The general is nobody real. Say no more than `/ai-photo-editor/` on moody.tools says; the Scout did not check that it names Difference, so check, and otherwise only show it. This replaces "The king's nose" of `stories.md`. Not V71's museum. Angle: `question`, and the Scout's line is of the old kind: write a plain one.
 After this, you know how to find what changed between two pictures. Done: `media/V130.mp4` and `media/V130.json` as the sprint's README asks.
 

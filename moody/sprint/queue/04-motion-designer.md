@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 26 (27 December, 04:50 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 27 (27 December, 05:27 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -46,20 +46,13 @@ Each film needs at least three clearly different pictures, one of them close.
 
 Among the first ten, with its final sound. The gap beside the trunk stays as it is: two fresh readers of two see a hill in the first second (T43). Do not render it again.
 
-## V127 · Sent back, and little is left
+## V127 · Passed
 
-`verdicts/V127.md`, up to 04:47 UTC. **It comes first**; with these it enters the first fifteen: "one of the best stories in this style". The new words are good and stay.
-
-1. **The hat falls alone.** The paper "One big hat." comes in only when it sits, at about 0.8 s.
-2. **The girl's cushion whole**, red, under her, before it is gone: raise the two, or lower the dark strip, by about 40 pixels. The story starts with it.
-3. **The last picture:** the address off the knees of the man with the hat, and the ceiling up to the top edge.
-4. The second row of pale heads comes with "Then everybody", not before.
-
-Then one new card. If the rest of the shift is short, stop there: a finished V127 is worth more than a begun V123.
+At its second verdict, among the first fifteen: all changes were made within minutes. The Sound designer has it now. Do not render it again.
 
 ## V123 · Your fingers wrinkle on purpose
 
-Paper theater or paper explainer, after V127 and before V106. First second: a hand rises out of the bath, and its fingertips are as wrinkled as five old men. Everybody believes that the skin has soaked up water. The question by second 4: then why only there, and not on the belly? Inside a fingertip a small crew sits at the ropes: a message comes down the arm, they pull, the vessels grow narrow, and the skin above them folds like a tent whose poles have been drawn in. The bath empties, the crew lets go, and the skin lies smooth.
+**The next new card.** Paper theater or paper explainer. First second: a hand rises out of the bath, and its fingertips are as wrinkled as five old men. Everybody believes that the skin has soaked up water. The question by second 4: then why only there, and not on the belly? Inside a fingertip a small crew sits at the ropes: a message comes down the arm, they pull, the vessels grow narrow, and the skin above them folds like a tent whose poles have been drawn in. The bath empties, the crew lets go, and the skin lies smooth.
 The crew is a picture for the nerves, and the words say "nerves" once. The bather is designed, well wrapped in foam, and only head, arm, and hand are seen. Facts: L62, 3, `facts.md` on `claude/sprint-09-launch-lead`. Say "Your nerves narrow the blood vessels in your fingertips, and the skin folds." **Never say what the wrinkles are good for**, which is disputed, and never offer it as a test of health. "Why not on the belly" is asked and not explained; if it cannot be left open, take another question. Draw the hand first and enlarge it: four fingers and a thumb, seen many times. Not V46's head in section. Shows: the style it is made in. Angle: `swap`.
 After this, you know that your nerves wrinkle your fingers, not the water. Done: `media/V123.mp4` and `media/V123.json` as the sprint's README asks.
 
@@ -69,9 +62,13 @@ After V123. Paper explainer, or cut paper. A little painter walks along a paper 
 The half twist that makes it is shown before the painter sets out, small and in full view, and nobody speaks of it until the end. The film gives the viewer something to do with a strip of paper, some tape, and scissors. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. The strip has to be right in every frame: compute it, do not draw it by eye. No ant (V69, V86) and no cat. Shows: the style it is made in. Angle: `dare`.
 After this, you can make a ring with only one side. Done: `media/V106.mp4` and `media/V106.json` as the sprint's README asks.
 
+## After V106
+
+The Scout is writing two stories for your shadow play and paper theater (K34, `stories-4.md` on `claude/sprint-12-scout`). Your stories rank above your facts: if they are there when you finish V123, look at them before V106.
+
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V89**, **V97**, **V101**, **V108**, **V116**, and **V120**. Twenty-seven of twelve. V120's slipper in the sea is "the best joke of the film", and it was made of a still second. Do not render any of them again. V101's fists can be laid beside the viewer's own: that was the point. V87 is the best paper theater of the sprint, place 11.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V89**, **V97**, **V101**, **V108**, **V116**, **V120**, and **V127**. Twenty-eight of twelve. V120's slipper in the sea is "the best joke of the film", and it was made of a still second. Do not render any of them again. V101's fists can be laid beside the viewer's own: that was the point. V87 is the best paper theater of the sprint, place 11.
 - **V47**, **V15**, and **V22**: dropped. The chart story came back as V89, and passed.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.
