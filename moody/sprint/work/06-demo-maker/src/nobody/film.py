@@ -16,7 +16,7 @@ import numpy as np
 import soundfile
 
 RATE = 48000
-STOPS, WINDOW_STOPS = 8.7, 5.2
+STOPS, WINDOW_STOPS = 10.3, 5.6
 """How far under the room is, and how far the window's night sky, which is a light of its own."""
 T = {"lift": 2.3, "phone": 4.9, "drag": 5.6, "drag2": 10.4, "shadow": 10.8, "cake": 12.1, "down": 14.0, "again": 15.4, "window": 17.1,
      "safe": 18.8, "look": 21.5, "rustle": 22.1, "lamp": 23.3, "end": 29.6}
@@ -33,8 +33,8 @@ LINES = [
     (18.90, "A photo too dark to see is often not empty.", "a photo too dark to see|is often *not empty*", {}),
     (21.85, "Something rustles.", "something *rustles*", {}),
     (23.60, "Got a photo that came out black? Describe who was there for a cartoon.",
-     "got a photo that came out black?|describe who was there|for a *cartoon*", {"size": 46, "until": 28.1}),
-    (28.15, "moody dot tools.", "*moody.tools*", {"size": 76, "until": 29.6}),
+     "got a photo that came out black?|describe who was there|for a *cartoon*", {"size": 46, "until": 29.6}),
+    (28.15, "moody dot tools.", "", {}),
 ]
 """Each line's second, what is said, what is shown, and what differs in its caption."""
 

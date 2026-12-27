@@ -121,12 +121,18 @@ function room(x, wob = 0, pane = true) {
   for (let i = 0; i < 8; i++) oval(x, 372 + (i % 4) * 8 + (i > 3 ? 70 : 0), 1303 + (i % 2) * 8, 3, 3, '#b06a48');
   hat(x, 415, 1210 - wob, '#ff8a3d', '#4a2a6a', -.1);
   arm(x, 'M520 1470 Q610 1420 590 1330', '#ffb23f', 590, 1315, '#f0c3a0');
-  // the dog
+  dog(x, wob);
+}
+/* The dog, at its place in the room, so that the door can show the very one the photo showed; `wink` shuts an eye. */
+function dog(x, wob = 0, wink = false, lick = 0) {
   body(x, 800, 1370, 270, 300, '#f2e2c4');
   oval(x, 725, 1300, 38, 78, '#f2e2c4', .5); oval(x, 878, 1300, 38, 78, '#a86a3c', -.5);
   oval(x, 800, 1300, 90, 84, '#f2e2c4'); oval(x, 800, 1345, 58, 40, '#fff8ea');
-  for (const s of [-1, 1]) { oval(x, 800 + s * 34, 1282, 22, 24, '#fff'); oval(x, 800 + s * 34, 1286, 13, 15, INK); oval(x, 796 + s * 34, 1280, 4, 4, '#fff'); }
-  oval(x, 800, 1325, 20, 14, INK); path(x, 'M766 1350 Q800 1385 834 1350Z', '#5a1f2c'); oval(x, 800, 1382, 18, 26, '#ff7f93');
+  for (const s of [-1, 1]) {
+    if (wink && s > 0) { path(x, 'M814 1286 q20 -16 42 0', null, INK, 7); continue; }
+    oval(x, 800 + s * 34, 1282, 22, 24, '#fff'); oval(x, 800 + s * 34, 1286, 13, 15, INK); oval(x, 796 + s * 34, 1280, 4, 4, '#fff');
+  }
+  oval(x, 800, 1325, 20, 14, INK); path(x, 'M766 1350 Q800 1385 834 1350Z', '#5a1f2c'); oval(x, 800, 1382 + lick * 8, 18, 26 + lick * 8, '#ff7f93');
   hat(x, 800, 1226 + wob, '#a66bd9', '#ffe27a', .12);
 }
 window.photo = () => { room(g, 0, false); const d = document.createElement('canvas'); d.width = 1080; d.height = 1920; const x = d.getContext('2d'); room(x, 0, true);
@@ -138,92 +144,170 @@ window.load = async (d) => {
   for (let i = 0; i < d.shots; i++) shots.push(await get(`s${i}.jpg`));
   ui = await get('ui.png');
 };
-/* Her, seen in the doorway: `look` turns from the phone (0) to the room (1); `glow` lights her face from the screen. */
-function her(x, a, b, t, look, glow, sad) {
-  round(x, a - 215, b + 560, 150, 170, 18, '#3d6c8c'); path(x, `M${a - 170} ${b + 560} q30 -55 60 0`, null, '#22303c', 14);
-  body(x, a, b + 125, 310, 645, '#b4552f'); path(x, `M${a} ${b + 190} L${a} ${b + 770}`, null, '#8a3c20', 7);
-  oval(x, a, b - 10, 128, 124, '#1f1620'); head(x, a, b + 20, 98, '#e3ad8a', look * 10, false);
-  // her own mouth over the grin until the lamps come on
-  if (sad) { oval(x, a, b + 80, 54, 36, '#e3ad8a'); path(x, `M${a - 30} ${b + 90} q30 -22 60 0`, null, '#7a2c38', 9); }
-  path(x, `M${a - 108} ${b + 45} Q${a - 125} ${b - 115} ${a} ${b - 112} Q${a + 125} ${b - 115} ${a + 108} ${b + 45} Q${a + 90} ${b - 50} ${a + 20} ${b - 55} Q${a - 70} ${b - 40} ${a - 108} ${b + 45}Z`, '#1f1620');
-  const up = ease(glow);
-  if (up > 0) {
-    const py = mix(b + 560, b + 190, up) + look * 110;
-    arm(x, `M${a + 120} ${b + 290} Q${a + 220} ${b + 420} ${a + 130} ${py + 110}`, '#b4552f', a + 125, py + 105, '#e3ad8a');
-    round(x, a + 55, py, 120, 210, 20, '#17121c'); x.strokeStyle = '#9fb4ff'; x.lineWidth = 4; x.strokeRect(a + 62, py + 12, 106, 182);
+/* Her face, turned by `turn` (-1 left to 1 right): `smile` runs from sad to grinning, `wide` opens eyes, brows, and mouth. */
+function face(x, a, b, r, turn, gaze, smile, wide) {
+  const skin = '#e3ad8a', f = a + turn * r * .24;
+  oval(x, a - turn * r * .18, b - r * .14, r * 1.3, r * 1.27, '#1f1620');
+  oval(x, a - turn * r * .93, b + 8, r * .18, r * .24, skin);
+  oval(x, a, b, r, r * 1.06, skin);
+  for (const s of [-1, 1]) {
+    const e = f + s * r * .36, ry = r * (.22 + .13 * wide);
+    oval(x, e, b - r * .1, r * (.22 + .08 * wide), ry, '#fff');
+    oval(x, e + gaze[0] * r * .1, b - r * .08 + gaze[1] * r * .1, r * .12, r * .13, INK);
+    oval(x, e + gaze[0] * r * .1 - r * .04, b - r * .13 + gaze[1] * r * .1, r * .04, r * .04, '#fff');
+    const top = b - r * .1 - ry - r * (.12 + .1 * wide), worry = Math.max(-smile, 0) * r * .16;
+    path(x, `M${e + s * r * .24} ${top + worry * .5} Q${e} ${top - r * .08} ${e - s * r * .2} ${top - worry}`, null, INK, r * .09);
+    oval(x, f + s * r * .6, b + r * .3, r * .15, r * .1, 'rgba(226,90,90,.4)');
+  }
+  path(x, `M${f - r * .07} ${b + r * .18} q${r * .09} ${r * .12} ${r * .18} 0`, null, 'rgba(120,60,50,.6)', r * .07);
+  const m = b + r * .56;
+  if (smile > .75) {
+    path(x, `M${f - r * .46} ${m - r * .12} Q${f} ${m} ${f + r * .46} ${m - r * .12} Q${f + r * .28} ${m + r * .36} ${f} ${m + r * .36} Q${f - r * .28} ${m + r * .36} ${f - r * .46} ${m - r * .12}Z`, '#5a1f2c');
+    path(x, `M${f - r * .38} ${m - r * .07} Q${f} ${m + r * .04} ${f + r * .38} ${m - r * .07} L${f + r * .3} ${m + r * .08} Q${f} ${m + r * .15} ${f - r * .3} ${m + r * .08}Z`, '#fff');
+  } else if (wide > .5 && smile > -.3) oval(x, f, m + r * .06, r * .17, r * .2, '#5a1f2c');
+  else path(x, `M${f - r * .3} ${m} Q${f} ${m + smile * r * .34} ${f + r * .3} ${m}`, null, '#7a2c38', r * .1);
+  path(x, `M${a - r * 1.08} ${b + r * .5} Q${a - r * 1.3} ${b - r * 1.16} ${a} ${b - r * 1.15} Q${a + r * 1.3} ${b - r * 1.16} ${a + r * 1.08} ${b + r * .5} Q${a + r * .98} ${b - r * .45} ${a + turn * r * .5} ${b - r * .66} Q${a - r * .7} ${b - r * .42} ${a - r * 1.08} ${b + r * .5}Z`, '#1f1620');
+}
+/* Her whole, head at `(a, b)`: `sink` drops shoulders and suitcase, `aim` raises the phone to the door, `cheer` both arms. */
+function her(x, a, b, p) {
+  const sink = p.sink || 0, aim = ease(p.aim || 0), cheer = ease(p.cheer || 0), sh = b + 165 + sink * 55, skin = '#e3ad8a';
+  for (const s of [-1, 1]) path(x, `M${a + s * 55} ${b + 560} L${a + s * 62 + (p.step || 0) * s * 34} ${b + 715}`, null, '#3a2b45', 52);
+  for (const s of [-1, 1]) oval(x, a + s * 62 + (p.step || 0) * s * 34 + 14, b + 722, 46, 20, '#241a2c');
+  path(x, `M${a - 140} ${b + 610} C${a - 140} ${sh - 150} ${a + 140} ${sh - 150} ${a + 140} ${b + 610}Z`, '#b4552f');
+  path(x, `M${a + p.turn * 30} ${sh - 20} L${a + p.turn * 30} ${b + 605}`, null, '#8a3c20', 7);
+  // the left arm holds the suitcase, which comes to rest on the floor as she sinks
+  const hx = mix(a - 172, a - 115, cheer), hy = mix(b + 500 + sink * 62, b - 130, cheer);
+  if (!cheer) { round(x, hx - 75, hy + 18, 150, 165, 18, '#3d6c8c'); path(x, `M${hx - 30} ${hy + 24} q30 -55 60 0`, null, '#22303c', 14); }
+  arm(x, `M${a - 100} ${sh + 45} Q${a - 205 - cheer * 40} ${mix(sh + 190, sh + 40, cheer)} ${hx} ${hy}`, '#9c4626', hx, hy, skin);
+  face(x, a, b + sink * 60, 100, p.turn, p.gaze || [p.turn, 0], p.smile, p.wide || 0);
+  const rx = mix(mix(a + 165, a + 235, aim), a + 150, cheer), ry = mix(mix(b + 500 + sink * 55, b + 175 + sink * 90, aim), b - 20, cheer);
+  arm(x, `M${a + 100} ${sh + 45} Q${a + 190 + cheer * 50} ${mix(sh + 230, sh + 40, cheer)} ${rx} ${ry}`, '#b4552f', rx, ry, skin);
+  if (aim > .2 && !cheer) {
+    round(x, rx - 18, ry - 150, 112, 196, 18, '#f3e7da'); round(x, rx - 9, ry - 141, 94, 178, 12, p.flash ? '#ffffff' : '#17121c');
+    oval(x, rx - 6, ry + 4, 22, 17, skin, -.5);
   }
 }
-/* The hall and the open door: `open` swings it, `wiggle` moves one paper hat just inside the dark. */
-function hall(t, open, look, phone, wiggle) {
-  g.save(); const z = 1 + .022 * Math.min(t, 5) + .03 * Math.max(t - T.look, 0); g.translate(540, 1050); g.scale(z, z); g.translate(-540, -1050);
-  g.fillStyle = '#e9a95f'; g.fillRect(0, 0, 1080, 1920);
-  for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(255,240,200,.16)'; g.fillRect(i * 130, 0, 60, 1920); }
-  g.fillStyle = '#7a4a34'; g.fillRect(0, 1560, 1080, 360);
-  round(g, 165, 450, 750, 1130, 12, '#5a3424');
-  g.fillStyle = '#08070d'; g.fillRect(200, 485, 680, 1095);
-  round(g, 260, 600, 180, 230, 4, '#2c3c74'); oval(g, 400, 645, 20, 20, '#9fb0dd');
-  g.strokeStyle = '#141020'; g.lineWidth = 10; g.beginPath(); g.moveTo(350, 600); g.lineTo(350, 830); g.moveTo(260, 715); g.lineTo(440, 715); g.stroke();
-  if (wiggle > 0) {
-    g.save(); g.translate(735, 900); g.scale(1.5, 1.5); g.rotate(Math.sin(t * 30) * .12 * wiggle + .1); g.globalAlpha = .9;
-    path(g, 'M-55 0 Q0 18 55 0 L0 -125Z', '#4a2440', '#8a4a70', 5); oval(g, 0, -126, 14, 14, '#8a4a70'); g.restore();
-    for (const s of [-1, 1]) { oval(g, 735 + s * 40, 955, 20, 13 * wiggle, '#e6e0f2'); }
+/* The bright hallway, which keeps the eye adapted to light while the dark photo is up. */
+function wall() {
+  g.fillStyle = '#f0b566'; g.fillRect(0, 0, 1080, 1920);
+  for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(255,246,215,.28)'; g.fillRect(i * 130, 0, 60, 1920); }
+}
+/* The hall and the open door: she walks in at `t` 0, and the dog's hat rustles just inside the dark. */
+function hall(t, open) {
+  const later = t > T.phone;
+  g.save(); const z = 1 + .012 * Math.min(t, 5) + .035 * Math.max(t - T.look, 0); g.translate(540, 1100); g.scale(z, z); g.translate(-540, -1100);
+  wall();
+  g.fillStyle = '#7a4a34'; g.fillRect(0, 1610, 1080, 320);
+  round(g, 400, 470, 600, 1160, 12, '#5a3424');
+  g.fillStyle = '#08070d'; g.fillRect(435, 505, 530, 1110);
+  round(g, 500, 600, 170, 215, 4, '#2c3c74'); oval(g, 630, 642, 19, 19, '#c9d2f0');
+  g.strokeStyle = '#141020'; g.lineWidth = 10; g.beginPath(); g.moveTo(585, 600); g.lineTo(585, 815); g.moveTo(500, 708); g.lineTo(670, 708); g.stroke();
+  const out = ease((t - T.rustle) / .25);
+  if (out > 0) {
+    // the dog of the photo, at its own height, first by its hat and then all of it out of the dark
+    g.save(); g.beginPath(); g.rect(435, 505, 530, 1110); g.clip(); g.translate(775 - 800, 1300 - 1300 + 70 * (1 - out));
+    const shake = Math.sin(t * 34) * 9 * (1 - ease((t - T.rustle - .5) / .25));
+    g.translate(shake, 0); g.filter = `brightness(${mix(.3, .82, ease((t - T.rustle - .2) / .35))})`;
+    dog(g, Math.sin(t * 29) * 6, t > T.rustle + .7 && t < T.rustle + 1.05, Math.sin(t * 9) * .5 + .5); g.restore();
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) if (t < T.rustle + .65) path(g, `M${775 + s * (80 + i * 26)} ${1110 + i * 8} q${s * 22} 24 ${s * 6} 56`, null, '#e6e0f2', 6);
   }
-  const w = 680 * (1 - .9 * ease(open));
-  if (w > 75) { path(g, `M200 485 L${200 + w} ${485 + (680 - w) * .08} L${200 + w} ${1580 - (680 - w) * .08} L200 1580Z`, '#8d5230', '#5a3424', 8); oval(g, 165 + w, 1050, 20, 20, '#f2cf6a'); }
-  else path(g, `M200 485 L270 530 L270 1535 L200 1580Z`, '#8d5230', '#5a3424', 8);
-  her(g, 545, 1100 + Math.sin(t * 2.6) * 7, t, look, phone, true);
+  const w = 530 * (1 - .9 * ease(open));
+  if (w > 60) { path(g, `M435 505 L${435 + w} ${505 + (530 - w) * .1} L${435 + w} ${1615 - (530 - w) * .1} L435 1615Z`, '#8d5230', '#5a3424', 8); oval(g, 400 + w, 1090, 20, 20, '#f2cf6a'); }
+  else path(g, 'M435 505 L488 545 L488 1575 L435 1615Z', '#8d5230', '#5a3424', 8);
+  if (!later) {
+    const inn = ease(t / 1.1), sink = ease((t - 3.55) / .6), aim = ease((t - T.lift) / .7);
+    her(g, mix(60, 232, inn), 915 - Math.abs(Math.sin(t * 9)) * 16 * (1 - inn) + Math.sin(t * 2.6) * 5, {
+      turn: mix(.9, .55, aim), gaze: aim > .5 ? [mix(.9, .2, sink), mix(0, .5, sink)] : [1, -.1], smile: mix(.45, -1, sink),
+      wide: .2 * (1 - sink), sink, aim, step: Math.sin(t * 9) * (1 - inn), flash: t > 4.3 && t < 4.42 });
+  } else {
+    // slowly from the phone to the door, before anything stirs there
+    const turned = ease((t - T.look) / .9), seen = ease((t - T.rustle - .45) / .35);
+    her(g, 232, 915 + Math.sin(t * 2.6) * 5, { turn: mix(-.35, 1, turned), gaze: [mix(0, 1, turned), mix(.8, 0, turned)],
+      smile: mix(.3, 1, seen), wide: ease((t - T.look - .5) / .4), aim: 1 - .6 * turned, step: 0 });
+  }
   g.restore();
 }
-function slider(label, v, lo, hi, a, y, alpha) {
-  g.globalAlpha = alpha;
-  round(g, a, y, 780, 130, 34, 'rgba(28,20,36,.92)');
+function slider(label, v, hi, u, a, y) {
+  round(g, a, y, 780, 130, 34, '#2a2036');
   g.font = '40px "Archivo Black"'; g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(label, a + 36, y + 55);
   g.textAlign = 'right'; g.fillStyle = '#ffd35c'; g.fillText((v > 0 ? '+' : '') + (hi > 10 ? Math.round(v) : v.toFixed(1)), a + 744, y + 55);
   round(g, a + 36, y + 86, 708, 12, 6, '#5a4a68');
-  const u = (v - lo) / (hi - lo); round(g, a + 36, y + 86, 708 * u, 12, 6, '#ffd35c'); oval(g, a + 36 + 708 * u, y + 92, 28, 28, '#fff');
-  g.globalAlpha = 1;
+  round(g, a + 36, y + 86, 708 * u, 12, 6, '#ffd35c'); oval(g, a + 36 + 708 * u, y + 92, 30, 30, '#fff');
 }
-/* LightCraft's export `i` on the phone, pushed in by `z`. */
-function screen(i, z, cake = 0) {
-  g.fillStyle = '#05040a'; g.fillRect(0, 0, 1080, 1920);
-  const w = 1080 / z, h = 1350 / z;
-  g.drawImage(shots[i], mix((1080 - w) / 2, 665 - w / 2, cake), mix((1350 - h) * .55, 755 - h / 2, cake), w, h, 0, 390, 1080, 1350);
+/* Her right hand, coming from below, with the thumb on the knob at `(a, b)`. */
+function thumb(a, b) {
+  const skin = '#e3ad8a', edge = '#b97f62';
+  const bone = `M${a + 108} ${b + 196} Q${a + 26} ${b + 128} ${a + 14} ${b + 40}`;
+  path(g, `M${a + 160} ${b + 270} Q${a + 250} ${b + 370} ${a + 300} ${b + 520}`, null, '#b4552f', 160);
+  oval(g, a + 138, b + 205, 108, 122, edge, -.5);
+  path(g, bone, null, edge, 94);
+  // the palm goes over the thumb's root, so that no line cuts the one from the other
+  oval(g, a + 138, b + 205, 103, 117, skin, -.5);
+  path(g, bone, null, skin, 84);
+  for (let i = 0; i < 3; i++) { oval(g, a + 212 - i * 10, b + 158 + i * 58, 54, 33, edge, -.25); oval(g, a + 212 - i * 10, b + 158 + i * 58, 50, 29, skin, -.25); }
+  path(g, `M${a + 34} ${b + 120} q26 -16 56 -14`, null, edge, 5);
+  oval(g, a + 16, b + 42, 24, 31, '#f4cbb4', -.12);
+}
+/* Her phone in her hand, holding LightCraft's export `i`; `view` is the part of the photo shown, `[centerX, centerY, zoom]`. */
+function phoneWith(i, view, deep = 1188) {
+  wall();
+  round(g, 82, 414, 856, deep, 66, '#fff6e6'); round(g, 98, 428, 824, deep - 28, 52, '#0c0a12');
+  const [cx, cy, z] = view, w = 1080 / z, h = 1350 / z;
+  g.drawImage(shots[i], clamp(cx - w / 2, 0, 1080 - w), clamp(cy - h / 2, 0, 1350 - h), w, h, 110, 440, 800, 1000);
+}
+/* Where the thumb and its knob are on the slider at `t`, from 0 to 1, along the one path of exports. */
+const drag = (t) => 20 * ease((t - T.drag) / (T.drag2 - T.drag)) + 8 * ease((t - T.shadow) / 1.3)
+  - 28 * ease((t - T.down) / .8) + 28 * ease((t - T.again) / 1);
+function knob(t) {
+  const p = drag(t);
+  return t > T.shadow - .2 && t < T.down ? Math.max(p - 20, 0) / 8 : Math.min(p, 20) / 20;
 }
 window.frame = (t) => {
   g.save();
   if (t < T.phone) {
-    hall(t, ease((t + .35) / 1.4), 0, (t - T.lift) / .7, 0);
-    // the shutter: her screen blinks
-    if (t > 4.3 && t < 4.42) round(g, 607, 1302, 106, 182, 8, 'rgba(255,255,255,.85)');
+    hall(t, ease((t + .35) / 1.4));
   } else if (t < T.window) {
     // one path of exports, twenty steps of Exposure and then eight of Shadows: the drag goes up it, down it, and up again
-    const p = 20 * ease((t - T.drag) / (T.drag2 - T.drag)) + 8 * ease((t - T.shadow) / 1.3)
-      - 28 * ease((t - T.down) / .8) + 28 * ease((t - T.again) / 1);
+    const p = drag(t);
     // in on the cake while it is said to be going over, and out again before the drag goes down
     const near = ease((t - T.cake) / .5) * (1 - ease((t - T.down + .35) / .35));
-    screen(clamp(Math.round(p), 0, 28), 1 + .7 * near, near);
+    phoneWith(clamp(Math.round(p), 0, 28), [mix(540, 665, near), mix(675, 755, near), 1 + .7 * near]);
     const second = t > T.shadow - .2 && t < T.down;
     const exp = Math.min(p, 20) / 4, sh = Math.max(p - 20, 0) * 12.5;
-    slider(second ? 'Shadows' : t >= T.down ? 'Exposure + Shadows' : 'Exposure', second ? sh : exp, 0, second ? 100 : 5, 120, 1400, 1);
+    slider(second ? 'Shadows' : t >= T.down ? 'Exposure + Shadows' : 'Exposure', second ? sh : exp, second ? 100 : 5, knob(t), 120, 1448);
+    // she looks up at it from below: nobody, then eyes, then everybody
+    // the hand slides back where the slider changes, rather than jumping with the knob
+    const w = t > T.shadow - .2 && t < T.shadow + .15 ? mix(1, knob(t), ease((t - T.shadow + .2) / .35)) : knob(t);
+    const eyes = ease((t - 8.15) / .35), gone = ease((t - T.down - .5) / .3) * (1 - ease((t - T.again - .4) / .3));
+    thumb(156 + 708 * w, 1540);
+    path(g, 'M-6 1920 C4 1790 244 1790 264 1920Z', '#b4552f');
+    face(g, 132, 1800 - 14 * eyes, 88, .5, [.6, -.9], mix(mix(-1, .65, ease((t - 9.3) / 1)), 1, ease((t - T.again - .3) / .4)) - 1.6 * gone * (t < T.again + .5 ? 1 : 0), eyes * (1 - .7 * ease((t - 11.6) / .5)));
   } else if (t < T.safe) {
     g.fillStyle = '#191420'; g.fillRect(0, 0, 1080, 1920);
     const k = 900 / ui.width * (1 + .03 * (t - T.window));
     g.drawImage(ui, 0, 0, ui.width, ui.height, 500 - ui.width * k / 2, 960 - ui.height * k / 2, ui.width * k, ui.height * k);
   } else if (t < T.look) {
-    screen(shots.length - 1, 1.03 + .03 * (t - T.safe));
+    // along the faces, ending on the one who will rustle
+    const u = t - T.safe, one = ease(u / .7), two = ease((u - 1.1) / .8);
+    phoneWith(shots.length - 1, [mix(mix(540, 300, one), 800, two), mix(mix(675, 900, one), 955, two), mix(mix(1.02, 1.8, one), 2.2, two)], 1054);
   } else if (t < T.lamp) {
-    hall(t, 1, ease((t - T.look) / .7), 1, ease((t - T.rustle) / .3));
+    hall(t, 1);
   } else {
     const a = t - T.lamp, jump = Math.abs(Math.sin(a * 5)) * 30 * Math.exp(-a * .7);
-    g.save(); g.translate(540, 1100); const z = 1.08 - .08 * ease(a / .5) + .012 * a; g.scale(z, z); g.translate(-540, -1100 - jump + 130);
-    g.fillStyle = '#9c6480'; g.fillRect(-100, -300, 1280, 320); room(g, Math.sin(a * 7) * 6); g.restore();
+    g.save(); g.translate(540, 1100); const z = 1.08 - .08 * ease(a / .5) + .012 * a; g.scale(z, z); g.translate(-540, -1100 - jump + 190);
+    g.fillStyle = '#9c6480'; g.fillRect(-100, -500, 1280, 520); room(g, Math.sin(a * 7) * 6); g.restore();
     for (let i = 0; i < 90; i++) {
       const fall = (rnd(i) * 1500 + a * (170 + rnd(i + 3) * 220)) % 1900;
       g.save(); g.translate(rnd(i + 1) * 1080 + Math.sin(a * 3 + i) * 30, fall); g.rotate(a * 4 + i);
       g.fillStyle = ['#ffd35c', '#6fd0c0', '#ff8f70', '#ffffff', '#a66bd9'][i % 5]; g.fillRect(-9, -5, 18, 10); g.restore();
     }
     // she is home
-    her(g, 160, 1720 - 130 * ease(a / .6) - jump, t, 0, 0, false);
+    her(g, 130, 1850 - 110 * ease(a / .6) - jump, { turn: .5, gaze: [.6, -.4], smile: 1, wide: .3, cheer: a / .4 });
+    const shown = ease((t - 26.8) / .4);
+    if (shown > 0) {
+      g.globalAlpha = shown; round(g, 270, 472, 540, 112, 56, '#12101a');
+      g.font = '62px "Archivo Black"'; g.textAlign = 'center'; g.fillStyle = '#ffd166'; g.fillText('moody.tools', 540, 551); g.globalAlpha = 1;
+    }
   }
   g.restore();
 };
