@@ -1,0 +1,44 @@
+{
+  "card": "V143",
+  "title": "The firefly that could not sit still",
+  "style": "a flat drawn dusk, strokes of light, and PhotoCraft's layers and Lighten",
+  "feature": "PhotoCraft: layers, and the blend mode Lighten",
+  "takeaway": "After this, you can turn many dark photos into one drawing of light.",
+  "claims": [
+    {
+      "text": "The stacked pictures (one scratch in Normal, the whole girl in Lighten, then the teeth) are PhotoCraft 0.23.1's own exports of 37 layers. The 35 layers above the lowest are set to Lighten in one command, sent by a sprint script, not by Moody's agent.",
+      "source": "src/firefly/cut.py"
+    },
+    {
+      "text": "The window in the film is two pieces of one screenshot of PhotoCraft before the blend mode changes. The Normal and Lighten pill and its pointer are the film's own, not the app's control.",
+      "source": "src/firefly/stage.html, app"
+    },
+    {
+      "text": "The photos are the sprint's own drawings: one meadow without grain, one stroke of light each. No camera took them, and no firefly draws. The trick needs every photo from one place in one light.",
+      "source": "src/firefly/stage.html, window.photo"
+    },
+    {
+      "text": "In PhotoCraft, she stacks them all. Lighten keeps the brightest of each pixel.",
+      "source": "https://moody.tools/ai-photo-editor/ for the app (the page was not opened in this shift)"
+    },
+    {
+      "text": "Describe that shape in a chat: cartoon sparks trace it. Not tried with a real account.",
+      "source": "https://moody.tools/ai-video-maker/ (the page was not opened in this shift)"
+    }
+  ],
+  "credits": [
+    "PhotoCraft",
+    "Instruments: the system's General MIDI soundfonts, played by band.py",
+    "Voice: Kokoro",
+    "Archivo Black",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "cta": {
+    "angle": "question",
+    "words": "What would your firefly draw? Describe that shape in a chat: cartoon sparks trace it.",
+    "at": 23.2
+  },
+  "seconds": 29.6,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v143.py <empty work folder>"
+}
