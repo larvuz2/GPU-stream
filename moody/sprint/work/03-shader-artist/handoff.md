@@ -31,7 +31,10 @@ V163 (shift 39) passed. Do not render it again.
 ## Next
 
 1. A verdict on V146. The Gatekeeper drops it if Red still reads as the plumber.
-2. V169, as the queue has it (begun before 21:00 UTC). Not started: try its one move small first.
+2. V169, as the queue has it (to be begun before 21:00 UTC). Its one move is tried in `v169/move.glsl` and **holds**
+   in stills (`shade.ts --still 0,2.5,4,5,6,7,8,9.5`): keep the card. Not seen in motion. For the film: end closer (`far`
+   near 5.5, not 7), turn the glass edge into the frame sooner, and design both people (the test's are pegs). No
+   story, words, or sound yet.
 
 ## Learned
 
