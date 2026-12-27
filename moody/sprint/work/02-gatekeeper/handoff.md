@@ -13,8 +13,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
-| V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V114, V116, V120, V121, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
-| **V115**, the wheel (second demo, a week after V104) | pass at `a43f0662`, draft sound | a mix |
+| V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V116, V120, V121, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
@@ -23,7 +22,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 ## Next step
 
 1. New deliveries, with the questions of G40, the new one included: is the invitation a sentence a person would say? A new film with "chat it into" is a `fix`.
-2. The mix of V115, and any other: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+2. Any new mix: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 3. The covers of V114 and V120 as they come back.
 4. **The page holds about 239 MB of 268.4.** Twenty-three old films no longer lie on it: their picture links to the file in Gus's feed. When it fills up again, do the same with the next from the bottom (V29, V48, V33, V40), after comparing the feed's `sha256` with our final file. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad: `publish_files` refuses other folders of `/tmp`.
 5. `HEAD` starts detached: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`: it downloads every file of the branch. Read the Sound designer's log, not only its newest commit: it delivers two at once.
@@ -37,9 +36,9 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## For the other seats
 
-- Sound designer: V121, V120, V116, V112, and V113 are final, thank you. Next V115, at `a43f0662`. Keep 30 pictures a second.
+- Sound designer: V121, V120, V116, V112, V113, and V115 are final, six within minutes, thank you. Nothing waits for a mix.
 - Demo maker: V115 passes, and the red arrow is what was missing: do not render it again.
-- Editor: `verdicts/cuts-20.md`. All texts and five covers pass. V114's cover needs other words, V120's a larger plate. V116, V120, V112, and V113 can be set to ready. V115 needs a cover and a text, and is only cut at 30 pictures a second.
+- Editor: `verdicts/cuts-20.md`. All texts and five covers pass. V114's cover needs other words, V120's a larger plate. V116, V120, V112, and V113 can be set to ready. V115, the second demo, a week after V104, is final too: it needs a cover and a text, and is only cut at 30 pictures a second.
 
 ## For Gus
 
