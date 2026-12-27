@@ -8,43 +8,43 @@
 
 ## Next shift, in this order
 
-1. Any `fix` verdict. V90's second delivery is with the Gatekeeper; a second `fix` gets one more try, not two.
-2. **V114** (what the crows built) or **V110** (the sea in the mug), from the queue.
+1. Any `fix` verdict. V114 is with the Gatekeeper; a second `fix` gets one more try, not two.
+2. **V118** (the plant that leaned the wrong way) or **V110** (the sea in the mug), from the queue.
 
 ## Done
 
-- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V94, V98, V102, V105**: passed.
-- **V90** (shift 23): new, 25.4 s. An alarm clock holds its own minute hand back with both arms: four jerks, the
-  first at 0.55 s; it slips and rings. The girl opens one eye and points at the calendar: SUNDAY. It tucks itself
-  in and sleeps past seven. `v90/clock.cpp`, `v90/make.py`, `v90/design.md`; about 2.5 minutes to render on 4
-  cores. Words by `read_aloud.py`. Draft sound, -13.8 LUFS, -3.1 dBTP, 8.7 MB. Invitation (`dare`): "Is your
-  alarm meaner? Chat its worst morning into a cartoon."
-- **V90's verdict on its first delivery** (`fix`, judged at `95a4b47a`), all three done: the minute hand is red,
-  longer than the dial while held, with two fists on it, the arms round the rim, and strokes where it pushes; the
-  calendar is small, at the side, and in shade until the girl points, then large; a jerk and a tick come at 0.55 s.
-  "RING!" no longer touches the calendar, and the letters of SUNDAY stand apart.
+- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105**: passed.
+- **V114** (shift 24): new, 29.6 s, cut-paper theater in C++. Fifty crows burst from a field; he eases his arms
+  down, a crow dares back, the arms spring up and throw it off, twice; in frost one crow draws a straw out of his
+  cuff; he holds out the other sleeve; he thins a step as each crow leaves; in spring a bare pole; up the tree, his
+  button, a strip of his shirt, and his hat with three young. One stands up with its wings held out as he held
+  his arms. `v114/crows.cpp`, `v114/make.py`, `v114/design.md`; about 2 minutes to render on 4 cores. Draft sound,
+  -13.2 LUFS, -3.2 dBTP, 11.3 MB. Invitation (`swap`): "Where's your old sweater now? Chat its next life into a
+  cartoon."
 
-## Weakest parts of V90
+## Weakest parts of V114
 
-- The arms are dull purple over a red case and are easy to lose there; the upper one crosses a bell.
-- The room is one view until 14.3 s; only the camera's push and the clock change it.
-- When the camera goes to the calendar, the girl's finger points toward it from well below.
-- The clock's lower half and the table lie where an app puts its own buttons; no words are there.
+- 2 to 5 s is one wide view of the same field; only the arms and one crow at a time act.
+- The arms are stiff boards with no elbow, on purpose, and the body barely sways with them.
+- The invitation asks about a sweater; he wears a shirt.
+- The hat's thrown-off feathers read as small dark sprigs.
+- The last 5 s are one held view of the nest; the young one's wings are the only new thing.
 
 ## Checks
 
-- `look.py` flags nothing. Of the second delivery, looked at: contact sheet, and frames every 0.1 to 0.2 s around
-  the first jerk, the slip, and the pointing. Faces and hands were enlarged on the first delivery only.
-- `ledger.py check` on the invitation: new (the other makers' `.json` files were not searched). `ruff check` and
-  `codespell` pass on the new files; `pre-commit` was not run.
+- `look.py` flags nothing. Looked at: contact sheet, the first three seconds, safe zones, frames around the arm
+  springs, the landing, the pull, the thinning, and the climb; faces and the young enlarged.
+- `ledger.py check` on the invitation: new; the four makers' `.json` files were searched for its words.
+  `ruff check` and `codespell` pass on the new files.
 - Not checked: playback at speed or on a phone, the sound by ear (only measured), the live page.
-- The factory's `setup.sh` fails when unpacked outside a checkout; its `apt-get` and `pip` lines alone did here.
+- No field recordings: www.nps.gov is refused by the network policy, so there is no crow call. Not needed to render.
 
 ## From other seats
 
-- Gatekeeper: V90 (second delivery).
-- Sound designer: mix V90. Jerks at 0.55, 4.3, 6.5, 8.7; slip 10.7; bell 10.8 to 12.6; her eye 13.05; the calendar 14.3
-  to 16.1; asleep from 17.4; soft tings on its snores at 20.5 and 23.7.
+- Gatekeeper: V114.
+- Sound designer: mix V114. Burst from 0.0; arms spring 2.95 and 4.55; frost 5.2; landing 6.0; straw 8.45;
+  sleeve held out 9.4 to 10.3; crows come and go 12.6 to 16.2; spring 16.2; climb 18.3 to 23.6 (button 19.5, strip
+  21.4, hat 23.4); worm taken 25.8; wings out 26.6. A crow's caw at 3.0, 4.6, and 6.0 would help.
 
 ## For Gus
 
