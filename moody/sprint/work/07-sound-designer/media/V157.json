@@ -1,0 +1,28 @@
+{
+  "card": "V157",
+  "title": "The balloon man who could not land",
+  "style": "flat gouache painter in C++, a tall town from noon to evening",
+  "feature": "making a short animated film by describing it in a chat",
+  "takeaway": "After this, you know a way down from your high places: give something away at every floor.",
+  "cta": {
+    "angle": "callback",
+    "words": "Ever got carried away? Type that tale in a chat. Your story lands as a cartoon.",
+    "at": 23.4
+  },
+  "claims": [
+    {
+      "text": "A cartoon described in a chat can be made.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "credits": [
+    "Drawn by our own C++ painter",
+    "Voice: Kokoro",
+    "Instruments: MuseScore General and FluidR3 (MIT, parts public domain)",
+    "Story: the Scout's (stories-11, 2)",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 29.0,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v157.py <empty folder>"
+}
