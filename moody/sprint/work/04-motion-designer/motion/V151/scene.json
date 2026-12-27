@@ -1,0 +1,246 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "tail": 1.4,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "town",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The trap"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "town",
+   "kind": "town",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "so",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "He copied her map,\nstain and all."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "and",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "So she drew a town\nthat wasn't there,"
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "and",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "he",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "and named it after\nher dog: Biscuit."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "got",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "He copied that too."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "got",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "but",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Got you!"
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "but",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "her",
+    "nth": 2,
+    "off": -4
+   },
+   "text": "But it is there,\nhe said."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "her",
+    "nth": 2,
+    "off": -2
+   },
+   "until": {
+    "word": "she",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "Her readers went\nlooking, and stayed."
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "she",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "some",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "She bowed. The hats\nwere for the dog."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "some",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "to",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Some mapmakers really\ndid hide invented places,"
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "at": {
+    "word": "to",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "could",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "to catch whoever\ncopied them."
+  },
+  {
+   "id": "c10",
+   "kind": "caption",
+   "at": {
+    "word": "could",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "in",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Could your pet\nbe mayor?"
+  },
+  {
+   "id": "c11",
+   "kind": "caption",
+   "at": {
+    "word": "in",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "your",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "In a chat,\ndescribe the ceremony:"
+  },
+  {
+   "id": "c12",
+   "kind": "caption",
+   "at": {
+    "word": "your",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "your cartoon\nhas bunting."
+  },
+  {
+   "id": "c13",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}

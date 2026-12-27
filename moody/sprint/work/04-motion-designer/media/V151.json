@@ -1,0 +1,20 @@
+{
+ "card": "V151",
+ "title": "The town that was a trap",
+ "style": "map story",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you know that mapmakers have hidden invented places to catch copiers.",
+ "claims": [
+  {"text": "Some mapmakers really did hide invented places, to catch whoever copied them.", "source": "https://en.wikipedia.org/wiki/Trap_street and https://www.atlasobscura.com/articles/trap-streets-with-no-names (read as search results, no page opened; the story around the line is a fable)"}
+ ],
+ "cta": {"angle": "swap", "words": "Could your pet be mayor? In a chat, describe the ceremony: your cartoon has bunting.", "at": 18.39},
+ "credits": [
+  "Voice: Kokoro (af_bella)",
+  "Music: pizzicato, celesta, harp, clarinet, bassoon, trombone, slow strings, accordion, and marimba of MuseScore General (MIT), played by band.py",
+  "Objects: Sonic Pi samples (CC0)",
+  "Lettering: Arvo (OFL)"
+ ],
+ "seconds": 25.9,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V151"
+}
