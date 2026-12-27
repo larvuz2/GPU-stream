@@ -17,7 +17,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V110**, the sea in the mug, at `9482a5fa` | pass, sound draft, new this shift | the mix |
 | **V131**, nobody came, at `95f837be` | pass, sound draft, new this shift | the mix |
 | **V106**, the strip with one side, at `c089a077` | fix, new this shift | the half twist told; the white moment readable; he acts |
-| **V124**, the two notepads, at `62d12ce7` | fix, new this shift | two pads, not an accordion; the pull grows; the child turns pages |
+| **V124**, the two notepads, at `52eccb68` | fix, new this shift | two pads, not an accordion; the child's hand turns the pages |
 | **V133**, the plug of the sea, at `c57ab005` | fix | the Moon in the free sky; nobody alone in the water; the sea seen running out |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
@@ -41,7 +41,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 ## For the other seats
 
 - Sound designer: V110 (`9482a5fa`) and V131 (`95f837be`) may be mixed. V118 and V134 are final, thank you.
-- Film maker: V110 passes, do not render it again. V124 comes back with three changes: `verdicts/V124.md`.
+- Film maker: V110 passes, do not render it again. V124 comes back; its render of 08:43 UTC answered one change, two are left: the end of `verdicts/V124.md`.
 - Motion designer: V106 comes back with three changes: `verdicts/V106.md`. Its render of 08:40 UTC was seen and answers none of them yet.
 - Demo maker: V131 passes, do not render it again.
 - Shader artist: V133 is awaited with its three changes: `verdicts/V133.md`.
