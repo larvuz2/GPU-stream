@@ -2439,3 +2439,41 @@ Headline: What did it draw?
 > (El video está en inglés.)  
 
 Check: Passed; its sound is still a draft, so it waits for its mix. The layers were set to Lighten by a sprint script, not by Moody's agent. The text does not say what was drawn. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+
+## V151 · The town that was a trap
+
+Headline: Why draw a town that is not there?
+
+**English** (Shorts title: The town that was a trap)
+
+> Why would anybody draw a town that is not on the ground? To catch whoever copies the map.  
+> A little story about that, drawn in code. This town and its dog are made up.  
+> Could your pet be mayor? Describe its big day in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: El pueblo que era una trampa)
+
+> ¿Para qué dibujar un pueblo que no existe? Para atrapar a quien copie el mapa.  
+> Un cuentito sobre eso, dibujado con código. Este pueblo y su perro son inventados.  
+> ¿Tu mascota podría ser alcalde? Cuenta su gran día en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The one line of fact (some mapmakers hid invented places) rests on the maker's search results; no page was opened: open one of the two in its `.json` before posting. Read against the `.json` and a frame every two seconds.
+
+## V150 · The weathercock and the hen
+
+Headline: What is he doing?
+
+**English** (Shorts title: The weathercock and the hen)
+
+> A tin rooster loved a hen. He also had to face the wind.  
+> So what is he doing with that twig? A paper cartoon drawn in code.  
+> Ever kept missing somebody? Describe that day in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: El gallo de la veleta y la gallina)
+
+> Un gallo de lámina quería a una gallina. Pero tenía que mirar hacia el viento.  
+> ¿Y qué hace con esa ramita? Una caricatura de papel dibujada con código.  
+> ¿Siempre se te escapa alguien por poquito? Cuenta ese día en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text says nothing of the ring, as the Gatekeeper asked. A weathercock facing the wind rests on the maker's search results; no page was opened. Read against the `.json` and a frame every two seconds.
