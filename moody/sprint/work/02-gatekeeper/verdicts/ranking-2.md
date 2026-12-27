@@ -250,4 +250,4 @@ Three enter, V126, V128, and V132, so V90, V127, and V102 leave. The order now: 
 
 - **Next in line:** V90, V127, V102, V98, V60, V75, V113, V117, V92, V67, V74, V93, V100, V109, **V125** (the rubber band), V101, V120, V112, and on as before.
 - V128 some days from V121 and V129, and V132 some days from V123.
-- **The demos to post, in order:** V104, **V130** (the statue that moved), V115, V80, V103, V107, V111, V91, V95, V99, V88, V83. V130 and V115 some days apart. V119 comes behind V115 once it passes.
+- **The demos to post, in order:** V104, **V130** (the statue that moved), V115, V80, V103, V107, V111, V91, V95, V99, V88, V83. V130 and V115 some days apart. At 07:36 UTC V119, one thing with two shadows, passed and stands behind V115.
