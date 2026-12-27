@@ -1,0 +1,270 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  V115's picture: a proud man coasting on a high wheeler, drawn on a canvas around the Blender sprites of his wheel.
+  `window.load(clock)` takes `times.json` and the sprites' names, `window.shot(n)` draws frame `n` and returns it.
+-->
+<html><body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas><script>
+const g = document.getElementById('c').getContext('2d');
+const HUB = { x: 590, y: 1180 }, R = 370, GROUND = 1550, FPS = 30;
+const INK = '#241a2e', RED = '#e2321c', TEAL = '#0f8f8a', CREAM = '#fbe9c6';
+let clock, pics = {};
+const ease = (t, a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+const lerp = (a, b, k) => a + (b - a) * k;
+function rand(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+window.load = async (data) => {
+  clock = data.clock;
+  await Promise.all(data.sprites.map((name) => new Promise((done, fail) => {
+    const im = new Image(); im.onload = () => { pics[name] = im; done(); }; im.onerror = fail; im.src = `sprites/${name}.png`;
+  })));
+};
+
+const poly = (pts, fill) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = fill; g.fill(); };
+const oval = (x, y, rx, ry, fill, turn = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 7); g.fillStyle = fill; g.fill(); };
+const line = (pts, color, width) => {
+  g.beginPath(); g.moveTo(...pts[0]);
+  if (pts.length === 3) g.quadraticCurveTo(...pts[1], ...pts[2]); else pts.slice(1).forEach((p) => g.lineTo(...p));
+  g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
+};
+/** A limb that tapers from one joint to the next, round at both. */
+function limb(a, b, wa, wb, fill) {
+  const d = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, c = Math.cos(d), s = Math.sin(d);
+  poly([[a[0] + c * wa, a[1] + s * wa], [b[0] + c * wb, b[1] + s * wb], [b[0] - c * wb, b[1] - s * wb], [a[0] - c * wa, a[1] - s * wa]], fill);
+  oval(a[0], a[1], wa, wa, fill); oval(b[0], b[1], wb, wb, fill);
+}
+
+function scenery(road, t) {
+  const sky = g.createLinearGradient(0, 0, 0, 1450);
+  sky.addColorStop(0, '#6d5a8c'); sky.addColorStop(0.45, '#e58a78'); sky.addColorStop(1, '#ffd494');
+  g.fillStyle = sky; g.fillRect(-400, -400, 1900, 2700);
+  const glow = g.createRadialGradient(130, 860, 20, 130, 860, 520);
+  glow.addColorStop(0, 'rgba(255,244,200,.95)'); glow.addColorStop(0.16, 'rgba(255,224,160,.6)'); glow.addColorStop(1, 'rgba(255,200,140,0)');
+  g.fillStyle = glow; g.fillRect(-400, 300, 1300, 1150);
+  const cloud = rand(7);
+  for (let i = 0; i < 9; i++) {
+    const x = ((cloud() * 1800 - road * 0.004 - t * 6) % 1800 + 1800) % 1800 - 300, y = 420 + cloud() * 520;
+    for (let k = 0; k < 4; k++) oval(x + k * 55, y + (k % 2) * 8, 80 - k * 8, 17, 'rgba(255,226,196,.34)');
+  }
+  for (const [base, high, color, slow, wave] of [[1330, 110, '#8b7f9e', 0.012, 310], [1420, 80, '#4f7d7c', 0.035, 210]]) {
+    const pts = [[-400, 1920]];
+    for (let x = -400; x <= 1480; x += 20) {
+      const u = (x + road * slow) / wave;
+      pts.push([x, base - high * (0.5 + 0.3 * Math.sin(u) + 0.2 * Math.sin(u * 2.3 + 1))]);
+    }
+    pts.push([1480, 1920]); poly(pts, color);
+  }
+  const tree = rand(23);
+  for (let i = 0; i < 9; i++) {
+    const x = ((tree() * 2600 - road * 0.13) % 2600 + 2600) % 2600 - 500, h = 150 + tree() * 170;
+    line([[x, 1475], [x, 1475 - h * 0.3]], '#2f3b45', 12);
+    oval(x, 1475 - h * 0.62, 30 + tree() * 14, h * 0.45, '#2f4f4e');
+    oval(x - 11, 1475 - h * 0.66, 13, h * 0.34, '#4a6e5c');
+  }
+  poly([[-400, 1462], [1500, 1462], [1500, 2300], [-400, 2300]], '#7a6a3f');
+  const dirt = g.createLinearGradient(0, 1500, 0, 1920);
+  dirt.addColorStop(0, '#c99468'); dirt.addColorStop(1, '#7d5560');
+  poly([[-400, 1505], [1500, 1505], [1500, 2300], [-400, 2300]], dirt);
+  const stone = rand(41);
+  for (let i = 0; i < 230; i++) {
+    const y = 1515 + Math.pow(stone(), 1.4) * 520, near = (y - 1500) / 300;
+    const x = ((stone() * 2400 - road * (0.6 + near * 0.55)) % 2400 + 2400) % 2400 - 600;
+    line([[x, y], [x + 14 + 90 * near * stone(), y]], i % 3 ? 'rgba(76,44,60,.45)' : 'rgba(255,224,180,.55)', 2 + 6 * near * stone());
+  }
+  const tuft = rand(59);
+  for (let i = 0; i < 26; i++) {
+    const x = ((tuft() * 2900 - road * 1.3) % 2900 + 2900) % 2900 - 700, y = 1720 + tuft() * 230;
+    for (let k = 0; k < 6; k++) line([[x + k * 13, y], [x + k * 17 - 40, y - 40 - tuft() * 55], [x + k * 19 - 95, y - 46 - tuft() * 45]], k % 2 ? '#4d5b36' : '#6d7340', 7);
+  }
+}
+
+function head(x, y, tilt, turn, gaze, shut, brow, lift) {
+  g.save(); g.translate(x, y); g.rotate(tilt);
+  const f = lerp(30, 0, turn);
+  limb([-10, 50], [-22, 112], 27, 32, '#d8926e');
+  oval(0, 0, 78, 86, '#f2b48c');
+  oval(-18, 22, 56, 56, 'rgba(206,110,96,.22)');
+  oval(lerp(-50, -76, turn), 6, 18, 25, '#e59a78'); oval(lerp(-50, -76, turn), 8, 8, 13, '#bd6a5c');
+  if (turn > 0.3) oval(76, 6, 15 * turn, 23, '#e59a78');
+  poly([[-66, -40], [lerp(-44, -70, turn), 20], [lerp(-26, -62, turn), -8], [-30, -52]], '#5b3428');
+  oval(f - 34, 24, 18, 12, 'rgba(226,80,70,.36)'); oval(f + 36, 24, 15, 12, 'rgba(226,80,70,.36)');
+  for (const side of [-1, 1]) {
+    const ex = f + side * 27, ey = -12;
+    if (shut > 0.5) line([[ex - 15, ey], [ex, ey + 9], [ex + 15, ey]], INK, 7);
+    else {
+      oval(ex, ey, 17, 14 * (1 - shut), '#fff8ee');
+      oval(ex + gaze[0] * 8, ey + gaze[1] * 7, 8, 8 * (1 - shut), INK);
+      oval(ex + gaze[0] * 8 - 2, ey + gaze[1] * 7 - 3, 2.5, 2.5, '#fff');
+      line([[ex - 17, ey - 4], [ex, ey - 17 + shut * 10], [ex + 17, ey - 4]], '#8a4a3c', 4);
+    }
+    const up = side > 0 ? brow * 17 : -brow * 4;
+    line([[ex - 18, ey - 27 - up], [ex, ey - 36 - up * 1.3], [ex + 18, ey - 28 - up]], '#4a2a20', 10);
+  }
+  const n = lerp(34, 2, turn);
+  g.beginPath(); g.moveTo(f - 2, -10); g.quadraticCurveTo(f + n + 20, 18, f + n, 30); g.quadraticCurveTo(f + 4, 42, f - 13, 30);
+  g.fillStyle = '#e8936f'; g.fill(); oval(f + n * 0.5, 27, 13, 11, '#ec9a76'); oval(f + n * 0.5 - 4, 22, 4, 3, 'rgba(255,240,225,.7)');
+  const m = f + n * 0.25;
+  for (const side of [-1, 1]) {
+    g.beginPath(); g.moveTo(m, 40);
+    g.bezierCurveTo(m + side * 28, 32, m + side * 40, 66, m + side * 64, 50);
+    g.bezierCurveTo(m + side * 82, 36, m + side * 80, 18, m + side * 68, 26);
+    g.bezierCurveTo(m + side * 76, 40, m + side * 58, 52, m + side * 44, 40);
+    g.bezierCurveTo(m + side * 30, 30, m + side * 12, 36, m, 40);
+    g.fillStyle = '#5b3428'; g.fill();
+  }
+  line([[m - 16, 62], [m, shut > 0.5 ? 70 : 64 - brow * 5], [m + 16, 61 - brow * 6]], '#8c3f3c', 6);
+  g.beginPath(); g.moveTo(-68, -34); g.bezierCurveTo(-72, -104, 46, -110, 66, -48); g.quadraticCurveTo(20, -66, -30, -52); g.fillStyle = '#5b3428'; g.fill();
+  g.translate(-lift * 0.75, -lift * 0.8); g.rotate(-lift / 260);
+  g.beginPath(); g.moveTo(-82, -40); g.bezierCurveTo(-98, -130, 48, -150, 80, -56); g.quadraticCurveTo(0, -76, -82, -40); g.fillStyle = '#6b2f52'; g.fill();
+  line([[-80, -42], [0, -76], [78, -56]], '#47203a', 15);
+  oval(lerp(86, 56, turn), -55, lerp(30, 22, turn), 9, '#47203a', 0.12);
+  oval(-10, -122, 10, 8, '#47203a');
+  g.restore();
+}
+
+function rider(t) {
+  const lean = ease(t, clock.T.lean, clock.T.lean + 0.7) - ease(t, clock.T.upright, clock.T.upright + 0.8);
+  const us = ease(t, clock.T.us, clock.T.us + 0.35) - ease(t, clock.T.upright, clock.T.upright + 0.5);
+  const tip = ease(t, clock.T.tip, clock.T.tip + 0.45) - ease(t, clock.T.tip + 1.5, clock.T.tip + 2.1);
+  const bob = Math.sin(t * 11) * 4 + Math.sin(t * 7.3) * 3;
+  const hip = [520, 765 + bob * 0.4];
+  const a = -0.13 + lean * 0.62, len = 170;
+  const chest = [hip[0] + Math.sin(a) * len, hip[1] - Math.cos(a) * len + bob];
+  const headAt = [chest[0] + 14 + lean * 62 - us * 8, chest[1] - 122 + lean * 36];
+  const foot = (dx, dy) => [822 + dx, 752 + dy + bob * 0.7];
+  // far leg and far arm, in shadow
+  const fk = [650, 668 + bob * 0.3], ff = foot(26, -26);
+  limb([hip[0] + 14, hip[1] - 6], fk, 38, 26, '#2c3a5c'); limb(fk, ff, 22, 14, '#a23c34');
+  oval(ff[0] + 18, ff[1] - 8, 40, 19, '#33222a', -0.45);
+  const grip = [724, 790];
+  limb([chest[0] + 22, chest[1] + 14], [648, 740], 25, 17, '#b8862f'); limb([648, 740], grip, 17, 12, '#b8862f');
+  // scarf
+  for (const [off, color] of [[0, '#c3271a'], [22, RED]]) {
+    const pts = [];
+    for (let i = 0; i <= 9; i++) pts.push([chest[0] - 16 - i * (31 - off * 0.3), chest[1] - 14 + off * 0.5 + i * 5 + Math.sin(t * 17 - i * 0.9 + off) * i * 3.4]);
+    for (let i = 0; i < 9; i++) line([pts[i], pts[i + 1]], color, 34 - i * 2.6);
+  }
+  // torso with stripes
+  g.save();
+  g.beginPath(); g.moveTo(hip[0] - 50, hip[1] + 16); g.bezierCurveTo(hip[0] - 70, hip[1] - 70, chest[0] - 82, chest[1] + 30, chest[0] - 34, chest[1] - 24);
+  g.quadraticCurveTo(chest[0] + 16, chest[1] - 42, chest[0] + 50, chest[1] - 6);
+  g.bezierCurveTo(chest[0] + 96 - lean * 30, chest[1] + 60, hip[0] + 68, hip[1] - 70, hip[0] + 46, hip[1] + 14); g.closePath();
+  g.fillStyle = '#f0b63e'; g.fill(); g.clip();
+  g.translate(...hip); g.rotate(a);
+  for (let y = -20; y > -240; y -= 46) line([[-110, y], [0, y + 12], [110, y - 2]], '#2c3a5c', 20);
+  oval(-70, -90, 40, 130, 'rgba(60,20,60,.22)');
+  g.restore();
+  line([[hip[0] - 46, hip[1] - 2], [hip[0] + 46, hip[1] - 4]], '#47203a', 17);
+  head(headAt[0], headAt[1], lerp(-0.14, 0.34, lean) - us * 0.3, us, [lerp(0.6, 0.45, lean) * (1 - us), lean * (1 - us) * 1.1 + ease(t, clock.T.paint, clock.T.paint + 0.3) - ease(t, clock.T.faster, clock.T.faster + 0.4)],
+    1 - ease(t, clock.T.lean - 0.15, clock.T.lean + 0.1) + ease(t, clock.T.upright + 0.5, clock.T.upright + 0.8) * (1 - ease(t, clock.T.slow, clock.T.slow + 0.3)),
+    us + ease(t, clock.T.full + 0.8, clock.T.full + 1.2) - ease(t, clock.T.faster, clock.T.faster + 0.5), tip * 70);
+  // near leg over the bar
+  const knee = [668, 710 + bob * 0.3], f = foot(0, 4);
+  limb(hip, knee, 46, 31, '#3b4d78'); limb([knee[0] - 6, knee[1] + 2], f, 24, 15, RED);
+  line([[knee[0] - 4, knee[1] - 26], [knee[0] + 12, knee[1] + 26]], '#2c3a5c', 13);
+  line([[lerp(knee[0], f[0], 0.4) - 8, lerp(knee[1], f[1], 0.4) - 22], [lerp(knee[0], f[0], 0.4) + 6, lerp(knee[1], f[1], 0.4) + 18]], CREAM, 9);
+  oval(f[0] + 24, f[1] - 8, 46, 22, '#4a2c2c', -0.42); oval(f[0] + 40, f[1] - 22, 17, 7, 'rgba(255,230,190,.55)', -0.42);
+  // near arm: a fist on the hip, or the cap lifted
+  const shoulder = [chest[0] - 8, chest[1] + 16];
+  const elbow = [lerp(chest[0] - 100, chest[0] - 128, tip), lerp(chest[1] + 96, chest[1] - 42, tip)];
+  const hand = [lerp(hip[0] - 4, headAt[0] - 108, tip), lerp(hip[1] - 34, headAt[1] - 118, tip)];
+  limb(shoulder, elbow, 31, 21, '#f0b63e'); line([[lerp(shoulder[0], elbow[0], 0.45) - 20, lerp(shoulder[1], elbow[1], 0.45) - 14], [lerp(shoulder[0], elbow[0], 0.45) + 20, lerp(shoulder[1], elbow[1], 0.45) + 14]], '#2c3a5c', 15);
+  limb(elbow, hand, 20, 13, '#f0b63e'); oval(hand[0], hand[1], 21, 18, '#f2b48c', -0.3); limb([hand[0] + 4, hand[1] - 8], [hand[0] + 24, hand[1] - 12], 8, 6, '#f2b48c');
+  oval(grip[0], grip[1], 16, 15, '#d8926e');
+}
+
+function machine(n) {
+  const turn = clock.angle[n], t = n / FPS;
+  oval(HUB.x - 20, GROUND + 6, 270, 17, 'rgba(60,25,50,.4)'); oval(160, GROUND + 6, 110, 12, 'rgba(60,25,50,.4)');
+  // the small wheel: an enamel disc, so that only one wheel in the picture has spokes to read
+  oval(160, GROUND - 108, 108, 108, '#221b25'); oval(160, GROUND - 108, 86, 86, '#cdb079'); oval(152, GROUND - 116, 62, 62, '#e6cf98');
+  oval(160, GROUND - 108, 24, 24, '#8d6423'); oval(160, GROUND - 108, 9, 9, INK);
+  g.beginPath(); g.moveTo(160, GROUND - 108); g.bezierCurveTo(150, 1090, 330, 800, 560, 788); g.quadraticCurveTo(650, 784, 690, 804);
+  g.strokeStyle = '#1d1622'; g.lineWidth = 26; g.lineCap = 'round'; g.stroke();
+  g.strokeStyle = 'rgba(255,205,150,.5)'; g.lineWidth = 5; g.stroke();
+  const side = R * 2.08, x = HUB.x - side / 2, y = HUB.y - side / 2;
+  g.drawImage(pics.rim, x, y, side, side);
+  g.drawImage(pics[`s${turn % 30}`], x, y, side, side);
+  if (t >= clock.T.paint) g.drawImage(pics[`r${turn}`], x, y, side, side);
+  line([[HUB.x - 6, HUB.y], [645, 950], [690, 800]], '#1d1622', 22);
+  line([[HUB.x - 2, HUB.y - 6], [649, 950], [692, 806]], 'rgba(255,205,150,.45)', 5);
+  line([[690, 800], [712, 776], [748, 794]], '#1d1622', 14); oval(752, 796, 15, 12, '#8d6423');
+  oval(HUB.x, HUB.y, 20, 20, '#8d6423'); oval(HUB.x - 5, HUB.y - 5, 7, 7, '#ffe2a0');
+  oval(512, 792, 66, 17, '#4a2c2c', -0.04);
+}
+
+const at = (deg, r) => [HUB.x + Math.sin(deg * Math.PI / 180) * r, HUB.y - Math.cos(deg * Math.PI / 180) * r];
+function tag(text, x, y, color, size = 40) {
+  g.font = `${size}px "Archivo Black"`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = g.measureText(text).width + 34;
+  g.fillStyle = '#fff6e4'; g.beginPath(); g.roundRect(x - w / 2, y - size * 0.75, w, size * 1.5, 18); g.fill();
+  g.fillStyle = color; g.fillText(text, x, y + 2);
+}
+/** While the film is held picture by picture: the picture before as a ghost, one spoke's jump, and what it fell short of. */
+function study(n) {
+  const first = Math.round(clock.T.slow * FPS), k = Math.floor((n - first) / clock.hold);
+  if (k < 1) return;
+  const turn = clock.angle[n], before = (turn - 27 + 360) % 360, side = R * 2.08;
+  g.save(); g.globalAlpha = 0.34; g.drawImage(pics[`s${before % 30}`], HUB.x - side / 2, HUB.y - side / 2, side, side); g.restore();
+  const now = 45 + ((turn % 30) - 15 + 30) % 30, was = now - 27, neighbor = now + 3;
+  g.setLineDash([20, 14]); line([at(was, 60), at(was, 322)], '#fff6e4', 11); g.setLineDash([]);
+  line([at(now, 60), at(now, 322)], TEAL, 17);
+  g.beginPath(); g.arc(HUB.x, HUB.y, 215, (was - 90) * Math.PI / 180, (now - 92) * Math.PI / 180); g.strokeStyle = TEAL; g.lineWidth = 13; g.stroke();
+  poly([at(now + 0.5, 215), at(now - 5, 233), at(now - 5, 197)], TEAL);
+  if (n - first >= clock.hold * 3) {
+    poly([at(now, 80), at(now, 330), at(neighbor, 330), at(neighbor, 80)], 'rgba(226,50,28,.8)');
+    line([at(neighbor, 60), at(neighbor, 345)], RED, 5);
+    line([at((now + neighbor) / 2, 342), [880, 970]], RED, 6);
+    tag('3° short', 850, 950, RED);
+  }
+  tag('jumped 27°', 678, 900, TEAL);
+}
+
+function dial(n, t) {
+  const seen = ease(t, clock.T.faster - 0.5, clock.T.faster) - ease(t, clock.T.invite - 0.3, clock.T.invite);
+  if (seen <= 0) return;
+  const step = clock.step[n];
+  g.save(); g.globalAlpha = seen; g.translate(0, 105);
+  g.fillStyle = '#fff6e4'; g.beginPath(); g.roundRect(92, 430, 300, 290, 34); g.fill();
+  const c = [242, 570];
+  g.beginPath(); g.arc(...c, 100, Math.PI, 0); g.strokeStyle = '#d9c4a0'; g.lineWidth = 22; g.stroke();
+  const k = (step - 24) / 12, a = Math.PI * (1 + k);
+  line([c, [c[0] + Math.cos(a) * 108, c[1] + Math.sin(a) * 108]], RED, 12); oval(...c, 17, 17, INK);
+  g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '50px "Archivo Black"'; g.fillText((step * FPS / 360).toFixed(2), 242, 622);
+  g.font = '25px "Archivo Black"'; g.fillText('turns a second', 242, 661);
+  g.fillStyle = Math.abs(step - 30) < 0.3 ? TEAL : RED;
+  g.fillText(Math.abs(step - 30) < 0.3 ? 'spokes: still' : step < 30 ? 'spokes: backward' : 'spokes: forward', 242, 697);
+  g.restore();
+}
+
+window.shot = (n) => {
+  const t = n / FPS, T = clock.T, road = clock.road[n];
+  const near = ease(t, T.slow - 0.3, T.slow + 0.5) - ease(t, T.full - 0.4, T.full + 0.3);
+  const push = 1 + 0.05 * (1 - ease(t, 0, 2.6)) + 0.04 * ease(t, T.invite, T.end);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const zoom = lerp(push, 1.45, near), fx = lerp(540, 690, near), fy = lerp(1000, 1010, near);
+  g.translate(540, 1110); g.scale(zoom, zoom); g.translate(-fx, -fy);
+  scenery(road, t);
+  for (let i = 0; i < 9; i++) {
+    const age = ((t * 2.3 + i / 9) % 1);
+    if (near < 0.5) oval(90 - age * 330, GROUND - 4 - age * 60 - (i % 3) * 8, 14 + age * 50, 10 + age * 32, `rgba(255,222,180,${0.5 * (1 - age)})`);
+  }
+  machine(n);
+  rider(t);
+  if (t >= T.slow && t < T.full) study(n);
+  const flash = t - T.paint;
+  if (flash >= 0 && flash < 0.5) {
+    const [x, y] = at(clock.angle[n], 240);
+    for (let i = 0; i < 9; i++) line([[x + Math.cos(i * 0.7) * (40 + flash * 200), y + Math.sin(i * 0.7) * (40 + flash * 200)], [x + Math.cos(i * 0.7) * (70 + flash * 250), y + Math.sin(i * 0.7) * (70 + flash * 250)]], `rgba(255,246,228,${1 - flash * 2})`, 9);
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  dial(n, t);
+  return g.canvas.toDataURL('image/jpeg', 0.95);
+};
+window.ready = true;
+</script></body></html>
