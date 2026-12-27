@@ -12326,6 +12326,21 @@ def test_the_skills_say_the_cut_rooms_commands_run_on_the_workspace_and_when_the
     assert "Your workspace or the Cut Room" in workspace, "the studio skill points to the rule rather than repeating it"
 
 
+def test_no_skill_tells_the_agent_that_a_screen_shows_a_log_or_a_terminal():
+    stale = (
+        "a log of every", "log of commands", "log of every `cutroom` command", "following the commands",
+        "commands on its Screen", "which is all there is to watch", "desktop's terminal",
+    )
+    for path in sorted(skills_directory().rglob("*.md")):
+        text = " ".join(path.read_text(encoding="utf-8").split()).lower()
+        for said in stale:
+            assert said.lower() not in text, f"{path.relative_to(skills_directory())} says {said!r}"
+    skills = {skill.name: " ".join(skill.body.split()) for skill in read_skills(skills_directory())}
+    for name in ("studio", "cutroom", "hyperframes"):
+        assert "never open, start, or ask for a terminal window" in skills[name], name
+        assert "newest picture or video in the project folder" in skills[name], name
+
+
 def test_the_video_skill_sends_the_agent_to_its_research_reference_whose_calls_are_treg_tools_with_a_ceiling():
     video = next(skill for skill in read_skills(skills_directory()) if skill.name == "video")
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", video.body))

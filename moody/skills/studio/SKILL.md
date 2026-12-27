@@ -525,6 +525,11 @@ name.
 - Keep `update_plan` true as stages change, so the plan in the conversation says where the project is.
 - `engine_show(engine_id)` whenever the work moves to another engine, so the Screen panel follows
   it. An Unreal engine has two views; name the one to watch.
+- **An engine's Screen is for the work, never for commands.** The person watching it sees
+  results. The Cut Room and HyperFrames show the newest picture or video in the project folder
+  there, so what the person should look at has to exist as one (a glimpse, a sheet, a draft
+  render, an export). Tell progress in the conversation, never by pointing them at a log, and
+  never open, start, or ask for a terminal window on any engine's screen.
 - **The message that ends a piece of work leads with the outcome.** Then, briefly: what was made or
   changed and where to see it (the library, the Screen, the latest version); what you checked and
   how; what you did not check or what did not work, said plainly; which engines still run; and a
