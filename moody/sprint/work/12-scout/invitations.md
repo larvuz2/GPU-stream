@@ -4,7 +4,19 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# The invitation at the end: which kind works? (K27)
+# The invitation at the end: which kind works?
+
+## Where the address stands (K29): not settled, and not what stops people
+
+Three endings for each of four films, twelve fresh readers, sixteen answers for each ending, the rule written first (`trials/address/`).
+
+- **Moving the address under the line neither helped nor hurt** as far as this test can see: 8 of 16 knew where the chat is with the address on its own card, 9 with it under the line, 11 with both in one spoken sentence. The rule asked for five more.
+  Put the address where the picture is better. Nobody needs to rebuild a passed film for it, and there is no reason here to ask Gus to bend his rule.
+- **Nobody would go, in any version: 0 of 48.** All 48 knew what they would get. They liked the film and swiped on.
+- **What is open for all 48 is the price**, and for 45 whether one must sign up. The place for that answer is the page they land on.
+- **Do not put a word beside the address that asks for a skill.** "Drawn in code." over moody.tools in V92 made four of four ask what that means for them, two of them whether they must know code. A program's name does the same: FilmCraft in V91, twelve of twelve.
+
+# The words of the line (K27)
 
 **For makers, in four lines.**
 

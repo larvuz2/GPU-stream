@@ -43,8 +43,8 @@ The paper boat and the snail below are the best. What confused them is repaired.
 
 ## To make one pull request of the four
 
-These commands were run in a fresh clone of today's `main` (4778fe41, 26 December, 19:25 UTC), up to the commit, and pushed nowhere. #156, which changed three of the same pages, is in that `main`: no conflict, and the
-four additions still read well beside it, so the order no longer matters.
+These commands were run in a fresh clone of today's `main` (b700d507, 27 December, 00:30 UTC), up to the commit, and pushed nowhere. #156 and #159, which changed some of the same pages, are in that `main`: no conflict. The page on clips where
+little moves was also run on a model made with #159's new asset kit, in Blender 5.3.1: it matches whole frames to under 1 of 255, also when only the model's own name is given.
 
 ```sh
 git clone --filter=blob:none https://github.com/larvuz2/gpu-stream moody-four && cd moody-four
@@ -64,5 +64,5 @@ git push -u origin moody-four-recipes
 3. `moody/skills/code-film`
 4. `moody/skills/motion moody/control/test_api.py`
 
-All of `moody/control` ran on that clone: 3664 passed, 197 skipped, 4 failed for want of the `modal` package. Those four passed once it was installed, and so did the shader, Blender, and code-film tests (28, none skipped) with the shader
-renderer installed. The other skipped tests were not run.
+All of `moody/control` ran on that clone: 3775 passed, 197 skipped, none failed. The skipped ones were all shader tests that wanted a shader compiler and graphics libraries; with those installed, the two files they are in passed whole (202, none skipped).
+The tests of #159's own Blender tools were not run.

@@ -31,3 +31,25 @@
 **Known beforehand.** Asking *how* somebody would do it makes a reader think of the place, which can hide the stop in A. One model reads stills and written words; nobody hears a voice or sees motion. The endings of B hold the last picture of
 the line, so in V91 and V94 less happens in them than in A. In V91 the film itself shows the address for about one second only. A reader's second film comes after an address already seen, so the first films are also counted alone.
 Sixteen answers a version: five is a large difference, and still only a hint.
+
+# The result
+
+By the rule: **it says nothing.** *Place* is 8 of 16 in A, 9 in B, and 11 in C. B is one better than A, where five were asked for; C is two better than B.
+
+| Of 16 answers each | A, as the films are | B, address under the line | C, one sentence |
+| --- | --- | --- | --- |
+| *place*, which decides | 8 | 9 | 11 |
+| *get*: a film of their own comes back | 16 | 16 | 16 |
+| *go*: would open it now | **0** | **0** | **0** |
+| sounds like a friend | 1 | 0 | 0 |
+| doubts where the chat is | 6 | 3 | 1 |
+| does not know what moody.tools is | 4 | 6 | 5 |
+
+- **The last two rows were split after the answers were in**, from the two halves of *place*, before the judge saw them. "Which chat" alone goes the way the Showrunner guessed, 6, 3, 1. It is not a result: V94 carries most of it (3, 0, 0), and the five
+  that the rule asks for lie only between A and C. The answers also move to another question: not where the chat is, but what the site is.
+- **By film**, *place* in A, B, C of four each: V87 3, 3, 3. V91 3, 2, 3. V92 2, 2, 2. V94 0, 2, 3. First films alone, of four each: 1, 2, 1.
+- **All 48 answers name the price as unknown**, and 45 an account or signing up. They were asked what is unclear, so this is more than the 23 of 80 of K27, who brought it up themselves.
+- **All four readers of V92 as it is** ask what "Drawn in code" means for them, two of them whether one must know code. B and C leave those words out, and nobody asks.
+- **All twelve readers of V91** ask what FilmCraft is, and what happens to the photo.
+
+`answers.csv` has every answer. The judge did not see `SOUNDS LIKE` and `BECAUSE OF`, since they quote the line.
