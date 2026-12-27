@@ -1,0 +1,38 @@
+{
+  "card": "V119",
+  "title": "One thing with two shadows",
+  "style": "A real Blender room: one block on a table, two level lamps, two walls",
+  "feature": "Moody runs real Blender; a cartoon made by chatting",
+  "takeaway": "After this, you know how one thing can throw two shadows that share nothing but their height.",
+  "claims": [
+    {
+      "text": "One thing throws a dog by one lamp and a bone by the other; the two outlines share only their height.",
+      "source": "Geometry (L61 in the Launch lead's facts.md). Checked on the mesh: it is one piece, and projected on each wall it differs from its outline by 0.03 percent of that outline's area or less."
+    },
+    {
+      "text": "Every shadow in the film is Blender's, thrown by the object on the table.",
+      "source": "src/shadows/scene.py: Cycles, one sun lamp for each shadow, level, at right angles."
+    },
+    {
+      "text": "Moody runs real Blender.",
+      "source": "https://moody.tools/blender-online/ (read as moody/web/src/site/content/engines.ts on main; the live page was not opened). The window shown is Blender 4.0.2 on the sprint's own machine, opened by the sprint's script, not by Moody's agent."
+    },
+    {
+      "text": "A chat makes a cartoon from a message.",
+      "source": "https://moody.tools/ai-video-maker/ (the page was not opened in this shift)"
+    }
+  ],
+  "credits": [
+    "Blender",
+    "Instruments: the system's General MIDI soundfonts, played by band.py",
+    "Voice: Kokoro"
+  ],
+  "cta": {
+    "angle": "dare",
+    "words": "Pick two shapes that could never be one. Ask a chat for that cartoon.",
+    "at": 23.8
+  },
+  "seconds": 29.6,
+  "sound": "draft",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/shadows/render.sh <empty folder>"
+}

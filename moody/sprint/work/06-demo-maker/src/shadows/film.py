@@ -64,6 +64,8 @@ def view(t: float) -> dict:
         return {"azimuth": 45, "elevation": 24, "target": [0, 0, 0.42], "tall": 2.3, "a": 2.0, "b": 2.0, "walk": 30,
                 "turn": 20 + 200 * (t - CLOSE) / (CUT - CLOSE)}
     if t < BOTH:
+        # the flying waste changes every second picture, which halves its renders
+        t = math.floor(t * 15) / 15
         return {"azimuth": 34, "elevation": 26, "target": [0, 0, 0.42], "tall": 2.7, "a": 2.0, "b": 2.0, "walk": 30,
                 "turn": 0, "stage": "cut", "first": ease(t, 16.3, 17.8), "second": ease(t, 18.6, 20.0),
                 "lines": [t < 20.0, t < 20.0]}
@@ -77,7 +79,7 @@ def jobs() -> tuple[list[str], dict[str, dict]]:
              for n in range(round(END * FPS))]
     names, wanted = [], {}
     for n, pose in enumerate(poses):
-        held = pose in (poses[max(n - 1, 0) if n else 1], poses[min(n + 1, len(poses) - 1)])
+        held = all(poses[max(0, min(len(poses) - 1, n + k))] == pose for k in (-1, 1)) or pose in (poses[max(0, n - 3)], poses[min(len(poses) - 1, n + 3)])
         job = json.loads(pose) | ({"size": 100, "samples": 14} if held else {"size": 67, "samples": 5})
         name = hashlib.sha256(f"{pose}{held}".encode()).hexdigest()[:12]
         names.append(name)

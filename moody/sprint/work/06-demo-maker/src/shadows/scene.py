@@ -278,17 +278,17 @@ def pose(made: dict, job: dict) -> None:
     scene.cycles.samples = job.get("samples", 16)
     stage = job.get("stage", "thing")
     first, second = job.get("first", 0.0), job.get("second", 0.0)
-    made["thing"].hide_render = stage != "thing"
+    made["thing"].hide_render = False
     made["thing"].rotation_euler = (0, 0, math.radians(job["turn"]))
     made["core"].hide_render = True
     for piece in made["first"]:
         piece.hide_render = stage == "thing" or first >= 1
         side = math.copysign(1, middle(piece, 0))
-        piece.location = (side * first ** 2 * 1.6, 0, first ** 2 * 0.9)
+        piece.location = (side * first ** 2 * 3.0, 0, first ** 2 * 1.8)
     for piece in made["second"]:
         piece.hide_render = stage == "thing" or second >= 1
         side = math.copysign(1, middle(piece, 1))
-        piece.location = (0, side * second ** 2 * 1.6, second ** 2 * 0.9)
+        piece.location = (0, side * second ** 2 * 3.0, second ** 2 * 1.8)
     for line, shown in zip(made["lines"], job.get("lines", (False, False))):
         line.hide_render = not shown
 
