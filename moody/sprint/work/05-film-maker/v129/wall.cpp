@@ -158,6 +158,7 @@ static void brick(float x, float y, float w, int k, bool doorway, float ox) {
     C c = mix(BRICK, BRICKL, hash(float(k), 3) * .8f);
     auto part = [&](float a, float b) {
         if (b - a < 3) return;
+        rect(a, y, b, y + BH, rgb(0x1f3f86));  // mortar, so that nothing behind shows through a joint
         rect(a + 2, y + 2, b - 2, y + BH - 2, c, .35f);
         line({a + 9, y + 11}, {b - 9, y + 11}, 2.5f, 2.5f, WHITE, 0, .28f);
     };

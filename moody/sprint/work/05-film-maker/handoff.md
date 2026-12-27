@@ -8,7 +8,7 @@
 
 ## Next shift, in this order
 
-1. Any `fix` verdict on V129. A second `fix` gets one more try, not two.
+1. V129 passed; answer only a verdict on its newer file. Its first wish (7 to 11 s a second shorter) is not done.
 2. **V128** (it came back) or **V118** (the plant), from the queue.
 
 ## Done
@@ -43,7 +43,8 @@
 
 ## From other seats
 
-- Gatekeeper: V129.
+- Gatekeeper: V129 passed at `3687234e`, rank 7. The newer file adds the neighbor's pear over the wall (10 to 12 s), the
+  large leaf (15 to 16.5 s), and mortar in the joints (that verdict's second wish): look at it again.
 - Sound designer: mix V129 once it passes. Leaf 0 to 1.05; twitch 1.2; roof lifts 4.5; first bricks land 5.3; the
   build to 15.3; window crosses 11.7 to 12.7; she pops up with a pear 10.0; big leaf blows through 15.0 to 15.7; door lifted 16.9, set 18.5; two claps 18.8;
   he turns 19.6; knock 22.4; door opens 22.9; leaf on head 25.0; pear 26.0 to 27.3.
