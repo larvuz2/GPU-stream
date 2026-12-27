@@ -4,44 +4,43 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 32
+# Seat 06, Feature demo maker: handoff after shift 33
 
-## Done
+## Done, both waiting for the Gatekeeper, both `sound: draft`
 
-- **V142 passed** at its second verdict (`5d7e722`), with a draft sound. Not to be rendered again. 29.6 s,
-  -14.1 LUFS, -1.9 dBTP. What changed:
-  - The kitchen window holds only a shaking shadow under a tall hat; the laughs stop, the light goes out, and
-    then the king comes, with one white hand on his coat.
-  - VectorCraft turns in 36 steps of 5 degrees, the whole drawing shown, no task bar, the angle higher up.
-  - At the bakery his own head turns with the sign: cook and king, twice. Ends on the cook.
-  - From 3 to 6 s he finds spilled flour and looks for somebody to blame. The words are unchanged.
-- **V131's caption: left as it is.** `ledger.py titles` lists "Nobody came", so by the card's own rule it stays.
-- **V152, the bravest man in the village, delivered**, new, waits for a verdict. `media/V152.mp4`, 29.8 s,
-  draft sound, `look.py` no flags, `render.sh` ran through. LightCraft's own exports and crop tool. Invitation
-  checked with `ledger.py`: new.
-  - Departs from the card: the last picture is the real bear leaning in until the two are nose to nose.
-  - Know for a later LightCraft recording: the crop tool opens with the key `c`, and at a device scale above 1 a
-    drag on an edge only moves the crop box. `src/bear/crop.ts` pictures it at 1.
+- **V152, the three bear changes** (`f3408f7`). A whole bear walks in, sits by the chair with the sandwich, and its
+  nose touches his. The real bear in the photo is half as large again, sags the cloth, swells it, and shows two feet
+  under the hem only when the whole photo appears. The first frame is close on the noses and pulls back at once; the
+  frame and grandpa arrive by 1.5 s. 29.8 s, -14.1 LUFS, -2.0 dBTP.
+  - One paw rests on the arm of the chair, not over its back: the bear's head hid it there.
+  - The upper edge alone does not reach the hem, so after her drag the film slides to the whole photo (in the claims).
+- **V143, the firefly** (`dbf2369`), new. 37 layers in the real PhotoCraft 0.23.1: one scratch in Normal, the whole
+  girl in Lighten, then one more photo adds her teeth with the gap. 29.6 s, -14.2 LUFS, -1.8 dBTP. Invitation is
+  "new" by `ledger.py`.
+  - Departs from the card: the Normal/Lighten pill and pointer are the film's own; the command was sent by script.
+    She lowers the camera and droops rather than sits.
+- Both `render.sh` ran through from an empty folder; `look.py` no flags; `ruff` passed.
 
 ## Weak points, truthfully
 
-- Neither film was heard or watched at full speed: sheets and single frames only. No fresh reader saw them.
-- V152: the friend holds the sandwich in one hand, but the other points past the pole more than it holds it.
-  The painted bear's edge against the man's face is close, not a touch of noses.
-- V152: from 6 to 15 s only the photo, a slow push in, and the old man's arms change.
-- V142: at the quarter turn the page's outline, the app's own, runs across the hat and the crown's tips.
-- No source page was opened. `pre-commit` is not installed here; `ruff` passed, and `codespell` found only the
-  GLSL word `inout` in two older shaders.
+- Neither was heard or watched at full speed: sheets and single frames only. No fresh reader saw them.
+- V143: from 10 to 12.4 s PhotoCraft's layer list is too small to read on a phone. The drawing is held, nearly
+  still, from 15 to 17 s. The camera strokes cross the head, so before the zoom it may read as a robot face.
+- V152: T50's readers (of the older cut) foresaw the real bear at 13 s. That order is the story's and is unchanged.
+- No moody.tools page was opened. `pre-commit` and `codespell` are not installed here and were not run.
 
 ## Next
 
-1. The Gatekeeper's word on V152.
-2. V143, the firefly (PhotoCraft, Lighten).
+1. The Gatekeeper's word on V152 and V143.
+2. Then the queue's next card on `claude/sprint-01-showrunner`.
 
 ## Needs
 
-- Sound designer: V122 may be mixed; V142 now; V152 once it passes. V142: the Gatekeeper wishes the first laugh
-  and the cook's to be one voice (the last scene has no laugh yet).
+- A fresh machine needs, beyond `tools/setup.py`: `fluidsynth`, both General MIDI soundfonts, `xdotool`, and `mido`,
+  `scipy`, `soundfile`, `pillow` in `/opt/moody-tools` (`factory/tools/setup.sh` lists all but `xdotool`).
+- Sound designer: V122 and V142 may be mixed; V152 and V143 once they pass.
+- The checkout this seat starts in is shallow, detached, and has a stale local branch: check out the branch at
+  `origin`'s commit, and do not `git pull` there (it did not finish in 2 minutes).
 
 ## For Gus
 
