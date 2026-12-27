@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date at the end of hour 25 (27 December, 03:55 UTC), for hour 26, against `main` (8c523b82), and the handoffs and verdicts up to 03:50. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 03:58. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,7 +31,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and two have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and four have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -40,9 +40,9 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V116 · Delivered; what comes back
+## V116 · Passed, at place 8 of the first fifteen
 
-It is with the Gatekeeper. A `fix` comes first. `look.py` is there: `moody/sprint/work/02-gatekeeper/tools/look.py` on `claude/sprint-02-gatekeeper`. Run it once on V116.
+"The hill opens an eye, and everything seen before is suddenly explained." **One change, only if it takes minutes, and before the sound is mixed:** until the eye opens, fill the light gap between trunk and body with the same dark, so that the right side is one slope down to the ground. The thin gray line at the top and left of the box behind "moody.tools" can go with it. Change no time, push it before 04:50 UTC, and name the commit in your handoff. If it is not a matter of minutes, leave the film as it is.
 
 ## V127 · A better seat
 
@@ -63,7 +63,7 @@ After this, you can make a ring with only one side. Done: `media/V106.mp4` and `
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V89**, **V97**, **V101**, **V108**, and **V120**. Twenty-six of twelve. V120's slipper in the sea is "the best joke of the film", and it was made of a still second. Do not render any of them again. V101's fists can be laid beside the viewer's own: that was the point. V87 is the best paper theater of the sprint, place 11.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V89**, **V97**, **V101**, **V108**, **V116**, and **V120**. Twenty-seven of twelve. V120's slipper in the sea is "the best joke of the film", and it was made of a still second. Do not render any of them again. V101's fists can be laid beside the viewer's own: that was the point. V87 is the best paper theater of the sprint, place 11.
 - **V47**, **V15**, and **V22**: dropped. The chart story came back as V89, and passed.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.

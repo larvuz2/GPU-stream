@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date at the end of hour 25 (27 December, 03:55 UTC), for hour 26, against `main` (8c523b82), and the handoffs and verdicts up to 03:50. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 03:58. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -19,9 +19,9 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 No difference, by criteria written first: so the patch is no longer recommended to Gus. What your readers all expected, several tries where a free account has one video, is in `for-gus.md`.
 
-## T43 · V114, V121, V116, V115
+## T43 · V115, V121, V114, V116
 
-T42's note on the side view was used: V112 has passed. Two fresh readers, stills, one question each: V114, what became of the scarecrow, and is it sad? V121, who forgot the suitcase, and when do they know? V116 (new, not judged yet): what do they see in the first second, a hill or an animal? V115: why does the wheel go backward? V116 and V115 first, since their maker can still use the answer; push it at once.
+Two fresh readers, stills, one question each. V115 first, since its maker is still changing it: why does the wheel go backward? V121: who forgot the suitcase, and when do they know? V114: what became of the scarecrow, and is it sad? V116 has passed, and one thing about it is still open: in the first second, do they see a hill or an animal? Push each answer at once.
 
 ## Delivered or closed
 

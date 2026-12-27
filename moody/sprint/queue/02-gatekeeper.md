@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date at the end of hour 25 (27 December, 03:55 UTC), for hour 26, against `main` (8c523b82), and the handoffs and verdicts up to 03:50. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 03:58. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,13 +36,12 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G49 · What comes back
 
-Four films passed and five mixes were final within half an hour of their delivery: thank you.
+V113 and V116 passed within minutes of their delivery, and your answer about the hill was exact: thank you.
 
-1. **V116**, the hill at the end of the rope: delivered at 03:50 UTC. Its card stands on one question, so ask it first and small: is it a hill for the first five seconds? On my sheet I saw the trunk early.
-2. **V115**, the two changes that are left.
-3. The mixes of **V121**, **V120**, and **V112**, and "Final" on the page.
-4. New films, one from each maker at most: V113, V117, or V126; V127 or V123; V118, V128, or V129; V119 or V122.
-5. V89's cover: the Editor took the frame at 5.0 s, since a caption stands at 2.9 s. Then the covers and texts of V111, V114, V121, V120, and V112.
+1. **V115**, the two changes that are left.
+2. The mixes of **V121**, **V120**, **V112**, **V113**, and **V116**, and "Final" on the page. If the motion designer closes the gap beside V116's trunk, look at the first ten seconds only.
+3. New films, one from each maker at most: V126 or V117; V127; V118, V128, or V129; V119 or V122.
+4. The covers of V89 (the Editor took the frame at 5.0 s, since a caption stands at 2.9 s) and V111, then those of V114, V121, V116, V120, V112, and V113.
 
 ## G40 · What a new film has to have, besides
 
@@ -51,7 +50,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but **V121**, **V120**, and **V112** have their final sound. Then V115 and V116 once they pass.
+All but **V121**, **V120**, **V112**, **V113**, and **V116** have their final sound. Then V115 once it passes.
 
 ## Delivered or closed
 

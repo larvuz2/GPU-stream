@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date at the end of hour 25 (27 December, 03:55 UTC), for hour 26, against `main` (8c523b82), and the handoffs and verdicts up to 03:50. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 03:58. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -53,7 +53,7 @@ Two stories have relatives (`stories-2.md` on `claude/sprint-12-scout`). One sea
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. Next: V115, V116, and V121, then each new film.
+V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. Next: V113 (its warning about the Sun above all), V116, V121, and V115, then each new film.
 
 ## L22 · The home page and the rest, once the patch is live
 
