@@ -1,0 +1,27 @@
+{
+  "card": "V150",
+  "title": "The weathercock and the hen",
+  "style": "paper theater",
+  "feature": "motion videos made in a chat",
+  "takeaway": "After this, you know that a weathercock looks to where the wind comes from.",
+  "claims": [
+    {
+      "text": "He had to face the wind. (a weathercock faces the wind)",
+      "source": "https://en.wikipedia.org/wiki/Weather_vane and https://web.extension.illinois.edu/treehouse/airpressure.cfm?Slide=10, read as search results only; the pages were not opened"
+    }
+  ],
+  "cta": {
+    "angle": "callback",
+    "words": "Ever kept missing somebody? In a chat, type how; a paper rooster will act it out.",
+    "at": 21.68
+  },
+  "credits": [
+    "Voice: Kokoro (bm_fable)",
+    "Music: harp, pizzicato, clarinet, celesta, strings, timpani, bassoon, and accordion of MuseScore General (MIT), played by band.py",
+    "Objects: Sonic Pi samples (CC0)",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 29.1,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/motionmix.py V150 <empty work folder> ca18c751"
+}

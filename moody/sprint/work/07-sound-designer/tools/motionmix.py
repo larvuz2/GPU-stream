@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The final sound of a motion designer's card: their voice and score built apart, lightened, and mixed again.
 
-    /opt/moody-tools/bin/python motionmix.py V79|V97|V108|V116|V120|V123|V127|V132|V134|V106 <empty work folder> [maker's commit]
+    /opt/moody-tools/bin/python motionmix.py V79|V97|V108|V116|V120|V123|V127|V132|V134|V106|V150|V151 <empty work folder> [maker's commit]
 
 The maker's own steps (`remake.sh` without the picture) rebuild `voice.wav` and `bed.wav`, so that the music can
 be held under the voice by `makeroom.py`, which keeps their picture bit for bit. A phone speaker plays little
@@ -17,7 +17,12 @@ has died away before "Gone?" (a soft held cello and viola carry it there). V132'
 recording of wind is at hand, so the music carries the climb without it; its one electronic sample gives way to a
 recorded drum (`RECORDED`). V134's knocks are drums in the maker's score; a recorded woodblock, struck low, is laid
 on each place the wardrobe meets wood, and the last one, the armchair sticking, over the balance so that nothing
-turns it down. A voice that a scene starts late (`voice_start`, in frames) is moved there. Needs what `drawnbeds.py` needs, and `cutroom`.
+turns it down.
+
+V150 and V151 give up the sample that swooshes for CC0 recordings (`foley`). V150 creaks at each turn of its axle and
+never while the twig holds it, has recorded wind for the storm and rain while the cock waits, and a twig's crack
+for the egg. V151 sets a cup on paper twice, with one and the same sound, for her stain and for his, and its music
+is out from the raised hats until the medal lands. A voice that a scene starts late (`voice_start`, in frames) is moved there. Needs what `drawnbeds.py` needs, and `cutroom`.
 """
 
 from __future__ import annotations
@@ -32,6 +37,7 @@ import numpy as np
 import soundfile
 
 import makeroom
+from foley import Foley
 from makeroom import main as master
 from struck import strike
 
@@ -39,13 +45,20 @@ CLONE = "/tmp/sprint"
 SEAT = "04-motion-designer"
 RATE = 48000
 DIPS = {"V123": ("9.0:-9",), "V108": ("27.9:-4",), "V120": ("15.0:-4",), "V127": ("16.0:-7", "24.5:-6")}
-SHELF = {"V79": -6.0, "V97": -6.0, "V108": -2.0, "V116": -2.0, "V120": -2.0, "V127": -2.0, "V123": -2.0, "V132": -2.0, "V134": -2.0, "V106": -2.0}
-# what a maker's `bed.py` synthesizes, and what it is given instead
-RECORDED = {"V132": (("    air,\n", "    0 * air,\n"), ('hit("elec_pop", 0.7, 0.3)', 'hit("drum_tom_hi_soft", 1.3, 0.3)'))}
+SHELF = {"V79": -6.0, "V97": -6.0, "V108": -2.0, "V116": -2.0, "V120": -2.0, "V127": -2.0, "V123": -2.0, "V132": -2.0, "V134": -2.0, "V106": -2.0, "V150": -2.0, "V151": -2.0}
+BAND_IMPORT = "from band import RATE, Band, hit, mix  # noqa: E402\n"
+# the maker's `hit`, silent for the one sample a recording takes over
+NO_SWOOSH = BAND_IMPORT + "sample = hit\ndef hit(name, *how): return sample(name, *how) * (name != 'perc_swoosh')\n"
+# the music of V151 is out while the hats are up, until the medal is on
+HATS = "music * 1.15 * np.interp(np.arange(len(music)) / RATE, (12.7, 12.9, 14.33, 14.35), (1, 0, 0, 1))[:, None],"
+# what a maker's `bed.py` makes, and what it is given instead
+RECORDED = {"V132": (("    air,\n", "    0 * air,\n"), ('hit("elec_pop", 0.7, 0.3)', 'hit("drum_tom_hi_soft", 1.3, 0.3)')),
+            "V150": ((BAND_IMPORT, NO_SWOOSH),),
+            "V151": ((BAND_IMPORT, NO_SWOOSH), ("    music * 1.15,", "    " + HATS), ("1.07, -10),", "1.07, -90),"))}
 
 # cards whose drum strikes come out of the AAC encoder above the limiter's ceiling
-CEILINGS = {"V132": 0.62, "V134": 0.72}
-TARGETS = {"V132": -13.0, "V134": -13.3}
+CEILINGS = {"V132": 0.62, "V134": 0.72, "V150": 0.7}
+TARGETS = {"V132": -13.0, "V134": -13.3, "V150": -13.0}
 
 
 def git(*arguments: str) -> bytes:
@@ -77,6 +90,47 @@ def fill(card: str, base: Path, bed: Path) -> None:
         held.play("cello", [(11.6, 1.6, "E3", 0.4)], swell=0.2)
         held.play("viola", [(11.7, 1.5, "B3", 0.35)], swell=0.2)
         band.place(total, band.level(held.render(seconds), -32), 0.0)
+    soundfile.write(bed, total, RATE, subtype="FLOAT")
+
+
+def lay(card: str, work: Path, bed: Path) -> None:
+    """Lay V150's or V151's recorded effects on the maker's bed."""
+    sounds = Foley(work)
+    total = soundfile.read(bed, always_2d=True)[0]
+
+    def place(sound: np.ndarray, at: float, gain: float) -> None:
+        start = round(at * RATE)
+        sound = sound[: len(total) - start]
+        total[start : start + len(sound)] += sound * 10 ** (gain / 20)
+
+    if card == "V150":
+        creaks = [sounds(f"rpg-audio/creak{n}", 1.3, 0.3) for n in (1, 2, 3)]
+        # the turns of the picture; from 10.1 to 19.2 s the twig holds him
+        for i, at in enumerate((0.25, 0.47, 0.78, 3.5, 5.4, 19.25, 22.0, 25.9)):
+            place(creaks[i % 3], at, -11)
+        for name, on, off, gain in (("opengameart/wind-1", 6.3, 9.6, -19), ("opengameart/rain-1", 15.0, 18.0, -23)):
+            sound = sounds(name)
+            sound = np.tile(sound, (int((off - on) * RATE / len(sound)) + 1, 1))[: round((off - on) * RATE)].copy()
+            clock = np.arange(len(sound)) / RATE
+            sound *= np.clip(np.minimum(clock / 0.6, (clock[-1] - clock) / 0.8), 0, 1)[:, None]
+            place(sound, on, gain)
+        egg = np.zeros((RATE, 2))
+        crack = sounds("opengameart/twig_snap-1", 1.7, 0.16)
+        egg[: len(crack)] = 0.3 * crack
+        makeroom.OVER = [(27.4, egg)]
+    else:
+        cup = sounds("freesound/porcelain-1", 0.75, 0.2)
+        paper = sounds("rpg-audio/bookPlace1", 1.1, 0.2, low=2500)
+        for at in (0.05, 1.07):
+            place(cup, at, -14)
+            place(paper, at, -11)
+        for at, name, pitch in ((2.12, "page_turn-2", 1.2), (9.0, "page_turn-4", 1.0), (12.55, "page_turn-2", 0.9),
+                                (18.9, "page_turn-4", 1.2)):
+            place(sounds(f"opengameart/{name}", pitch, 0.4), at, -17)
+        place(sounds("rpg-audio/metalClick"), 14.33, -17)
+        # the hats going up, so that the music's absence is not a dead track
+        for name, at in (("cloth1", 12.95), ("cloth3", 13.35), ("cloth4", 13.8)):
+            place(sounds(f"rpg-audio/{name}"), at, -19)
     soundfile.write(bed, total, RATE, subtype="FLOAT")
 
 
@@ -139,6 +193,8 @@ def main(card: str, work: Path, ref: str = f"origin/claude/sprint-{SEAT}") -> No
     shelved(folder / "bed.wav", bed, SHELF[card], samples)
     if card == "V134":
         wood(base, bed)
+    if card in ("V150", "V151"):
+        lay(card, work, bed)
     makeroom.CEILING = CEILINGS.get(card, makeroom.CEILING)
     makeroom.TARGET = TARGETS.get(card, makeroom.TARGET)
     master(str(film), str(bed), str(voice), str(work / f"{card}.mp4"), *DIPS.get(card, ()))
