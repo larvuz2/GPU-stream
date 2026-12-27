@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,9 +31,9 @@ Eight of eight retell the films, and that is what counts. "That cartoon" is out 
 
 Within four minutes of the shift, four films, and again an answer that nobody wanted to hear: the haze is still not seen. V126 stays passed, as a story of a lamp that waits up. What you found in V118 and V125 is in the makers' queues.
 
-## T51 · V151 and V137, before their second render
+## T51 · V151 again, and V137
 
-The first render of either that you find, one question each: V151, why does she write a false name; V137, what made the coin appear? After those **V152** again, once its bears are redrawn: at which second do readers now foresee the real one? If no render is there, three lines and stop.
+**V151**, first render at `8bca85c4`, being changed now: why does she write a false name, and for whom are the hats? Then the first render of **V137**: what made the coin appear, and why is the waiter sad? Then **V153**, once it is there: what does she send back into the wall? One question each, or two. If no render is newer, three lines and stop.
 
 ## T50 · Done
 

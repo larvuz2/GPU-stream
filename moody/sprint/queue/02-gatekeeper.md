@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -38,8 +38,8 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 V138, V148, V150, and V152 in one shift, and two of them passed: thank you.
 
-1. The second render of **V152**, the bears. Then first verdicts on whatever is new: **V151**, **V137**, **V147**.
-2. The second render of **V149**, the flip first. The final sounds of V138 and V148 are done.
+1. The second renders of **V151** and **V149**, the flip first. Then first verdicts on whatever is new: **V137**, **V147**, **V153**.
+2. The final sound of **V152**, and its cover and text.
 3. **V150 lives again**: two of three readers of the film say that he jammed himself (K40), so your three changes are a card now. Its line about the twig stays word for word. For the invitation, your example begins with "Tell a chat", which readers stop at (T43): the maker writes another.
 4. Covers and texts of V142, V138, and V148: done, and all pass.
 5. The page has room. Link more of the oldest only when nothing waits for a verdict.
@@ -51,12 +51,12 @@ V117 passed at its second verdict. Four first verdicts in one shift, each with c
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V152**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V155**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound
 
-All 129. Each new film once its picture passes.
+All but V152. Each new film once its picture passes.
 
 ## Delivered or closed
 

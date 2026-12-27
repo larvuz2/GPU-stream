@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,7 +34,7 @@ reads.
 
 **What sends a film back most often:** **new in hour 32**, the act the story turns on is skipped: a tower of people that hangs in the air until somebody slides in under it (V138), a man who is said to be two and never turns into the other (V142). Show who does it, once, close, with effort. A move gets two goes; at the third, readers leave (`t49.md`). And a first picture that contradicts the end (V142). From hour 31, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-nine have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -63,6 +63,12 @@ Moved to you from the film maker at 11:26 UTC. Flat and drawn in code, as V138 w
 Nobody mentions the hippo. Safe: "Slide your fingers together under it, and they meet under its balance point", slowly; never "in the middle". Nothing falls on anybody. A pose of its own for stuck, for walking, and for nose to nose. Not V71's or V116's animals. Nobody here has tried the broom. Angle: `callback`, about two who would not give way.
 **Three readers of six drawings (K39, `trials/stories-8/` on `claude/sprint-12-scout`):** all see that they take turns, two that they meet under the balance point, and **none why only one of them can move**: they took it for a contest. So show the grip before the first step: the stuck one pulls, the plank dents their hair or hat, the feet run on the spot, and the walker's end lies light; then the weight visibly goes over. Nobody smiles on moving: that made a wish of it. The broom has to be known as one, bristles and all: all three took its head for a lampshade or a cup. A spoken line may carry the reason.
 After this, you can find the balance point of a broom with two fingers. Done: `media/V146.mp4` and `media/V146.json` as the sprint's README asks.
+
+## V154 · A sea made of two combs
+
+Flat code drawing, a fact with a story, after V137 and before V139 if you like it better. `stories-9.md` on `claude/sprint-12-scout`, 3: all of it first. On opening night the cloth sea of a theater rips from side to side. A stagehand holds a comb before the lamp: bars, and the captain is in prison. He needs a second one, and it comes from the **bald** director. Comb over comb, a little crossed, and the bars become swell. The front row pulls up its feet; at the end the floor is dry, and one feels it with a toe.
+**Three readers:** all understood the combs, and **none that the old sea had torn**: so it rips before our eyes in the first second. Compute the waves as two rows of teeth multiplied, never draw them. **Mind the flicker:** hard stripes that move fast can harm people with photosensitive epilepsy. Soft, blue on blue, low contrast, slow, teeth nearly still; look at that alone, at 720 pixels wide, before anything else. No line that theaters did this. Fetch `facts.md` on `claude/sprint-09-launch-lead` (L72) before a line is spoken. Angle: `callback`.
+After this, you can make waves roll with two combs. Done: `media/V154.mp4` and `media/V154.json` as the sprint's README asks.
 
 ## Delivered or closed
 

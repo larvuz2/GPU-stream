@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** **new in hour 32**, the act the story turns on is skipped: a tower of people that hangs in the air until somebody slides in under it (V138), a man who is said to be two and never turns into the other (V142). Show who does it, once, close, with effort. A move gets two goes; at the third, readers leave (`t49.md`). And a first picture that contradicts the end (V142). From hour 31, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-nine have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -42,16 +42,19 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V151 · The town that was a trap
+## V151 · The town that was a trap · Sent back, three changes, and it comes first
 
-**The next new card**, and nothing of yours is open before it: V140 has passed. (V150, below, came back at 11:30 UTC; if this one is begun, finish its first render before you turn to it.) Map story. V140 is a map too: another country, other colors, another line, and the Editor keeps days between them. `stories-6.md` on `claude/sprint-12-scout`, 5: all of it first. A mapmaker is tired of being copied, coffee stain and all. On an empty crossroads she writes a town that does not exist, and names it after her dog: Biscuit. The thief copies it. Got you! He points out of the window: but it is there. **People with her map had come looking for it, and stayed**; one sees them at the edge of every wide view, a little more each time. The town takes its hats off, for the dog.
-**Tried on three readers since: it holds, narrowly**, and three things follow. **The copying is seen first**, in the first three seconds, before she writes the name: the thief's hand draws the second map, stain and all. **The town is no secret to save up:** it is there by second 17, and the end is the dog's. She takes the hats for herself and bows; they are looking past her. **The people at the crossroads have a thing that grows:** a bench, a table, a hut; one reader took them for surveyors.
-**The name is read three times, large:** on the collar, on her map, on his. An invented country, no brand, no real map. **A fable: the true story behind it is disputed.** Never "a town grew there", and never the companies. **L70 has answered:** "Some mapmakers really did hide invented places, to catch whoever copied them" is safe, word for word; places, never a town. None is needed. Angle: `swap`.
-After this, you know that mapmakers have hidden invented places to catch copiers. Done: `media/V151.mp4` and `media/V151.json` as the sprint's README asks.
+`verdicts/V151.md` on `claude/sprint-02-gatekeeper`, for your `8bca85c4`; all of it first. "A whole story in thirteen seconds, and it can be followed at every step." The cup, the three names, his white face, her at the window, and the dog on the box stay.
+
+1. **The words tell the joke before the picture does.** First only "She bowed."; then the hats go up without a word; she beams, looks up, and follows their eyes down to the dog. Only then "The hats were for the dog.", or nothing. The people look at the dog, not at us. The film has four seconds to spare: two go here.
+2. **The town stands in the window before he points.** Curtain or shutter shut, and he pulls it open. And those who built it are seen coming, small, at the edge of each map, one more each time, never mentioned: one at about 3 s, two and a bench, then a hut.
+3. **The invitation:** "Could your pet be mayor?" stays, and the rest becomes a sentence somebody would say. The Gatekeeper's direction, new to `ledger.py`: "Could your pet be mayor? Describe its big day in a chat; a cartoon crowd cheers."
+
+In the same pass: table and sign about 80 px lower, and the first reader sits. The line of truth stays, word for word; the tale is a fable. After this, you know that mapmakers have hidden invented places to catch copiers. Done: `media/V151.mp4` and `media/V151.json` as the sprint's README asks.
 
 ## V150 · The weathercock and the hen · Back again, three changes
 
-**A `fix` comes before a new card, but if V151 is begun, finish its first render first.** Two of three fresh readers of your film say that he jammed himself, on purpose, to go on watching her, so by the rule set beforehand it lives again (K40, `trials/stories-8/` on `claude/sprint-12-scout`). All three also saw that her path is a ring. What carries it is the line: **"So he jammed his axle with a twig." stays word for word, and stays up until the twig sits.**
+**After V151's changes, and before V136.** Two of three fresh readers of your film say that he jammed himself, on purpose, to go on watching her, so by the rule set beforehand it lives again (K40, `trials/stories-8/` on `claude/sprint-12-scout`). All three also saw that her path is a ring. What carries it is the line: **"So he jammed his axle with a twig." stays word for word, and stays up until the twig sits.**
 
 `verdicts/V150.md` on `claude/sprint-02-gatekeeper`, for your `7dfa86ca`; all of it first.
 

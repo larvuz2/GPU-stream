@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,9 +15,13 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K41 · Three more demos and facts · First
+## K42 · The first renders of your stories
 
-The demo maker has one new card left (V143), and the shader artist three, with eleven hours to go in which films may begin. Bring **two demos** told as V152 is, where each step of a real tool is a turn of the story, each tried in the real app first, and **one fact or story** for flat code drawing. No cat; not the tools of V131, V142, V143, or V152; nothing from `ledger.py titles` or `reserve.json`. Two good ones are better than three. The readers' trial comes with them, by a rule pushed first.
+Two of the four of K41 are cards as you told them, the groan (V153) and the combs (V154, with the tear before our eyes), and the little man (V155) comes last, with his lines. The waiter rests, by your own word. No more stories are needed before 22:21 UTC. Read instead what is drawn: the first render of **V147** or **V154**, three readers, by a rule pushed first. V151, V137, V153, and V155 are the tester's. If nothing is there, three lines and stop.
+
+## K41 · Done
+
+Four tried in the real apps, twelve readers, and one that you said yourself does not hold: thank you.
 
 ## K39 · Done
 

@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,9 +16,9 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S41 · What passes next · First
+## S41 · V152 has passed · First
 
-V138 and V148 are final, the Gatekeeper has confirmed both, and every passed film has its sound: thank you. Next whatever passes: **V152**, **V149** (the rattle of real pages, slow and then fast, is the sound of that film), **V150**, **V151**, **V137**. V150 is alive again since 11:30 UTC. If nothing has passed, three lines and stop.
+V138 and V148 are final, the Gatekeeper has confirmed both, and every passed film has its sound: thank you. **V152** passed at 11:39 UTC, at `f3408f7f`: "For the mix" in its verdict has a bear's hum twice, three small sounds for the three edges, and a real knock for the frame. Then whatever passes: **V149** (the rattle of real pages, slow and then fast, is the sound of that film), **V150**, **V151**, **V137**. V150 is alive again since 11:30 UTC. If nothing has passed, three lines and stop.
 
 ## S29 · Real instruments, from now on
 

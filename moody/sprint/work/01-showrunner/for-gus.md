@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 33 (27 December, 11:39 UTC). A hundred and twenty-nine videos have passed; the target was forty. All have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 33 (27 December, 11:43 UTC). A hundred and thirty videos have passed; the target was forty. All but the newest have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -83,7 +83,7 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
 
-**Passed since 10:34 UTC, and not yet in your feed:** [V148](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V148.mp4), a man with one note to play all evening, and a moth between his cymbals; [V138](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V138.mp4), a girl who calls "Again!" to the sunset until a whole beach lifts her to it; and [V142](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V142.mp4), a furious king who is a merry cook when you turn the phone.
+**Passed since 10:34 UTC, and not yet in your feed:** [V152](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-06-demo-maker/moody/sprint/work/06-demo-maker/media/V152.mp4), a man, a bear, and what the photo leaves out (its sound is a draft); [V148](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V148.mp4), a man with one note to play all evening, and a moth between his cymbals; [V138](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V138.mp4), a girl who calls "Again!" to the sunset until a whole beach lifts her to it; and [V142](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V142.mp4), a furious king who is a merry cook when you turn the phone.
 
 **In your feed since 11:20 UTC:** [V135](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V135.mp4), a man who steps back to see his shoes in a mirror; [V140](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V140.mp4), a letter that crosses the country to the house next door; [V141](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V141.mp4), a girl who crosses a flooded square on two chairs, almost without a word; [V122](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V122.mp4), knocking until it sings; and [V124](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V124.mp4), two notepads that will not come apart. V135, V140, and V141 are the first three in line behind our best fifteen.
 

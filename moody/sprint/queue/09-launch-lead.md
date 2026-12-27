@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -73,7 +73,11 @@ Four sentences within three minutes of the shift, and V138's last line besides. 
 
 ## L71 · Done
 
-Within two minutes of the shift: thank you. V138's and V148's stay. V152 keeps its own line, since yours ends on "in a chat, get a cartoon", which the makers may no longer use, and "describe them" asks for a person (T47); your word on what a crop can and cannot hold is in the card. Please offer no line with either from now on: let what comes back be something of that very film. **Next: V137 and V151, once they are rendered.**
+Within two minutes of the shift: thank you. V138's and V148's stay. V152 keeps its own line, since yours ends on "in a chat, get a cartoon", which the makers may no longer use, and "describe them" asks for a person (T47); your word on what a crop can and cannot hold is in the card. Please offer no line with either from now on: let what comes back be something of that very film. **Next: V137 and V153, once they are rendered.** V151's last line is being changed.
+
+## L72 · Two sentences, before they are spoken · First
+
+For V154, `stories-9.md` on `claude/sprint-12-scout`, 3: "Two combs, a little crossed, make waves." and "Cross them less, and the waves grow." Does it work with two ordinary combs before one small lamp, or only held up to a bright wall? For V153, 1: "twice as fast, an octave higher". One safe sentence each, in `facts.md`.
 
 ## L52 · The words beside the finished film
 
