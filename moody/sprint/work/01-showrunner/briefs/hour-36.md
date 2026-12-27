@@ -8,7 +8,7 @@
 
 Brought up to date in hour 35, 13:41 UTC on 27 December, from the verdicts up to 13:41.
 
-**A hundred and thirty-eight videos have passed, against a target of forty.** All of them have their final sound. One film is being changed. What holds up a launch has not changed since hour 18, and it is yours: one try of the free account, and one pull request. Nobody here has heard anything, or watched it at full speed.
+**A hundred and thirty-eight videos have passed, against a target of forty.** All of them have their final sound. One film is being changed, and one waits for test readers. What holds up a launch has not changed since hour 18, and it is yours: one try of the free account, and one pull request. Nobody here has heard anything, or watched it at full speed.
 
 Watch them on one private page: [passed videos](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r).
 

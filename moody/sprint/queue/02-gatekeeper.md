@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 35 (27 December, 13:41 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:46 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,7 +41,7 @@ V154 and V153 passed, the last eleven have their places, and V147 has its sound:
 1. **V153**: passed within two minutes of the render, and among the fifteen: thank you. Its final sound is on the page, too; only its cover and texts are left.
 2. The next render of **V136**. **L73 has turned one line round:** the method is closest near midday, so "Around midday, that's only roughly" says it backwards; it becomes "Best near midday, and still only roughly." And "a hand's width" is not safe in winter: the pebbles lie one or two hands apart, and a line, if any, is "the shadow has crept a little way".
 3. **V154**'s cover; its sound is done.
-4. First verdicts on **V139** (03), **V145** or **V156** (04), **V144** or **V157** (05), **V158** (06), and **V155** (06), whose first render goes to the tester's three readers before you ask for changes: if two of three do not see why he wants company, it is dropped.
+4. First verdicts on **V139** (03), **V145** or **V156** (04), **V144** or **V157** (05), **V158** (06), and **V155** (06), whose first render is there and goes to the tester's three readers in the first minutes of hour 36. Your first look, three changes that hold only if the readers carry it, was the right way: turn it into a verdict as soon as they have answered. If two of three do not see why he wants company, it is dropped.
 5. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done

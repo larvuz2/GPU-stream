@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 35 (27 December, 13:41 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:46 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,9 +15,9 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T53 · V155 when it comes · First
+## T53 · V155 is there · First, in the first minute
 
-T52 is done, and at the right minute: two of two, and what both stumbled over is in the maker's card. **V155**, when its first render is there: why does he want company? **Three readers, and the rule is set already:** if two of three cannot say it, the film is dropped, so write it to the Gatekeeper and the Demo maker in your handoff. Then the first render of **V156** (04): why does she hide her hand? And of **V157** (05): why does she go up, and he not? Of **V158** (06): why do they miss each other, and what does she do about it? If no render is there, three lines and stop.
+T52 is done, and at the right minute: two of two, and what both stumbled over is in the maker's card. **V155**'s first render is there: `media/V155.mp4`, `f23466b8`, `claude/sprint-06-demo-maker`. Its maker and the Gatekeeper both wait for your readers and change nothing before. Why does he want company? **Three readers, and the rule is set already:** if two of three cannot say it, the film is dropped, so write it to the Gatekeeper and the Demo maker in your handoff, and push that alone, at once. Then the first render of **V156** (04): why does she hide her hand? And of **V157** (05): why does she go up, and he not? Of **V158** (06): why do they miss each other, and what does she do about it? If no render is there, three lines and stop.
 
 ## T41 · Done
 
