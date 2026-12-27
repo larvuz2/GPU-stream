@@ -2039,7 +2039,7 @@ Headline: Can a street lamp see the stars?
 > Cuenta en un chat de moody.tools para quién dejas una luz encendida, y mira la caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed with draft sound: waits for its mix. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+Check: Passed, with its final sound. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
 
 ## V132 · The sock on the mountain
 
@@ -2056,6 +2056,82 @@ Headline: Who takes the socks?
 > Subía hacia la cumbre y pasó volando un calcetín. Luego otro.  
 > Una montaña tiene dos lados. Una caricatura dibujada con código.  
 > Cuenta en un chat de moody.tools cómo escapó tu calcetín perdido, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V125 · The rubber band that runs a fever
+
+Headline: Why does it run a fever?
+
+**English** (Shorts title: A rubber band with a fever)
+
+> Nobody lit anything. So why is that rubber band warm?  
+> Try it on your lip, not your eyes. A cartoon drawn in code.  
+> Describe the odd find from your drawer in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: Una liga con fiebre)
+
+> Nadie encendió nada. ¿Por qué está tibia esa liga?  
+> Pruébalo en el labio, no en los ojos. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools qué cosa rara hallaste en tu cajón, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. Open the two pages its `.json` names, and try it on a lip, before posting: nobody of the sprint has. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V119 · One thing with two shadows
+
+Headline: Dog, or bone?
+
+**English** (Shorts title: Dog or bone?)
+
+> One wall shows a dog. The other shows a bone. There is one thing on the table.  
+> Every shadow here is Blender's, thrown by that one object.  
+> Describe two shapes that could never be one in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: ¿Perro o hueso?)
+
+> En una pared hay un perro. En la otra, un hueso. En la mesa hay una sola cosa.  
+> Cada sombra es de Blender, y la proyecta ese único objeto.  
+> Cuenta en un chat de moody.tools dos formas que nunca podrían ser una sola, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. A script of the sprint drove Blender, not Moody's agent: never say otherwise beside it. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V118 · The plant that leaned the wrong way
+
+Headline: Why does it lean that way?
+
+**English** (Shorts title: The plant that leaned the wrong way)
+
+> He turned it to the light. It turned right back.  
+> He is the last to find out why. A cartoon drawn in code.  
+> Describe who you always end up beside in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: La planta que se inclinaba al revés)
+
+> La giró hacia la luz. Ella se volvió a girar.  
+> Él es el último en saber por qué. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools junto a quién acabas siempre, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed with draft sound: waits for its mix. It is a story and makes no claim about plants. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V134 · It will not go through
+
+Headline: Why won't it go?
+
+**English** (Shorts title: The wardrobe that would not budge)
+
+> He pushes. The wardrobe comes right back.  
+> Somebody is on the other side. A shadow cartoon drawn in code.  
+> Describe what got wedged in your doorway in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: El ropero que no pasaba)
+
+> Él empuja. El ropero regresa.  
+> Hay alguien del otro lado. Una caricatura de sombras dibujada con código.  
+> Cuenta en un chat de moody.tools qué se te atoró en la puerta, y mira la caricatura.  
 > (El video está en inglés.)  
 
 Check: Passed with draft sound: waits for its mix. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
