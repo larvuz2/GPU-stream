@@ -315,7 +315,7 @@ One enters, V133, so V134 leaves. The order now: V27, V32, V71, V82, V68, V126, 
 
 - **V141** has its final sound and may be posted, once it has its cover and text. V140 still waits for its sound.
 
-## Changed on 27 December at 13:30 UTC (G59)
+## Changed on 27 December at 13:26 UTC (G59)
 
 Eleven films find their place: V137, V138, V142, V143, V147 to V152, and V154. I laid eight frames of ten of them, and of V105, V116, V118, V128, V129, and V132, side by side; V154 I had just judged in full. The rest of the fifteen, and the demos already placed, I did not look at again. No sound was heard.
 
@@ -328,7 +328,7 @@ Eleven films find their place: V137, V138, V142, V143, V147 to V152, and V154. I
 - V118 and V132 are as good as before. Both take their time before anything turns.
 - **Next in line:** V138, V148, V135, V140, V141, V147, V118, V132, V134, V150, V124, V106, V137, V154, V121, V48, V90, and on as before.
 - **V138**, "Again!", has the best end of all of them and is one place short: small, dark figures in its first second, and a fresh reader could not say there what she wants. It is the first to move up.
-- **V147** waits for its final sound, and **V154** too. V150 waits for its cover's one repair. The others may be posted.
+- **V147** waits for its final sound, and **V154** too. The others may be posted.
 - **Keep apart:** V149 some days from V48, V61, and V119. V138 some days from V133, V128, and V141, which have the sea. V148 some days from anything else with an orchestra. V137 a week from V105 and V124: all three are tricks for a table.
 - V105 is the only fact among the fifteen. V137 is the next one to put between two stories.
 
