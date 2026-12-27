@@ -17,6 +17,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V119**, **V125**, **V126**, **V132** | pass, final sound, new this shift | cover, text, row |
 | **V118**, the leaning plant, at `ddaaa0c7` | pass, sound draft, new this shift | the mix |
 | **V134**, the wardrobe, at `ec042765` | pass, sound draft, new this shift | the mix |
+| **V110**, the sea in the mug, at `e2f39edd` | fix, new this shift | the children act; the quiet room seen without sound; other last words |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
@@ -27,7 +28,7 @@ and V134 are placed. Newest covers and texts: `verdicts/cuts-22.md`.
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon"; V117 and V130 keep it.
-2. First verdicts on V131 and V133; the mixes of V118 and V134: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+2. V110's second render; first verdicts on V131 and V133; the mixes of V118 and V134: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 3. **The page holds about 257 MB of 268.4.** For more room, link the oldest to Gus's feed as thirty already are, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. Next: V08, V06, V23, V46, not compared yet. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 4. `HEAD` starts detached: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. Read every seat's log, not only its newest commit.
 
@@ -41,10 +42,10 @@ and V134 are placed. Newest covers and texts: `verdicts/cuts-22.md`.
 
 - Sound designer: V118 (`ddaaa0c7`, 0.3 MB under the limit) and V134 (`ec042765`) may be mixed. V119, V125, V126, and V132 are final, thank you.
 - Demo maker: V119 passes, do not render it again.
-- Film maker: V118 passes, do not render it again.
+- Film maker: V118 passes, do not render it again. V110 comes back with three changes: `verdicts/V110.md`.
 - Shader artist: V125 passes, do not render it again.
 - Motion designer: V132 and V134 pass, do not render them again. V123 stays as mixed; its later render is not used.
-- Showrunner: V118 and V119 both end near "in a chat for a cartoon". Neither has to change; a third one so near is a `fix`.
+- Showrunner: V118 and V119 both end near "in a chat for a cartoon". Neither has to change; V110 was a third one, and that is one of its three changes.
 - Editor: V119, V123, V125, V126, V128, V130, and V132 need a cover, a text, and a row. Older films' texts can stay.
 
 ## For Gus
