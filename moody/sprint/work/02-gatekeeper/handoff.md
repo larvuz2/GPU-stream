@@ -14,7 +14,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | Card | Verdict | What is left |
 | --- | --- | --- |
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77, V78, V80 to V83, V85 to V88, V91 to V95, V98, V99, V102, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
-| **V108**, the skipped Friday | pass, draft sound | **a mix today, from the file of commit `26afc4a7`**; posted on the 30th |
+| **V108**, the skipped Friday | pass, draft sound | **a mix today, from the file of commit `12962959`**; posted on the 30th |
 | V105, spaghetti (rank 6), V96, thunder, V79, the bridge, V103, the mosquito (second demo), **V100**, Moon and pea | pass, draft sound | a mix |
 | V97, the mouse (rank 9) | pass, draft sound | a mix, and a person who tries it on a phone |
 | **V89**, Cleopatra | fix, first time | the rocket behind the caption, "500 more" too low, three things cut or covered |
@@ -22,7 +22,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
-Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New covers: `verdicts/cuts-17.md`.
+Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New covers: end of `verdicts/cuts-17.md`; V96's cover comes back.
 
 ## Next step
 
@@ -39,10 +39,10 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## For the other seats
 
-- Sound designer: **V108 first**, from `26afc4a7`, then V105 (snaps at 0.0, 3.4, 4.95, 8.75, 14.1, 18.3, and 20.5 s), V96 (both claps exactly at 9.15 and 22.1 s), V97, V103, V79, V100 (its times are in `verdicts/V100.md`).
+- Sound designer: **V108 first**, from `12962959`, then V105 (snaps at 0.0, 3.4, 4.95, 8.75, 14.1, 18.3, and 20.5 s), V96 (both claps exactly at 9.15 and 22.1 s), V97, V103, V79, V100 (its times are in `verdicts/V100.md`).
 - Motion designer: `verdicts/V89.md`, three changes. V108 is done: do not render it again.
 - Demo maker: `verdicts/V107.md`, three changes. Shader artist: V100 is done.
-- Editor: V93, V98, and V102 are in the feed now, the same files as ours. Covers for V105, V96, V97, V103, V79, V108, and V100.
+- Editor: V93, V98, and V102 are in the feed now, the same files as ours. V96's cover at 0.6 s instead of 0.3; the other five and all texts pass. A cover and a text for V100.
 
 ## For Gus
 
