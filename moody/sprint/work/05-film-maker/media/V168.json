@@ -1,0 +1,40 @@
+{
+  "card": "V168",
+  "title": "The quietest man in town",
+  "style": "flat gouache painter in C++, a nursery by lamp and a street by night",
+  "feature": "making a short animated film by describing it in a chat",
+  "takeaway": "After this, you know what to try when more has not helped: less.",
+  "cta": {
+    "angle": "callback",
+    "words": "Loud night at home? In a chat, describe the din and watch it animated.",
+    "at": 24.9
+  },
+  "claims": [
+    {
+      "text": "A cartoon described in a chat can be made.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "credits": [
+    "Drawn by our own C++ painter",
+    "Voice: Kokoro",
+    "Instruments: MuseScore General and FluidR3 (MIT, parts public domain)",
+    "Sampled objects: Sonic Pi (CC0)",
+    "Story: the Scout's (stories-18, 1)"
+  ],
+  "seconds": 30.0,
+  "sound": "draft",
+  "taps": [
+    7.55,
+    8.25,
+    8.95,
+    14.2,
+    14.9,
+    15.6,
+    18.35,
+    18.85
+  ],
+  "mix_note": "No words until 24.9 s. Noise upon noise, then three soft taps: the wail from 0, a howl more at 1.15, a pane cracks 2.15; a song 3.2, a drum 4.6, the officer's trumpet 6.0 (the band has none, a flute stands in); 7.4 outside, `taps` are the lettered \"tip\"; 10.4 quiet room; the baby draws breath 10.8; the candlestick goes back 12.0 to 13.3; one eye closes 16.6, the other 17.4; an eye opens 19.75; light 20.7 to 22.5; handcuffs clink 23.05 and 23.18; everybody says shh 23.45.",
+  "notes": "An animated short with a near name, Burglar Sitter, could not be opened from any machine here (the Scout's search); what its story is has not been checked.",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v168/make.py --factory <moody/sprint/factory/tools> --reader <read_aloud.py>"
+}
