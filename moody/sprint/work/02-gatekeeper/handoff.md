@@ -13,8 +13,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
-| V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V135, V138, V140 to V142, V148, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
-| V137, V143, V149, V150, V151, V152 | pass, final sound | nothing |
+| V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V135, V137, V138, V140 to V143, V148 to V152, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V147**, the man and the stone, at `4bb4d5b5`, sound `82cdb023` | pass at second verdict, final sound new this shift | nothing |
 | **V154**, a sea made of two combs, at `26422e26`, sound `be5b67fa` | pass at second verdict, final sound, both new this shift | one repair on its cover |
 | **V153**, the thing in the wall, at `86313e12`, sound `90fa48dc` | pass at second verdict, final sound, both new this shift | cover and texts |
