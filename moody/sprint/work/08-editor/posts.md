@@ -1525,7 +1525,8 @@ Headline: the video's own words; no plate
 **Español** (título de Shorts: Cómo se voltea un gato en el aire)
 
 > Este gato está de cabeza y sin nada en qué apoyarse. Mira cómo cae.  
-> Luego te toca a ti, en una silla de oficina. Una caricatura dibujada con código. <!-- codespell:ignore te -->  
+> <!-- codespell:ignore-next-line -->
+> Luego te toca a ti, en una silla de oficina. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
 ## V102 · Butter side down
@@ -1690,7 +1691,7 @@ Headline: Nearer the pyramid, or the Moon? / ¿Más cerca de la pirámide o de l
 > Cuenta los nudos mientras dos escarabajos corren por una cuerda de años. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-Check: Passed; its sound is still a draft. Read against the `.json` and a frame every two seconds. Open a source for the three dates first: nobody has opened one. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Read against the `.json` and a frame every two seconds. Open a source for the three dates first: nobody has opened one. The film speaks its own invitation, so the post does not repeat it.
 
 ## V90 · One minute to seven
 
@@ -1708,5 +1709,76 @@ Headline: His job is to ring. He would rather not. / Su trabajo es sonar. Él pr
 > Ella está tan a gusto. Quédate hasta el calendario. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-Check: Passed; its sound is still a draft. Read against the `.json` and a frame every two seconds. It is made to go out on a Saturday evening or a Sunday: the last joke is that it is Sunday. The cover hides the calendar. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Read against the `.json` and a frame every two seconds. It is made to go out on a Saturday evening or a Sunday: the last joke is that it is Sunday. The cover hides the calendar. The film speaks its own invitation, so the post does not repeat it.
 
+## V104 · The room you can walk out of
+
+Headline: Which one is the giant?
+
+**English** (Shorts title: Which of these two is the giant?)
+
+> Which one of them is the giant?  
+> Three steps to the side give the room away. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Quién de los dos es el gigante?)
+
+> ¿Quién de los dos es el gigante?  
+> Tres pasos a un lado delatan el cuarto. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Waits for its mix. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V111 · The square nobody drew
+
+Headline: See a square?
+
+**English** (Shorts title: Do you see a square?)
+
+> This magpie found a very shiny square. Can you find it?  
+> Watch the bites turn away. A cartoon drawn in code; the outline view is from VectorCraft, the vector app in Moody.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Ves un cuadrado?)
+
+> Esta urraca encontró un cuadrado muy brillante. ¿Tú lo encuentras?  
+> Mira lo que pasa al girar los mordiscos. Una caricatura dibujada con código; la vista de contornos es de VectorCraft, la app de dibujo vectorial de Moody.  
+> (El video está en inglés.) moody.tools  
+
+Check: Waits for its mix. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V109 · The spoon that hangs you upside down
+
+Headline: Upside down in a spoon?
+
+**English** (Shorts title: Why are you upside down in a spoon?)
+
+> In a soup spoon you hang upside down. Turn it over and you don't.  
+> Then watch a paper face on a fingertip. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué sales de cabeza en una cuchara?)
+
+> En una cuchara sopera sales de cabeza. Dale la vuelta y ya no.  
+> Luego mira una carita de papel en la punta de un dedo. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Waits for its mix. Not posted before somebody has tried the fingertip on a real soup spoon. No source was opened. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V101 · The year on two fists
+
+Headline: How long is April?
+
+**English** (Shorts title: How long is April? Ask your hands)
+
+> How long is April? Your own hands know.  
+> Two fists, knuckle by knuckle, all twelve months. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Cuántos días tiene abril? Pregúntale a tus manos)
+
+> ¿Cuántos días tiene abril? Tus manos lo saben.  
+> Dos puños, nudillo por nudillo, los doce meses. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Waits for its mix. Made for the first or last days of a month. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.

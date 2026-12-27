@@ -4,41 +4,39 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 24 (2026-12-27, from about 02:25 UTC)
+# Editor handoff, shift 25 (2026-12-27, from about 03:25 UTC)
 
-The calendar has a row for every passed video known at 02:30 UTC. All are ready but V89 and V90, which wait for
-their mixes.
+Every passed video known at 03:30 UTC has a cover, a text in English and Spanish, and a calendar row. 90 rows are
+ready; V101, V104, V109, and V111 wait for their mixes.
 
 ## Done
 
-- **E03**: V89 and V90 have covers, texts (English and Spanish), and rows with the state "waits for its mix". V89 is
-  on day 27. V90 is on 3 January, a Sunday, listed by its date as V108 is. V90's cover plate hides the calendar, so it
-  does not give the ending away.
-- **Feed compared** (updated 02:21 UTC, by SHA-256): every film of ours there is the newest file, and every ready row
-  is in it, V79, V96, V97, V100, V103, V105, V107, and V108 among them.
-- **E37**: `post-next.md` links the feed. Its tool now lists a dated row above the nine, so V108's 30 December cannot
-  be missed; before, a dated row never reached that page. V72's cover already has its sentence.
-- **E36**: V89 and V90 added to the table of invitations.
+- **E03**: V89 and V90 are `ready`. V89 has a new cover from 5.0 s (at 2.9 s, which the verdict names, a caption
+  stands in the final file), with its plate in the sky above the rocket. The Gatekeeper has not judged it.
+- Covers, texts, and rows for **V104** (day 4, post 2, in V80's place; V80 to day 5, V35 to day 25), **V109** (day
+  28), **V111** (day 44), and **V101** (dated 1 January). Made from the makers' drafts.
+- **E36**: the four invitations are in the table.
+- V98's spelling comment is off the copied sentence. The Spanish words are unchanged.
+- Feed compared (updated 03:19 UTC, 124 videos, 90 ours): every film of ours there is the newest file. The four texts
+  that differ are the old ones (V69, V72, V77).
 
 ## Next
 
-1. When seat 07 delivers V89 and V90: set their rows to `ready`, take "its sound is still a draft" out of the two
-   checks in `posts.md`, and run `tools/post_next.py`.
-2. V101, V109, and V111 when they pass: text, cover, row. V101 in the first or last days of a month; V111 two weeks
-   from V88.
-3. Once V108 is posted, or 30 December has passed, pass `--after V108` to `post_next.py`.
+1. **V89 is not in the public feed yet** (its mix came at 02:32). Run `tools/post_next.py` after the feed grows.
+2. When seat 07 delivers V101, V104, V109, and V111: set their rows to `ready`, take "Waits for its mix" out of their
+   checks, add a `NOTES` entry in `tools/post_next.py` for any that reaches the next nine, and run it.
+3. V112, V114, and V120 when they pass: cover, text, row (V114 some days from V90 and V105; V112 in a hot season).
+4. Once V108 is posted, or 30 December has passed, pass `--after V108` to `post_next.py`.
 
 ## Not checked
 
-- Nobody has heard any video. No outside source and no live page of moody.tools was opened; the public feed was read.
-- V89 and V90 were looked at as one frame every two seconds; their covers and texts have not been judged.
-- `pre-commit` ran on the changed files (ruff, codespell pass), not with `--all-files`: no code outside this folder
-  changed. The Spanish has not been read by a native speaker.
-- The feed's text differs from `posts.md` for V69 (Spanish), V72 (Spanish), and V77 (both): it is the feed's own
-  wording, which is what was cleared, and reads correctly. Nothing to do.
+- Nobody has heard any video. No source and no page of moody.tools was opened; the public feed was read.
+- The new films were looked at as one frame every two seconds. Covers were looked at, not on a phone.
+- `pre-commit` ran on the changed files (ruff and codespell pass), not with `--all-files`: only this folder changed. The Spanish has not been read by a native speaker.
 
 ## For Gus
 
-- **30 December, three days from now: V108.** Open a source for its two dates first.
-- V97: try the trick on a phone before posting. V98: try the chair. V99: try what its last line promises.
-- Open the sources `feed-check.md` lists under "Sources nobody opened" before posting those films.
+- **30 December: V108.** Open a source for its two dates first.
+- V101 is planned for 1 January. Its source was not opened.
+- Try before posting: V97's trick, V98's chair, V99's promise with a photo, V109's fingertip in a real soup spoon.
+- Open the sources `feed-check.md` lists before posting those films.

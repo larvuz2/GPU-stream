@@ -19,6 +19,14 @@ The next nine posts, in order, three a day. The order is a proposal: yours wins.
 
 **Check first:** Post it on 30 December. Nobody has opened a source for its two dates: open one first.
 
+## On 3 Jan: One minute to seven
+
+3 Jan, post 1 · V90 · 25 s · Story
+
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v90-one-minute-to-seven.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v90-one-minute-to-seven.jpg)**
+
+**Check first:** A Saturday evening or a Sunday: its last joke is that it is Sunday.
+
 ## 1. The church that drove across town
 
 Day 1, post 1 · V53 · 28 s · Facts

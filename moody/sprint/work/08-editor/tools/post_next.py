@@ -62,6 +62,7 @@ NOTES: dict[str, tuple[str, str]] = {
         "Post it on 30 December. Nobody has opened a source for its two dates: open one first.",
     ),
     "V90": ("Story", "A Saturday evening or a Sunday: its last joke is that it is Sunday."),
+    "V101": ("Facts", "Post it in the first or last days of a month. " + UNOPENED),
 }
 
 
