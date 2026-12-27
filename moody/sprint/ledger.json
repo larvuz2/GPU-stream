@@ -57,7 +57,7 @@
   },
   "session_018fZnw7C17aTvxHJzXztpVD": {
     "seat": "clock",
-    "cost_usd": 9.30411606
+    "cost_usd": 9.44143192
   },
   "session_018fZnw83K1GZXzwwHmxg61b": {
     "seat": "dry-run",
@@ -1945,53 +1945,105 @@
   },
   "session_018fZnw5sapXN4wd6qwjuD7e": {
     "seat": "launcher",
-    "cost_usd": 0
+    "cost_usd": 0.96921682
   },
   "session_018fZnw6KL7PCQSVyywhHdtE": {
     "seat": "01-showrunner",
-    "cost_usd": 0
+    "cost_usd": 2.72938992
   },
   "session_018fZnw7HYV8hnPqPovpP82d": {
     "seat": "02-gatekeeper",
-    "cost_usd": 0
+    "cost_usd": 7.08775758
   },
   "session_018fZnw7KofbNuKDXRyfUHT7": {
     "seat": "03-shader-artist",
-    "cost_usd": 0
+    "cost_usd": 1.35224894
   },
   "session_018fZnw5V4ywwi1iFaKLGJwx": {
     "seat": "04-motion-designer",
-    "cost_usd": 0
+    "cost_usd": 2.75259606
   },
   "session_018fZnw7c3is2mkpnpJE1eQh": {
     "seat": "05-film-maker",
-    "cost_usd": 0
+    "cost_usd": 2.28292254
   },
   "session_018fZnw6RiM4NNcm3DUu7Sht": {
     "seat": "06-demo-maker",
-    "cost_usd": 0
+    "cost_usd": 2.44176038
   },
   "session_018fZnw82Rw3seM7un9TnyTt": {
     "seat": "07-sound-designer",
-    "cost_usd": 0
+    "cost_usd": 2.02059588
   },
   "session_018fZnw6rY5szBTUjhRZ4wwT": {
     "seat": "08-editor",
-    "cost_usd": 0
+    "cost_usd": 0.94168936
   },
   "session_018fZnw6shHrWJG4uZP59G9c": {
     "seat": "09-launch-lead",
-    "cost_usd": 0
+    "cost_usd": 0.63870658
   },
   "session_018fZnw8UfWJ78eNMVxPEuSb": {
     "seat": "10-product-engineer",
-    "cost_usd": 0
+    "cost_usd": 0.74133598
   },
   "session_018fZnw5Bq9RhGTHJFkyBLEZ": {
     "seat": "11-new-user-tester",
-    "cost_usd": 0
+    "cost_usd": 4.67628532
   },
   "session_018fZnw5yUXTuqVfJUgBQbF9": {
+    "seat": "12-scout",
+    "cost_usd": 5.066636635
+  },
+  "session_018fZnw65ccKjhLgiHANnwkj": {
+    "seat": "launcher",
+    "cost_usd": 0
+  },
+  "session_018fZnw8tRzxDyMSVzH91SPU": {
+    "seat": "01-showrunner",
+    "cost_usd": 0
+  },
+  "session_018fZnw86m8CGESdkLW8mv5g": {
+    "seat": "02-gatekeeper",
+    "cost_usd": 0
+  },
+  "session_018fZnw7xLctAaboAWn8fuQo": {
+    "seat": "03-shader-artist",
+    "cost_usd": 0
+  },
+  "session_018fZnw6ctYiRBKhaq3YYgSs": {
+    "seat": "04-motion-designer",
+    "cost_usd": 0
+  },
+  "session_018fZnw99aZfymFk6PnDCyyF": {
+    "seat": "05-film-maker",
+    "cost_usd": 0
+  },
+  "session_018fZnw6xynsr97qTUGS9TPP": {
+    "seat": "06-demo-maker",
+    "cost_usd": 0
+  },
+  "session_018fZnw6NxPxHadXdrNYH4i5": {
+    "seat": "07-sound-designer",
+    "cost_usd": 0
+  },
+  "session_018fZnw5Mix6U4y1DaAoCYL8": {
+    "seat": "08-editor",
+    "cost_usd": 0
+  },
+  "session_018fZnw6EzREtZNam5dn2EGH": {
+    "seat": "09-launch-lead",
+    "cost_usd": 0
+  },
+  "session_018fZnw5Sm4jdH6GVDwNi7iA": {
+    "seat": "10-product-engineer",
+    "cost_usd": 0
+  },
+  "session_018fZnw6M3orFTYHJoAZYZ3x": {
+    "seat": "11-new-user-tester",
+    "cost_usd": 0
+  },
+  "session_018fZnw8Qduh7hwn8jV5i4zx": {
     "seat": "12-scout",
     "cost_usd": 0
   }
