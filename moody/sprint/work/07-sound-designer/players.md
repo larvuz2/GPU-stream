@@ -150,3 +150,6 @@ koto, oboe, viola, flute.
 | --- | --- | --- | --- |
 | V118 | the maker's: accordion, clarinet, pizzicato, bassoon, slow strings, upright bass, harp | 14 dB, 0 of 21 | final, the maker's score, the left hand softer |
 | V134 | the maker's: 12 players of a cartoon that follows the pushes; woodblock on the knocks | 13 dB, 0 of 10 | final, the maker's score |
+| V110 | the maker's: harp, clarinet, slow strings, pizzicato, bassoon, upright bass, celesta; the soundfont's shore | 13 dB, 0 of 29 | final |
+| V131 | the maker's: celesta, pizzicato, clarinet, strings | 14 dB, 1 of 37 (6 dB, rounded down, at 4.0 s) | final |
+| V133 | the maker's: pizzicato, celesta, harp, clarinet, music box, slow strings; the soundfont's shore | 13 dB, 0 of 9 | final |

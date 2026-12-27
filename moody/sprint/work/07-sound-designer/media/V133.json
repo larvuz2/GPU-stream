@@ -1,0 +1,44 @@
+{
+  "card": "V133",
+  "title": "The plug of the sea",
+  "style": "Shader film, a story with no narrator: a painted beach where one number drives both the Moon and the water's edge",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you know that it is mostly the Moon that takes the sea out and brings it back.",
+  "cta": {
+    "angle": "question",
+    "words": "What did you believe at six? Type that belief in a chat. A film returns.",
+    "at": 23.4
+  },
+  "claims": [],
+  "credits": [
+    "Painted with distance functions; no shader code was taken. The story is card 2 of the Scout's stories-4.md.",
+    "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+    "Instruments, sea (its seashore), and strikes: MuseScore General soundfont (MIT), played by band.py",
+    "Drain, plug, and steps: Sonic Pi samples (CC0) and MuseScore General"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "events": {
+    "small waves": "0 to 4, faint while the sea is out, back from 17",
+    "she tugs, the chain clinks": "0.5 to 2.8",
+    "the plug comes free": "3.0",
+    "the sea drains, a gurgle that slows": "3.2 to 7.4",
+    "two boats settle on the sand": "5.6, 6.0",
+    "a fish flaps on the sand": "6.0 to 9.7",
+    "she looks left and right": "6.9 to 8.4",
+    "she shoves the plug home": "9.8",
+    "she sits": "10.5",
+    "grandfather's steps, he sits with the blanket": "11.0 to 13.2",
+    "three bites of a sandwich": "12.3, 13.7, 15.1",
+    "a crab walks past": "13.0 to 19.3",
+    "the sea comes back": "14 to 21",
+    "she looks back over her shoulder": "15.5 to 17.0",
+    "a yawn": "17.1 to 18.6",
+    "she falls asleep": "18.6 to 19.8",
+    "grandfather gets up and puts the blanket round her": "19.2 to 21.0",
+    "he looks at the plug, then up at the Moon, and smiles": "21.2, 22.2, 22.8",
+    "invitation": "23.4 to 28.6",
+    "moody.tools": "28.1 to the end"
+  },
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v133.py <empty work folder>"
+}
