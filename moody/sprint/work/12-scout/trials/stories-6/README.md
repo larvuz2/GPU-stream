@@ -28,3 +28,11 @@
 - **1.** All three see that the lost labor feeds the baker, though two take my grain for dough and the third for either. Reader 1 describes the last picture outright. Reader 3 has him eat bread and watch the stone roll down; whether he pushes it, that reader does not say, and I count it against the story. What surprised all three was that the stone **stays**, and the baker's distress. All three ask who tied the ribbon and what the purple block is.
 - **4.** Nobody saw that the rooster wants to see the hen, or that he jammed himself: the twig "lodges", or the hen put it there. My drawing shows the twig in place and never his beak that takes it. Nobody foresaw the ring either, but an end that nobody understands proves nothing.
 - The new versions on the page come from these answers and were **not tried on anybody**. Six readers of one model are few, and the rule and the judging were mine.
+
+# Two more stories, the rule written before their readers were asked
+
+The Showrunner's questions: 2, the one note (V148), and 5, the town that was a trap (V151). The same words, three fresh readers each, one round only.
+
+- **Told.** 2: he does not play his note, to spare the moth, **and** the moth is now his bow tie. 5: the invented town became real because people came with the map, or because it stood on the map.
+- **Foreseen in B.** 2: the moth as his bow tie, or on his collar. 5: the dog honored or at the head of the town. A town that has become real, without the dog, is noted and does not count.
+- Two of three, as before.
