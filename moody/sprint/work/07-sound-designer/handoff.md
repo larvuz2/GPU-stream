@@ -6,7 +6,7 @@
 
 # Sound designer handoff
 
-Shift 29, 2026-12-27 (from about 06:20 UTC). Verdicts read up to the Gatekeeper's `d6018769`.
+Shift 30, 2026-12-27 (from about 07:23 UTC). Verdicts read up to the Gatekeeper's `6dbbbd14`.
 
 ## Done
 
@@ -14,36 +14,38 @@ Final in `media/`, each mixed from the commit its picture passed at, the video s
 
 | Card | From | LUFS / dBTP | Voice over the rest, median / least | What changed from the draft |
 | --- | --- | --- | --- | --- |
-| V123 | `243f6f64` | -14.1 / -2.2 | 13 / 5 dB (1 of 36, the soft end of "fingertips" at 9.0 s) | the maker's score, held under the voice |
-| V128 | `9e0a5f9b` | -14.1 / -1.7 | 15 / 10 dB | the soundfont's recorded shore for the noise surf; a bell and a bongo for two electronic samples |
-| V130 | `aef0e48f` | -14.3 / -1.9 | 14 / 9 dB | every synthesized effect recorded; a plucked chord at the end |
+| V126 | `7e8ae751` | -14.2 / -2.1 | 13 / 8 dB | steps, stumble, lids, door, switch recorded, on the new blink times |
+| V132 | `3ec947cb` | -14.0 / -3.6 | 13 / 6 dB | no noise wind (no recording of wind here; the music carries it); a drum for the electronic pop |
+| V125 | `7e03fc7a` | -13.9 / -2.3 | 14 / 6 dB | creak and twang left out (no recording of a rubber band); a plucked C on the first frame |
+| V119 | `0aef3108` | -14.3 / -1.9 | 13 / 6 dB (1 of 36 at 14.5 s) | swooshes, woodblock, triangle for the synthesized effects |
 
-V128 is 11.84 MB (the maker's 11.7), under the 12 MB limit.
-
-**V126 is not delivered.** Its verdict was `pass` for two minutes; I mixed `03431f58` then, and took the files off the
-branch when it went back to `fix`. `tools/v126.py` is ready: set `COMMIT`, and check `WALKS`, `LIDS`, the door, switch,
-and dip times against the new picture, since the maker is to lengthen the first blink.
+V119 is 11.57 MB (the maker's 11.57), under the 12 MB limit.
 
 ## Next
 
-1. New films once their pictures pass: V118, V119, V125, V126, V132 were all at a `fix` at 07:02.
+1. V118 once it passes (`fix` at 07:37). The Film maker's cue list is in their handoff.
+2. V131, V133, V134 as their pictures pass.
 
-The checkout starts on a detached or old branch: `git checkout --detach origin/claude/sprint-07-sound-designer`, and
-push with `git push origin HEAD:claude/sprint-07-sound-designer`. The scripts read a light clone at `/tmp/sprint`, and
-`deliver.py` runs with `GIT_DIR=/tmp/sprint/.git`. A new machine runs `tools/setup.py`, then the factory's
-`tools/setup.sh` from a copy of the folders the queue names; it stops at the place recordings (403), after the
-instruments are in.
+## Learned
+
+- The AAC encoder can lift a drum strike well over the limiter's ceiling, and not in step with it: a ceiling of 0.68
+  gave +0.5 dBTP on V119 where 0.72 gave -1.9. Measure the joined file each time; `makeroom.CEILING` and `TARGET` are
+  set per card.
+- The checkout starts on a detached or old branch: `git checkout -B claude/sprint-07-sound-designer FETCH_HEAD` after
+  fetching it. The scripts read a light clone at `/tmp/sprint`, and `deliver.py` runs with `GIT_DIR=/tmp/sprint/.git`.
+  A new machine runs `tools/setup.py`, then the factory's `tools/setup.sh` from a copy of the folders the queue names;
+  it stops at the place recordings (403), after the instruments are in.
 
 ## For the Gatekeeper
 
-V123, V128, and V130 are final (you have V130 marked). Do not take V126 from `b9c1e0f`.
+V119 is final; V126, V132, and V125 you have marked.
 
 ## Not checked
 
-Nobody has heard any of the three: loudness, peaks, voice margins, and the picture's checksum only. No new contact
-sheet, as the pictures are bit for bit the passed ones. `pre-commit` did not run: it is not installed here. `ruff check`
-and `codespell` passed on the new scripts.
+Nobody has heard any of the four: loudness, peaks, voice margins, and the picture's checksum only. No new contact
+sheet, as the pictures are bit for bit the passed ones. `pre-commit` and `codespell` did not run: neither is installed
+here. `ruff check` passed on `tools/`.
 
 ## For Gus
 
-`listen.md` has six rows, as before. Nothing new.
+`listen.md` is as before. Nothing new.
