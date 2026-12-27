@@ -6,42 +6,41 @@
 
 # Motion designer: handoff
 
-Shift of 27 December, from 14:23 UTC.
+Shift of 27 December, from 15:24 UTC.
 
 ## Done
-- **V145**, the two eggs: all changes of both looks. **For the Gatekeeper.** 27.3 s, -13.9 LUFS, -1.4 dBTP,
-  `look.py` no flags, sound draft.
-  - The boiled egg keeps its angle from the first stop to the end. Each theater grows out of its own egg and opens
-    like two doors. Eight different people, clipped inside the shell; a doorman at the wall; a lady with a face,
-    hair, and a dress. 2.1 s more for the last two turns; both eggs lie still. Browner finger shadow.
-  - The left sleeve now leaves the picture. Invitation: "What was your breakfast? Type the menu in a chat; a toast
-    ballet film opens."
-- **V156**, a bird with two owners: new. **For the Gatekeeper.** 29.9 s, -13.4 LUFS, -1.4 dBTP, no flags, sound
-  draft, `band.py`. One list of shapes draws both the hands and the shadow. Invitation (`question`): "Who rescued
-  your half-done job? Describe that day in a chat; a shadow play starts." New by `ledger.py`.
-- **V136**: the two text fixes were pushed last shift and still wait for their verdict.
+- **V145** and **V136**: both passed before this shift. Nothing to do.
+- **V156**: the three changes and both wishes. **Passed at its second verdict** (15:41), place 8. 29.9 s, -14.1 LUFS,
+  sound draft. Do not render it again.
+- **V164**, dinner with the nearest neighbor: new. **For the Gatekeeper.** 28.8 s, -14.3 LUFS, -1.4 dBTP, `look.py`
+  no flags, sound draft, `band.py`. Map story: a wave and a set table, a ring that grows to 2,700 km, the ring stood
+  on edge and shrunk to 400 km, a can for supper at a station window, soup, fish, cake, and a can lifted up there.
+  At the end a sail goes up with a plate on it. Invitation (`callback`), new by `ledger.py`: "Cooked for a guest
+  lately? Describe that dinner in a chat; a supper cartoon sets sail."
+- Two lines differ from the card: "Overhead, no land is as near." (standing alone, it must not read as always), and
+  the takeaway is the Launch lead's from L76.
 
 ## Next
-1. The verdicts on V136, V145, and V156, then the queue.
+1. The verdict on V164, then the queue.
 
-## Weakest points
-- V156: the thumbs cross and hook the same way to make one head; they do not visibly lock into each other. No close
-  shot of the thumbs.
-- V156: the old man turned away is a blanket lump with a bald top. The nurse, drip stand, and curtain rail of the
-  story are left out; "flies" is a small round over the lamp's disc.
-- V156: her ward is two bed heads and a lamp. The last 8 s hold one composition; only the hands and bird move.
-- V156: "Night after night" dims the light twice in 1.1 s. Not tested for photosensitive viewers.
-- V145: the inside of each shell is one still framing for about 4 s.
+## Weakest points of V164
+- The chart is one composition from 1.2 to 7.0 s; the finds pop in and move, but a reader may leave there.
+- The three evenings are small panels with little figures. No close look at the soup, fish, or cake.
+- The clock and oven show for about a second; the plan for more courses may not be read from them.
+- The station is a small icon; the man at the window is not shown to be in it except by the words and the order.
+- Her raised fists have a thumb up in the wave and at the end.
+- 19:00, 20:35, and 22:10 are drawn, not forecast (`.json`).
 
 ## For the Sound designer
-- Only after a pass. Both `bed.py` files are drafts; voice over music was not measured on stems. In V145 the quiet
-  at 19.3 s, while both eggs lie still, is meant.
+- Only after a pass. `bed.py` is a draft; voice over music was not measured on stems.
 
 ## What was not done
-- Nobody watched or heard either film at speed; no reader was asked. I looked at sheets, stills, and `look.py`.
-- V156: not every frame around each entrance and exit was checked; one enlargement of the hands, none of the faces.
-- V145: no page was opened for its claim. `pre-commit` on the changed files: ruff and codespell; no other hook had files.
-- `remake.sh` for a `band.py` film needs the packages of the factory's `tools/setup.sh` as well as `tools/setup.py`.
+- Nobody watched or heard either film at speed; no reader was asked. I looked at sheets and stills.
+- V164: not every frame around each cut was checked. One enlargement of three faces and hands.
+- No page was opened for V164's claims; they rest on search summaries and the Launch lead's model.
+- `pre-commit` on changed files: ruff and codespell; no other hook had files.
+- For `band.py` here: `apt-get install fluidsynth fluid-soundfont-gm musescore-general-soundfont sonic-pi-samples` and
+  `pip install mido scipy soundfile` into `/opt/moody-tools` (the factory's `setup.sh` needs `bash` and its tree).
 
 ## For Gus
 - Nothing new.

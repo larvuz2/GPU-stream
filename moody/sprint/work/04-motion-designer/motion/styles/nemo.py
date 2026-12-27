@@ -63,7 +63,8 @@ def cook(s: Sheet, x, y, t: float, mood: str, left, right, d: int = 1) -> None:
     s.rect(x - 98, hy - 50, x + 98, hy - 26, (170, 44, 40), 3, 4, 10)
     s.oval(x, hy - 122, 22, 22, WHITE, 3, 4)
     for side, hand in ((-1, left), (1, right)):
-        arm(s, (x + side * 66, y - 165), (x + hand[0], y + hand[1]), MUSTARD)
+        if hand is not None:
+            arm(s, (x + side * 66, y - 165), (x + hand[0], y + hand[1]), MUSTARD)
 
 
 def ladle(s: Sheet, x, y, angle: float) -> None:
@@ -183,6 +184,16 @@ def distance(t: float) -> float:
     return float(np.interp(t, [k for k, _ in keys], [v for _, v in keys]))
 
 
+def popped(t: float, km_at: float) -> float:
+    """How large a find is on the chart: nothing before the ring reaches `km_at`, then a jump past its size and back."""
+    L = cues()[0]
+    since = next((i / 30 for i in range(int(L[1] * 30), int(t * 30) + 1) if distance(i / 30) >= km_at), None)
+    if since is None:
+        return 0.0
+    u = min(1.0, (t - since) / 0.35)
+    return u * (1 + 1.2 * (1 - u))
+
+
 def chart_shot(t: float) -> np.ndarray:
     """The sea from above: a ring that only grows, and what it finds."""
     s = Sheet((540.0, 960.0, 1.0), SEA)
@@ -197,19 +208,19 @@ def chart_shot(t: float) -> np.ndarray:
     r = km * scale
     s.stroke([(BOAT[0] + r * math.cos(a), BOAT[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 90)], WHITE, 11)
     if km >= 420:
-        x, y, k = 320 + 10 * math.sin(t * 3), 900, 1.2
+        x, y, k = 320 + 14 * math.sin(t * 3), 890, 1.8 * max(0.05, popped(t, 420))
         s.oval(x, y, 72 * k, 36 * k, (60, 70, 106), 6, 5)
-        s.poly([(x + 60 * k, y), (x + 112 * k, y - 36 * k), (x + 104 * k, y + 28 * k)], (60, 70, 106), 0, 4)
+        s.poly([(x + 60 * k, y), (x + 112 * k, y + (-36 + 16 * math.sin(t * 7)) * k), (x + 104 * k, y + (28 + 16 * math.sin(t * 7)) * k)], (60, 70, 106), 0, 4)
         s.oval(x - 38 * k, y - 6 * k, 7 * k, 7 * k, WHITE, 0)
         for d in (-18, 0, 18):
             s.stroke([(x - 12 * k, y - 42 * k), (x + (d - 12) * k, y - 78 * k)], WHITE, 7 * k)
     if km >= 900:
-        x, y, k = 750, 890 + 6 * math.sin(t * 3), 1.1
+        x, y, k = 752, 896 + 8 * math.sin(t * 3), 1.6 * max(0.05, popped(t, 900))
         s.poly([(x - 70 * k, y + 30 * k), (x - 24 * k, y - 56 * k), (x + 6 * k, y - 18 * k), (x + 30 * k, y - 40 * k), (x + 74 * k, y + 30 * k)], (232, 244, 250), 8, 5)
     if km >= 1400:
-        x, y, k = 420, 1270 + 8 * math.sin(t * 4), 1.1
+        x, y, k = 430, 1245 + 10 * math.sin(t * 4), 1.7 * max(0.05, popped(t, 1400))
         for d in range(-2, 3):
-            s.stroke([(x + d * 17 * k, y + 16 * k), (x + d * 30 * k, y + 52 * k), (x + d * 24 * k, y + 76 * k)], (206, 100, 132), 12 * k)
+            s.stroke([(x + d * 17 * k, y + 16 * k), (x + (d * 30 + 9 * math.sin(t * 6 + d)) * k, y + 52 * k), (x + (d * 24 - 9 * math.sin(t * 6 + d)) * k, y + 76 * k)], (206, 100, 132), 12 * k)
         s.oval(x, y - 6 * k, 42 * k, 46 * k, (206, 100, 132), 6, 5)
         for d in (-15, 15):
             s.oval(x + d * k, y, 10 * k, 12 * k, WHITE, 0, 3)
@@ -221,11 +232,14 @@ def chart_shot(t: float) -> np.ndarray:
             s.oval(x, y, 84 * k, 50 * k, (236, 214, 160), 8, 5, 8)
             s.oval(x + 8 * k, y - 6 * k, 48 * k, 26 * k, (112, 148, 92), 0, 4)
     bx, by = BOAT[0], BOAT[1] + 6 * math.sin(t * 3)
-    s.poly([(bx - 90, by), (bx + 90, by), (bx + 54, by + 60), (bx - 60, by + 60)], (190, 74, 60), 8, 5)
-    s.rect(bx - 52, by - 24, bx + 52, by, CLOTH, 2, 4)
-    s.oval(bx, by - 48, 11, 21, (255, 170, 60), 0, 3)
-    s.oval(bx - 46, by - 58, 28, 28, SKIN, 0, 4)
-    s.poly([(bx - 76, by - 70), (bx - 46, by - 106), (bx - 16, by - 70)], HAT, 0, 4)
+    s.poly([(bx - 130, by), (bx + 130, by), (bx + 80, by + 84), (bx - 86, by + 84)], (190, 74, 60), 10, 6)
+    s.rect(bx + 6, by - 34, bx + 112, by, CLOTH, 3, 5)
+    s.oval(bx + 58, by - 66, 13, 27, (255, 170, 60), 0, 4)
+    look = 1 if math.sin(t * 3.6) > 0 else -1
+    s.poly([(bx - 92, by - 40), (bx - 32, by - 40), (bx - 20, by), (bx - 104, by)], MUSTARD, 4, 5)
+    s.oval(bx - 62, by - 78, 44, 44, SKIN, 4, 5)
+    face(s, bx - 62, by - 72, 42, "soft", t, look)
+    s.poly([(bx - 108, by - 96), (bx - 62, by - 146), (bx - 16, by - 96)], HAT, 0, 5)
     shown = 2700 if km > 2680 else int(round(km / 100) * 100)
     if shown >= 100:
         y = BOAT[1] + r
@@ -238,10 +252,12 @@ def plates_shot(t: float) -> np.ndarray:
     """Close on the table: she looks at the plate nobody sits at."""
     L = cues()[0]
     u = span(t, L[4], 1.3)
-    s = Sheet(tuple(mix((540, 1060, 1.15), (610, 1090, 1.4), u)), DAY)
+    s = Sheet(tuple(mix((540, 1050, 1.35), (575, 1035, 1.6), u)), DAY)
     water(s, 1180, t, SEA, 22)
-    cook(s, 390, 1150, t, "flat" if t < L[4] + 0.8 else "soft", (-40, -20), (60, -15), 1)
+    reach = span(t, L[4] + 0.2, 0.6)
+    cook(s, 390, 1150, t, "flat" if t < L[4] + 0.8 else "soft", (-105, -50), None, 1)
     table(s, 540, 1150, t)
+    arm(s, (456, 985), tuple(mix((500, 1085), (600, 1128), reach)), MUSTARD)
     s.rect(792, 1090, 826, 1290, WOOD, 6, 5, 14)
     s.rect(734, 1208, 830, 1238, WOOD, 6, 5, 8)
     hull(s, 540, 1300)
