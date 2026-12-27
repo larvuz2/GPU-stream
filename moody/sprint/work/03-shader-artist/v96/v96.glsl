@@ -257,10 +257,12 @@ vec3 outside(vec2 p) {
     c += col(0xdce8ff) * (cover(d) + 0.55 * exp(-max(d, 0.0) / (second ? 30.0 : 16.0))) * glow;
     // the sound on its way to the window: a ring on the air that grows toward the room
     float u = second ? (T - F2) / (T2 - F2) : smoothstep(0.0, 1.0, (T - (BACK_AT - 0.25)) / (T1 - BACK_AT + 0.25)) * step(BACK_AT - 0.25, T);
-    if (u > 0.01 && u < 1.15) {
+    // the ring goes on past the window and out of the picture
+    if (!second) u += max(T - T1, 0.0);
+    if (u > 0.01 && u < 1.3) {
         float R = 30.0 + 900.0 * u * u * 0.75 + 900.0 * u * 0.25;
         float arc = length((p - base) * vec2(1.0, 1.12)) - R;
-        c += col(0x9fe8ff) * ringGlow(arc, -1.0) * (0.55 + 0.45 * u);
+        c += col(0x9fe8ff) * ringGlow(arc, -1.0) * (0.55 + 0.45 * min(u, 1.0)) * (1.0 - smoothstep(1.0, 1.3, u));
     }
     c += rain(p, 0.9);
     // the gull of the rock flies to the sill to get in out of the storm, and jumps again at the second clap

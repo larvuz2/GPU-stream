@@ -39,13 +39,13 @@ FLASH, THUNDER, FLASH_AGAIN, THUNDER_AGAIN = 0.15, 9.15, 19.1, 22.1
 LINES = (
     (0.35, "Lightning! No sound yet. Count.", "lightning! no sound yet.|count."),
     (2.7, "Thunder is slow. Three seconds for every kilometer.", "thunder is slow:|3 seconds for|every kilometer"),
-    (9.95, "Nine seconds. Divide by three: three kilometers away.", "9 seconds. divide by 3:|3 kilometers away"),
-    (13.9, "For miles, divide by five.", "for miles,|divide by 5"),
-    (16.05, "Hear thunder? Lightning can reach you. Go indoors.", "hear thunder? lightning|can reach you. go indoors."),
+    (9.95, "Nine seconds. Divide by three: about three kilometers away.", "9 seconds. divide by 3:|about 3 kilometers"),
+    (14.1, "For miles, divide by five.", "for miles,|divide by 5"),
+    (16.15, "Hear thunder? Lightning can reach you. Go indoors.", "hear thunder? lightning|can reach you. go indoors."),
     (19.3, "Here comes another. You count.", "here comes another.|you count."),
     (22.75, "Three. About one kilometer.", "3: about|1 kilometer"),
-    (24.75, "Had a closer one than this keeper? Message it and get a film.", "had a closer one than|this keeper? message it|and get a film"),
-    (28.1, "Open moody dot tools.", ""),
+    (24.75, "Tell a chat about your closest one, and get a film.", "tell a chat about|your closest one,|and get a film"),
+    (27.85, "Open moody dot tools.", ""),
 )
 
 
@@ -82,7 +82,7 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         end = min(spoken[index] + 0.6, following - 0.05)
         rows = caption.split("|")
         for row, text in enumerate(rows):
-            word(TEXT_X, 1520 - 68 * (len(rows) - 1 - row), text, CAPTION, WHITE, ramp(t, start - 0.1, end, 0.1))
+            word(TEXT_X, (1420 if index == len(LINES) - 2 else 1520) - 68 * (len(rows) - 1 - row), text, CAPTION, WHITE, ramp(t, start - 0.1, end, 0.1))
 
     # The count, one number a second from the flash; the second count is the viewer's own.
     seconds = int(t - FLASH + 1e-6)
@@ -100,8 +100,7 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         ("3 ÷ 3 = 1 km", 92, 380, LIME, 22.9, 24.7),
     ):
         word(TEXT_X, y, text, font("Archivo Black", size), color, ramp(t, on, off))
-    word(TEXT_X, 1420, "Drawn in code.", CAPTION, WHITE, ramp(t, 28.0, 99.0))
-    word(TEXT_X, 1510, "moody.tools", ADDRESS, LIME, ramp(t, 28.1, 99.0))
+    word(TEXT_X, 1510, "moody.tools", ADDRESS, LIME, ramp(t, 26.6, 99.0))
     return picture
 
 
