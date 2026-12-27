@@ -1,0 +1,57 @@
+{
+  "card": "V162",
+  "title": "The steps behind him",
+  "style": "flat gouache painter in C++, a gas-lit street at night",
+  "feature": "making a short animated film by describing it in a chat",
+  "takeaway": "After this, you know what to do about the dark on your way home: be the one with the lantern.",
+  "cta": {
+    "angle": "question",
+    "words": "Describe your night walk in a chat. Whose cartoon feet tap behind you?",
+    "at": 24.6
+  },
+  "claims": [
+    {
+      "text": "A cartoon described in a chat can be made.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "credits": [
+    "Drawn by our own C++ painter",
+    "Voice: Kokoro",
+    "Instruments: MuseScore General and FluidR3 (MIT, parts public domain)",
+    "Sampled objects: Sonic Pi (CC0)",
+    "Story: the Scout's (stories-13, 2)"
+  ],
+  "seconds": 30.0,
+  "sound": "draft",
+  "taps": [
+    0.35,
+    1.55,
+    2.45,
+    5.0,
+    7.9,
+    9.0,
+    9.5,
+    10.0,
+    10.5,
+    11.2,
+    11.45,
+    11.7,
+    11.95,
+    12.2,
+    12.45,
+    12.7,
+    12.95,
+    13.2,
+    13.45,
+    14.2,
+    15.1,
+    16.0,
+    17.8,
+    18.5,
+    24.3,
+    24.9
+  ],
+  "mix_note": "No words until 24.6 s. The film lives by her stick: each time in `taps` is a knock seen on the cobbles. A far lantern goes out 0.95; the shoe goes up 3.0 and one tap comes late at 5.0; he turns 6.25, a tap from behind the barrel 7.9; tiptoe 8.6, two taps a second; he runs 11.0, four a second; back to the door 13.6; the eyes come down 14.0 to 17.4; she steps in 17.6; she looks behind 19.4, he too 19.9; a day passes 22.2 to 23.8; he whistles 23.85; they arrive 24.9, 25.4, 25.9, 26.4, 26.9; the policeman looks back 28.3.",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v162/make.py --factory <moody/sprint/factory/tools> --reader <read_aloud.py>"
+}
