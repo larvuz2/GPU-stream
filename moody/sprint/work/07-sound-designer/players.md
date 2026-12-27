@@ -217,3 +217,4 @@ english horn, recorder, koto, oboe, viola, kalimba.
 | V160 | slow strings, harp, clarinet, tuba, music box; recorded paper, sea, clock, breaths | 14 dB, 0 of 24 | final |
 | V159 | bassoon, clarinet, marimba, pizzicato, celesta, harp; recorded steps, cloth, click | 15 dB, 0 of 32 | final |
 | V161 | contrabass, cello, clarinet, flute, music box, French horn, harp, strings, timpani, pizzicato; recorded wind, snow, drips | 14 dB, 0 of 8 | final |
+| V163 | slow strings, harp, clarinet, music box; a xylophone and trumpet call; recorded breaths, cloth, thud | 12 dB, 0 of 33 | final |

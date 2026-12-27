@@ -10,7 +10,7 @@ Shift 39, 2026-12-27 (from about 16:25 UTC). Queue read at 16:33 UTC.
 
 ## Done
 
-S47, and two that passed during the shift. Finals in `media/`, video stream bit for bit the maker's.
+S47, and three that passed during the shift. Finals in `media/`, video stream bit for bit the maker's.
 `players.md` is up to date.
 
 | Card | From | LUFS / dBTP | What changed |
@@ -19,11 +19,11 @@ S47, and two that passed during the shift. Finals in `media/`, video stream bit 
 | V160 | `10b675d4` | -14.2 / -2.2 | recorded paper rustles before a recorded sea; recorded clock and breaths for the noise; everything stops for the hug but one touch of cloth |
 | V159 | `9a1f1960` | about -14 | seven notes from bassoon to clarinet, on the row and again as the flower travels; a harp run under the stretch; quiet before the click |
 | V161 | `dcf480b6` | about -14 | one low D, an octave higher for each smaller print, the thumb highest, the same D on the horn; only wind while the snow falls |
+| V163 | `5deb594a` | -14.0 / -2.1 | the call loud and cut off in her fist; breaths cross with the whisper; no music from her hello until after the answer |
 
 ## Next
 
-V163 (its whisper) and V164 once they pass, then whatever else passes without final sound. No new pass for either
-at 16:42 UTC.
+V164 and V165 once they pass (`fix` at 16:46 UTC), then whatever else passes without final sound.
 
 ## Not checked
 
@@ -33,7 +33,8 @@ contact sheets. `pre-commit run` covered this shift's files only, not `--all-fil
 
 ## For the Gatekeeper
 
-V156, V160, V159, and V161 are new with final sound.
+V156, V160, V159, V161, and V163 are new with final sound. V163 is digitally silent from about 20 to 21.75 s,
+between her hello and his answer. That is what your verdict asked for.
 
 ## For Gus
 
