@@ -1,13 +1,16 @@
 // Has the real LightCraft, run in its browser page from the studio's dev server, develop flat.jpg into each state
 // of states.json, and writes its own full-size JPEG export of each as <folder>/s<n>.jpg.
 //
-//   node develop.ts <folder holding flat.jpg and states.json> <address of `npm run dev` in moody/web>
+//   node develop.ts <folder holding flat.jpg and states.json> <address of `npm run dev` in moody/web> [command...]
+//
+// Each `command` is run before ui.png is taken, as `section.light section.color` folds one panel section and opens
+// the next.
 //
 // It ends by writing ui.png, LightCraft's own window holding the last state.
 // A state is a set of `develop.set` values; a control it does not name stays where the state before left it.
 const { chromium } = require('playwright');
 const fs = require('fs');
-const [dir, site] = process.argv.slice(2);
+const [dir, site, ...commands] = process.argv.slice(2);
 (async () => {
   const states = JSON.parse(fs.readFileSync(`${dir}/states.json`, 'utf8'));
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -48,6 +51,8 @@ const [dir, site] = process.argv.slice(2);
   await page.waitForTimeout(1500);
   await page.mouse.click(550, 550);
   await page.keyboard.press('Escape');
+  await page.waitForTimeout(2500);
+  for (const command of commands) await run(command, {});
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${dir}/ui.png` });
   await browser.close();

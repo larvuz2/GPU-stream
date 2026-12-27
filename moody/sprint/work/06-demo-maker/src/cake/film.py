@@ -27,7 +27,7 @@ LINES = [
     (4.35, "I look up. White.", "I look up.|*white*", {}),
     (6.15, "I look down. Orange.", "I look down.|*orange*", {}),
     (7.95, "So who is wrong?", "so who is|*wrong?*", {}),
-    (9.70, "Nobody. The lamp is orange.", "nobody.|the *lamp* is orange", {}),
+    (9.70, "Nobody. The lamp is orange.", "nobody.|the *lamp* is orange", {"y": 565}),
     (12.40, "Your eye allows for the lamp. The picture kept it.", "your eye allows for the lamp.|the picture *kept* it", {"size": 50}),
     (16.20, "Now, one setting: white balance.", "now, one setting:|*white balance*", {}),
     (18.55, "Look at the window.", "look at|the *window*", {}),

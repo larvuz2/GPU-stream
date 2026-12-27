@@ -30,6 +30,7 @@ $py "$here/film.py" "$work"
 node "$here/render.ts" "$work" photo
 # The darkroom's script develops whatever it finds as flat.jpg.
 cp "$work/photo.jpg" "$work/flat.jpg"
-node --experimental-strip-types "$here/../darkroom/develop.ts" "$work" http://localhost:5199
+node --experimental-strip-types "$here/../darkroom/develop.ts" "$work" http://localhost:5199 \
+    section.light section.color
 node "$here/render.ts" "$work" video
 $py "$work/assemble.py" "$work/film.json" --out "$here/../../media/V107.mp4"

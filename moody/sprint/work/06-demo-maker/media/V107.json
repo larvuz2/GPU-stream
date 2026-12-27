@@ -9,7 +9,7 @@
    "source": "facts.md L56 on claude/sprint-09-launch-lead: https://en.wikipedia.org/wiki/Color_constancy and https://courses.cs.washington.edu/courses/cse467/08au/labs/l5/whiteBalance.pdf (search summaries; not opened this shift)"
   },
   {
-   "text": "One setting, white balance: LightCraft's Temp, 6500 to 3200, turns the orange cake near white and the dusk window blue. The cake is a light gray (about 186 of 255), since no exposure was added.",
+   "text": "One setting, white balance: LightCraft's Temp, set from 6500 to 3200 K and shown in its window as -100 (its own scale for a JPEG), turns the orange cake near white and the dusk window blue. The cake is a light gray (about 186 of 255), since no exposure was added.",
    "source": "https://moody.tools/ai-photo-editor/; src/cake/film.py"
   },
   {

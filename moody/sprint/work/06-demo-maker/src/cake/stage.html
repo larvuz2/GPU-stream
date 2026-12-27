@@ -157,12 +157,44 @@ function baker(x, t, o) {
   else path(x, 'M-24 88 Q2 78 32 84', null, '#8a3442', 8);
   x.restore();
 }
+/* Her arms, from the shoulders over the elbows at her sides to the hands on the phone at `(cx, cy)`. */
+function arms(x, cx, cy, s, tilt) {
+  const co = Math.cos(tilt) * s, si = Math.sin(tilt) * s;
+  for (const side of [-1, 1]) {
+    const hx = cx + side * 160 * co - 200 * si, hy = cy + side * 160 * si + 200 * co;
+    const sx = 300 + side * 150, sy = 940;
+    const ex = Math.max(48, 318 + side * 292), ey = Math.min(1430, hy - 50);
+    const d = `M${sx} ${sy} Q${sx + side * 130} ${sy + 130} ${ex} ${ey} Q${ex + side * 6} ${hy + 30} ${hx} ${hy}`;
+    path(x, d, null, '#2b5c64', 100);
+    path(x, d, null, '#3f7f86', 88);
+    path(x, `M${ex - side * 34} ${ey - 20} q${side * 20} 22 ${side * 44} 20`, null, '#2b5c64', 7);
+  }
+}
+/* The lamp alight, for the moment it is named: an orange halo, a burning shade, and rays. */
+function glow(x, t, a) {
+  if (a <= 0) return;
+  const beat = 1 + .08 * Math.sin(t * 9);
+  x.save(); x.globalAlpha = a;
+  x.globalCompositeOperation = 'multiply';
+  const halo = x.createRadialGradient(429, 390, 60, 429, 390, 330 * beat);
+  halo.addColorStop(0, '#ffa63c'); halo.addColorStop(1, '#ffffff');
+  x.fillStyle = halo; x.fillRect(60, 30, 740, 740);
+  x.globalCompositeOperation = 'source-over';
+  x.shadowColor = '#ff8a14'; x.shadowBlur = 70;
+  path(x, 'M350 390 C352 316 388 292 429 292 C470 292 506 316 508 390Z', '#ff9d24', '#8a4a12', 5);
+  oval(x, 429, 398, 80, 17, '#ffe9a0'); oval(x, 429, 410, 36, 26, '#fffbe0');
+  x.shadowBlur = 0;
+  for (let i = 0; i < 9; i++) {
+    const w = -.35 + i * (Math.PI + .7) / 8, r0 = 125, r1 = 125 + 62 * beat;
+    path(x, `M${429 + Math.cos(w) * r0} ${385 + Math.sin(w) * r0} L${429 + Math.cos(w) * r1} ${385 + Math.sin(w) * r1}`, null, '#ff8a14', 13);
+  }
+  x.restore();
+}
 /* The phone in both hands, its screen the photo; centered on `(cx, cy)`. */
 function phone(x, cx, cy, s, tilt, screen) {
   x.save(); x.translate(cx, cy); x.rotate(tilt); x.scale(s, s);
   const skin = '#d99773', line = '#a86250';
-  const arm = (side) => { path(x, `M${side * 150} 170 Q${side * 205} 260 ${side * 165} 440`, null, '#3f7f86', 92); oval(x, side * 160, 186, 52, 74, skin, side * .25); };
-  arm(-1); arm(1);
+  for (const side of [-1, 1]) oval(x, side * 160, 186, 52, 74, skin, side * .25);
   x.shadowColor = 'rgba(30,10,10,.5)'; x.shadowBlur = 36; x.shadowOffsetY = 18;
   round(x, -152, -262, 304, 524, 42, '#1d1a26'); x.shadowColor = 'transparent';
   x.save(); x.beginPath(); x.roundRect(-138, -246, 276, 492, 28); x.clip(); x.drawImage(screen, -138, -246, 276, 491); x.restore();
@@ -224,7 +256,13 @@ window.frame = (t) => {
     const low = up * 120, enter = after ? ease((t - T.cta) / .5) : 1;
     const shot = after ? shots[shots.length - 1] ?? photoCam : photoCam;
     const s = after ? .92 : mix(1.2, 1.08, up) + .03 * who * Math.sin(t * 5);
-    phone(g, after ? mix(-300, 235, enter) : 318, (after ? 1300 : 1292) + low + Math.sin(t * 1.9) * 6, s, -.045 + Math.sin(t * 1.2) * .012, shot);
+    glow(g, t, after ? 0 : ease((t - T.lamp) / .25) * (1 - ease((t - T.eye + .35) / .4)));
+    // at the start she lifts the phone into the picture, so that the first second moves
+    const rise = 210 * (1 - back(t / .9));
+    const px = after ? mix(120, 235, enter) : 318, py = (after ? mix(1900, 1300, enter) : 1292) + low + rise + Math.sin(t * 1.9) * 6;
+    const tilt = -.045 + Math.sin(t * 1.2) * .012 - .12 * rise / 210;
+    arms(g, px, py, s, tilt);
+    phone(g, px, py, s, tilt, shot);
     g.restore();
     if (t > T.who && t < T.lamp) {
       const a = back((t - T.who) / .4);
@@ -242,12 +280,16 @@ window.frame = (t) => {
     const z = 1 + .06 * ease((t - T.develop) / 5);
     g.save(); g.translate(720, 900); g.scale(z, z); g.translate(-720, -900);
     g.drawImage(shots[n] ?? photoCam, 0, 0, 1080, 1920); g.restore();
-    const win = back((t - T.window) / .55);
+    const win = ease((t - T.window) / .55);
     if (t > T.window) {
       g.save(); g.fillStyle = `rgba(10,8,20,${.62 * clamp(win)})`; g.fillRect(0, 0, 1080, 1920);
       const w = 790, h = w * ui.height / ui.width;
       g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 50; g.drawImage(ui, 130, 330 + (1 - win) * 1400, w, h); g.restore();
-      pill("LightCraft's own window", 525, 330 + h + 60 + (1 - win) * 1400, 36);
+      // its Temp row again, large enough to read on a phone: the same pixels, cut out of the shot above
+      const y = 330 + h + 30 + (1 - win) * 1400;
+      g.drawImage(ui, 950, 1100, 560, 96, 145, y, 760, 130);
+      g.strokeStyle = '#ffd166'; g.lineWidth = 6; g.strokeRect(145, y, 760, 130);
+      pill("LightCraft's own window", 525, y + 190, 36);
     } else {
       pill('LightCraft', 540, 1470, 52, ease((t - T.develop) / .3));
       // the one slider
@@ -255,7 +297,7 @@ window.frame = (t) => {
       g.save(); g.globalAlpha = a; round(g, 140, 1215, 760, 130, 34, '#12101ae6');
       g.font = '40px "Archivo Black"'; g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText('white balance: Temp', 180, 1268);
       round(g, 180, 1298, 680, 14, 7, grad(g, 180, 0, 860, 0, '#4f86e8', '#e8e4da', '#f0a33a'));
-      oval(g, mix(mix(180, 860, .62), mix(180, 860, .16), u), 1305, 25, 25, '#fff'); g.restore();
+      oval(g, mix(520, 205, u), 1305, 25, 25, '#fff'); g.restore();
     }
   }
 };
