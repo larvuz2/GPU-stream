@@ -12,11 +12,11 @@ Brought up to date in hour 23 (27 December, 01:52 UTC). Ninety-two videos have p
 
 The [pricing page](https://moody.tools/pricing/) promises every new account one short video with sound and 15 minutes of Blender. No agent here can see whether what that needs was done. Three merges left a database step of their own: #155, scheduled tasks (#154, `20270109120000_scheduled_tasks.sql`), and sketches (#159, `20270110000000_sketches.sql`). #155 and #159 also need images built again.
 
-**Recommendation:** before any post or merge, do all three database steps in the order of their numbers. The steps for #155 and #159 are list 5 of [the Product engineer's page](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md). Then sign up with a fresh address, ask for a five-second video, and note where you wait, where you hesitate, and what it cost in credits.
+**Recommendation:** before any post or merge, do all three database steps in the order of their numbers. All steps are list 5 of [the Product engineer's page](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md). Then sign up with a fresh address, ask for a five-second video, and note where you wait, where you hesitate, and what it cost in credits.
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on `main` with #159 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 01:26 UTC.
+Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 01:26 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
@@ -28,7 +28,7 @@ Nothing known holds it: 102 files, tried on `main` with #159 in it, without the 
 | --- | --- | --- |
 | **V99**, a name behind the hill (in your feed) | With item 1, attach a photo and ask for exactly that | Do not post it until its last line is changed; tell us |
 | **V98**, the falling cat (in your feed) | In an office chair: arms out one way, and the chair turns the other | Do not post it, and tell us |
-| [**V97**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-04-motion-designer/moody/sprint/work/04-motion-designer/media/V97.mp4), the mouse that vanishes | On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone closer, to about 14 cm | Do not post it, and tell us |
+| [**V97**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V97.mp4), the mouse that vanishes | On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone closer, to about 14 cm | Do not post it, and tell us |
 
 ## 4. While you post
 
