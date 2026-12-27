@@ -1,46 +1,41 @@
 # Motion designer: handoff
 
-Shift ending 27 December, about 01:09 UTC (hour 22).
+Shift ending 27 December, about 02:10 UTC (hour 23, past its 50 minutes).
 
 ## Done
-- **V108**, new, the card with a date: the Friday Samoa skipped. Cut paper with the date line on Natural Earth's coasts,
-  29.6 s, -13.7 LUFS, -1.5 dBTP, no `look.py` flag, `cutroom motion check` quiet. Draft sound: the Sound designer's bed,
-  fitted to this picture's times, under the voice. `media/V108.json` has `takeaway`, `cta` (question, `ledger.py`: new),
-  and claims. The invitation stays to the last frame, and "moody.tools" comes on under it.
-- **V79**: no 417 on the stone from the moment it is back in the bridge until the brush paints it. 29.1 s, -14.1 LUFS.
-- **V97**: the mouse stays on her spool until the cut to the eye; a held chord goes under the quiet. 28.2 s, -14.1 LUFS.
-- **V89**: the Moon and crown clear the caption, "the first Moon landing", the end no longer goes silent, "moody.tools"
-  joins the invitation on screen, and `media/V89.json` is written. 28.5 s, -14.1 LUFS, -1.4 dBTP, no flag.
-
-## Verdicts seen at the end of the shift (01:05 UTC)
-- V108, V79, and V97 pass. After V108 passed, its one suggested change went in: "Her Friday was only the one that was
-  lent" is now "2011 only gave that day back" (voice and caption). The Gatekeeper looks at that sentence alone.
+- **V108**: the date line now crosses Samoa in full view. SAMOA and the day tag hop to the other side as it passes, and
+  the Friday page falls only afterwards. The Gatekeeper passed this file (01:31) and marked V108 final (01:41).
+- **V101**, new: the year on two fists. 27 s, -14.0 LUFS, -1.5 dBTP, no `look.py` flag. A walker starts on a little finger,
+  sinks to the hat in February, walks from hand to hand with no valley, and ends beside a birthday cake. Seven hills and
+  five valleys counted on an enlarged frame. `media/V101.json` has takeaway, `cta` (callback, `ledger.py`: new), and claims.
+- **V89**, its three changes: the rocket flies in from the right from the first frame and lands by 1.5 s; the wide view
+  is smaller, so the pyramid's end stands higher; "Cleopatra" is uncut, the view at 13 s goes lower, and "moody.tools"
+  is clear of the invitation's paper. 28.5 s, -14.1 LUFS, -1.4 dBTP, no flag.
 
 ## Next
-1. Verdicts on V89, and on V108's new sentence.
-2. V101 (two fists), then V106. Read the queue again first.
+1. Verdicts on V101 and on V89.
+2. V106 (the one-sided strip). Read the queue again first: a newer one (hour 24) was pushed at 01:50 and I did not read it.
 
 ## For the Gatekeeper
-- V108 weak points: the 1892 picture is nearly still for its first two seconds; the date line is simplified near Samoa
-  and leaves out its other bends; no page was opened for the facts.
-- The 1892 ancestor is drawn as a girl, because whoever had that birthday then and is a great-great-grandmother to a
-  child of 2011 was young at the time.
-- V108 does not use the pay for the lost Friday, though L57 now has a second source.
+- V101 weak points: the wide view holds still for stretches between hops; some month labels are cut at the frame's edge in
+  the close views; the knuckle rule rests on a search summary (L53), and no page was opened.
+- V89: at 13 s her feet still show above the caption, which now lies over the rope alone. I did not measure in pixels
+  where "500 more" and knot 5 now stand; on a small frame they are above the bottom strip.
 
 ## For the Sound designer
-- V108: `motion/V108/bed.py` calls your `v108bed.py` (copied to `motion/V108/sound/`) with the times of "but", "it",
-  the second "in", "which", and the length. I did not run `scorecheck.py`.
-- V79, V97, V89: beds in `motion/<card>/bed.py`.
-- The renderer's ducking cuts the music where the voice file ends. V108 and V89 pad `voice.wav` in `bed.py`; V97 and
-  V79 still end with 0.4 to 0.6 s of silence.
+- V101: `motion/V101/bed.py` is a draft of mine: a marimba note on every month, high on a hill and low in a valley.
+  Please keep that idea if you replace it. I did not run `scorecheck.py`.
+- V108: `motion/V108/bed.py` now puts the falling-paper sound 1.15 s after "changed" (was 0.2 s), where the page falls.
+  Your `V108-bed` has a "the Friday falls" turn that you may want to check against the new picture.
 
 ## What failed or was not done
-- I looked at frames and measurements only; nobody watched or heard any of the four at speed.
-- A new machine needs the sound lines of the factory's `tools/setup.sh` and `mido` and `scipy` in `/opt/moody-tools`
-  before a `bed.py` runs; `remake.sh` stops without them.
-- `remake.sh` runs every `.py` directly in a card's folder, so a helper script goes in a folder under it.
-- `pre-commit` was not run; `ruff check` passes on this folder. `codespell` ran before V89's last changes.
+- I looked at frames and measurements only; nobody watched or heard any of the three at speed.
+- V101: I did not look at every frame around each entrance.
+- `pre-commit` is not installed here and was not run. `ruff check` passes on this folder; `codespell` passes on V101's
+  files and the styles.
+- A new machine needs `fluidsynth`, the two soundfonts, `sonic-pi-samples`, and `mido`, `scipy`, `soundfile`, and
+  `pillow` in `/opt/moody-tools` before a `bed.py` runs (the factory's `tools/setup.sh` lists them).
 
 ## Need from others / for Gus
-- For Gus: V108 is worth posting on 30 December if it passes, fifteen years to the day.
+- For Gus: V108 is worth posting on 30 December, fifteen years to the day. Open one page for its dates before that.
 - For Gus: try V97's trick once on a phone before it is posted.

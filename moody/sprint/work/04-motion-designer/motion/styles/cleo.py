@@ -110,16 +110,24 @@ def moon(stage: Stage, t: float) -> None:
     stage.sheet(np.vstack([outer, inner]), (232, 228, 208), drop=16)
     for dx, dy, r in ((-90, -34, 12), (30, -12, 16), (96, -42, 9)):
         stage.flat(oval(cx + dx, cy + dy, r, r * 0.6), (192, 188, 182))
-    land = span(t, 0.0, 2.2)
-    x, y = cx - 30, mix(cy - 330, cy - 92, land)
+    # The rocket flies in from the side, so it is seen from the first frame under a caption that covers the sky above.
+    land = span(t, -0.3, 1.8)
+    x, y = mix(cx + 320, cx - 30, land), mix(cy - 62, cy - 92, land) - 46 * math.sin(math.pi * land)
+    lean = math.radians(-72 * (1 - ease((land - 0.55) / 0.45)))
+    spin = np.array(((math.cos(lean), math.sin(lean)), (-math.sin(lean), math.cos(lean))))
+    middle = np.array((x, y - 50))
+
+    def turned(points) -> np.ndarray:
+        return (np.asarray(points, np.float64) - middle) @ spin + middle
+
     if land < 1:
         flick = 1 + 0.25 * math.sin(t * 40)
-        stage.sheet(spline([(x - 18, y + 4), (x, y + 74 * flick), (x + 18, y + 4)]), RED, shadow=0.1, drop=4)
-        stage.flat(spline([(x - 8, y + 6), (x, y + 44 * flick), (x + 8, y + 6)]), GOLD)
+        stage.sheet(turned(spline([(x - 18, y + 4), (x, y + 74 * flick), (x + 18, y + 4)])), RED, shadow=0.1, drop=4)
+        stage.flat(turned(spline([(x - 8, y + 6), (x, y + 44 * flick), (x + 8, y + 6)])), GOLD)
     for side in (-1, 1):
-        stage.sheet([(x + side * 20, y - 40), (x + side * 46, y + 10), (x + side * 20, y - 4)], RED, drop=5)
-    stage.sheet(spline([(x - 26, y), (x - 28, y - 62), (x, y - 118), (x + 28, y - 62), (x + 26, y)]), WHITE, drop=9)
-    stage.sheet(oval(x, y - 64, 13, 13), TURQ_DARK, drop=3)
+        stage.sheet(turned([(x + side * 20, y - 40), (x + side * 46, y + 10), (x + side * 20, y - 4)]), RED, drop=5)
+    stage.sheet(turned(spline([(x - 26, y), (x - 28, y - 62), (x, y - 118), (x + 28, y - 62), (x + 26, y)])), WHITE, drop=9)
+    stage.sheet(turned(oval(x, y - 64, 13, 13)), TURQ_DARK, drop=3)
     flag = span(t, 2.3, 0.5)
     if flag > 0:
         fx = cx + 70
@@ -279,8 +287,8 @@ def fold(stage: Stage, t: float, at: dict) -> None:
 
 def draw(t: float, at: dict) -> np.ndarray:
     """The whole picture at `t` seconds."""
-    # Low enough that the Moon at the rope's top clears a three-line caption.
-    WHOLE_ROPE = (540, 840, 0.9)
+    # The Moon clears a three-line caption, and the pyramid's numbers clear the foot of the screen where apps write.
+    WHOLE_ROPE = (540, 877, 0.8)
     leave = at["up"]
     far_up, far_down = HER - MOON_Y, PYRAMID_Y - HER
     went = max(0.0, t - leave) * SPEED
@@ -291,8 +299,8 @@ def draw(t: float, at: dict) -> np.ndarray:
 
     # The camera: the whole rope, or close on whoever the line is about.
     shots = [(0.0, WHOLE_ROPE), (at["no"], (450, 720, 1.5)), (leave - 0.1, WHOLE_ROPE),
-             (leave + 3.2, (480, 660, 1.7)), (leave + 4.7, (500, 1330, 1.8)), (leave + 6.1, WHOLE_ROPE),
-             (home_up - 0.5, (540, 720, 1.3)), (at["four"] - 0.1, WHOLE_ROPE), (at["know"] - 0.1, (500, 620, 1.2))]
+             (leave + 3.2, (470, 660, 1.7)), (leave + 4.7, (500, 1600, 1.8)), (leave + 6.1, WHOLE_ROPE),
+             (home_up - 0.5, (540, 720, 1.3)), (at["four"] - 0.1, WHOLE_ROPE), (at["know"] - 0.1, (500, 560, 1.2))]
     i = max(k for k, (start, _) in enumerate(shots) if t >= start)
     x, y, z = shots[i][1]
     u = t - shots[i][0]
@@ -331,7 +339,7 @@ def draw(t: float, at: dict) -> np.ndarray:
     queen(stage, t, look, mouth, arm)
     # In the close look down her name would peek out from under the caption.
     if stage.eye[1] < 1200:
-        tag(stage, 250, HER + 66, "Cleopatra", 36)
+        tag(stage, 250 if stage.zoom < 1.5 else 292, HER + 66, "Cleopatra", 36)
 
     green, blue = (64, 156, 104), (70, 118, 190)
     if t < leave:
@@ -360,7 +368,7 @@ def draw(t: float, at: dict) -> np.ndarray:
         u = spring((t - at["open"]) / 0.5)
         front = Stage()
         front.c = stage.c
-        tag(front, 540, 600, "moody.tools", 62 * min(1.08, u), min(1.0, u * 2), INK, CREAM)
+        tag(front, 540, 660, "moody.tools", 62 * min(1.08, u), min(1.0, u * 2), INK, CREAM)
     return np.clip(stage.c, 0, 255)
 
 
