@@ -841,6 +841,15 @@ bash ../videos-media.sh moody/web/public/media/seen
 `free.ts` says a free account may have, and a line under each says that it is not the film. Followed into the studio, signed out, at 390 and 1366: each opens a new Art project with its prompt. Picture: `shots/s15-notes.jpg`.
 What a free account gets from the other six is still not known.
 
+**P56, shift 26 (the patch made again, two changes the Gatekeeper asked for):** picture `shots/s26-videos.jpg`, at 390 and 1100.
+
+- Under the church, the egg, and the island the line now stands below the button: "You get a 3D scene and its .blend file. The film itself needs a plan." The card said "the 3D scene"; it says "a", because
+  these three films have no 3D scene of their own. In the code it holds: the agent's own computer, where Blender is, opens on any balance, and motion graphics need a plan. Nobody has sent the prompts.
+- Below 480 pixels the films stand in one column: about 42 letters to a line at 390, and 32 at 320. **It has a price:** at 390 the prompt box at the end of the list goes from 3,766 pixels down to 7,849, and the page from
+  11,025 to 15,109. Each film keeps its own button, and "Start creating" stays at the top. From 480 on nothing moves, but at 480 a line has only about 25 letters.
+- Checked on the built page in Chromium, at seven widths from 320 to 1366: no failed request, no sideways scroll. `/text-to-animation/` keeps two films side by side. The three buttons, followed into the studio signed out, open an Art
+  project with their prompt. The build of 59 pages, types, lint, and all 44 web test files pass; no test covers this layout.
+
 It clashes with `p31-box.patch`, which changes the same lines: whichever you take second, this seat makes again. It goes together with the other patches here.
 
 ## Not a commit: P31, the prompt box on a phone's first screen

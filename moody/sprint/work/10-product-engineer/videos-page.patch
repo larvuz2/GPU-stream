@@ -23,7 +23,7 @@ index b0c1c63..067b467 100644
                Browse video styles
              </a>
 diff --git a/moody/web/src/site/SitePage.tsx b/moody/web/src/site/SitePage.tsx
-index 9530dbc..eb4c927 100644
+index 9530dbc..a04de46 100644
 --- a/moody/web/src/site/SitePage.tsx
 +++ b/moody/web/src/site/SitePage.tsx
 @@ -11,7 +11,8 @@
@@ -80,7 +80,7 @@ index 9530dbc..eb4c927 100644
        {plans ? <Plans /> : null}
        {apps.length === 0 ? null : <Apps apps={apps} />}
        {page.sections.length === 0 ? null : <Body page={page} />}
-@@ -245,44 +260,66 @@ interface PartProps {
+@@ -245,44 +260,68 @@ interface PartProps {
    page: ContentPage;
  }
  
@@ -98,9 +98,10 @@ index 9530dbc..eb4c927 100644
 - * weighs more than the page; and one plays at a time, so two voices are never heard together.
 + * Renders the page's example videos, two side by side at every width, so that both show within one
 + * phone screen, and a longer list three across on a wide one. A video with a prompt of its own shows
-+ * it under the caption, with a link that starts a project from it. Only their posters load until a
-+ * visitor presses play, since each has a voice and weighs more than the page; and one plays at a
-+ * time, so two voices are never heard together.
++ * it under the caption, with a link that starts a project from it; such a list is one column on a
++ * phone, where half the width leaves a prompt too few letters a line to read. Only their posters
++ * load until a visitor presses play, since each has a voice and weighs more than the page; and one
++ * plays at a time, so two voices are never heard together.
   *
   * @param props The component's props.
 - * @returns The section.
@@ -134,7 +135,8 @@ index 9530dbc..eb4c927 100644
 +    <div
 +      ref={grid}
 +      className={cx(
-+        'grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 lg:justify-center',
++        'grid gap-x-4 gap-y-10 sm:gap-x-8 lg:justify-center',
++        films.some((film) => film.start !== undefined) ? 'min-[480px]:grid-cols-2' : 'grid-cols-2',
 +        films.length > 2 ? 'lg:grid-cols-[repeat(3,20rem)]' : 'lg:grid-cols-[repeat(2,20rem)]',
 +      )}
 +    >
@@ -157,7 +159,6 @@ index 9530dbc..eb4c927 100644
 +            {film.start === undefined ? null : (
 +              <>
 +                <q className="mt-3 block text-soft">{film.start.prompt}</q>
-+                {film.start.note === undefined ? null : <p className="mt-2">{film.start.note}</p>}
 +                <a
 +                  href={newProjectUrl(film.start)}
 +                  aria-label={`Start with this prompt: ${film.start.prompt}`}
@@ -166,6 +167,7 @@ index 9530dbc..eb4c927 100644
 +                  Start with this prompt
 +                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
 +                </a>
++                {film.start.note === undefined ? null : <p className="mt-1">{film.start.note}</p>}
 +              </>
 +            )}
 +          </figcaption>
@@ -176,15 +178,15 @@ index 9530dbc..eb4c927 100644
  }
  
 diff --git a/moody/web/src/site/content/film.ts b/moody/web/src/site/content/film.ts
-index 5bacacf..fc19883 100644
+index e5d51bf..a088149 100644
 --- a/moody/web/src/site/content/film.ts
 +++ b/moody/web/src/site/content/film.ts
 @@ -36,6 +36,9 @@ const PLANS = listFormat.format(
    catalog.plans.map((plan) => `${usd(plan.usd)} a month for ${creditCount(plan.week_credits)} credits a week`),
  );
  
-+/** The line under a prompt that starts a 3D scene, beside a film made with motion graphics. */
-+const SCENE_NOTE = 'A 3D scene, not the film. The film’s motion graphics need a plan.';
++/** The line under the button of a prompt that starts a 3D scene, beside a film made with motion graphics. */
++const SCENE_NOTE = 'You get a 3D scene and its .blend file. The film itself needs a plan.';
 +
  /** The cluster's pages, in the order its hub and the footer list them. */
  export const filmPages: readonly ContentPage[] = [
@@ -412,7 +414,7 @@ index fcc59f1..8421354 100644
    'ai-game-maker',
    'make-a-game-with-ai',
 diff --git a/moody/web/src/site/types.ts b/moody/web/src/site/types.ts
-index 34294c0..97ff938 100644
+index 34294c0..258462d 100644
 --- a/moody/web/src/site/types.ts
 +++ b/moody/web/src/site/types.ts
 @@ -42,6 +42,22 @@ export interface PageFilm {
@@ -433,7 +435,7 @@ index 34294c0..97ff938 100644
 +  prompt: string;
 +  /** The identifier of a style of the style library, such as `cf-503`. */
 +  style?: string;
-+  /** A line under the prompt, where what it starts differs from the video above it. */
++  /** A line under the button, where what it starts differs from the video above it. */
 +  note?: string;
  }
  
