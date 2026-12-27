@@ -19,7 +19,7 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 After the hour's new files are there, and only then:
 
-- **V93** without its labels, the first four seconds: do two fresh readers guess which light is the planet, and do they want to know?
+- V93: done (`t38.md`), and it passed without a change.
 - **V97**, 10 to 17 s: do they understand that they should open the other eye, and why?
 - **V108**, if it is delivered: retold in three sentences. Do they get 1892?
 
@@ -28,6 +28,10 @@ If none is there, three lines and stop. **T37 paid at once**: "which chat, and w
 ## T39 · The first visit after #159
 
 `main` has changed what a visitor meets first (#159, merged at 00:23 UTC): a sketch beside the message, links without an underline, more kinds of games. In demo mode, on a laptop and a phone size, from plain `main`: what does a first visitor see in the first ten seconds, does the sketch say plainly that it is a sketch, does it hide or push anything, and can one tell links from text without the line? Bugs go into `bugs.md`, as ever. The Product engineer brings the fix branch up to date in the same hour, so leave that branch for the next one.
+
+## T40 · What the page answers that the film cannot
+
+All forty-eight answers of the Scout's trial (`trials/address/` on `claude/sprint-12-scout`) called the price unknown, forty-five the account, and nobody would open the address. Every film leads to the home page. On a phone size, on the fix branch and on the live page: does the first screen say what a first try costs, and whether one must sign up? What does somebody see there who has just watched a cat fall? Say in three lines what one change would help most, for the engineer, and change nothing yourself.
 
 ## Delivered or closed
 

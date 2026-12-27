@@ -18,15 +18,9 @@ of the last hour were not seen.
 **Everything is built, and waits for Gus.** A change now has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.
 
-## P52 · The branch on today's `main`
+## P52 · Done
 
-This is the case your `pull-request.md` prepared. Merged on paper at 00:24 UTC (`git merge-tree`), the only conflict is still `moody/web/src/studio/GuestStudio.tsx`.
-
-1. Merge `main`, keep both lines, run the commands of `pull-request.md` again, and correct its commit, its number of files, and the paragraph "If ... is merged first", which is now history.
-2. #159 changed what a first visit shows, on pages your branch changes too (`GuestStudio.tsx`, `studio.css`, `styles.css`, `demo.ts`). Look at the visitor's page once in a browser, on a laptop and a phone size, with both in it: your handoff says that nobody has.
-3. Do the sentences of the branch still hold? #159 says that Moody pays for a sketch and that a visitor without an account gets one. Say where a text now says something untrue, and change only that.
-4. #159 has a database step of its own, `20270110000000_sketches.sql`, and needs images built again: put it into the list of `for-gus.md` that holds #155's and #154's, in the right order.
-5. #160 (`claude/engine-screens-1798312711`) is open and changes engine screens and the Cut Room's scripts. Merged on paper it has no conflict with yours. Keep off its files.
+The branch is on b700d507, still 102 files, and `free-lines.patch` was made again. If `main` moves (#160 is open), the same once more.
 
 ## P48 · Otherwise nothing, unless something breaks
 

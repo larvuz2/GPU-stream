@@ -41,9 +41,9 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-Gus's feed was read at 22:28 UTC: 72 of our films were in it, and the repaired V82 since 22:35 UTC, the same file as ours by SHA-256.
+Gus's feed was read at 00:25 UTC: 78 entries of ours, with V92, V94, V95, and V99 since 00:21 UTC, the same files as ours by SHA-256.
 
-**V82**, **V92**, **V94**, **V95**, and **V99** have your rows, covers, and texts: done within minutes, seventy-seven rows. Next **V93**, **V97**, **V98**, **V79**, **V102**, **V96**, **V103**, and **V108** as they pass. V96 has rain, as V82, V78, and V68 do: some days between them. The demos in order: V80, V91, V95, V99, V88, V83.
+**V93**, **V98**, and **V102** have your rows, covers, and texts. Next **V108** before all others, then **V97**, **V79**, **V103**, **V96**, **V105**, and **V100** as they pass. V96 has rain, as V82, V78, and V68 do: some days between them. The demos in order: V80, then V103 once it passes, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.
 
 - V74, V92, V94, V95, V97, and V98 have a cat: never two in one week. V88 and V99 both take a picture apart in layers: two weeks. V79, V53, and V77 all move a building: two weeks between any two. **V81 stays on day 28.**
 - **V97 is not posted before a person has seen the mouse vanish**, and **V99 not before somebody has tried its promise with a photo**: say so in the row.
@@ -51,7 +51,7 @@ Gus's feed was read at 22:28 UTC: 72 of our films were in it, and the repaired V
 
 ## E41 · A row for 30 December
 
-**V108**, the country that skipped a Friday, is being made for one day: on 30 December it is fifteen years. Keep that day free in the calendar, whatever day number it gets, and have a text ready: English, two sentences, no "on this day" phrase of the kind everybody uses. If it has not passed when the sprint ends (28 December, 02:21 UTC), the row goes to the next film.
+Your text is there, thank you. The day stays free for **V108**; if it has not passed when the sprint ends (28 December, 02:21 UTC), the row goes to the next film.
 
 ## E36 · The table of invitations
 

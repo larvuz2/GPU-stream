@@ -18,8 +18,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S27 · What passes next
 
-All five of 22:35 UTC are in, so every film that has passed has its final sound; and V99 without its sine effects is right. Now wait for each to pass, and take its newest file: **V93**, your vibraphone and viola are ready; **V97** and **V79**, scored by their maker (V97 had no sound for a moment at 12.2 s); **V98**, scored by its maker; **V103**, where the sung take is the picture's own sound and has to stay, with the whistle gone at the cut. **V96** and **V102** are new. V96 has rain, sea, and thunder from filtered noise: no recording of thunder is at hand, so say what you use; flash and thunder stay nine and three seconds apart, to the frame. V102 is scored by its maker. Give V103 nothing that hums or whistles: silence round the voice is what makes the cut heard.
-**V108**: your bed is there already, before the film: thank you. Fit it to the maker's times when the film comes. It must be final by the evening of 27 December.
+Every film that has passed has its final sound. Next, each once it passes, and in its newest file: **V108** first, whose bed you have, fitted to the maker's times; it must be final by the evening of 27 December. **V96**, ready with you; look at the maker's new times first, since its ring and invitation changed. **V97** and **V79**, scored by their maker (V97 had no sound for a moment at 12.2 s). **V103**, where the sung take is the picture's own sound and has to stay, with the whistle gone at the cut: nothing that hums, silence round the voice. **V105** and **V100** are new.
 
 ## S29 · Real instruments, from now on
 

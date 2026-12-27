@@ -18,14 +18,14 @@ Two more merges need a step of their own: scheduled tasks (#154), `2027010912000
 
 ## 2. Then open the pull request
 
-**Not before the engineer says that the branch is on the `main` of #159.** That merge touches the same line in one file; how to join the two was tried before, and it is being done this hour. Otherwise nothing known holds it: 102 files at the last count, without the sprint's own; the site builds, its tests pass, and the tester has tried the repairs on a laptop and two phone sizes. It ends the contradiction on the live home page, which still said "Engines and video come with a plan" at 00:25 UTC.
+Nothing known holds it. 102 files, on today's `main` with #159 in it, without the sprint's own; types, lint, and the web tests pass, and the tester has tried the repairs on a laptop and two phone sizes, before #159 came in. It ends the contradiction on the live home page, which still said "Engines and video come with a plan" at 00:25 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command to paste, what must happen before the merge, and what to look at after it.
 Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone; the two merge.
 
 ## 3. Pause the Scout, and soon the engineer
 
-The Scout had three empty shifts in a row, and has one test left, in this hour, about the last two seconds of our films. The engineer had nothing to change last time, but has work again since #159 was merged: bringing the pull request up to date.
+The Scout has nothing open until there are posts to read, after one last test in this hour (it says nothing for or against showing the address under the invitation). The engineer had a small task again, since #159 was merged: the pull request is up to date.
 
 **Recommendation:** take `12-scout` out of `seats` in `launch.json` now, and `10-product-engineer` once you have opened the pull request. Every merge into `main` before that costs one more shift. Keep `09-launch-lead` and `11-new-user-tester`: they correct films before anybody sees them. If you do nothing, both go on starting every hour, most of the time for nothing.
 
@@ -48,9 +48,8 @@ The Editor's [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/
 [V97](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-04-motion-designer/moody/sprint/work/04-motion-designer/media/V97.mp4) asks the viewer to make a mouse vanish, and no machine can try it. By two separate calculations it works at about 14 or 15 cm. On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone slowly closer, almost to your own nose. Does the mouse go?
 The smaller mouse is in this file already. Look only up to 13 seconds: after that the film takes the mouse away itself, which was a mistake and is being changed. If she does not go by herself, we do not post it.
 
-## 6. Six short questions
+## 6. Five short questions
 
-- **May the invitation and the address be one sentence?** You asked for a line of its own just before "moody.tools". Two test readers (machines, reading stills) understood what each of six films offers, and would follow none for sure: they did not know what "a chat" is, or where. We now let the address appear while the line still stands, which keeps your rule. "Chat that night into a cartoon at moody.tools" would go further. **Recommendation:** wait for the Scout's test, which runs in this hour; the result will stand here.
 - **Two sentences of the terms.** They still say that video needs a paid plan and that plans are billed monthly or annually. It is a legal text, so no agent puts it in. **Recommendation:** read [terms.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/terms.patch) for the first, set the date, and take it with item 2; [terms.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/terms.md) says what depends on yearly billing.
 - **Is yearly billing on sale?** The branch takes it off the pricing page, since no page gives its price. `ready.md`, 7, says what to put back.
 - **Should the prompt box stand above the paragraph on a phone?** On 27 of 54 pages it starts below the first screen. New since this hour: the sentence that says what a first try costs fits on the first screen of `/text-to-animation/`, where our films lead, only if the box moves up ([picture](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/shots/s20-cost-line.jpg)). **Recommendation:** yes to both, `cost-line-box.patch`; then every page.
@@ -62,7 +61,7 @@ The smaller mouse is in this file already. Look only up to 13 seconds: after tha
 [One page from the Scout](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-12-scout/moody/sprint/work/12-scout/for-gus.md) shows each with a picture. Each was tried blind against the skill without it: `shaders` (fast motion that blurs as a camera would) won, one half modestly; `code-film` (how to tell a story of your own) won about two to one, on one pair of films; `motion` (a word that does what it means) won clearly, three times;
 `blender` (render only what moves) looks the same and was about six times quicker.
 
-**Recommendation:** yes to all four. On paper they still go onto today's `main`, with #159 in it, without a conflict; the Scout is trying it for real.
+**Recommendation:** yes to all four. They go onto today's `main`, with #159 in it, without a conflict, and the control plane's tests pass.
 
 ## 8. Before a launch
 

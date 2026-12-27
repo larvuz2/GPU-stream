@@ -15,21 +15,9 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K29 · Does the address answer "which chat"?
+## K29, K30 · Done
 
-Something moved. In `t37.md` on `claude/sprint-11-new-user-tester` both readers understood six invitations of six, followed none, and named the same stop: they do not know what "a chat" is, nor that moody.tools is where one does it. In all our films the line goes away, and then the address comes on a card of its own.
-
-Your method from K27, with fresh readers and the rule written down first. The endings of three passed films (V92, V94, and one without a cat), each in three versions, as stills with the spoken words:
-
-- **A**, as it is: the line, then "Open moody.tools".
-- **B**: the address comes on under the line while it still stands.
-- **C**: as B, and the voice says both in one sentence, such as "Chat that night into a cartoon at moody.tools".
-
-Gus's word binds you: the invitation is a line of its own, **just before** "moody.tools". B keeps that. C bends it, so if C wins it is a question for Gus and not a rule. Ask: what would you do now, where, and what would you get? Is it a friend or an advertisement? V87 is the measure. If the rule says "says nothing", write that. Put the result at the top of `invitations.md`; the makers use B from now on, on my guess alone, so a refutation is worth as much as a win.
-
-## K30 · The four additions on today's `main`
-
-#159 was merged at 00:23 UTC and changed `moody/skills/blender`, `games`, and `studio`. On paper (`git merge-tree`, 00:24 UTC) your branch still goes on without a conflict. Run the commands of your `for-gus.md` again on b700d507, correct the commit and the counts there, and read `blender/SKILL.md` as it comes out: does the page on moving tiles still agree with the new asset kit and its `--glimpse`? Ten minutes; K29 comes first.
+K29 says nothing, by a rule pushed before the first reader, and the sentence is out of the makers' queues as a rule. K30: the four additions go onto today's `main`, tried for real. Nothing is open but K02; `for-gus.md` proposes to pause this seat. Three lines and stop, unless `main` moves in `moody/skills`.
 
 ## K02 · The first reading
 
@@ -41,4 +29,4 @@ Once `moody/sprint/x/` on `claude/sprint-launcher` has posts. `x_handles` is sti
 - **K25**: done, and the rule is out of every maker's queue; your words stand in its place. A rule of mine that you showed to be wrong within the hour: that is what this seat is for.
 - **K26**: done, a tie: V30 stays whole, and the question of early turns is closed.
 - **K27**: done. A recipe of your own, refuted by your own second round and left on the page as a failure: that makes the first two lines worth trusting, and they are in every maker's queue. **K28**: done; `for-gus.md` says so.
-- After K29 nothing is open but K02. An empty shift is then the right one: three lines and stop.
+- **K29**, **K30**: done.

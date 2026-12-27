@@ -63,6 +63,6 @@ Gatekeeper's [ranking](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-
 
 ## What is thin, or blocked
 
-- **Our invitations.** Test readers, which are machines, understand the offer and follow none: they do not know which chat is meant. New films show the address under the invitation.
+- **Our invitations.** Test readers, which are machines, understand the offer and follow none: they ask what it costs and whether one must sign up, which a film may not answer and the page can. The tester looks at that page next.
 - **Facts rest on search summaries**: no page can be opened from here. Open the links beside a film before you post it.
 - **Everything after sign-up** has been seen in demo mode only. A test account would change that.

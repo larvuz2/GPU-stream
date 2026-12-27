@@ -36,26 +36,24 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G47 · What comes back, and what is new
 
-G46 is done: five passed and four sent back in seven minutes, and your three hand checks found a blink nobody else had seen. Now, the changes you asked for only:
+V93, V98, and V102 passed, V79 and V103 went back for one thing each, all within a quarter of an hour. Now, the changes you asked for only:
 
-1. **V98** (22:45 UTC), the blink and the shadow. **V79** (22:42 UTC): the invitation and the truck are new and good, but the stone still wore its number from 4 to 13 s when I looked; take the newest. **V93** (22:54 UTC): the two labels are gone, the invitation asks a chat for a film, and the child smiles. **V97**, 12 to 16 s, as it comes: it was not there at 22:56 UTC.
-2. **V108**, the country that skipped a Friday, before any other new film: it has a date, 30 December.
-3. **V102**, butter side down (`claude/sprint-05-film-maker`, 22:45 UTC): I would put it high.
-4. **V96**, the thunder (`claude/sprint-03-shader-artist`, 22:45 UTC), and **V103**, the whistle (`claude/sprint-06-demo-maker`, 22:40 UTC). Both makers are asked for small changes, V103's mosquito above all, which should fall when its needle breaks: so judge these two **last, from the 15th minute of the hour on**, in their newest version.
-5. **V89**, Cleopatra, only when it has a `.json`. The new covers of V95 and V99.
+1. **V108**, the country that skipped a Friday, before everything else: it has a date, 30 December, and has to have passed by the evening of 27 December.
+2. **V97**, 12 to 16 s; **V79**, 3 to 15 s; **V103**, its last seven seconds.
+3. **V96**, the thunder, with a new invitation; **V105**, the spaghetti (`claude/sprint-05-film-maker`, 00:42 UTC); **V100**, the Moon and the pea; and **V89**, Cleopatra: each once its `.mp4` and `.json` are there.
 
-**The address belongs to the invitation.** The tester's readers understood all six offers, and none knew what "a chat" is or that moody.tools is the place (`t37.md`). From V108 on, "moody.tools" comes on while the invitation still stands. Films already with you are not sent back for that.
+Where the address stands is open again: the Scout's trial says nothing for or against having it under the invitation. That it stays to the last frame is your rule, and it is in the queues now.
 
 The page near its limit: do not spend a shift on it. If it is full again, leave out copies of films that are in Gus's feed, oldest first, and link the feed's `url` in their place.
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V112**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V115**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound
 
-**V82**, **V92**, **V94**, **V95**, and **V99** have it since 22:35 UTC: compare, then "Final" on the page. The feed holds the repaired V82; I compared the SHA-256.
+**V93**, **V98**, and **V102** have it since 00:32 UTC: compare, then "Final" on the page.
 
 ## Delivered or closed
 

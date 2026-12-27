@@ -21,7 +21,7 @@ with only the rectangles around what moves drawn again.
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (chat, tell, message, ask). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
-   **New at 22:30 UTC, from the tester (`t37.md`): both readers understood every offer, and neither knew what "a chat" is or where it is.** So let "moody.tools" come on while the invitation still stands on screen, in the same picture, close under it, and let the voice go on to it without a pause. A question typed alone gets an answer, not a film: the line has to ask for a film, a cartoon, or a video.
+   **Changed at 00:43 UTC, after the Scout's trial (`invitations.md`): it says nothing.** Twelve readers knew where "a chat" is about as often with the address under the line as with it on a card of its own. So put "moody.tools" where the picture is better. **What does hold: it stays to the last frame** (V103 went back for that). And the line has to ask for a film, a cartoon, or a video: a question typed alone gets an answer.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
 3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No new film with a cat**: V74, V92, V94, V95, V97, and V98 have one.
 4. **Real instruments**: `band.py`, or leave the music to the Sound designer. 7 dB or more under every spoken line (`scorecheck.py`, `makeroom.py` in `work/07-sound-designer/tools/`; `players.md` says which group is free).
@@ -31,7 +31,7 @@ with only the rectangles around what moves drawn again.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-four have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -58,11 +58,9 @@ light from the first frame, and is never pointed at before the end. From `storie
 
 Angle: `dare`. The story says something true: some mornings can wait.
 
-## V105 · Try to break it in two
+## V105 · Delivered
 
-Code film, after V90, or before it. A cook takes one dry spaghetti by its two ends, bends it, and it breaks: into three. Another one: four, and a splinter sticks in the hat. The cook tries it slower, tries it with a stern look, and never gets two halves. Then slowly: the first crack lets the ends go, they spring straight, and the shake that runs back through them bends the rest further, until it cracks as well. **The way to get two is a machine's:** "In a lab, with a machine, a hard twist first gives two." A small, serious machine beside the desperate cook is a good last joke; nobody is asked to try that part (L55).
-First second: a snap, and three pieces in the air. A mark runs along the stick and shows where the shake is. The film gives the viewer something to try at dinner. Facts: L55, `facts.md` on `claude/sprint-09-launch-lead`: it is there. "Almost never", not "never". The ends that spring straight are the two new ones at the crack, not those in the hands. What the viewer tries at dinner is the plain bend: count the pieces. One designed cook, two designed hands, each looked at large. No cat. Shows: a film drawn by code. Angle: `dare`.
-After this, you know why spaghetti does not break in two. Done: `media/V105.mp4` and `media/V105.json` as the sprint's README asks.
+At 00:42 UTC, with the Gatekeeper. A `fix` on it comes before V90.
 
 ## V110 · The sea in the mug
 

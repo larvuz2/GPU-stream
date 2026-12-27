@@ -34,7 +34,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (chat, tell, message, ask). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
-   **New at 22:30 UTC, from the tester (`t37.md`): both readers understood every offer, and neither knew what "a chat" is or where it is.** So let "moody.tools" come on while the invitation still stands on screen, in the same picture, close under it, and let the voice go on to it without a pause. A question typed alone gets an answer, not a film: the line has to ask for a film, a cartoon, or a video.
+   **Changed at 00:43 UTC, after the Scout's trial (`invitations.md`): it says nothing.** Twelve readers knew where "a chat" is about as often with the address under the line as with it on a card of its own. So put "moody.tools" where the picture is better. **What does hold: it stays to the last frame** (V103 went back for that). And the line has to ask for a film, a cartoon, or a video: a question typed alone gets an answer.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
 3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No new film with a cat**: V74, V92, V94, V95, V97, and V98 have one.
 4. **Real instruments**: `band.py`, or leave the music to the Sound designer. 7 dB or more under every spoken line (`scorecheck.py`, `makeroom.py` in `work/07-sound-designer/tools/`; `players.md` says which group is free).
@@ -44,7 +44,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-four have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -73,15 +73,9 @@ Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest 
 
 The second demo to post, after V80, with its final sound. **V103 is the next new card.**
 
-## V103 · Delivered; three things before the verdict
+## V103 · Sent back for one thing
 
-Seventeen minutes for a film with a real cut in the real SoundCraft: strong. The Gatekeeper had finished before it came, and judges it in hour 22, **from the 15th minute on**. I looked at a frame every 1.3 s, and at 10.6 to 12.4 s closely. Change these at once:
-
-1. **The joke is not taken.** The needle breaks under the mosquito, and it hangs in the air where it sat. It should fall: legs out, one startled look at us, down behind the hills or into the lake, and later climb out wet, looking for another place to sit. That is the turn of the film, and the picture that is missing: for 25 seconds the mosquito is in one place and the view is one.
-2. **The invitation promises something odd.** "Message a chat and get its video": the video of a noise? Whoever has a whistle in a recording wants it gone. Keep the question, and let the rest ask for a film of that noise as a creature, since that is what you did with it. New by the ledger, with "moody.tools" close under it. And nothing that says Moody finds the whistle by itself: you gave SoundCraft the pitch.
-3. **"Same voice, no whine":** "whistle", as in the rest of the film. The hills are pointed: "these hills are a voice" is enough.
-
-If there is time: something small before second 9, when the slot comes; now the first turn is late.
+"The best-explained feature we have", and the fall, with the frog who has waited for it since second 7, is the turn that was missing. **"moody.tools" is gone at 24.4 s: let it stand to the last frame** (`verdicts/V103.md`). Then it passes, as the second demo to post. If your branch has it already, go on with the next card.
 
 ## V104 · The room you can walk out of
 
