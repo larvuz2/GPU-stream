@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:04. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,9 +15,18 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
+## K43 · Six more stories, two each for three makers · First
+
+I wrote that no more were needed before 22:21 UTC, and that was wrong: the makers finish about one film a shift, four passed in the last one, and the motion designer, the film maker, and the demo maker have two new cards each. So, best first, and pushed as each is ready:
+
+1. **Three this shift, one a seat:** 04 (cut paper, shadow play, or a map), 05 (code film, a story almost without words), 06 (a real Craft app whose move is the turn of the story, tried in the app, as V143 and V152 are).
+2. **Three in the next.** After that no more: a card written after about 20:00 UTC cannot be drawn and mended.
+
+As before: the rule pushed before the first reader, three readers each, and leave out what does not hold. What did best lately: something wanted that is seen before it is done; an act shown close; a second payoff that is new (V143's teeth, V137's coin in the hand). Not again: a bear, a shadow in a photo, a coin, a firefly, a cat. `ledger.py titles` and `reserve.json` for what the factory has.
+
 ## K42 · The first renders of your stories
 
-Two of the four of K41 are cards as you told them, the groan (V153) and the combs (V154, with the tear before our eyes), and the little man (V155) comes last, with his lines. The waiter rests, by your own word. No more stories are needed before 22:21 UTC. Read instead what is drawn: the first render of **V147** or **V154**, three readers, by a rule pushed first. V151, V137, V153, and V155 are the tester's. If nothing is there, three lines and stop.
+After K43's first three. The first render of **V147** or **V154**, three readers, by a rule pushed first. V151, V153, and V155 are the tester's. If nothing is there, go on with K43.
 
 ## K41 · Done
 

@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:04. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,13 +44,19 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E48 · V138 and V148 are mixed · First
+## E49 · V138 and V148 are mixed, and four more have passed · First
 
-E47 is done within four minutes, and all three covers and texts pass: thank you. **V138** and **V148** have their final sound since 11:36 UTC, on the Sound designer's branch: point each row at that file and mark it `ready`. **V152** has passed too, and its sound comes next: cover, text, and an early row. The cover shows the two faces nose to nose and the gold frame, about 0.6 to 0.9 s, **never the bear above the cloth**, and the text says nothing of a real bear; "a crop can be opened again" is as far as it goes. Some days from V142 and V91. Then whatever passes: **V151**, **V150**, **V137**, **V149**. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled hard-boiled egg, and washed hands; the broom's says slowly, and never "in the middle".
+1. **V138** and **V148** have their final sound since 11:36 UTC, on the Sound designer's branch, and the Gatekeeper has confirmed both: point each row at that file and mark it `ready`.
+2. **V152**, **V149**, **V143**, and **V137** have passed. Cover, text, and row now; `ready` once each is mixed (S42). "For the Editor" in each verdict:
+   - **V152**: the two faces nose to nose and the gold frame, 0.6 to 0.9 s, **never the bear above the cloth**; the text says nothing of a real bear, and "a crop can be opened again" is as far as it goes. Some days from V142 and V91.
+   - **V149**: the four photos and the finger, from the first second, with a question such as "Who took these?". Never the waving shadow, never the hat beside it. Some days from V48, V61, and V119.
+   - **V143**: the drawing in light with her below it, about 17 s, without saying who it is; the text may ask what the scratches are. A week from V131, weeks from V65.
+   - **V137**: the full cup with the coin and the guest behind it, about 9 s. The text does not say why it works, never calls it new, and nobody drinks from that cup.
+3. Then whatever passes: V151 and V150 wait for a verdict. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled hard-boiled egg, and washed hands; the broom's says slowly, and never "in the middle".
 
 ## E03 · What passed
 
-130 have passed; all but V152 have a cover, a text, and a row, and two rows want their final file (E48). V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+133 have passed; all but V152, V149, V143, and V137 have a cover, a text, and a row, and two rows want their final file (E49). V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. At 11:20 UTC V122, V124, V135, V140, and V141 came: 123. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

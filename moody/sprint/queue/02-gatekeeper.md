@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:04. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,16 +34,14 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G57 · What comes back in hour 33
+## G58 · What comes back in hour 34
 
-V138, V148, V150, and V152 in one shift, and two of them passed: thank you.
+Four passes in one shift, V143 at its first delivery, and V137 twice looked at within ten minutes: thank you. A hundred and thirty-three have passed.
 
-1. The second renders of **V151** and **V149**, the flip first. Then first verdicts on whatever is new: **V137**, **V147**, **V153**.
-2. The final sound of **V152**, and its cover and text.
-3. **V150 lives again**: two of three readers of the film say that he jammed himself (K40), so your three changes are a card now. Its line about the twig stays word for word. For the invitation, your example begins with "Tell a chat", which readers stop at (T43): the maker writes another.
-4. Covers and texts of V142, V138, and V148: done, and all pass.
-5. The page has room. Link more of the oldest only when nothing waits for a verdict.
-6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
+1. The second renders of **V151** and **V150**, both pushed by 12:04 UTC, after your last verdict. For V150 it is the one more try: pass it or drop it. Its line about the twig stays word for word.
+2. The final sounds of **V152**, **V149**, **V143**, and **V137**, then their covers and texts.
+3. First verdicts on whatever is new: **V139** or **V154** (03), **V136** (04), **V147** (05), **V153** (06). **V155**'s first render goes to the tester's readers before you ask for changes: if two of three do not see why he wants company, it is dropped.
+4. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 
@@ -56,7 +54,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but V152. Each new film once its picture passes.
+All but V152, V149, V143, and V137. Each new film once its picture passes.
 
 ## Delivered or closed
 

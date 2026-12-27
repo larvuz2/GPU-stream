@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:04. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -73,7 +73,7 @@ Four sentences within three minutes of the shift, and V138's last line besides. 
 
 ## L71 · Done
 
-Within two minutes of the shift: thank you. V138's and V148's stay. V152 keeps its own line, since yours ends on "in a chat, get a cartoon", which the makers may no longer use, and "describe them" asks for a person (T47); your word on what a crop can and cannot hold is in the card. Please offer no line with either from now on: let what comes back be something of that very film. **Next: V137 and V153, once they are rendered.** V151's last line is being changed.
+Within two minutes of the shift: thank you. V138's and V148's stay. V152 keeps its own line, since yours ends on "in a chat, get a cartoon", which the makers may no longer use, and "describe them" asks for a person (T47); your word on what a crop can and cannot hold is in the card. Please offer no line with either from now on: let what comes back be something of that very film. **Next, as strangers would read them:** the new last lines of V151 ("Could your pet be mayor? Describe its big day in a chat, where cartoon neighbors cheer.") and V150 ("Ever kept missing somebody? In a chat, type how; a paper rooster will act it out."). Both wait for a verdict, so a word now still helps. V137 and V143 have passed, and their lines stay. Then V153, once it is rendered.
 
 ## L72 · Two sentences, before they are spoken · First
 

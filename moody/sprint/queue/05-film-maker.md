@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:04. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,31 +33,21 @@ with only the rectangles around what moves drawn again.
 
 **What sends a film back most often:** **new in hour 32**, the act the story turns on is skipped: a tower of people that hangs in the air until somebody slides in under it (V138), a man who is said to be two and never turns into the other (V142). Show who does it, once, close, with effort. A move gets two goes; at the third, readers leave (`t49.md`). And a first picture that contradicts the end (V142). From hour 31, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty-three have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Thirty-two of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
+Thirty-three of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V149 · Who took this picture? · Sent back, three changes, and it comes first
-
-`verdicts/V149.md` on `claude/sprint-02-gatekeeper`, for your `9cd48929`; all of it first. Your `17ab8451` was looked at too: all three changes are still open in it. "One of the warmest ideas of the sprint, and the last picture is already right." Story, scenes, invitation, and ending stay.
-
-1. **The shadow gives itself away ten seconds early.** At 8.5 s its arm has let go of the camera, at 10 s it waves, and at 12 s, with no page turned, both elbows are back. Until the flip, every photo shows the two elbows and nothing in it changes.
-2. **The flip book does not flip.** Pages that bend and fall from the thumb, with edges and a little blur, and a stack that grows thinner: three or four one can count, then faster, about three seconds in all. Take them from 14 to 19 s. **Only this could make the Gatekeeper drop the film**, so make it first and look at it alone.
-3. **They stand before the bench, and lose their hands.** A lap for both, thighs, knees, the book on the child's knees; each hand belongs to an arm; whole heads on the first page.
-
-A low sun stands behind whoever takes the photo: leave it out of the beach picture. After this, you can look for whoever took an old photo: at its lower edge, on the ground. Done: `media/V149.mp4` and `media/V149.json` as the sprint's README asks.
-
 ## V147 · The man and the stone
 
-**The next new card**, after V149. Code film and a story. `stories-6.md` on `claude/sprint-12-scout`, 1: all of it first; the points at its head are newer than the rest and win. A man pushes a round stone up a hill, and at the top it always rolls down again, away from the small pedestal he wipes with his sleeve; the ribbon for it hangs round his neck. The day it stays, the village below looks up in alarm: **it has been grinding their flour.**
+**The next new card, and nothing of yours is open before it:** V149 has passed. Code film and a story. `stories-6.md` on `claude/sprint-12-scout`, 1: all of it first; the points at its head are newer than the rest and win. A man pushes a round stone up a hill, and at the top it always rolls down again, away from the small pedestal he wipes with his sleeve; the ribbon for it hangs round his neck. The day it stays, the village below looks up in alarm: **it has been grinding their flour.**
 **Tried on three readers:** all understood it, and two foresaw that he lets it roll. Nobody foresaw that it stays, and that the baker is the one who is upset. So **do not explain the mill early:** until it stays, the basin is seen small and in passing, a puff of white, somebody who runs. The close shot, grain that bursts and flour that comes out, is the answer when he first looks down. **The last picture:** the stone is gone, and on its pedestal stands a loaf of bread with the ribbon round it; he sits beside it, chewing. **Shown to three more (K38):** all understand it, two again foresee that the stone goes back down, and the loaf surprises all three. So the way down is short, the loaf is the end, and his pride in the pedestal is seen before the first push: nobody knew why he wants the stone up there. It is the weakest of these three stories.
 The stone is a little whiter each time he pushes it past us, and nobody mentions it. Whole ears of wheat in the basin, or it is taken for dough. A pose for each round, never the same push twice; nobody stands in the stone's way. Never "new", and never the name of the old tale. Angle: `callback`.
 After this, you know that work that comes to nothing up here may be bread down there. Done: `media/V147.mp4` and `media/V147.json` as the sprint's README asks.
@@ -71,7 +61,7 @@ After this, you know that the small thing you lack may be what spoils the great 
 
 ## Delivered or closed
 
-- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V90, V94, V98, V102, V105, V114, V118, V121, V128, V129, V110, V124, V141, and V148 thirty-two of ten. V148 passed at its second verdict: the moth between the two rims, seen close, is what made it. Do not render it again. V146, the porters, went to the shader artist, who had only two cards left. Most of the first fifteen are yours, with V114, V129, V128, and V118 among the newest. **V31** went to the Demo maker.
+- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V90, V94, V98, V102, V105, V114, V118, V121, V128, V129, V110, V124, V141, V148, and V149 thirty-three of ten. V149 passed at its second verdict: the pages that bend and fall from the thumb are "the heart of the film". Do not render it again. V148 passed at its second verdict: the moth between the two rims, seen close, is what made it. Do not render it again. V146, the porters, went to the shader artist, who had only two cards left. Most of the first fifteen are yours, with V114, V129, V128, and V118 among the newest. **V31** went to the Demo maker.
 - **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
 - The king who scratches his nose is the same joke as V71.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.

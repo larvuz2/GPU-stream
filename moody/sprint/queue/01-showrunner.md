@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 33 (27 December, 11:43 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:04. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,7 +16,7 @@ a commit message, or a branch name.
 
 ## C14 · Enough stories to the end
 
-Makers draw one film an hour until 22:21 UTC, so about thirteen more each at the most, and in practice every other shift goes into a `fix`. The Scout brought twelve (V138 to V143, V147 to V152), and the Launch lead three facts, two of which are cards (V145, V146). For three makers that is enough; K41 brought three more on 27 December, V153 to V155, so the demo maker has three cards again. V146 went from the film maker to the shader artist. Keep three open cards a seat, and none that could not enter the fifteen.
+Makers begin films until 22:21 UTC. New cards at 12:30 UTC: shader three (V139, V154, V146), motion two (V136, V145), film two (V147, V144), demo two (V153, V155). At about a film a shift that is two or three hours, so K43 asks the Scout for six more, two each for motion, film, and demo; none after about 20:00 UTC. Ids from V156 on. Keep three open cards a seat, and none that could not enter the fifteen.
 
 ## C11 · V108 · Done
 
@@ -24,7 +24,7 @@ Passed with both repairs, mixed, with a cover and a row for 30 December.
 
 ## C06 · Better, not more
 
-A hundred and thirty have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+A hundred and thirty-three have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 
