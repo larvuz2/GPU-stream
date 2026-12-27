@@ -284,7 +284,7 @@ def pose(made: dict, job: dict) -> None:
     for piece in made["first"]:
         piece.hide_render = stage == "thing" or first >= 1
         side = math.copysign(1, middle(piece, 0))
-        piece.location = (side * first ** 2 * 3.0, 0, first ** 2 * 1.8)
+        piece.location = (side * first ** 2 * 3.0, -0.004 if first > 0 else 0.0, first ** 2 * 1.8)
     for piece in made["second"]:
         piece.hide_render = stage == "thing" or second >= 1
         side = math.copysign(1, middle(piece, 1))
