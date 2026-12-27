@@ -6,7 +6,7 @@
 
 # The feed against the sprint
 
-Feed as updated 2026-12-27T07:20:01Z: 139 videos, 105 of them the sprint's. No seat writes to it. A file is compared by SHA-256, a text word by word.
+Feed as updated 2026-12-27T09:20:34Z: 147 videos, 113 of them the sprint's. No seat writes to it. A file is compared by SHA-256, a text word by word.
 
 ## Files that are not the newest
 
@@ -24,6 +24,7 @@ None.
 - V02 (A storm wider than Earth): 5 claims.
 - V08 (How deep does the ocean go?): 8 claims.
 - V101 (The year on two fists): 1 claims.
+- V123 (Your fingers wrinkle on purpose): 1 claims.
 - V13 (The island that changes hands twice a year): 5 claims.
 - V14 (You read this word before you knew it): 2 claims.
 - V16 (Why the sky is blue but sunsets are red): 3 claims.
@@ -43,10 +44,8 @@ None.
 
 ## In the calendar and not in the feed
 
-- V126 (Day 5, post 1)
-- V132 (Day 6, post 1)
-- V128 (Day 7, post 3)
-- V130 (Day 8, post 3)
-- V123 (Day 15, post 3)
+- V131 (Day 5, post 3)
+- V133 (Day 9, post 1)
+- V106 (Day 13, post 3)
 - V125 (Day 20, post 2)
-- V119 (Day 25, post 1)
+- V110 (Day 54, post 1)
