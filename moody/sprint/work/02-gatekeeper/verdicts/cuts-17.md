@@ -37,3 +37,14 @@ Judged at commit `839e2d20` of `claude/sprint-08-editor`, 27 December, 01:33 UTC
 ## The final mixes of V108, V97, and V79
 
 `claude/sprint-07-sound-designer`, 01:41 UTC, at `f8f69c77` (V108) and `85dae282` (V97, V79): each video stream is the maker's, bit for bit, at the commit that passed. -14.0 to -14.1 LUFS, peaks at -2.0 dBTP or lower, no silence. They are final. The first mix of V108, `85dae282`, lay on the older picture; the second replaces it.
+
+## The covers and texts of V96, V100, V107, and V108
+
+Judged at commit `e4e40829` of `claude/sprint-08-editor`, 27 December, 01:52 UTC.
+
+- **V96: pass.** The lightning stands, the keeper has his colors, and the words are full.
+- **V100, V107, V108: pass.** The texts of V100 and V107 pass too: neither says more than its film.
+
+## The final mixes of V96, V100, V103, V105, and V107
+
+`claude/sprint-07-sound-designer`, 01:52 UTC, at `bf312b29` (V96, V105), `bdef922d` (V100), `141c7d53` (V103), and `6fee8eb3` (V107): each video stream is the maker's, bit for bit, at the commit that passed. -13.9 to -14.5 LUFS, peaks at -2.0 dBTP or lower, no silence. V96 has no music, and both its claps lie exactly at 9.15 and 22.1 s. V103 keeps the maker's sound unchanged. They are final.

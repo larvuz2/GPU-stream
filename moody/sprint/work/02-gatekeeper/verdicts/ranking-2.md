@@ -165,3 +165,11 @@ One enters, V105, so V87 leaves. The order now: V27, V32, V71, V82, V68, **V105*
 
 - **V107**, the orange kitchen, passed. The demos to post, in order: V80, V103, **V107**, V91, V95, V99, V88, V83. V107 and V88 are both about color that fools the eye: some days between them.
 - V90, the alarm clock, may enter at about 8 once it is changed: a story with a hero, which the list is short of.
+
+## Changed on 27 December at 01:55 UTC
+
+One enters, V90, so V93 leaves. The order now: V27, V32, V71, V82, V68, V105, V48, **V90** (the alarm clock), V102, V98, V60, V75, V92, V67, V74.
+
+- **Next in line:** V93, V100, V87, V85, V86, V66, V70, and on as before.
+- V90 is best posted on a Saturday evening or a Sunday: its last joke is that it is Sunday.
+- Once they are changed: V101 (the year on two fists) and V109 (the spoon) are next in line near V100, both something to try. V101 fits the last or first days of a month. V111 (the square nobody drew) is a demo, after V107, and some days from it.
