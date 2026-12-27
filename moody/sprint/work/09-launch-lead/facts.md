@@ -1233,3 +1233,29 @@ watched.
 - **V139, V145:** no claim to change beyond their `.json` files, which give L68 and L69. For V145's end, the
   Gatekeeper's line will do.
 - **V155:** the claim holds as written, with its note that the commands went by script.
+
+## L76 and L77: the wall, the station, and four last lines
+
+**V163, the wall.** The sentence holds as the story of one hall. It is not true of every round hall: it takes a smooth,
+hard, curved wall and quiet. For the takeaway: "After this, you can try a whisper across a big round hall with a smooth
+wall: along it, not across the room." By search summaries:
+https://en.wikipedia.org/wiki/Whispering_gallery and
+https://londonist.com/2016/05/how-does-the-whispering-gallery-at-st-paul-s-actually-work
+
+**V164, the station.** The sentence holds, and so does "some 400 kilometers" for a pass right overhead. The station is
+never more than about 2,350 kilometers away while it is above the horizon (worked out for a height of 420), and the
+nearest land is about 2,688: https://oceanservice.noaa.gov/facts/nemo.html (search summary).
+
+- **Three courses, about an hour and a half apart: plausible.** A simple round-orbit model of 90 days gives four to seven
+  passes in a row, 96 to 97 minutes apart at that spot. 19:00, 20:35, and 22:10 are 95 minutes apart: they can stand.
+- **Not three overhead.** Beside a pass nearly overhead, its neighbors come no nearer than some 500 to 1,200 kilometers:
+  draw one high and two lower.
+- **Not every evening, to the eye.** The same model, with sunlight on the station and a dark sky, sometimes gives three
+  sightings in one evening (June and December), and often none. No forecast.
+- **The takeaway is wrong as the story has it** ("above you, about every hour and a half"): the passes come in one run a
+  day, and then none for many hours. Use: "After this, you know who may be nearest at the loneliest place in the sea: the
+  crew of the space station, when it passes over."
+- The three nearest islands are uninhabited (the same page): no house or lamp on them.
+
+**The last lines.** V156, V157, V158, and V160 can stand: each says describe or type, and names what comes back. V157 and
+V158 have passed. No new line offered. V146 was not delivered, and V144 has passed.
