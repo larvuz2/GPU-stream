@@ -310,3 +310,7 @@ One enters, V133, so V134 leaves. The order now: V27, V32, V71, V82, V68, V126, 
 ## Changed on 27 December at 09:59 UTC
 
 - **V122**, **V124**, and **V135** have their final sound and may be posted, once each has its cover and text. V140 and V141 still wait for theirs. **V138** came back with three changes.
+
+## Changed on 27 December at 10:01 UTC, once more
+
+- **V141** has its final sound and may be posted, once it has its cover and text. V140 still waits for its sound.
