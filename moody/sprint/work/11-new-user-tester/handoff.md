@@ -32,7 +32,7 @@
   Mirror's turn are retold by all three. Stills with their captions, no sound; written up in `t53.md`.
 
 ## Next step
-The first renders of **V156**, **V157**, and **V158**, as T53 asks. If none is there: three lines and stop.
+The first renders of **V156**, **V157**, and **V158**, as T53 asks. If none is there: three lines and stop. At 14:26 UTC none of the three was there.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
