@@ -344,3 +344,27 @@ One enters, **V153** (the thing in the wall), so V104 leaves. The order now: V27
 - V153 is a story first and the demo among the fifteen: fear in the first frame, a riddle that gets smaller three times, and a snail that opens its eyes. Its final sound is on the page since 13:40 UTC; it is posted only once a person has heard it.
 - V104 is as good as before. **The demos to post, in order:** V153, V104, V152, V131, V142, V143, and on as before. Until then, V104 goes first.
 - **Next in line:** V138, V104, V148, V135, and on as before.
+
+## Changed on 27 December at 15:33 UTC (G61)
+
+Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 once they pass. I laid eight frames of eight of these, and of V105, V116, V128, V129, V138, and V151, side by side; V156 I judged in full an hour ago. The rest of the fifteen I did not look at again. No sound was heard.
+
+**One enters now, V157, so V151 leaves.** The order now:
+
+1. V27 · 2. V32 · 3. V71 · 4. V82 · 5. V68 · 6. V126 · 7. V133 · 8. V153 · 9. V114 · 10. **V157** (the balloon man) · 11. V149 · 12. V129 · 13. V128 · 14. V105 · 15. V116
+
+- **V157** has its question in its first frame, needs no words, and turns twice: each gift makes him kinder, and then she is the one in the air.
+- **V156 enters at place 8 when it passes, before V153, and V116 leaves.** If her return comes out as asked, it is the most moving film we have.
+- **V160 enters at place 12 when it passes, after V149, and V128 leaves.** A folded country is a picture nobody has seen. If only one of the two passes, V116 is the one that leaves.
+- V151, V116, and V128 are as good as before: the ones that enter have a stronger turn.
+- V105 stays, as the only fact among the fifteen.
+- **Next in line:** V151, V144, V138, V139, V104, V148, V136, V135, V140, V141, V147, V118, V132, V134, V150, V124, V145, V106, V137, V154, and on as before.
+- V144 has the better story than V138, and stands before it. V139 has the brightest first second of the seven, but one must read to understand it. V136 and V145 are tricks to try, and stand with the other tricks.
+
+**The demos to post, in order:** V153, V104, **V158** (the two beans), V152, V131, V142, **V155** (the little man in the plan), V143, V130, and on as before.
+
+- V158 opens on a face that anybody understands, and the app is on the screen for one step. V155 explains two tools with one joke, but opens on a pale page.
+
+**Keep apart:** V157 some days from V144, whose town and yard are painted alike. V139 some days from V138, V133, V128, and V141, which have the sea. V160 some days from V140 and V151, which have maps. V156 some days from V48, V61, V126, and V149. V136 some days from V105, V124, and V137, and V145 too: all are tricks to try. V158 two weeks after V153.
+
+**The brief of hour 42** can take the list above as it stands. If V156 or V160 is not through by 20:00 UTC, nothing changes.
