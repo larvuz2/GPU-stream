@@ -99,15 +99,6 @@ for (let i = 0; i < 8; i++) {
 }
 const hand = new THREE.Mesh(new THREE.BoxGeometry(.016, .11, .002).translate(0, .045, 0), new THREE.MeshBasicMaterial({ color: '#b23a3a' }));
 hand.position.copy(bend(0, .92, -FAR + .025)); scene.add(hand);
-/* The room's edges, drawn only once the viewer has stepped aside. */
-const edgeMat = new THREE.LineBasicMaterial({ color: '#f7efda', transparent: true, opacity: 0 });
-{
-  const c = (i, j, k) => bend(i * W, j * H, k ? -FAR : -NEAR), pts = [];
-  for (const k of [0, 1]) pts.push(c(-1, -1, k), c(1, -1, k), c(1, -1, k), c(1, 1, k), c(1, 1, k), c(-1, 1, k), c(-1, 1, k), c(-1, -1, k));
-  for (const i of [-1, 1]) for (const j of [-1, 1]) pts.push(c(i, j, 0), c(i, j, 1));
-  scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), edgeMat));
-}
-
 /* ---------- the people ---------- */
 scene.add(new THREE.HemisphereLight('#fff1d8', '#6a4f86', 1.9));
 const sun = new THREE.DirectionalLight('#fff4e0', 1.5); sun.position.set(-2, 3, 2); scene.add(sun);
@@ -155,7 +146,10 @@ function person(o) {
   } else {
     solid(torso, new THREE.CapsuleGeometry(.19, .26, 8, 24), o.top, 0, .26, 0).scale.z = .8;
     solid(torso, ball(.17), o.legs, 0, .02, 0).scale.set(1.04, .8, .85);
-    for (const y of [.18, .3]) solid(torso, new THREE.TorusGeometry(.188, .014, 8, 36), '#f0c15c', 0, y, 0, 0).rotation.x = Math.PI / 2;
+    for (const y of [.18, .3]) {
+      const stripe = solid(torso, new THREE.TorusGeometry(.19, .011, 8, 48), '#f0c15c', 0, y, 0, 0);
+      stripe.rotation.x = Math.PI / 2; stripe.scale.y = .8;
+    }
   }
   solid(torso, new THREE.CylinderGeometry(.055, .065, .14, 16), skin, 0, .52, 0);
   const head = new THREE.Group(); head.position.y = .54; torso.add(head);
@@ -178,12 +172,12 @@ function person(o) {
   const cap = solid(face, new THREE.SphereGeometry(.204, 32, 20, 0, Math.PI * 2, 0, Math.PI * .42), o.hair, 0, .006, -.008);
   cap.rotation.x = -.3;
   if (o.dress) {
-    solid(face, ball(.092), o.hair, 0, .175, -.04);
+    solid(face, ball(.095), o.hair, 0, .045, -.215);
     for (const i of [-1, 1]) { solid(face, ball(.07), o.hair, i * .165, .03, -.06).scale.y = 1.6; }
-    solid(face, new THREE.TorusGeometry(.06, .014, 8, 24), '#4a9a8a', 0, .125, -.028, 0).rotation.x = Math.PI / 2.2;
+    solid(face, new THREE.TorusGeometry(.062, .014, 8, 24), '#4a9a8a', 0, .045, -.19, 0);
     for (const i of [-1, 1]) solid(face, ball(.024), '#f0c15c', i * .2, -.075, .01, .004);
   } else {
-    for (let i = -2; i <= 2; i++) solid(face, ball(.064), o.hair, i * .065, .165 - Math.abs(i) * .022, .05);
+    for (let i = -2; i <= 2; i++) solid(face, ball(.056), o.hair, i * .065, .146 - Math.abs(i) * .022, .056);
     for (const i of [-1, 1]) {
       const m = solid(face, new THREE.CapsuleGeometry(.018, .06, 4, 10), o.hair, i * .045, -.062, .19, 0); m.rotation.z = Math.PI / 2 - i * .35;
       const g = new THREE.Mesh(new THREE.TorusGeometry(.056, .008, 8, 32), paint('#2a1d38')); g.position.set(i * .068, .022, .202); face.add(g);
@@ -328,15 +322,15 @@ function tag(text, x, y, color, size = 46) {
 }
 function marks(t, o, c) {
   pen.clearRect(0, 0, 1080, 1920);
-  // one line over both crowns
-  const s = ease((t - T.same) / .6) * clamp((c - .9) / .1) * (t < T.back ? 1 : 0);
+  // one line lying on both crowns, and one under both pairs of soles
+  const s = ease((t - T.same) / .4) * clamp((c - .9) / .1) * (t < T.back ? 1 : 0);
   if (s > 0) {
-    const y = nan.root.position.y + 1.81;
-    const from = new THREE.Vector3(-.4, y, -5.2), to = new THREE.Vector3(-.4, y, -6.85);
-    stroke(from, to, '#ffffff', 10, s);
-    const floor = nan.root.position.y;
-    stroke(new THREE.Vector3(-.4, floor, -5.2), new THREE.Vector3(-.4, floor, -6.85), '#ffd34d', 10, s);
-    if (s >= 1) { const [x, py] = to2d(new THREE.Vector3(-.4, y, -6)); tag('same height', x, py - 74, '#ffffff', 48); }
+    pen.globalAlpha = s;
+    const floor = nan.root.position.y, crown = floor + 1.826;
+    for (const [y, color] of [[crown, '#ffffff'], [floor, '#ffd34d']]) stroke(new THREE.Vector3(-.4, y, -5.2), new THREE.Vector3(-.4, y, -6.85), color, 8);
+    const [x, py] = to2d(new THREE.Vector3(-.4, crown, -6));
+    tag('same height', x, py - 74, '#ffffff', 48);
+    pen.globalAlpha = 1;
   }
   const shown = clamp((o - .85) / .15) * (1 - clamp(c * 4));
   if (!shown) return;
@@ -363,7 +357,8 @@ const beside = (t) => ease((t - T.meet) / 1.4) * (1 - ease((t - T.back) / 1.5));
 function draw(t) {
   for (const { who, ...how } of cast(t)) pose(who, t, how);
   hand.rotation.z = -t * .9;
-  edgeMat.opacity = over(t);
+  // a box has no back to cull, so the clock's hand goes when its face, seen from behind, does
+  hand.visible = beside(t) < .2;
   marks(t, over(t), beside(t));
   renderer.render(scene, camera);
 }

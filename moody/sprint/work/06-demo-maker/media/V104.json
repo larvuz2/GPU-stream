@@ -9,6 +9,10 @@
    "source": "src/room/stage.html: both are built to one height; back to back they stand on one x, so one height of floor"
   },
   {
+   "text": "The handshake: the two hands meet in the picture only. From any other spot they are far apart in depth, which is the trick itself.",
+   "source": "src/room/stage.html, `shake`"
+  },
+  {
    "text": "The room is crooked. That corner is twice as far away.",
    "source": "src/room/stage.html: every point is moved along its line of sight by q' = q / (1 + q.x / 4.8); the far left corner lands at 1.5 times its plain distance, the far right at 0.75"
   },
