@@ -1133,3 +1133,36 @@ About 11:25 UTC. I read each `.json` and verdict, and V152's spoken lines in `fi
 - **V150, only if the Showrunner revives it:** the Gatekeeper's line starts "Tell a chat", which readers stop at
   (T43, T45). Same thought, "new" to `ledger.py check`, read by nobody outside: **"Somebody you still miss? Describe
   the pair of you in a chat, get a cartoon."**
+
+# L72 · Two combs (V154), and twice as fast (V153)
+
+About 12:30 UTC. Search summaries only; no page opened. Nothing was tried with real combs or a lamp.
+
+**The combs.** Both ways can work: the combs held together before one small bare lamp, or looked through at a bright
+wall (the surer one; a wide lamp blurs the teeth). But **ordinary combs do not make a sea.** With teeth 2 mm apart,
+crossed 7 degrees, the bands lie about 16 mm apart, and a pocket comb's teeth are only about 1 cm long: one broad patch
+or a few bars show, never rows of waves. A quick drawing with 12 mm teeth agrees. Crossed less, the next band is off
+the comb altogether.
+
+- Safe, with long teeth in the picture: **"Two long combs, a little crossed, make waves."** and **"Cross them less, and
+  the waves spread apart."** ("Grow" reads as taller.)
+- So the film's combs are drawn long-toothed, and the takeaway promises less: "you can make shadow bands slide with two
+  combs". Not "waves roll" across a wall.
+- https://explorer.technorama.ch/en/experiment/moire-patterns (the pocket-comb demonstration) and
+  https://www.sciencebuddies.org/stem-activities/interfering-patterns
+
+**Twice as fast.** True of a tape, or of Varispeed, which is the film's tool. Not of every speed button: many players
+keep the pitch at 2x, so "play it faster on your phone" may change nothing.
+
+- Safe: **"On a tape, twice as fast means an octave higher."**
+- https://manual.audacityteam.org/man/change_speed.html
+
+# L52 and L65 · V150 and V151, the new last lines
+
+About 12:30 UTC. Read as the two `.json` files have them; no film was watched. The lines below are "new" to
+`ledger.py check` and read by nobody outside.
+
+- **V150:** "In a chat, type how" is not something a person says, and "missing somebody" reads first as longing, which
+  may be meant. Better: **"Just missed someone again? Describe how, in a chat; a paper rooster acts it out."**
+- **V151:** "in a chat, where cartoon neighbors cheer" puts the neighbors in the chat. Better: **"Could your pet be
+  mayor? Describe the big day in a chat; watch cartoon neighbors cheer."**
