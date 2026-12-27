@@ -623,3 +623,51 @@ Read from the `.json` claims and `cta`. No film was watched.
   "Get a video" is a promise. **Say:** "Attach your photo to a chat and ask for your name behind the hill." (`ledger.py
   check`: `new`.) It asks and promises less, but still needs one real try. The film passed: the Gatekeeper decides.
 - **V89 and V108:** not delivered in a `.json` when this was read.
+
+# L60 · V113, the round spots under a tree; V115, the wheel that rolls backward
+
+Search summaries only, about 01:30 UTC on 27 December: no page was opened. Sums are mine.
+
+**The spots. The card stands.**
+
+- Each spot is a picture of the Sun, made by a small gap acting as a pinhole:
+  https://www.nsta.org/science-teacher/science-teacher-mayjune-2022/unnoticed-sunballs-all-around-us and
+  https://science.nasa.gov/eclipses/safety/
+- **Say:** "Each spot is a picture of the Sun, not of the gap."
+- A spot is about 1/100 as wide as it is far from its gap (the NSTA page; about 1/107 from the Sun's half degree).
+- **When corners go** (my geometry, no source): a corner is softened over half the Sun's picture, so a gap a finger
+  wide (1.5 cm) starts to lose its corners near 1.5 m and looks round from about 3 to 5 m. **Draw** a high crown.
+  Give no number in the film. A large gap stays the shape of a gap.
+- **On level ground the spots are ovals** unless the Sun is high; they are round on a sheet held square to the light
+  (the NSTA page's subject, and geometry). Do not say "perfect circles".
+- **Partial eclipse:** the spots become crescents, turned over: https://science.nasa.gov/eclipses/safety/ and the
+  NSTA page. Which way: with your back to the Sun, a bite at the **top** of the Sun shows at the **near** edge,
+  by your feet. **Say:** "Each crescent lies the wrong way up."
+- **One safe sentence:** "Watch the ground, never the Sun." NASA: never look at it without a proper solar filter
+  while any bright part shows. Sunglasses are not enough.
+
+**The wheel. It stands, without "only in films".**
+
+- A film is still pictures. A spoke that has got almost to where the next one was looks as if it slipped back:
+  https://en.wikipedia.org/wiki/Wagon-wheel_effect and
+  https://www.cs.ucdavis.edu/~koehl/Teaching/ECS17/Chapters/Chapter1/wagon.html
+- **Say:** "A film takes one picture after another, and a spoke that falls just short of the next one's place looks
+  as if it went back."
+- **People also report it by daylight,** with no camera: Schouten in 1967, then Purves and others in 1996
+  (https://pmc.ncbi.nlm.nih.gov/articles/PMC39674 and the Wikipedia page). Why is disputed. **Do not say** "only in
+  films", or that the eye takes snapshots. Flickering lamps do it too.
+- **The film can do it for real** (30 fps): an 8-spoke wheel turned 40 degrees each frame (3 1/3 turns a second)
+  is seen going 5 degrees backward a frame. No motion blur. Not tried on a phone, which may drop frames.
+
+# L52 · V108, V105, V107, V100, V89
+
+Read from each `.json`, and from `script.txt` or `LINES` for the voice, as pushed by 01:10 UTC. No film was watched.
+
+- **V108:** the new sentence, "Twenty eleven only gave that day back", agrees with L57. The great-great-grandmother is
+  invented: a post must not tell her as history.
+- **V105:** nothing untrue. "Almost never two" keeps to L55.
+- **V107:** nothing untrue. "Ask a chat to film why" promises a film about why, not a repaired photo: a post should not
+  turn it into "Moody fixes your photo from a chat".
+- **V100:** nothing untrue. Looking at the Moon needs no warning.
+- **V89:** holds. "Four knots" and "five" are roundings (4.1 and 4.98 of 500 years), and the rope is drawn to scale.
+  "The first Moon landing" is said once, as it should be.

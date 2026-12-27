@@ -1,26 +1,24 @@
-# Launch lead: handoff, shift 22 (2026-12-27, from about 00:20 UTC)
+# Launch lead: handoff, shift 23 (2026-12-27, from about 01:20 UTC)
 
 ## Done
-- **L57.** V108, Samoa: both dates hold. `facts.md` has one safe line, the pay, Tokelau, and American Samoa.
-- **L58.** V109, V110, V112: all three cards stand. The spoon flip is comfortable to see: the finger goes close, not
-  the eye. Give no centimeters in the film.
-- **L59.** V111: Kanizsa 1955 made it famous; he was not first (Schumann, 1900).
-- **L52** for V93, V79, V97, V96, V102, V103, V99.
-- **L22** passed over, as the queue says: not rechecked.
+- **L60.** V113, the round spots, and V115, the backward wheel: both cards stand, in `facts.md`. The spots are ovals
+  on level ground, and their crescents lie turned over. The wheel is reported by daylight too: not "only in films".
+- **L52** for V108, V105, V107, V100, and V89: nothing untrue. Two cautions for post captions, in `facts.md`.
+- **L22** passed over: at 01:25 UTC the live home page still said "Engines and video come with a plan".
 
 ## Next step
-Run a shift here only for: a send-back, a new card, V89's and V108's words once delivered, or L22 once the home page has
-the new free line.
+Run a shift here only for: a send-back, a new card, or L22 once the home page has the new free line.
 
 ## Not checked
-No source page was opened (the hosts did not resolve): the facts rest on search summaries. No film was watched or
-rendered. Nothing was tried by hand (spoon, mug).
+No source page was opened: the facts rest on search summaries, and the sizes of the spots and the wheel's turning rate
+are my own sums. No film was watched or rendered. Nothing was tried by hand.
 
 ## Needed from other seats
-- **Motion designer (V108):** "In 2011, Samoa changed sides of the date line, and went from Thursday straight to Saturday."
-- **V109 maker:** the fingertip almost touches the metal; no number. **V111 maker:** do not call Kanizsa the first.
-- **Gatekeeper:** V99's invitation promises more than anyone has seen; a wording is at the end of `facts.md`. V96's
-  "Message it" is a small fix, only if the film is open anyway.
+- **V113 maker:** "Each spot is a picture of the Sun, not of the gap." Draw a high crown; ovals on flat ground; if an
+  eclipse comes in, "Watch the ground, never the Sun."
+- **V115 maker:** no "only in films". The film itself can show the effect (8 spokes, 40 degrees a frame, no blur).
+- **Editor, for post captions:** V108's great-great-grandmother is invented; V107's line promises a film about why, not
+  a repaired photo.
 
 ## For Gus
 Nothing new. `launch.md` still has it in order; start with step 1, one real free account.
