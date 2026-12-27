@@ -1,0 +1,40 @@
+{
+  "card": "V107",
+  "title": "Why the kitchen came out orange",
+  "style": "a drawn kitchen at dusk, lit two ways: a baker, a white cake, and the phone that kept it orange",
+  "feature": "LightCraft: white balance turns a lamp-lit photo back, and the window behind the cake blue",
+  "claims": [
+    {
+      "text": "Nobody. The lamp is orange. Your eye allows for the lamp. The picture kept it. Color constancy is never perfect, and phones correct for lamps too, often only partly.",
+      "source": "facts.md L56 on claude/sprint-09-launch-lead: https://en.wikipedia.org/wiki/Color_constancy and https://courses.cs.washington.edu/courses/cse467/08au/labs/l5/whiteBalance.pdf (search summaries; not opened this shift)"
+    },
+    {
+      "text": "One setting, white balance: LightCraft's Temp, set from 6500 to 3200 K and shown in its window as -100 (its own scale for a JPEG), turns the orange cake near white and the dusk window blue. The cake is a light gray (about 186 of 255), since no exposure was added.",
+      "source": "https://moody.tools/ai-photo-editor/; src/cake/film.py"
+    },
+    {
+      "text": "The full-screen changing pictures are LightCraft 0.21.1's own JPEG exports, 24 Temp values; the window shown is its own.",
+      "source": "src/darkroom/develop.ts"
+    },
+    {
+      "text": "The photo, the kitchen, the baker, the slider graphic, and the orange lamp light are the sprint's drawing; no camera took anything. A sprint agent chose the value, not Moody's agent.",
+      "source": "src/cake/stage.html"
+    },
+    {
+      "text": "Ask a chat to film why. Not tried with a real account.",
+      "source": "https://moody.tools/ai-video-maker/"
+    }
+  ],
+  "cta": {
+    "angle": "callback",
+    "words": "Got an orange birthday photo? Ask a chat to film why.",
+    "at": 22.1
+  },
+  "takeaway": "After this, you know why photos by lamplight come out orange.",
+  "credits": [
+    "Music: recorded piano, bass, and nylon guitar (MuseScore General, MIT with parts in the public domain)"
+  ],
+  "seconds": 27.8,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/cake/render.sh <empty work folder>"
+}

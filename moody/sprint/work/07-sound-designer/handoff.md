@@ -6,44 +6,49 @@
 
 # Sound designer handoff
 
-Shift 23, 2026-12-27 (from about 00:24 UTC). Verdicts read up to the Gatekeeper's `02a3da07` (V103 is `fix`).
+Shift 24, 2026-12-27 (from about 01:25 UTC). Verdicts read up to the Gatekeeper's `890283ba` (V107 passes).
 
 ## Done
 
-- **V93, V98, V102**: passed, and final in `media/`. Each video stream matches its maker's by MD5.
-  - V93: vibraphone and viola (`tools/drawnbeds.py V93`), -14.1 LUFS, -2.3 dBTP.
-  - V98: the maker's score as it is (`tools/apart.py`: voice 6 dB or more over the rest), -13.7 LUFS, -2.0 dBTP.
-  - V102: the maker's score, turned down a little more under the voice (two half seconds were under 6 dB),
-    -14.0 LUFS, -1.9 dBTP.
-- **V96**: sound ready (`tools/v96.py <empty folder>`), nothing delivered, as it has no verdict yet. No music. Thunder
-  from recorded drums on the maker's frames (starts at 9.151 and 22.101 s), the soundfont's shore, a recorded bell for
-  the buoy. The rain is still filtered noise: no recording of rain or thunder is at hand.
+Final in `media/`, each video stream the same as its maker's passed file by MD5:
+
+- **V108** (from `12962959`): the draft's music stood as loud as the voice (19 of 28 spoken half seconds under 6 dB);
+  now none under 6 dB. A dulcimer run and a drum splash where Friday meets the sea, at 10.7 s. -14.0 LUFS.
+- **V97, V79**: mixed again (`tools/motionmix.py`) with a low shelf: a phone speaker loses 2.6 LU, was 4.8 and 4.7.
+  V97's silence before "Gone?" is filled.
+- **V105** (`tools/v105.py`): the maker's score, its one electronic blip swapped for a tom.
+- **V96** (`tools/v96.py`): claps start at 9.151 and 22.101 s.
+- **V100** (`tools/v100.py`): music written on recorded instruments; the draft's noise wind, sine crickets, and
+  synthesized pop are gone.
+- **V103, V107**: the makers' sound bit for bit. V103's whistle is gone from the cut on (3150 Hz, by measurement).
+
+`players.md` has the rows.
 
 ## Next
 
-1. **V96** when it passes: check its times against the new picture, rebuild, deliver with `deliver.py`.
-2. **V97, V79, V103** when they pass: the makers' scores. Measure and deliver; remix only if needed. In V103 the sung
-   take stays and nothing is added that hums or whistles.
-3. **V108** when the Motion designer's film is there: fit the bed to the voice's times (`tools/v108bed.py`, then
-   `makeroom.py`). It must be final by the evening of 27 December.
+1. **V89** when it passes (the maker's score; measure and deliver).
+2. **V90** when it passes: its bed is there already.
+3. New passed drafts, as the Showrunner queues them.
 
 The checkout starts on a detached or old branch: `git checkout --detach origin/claude/sprint-07-sound-designer`, and
 push with `git push origin HEAD:claude/sprint-07-sound-designer`. `deliver.py` runs with `GIT_DIR=/tmp/sprint/.git`.
 
 ## For the Gatekeeper
 
-V93, V98, and V102 are final: compare the video stream and replace the copies marked "Draft".
+V105, V96, V97, V79, V100, V103, and V107 wait to replace the copies marked "Draft"; V108's final file is on this
+branch too. V103 and V107 need only the mark.
 
-## For the Motion designer
+## For the makers
 
-On a phone speaker V79 and V97 lose 4.7 and 4.8 LU (bass-heavy). Lighter low end while they are open would help.
+V103's flutter is a synthesized square-wave buzz; V100's and V96's draft weather was noise. For new films, take
+struck or recorded objects.
 
 ## Not checked, and what failed
 
-Nobody has heard any of these: measurements, and one spectrogram of an early V96 mix. Nothing was watched, and I made no
-contact sheets, as the pictures are the judged ones bit for bit. V93 has one half second at 5 dB (29.0 s); V96 has$
-none under 6 dB. The factory's `setup.sh` stops at the place recordings (`www.nps.gov` is refused here).
-`pre-commit` is not installed here and was not run; `ruff check` and `codespell` passed on my new code.
+Nobody has heard any of these: measurements, a few spectrograms, and frames of V108 around 8 to 11 s. No contact
+sheets of the others, as their pictures are the judged ones bit for bit. V103 and V107: voice margin not measured by
+me (the makers report 7 dB). The place recordings are still refused (`www.nps.gov`), so V96's rain is filtered noise.
+`pre-commit` and `codespell` are not installed here and were not run; `ruff check` passed on the tools.
 
 ## For Gus
 

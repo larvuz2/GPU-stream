@@ -74,3 +74,18 @@ Free for the next films: flute, clarinet, viola, harp.
 | V96 | none: recorded drums for thunder, a bell, the soundfont's shore; rain from noise | 13 dB, 0 of 35 | ready, waits for the picture |
 
 Vibraphone is now in V93 and V98: **for the next films** do not take it. Free: flute, oboe, viola, harp, dulcimer, banjo.
+
+## Added in shift 24
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V108 | oboe, nylon guitar, dulcimer | 1 dB, 19 of 28 in the draft; 13 dB, 0 of 45 now | final |
+| V97 | the maker's kalimba, marimba, shaker; a held cello and viola under the quiet | 16 dB, 0 of 39 | final; a phone speaker loses 2.6 LU, was 4.8 |
+| V79 | the maker's score | 15 dB, 0 of 47 | final; a phone speaker loses 2.6 LU, was 4.7 |
+| V105 | the maker's: accordion, upright bass, pizzicato, clarinet, strings, celesta, marimba | 11 dB, 4 of 37, each where a snap meets a word | final |
+| V96 | none: recorded drums for thunder, a bell, the soundfont's shore; rain from noise | 13 dB, 0 of 35 | final |
+| V100 | felt piano, pizzicato, vibraphone, harp, celesta, cello | 12 dB, 0 of 36 | final |
+| V103 | none: the sung take | not measured apart | final, the maker's sound |
+| V107 | the maker's: felt piano, upright bass, nylon guitar | not measured apart | final, the maker's score |
+
+Felt piano and vibraphone are in V100 and V98: **for the next films** take neither. Free: flute, oboe, viola, banjo, clarinet.
