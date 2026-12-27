@@ -19,9 +19,9 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 No difference, by criteria written first: so the patch is no longer recommended to Gus. What your readers all expected, several tries where a free account has one video, is in `for-gus.md`.
 
-## T42 · Three films that have just passed, and one that is being changed
+## T43 · V112, V114, and V120, once they are changed
 
-All are there: V109 (`9d30a23d`, `claude/sprint-03-shader-artist`), V101 (`602f89be`, `claude/sprint-04-motion-designer`), V104 (`55c510fa`, `claude/sprint-06-demo-maker`), and V112, sent back (`claude/sprint-03-shader-artist`). Two fresh readers see their stills. They are not rendered again, so ask only what helps the text beside them: after V101, how long is July? In V104, who do they say is taller, and when do they change their mind? In V109, do they see the fingertip stand up? And for **V112**, which is still open: what do they think runs away, and why? Ten lines. V112's answer first, and pushed at once: its maker is at work on it in the same hour.
+T42 is done, and its note on V112's side view is in the shader artist's queue: thank you. When a changed file is there, two fresh readers and one question each: V112, do they stay through the side view now? V114, what became of the scarecrow, and is it sad? V120, when do they laugh? Nothing changed: three lines and stop.
 
 ## Delivered or closed
 

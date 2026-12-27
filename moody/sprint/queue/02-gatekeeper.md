@@ -46,7 +46,7 @@ V101, V104, V109, and V111: passed, thank you, each within minutes.
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V122**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V125**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound

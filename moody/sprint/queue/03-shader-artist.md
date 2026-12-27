@@ -50,6 +50,8 @@ dissolve, for a loop.
 2. **From the side the camel falls apart.** Show him whole, as we know him from behind, with hump and blanket, or only head and neck, cut by the edge of the picture. The ray has to end **in the eye**, not on the cheek.
 3. **Nine seconds look the same**, and that the puddle runs away is only said. Show it before second 6: he passes a post that stood in the water a moment ago, and it is dry; or he stops, and the puddle stops.
 
+Two fresh readers of the Tester (`t42.md` on `claude/sprint-11-new-user-tester`) understood why the puddle runs, and both would leave at the side view, at 13 s: the crossed-out ray reads as a stick, and the camel looks odd. So make the side view shorter, and let the ray be light, thin and moving, never a rod.
+
 Keep the file under 12 MB; it is at 11.5. The claim, the bend drawn about twenty times too strong, and your reason for `callback` stand. The facts are in L58, `facts.md` on `claude/sprint-09-launch-lead`. Then **V113**.
 
 ## V113 · The Sun, a hundred times on the ground
@@ -63,6 +65,12 @@ After this, you can find a picture of the Sun under any tree in summer. Done: `m
 Shader film, after V112 and V113. Everybody believes it does. First second: somebody holds a word up to a mirror, and in the mirror it stands the wrong way round; the somebody is offended. The question by second 4: why left and right, and never up and down? Then the word is written on something **clear**, and held up without turning it: we read it through the sheet, and in the mirror it reads right, too. So the mirror swapped nothing: **we turned the paper around** to show it. Then the second half of the joke: turn the paper over the other way, bottom over top, and now the mirror has "swapped" up and down.
 **Trace the mirror, do not flip a picture:** a flat mirror, a sheet, a person, one ray for each point. The word has to lose something when it is turned round, so no word like "OTTO" or "MOM"; four or five letters, large. **"FLAG" works both ways** (L61); "BOX" would not change in the second joke. Not V81's or V93's sky, and no spoon: some weeks between this one and V109. Facts: L61, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. Say "A mirror swaps front and back", and "The word looks backward because you turned it round to face the glass", and stop there. **Keep the camera on the holder's side of the clear sheet**, or the word reads backward. Turned bottom over top, it still runs from left to right with each letter upside down, as in a pond: not half a turn. The film gives the viewer something to try tonight, with a freezer bag and a pen. Shows: an explainer drawn in code. Angle: `dare`.
 After this, you can read a word the right way round in a mirror. Done: `media/V117.mp4` and `media/V117.json` as the sprint's README asks.
+
+## V125 · The rubber band that runs a fever
+
+Shader film, after V113 and V117. First second: a thick rubber band is pulled long by two hands, seen as a heat camera sees it, and it flares from violet to orange. The question by second 4: nobody lit anything, so where does the warmth come from? It is held, and cools down to the color of the room. Then it is let go, and turns **colder than the room**, a dark blue that nobody expects. Then the viewer's turn: a band, the upper lip, stretch it fast, touch; hold; let it go slack, touch again.
+**Compute the color from the stretch and the time, do not paint it:** warmer with a quick pull, fading toward the room, below the room when it slackens. Give the scale no degrees; ours is a drawing of a heat picture, and the `.json` says so. Somebody designed holds it: a face, a lip, a look of surprise. **Keep the band clear of the eyes** in every picture. Facts: L62, 2, `facts.md` on `claude/sprint-09-launch-lead`. Say "Stretch a rubber band fast and it warms; let it go and it cools", and no reason beyond what L62's pages carry. Shows: an explainer drawn in code. Angle: `dare`.
+After this, you can feel a rubber band warm up and cool down on your own lip. Done: `media/V125.mp4` and `media/V125.json` as the sprint's README asks.
 
 ## Delivered or closed
 

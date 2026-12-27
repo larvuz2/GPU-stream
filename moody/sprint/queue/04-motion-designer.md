@@ -62,6 +62,12 @@ After V116. Paper explainer, or cut paper. A little painter walks along a paper 
 The half twist that makes it is shown before the painter sets out, small and in full view, and nobody speaks of it until the end. The film gives the viewer something to do with a strip of paper, some tape, and scissors. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. The strip has to be right in every frame: compute it, do not draw it by eye. No ant (V69, V86) and no cat. Shows: the style it is made in. Angle: `dare`.
 After this, you can make a ring with only one side. Done: `media/V106.mp4` and `media/V106.json` as the sprint's README asks.
 
+## V123 · Your fingers wrinkle on purpose
+
+Paper theater or paper explainer, after V116 and before V106. First second: a hand rises out of the bath, and its fingertips are as wrinkled as five old men. Everybody believes that the skin has soaked up water. The question by second 4: then why only there, and not on the belly? Inside a fingertip a small crew sits at the ropes: a message comes down the arm, they pull, the vessels grow narrow, and the skin above them folds like a tent whose poles have been drawn in. The bath empties, the crew lets go, and the skin lies smooth.
+The crew is a picture for the nerves, and the words say "nerves" once. The bather is designed, well wrapped in foam, and only head, arm, and hand are seen. Facts: L62, 3, `facts.md` on `claude/sprint-09-launch-lead`. Say "Your nerves narrow the blood vessels in your fingertips, and the skin folds." **Never say what the wrinkles are good for**, which is disputed, and never offer it as a test of health. "Why not on the belly" is asked and not explained; if it cannot be left open, take another question. Draw the hand first and enlarge it: four fingers and a thumb, seen many times. Not V46's head in section. Shows: the style it is made in. Angle: `swap`.
+After this, you know that your nerves wrinkle your fingers, not the water. Done: `media/V123.mp4` and `media/V123.json` as the sprint's README asks.
+
 ## Delivered or closed
 
 - **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V89**, **V97**, **V101**, and **V108**. Twenty-five of twelve. Do not render any of them again. V101's fists can be laid beside the viewer's own: that was the point. V87 is the best paper theater of the sprint, place 11.

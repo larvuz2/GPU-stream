@@ -71,6 +71,12 @@ Code film. A story, so it goes before V110. A plant stands in a bright window, a
 **The armchair and the accordion are in the picture from the first second**, and nobody mentions them. The lean always points at the armchair, never merely away from the light: draw one line on your sheet and check it. It is a fable: no line says that plants do this. One search found a film about a widow and her fern, whose plant turns wicked: ours is kind from first to last. The plant has a character and no face: stem, leaves, and timing do it. No cat, no rain. Shows: a film drawn by code. Angle: `swap`. The story says something true: one grows toward whoever stays.
 Done: `media/V118.mp4` and `media/V118.json` as the sprint's README asks.
 
+## V124 · Two notepads that will not come apart
+
+Code film, after V121 and V118; the stories go first. First second: two strong people lie almost flat in the air, each pulling at one end of the same small thing. It is two notepads, their pages shuffled into each other, with no glue. The question by second 4: what holds them? Then into the pages: each presses on the next, and the harder they pull, the harder the pages press. They pull harder still, and that is the joke: they are the glue. The end needs no strength at all: a child comes along, and turns the pages out one by one, like reading.
+**The end is ours; try it in thought first:** it says only that pages leave one at a time when nobody pulls. Two pads, no brand, and no weight: it grows steeply with the number of pages, and thin pads do come apart. Many know this from television with phone books: never "new", no cars, no tanks. Facts: L62, 5, `facts.md` on `claude/sprint-09-launch-lead`. Say "Your pull presses the pages together, and every page adds friction." Not V105's kitchen and cook. Shows: a film drawn by code. Angle: `callback`.
+After this, you can lock two notepads together with nothing but their pages. Done: `media/V124.mp4` and `media/V124.json` as the sprint's README asks.
+
 ## Delivered or closed
 
 - **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V90, V94, V98, V102, and V105 twenty-three of ten. Five of them are among the first ten: V82 (4), V105 (6), V90 (8), V102 (9), V98 (10). **V31** went to the Demo maker.
