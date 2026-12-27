@@ -23,8 +23,9 @@ import soundfile
 
 from finalmix import RATE, deliver, fetch_at, fit, open_film
 from struck import strike
+from v129 import trimmed
 
-COMMIT = "3a1c1c41"
+COMMIT = "9e0a5f9b"
 SECONDS = 30.0
 
 
@@ -46,11 +47,15 @@ def main(work: Path, commit: str = COMMIT) -> None:
 
     voice = np.zeros((count, 2))
     hit, place = band.hit, band.place
-    struck = {"elec_blup": strike(band, "high bongo", 1.3, 0.2), "elec_ping": hit("perc_bell", 1.6, 0.4)}
+    blup = strike(band, "high bongo", 1.3, 0.2)
 
     def recorded(name: str, pitch: float = 1.0, seconds: float | None = None) -> np.ndarray:
-        """`band.hit`, with the electronic samples struck instead."""
-        return struck[name] if name in struck else hit(name, pitch, seconds)
+        """`band.hit`, with the electronic samples struck instead; a ping's bell keeps its pitch and length."""
+        if name == "elec_blup":
+            return blup
+        if name == "elec_ping":
+            return hit("perc_bell", pitch, seconds)
+        return hit(name, pitch, seconds)
 
     def apart(total: np.ndarray, sound: np.ndarray, at: float, gain: float | None = None) -> None:
         """`band.place`, keeping the lines, which carry no gain, out of the music."""
@@ -67,7 +72,8 @@ def main(work: Path, commit: str = COMMIT) -> None:
     finally:
         band.hit, band.place = hit, place
     bed = fit(soundfile.read(work / "music.wav", always_2d=True)[0], count)
-    deliver(work, "V128", voice, bed)
+    # the voice's peaks are held so that the master can reach -14 LUFS; both come down together
+    deliver(work, "V128", trimmed(voice * 0.8), bed * 0.8)
 
 
 if __name__ == "__main__":
