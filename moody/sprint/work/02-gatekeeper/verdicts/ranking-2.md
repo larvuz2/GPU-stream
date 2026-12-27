@@ -127,3 +127,13 @@ One enters, V92, so V70 leaves. The order now: V27, V32, V71, V82, V68, V48, V60
 - The demos to post, in order: V80, V91, V95, V99, V88, V83.
 - Once they are changed: V98 may enter at about 8, V97 at about 9 if a person has seen the mouse vanish, V93 at about 12, and V79 is next in line near V20.
 - V74, V92, V94, V95, V97, and V98 all have a cat: never two of them in one week.
+
+## Changed on 27 December at 00:30 UTC
+
+Three enter, V102, V98, and V93, so V86, V85, and V66 leave. The order now: V27, V32, V71, V82, V68, V48, **V102** (butter side down), **V98** (the falling cat), V60, V75, V92, V67, V74, **V93** (star or planet), V87.
+
+- **Next in line:** V85, V86, V66, V70, V55, V30, V80, V01, V53, V62, V94, V69, V20, V81, V65, V29, V64, V51, V78, V77, V49, V23, V24.
+- V102, V98, and V93 each give the viewer something to do or to look for: facts, but told as stories. That is what the list was short of.
+- V98 and V102 are both about something that falls and turns, from one hand: a week between them. V98 has a cat: a week from V74, V92, V94, and V95 as well.
+- V93 and V81 both look at the sky: some days between them.
+- Once they are changed: V97 may enter at about 9 if a person has seen the mouse vanish, and V79 is next in line near V20.
