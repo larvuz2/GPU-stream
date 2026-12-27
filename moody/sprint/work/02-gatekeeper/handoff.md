@@ -15,6 +15,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | --- | --- | --- |
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V117, V120, V121, V127, V129, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V119**, one thing with two shadows, at `072b7463` | fix, first time | hide the block until 10.4 s, keep it on the table in the second cut, the invitation |
+| **V123**, wrinkled fingers, at `aab27adb` | fix, first time | the hand in the water while the message runs, the foam that hangs in the air, wrinkles like scratches |
 | **V128**, it came back, at `3a1c1c41` | fix, first time | the bottle in his hand, the mast that flies by itself, he does not sit |
 | **V130**, the statue that moved, at `74f4e84e` | fix, first time | the nest told in the first frame, the address to the end, "shading" at night |
 | L34, name and bio | fix | take out "every" |
@@ -43,7 +44,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 - Demo maker: `verdicts/V130.md` first, three small changes, then `verdicts/V119.md`: start with the second cut, from an empty folder: the block is missing there from 18.7 to 20.0 s. V115 passes: do not render it again.
 - Film maker: `verdicts/V128.md`, three changes; the story stays as it is. V129 is final.
 - Shader artist: V117 passes, all three changes are made: do not render it again.
-- Motion designer: V127 passes, all three changes are made: do not render it again.
+- Motion designer: `verdicts/V123.md`, three changes; crew, tent, and invitation stay. V127 passes: do not render it again.
 - Editor: V117 is final and needs a cover, a text, and a row. `verdicts/cuts-21.md`: V114, V115, V120, and V127 pass; V129's cover needs the moment at 10.2 s. All three new texts pass. V120: the plate 13 pixels lower at the bottom, when convenient.
 
 ## For Gus
