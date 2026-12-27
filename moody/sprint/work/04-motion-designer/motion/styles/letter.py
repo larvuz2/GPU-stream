@@ -35,8 +35,10 @@ GREEN = (112, 148, 92)
 WHITE = (255, 252, 244)
 
 # Seconds, cut to the voice.
-WRITE, AWAY, TRAIN, SHIP, LANDS, ANSWER, ANGRY, LESS, FLOWER = 2.1, 3.7, 4.86, 5.38, 6.22, 7.5, 9.45, 10.1, 10.75
-RIVER, STEP, ROOM, TOOT, PEN, AGAIN = 12.25, 14.05, 16.05, 18.15, 19.4, 22.55
+WRITE, AWAY, TRAIN, SHIP, LANDS, ANSWER, ANGRY, LESS, FLOWER = 2.1, 3.7, 4.86, 5.38, 6.22, 7.5, 9.45, 10.1, 12.23
+RIVER, STEP, ROOM, TOOT, PEN, AGAIN = 15.15, 17.35, 19.35, 21.45, 22.7, 25.85
+# The making up: her nail, the flower pressed, his opening it, and the answer.
+NAIL, OPENS, TEA = 10.85, 13.45, 14.1
 
 
 def ease(u: float) -> float:
@@ -571,13 +573,17 @@ def travel(t: float) -> np.ndarray:
 def rounds(t: float) -> np.ndarray:
     """His long answer, then three rounds: fury, a flat face, and a pressed flower."""
     if t < ANGRY:
-        u = span(t, ANSWER + 0.5, ANGRY - ANSWER - 0.5)
-        if t < ANSWER + 0.5:
+        u = span(t, ANSWER + 0.65, ANGRY - ANSWER - 0.65)
+        if t < ANSWER + 0.65:
             s = Sheet((770, 930, 1.45))
             rooms(s, t)
             pictures(s, t, -9)
-            man(s, 800, FLOOR, "shock" if t < ANSWER + 0.15 else "angry", t, [(-150, -240), (40, -190)])
-            envelope(s, 640, FLOOR - 245, 170, "To No. 7", -6 + 4 * math.sin(t * 30))
+            read = t < ANSWER + 0.45
+            man(s, 800, FLOOR, "happy" if t < ANSWER + 0.25 else "shock" if read else "angry", t, [(-150, -215), (40, -205)])
+            y = FLOOR - 190
+            s.rect(540, y - 100, 790, y + 60, WHITE, 8, 4)
+            s.text("TOO LOUD!", 665, y - 25, 42, RED, -4)
+            s.stroke([(570, y + 20), (650, y + 12), (755, y + 24)], INK, 6)
             return s.img
         s = Sheet((540, 930, 1.0))
         land(s, t)
@@ -586,36 +592,90 @@ def rounds(t: float) -> np.ndarray:
         p = ROUTE[::-1][int(u * (len(ROUTE) - 1))]
         rider(s, "ship" if 0.29 < u < 0.6 else "train" if 0.6 <= u < 0.77 else "van", p, t, 0.85, 0.25, -1, "tired")
         return s.img
+    return peace(t)
+
+
+def nail(s: Sheet, x, y, size: float, angle: float = 0.0) -> None:
+    """A big iron nail, its head at `x`, `y`."""
+    a = math.radians(angle)
+    tip = (x + size * math.sin(a), y + size * math.cos(a))
+    s.stroke([(x, y), tip], INK, size * 0.16)
+    s.stroke([(x, y), tip], (170, 176, 190), size * 0.09)
+    s.oval(x, y, size * 0.24, size * 0.09, (170, 176, 190), 2, 3, -angle)
+
+
+def peace(t: float) -> np.ndarray:
+    """Fury, a nail for her picture, a flower pressed flat, and the answer to it.
+
+    Every close shot keeps the house number below the caption, so it says whose room this is.
+    """
     scratch = math.sin(t * 40)
     if t < LESS:
         # Round one, hers: the pen nearly tears the paper.
-        s = Sheet((250 + 6 * scratch, 1030, 1.9))
+        s = Sheet((250 + 6 * scratch, 935, 1.7))
         rooms(s, t, 4)
         woman(s, 250, FLOOR, "angry", t, [(-70, -150), (60 + 30 * scratch, -185)])
         envelope(s, 250, FLOOR - 130, 240, "", -5)
         s.stroke([(190 + 20 * k + 16 * scratch * (-1) ** k, FLOOR - 95 - 50 * (k % 2)) for k in range(7)], INK, 9)
         s.stroke([(315 + 30 * scratch, FLOOR - 185), (365 + 30 * scratch, FLOOR - 270)], INK, 13)
-    elif t < FLOWER:
-        # Round two, his: one plain line.
-        s = Sheet((815, 1030, 1.9))
+    elif t < NAIL:
+        # Round two, his: one plain line, and something small goes in with it.
+        s = Sheet((815, 935, 1.7))
         rooms(s, t)
-        man(s, 820, FLOOR, "flat", t, [(-70, -150), (40 + 14 * math.sin(t * 12), -175)])
+        down = span(t, LESS + 0.25, 0.35)
+        man(s, 820, FLOOR, "flat", t, [(-70, -150), (110, -330 + 150 * down)])
         envelope(s, 790, FLOOR - 125, 240, "", 3)
         s.stroke([(730, FLOOR - 95), (850, FLOOR - 95)], INK, 7)
-        s.stroke([(860 + 14 * math.sin(t * 12), FLOOR - 175), (890 + 14 * math.sin(t * 12), FLOOR - 260)], INK, 13)
-    elif t < FLOWER + 0.7:
-        # Round three, hers: a flower laid into the letter.
-        s = Sheet((250, 1030, 1.9))
+        nail(s, 930 - 110 * down, FLOOR - 390 + 210 * down, 100, -20 + 90 * down)
+    elif t < FLOWER:
+        # The nail goes into her wall, the boat goes back up, and she looks at it.
+        s = Sheet((270, 950, 1.6))
         rooms(s, t)
-        down = span(t, FLOWER, 0.3)
-        woman(s, 250, FLOOR, "soft", t, [(-70, -150), (50, -240 + 90 * down)])
-        envelope(s, 250, FLOOR - 120, 240, "", 0)
-        blossom(s, 290, FLOOR - 270 + 130 * down, 40)
+        picture(s, 100, FLOOR - 60, 130, 0, -18)
+        hung = span(t, NAIL + 0.45, 0.35)
+        look = t > NAIL + 0.85
+        tap = max(0.0, math.sin((t - NAIL) * 22)) if t < NAIL + 0.45 else 0.0
+        woman(s, 345, FLOOR, "happy" if t > NAIL + 1.05 else "soft" if look else "flat", t,
+              [(-200 + 130 * float(look), -420 + 270 * float(look) + 40 * tap), (50, -160)], -1)
+        nail(s, 140 + 14 * tap, 790, 70, 70)
+        picture(s, float(mix(255, 150, hung)), float(mix(FLOOR - 200, 850, hung)), 150, 1, (1 - hung) * 18 + 4 * math.sin(t * 9) * (t < NAIL + 1.1))
+        if t < NAIL + 0.45:
+            grip = (145, 910 + 40 * tap)
+            s.stroke([grip, (185 - 8 * tap, 790 + 12 * tap)], WOOD, 16)
+            s.rect(152 - 8 * tap, 762 + 12 * tap, 222 - 8 * tap, 802 + 12 * tap, (110, 116, 130), 6, 3)
+            s.oval(*grip, 20, 19, SKIN, 0, 3)
+    elif t < OPENS:
+        # The flower, large, laid on the paper and pressed flat under a heavy book.
+        s = Sheet((250, 940, 1.7))
+        rooms(s, t)
+        picture(s, 150, 850, 150, 1, 0)
+        u = t - FLOWER
+        press = span(u, 0.45, 0.2) - span(u, 0.85, 0.2)
+        woman(s, 250, FLOOR, "soft", t, [(-120, -190), (120, -190)])
+        s.rect(100, FLOOR - 235, 400, FLOOR - 35, WHITE, 10, 4)
+        flat = span(u, 0.6, 0.05)
+        down = span(u, 0.0, 0.35)
+        blossom(s, 262, FLOOR - 322 + 150 * down + 10 * flat, 58 + 14 * flat)
+        if 0.3 < u < 1.15:
+            y = FLOOR - 420 + 250 * press
+            s.rect(130, y - 36, 390, y + 36, BLUE, 16, 5, 8)
+            s.rect(150, y + 14, 380, y + 30, WHITE, 0)
+    elif t < TEA:
+        # He opens it, and looks.
+        k = span(t, OPENS + 0.1, 0.3)
+        s = Sheet((820, 935, 1.7))
+        rooms(s, t)
+        man(s, 830, FLOOR, "flat" if t < OPENS + 0.3 else "soft", t, [(-110, -170), (90, -170)])
+        y = FLOOR - 150
+        s.poly([(700, y - 70), (820, y - 70 - 90 * k + 130 * (1 - k)), (940, y - 70)], (236, 226, 206), 4, 4)
+        blossom(s, 815, y - 60 - 80 * k, 46)
+        s.rect(700, y - 70, 940, y + 80, WHITE, 6, 4)
+        s.stroke([(700, y - 70), (820, y + 5), (940, y - 70)], INK, 4)
     else:
         # And the answer: he wears it, and asks her to tea.
-        s = Sheet((815, 960 + 30 * span(t, FLOWER + 0.7, 0.5), 1.75))
+        s = Sheet((815, 935, 1.7 + 0.08 * span(t, TEA, 0.8)))
         rooms(s, t)
-        up = span(t, FLOWER + 0.75, 0.25)
+        up = span(t, TEA, 0.25)
         man(s, 850, FLOOR, "happy", t, [(-160, -180 - 30 * up), (-70, -150 - 30 * up)], -1, True)
         x, y = 720, FLOOR - 160 - 30 * up
         envelope(s, x, y, 230, "", -4)
@@ -630,7 +690,7 @@ def river(t: float) -> np.ndarray:
     s = Sheet((540, 930 + 20 * k, 1.0 + 0.05 * k))
     land(s, t)
     red_line(s, 1, 40 + 66 * k, False, t, 1)
-    p = route(0.72 + 0.16 * (t - RIVER) / 1.8)
+    p = route(0.72 + 0.16 * (t - RIVER) / 2.2)
     rider(s, "ship", p, t, 0.95, 0.75, 1, "tired")
     for j in range(5):
         v = (t * 0.5 + j / 5) % 1
@@ -714,13 +774,13 @@ def resting(t: float) -> np.ndarray:
     if t < PEN:
         arm(s, (x + 36, FLOOR - 255), (x + 60, FLOOR - 170), NAVY)
     else:
-        wx = 30 * math.sin(t * 21) * (t < 21.6)
+        wx = 30 * math.sin(t * 21) * (t < 24.9)
         s.poly([(x + 16, FLOOR - 262), (x + 250, FLOOR - 278), (x + 262, FLOOR - 130), (x + 28, FLOOR - 118)], WHITE, 14, 4)
         words = "To No. 8"[: int(np.clip((t - PEN - 0.4) * 6, 0, 8))]
         if words:
-            s.text(words, x + 138, FLOOR - 226, 48, RED, -3)
+            s.text(words, x + 164, FLOOR - 228, 42, RED, -3)
         for j in range(3):
-            if t > 20.9 + 0.25 * j:
+            if t > 24.2 + 0.25 * j:
                 s.stroke([(x + 48, FLOOR - 190 + 22 * j), (x + 130, FLOOR - 196 + 22 * j + 6 * math.sin(j)), (x + 232, FLOOR - 196 + 22 * j)], INK, 6)
         arm(s, (x + 36, FLOOR - 255), (x + 150 + wx, FLOOR - 138), NAVY)
         s.stroke([(x + 150 + wx, FLOOR - 140), (x + 196 + wx, FLOOR - 218)], INK, 11)

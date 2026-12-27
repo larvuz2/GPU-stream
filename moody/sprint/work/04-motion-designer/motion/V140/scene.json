@@ -120,14 +120,29 @@
     "off": -2
    },
    "until": {
+    "word": "a",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Angry. Less angry."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "a",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
     "word": "red",
     "nth": 0,
     "off": -4
    },
-   "text": "Angry. Less angry.\nA pressed flower."
+   "text": "A pressed flower."
   },
   {
-   "id": "c6",
+   "id": "c7",
    "kind": "caption",
    "at": {
     "word": "red",
@@ -142,7 +157,7 @@
    "text": "The red line grows\nas thick as a river."
   },
   {
-   "id": "c7",
+   "id": "c8",
    "kind": "caption",
    "at": {
     "word": "so",
@@ -157,7 +172,7 @@
    "text": "So she carries\nher box one step,"
   },
   {
-   "id": "c8",
+   "id": "c9",
    "kind": "caption",
    "at": {
     "word": "worn-out",
@@ -172,7 +187,7 @@
    "text": "and the worn-out\npostman gets her room."
   },
   {
-   "id": "c9",
+   "id": "c10",
    "kind": "caption",
    "at": {
     "word": "what",
@@ -187,7 +202,7 @@
    "text": "What comes through\nyour wall?"
   },
   {
-   "id": "c10",
+   "id": "c11",
    "kind": "caption",
    "at": {
     "word": "type",
@@ -202,7 +217,7 @@
    "text": "Type that racket\ninto a chat and watch\na noisy cartoon."
   },
   {
-   "id": "c11",
+   "id": "c12",
    "kind": "caption",
    "at": {
     "word": "open",

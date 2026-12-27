@@ -5,14 +5,14 @@
  "feature": "motion videos made in a chat",
  "takeaway": "After this, you know that the longest way can be the one to the next door.",
  "claims": [],
- "cta": {"angle": "swap", "words": "What comes through your wall? Type that racket into a chat and watch a noisy cartoon.", "at": 18.16},
+ "cta": {"angle": "swap", "words": "What comes through your wall? Type that racket into a chat and watch a noisy cartoon.", "at": 21.46},
  "credits": [
   "Voice: Kokoro (af_bella)",
   "Music: trumpet, pizzicato, accordion, celesta, bassoon, trombone, harp, slow strings, and clarinet of MuseScore General (MIT), played by band.py",
   "Objects: Sonic Pi samples (CC0)",
   "Lettering: Arvo (OFL)"
  ],
- "seconds": 25.4,
+ "seconds": 28.7,
  "sound": "draft",
  "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V140"
 }
