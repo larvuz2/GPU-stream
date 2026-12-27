@@ -1785,7 +1785,7 @@ Check: Passed, with its final sound. Made for the first or last days of a month.
 
 ## V114 · What the crows built
 
-Headline: He gave away a sleeve
+Headline: He wanted company
 
 **English** (Shorts title: What the crows built)
 
@@ -1835,7 +1835,7 @@ Headline: Why won't it hold still?
 > No le quites el ojo a la colina. Una caricatura de sombras dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-Check: Passed with draft sound: waits for its mix. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
 
 ## V120 · The flight that is over before the sandwich
 
@@ -1853,7 +1853,7 @@ Headline: A one-minute flight?
 > De Westray a Papa Westray, 1.7 millas. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-Check: Passed with draft sound: waits for its mix. The two facts rest on search summaries only: open a source first (Guinness words it as the shortest domestic scheduled flight). Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. The two facts rest on search summaries only: open a source first (Guinness words it as the shortest domestic scheduled flight). Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
 
 ## V112 · The puddle that runs away
 
@@ -1871,7 +1871,7 @@ Headline: Water ahead?
 > ¿Adónde se fue? Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-Check: Passed with draft sound: waits for its mix. Best in a hot season. No source was opened. The bending is drawn far stronger than on a real road. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Best in a hot season. No source was opened. The bending is drawn far stronger than on a real road. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
 
 ## V113 · The Sun, a hundred times on the ground
 
@@ -1889,4 +1889,58 @@ Headline: Why are the spots round?
 > Mira bajo un árbol. Mira el suelo, nunca el Sol. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-Check: Passed with draft sound: waits for its mix. Keep the warning about the Sun in every version of the text. No source was opened. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+Check: Passed, with its final sound. Keep the warning about the Sun in every version of the text. No source was opened. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V115 · The wheel that rolls backward
+
+Headline: Forward or back?
+
+**English** (Shorts title: Why wheels run backward in films)
+
+> He races forward. His wheel turns backward.  
+> Which is lying? Watch the red spoke. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué las ruedas giran al revés en las películas?)
+
+> Él avanza. Su rueda gira hacia atrás.  
+> ¿Quién miente? Fíjate en el rayo rojo. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed, with its final sound. Post the file as it is, never recut: the trick needs its 30 pictures a second. Read against the `.json` and a frame every two seconds. Its sources were read only as search summaries: open one first. The film speaks its own invitation, so the post does not repeat it.
+
+## V127 · A better seat
+
+Headline: Can anybody see now?
+
+**English** (Shorts title: One big hat, then chairs for everybody)
+
+> One big hat. One borrowed cushion. Then chairs.  
+> Who can see now? A shadow cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Un sombrero grande y luego sillas para todos)
+
+> Un sombrero enorme. Un cojín prestado. Luego, sillas.  
+> ¿Y ahora quién ve? Una caricatura de sombras dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed with draft sound: waits for its mix. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
+
+## V129 · The wall
+
+Headline: A whole wall for one leaf?
+
+**English** (Shorts title: He built a wall over one leaf)
+
+> One leaf was one too many. So he built a wall.  
+> Keep an eye on his house. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Levantó un muro por una hoja)
+
+> Una hoja ya era demasiado. Así que levantó un muro.  
+> No pierdas de vista su casa. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed with draft sound: waits for its mix. Read against the `.json` and a frame every two seconds. The film speaks its own invitation, so the post does not repeat it.
