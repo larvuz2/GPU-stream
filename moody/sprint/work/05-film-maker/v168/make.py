@@ -29,10 +29,10 @@ TOP = 258
 TIPS = [7.55, 8.25, 8.95, 14.2, 14.9, 15.6, 18.35, 18.85]
 """When a lettered "tip" comes up, in film seconds, as `baby.cpp` draws them."""
 SPOKEN_AT = 24.9
-WORDS = "Loud night at home? In a chat, describe the din and watch it animated."
+WORDS = "Who keeps your house awake? Describe the noise in a chat; it becomes a cartoon."
 CARDS = [
-    (SPOKEN_AT, 26.6, ["Loud night at home?"]),
-    (26.6, SECONDS, ["In a chat, describe the din", "and watch it animated."]),
+    (SPOKEN_AT, 26.6, ["Who keeps your house awake?"]),
+    (26.6, SECONDS, ["Describe the noise in a chat;", "it becomes a cartoon."]),
 ]
 ADDRESS = 28.0
 """When moody.tools comes on, under the last words of the invitation."""

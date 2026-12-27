@@ -6,7 +6,7 @@
   "takeaway": "After this, you know what to try when more has not helped: less.",
   "cta": {
     "angle": "callback",
-    "words": "Loud night at home? In a chat, describe the din and watch it animated.",
+    "words": "Who keeps your house awake? Describe the noise in a chat; it becomes a cartoon.",
     "at": 24.9
   },
   "claims": [
@@ -34,7 +34,7 @@
     18.35,
     18.85
   ],
-  "mix_note": "No words until 24.9 s. Noise upon noise, then three soft taps: the wail from 0, a howl more at 1.15, a pane cracks 2.15; a song 3.2, a drum 4.6, the officer's trumpet 6.0 (the band has none, a flute stands in); 7.4 outside, `taps` are the lettered \"tip\"; 10.4 quiet room; the baby draws breath 10.8; the candlestick goes back 12.0 to 13.3; one eye closes 16.6, the other 17.4; an eye opens 19.75; light 20.7 to 22.5; handcuffs clink 23.05 and 23.18; everybody says shh 23.45.",
+  "mix_note": "No words until 24.9 s. Noise upon noise, then three soft taps: the wail from 0, a howl more at 1.15, a pane cracks 2.15; a song 3.2, a drum 4.6, the officer's trumpet 6.0 (the band has none, a flute stands in); 7.4 outside, `taps` are the lettered \"tip\"; he goes in over the sill 9.75 to 10.4; 10.4 quiet room, two asleep; the baby draws breath 10.8; the candlestick goes back 12.0 to 13.3; one eye closes 16.6, the other 17.4; an eye opens 19.75; light 20.7 to 22.5; handcuffs clink 23.05 and 23.18; everybody says shh 23.45.",
   "notes": "An animated short with a near name, Burglar Sitter, could not be opened from any machine here (the Scout's search); what its story is has not been checked.",
   "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v168/make.py --factory <moody/sprint/factory/tools> --reader <read_aloud.py>"
 }

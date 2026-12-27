@@ -36,6 +36,7 @@ static void word(const char *w, V at, float k, float al) {
             auto L = [&](float x0, float y0, float x1, float y1) {
                 line(at + V{x + x0, y0} * k, at + V{x + x1, y1} * k, (pass ? 8 : 13) * k, (pass ? 8 : 13) * k, pass ? CREAM : INK, 0, al);
             };
+            if (*c == 'z') L(8, -20, 42, -20), L(42, -20, 8, 30), L(8, 30, 42, 30);
             if (*c == 't') L(18, -46, 18, 22), L(18, 22, 34, 30), L(0, -20, 40, -20);
             if (*c == 'i') L(20, -18, 20, 30), L(20, -44, 20, -42);
             if (*c == 'p') L(8, -20, 8, 60), L(8, -16, 34, -20), L(34, -20, 48, 4), L(48, 4, 32, 30), L(32, 30, 8, 22);
@@ -130,7 +131,7 @@ static void cradle(V f, float s, float cry, float l, float right, V look = {0, 0
     for (int i = -2; i <= 2; i++) oval(P(i * 66.f, -130), 9 * s, 9 * s, CREAM, 2);
 }
 
-enum Kind { MOTHER, FATHER, BURGLAR, POLICE };
+enum Kind { MOTHER, FATHER, BURGLAR, POLICE, GRAN, BALD, BAKER, LANKY };
 struct Pose {
     float lean = 0;                     // how far the chest goes to the right of the hips
     V foot[2]{{-45, 0}, {45, 0}};
@@ -143,8 +144,9 @@ struct Pose {
 struct Held { V left, right, head; };
 /* A grown-up standing at `f`: `kind` gives the build, the clothes, and the head. Hands come back in stage units. */
 static Held person(Kind kind, V f, float s, const Pose &p, const Face &fc) {
-    static const float leg[4] = {180, 125, 90, 215}, body[4] = {190, 165, 135, 175}, wide[4] = {62, 92, 100, 48}, head[4] = {62, 66, 68, 58};
-    static const C cloth[4] = {MINT, BLUE, CREAM, NAVY};
+    static const float leg[8] = {180, 125, 90, 215, 100, 170, 140, 250}, body[8] = {190, 165, 135, 175, 140, 170, 210, 150},
+                       wide[8] = {62, 92, 100, 48, 74, 66, 118, 44}, head[8] = {62, 66, 68, 58, 66, 62, 70, 54};
+    static const C cloth[8] = {MINT, BLUE, CREAM, NAVY, rgb(0x9a5a96), rgb(0xd9a23c), rgb(0xf0c8c0), rgb(0x5f9a58)};
     auto P = [&](V q) { return f + q * s; };
     float w = wide[kind], r = head[kind] * s;
     oval(f + V{0, 4 * s}, (w + 40) * s, 17 * s, INK, 0, .3f);
@@ -153,14 +155,14 @@ static Held person(Kind kind, V f, float s, const Pose &p, const Face &fc) {
         float side = k ? 1.f : -1.f;
         V ft = P(p.foot[k]), h = hip + V{side * 28, 0} * s;
         V knee = joint(h, ft + V{0, -16 * s}, leg[kind] * .52f * s, -side * .6f);
-        C c = kind == FATHER ? CREAM : kind == MOTHER ? SKIN : IRON;
+        C c = kind == FATHER ? CREAM : kind == MOTHER || kind == GRAN || kind == BAKER ? SKIN : kind >= BALD ? cloth[kind] : IRON;
         line(h, knee, 26 * s, 19 * s, c, 3);
         line(knee, ft + V{0, -16 * s}, 19 * s, 13 * s, c, 3);
-        oval(ft + V{side * 14, -13} * s, 36 * s, 17 * s, kind == MOTHER ? CORAL : kind == FATHER ? HAIR : IRON, 3.5f);
+        oval(ft + V{side * 14, -13} * s, 36 * s, 17 * s, kind == MOTHER ? CORAL : kind == FATHER ? HAIR : kind == GRAN ? MINT : kind == BALD ? CORAL : kind == BAKER ? TEAL : kind == LANKY ? CREAM : IRON, 3.5f);
     }
     std::vector<V> trunk = {chest + V{-w * .75f, -34} * s, chest + V{0, -50} * s, chest + V{w * .75f, -34} * s, hip + V{w, -20} * s,
                             hip + V{w * .9f, 26} * s, hip + V{0, 38} * s, hip + V{-w * .9f, 26} * s, hip + V{-w, -20} * s};
-    if (kind == MOTHER) trunk[3] = hip + V{52, -26} * s, trunk[4] = hip + V{112, 100} * s, trunk[5] = hip + V{0, 116} * s, trunk[6] = hip + V{-112, 100} * s, trunk[7] = hip + V{-52, -26} * s;
+    if (kind == MOTHER || kind == GRAN || kind == BAKER) trunk[3] = hip + V{52, -26} * s, trunk[4] = hip + V{112, 100} * s, trunk[5] = hip + V{0, 116} * s, trunk[6] = hip + V{-112, 100} * s, trunk[7] = hip + V{-52, -26} * s;
     blob(trunk, cloth[kind], 4.5f);
     if (kind == BURGLAR)
         for (int i = 0; i < 4; i++) {
@@ -169,6 +171,10 @@ static Held person(Kind kind, V f, float s, const Pose &p, const Face &fc) {
         }
     if (kind == POLICE)
         for (int i = 0; i < 3; i++) oval(mix(chest, hip, i * .36f) + V{0, -6} * s, 9 * s, 9 * s, rgb(0xffc65c), 2.5f);
+    if (kind == BALD)
+        for (int i = 0; i < 14; i++) oval(mix(chest, hip, (i / 3) * .22f) + V{-36.f + (i % 3) * 36, -6} * s, 7 * s, 7 * s, CREAM);
+    if (kind == LANKY)
+        for (float x : {-22.f, 0.f, 22.f}) line(chest + V{x, -30} * s, hip + V{x * 1.3f, 24} * s, 4 * s, 4 * s, CREAM);
     V hands[2] = {P(p.hand[0]), P(p.hand[1])};
     V neck = chest + V{p.lean * .15f, -54} * s;
     V hd = neck + V{p.lean * .1f * s, -r * .8f};
@@ -213,6 +219,29 @@ static Held person(Kind kind, V f, float s, const Pose &p, const Face &fc) {
             line(hd + V{-.95f, -.62f} * r, hd + V{.95f, -.62f} * r, 11 * s, 11 * s, IRON, 2.5f);
             oval(hd + V{0, -1.08f} * r, r * .2f, r * .22f, rgb(0xffc65c), 2.5f);
         }
+    }
+    if (kind == GRAN) {  // curlers
+        for (int i = 0; i < 5; i++) {
+            V c = hd + unit(PI * (1.15f + .175f * i)) * (r * 1.02f);
+            oval(c, r * .3f, r * .25f, rgb(0xf08ab0), 3);
+            oval(c, r * .1f, r * .1f, CREAM);
+        }
+    }
+    if (kind == BALD) {  // round glasses and two tufts
+        for (float k : {-1.f, 1.f}) {
+            oval(hd + V{k * .98f, -.2f} * r, r * .24f, r * .3f, CREAM, 3);
+            arc(hd + V{k * .38f, -.1f} * r, r * .3f, r * .3f, 0, 2 * PI, 3 * s, INK);
+        }
+    }
+    if (kind == BAKER) {  // a sleep mask pushed up, and a braid
+        blob({hd + V{-1.0f, -.45f} * r, hd + V{-.5f, -1.15f} * r, hd + V{.5f, -1.15f} * r, hd + V{1.0f, -.45f} * r, hd + V{0, -.8f} * r}, HAIR, 3);
+        for (float k : {-1.f, 1.f}) oval(hd + V{k * .36f, -.82f} * r, r * .34f, r * .24f, TEAL, 3.5f);
+        for (int i = 0; i < 4; i++) oval(hd + V{1.0f + .06f * i, .05f + .34f * i} * r, r * .22f, r * .2f, HAIR, 3);
+    }
+    if (kind == LANKY) {  // a long pointed nightcap
+        V tip = hd + V{-1.6f, -1.5f} * r;
+        blob({hd + V{-.95f, -.55f} * r, hd + V{-.5f, -1.3f} * r, tip, hd + V{.3f, -1.5f} * r, hd + V{.96f, -.55f} * r, hd + V{0, -.72f} * r}, cloth[LANKY], 4);
+        oval(tip, r * .24f, r * .24f, rgb(0xffc65c), 3);
     }
     for (int k = 0; k < 2; k++) {
         float side = k ? 1.f : -1.f;
@@ -285,6 +314,11 @@ static void room(float day) {
     box(-900, 1500, 2000, 3000, mix(rgb(0x7a4a3a), NIGHT, .25f * (1 - day)), 4);
     for (int i = 0; i < 6; i++) line({-900, 1545.f + i * i * 16}, {2000, 1545.f + i * i * 16}, 3, 3, INK, 0, .35f);
     oval({540, 1590}, 430, 90, mix(TEAL, NIGHT, .2f), 3);
+    if (T >= 10.4f) {  // his sack, dropped empty under the window
+        V k{860, 1515};
+        blob({k + V{-95, 8}, k + V{-60, -28}, k + V{10, -36}, k + V{70, -14}, k + V{105, -40}, k + V{122, 2}, k + V{80, 16}, k + V{-20, 24}}, rgb(0xa8905c), 4.5f);
+        line(k + V{70, -30}, k + V{82, 8}, 5, 5, HAIR);
+    }
 }
 // Strokes of noise flying out to both sides of `c`, stronger with `k`.
 static void din(V c, float k, float r0) {
@@ -378,7 +412,7 @@ static void outside() {
     float sh = 6 * std::sin(T * 40);
     glow({820 + sh, 790}, 420, rgb(0xffd070), .35f);
     box(650 + sh, 560, 990 + sh, 1000, rgb(0xffd98a), 8);
-    baby_head({820 + sh, 960}, 105, 1.0f, 0, 0);
+    baby_head({820 + sh, 888}, 105, 1.0f, 0, 0);
     line({820 + sh, 560}, {820 + sh, 800}, 7, 7, WOOD, 2);
     box(600, 1000, 1040, 1045, rgb(0xd8b090), 4);
     for (int i = 0; i < 3; i++) {
@@ -390,15 +424,20 @@ static void outside() {
         for (float x = -180 + std::fmod(y, 132.f); x < 520; x += 170) line({x, y}, {x + 100, y}, 3, 3, INK, 0, .3f);
     box(-200, 1040, 620, 1085, rgb(0xd8b090), 4);
     float ph = (T - 7.55f) * PI / .7f, lift = u < 1 ? std::fabs(std::sin(ph)) : 0;
-    V f{mix(130.f, 490.f, u), 1040 - 26 * lift};
+    float dive = ease(9.75f, 10.38f);
+    V f{mix(mix(130.f, 490.f, u), 840.f, dive), mix(1040 - 26 * lift, 1330.f, dive * dive) - 170 * std::sin(dive * PI)};
     Pose p;
     p.crouch = 14 - 14 * lift, p.lean = 18 + 40 * peek;
     p.foot[0] = {-40, -60 * max(0.f, std::sin(ph)) * (u < 1)}, p.foot[1] = {40, -60 * max(0.f, -std::sin(ph)) * (u < 1)};
     p.hand[0] = {-135, -285}, p.hand[1] = {140, -270};
     Face fc{1, -.1f, 0, .6f, {.9f, std::fmod(T, 1.4f) < .7f ? -.6f : .1f}};
     V sack = f + V{-150, -170};
-    blob({sack + V{0, -90}, sack + V{34, -50}, sack + V{80, 30}, sack + V{40, 90}, sack + V{-60, 80}, sack + V{-75, 10}, sack + V{-20, -55}}, rgb(0xa8905c), 4.5f);
+    if (dive < .6f) blob({sack + V{0, -90}, sack + V{34, -50}, sack + V{80, 30}, sack + V{40, 90}, sack + V{-60, 80}, sack + V{-75, 10}, sack + V{-20, -55}}, rgb(0xa8905c), 4.5f);
     person(BURGLAR, f, 1.15f, p, fc);
+    if (dive > .35f) {  // inside the window now: the sill and the wall hide what is below
+        box(640, 1045, 1100, 1700, rgb(0x8a5a66), 0);
+        box(600, 1000, 1040, 1045, rgb(0xd8b090), 4);
+    }
     pop("tip", 7.55f, {200, 1180}, 1.0f);
     pop("tip", 8.25f, {330, 1220}, 1.0f);
     pop("tip", 8.95f, {440, 1180}, 1.0f);
@@ -433,6 +472,9 @@ static void freeze() {
     if (T > 13.2f) pop("shh", 13.25f, h.head + V{-30, -190}, .8f, .8f);
     sleeper(FATHER, {720, 1730}, 1);
     cradle({250, 1520}, 1.1f, .39f * breath, 1.0f, 1.0f, {1, -.3f});
+    pop("zz", 10.45f, {60, 1590}, .9f, 1.1f);
+    pop("zz", 11.2f, {880, 1620}, .9f, 1.1f);
+    pop("zz", 12.6f, {60, 1590}, .9f, 1.1f);
 }
 // Tip, tip, tip round the cradle, and the mouth closes.
 static void tiptoe() {
@@ -548,26 +590,26 @@ static void pram(V f, float s, C hood, int babies) {
 // His own door at night, and down the whole street the parents with prams; the officer last, with twins.
 static void queue_() {
     float out = ease(24.9f, 27.0f), walk = ease(27.2f, 30.0f);
-    float z = mix(1.55f, 1.0f, out);
+    float z = mix(1.3f, 1.0f, out);
     cam(mix(850.f, 540.f, out), 1540 - 580 / z, z);
     fill(NIGHT, rgb(0x2f6a78));
     for (int i = 0; i < 60; i++) oval({hash(float(i), 1) * 1200 - 60, hash(float(i), 2) * 900}, 3, 3, CREAM, 0, .3f + .3f * std::sin(T * 3 + i));
     oval({150, 640}, 50, 50, CREAM);
     for (int i = 0; i < 5; i++) {
         float x = i * 190.f - 60, hh = 300 + 190 * hash(float(i), 5);
-        box(x, 1430 - hh, x + 175, 1430, mix(rgb(0x8a5a66), NIGHT, .5f), 3);
-        poly({{x - 14, 1430 - hh}, {x + 88, 1330 - hh}, {x + 190, 1430 - hh}}, mix(rgb(0x8a5a66), NIGHT, .7f), 3);
-        box(x + 60, 1480 - hh, x + 110, 1540 - hh, i % 2 ? rgb(0xffd98a) : mix(NIGHT, TEAL, .5f), 3);
+        box(x, 1240 - hh, x + 175, 1240, mix(rgb(0x8a5a66), NIGHT, .5f), 3);
+        poly({{x - 14, 1240 - hh}, {x + 88, 1140 - hh}, {x + 190, 1240 - hh}}, mix(rgb(0x8a5a66), NIGHT, .7f), 3);
+        box(x + 60, 1290 - hh, x + 110, 1350 - hh, i % 2 ? rgb(0xffd98a) : mix(NIGHT, TEAL, .5f), 3);
     }
-    box(-600, 1430, 1700, 2600, mix(rgb(0x55607a), NIGHT, .35f), 4);
-    for (int i = 0; i < 70; i++) oval({hash(float(i), 71) * 1500 - 200, 1480 + 500 * hash(float(i), 72)}, 46, 13, rgb(0x55607a), 0, .5f);
-    box(800, 800, 1300, 1430, rgb(0x8a5a66), 5);
-    box(850, 930, 1010, 1430, mix(rgb(0xffd98a), WOOD, .1f), 6);
-    glow({930, 1200}, 380, rgb(0xffd070), .5f);
+    box(-600, 1240, 1700, 2600, mix(rgb(0x55607a), NIGHT, .35f), 4);
+    for (int i = 0; i < 70; i++) oval({hash(float(i), 71) * 1500 - 200, 1290 + 690 * hash(float(i), 72)}, 46, 13, rgb(0x55607a), 0, .5f);
+    box(800, 640, 1300, 1240, rgb(0x8a5a66), 5);
+    box(850, 760, 1010, 1240, mix(rgb(0xffd98a), WOOD, .1f), 6);
+    glow({930, 1040}, 380, rgb(0xffd070), .5f);
     // his striped shirt, pegged to a line beside the door
-    bend({420, 700}, {760, 800}, {1120, 690}, 5, CREAM);
+    bend({420, 830}, {760, 925}, {1120, 815}, 5, CREAM);
     float sw = 9 * std::sin(T * 2);
-    V sh{690, 752};
+    V sh{690, 878};
     for (float k : {-1.f, 1.f}) {
         line(sh + V{k * 62, 22}, sh + V{k * 122 + sw, 96}, 27, 20, CREAM, 4);
         for (float t : {.45f, .75f}) {
@@ -582,21 +624,23 @@ static void queue_() {
     b.night = true, b.hand[0] = {-130, -180}, b.hand[1] = {100, -190};
     float yawn = pulse(25.1f, 1.0f);
     bool sees = T > 26.2f;
-    person(BURGLAR, {885 - 20 * ease(24.6f, 25.0f), 1470}, 1.34f, b, {sees ? 1.35f : .5f, sees ? -.6f : .2f, sees ? .4f : yawn, 0, {-1, 0}});
-    struct Who { float x; Kind kind; C hood; int babies; float s; };
-    static const Who row[3] = {{640, MOTHER, CORAL, 1, 1.12f}, {420, FATHER, MINT, 1, 1.14f}, {160, POLICE, rgb(0xffc65c), 2, 1.34f}};
-    for (int i = 0; i < 3; i++) {
+    b.hand[0] = {-112, -180}, b.hand[1] = {86, -190};
+    person(BURGLAR, {850 - 20 * ease(24.6f, 25.0f), 1530}, 1.22f, b, {sees ? 1.35f : .5f, sees ? -.6f : .2f, sees ? .4f : yawn, 0, {-1, 0}});
+    struct Who { float x, y, s; Kind kind; C hood; int babies; };
+    static const Who row[5] = {{665, 1640, .9f, BAKER, TEAL, 1}, {500, 1515, .84f, BALD, CORAL, 1}, {355, 1405, .78f, GRAN, MINT, 1},
+                               {240, 1310, .68f, LANKY, rgb(0x9a5a96), 1}, {105, 1420, 1.3f, POLICE, rgb(0xffc65c), 2}};
+    for (int i = 4; i >= 0; i--) {  // the far end first, so each stands behind the one nearer the door
         const Who &w = row[i];
-        float rock = 7 * std::sin(T * 6 + i * 2), step = walk * 34 * (1 - .1f * i);
-        V f{w.x - 30 + step, 1540};
+        float rock = 7 * std::sin(T * 6 + i * 2), step = walk * 30 * (1 - .1f * i);
+        V f{w.x - 20 + step, w.y};
         Pose p;
         p.cap = true, p.lean = 8;
-        p.hand[0] = {-80, -190}, p.hand[1] = {86 + rock * .5f, -172};
-        bool turns = i == 2 && T > 28.4f && T < 29.6f;
+        p.hand[0] = {-70, -180}, p.hand[1] = {62 + rock * .5f, -168};
+        bool turns = i == 4 && T > 28.4f && T < 29.6f;
         Held h = person(w.kind, f, w.s, p, {turns ? 1.3f : .6f, turns ? -.6f : -.45f, turns ? .3f : 0, turns ? 0 : .2f, {turns ? -1.f : .9f, turns ? 0 : .1f}});
-        V pf = f + V{(w.babies > 1 ? 88 : 112) * w.s + rock, 16};
+        V pf = f + V{(w.babies > 1 ? 80 : 68) * w.s + rock, 16};
         line(h.right, pf + V{-70, -106} * w.s, 6, 6, IRON, 2);
-        pram(pf, w.s * .96f, w.hood, w.babies);
+        pram(pf, w.s * .72f, w.hood, w.babies);
         fist(h.right, w.s);
     }
 }

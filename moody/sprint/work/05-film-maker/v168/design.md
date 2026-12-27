@@ -11,4 +11,4 @@ Takeaway, written first: after this, you know what to try when more has not help
 7. Parents: a tall mother with a loose red-brown bun, a stout father with a mustache and a nightcap. The policeman: thin, peaked cap.
 8. The baby: a big head, one curl; alone on its back in the cradle; nobody shakes it.
 9. A shape for each turn: blown back, singing, drumming, blowing, flat asleep, frozen, on tiptoe, finger to lips.
-10. Last: his own door, his striped shirt on the line, and down the street a row of parents with prams, the policeman last with twins.
+10. Last: his own door, his striped shirt on the line, and down the street five neighbors nobody has seen, each with a pram, the policeman last with twins.

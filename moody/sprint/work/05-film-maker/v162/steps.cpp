@@ -36,7 +36,7 @@ static void rings(V p, float from, float to, float s = 1, float spread = 34) {
     int i = 0;
     for (float t0 : TAPS) {
         i++;
-        float at_ = t0 + OFF, u = (T - at_) / .46f;
+        float at_ = t0 + OFF, u = (T - at_) / (spread > 50 ? .24f : .46f);
         if (at_ < from - .01f || at_ >= to || u < 0 || u >= 1) continue;
         float al = 1 - smooth(.6f, 1, u), k = s * (.8f + .35f * smooth(0, .18f, u));
         V o = p + V{(i % 2 ? -spread : spread) * s, (-40 - (spread > 50 && i % 2 ? 70 : 0)) * s - 70 * s * u};
@@ -504,8 +504,13 @@ static void her_lantern() {
     blob({V{330, 1000}, V{480, 800}, V{690, 760}, V{940, 830}, V{1120, 1300}, V{700, 1150}}, MOSS, 6);
     V look = key({{19.3f, {-.3f, .2f}}, {19.9f, {-.3f, .2f}}, {20.15f, {-.5f, 1.5f}}, {21.1f, {-.5f, 1.5f}}, {21.35f, {-1.1f, -.55f}}});
     Face mine{.95f + .3f * up, -.1f - .5f * up, 0, up, look};
-    man_head({650 - 30 * ease(19.9f, 20.3f) * (1 - up), 600 + 60 * ease(19.9f, 20.3f) - 66 * up}, 180, mine, up * .2f);
-    line({530, 905}, {770, 905}, 48, 48, RED, 5);
+    V hc{650 - 30 * ease(19.9f, 20.3f) * (1 - up), 600 + 60 * ease(19.9f, 20.3f) - 66 * up};
+    line(hc + V{0, 120}, hc + V{0, 260}, 62, 66, SKIN, 4);
+    man_head(hc, 180, mine, up * .2f);
+    // the same red scarf, thick round his neck, its tail down past the lantern to her side
+    scarf(hc + V{-60, 250}, {V{560, 1230}, V{640, 1580}, V{590, 1990}}, 2.7f);
+    bend(hc + V{-128, 208}, hc + V{0, 292}, hc + V{128, 208}, 54, rgb(0x701818));
+    bend(hc + V{-124, 207}, hc + V{0, 290}, hc + V{124, 207}, 47, RED);
     // her, below, holding it up between them
     blob({V{-80, 1900}, V{40, 1470}, V{260, 1390}, V{480, 1470}, V{600, 1900}}, PLUM, 6);
     Face hers{1.05f, -.55f, 0, 0, {mix(.2f, 1.1f, ease(19.45f, 19.7f)), mix(-.6f, -.15f, ease(19.45f, 19.7f))}};
