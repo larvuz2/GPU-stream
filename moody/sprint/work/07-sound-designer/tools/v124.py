@@ -28,7 +28,7 @@ from v129 import trimmed
 
 COMMIT = "7325f723"
 SECONDS = 27.5
-PAGES = [5.05 + i * 0.25 + 0.08 for i in range(9)] + [18.05 + i * 0.31 for i in range(10)]
+PAGES = [5.2 + i * 0.25 for i in range(9)] + [18.05 + i * 0.31 for i in range(11)]
 
 
 def page(band) -> np.ndarray:

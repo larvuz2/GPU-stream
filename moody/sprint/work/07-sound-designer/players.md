@@ -162,3 +162,4 @@ koto, oboe, viola, flute.
 | V122 | the maker's: a soundfont wood block copied in SoundCraft, choir, pizzicato | not measured apart | final, the knocks 8 dB up between the lines |
 | V124 | the maker's: upright bass, pizzicato, clarinet, harp, slow strings, bassoon, celesta; cabasa pages | 12 dB, 1 of 33 (3 dB at 21.5 s, the half second the voice starts in) | final |
 | V135 | the maker's: clarinet, pizzicato, tuba, celesta, harp, music box, slow strings; sung vowels | 13 dB, 2 of 26 (2 dB at 21.5 s, the third tuba note; 5 dB or so at 23.5 s, the plucks) | final |
+| V141 | the maker's: upright bass, pizzicato, clarinet, bassoon, celesta, harp, slow strings; recorded drums, shore, muted trumpet | 13 dB, 0 of 8 | final |

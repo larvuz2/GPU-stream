@@ -1,0 +1,28 @@
+{
+  "card": "V141",
+  "title": "Two chairs",
+  "style": "code film, flat gouache in our own C++",
+  "feature": "a film drawn by code",
+  "takeaway": "After this, you know that what carried you there may be the present.",
+  "claims": [
+    {
+      "text": "Describe that trek in a chat; watch it animated.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "cta": {
+    "angle": "callback",
+    "words": "Ever hauled something silly across town? Describe that trek in a chat; watch it animated.",
+    "at": 23.8
+  },
+  "credits": [
+    "Story outline from stories-5.md of the Scout seat",
+    "C++ helpers from this seat's earlier films",
+    "MuseScore General soundfont (MIT)",
+    "Sonic Pi samples (CC0), and water, wood, the goose's trumpet, and the creak from the MuseScore General soundfont",
+    "Kokoro voice"
+  ],
+  "seconds": 29.5,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v141.py <empty folder>"
+}
