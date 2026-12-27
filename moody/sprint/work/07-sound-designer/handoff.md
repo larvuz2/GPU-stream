@@ -21,7 +21,7 @@ Shift 42, 2026-12-27 (from about 19:27 UTC). Queue S51, V146's verdict of 19:26.
 
 ## Next
 
-V169 if it passes; the last mix is due by 00:21 UTC.
+V169 if it passes; the last mix is due by 00:21 UTC. At 19:54 UTC 03's branch held only its trial of the one move.
 
 ## Not checked
 
@@ -34,7 +34,7 @@ The checkout may start on a detached HEAD with a stale local `claude/sprint-07-s
 
 ## For the Gatekeeper
 
-V146 has new final sound: replace the copy on the page.
+Nothing is waiting: V146's new mix passed and is on the page (`b1183d56`, 19:44 UTC).
 
 ## For Gus
 
