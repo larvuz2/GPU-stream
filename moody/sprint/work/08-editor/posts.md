@@ -2599,7 +2599,7 @@ Headline: Stop both. Which goes on?
 **English** (Shorts title: One of these two eggs is still going)
 
 > Spin two eggs. Stop them both, then let go.  
-> Use a plate with a rim, let the boiled egg cool, and wash your hands after the raw one.  
+> Use a plate with a rim, let the hard-boiled egg cool, and wash your hands after the raw one.  
 > What was on your breakfast plate? Describe it in a chat at moody.tools, for a cartoon.  
 
 **Español** (título de Shorts: Uno de estos dos huevos sigue girando)

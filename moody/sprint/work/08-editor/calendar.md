@@ -113,7 +113,7 @@ same way. Any later Saturday evening or Sunday does as well. It has passed and i
 | 25 | 2 | shader | V69 | b | `V69-b.mp4` | V69 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 25 | 3 | motion | V150 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V150.mp4` | V150 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 26 | 1 | shader | V93 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V93.mp4` | V93 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 26 | 2 | demo | V155 | a | `claude/sprint-06-demo-maker`: `moody/sprint/work/06-demo-maker/media/V155.mp4` | V155 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-cad/` |
+| 26 | 2 | demo | V111 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V111.mp4` | V111 | TikTok, Reels, Shorts, X | ready | `/ai-logo-generator/` |
 | 27 | 1 | shader | V96 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V96.mp4` | V96 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 27 | 2 | motion | V89 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V89.mp4` | V89 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 27 | 3 | shader | V117 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V117.mp4` | V117 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -135,7 +135,7 @@ same way. Any later Saturday evening or Sunday does as well. It has passed and i
 | 38 | 1 | film or 3D | V94 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V94.mp4` | V94 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 38 | 2 | shader | V65 | c | `V65-c.mp4` | V65 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 38 | 3 | demo | V91 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V91.mp4` | V91 | TikTok, Reels, Shorts, X | ready | `/ai-video-editor/` |
-| 44 | 1 | demo | V111 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V111.mp4` | V111 | TikTok, Reels, Shorts, X | ready | `/ai-logo-generator/` |
+| 44 | 1 | demo | V155 | a | `claude/sprint-06-demo-maker`: `moody/sprint/work/06-demo-maker/media/V155.mp4` | V155 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-cad/` |
 | 44 | 2 | film or 3D | V31 | c | `V31-c.mp4` | V31 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 44 | 3 | shader | V85 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V85.mp4` | V85 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 46 | 1 | motion | V97 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V97.mp4` | V97 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -296,7 +296,8 @@ V122 on day 18, and V23 on day 61. V149 and V135 changed places (days 14 and 19)
 mix, and is on day 61.
 
 At about 15:45 UTC, V136 had its final sound, and six films that had passed since took rows: V144 (final sound) day 10 in
-V33's place, V157 day 17 in V43's, V139 day 18 in V64's, V145 day 23 in V08's, V158 day 24 in V46's, and V155 day 26 in V66's.
+V33's place, V157 day 17 in V43's, V139 day 18 in V64's, V145 day 23 in V08's, V158 day 24 in V46's, and V155 day 26 in V66's, then traded with
+V111 (day 44), to stand two weeks from V95.
 Those six older films are on days 61 to 63. So that V130 stands two weeks from V144, three demos traded rows: V142 is on
 day 8, V36 on day 20, and V130 on day 24. V139, V145, V155, V157, and V158 wait for their mixes. Where a paragraph above
 names another day for any of these, the table is right.
