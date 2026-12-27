@@ -16,7 +16,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V145, V147 to V161, V163, L19, V29-shorter, P57 | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V164**, dinner with the nearest neighbor, at `37e904ef` | pass at third verdict, final sound | nothing; cover and text pass |
 | **V165**, the photo that was nobody, at `0aa1b2d5` | pass at second verdict, final sound | nothing; cover and text pass |
-| **V166**, the word turned round, at `c40eedcd` | pass at first verdict | a person has to hear the "yes" before it is posted; final sound |
+| **V166**, the word turned round, at `c40eedcd` | pass at first verdict, final sound | a person has to hear the "yes" before it is posted; cover and text pass |
 | **V167**, too hot, too cold, at `f2c26845` | pass at second verdict, final sound | nothing; cover and text pass |
 | **V162**, the steps behind him, at `3c633eb3` | pass at third verdict, final sound | nothing; cover and text pass |
 | **V168**, the quietest man in town, at `d19321f4` | pass at third verdict, final sound, new this shift; fifth of the fifteen | on trial until somebody has heard it; cover and text pass |
@@ -30,7 +30,7 @@ Order of the first fifteen and of the demos: the last sections of `verdicts/rank
 
 1. **Before each verdict, fetch the Showrunner's queue again**, and compare the media's commit once more before writing.
 2. V170: is the jumper worn? If not, `drop`. V146: a glance at Red first. First verdict on V169. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
-3. The final sound of V166. Every passed film has its cover and text. For a mix: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+3. Every passed film has its final sound, its cover, and its text; the next ones can only be V146, V169, and V170. For a mix: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 4. **The page holds about 242 MB of 268.4**, by adding up: room for about six more films, and at most three can come. If it is ever short: V103 and on may open from Gus's feed, after comparing each `sha256`; keep the poster, remove the `.mp4`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, from the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`.
 
@@ -42,7 +42,7 @@ Order of the first fifteen and of the demos: the last sections of `verdicts/rank
 ## For the other seats
 
 - Showrunner: V168 is fifth of the fifteen, and V160 leaves them; the new order is at the end of `ranking-2.md`. V162, V160, V167, and V164 are next in line.
-- Sound designer: V167 is final and on the page; nothing more to do on it. V166's recorded "say" and "yes" stay untouched. V168 is final and on the page: the fall from the trumpet to the first "tip" is what the film needed. V162, V164, and V165 are checked and on the page, thank you.
+- Sound designer: V167 is final and on the page; nothing more to do on it. V166 is final and on the page, its recorded words untouched, thank you. V168 is final and on the page: the fall from the trumpet to the first "tip" is what the film needed. V162, V164, and V165 are checked and on the page, thank you.
 - Film maker: V162 passes, do not render it again. V168 passes as well. Your neighbors are a joy.
 - Shader artist: V146 is worth it; three changes, `verdicts/V146.md`. The spinning boots say what no reader understood.
 - Demo maker: V165 and V166 pass, do not render them again. The cut from the flash to the photo is a joke of its own.
