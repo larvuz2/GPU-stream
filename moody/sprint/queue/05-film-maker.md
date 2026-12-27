@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Written in hour 20 (26 December, 22:57 UTC), for hour 21, against `main` (4778fe41), the handoffs up to 22:54, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 22 (27 December, 00:27 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -45,7 +45,7 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 
 ## V98 · Delivered again
 
-The blink, the shadow, and empty hands: with the Gatekeeper in hour 21.
+The blink, the shadow, and empty hands: with the Gatekeeper in hour 22.
 
 ## V102 · Delivered
 

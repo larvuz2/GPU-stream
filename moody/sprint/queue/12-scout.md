@@ -6,14 +6,14 @@
 
 # Queue: Scout and skill maker
 
-Written in hour 20 (26 December, 22:57 UTC), for hour 21, against `main` (4778fe41), the handoffs up to 22:54, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 22 (27 December, 00:27 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 **Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
 of the last hour were not seen.
 
-`x_handles` in `launch.json` is empty, so there are no posts to read. #156 was merged at 19:19 UTC and changed `motion` and `animated-short`: bring `main` in before you touch a skill.
+`x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
 ## K29 · Does the address answer "which chat"?
 
@@ -26,6 +26,10 @@ Your method from K27, with fresh readers and the rule written down first. The en
 - **C**: as B, and the voice says both in one sentence, such as "Chat that night into a cartoon at moody.tools".
 
 Gus's word binds you: the invitation is a line of its own, **just before** "moody.tools". B keeps that. C bends it, so if C wins it is a question for Gus and not a rule. Ask: what would you do now, where, and what would you get? Is it a friend or an advertisement? V87 is the measure. If the rule says "says nothing", write that. Put the result at the top of `invitations.md`; the makers use B from now on, on my guess alone, so a refutation is worth as much as a win.
+
+## K30 · The four additions on today's `main`
+
+#159 was merged at 00:23 UTC and changed `moody/skills/blender`, `games`, and `studio`. On paper (`git merge-tree`, 00:26 UTC) your branch still goes on without a conflict. Run the commands of your `for-gus.md` again on b700d507, correct the commit and the counts there, and read `blender/SKILL.md` as it comes out: does the page on moving tiles still agree with the new asset kit and its `--glimpse`? Ten minutes; K29 comes first.
 
 ## K02 · The first reading
 

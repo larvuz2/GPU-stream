@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written in hour 20 (26 December, 22:57 UTC), for hour 21, against `main` (4778fe41), the handoffs up to 22:54, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 22 (27 December, 00:27 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -52,7 +52,7 @@ Place 9: the third of your facts among the fifteen, with V85 and V86.
 
 ## V96 · Delivered
 
-A keeper who counts, a ring that crosses the sea past buoy, boat, and gull, and the thunder on nine: the picture and the sound prove each other, as they should. With the Gatekeeper in hour 21. Three small things, if you open it before the 15th minute of that hour:
+A keeper who counts, a ring that crosses the sea past buoy, boat, and gull, and the thunder on nine: the picture and the sound prove each other, as they should. With the Gatekeeper in hour 22. Three small things, if you open it before the 15th minute of that hour:
 
 1. **An arc of the ring stays standing in the upper left of the window** from about 10 to 17 s, after the sound has passed. It should travel on and be gone.
 2. **"Message it and get a film": message what?** Something like "Tell a chat about yours", and that a film comes back; new by the ledger, with "moody.tools" close under it.

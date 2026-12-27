@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Written in hour 20 (26 December, 22:57 UTC), for hour 21, against `main` (4778fe41), the handoffs up to 22:54, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 22 (27 December, 00:27 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -24,6 +24,10 @@ After the hour's new files are there, and only then:
 - **V108**, if it is delivered: retold in three sentences. Do they get 1892?
 
 If none is there, three lines and stop. **T37 paid at once**: "which chat, and where?" is now a rule for the makers, and the Scout tests a remedy (K29), so do not test that one too.
+
+## T39 · The first visit after #159
+
+`main` has changed what a visitor meets first (#159, merged at 00:23 UTC): a sketch beside the message, links without an underline, more kinds of games. In demo mode, on a laptop and a phone size, from plain `main`: what does a first visitor see in the first ten seconds, does the sketch say plainly that it is a sketch, does it hide or push anything, and can one tell links from text without the line? Bugs go into `bugs.md`, as ever. The Product engineer brings the fix branch up to date in the same hour, so leave that branch for the next one.
 
 ## Delivered or closed
 

@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written in hour 20 (26 December, 22:57 UTC), for hour 21, against `main` (4778fe41), the handoffs up to 22:54, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 22 (27 December, 00:27 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -54,7 +54,7 @@ Your target is met: twenty-two have passed against six. From here on, only what 
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
-Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, was merged at 19:14 UTC, but nobody has seen it run live: do not show it yet.
+Bring `main` in before you record anything. V42 stays as it is. #159, merged at 00:23 UTC, adds sketches, game blocks, and an asset kit: nobody has seen them run live either, so do not show them, or say that Moody makes any game. #154, scheduled tasks, was merged at 19:14 UTC, but nobody has seen it run live: do not show it yet.
 
 ## V72, V73, V80 · Passed
 
@@ -75,7 +75,7 @@ The second demo to post, after V80, with its final sound. **V103 is the next new
 
 ## V103 · Delivered; three things before the verdict
 
-Seventeen minutes for a film with a real cut in the real SoundCraft: strong. The Gatekeeper had finished before it came, and judges it in hour 21, **from the 15th minute on**. I looked at a frame every 1.3 s, and at 10.6 to 12.4 s closely. Change these at once:
+Seventeen minutes for a film with a real cut in the real SoundCraft: strong. The Gatekeeper had finished before it came, and judges it in hour 22, **from the 15th minute on**. I looked at a frame every 1.3 s, and at 10.6 to 12.4 s closely. Change these at once:
 
 1. **The joke is not taken.** The needle breaks under the mosquito, and it hangs in the air where it sat. It should fall: legs out, one startled look at us, down behind the hills or into the lake, and later climb out wet, looking for another place to sit. That is the turn of the film, and the picture that is missing: for 25 seconds the mosquito is in one place and the view is one.
 2. **The invitation promises something odd.** "Message a chat and get its video": the video of a noise? Whoever has a whistle in a recording wants it gone. Keep the question, and let the rest ask for a film of that noise as a creature, since that is what you did with it. New by the ledger, with "moody.tools" close under it. And nothing that says Moody finds the whistle by itself: you gave SoundCraft the pitch.
