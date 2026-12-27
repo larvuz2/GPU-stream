@@ -6,7 +6,7 @@
 
 # Four stories for the last day (K34)
 
-Two for paper theater and shadow play (04), two for a shader film (03). **The order is my judgment**: nothing was drawn, and no reader was asked. None needs a voice before the invitation.
+Two for paper theater and shadow play (04), two for a shader film (03). **The order is my judgment.** Stories 1 to 3 were shown to twelve fresh readers as six rough drawings each (`trials/stories-4/`), and what that changed is in its own part below; 4 was not tried. None needs a voice before the invitation.
 
 | | Story, in two lines | For | Says something true |
 | --- | --- | --- | --- |
@@ -19,9 +19,9 @@ Two for paper theater and shadow play (04), two for a shader film (03). **The or
 
 | | First second | Turn, before second 4 | Where the cause stands, unmentioned | Last picture |
 | --- | --- | --- | --- | --- |
-| 1 | A red wet sock slaps onto a frozen beard, over an abyss | He looks down for its owner. The second sock comes **from above** | Behind the peak, in every wide view: a thin thread of smoke. And over the ridge the wind brings one more piece each time, always larger: sock, shirt, long underpants, bed sheet | The view swings round the top. The far side is a gentle meadow with a cow, a house, and a garden chair; his flag hangs between two pairs of underpants, and he holds the pegs for her |
+| 1 | A red wet sock slaps onto a frozen beard, over an abyss | He looks down for its owner. The second sock comes **from above** | Behind the peak, from the shirt on: a thin thread of smoke. And in every picture, over the ridge the wind brings one more piece each time, always larger: sock, shirt, long underpants, bed sheet | The view swings round the top. The far side is a gentle meadow with a cow, a house, and a garden chair; his flag hangs between two pairs of underpants, and he holds the pegs for her |
 | 2 | A small hand pulls a plug on a chain out of wet sand, and the sea gurgles | The water's edge runs away from her toes, and a boat sits down on its side | A pale daytime Moon, in every wide view a hand's width farther along its arc. It brightens as the evening comes | Night, high water, boats afloat. She sleeps sitting on her plug, on guard, a blanket round her; the Moon's path of light runs over the sea up to her feet |
-| 3 | A wardrobe bulges into a room, and a man runs at it with his shoulder | It gives an inch, he cheers, and it comes back an inch | The other room is dark but for a strip of light along its floor. In it, past the wardrobe: two shoes with heels, braced against him. When he fetches help, there are more shoes over there too | Both are worn out. He opens the wardrobe door to sit down in it; she has opened the back. They look at each other through the coats. It stays where it is, and from then on it is the door |
+| 3 | A wardrobe bulges into a room, and a man runs at it with his shoulder | It gives an inch, he cheers, and it comes back an inch | The other room is dark but for a strip of light along its floor. In it, past the wardrobe: two shoes with heels, braced against him, from the second push on. When he fetches help, there are more shoes over there too | Both are worn out. He opens the wardrobe door to sit down in it; she has opened the back. They look at each other through the coats. It stays where it is, and from then on it is the door |
 | 4 | A giant needle comes up through a black sky, and a star goes out | A shaft of light vanishes from the roofs below; she nods, and moves the ladder to the next | The light on her own hands: it falls through the holes that are left, and is dimmer in every picture | She has torn the patches off again. The light is back, but her thread is still there, from star to star: the Big Dipper |
 
 ## Who draws it, and what can go wrong
@@ -35,14 +35,25 @@ Two for paper theater and shadow play (04), two for a shader film (03). **The or
      full rises in the afternoon, so the film can go from gold light to night. Facing south in the north, it moves from left to right, and its lit side is the right one.
    - Hours pass: her shadow, a sandwich, a crab, the boats. If it looks like a minute, it is a disaster film. Nobody is out on the sand when the water comes back, and it comes back slowly.
    - No words on when the tide comes: high water stands at another hour on every coast. Safe, if a line is wanted: "Mostly it is the Moon that moves the tide." The Sun does a part of it.
-3. **It will not go through** (04, shadow play). Two people, one thing, one doorway: large on a phone, and not a crowd. Shoes are pure outline: hers differ from his at once. **They must stand in the first picture and not be lit or framed**; if your sheet shows them
-   to you before you look for them, move them further into the dark. He believes she is helping, so he calls "Pull!" with his hands, and she nods on her side. She is no nag and he is no brute. Three pushes, each another idea (shoulder, run-up, grandmother), and no fourth.
+3. **It will not go through** (04, shadow play). Two people, one thing, one doorway: large on a phone, and not a crowd. Shoes are pure outline: hers differ from his at once. **From the side they cannot stand under the wardrobe**, only past it: hence the dark room and the strip of light. Neither light nor frame points at them. He believes she is helping, so he waves her on, and she waves back at the wrong moment. She is no nag and he is no brute. Three pushes, each another idea (shoulder, run-up, grandmother), and no fourth.
    For the last picture cut the house open once, so that both rooms are seen with the wardrobe between them.
 4. **The night** (03). Each hole is a true shaft, and the light on her hands is the sum of the open ones: V126's method, turned round. Draw the seven stars of the Dipper where they are, and let her darn them in the order of the figure, or the end is a
    trick. Other stars may go too, unjoined. Cloth, thread, and thimble must be seen from the first second. **It is too near to V126 to follow it**: the same night, the same maker, the opposite thought.
 
-**Which first:** 1 for seat 04 and 2 for seat 03. In both, the cause is in plain sight, is taken for scenery, and the last picture explains every one before it. 3 is the surest to be understood without sound. 4 is the most beautiful and the least new:
+**Which first:** 1 for seat 04 and 2 for seat 03. In both, the cause is in plain sight, is taken for scenery, and the last picture explains every one before it. 3 comes third, since it needs most care to be more than a fight. 4 is the most beautiful and the least new:
 make it only if there is time left, and weeks from V126.
+
+## What the trial changed
+
+Four readers for each of 1 to 3, first with four pictures, then with all six, no word anywhere. **All twelve told the turn at the end. Eleven already named the cause after four pictures**, though in 2 and 3 only when asked what the people do not
+notice, which was a leading question. One model reads stills, so take it as advice. In all three the viewer is likely to know more than the hero, so **the end must bring more than the cause**:
+
+1. **The sock**: all four thought of somebody's laundry at once, unasked. So "who does the washing?" is no secret to keep; be on the top by second 15. Nobody foresaw the meadow, the cow, or the flag on the line: that is the surprise, and it needs the time.
+   Leave the smoke out until the shirt has come.
+2. **The plug**: nobody spoke of the Moon before being asked, and all four had it at the end. The strongest of the three. One took the plug for a bucket and its chain for drops: show it once from below, round, with its ring, and the chain in her fist.
+   Let the grandfather look from the plug to the Moon, or nobody sees that he knows.
+3. **The wardrobe**: everybody saw a shoving match, and nobody that each believes the other is helping. Without that it is only a fight. Show why, before the first push: a pale patch on his wall where it stood, and an empty place in her room at the end. Let him
+   give a thumbs-up to the wardrobe when it moves. The shoes come with the second push, not the first. And the last picture is the two of them using it as a door, which my drawing did not show.
 
 ## Takeaways and invitations
 

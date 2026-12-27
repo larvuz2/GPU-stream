@@ -20,3 +20,19 @@
 - I judge the answers myself, so each is written down word for word in `answers.md`.
 
 **Known beforehand.** My drawings are crude, stills hide movement, and one model reads them. A story that is not told here may be told well by a good film; a story told by bad drawings is likely to be told by good ones.
+
+# The result
+
+By the rule: **all three are told, and all three are given away.** Of four readers each:
+
+| | Told, after six | Given away, after four | Of these, already in A, before anybody asked what goes unnoticed |
+| --- | --- | --- | --- |
+| 1, the sock | 4 | 4 | **4** |
+| 2, the plug | 4 | 3 | **0** |
+| 3, the wardrobe | 4 | 4 | **0** |
+
+- **My question B was a mistake.** "What do the people not seem to notice?" sends a reader to the clue, and no viewer is asked that. So the second column is stricter than a film would be. The split by A was made afterward, with no rule set for it.
+- **The sock gives itself away**: laundry has an owner, so everybody thinks of one. What nobody guessed after four is the meadow, the cow, and the flag on the washing line.
+- **The plug was taken for a bucket** by one reader of four, and its chain for drops.
+- **Nobody saw that the two at the wardrobe think they are helping each other**: all four tell of a shoving match. Two said unasked that they could not tell why it is to be moved.
+- Two readers of the plug call the last figure's part unclear; nobody says that the grandfather knows about the Moon. My drawing does not show it.
