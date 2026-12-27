@@ -306,3 +306,7 @@ One enters, V133, so V134 leaves. The order now: V27, V32, V71, V82, V68, V126, 
 
 - **V140**, a letter to next door, passed and is **second in line** behind the fifteen, between V135 and V141. The fifteen stay for now. It is posted only once its final sound is on the page.
 - **Next in line:** V135, V140, V141, V134, V124, V106, V121, and on as before.
+
+## Changed on 27 December at 09:59 UTC
+
+- **V122**, **V124**, and **V135** have their final sound and may be posted, once each has its cover and text. V140 and V141 still wait for theirs. **V138** came back with three changes.
