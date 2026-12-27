@@ -32,7 +32,7 @@ LINES = [
     (9.2, "In PhotoCraft, what stayed the same goes black.", "in PhotoCraft,|what stayed the same|goes *black*."),
     (12.8, "What's left is one arm, in two places.", "what's left is *one arm*,|in two places."),
     (15.7, "Same spot, same light.", "same spot,|*same light*."),
-    (17.6, "He was shading a nest.", "he was shading|a *nest*."),
+    (17.6, "He was guarding a nest.", "he was guarding|a *nest*."),
     (19.8, "So the sweeper sweeps around him, very quietly.", "so the sweeper sweeps|around him,|*very quietly*."),
     (22.8, "What moved while you slept? Type your guess in a chat, get a cartoon.",
      "what moved while you slept?|type your guess in a chat,|get a *cartoon*."),
@@ -116,12 +116,12 @@ def main(folder: Path) -> None:
     for line in lines:
         if line["say"].startswith("What moved"):
             # The invitation stays to the last frame, above the address.
-            line.update({"y": 330, "size": 52, "until": T["end"]})
+            line.update({"y": 270, "size": 52, "until": T["end"]})
     for line, y in zip(lines[1:4], (330, 1200, 1200)):
         line["y"] = y
     lines[5]["y"] = 1240
     lines[9]["y"] = 330
-    lines[-1]["y"] = 1420
+    lines[-1].update({"y": 480, "size": 56, "until": T["end"]})
     (folder / "film.json").write_text(json.dumps({
         "picture": "picture.mp4", "music": "music.wav", "effects": "effects.wav", "voice": "af_heart", "speed": 1.05,
         "caption": {"font": "Archivo Black", "size": 60, "y": 1390}, "lines": lines,

@@ -133,11 +133,12 @@ function hat() {
   line([[440, 546], [500, 532], [540, 538], [580, 532], [640, 546]], 6, LIGHT);
   oval(586, 522, 15, 15, LIGHT); oval(586, 522, 7, 7, SHADE);
 }
-function nest(t) {
+/* The nest on the hat. `up` is how far the three chicks have put their heads out: at 0 it is twigs alone. */
+function nest(t, up) {
   seed = 17;
   oval(540, 494, 52, 17, '#3c2a1c');
-  for (let i = 0; i < 3; i++) {
-    const x = 514 + i * 26, y = 474 - (i === 1 ? 8 : 0) + Math.sin(t * 2 + i * 2.1) * 1.2;
+  for (let i = 0; i < 3 && up > 0; i++) {
+    const x = 514 + i * 26, y = 474 - (i === 1 ? 8 : 0) + Math.sin(t * 2 + i * 2.1) * 1.2 + (1 - up) * 22;
     oval(x, y, 14, 15, '#c8a46c'); oval(x - 4, y - 5, 7, 6, '#ead3a4');
     for (const e of [-6, 6]) line([[x + e - 4, y - 3], [x + e, y], [x + e + 4, y - 3]], 2.4, '#2a1c14');
     poly([[x - 3, y + 1], [x + 4, y + 1], [x, y + 7]], '#e0862f');
@@ -164,7 +165,7 @@ function arm(raised) {
   g.restore();
   line([[s[0] - 8, s[1] + 10], [e[0] + 4, e[1]]], 7, 'rgba(230,220,195,.6)');
 }
-function general(raised, t = 0, blinkK = 0, eyes = 0) {
+function general(raised, t = 0, blinkK = 0, eyes = 0, chicks = 0) {
   plinth();
   // Boots, one knee eased, and the long coat.
   limb([505, 990], [492, 1150], 36, 27, grad(470, 0, 540, 0, LIGHT, SHADE));
@@ -187,12 +188,12 @@ function general(raised, t = 0, blinkK = 0, eyes = 0) {
   statueHead(blinkK, eyes);
   hat();
   speckle(440, 710, 200, 360, 200, 23);
-  nest(t);
+  nest(t, chicks);
   arm(raised);
 }
-function square(raised, t = 0, blinkK = 0, eyes = 0) {
+function square(raised, t = 0, blinkK = 0, eyes = 0, chicks = 0) {
   houses(); cobbles(); lamp(148); lamp(936);
-  general(raised, t, blinkK, eyes);
+  general(raised, t, blinkK, eyes, chicks);
 }
 
 /* ---------- the sweeper ---------- */
@@ -304,7 +305,7 @@ window.frame = (t, T) => {
   g = out; g.save(); g.clearRect(0, 0, W, H);
   if (t < T.laugh) {
     // Nose to nose.
-    camera(486, 642 - 20 * ramp(t, 0, T.laugh), 3.5 + .5 * ramp(t, 0, T.laugh));
+    camera(486, 774 - 20 * ramp(t, 0, T.laugh), 3.5 + .5 * ramp(t, 0, T.laugh));
     square(1, t, 0, -ramp(t, 1.5, 1.7));
     const near = lerp(404, 428, back(t / .9)) + Math.sin(t * 3.1) * 2;
     limb([near - 24, 670], [near - 30, 700], 24, 28, SKIN_D);
@@ -374,19 +375,19 @@ window.frame = (t, T) => {
   } else if (t < T.sweep) {
     const u = t - T.nest;
     camera(lerp(520, 516, ramp(u, 0, 2.6)), lerp(700, 500, ramp(u, 0, 1.6)), lerp(1.5, 3.6, ramp(u, 0, 1.8)));
-    square(1, t * 1.4);
+    square(1, t * 1.4, 0, 0, back((u - .55) / .7));
     glow(540, 455, 130, 'rgba(255,200,120,.16)');
   } else if (t < T.cta) {
     const u = t - T.sweep;
     camera(540, 790, 1.02 + .04 * ramp(u, 0, 3));
-    square(1, t);
+    square(1, t, 0, 0, 1);
     const x = lerp(96, 320, ramp(u, .7, 3.4));
     sweeper(x, 1520, 1.2, 1, { toes: ramp(u, .5, .9), capOff: u > .45 ? 1 : 0, step: u > .8 ? u * 6 : 0, broom: Math.sin(u * 4) * .5, look: .5, smile: 1, blinkK: blinkAt(u, 2.1) });
   } else {
     // Dawn comes, the sweeper goes around on tiptoe, and the general opens one eye.
     const u = t - T.cta;
     camera(540, lerp(780, 800, ramp(u, 0, 5)), 1.06 - .06 * ramp(u, 0, 5));
-    square(1, t, 0, ramp(u, 1.8, 2.1) - 2 * ramp(u, 3.4, 3.7) + ramp(u, 4.8, 5.1));
+    square(1, t, 0, ramp(u, 1.8, 2.1) - 2 * ramp(u, 3.4, 3.7) + ramp(u, 4.8, 5.1), 1);
     const x = 320 + Math.min(u, 7) * 62;
     sweeper(x, 1540 + 60 * Math.sin(clamp(u / 7) * Math.PI), 1.2, 1, { toes: 1, capOff: 1, step: t * 6, broom: Math.sin(t * 4) * .5, look: .5, smile: 1, blinkK: blinkAt(u, 1.4) + blinkAt(u, 4.1) });
     g.fillStyle = `rgba(255,170,110,${.14 * ramp(u, 0, 6)})`; g.fillRect(-200, -200, W + 400, H + 400);
