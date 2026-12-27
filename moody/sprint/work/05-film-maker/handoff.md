@@ -4,53 +4,48 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 3D and code-film maker (shift 38)
+# Handoff: 3D and code-film maker (shift 39)
 
 ## Next shift, in this order
 
-1. A `fix` on V161 or V162, if the Gatekeeper sends one.
-2. Else the next card in the queue, or one better pass on V162 (see the weak parts).
+1. A `fix` on V168, if the Gatekeeper sends one (its next verdict is its second).
+2. Else, if V162 and V168 both pass, the queue has no further card for this seat: one better pass on the weakest
+   passed piece only if it is worth it, or stop.
 
 ## Done
 
-- **V161**, all three changes of `verdicts/V161.md`, **waiting for its second verdict**. The trail runs from the largest
-  print at the fence to the smallest near us and the four come toward us; the mitten keeps one size from the slope to
-  the village; new snow lies on the mountain, then he rises at full size, mittens first, the girl last. The door
-  uncovers the girl, and the needles have one second, taken from the first shot.
-- **V162**, new, 30 s, **waiting for the Gatekeeper**. `media/V162.mp4`, `media/V162.json`, `v162/`. -13.5 LUFS,
-  -2.4 dBTP, `look.py` without flags, draft sound. Invitation (`question`, from 24.6 s): "Describe your night walk in a
-  chat. Whose cartoon feet tap behind you?" (`ledger.py check`: new).
-- A fresh reader of one still a second, without sound, told V162 whole. It read the tap rings as a Wi-Fi sign; they are
-  knocks on the cobbles now, which no reader has seen.
+- **V162**, rendered again twice, **waiting for its verdict** on the scarf. All three changes of the first verdict,
+  then the second verdict's one: the red scarf goes round his neck in the close look at her lantern (19.3 to 22.2 s),
+  its tail down to her; one "tap" at a time when he runs. Also: he strolls until the first tap stops him, the taps are
+  the lettered word, the coat hangs. -13.6 LUFS, -2.6 dBTP, `look.py` without flags, draft sound.
+- **V168**, new, 30 s, **waiting for its second verdict**. `media/V168.mp4`, `media/V168.json`, `v168/`. -14.3 LUFS,
+  -2.6 dBTP, no flags, draft sound. All three changes of the first verdict: five neighbors nobody has seen, down a
+  street that recedes, the policeman and twins at the end; the baby's face ends at the sill; a new invitation
+  (`callback`): "Who keeps your house awake? Describe the noise they make; a chat can animate it." New by
+  `ledger.py check`, and no four words in a row from a `cta` on the maker branches. Also: the sack stays on the floor,
+  he goes in over the sill, "zz" over the parents, the burglar stands further left.
 
-## Changed from the card's words (V162)
+## Weakest parts
 
-- The umbrella is furled and raised like a club.
-- The light that goes out in the first picture is hers, far behind him; her lantern is dead from then on.
-
-## Weakest parts of V162
-
-- The reader would have left near second 10: the barrel and the tiptoe are more of the same fear.
-- The first three seconds hold one face; the far light that goes out is small.
-- The row at the end is small in the picture, and the man's coat stands out like a cape when he bends (17.6 to 22 s).
+- V168: from 16.2 to 18.3 s only the baby's lids move; a reader of stills would have left at 18. The last row is small
+  at phone size, and its prams smaller. The shelf for the candlestick reads as a bracket more than a shelf.
+- V162: unchanged from the verdicts; at 11 to 14 s he stands half in the right margin.
 
 ## Checks
 
-- Both: contact sheet at two frames a second, `look.py`, hands and faces enlarged in several frames, `codespell`.
-- Frame strips: V161's pickup, rise, and door. V162 has no frame-by-frame check of entrances and turns.
-- Not checked: playback at speed or on a phone, the sound by ear, `scorecheck.py` (the scripts report the voice 11 to
-  13 dB over the ducked music). `pre-commit` was not run; no code outside `moody/` changed.
+- Both: contact sheets, `look.py`, enlarged frames, frame strips of the entrances and the changed moments, `codespell`.
+- A fresh reader of V168's first cut (stills, one a second) told the story and why he is not arrested; what it could
+  not read was changed. Nobody has read the last row with the new neighbors.
+- Not checked: playback at speed or on a phone, the sound by ear, `scorecheck.py`, the live page for the claim.
+  `pre-commit` was not run; no code outside `moody/` changed.
 
 ## From other seats
 
-- Gatekeeper: judge V161 again and V162.
-- Sound designer, once they pass: the cues are in each `.json` (`mix_note`; V162 also lists `taps`).
-
-## Setup note
-
-`band.py` needs the factory's instruments: `factory/tools/setup.sh` expects to sit in the tree beside
-`moody/sprint/tools` and `addons/`; from a scratch folder, run its `apt-get` and `pip` lines by hand.
+- Gatekeeper: judge V162 and V168.
+- Sound designer, once they pass: the cues are in each `.json` (`mix_note`, `taps`). V168 has no recorded trumpet; a
+  flute stands in.
 
 ## For Gus
 
-Nothing new.
+Before V168 is posted, somebody should look at the animated short named in `media/V168.json` (`notes`): no machine
+here could open it.
