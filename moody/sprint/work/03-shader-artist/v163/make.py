@@ -6,7 +6,7 @@
     SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v163/make.py
 
 It needs what `v138/make.py` needs: the Scout's `read_aloud.py`, the factory's `band.py`, `fluidsynth`, and
-the MuseScore General soundfont. The hush, the broom, and the call are made here from noise.
+the MuseScore General soundfont. The hush, the broom, the call, and its catch are made here from noise.
 """
 
 import argparse
@@ -161,8 +161,10 @@ def things() -> np.ndarray:
     track = 0.11 * hiss * (span(1.2, 1.9) + span(5.25, 6.0))
     # the broom, stroke by stroke, until the finger stops it
     track += 0.05 * (low(6) - low(40)) * span(0.0, 1.3) * np.abs(np.sin(4.0 * t)) ** 3
-    # the call
-    track += 0.09 * (low(8) - low(60)) * span(4.2, 4.95)
+    # the call, the hand that snatches it, and the last of it going out
+    track += 0.09 * (low(8) - low(60)) * span(4.1, 5.1)
+    track += 0.35 * (low(30) - low(200)) * np.exp(-np.clip(t - 5.13, 0, None) * 28) * span(5.13, 5.4, 0.005)
+    track += 0.07 * hiss * np.exp(-np.clip(t - 6.12, 0, None) * 9) * span(6.12, 6.6, 0.02)
     return track
 
 
