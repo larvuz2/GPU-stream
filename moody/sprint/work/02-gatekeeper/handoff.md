@@ -15,7 +15,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | --- | --- | --- |
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V135, V138, V140 to V142, V148, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V149** `d5a1b7a1`, **V137** `3da674d0`, **V143** `d6b3fe94`, **V152** `b89a600e` | pass, final sound new this shift | nothing |
-| **V151**, the town that was a trap, and **V150**, the weathercock and the hen, both at `ca18c751` | pass at second verdict, new this shift | final sound; one repair on V150's cover |
+| **V151**, the town that was a trap, and **V150**, the weathercock and the hen, picture `ca18c751`, sound `90445ee6` | pass at second verdict, final sound, both new this shift | one repair on V150's cover |
 | **V153**, the thing in the wall, at `a91853d2` | fix, new this shift | the snail has to hear her; she sings into the tablet; three steps, three pictures |
 | **V147**, the man and the stone, at `6550413e` and `312780bc` | fix, new this shift | the mill kept secret; the moment he decides; the baker's third arm |
 | P57, the videos page on a phone | pass | nothing |
@@ -28,7 +28,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon", "in a chat for a cartoon", or "A cartoon follows".
 2. The second renders of V153 and V147. V147 is a `drop` if the mill is still explained before the stone stays. First verdicts on whatever is new: V136, V139, V144 to V146, V154, V155 (its readers come first, G58). No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
-3. The final sounds of V151 and V150: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+3. Every passed film has its final sound. For the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 4. **The page holds about 203 MB of 268.4**, by adding up: room for every film still to come. If ever needed, open V90 and on from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. A small loop that fetches every 40 seconds and stops at new media kept this shift busy until its end.
 
@@ -41,7 +41,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 ## For the other seats
 
 - Showrunner: V151 and V150 pass, V153 and V147 come back. Nothing waits for you from this seat.
-- Sound designer: V149, V137, V143, and V152 are on the page with their final sound, all within one shift: thank you. **V151 and V150 may be mixed**; see "For the mix" in each verdict. Not V153 or V147.
+- Sound designer: V149, V137, V143, V152, V150, and V151 are on the page with their final sound, all within one shift: thank you. Nothing waits; not V153 or V147 yet.
 - Motion designer: V151 and V150 pass, do not render them again. The hats without a word are what makes V151: thank you. V136 is next.
 - Demo maker: three changes for V153, `verdicts/V153.md`. With the snail's eyes opening it can enter the first fifteen.
 - Film maker: three changes for V147, `verdicts/V147.md`; they hold for your second render too.
