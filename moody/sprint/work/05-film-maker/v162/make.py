@@ -76,21 +76,23 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
             note(instrument, at + i * step, long or step * 0.9, what, strength)
 
     note("slow strings", 0.0, 3.0, ["D2", "A2"], 0.35)
-    run("bassoon", 0.6, 0.45, "D3 F3 G#3 A3", 0.38)
+    run("pizzicato", 0.02, 0.27, "D3 A3", 0.5)  # he strolls
+    run("bassoon", 0.75, 0.45, "D3 F3 G#3 A3", 0.38)
     run("pizzicato", 3.0, 0.14, "D3 A3 D4", 0.5)  # the shoe goes up
     note("slow strings", 3.4, 1.5, ["C#3", "G3"], 0.3)
-    run("bassoon", 5.45, 0.16, "A3 D3", 0.45)
-    run("clarinet", 6.9, 0.28, "F4 E4 D4", 0.35)  # only a barrel
-    note("slow strings", 7.4, 3.6, ["D2", "A2", "F3"], 0.3)
-    run("pizzicato", 9.0, 0.5, "D4 F4 D4 F4", 0.42)  # on tiptoe
-    run("pizzicato", 11.0, 0.25, "D3 E3 F3 G3 A3 A#3 C4 C#4 D4 E4", 0.55)  # running
-    note("strings", 11.0, 2.6, ["D2", "A2", "F3"], 0.4)
-    note("timpani", 13.6, 0.8, "D2", 0.7)  # his back hits the door
-    note("slow strings", 13.8, 3.6, ["C#2", "G2", "E3"], 0.4)
-    run("harp", 17.6, 0.09, "D4 F#4 A4 D5", 0.45, 1.2)  # it is only her
-    run("music box", 18.1, 0.36, "A5 F#5 D5 E5 F#5 A5", 0.42, 0.7)
-    run("clarinet", 19.5, 0.35, "B4 C5 B4", 0.3)  # she looks behind her
-    note("slow strings", 21.0, 1.2, ["G2", "D3", "B3"], 0.36)
+    run("bassoon", 5.2, 0.16, "A3 D3", 0.45)
+    run("pizzicato", 6.1, 0.5, "D4 F4 D4 F4", 0.42)  # on tiptoe
+    run("pizzicato", 8.1, 0.25, "D3 E3 F3 G3 A3 A#3 C4 C#4 D4 E4", 0.55)  # running
+    note("strings", 8.1, 2.6, ["D2", "A2", "F3"], 0.4)
+    note("timpani", 10.7, 0.8, "D2", 0.7)  # his back hits the door
+    note("slow strings", 10.9, 3.6, ["C#2", "G2", "E3"], 0.4)
+    run("harp", 14.7, 0.09, "D4 F#4 A4 D5", 0.45, 1.2)  # it is only her
+    run("music box", 15.2, 0.36, "A5 F#5 D5 E5 F#5 A5", 0.42, 0.7)
+    run("clarinet", 16.6, 0.35, "B4 C5 B4", 0.3)  # she looks behind her
+    note("slow strings", 18.1, 1.2, ["G2", "D3", "B3"], 0.36)
+    note("slow strings", 19.3, 2.9, ["B2", "F#3", "D4"], 0.3)  # her lantern
+    run("clarinet", 20.1, 0.45, "F#4 E4 D4", 0.34)  # his eyes go down
+    run("harp", 21.2, 0.11, "D4 A4 D5 F#5 A5", 0.45, 1.0)  # and up to his own lamp
     run("flute", 22.25, 0.16, "D5 F#5 A5 D6 B5 A5 F#5 D5", 0.3, 0.3)  # a day goes by
     run("flute", 23.85, 0.3, "A5 D6 C#6", 0.32)  # he whistles
     note("slow strings", 23.8, 6.2, ["G2", "D3", "B3", "F#4"], 0.34)
@@ -104,9 +106,8 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     music = np.pad(music, ((0, max(0, length - len(music))), (0, 0)))[:length]
     clock = np.arange(len(music)) / RATE
 
-    hits = [("perc_snap", 0.55, 0.12, at, -12 if at < 17.6 else -15) for at in TAPS]  # her stick
-    hits += [("perc_swoosh", 1.2, 0.4, 0.95, -20), ("perc_swoosh", 0.8, 0.8, 6.2, -18), ("perc_swoosh", 0.55, 2.4, 11.0, -17),
-             ("perc_swoosh", 0.7, 1.4, 22.2, -18)]
+    hits = [("perc_snap", 0.55, 0.12, at, -12 if at < 14.7 else -15) for at in TAPS]  # her stick
+    hits += [("perc_swoosh", 1.2, 0.4, 1.0, -20), ("perc_swoosh", 0.55, 2.4, 8.1, -17), ("perc_swoosh", 0.7, 1.4, 22.2, -18)]
     for name, pitch, long, at, gain in hits:
         band.place(music, band.hit(name, pitch, long), at, gain)
 

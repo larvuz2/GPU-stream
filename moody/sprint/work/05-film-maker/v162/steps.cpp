@@ -24,31 +24,40 @@ static void glow(V c, float r, C col, float a) {
     for (int i = 6; i >= 1; i--) oval(c, r * i / 6, r * i / 6, col, 0, a / 6);
 }
 
-// The times her stick strikes, in film seconds; the sound and the rings on screen both follow them.
-static const float TAPS[] = {.35f, 1.55f, 2.45f, 5.0f, 7.9f, 9.0f, 9.5f, 10.0f, 10.5f,
-                             11.2f, 11.45f, 11.7f, 11.95f, 12.2f, 12.45f, 12.7f, 12.95f, 13.2f, 13.45f,
-                             14.2f, 15.1f, 16.0f, 17.8f, 18.5f, 24.3f, 24.9f};
-// A knock on the cobbles at `p` for every tap between `from` and `to`: a flat ripple and short sparks flying up.
-static void rings(V p, float from, float to, float s = 1) {
+// The times her stick strikes, in film seconds; the sound and the lettering on screen both follow them.
+static const float TAPS[] = {.55f, 1.55f, 2.45f, 5.0f, 6.1f, 6.6f, 7.1f, 7.6f,
+                             8.3f, 8.55f, 8.8f, 9.05f, 9.3f, 9.55f, 9.8f, 10.05f, 10.3f, 10.55f,
+                             11.3f, 12.2f, 13.1f, 14.9f, 15.6f, 24.3f, 24.9f};
+// What a shot's own clock is ahead of the film's: a shot moved in the film keeps the times it was drawn with.
+static float OFF = 0;
+// A cream letter stroke with an ink edge, so that it reads on any ground.
+// The word "tap" hopping off the cobbles at `p` for every tap between `from` and `to` of the shot's clock.
+static void rings(V p, float from, float to, float s = 1, float spread = 34) {
+    int i = 0;
     for (float t0 : TAPS) {
-        float u = (T - t0) / .42f;
-        if (t0 < from || t0 >= to || u < 0 || u >= 1) continue;
-        float r = (40 + 120 * u) * s;
-        for (int i = 0; i < 20; i++) {
-            V a = unit(2 * PI * i / 20), b = unit(2 * PI * (i + 1) / 20);
-            line(p + V{a.x * r, a.y * r * .3f}, p + V{b.x * r, b.y * r * .3f}, 6 * s, 6 * s, CREAM, 0, (1 - u) * .9f);
-        }
-        for (int i = 0; i < 5; i++) {
-            V d = unit(-PI / 2 + (i - 2) * .55f);
-            line(p + d * ((40 + 90 * u) * s), p + d * ((100 + 110 * u - std::abs(i - 2) * 14) * s), 11 * s, 3 * s, CREAM, 0, 1 - u * u);
+        i++;
+        float at_ = t0 + OFF, u = (T - at_) / .46f;
+        if (at_ < from - .01f || at_ >= to || u < 0 || u >= 1) continue;
+        float al = 1 - smooth(.6f, 1, u), k = s * (.8f + .35f * smooth(0, .18f, u));
+        V o = p + V{(i % 2 ? -spread : spread) * s, (-40 - (spread > 50 && i % 2 ? 70 : 0)) * s - 70 * s * u};
+        auto P = [&](float x, float y) { return o + V{x, y} * k; };
+        for (int pass = 0; pass < 2; pass++) {
+            auto L = [&](float x0, float y0, float x1, float y1) {
+                line(P(x0, y0), P(x1, y1), (pass ? 8 : 13) * k, (pass ? 8 : 13) * k, pass ? CREAM : INK, 0, al);
+            };
+            L(-92, -46, -92, 22), L(-92, 22, -76, 30), L(-112, -22, -70, -22);                      // t
+            L(14, -20, 14, 30), L(14, -14, -14, -22), L(-14, -22, -36, 4), L(-36, 4, -16, 30), L(-16, 30, 14, 16);  // a
+            L(46, -22, 46, 66), L(46, -16, 76, -22), L(76, -22, 94, 2), L(94, 2, 78, 28), L(78, 28, 46, 20);        // p
         }
     }
 }
 // How hard the latest tap still jolts, 1 at the strike.
 static float struck() {
     float k = 0;
-    for (float t0 : TAPS)
-        if (T >= t0 && T - t0 < .45f) k = max(k, 1 - (T - t0) / .45f);
+    for (float t0 : TAPS) {
+        float u = T - t0 - OFF;
+        if (u >= 0 && u < .45f) k = max(k, 1 - u / .45f);
+    }
     return k;
 }
 
@@ -176,6 +185,7 @@ struct Pose {
     V hand[2]{{-110, -270}, {110, -270}};
     V head{0, 0};                    // moves the head off the neck
     float dir = 1;                   // which way he and his shoes face
+    float hem = 92, sway = -.3f;     // half the width of the coat below, and how far it trails per unit of lean
 };
 /* The man, long and thin, standing at `f`: returns his neck and two hands in stage units for what he wears and holds. */
 struct Held { V neck, left, right; };
@@ -190,8 +200,8 @@ static Held man(V f, float s, const Pose &p, const Face &fc, float hop = 0) {
         line(knee, ft + V{0, -30 * s}, 19 * s, 12 * s, rgb(0x46405e), 3);
         shoe(ft, p.dir, s, p.tilt[k]);
     }
-    blob({chest + V{-66, -22} * s, chest + V{0, -48} * s, chest + V{66, -22} * s, hip + V{56, -30} * s, hip + V{92 - p.lean * .3f, 80} * s,
-          hip + V{0, 62} * s, hip + V{-92 - p.lean * .3f, 80} * s, hip + V{-56, -30} * s}, MOSS, 4);
+    blob({chest + V{-66, -22} * s, chest + V{0, -48} * s, chest + V{66, -22} * s, hip + V{56, -30} * s, hip + V{p.hem + p.lean * p.sway, 80} * s,
+          hip + V{0, 62} * s, hip + V{-p.hem + p.lean * p.sway, 80} * s, hip + V{-56, -30} * s}, MOSS, 4);
     line(chest + V{0, -20} * s, hip + V{0, 56} * s, 2.5f * s, 2.5f * s, mix(MOSS, INK, .5f));
     for (int i = 0; i < 3; i++) oval(chest + V{16, 10.f + 52 * i} * s, 8 * s, 8 * s, OCHRE, 2.5f);
     V hands[2] = {P(p.hand[0]), P(p.hand[1])};
@@ -227,6 +237,24 @@ static void lantern(V hook, float s, float lit) {
         }
 }
 
+// Her head at `hd`: white bun, round glasses.
+static void woman_head(V hd, float r, const Face &fc) {
+    float s = r / 62;
+    oval(hd + V{0, -.95f * r}, r * .5f, r * .44f, rgb(0xe6e4ee), 3.5f);
+    oval(hd + V{0, -.1f * r}, r * 1.08f, r * 1.02f, rgb(0xe6e4ee), 3.5f);
+    blob({hd + V{-.86f, -.3f} * r, hd + V{0, -.6f} * r, hd + V{.86f, -.3f} * r, hd + V{.8f, .5f} * r, hd + V{0, 1.0f} * r, hd + V{-.8f, .5f} * r}, SKIN, 3.5f);
+    for (float k : {-1.f, 1.f}) oval(hd + V{k * .55f, .38f} * r, r * .2f, r * .13f, RED, 0, .28f);
+    eyes(hd + V{0, .08f * r}, r, fc, .38f);
+    for (float k : {-1.f, 1.f})
+        for (int i = 0; i < 16; i++) {
+            V c = hd + V{k * .38f * r, -.02f * r};
+            line(c + unit(2 * PI * i / 16) * (.31f * r), c + unit(2 * PI * (i + 1) / 16) * (.31f * r), 2.6f * s, 2.6f * s, OCHRE);
+        }
+    line(hd + V{-.09f, -.04f} * r, hd + V{.09f, -.04f} * r, 2.6f * s, 2.6f * s, OCHRE);
+    oval(hd + V{0, .33f} * r, r * .15f, r * .13f, mix(SKIN, RED, .25f), 2.5f);
+    mouth(hd + V{0, .66f} * r, r, fc);
+}
+
 // The old woman, half his height, standing at `f`: stick in the hand at her right, lantern in the one at her left.
 static void woman(V f, float s, const Face &fc, float lit, V stick_tip, V hold, bool holding = true) {
     auto P = [&](float x, float y) { return f + V{x, y} * s; };
@@ -246,23 +274,8 @@ static void woman(V f, float s, const Face &fc, float lit, V stick_tip, V hold, 
     line(ell, hl, 15 * s, 10 * s, PLUM, 3);
     lantern(hl + V{0, 8 * s}, s, lit);
     fist(hl, .85f * s);
-    V hd = P(fc.look.x * 8, -286);
-    float r = 62 * s;
-    oval(hd + V{0, -.95f * r}, r * .5f, r * .44f, rgb(0xe6e4ee), 3.5f);
-    oval(hd + V{0, -.1f * r}, r * 1.08f, r * 1.02f, rgb(0xe6e4ee), 3.5f);
-    blob({hd + V{-.86f, -.3f} * r, hd + V{0, -.6f} * r, hd + V{.86f, -.3f} * r, hd + V{.8f, .5f} * r, hd + V{0, 1.0f} * r, hd + V{-.8f, .5f} * r}, SKIN, 3.5f);
-    for (float k : {-1.f, 1.f}) oval(hd + V{k * .55f, .38f} * r, r * .2f, r * .13f, RED, 0, .28f);
-    eyes(hd + V{0, .08f * r}, r, fc, .38f);
-    for (float k : {-1.f, 1.f})
-        for (int i = 0; i < 16; i++) {
-            V c = hd + V{k * .38f * r, -.02f * r};
-            line(c + unit(2 * PI * i / 16) * (.31f * r), c + unit(2 * PI * (i + 1) / 16) * (.31f * r), 2.6f * s, 2.6f * s, OCHRE);
-        }
-    line(hd + V{-.09f, -.04f} * r, hd + V{.09f, -.04f} * r, 2.6f * s, 2.6f * s, OCHRE);
-    oval(hd + V{0, .33f} * r, r * .15f, r * .13f, mix(SKIN, RED, .25f), 2.5f);
-    mouth(hd + V{0, .66f} * r, r, fc);
+    woman_head(P(fc.look.x * 8, -286), 62 * s, fc);
 }
-
 // One of those who came after her: a body, a face, a hat of its kind, a dead lantern, and a hand on the coat ahead.
 static void follower(V f, float s, int kind, V grab, const Face &fc) {
     static const C coat[5] = {OCHRE, TEAL, rgb(0xb5604a), rgb(0x7a78a8), BLUE};
@@ -320,27 +333,28 @@ static void night(float shift, float dim = 0) {
 
 // Very near: two wide eyes under a hat, and behind him a far light that goes out.
 static void close_up() {
-    float u = ease(0, 3);
-    cam({540, 960}, 1.0f + .07f * u);
-    night(100, .25f);
-    lamp({980, 1500}, 1080, .9f);
-    float lit = 1 - ease(.95f, 1.12f);  // her lantern, far off, blown out
+    float u = ease(0, 3), stop = ease(.55f, .66f);
+    cam({540, 960}, 1.0f + .07f * u + .05f * pulse(.55f, .3f));
+    float gone = min(T, .55f);  // the street passes while he walks
+    night(100 + 420 * gone, .25f);
+    lamp({1190 - 380 * gone, 1500}, 1080, .9f);
+    float lit = 1 - ease(1.0f, 1.16f);  // her lantern, far off, blown out
     V far_{150, 1180};
-    if (lit > 0) glow(far_, 130, AMBER, lit);
-    oval(far_, 24 * (.3f + .7f * lit), 30 * (.3f + .7f * lit), mix(rgb(0x8a86a8), AMBER, lit), 0, lit);
+    if (lit > 0) glow(far_, 170, AMBER, lit);
+    oval(far_, 40 * (.3f + .7f * lit), 50 * (.3f + .7f * lit), mix(rgb(0x8a86a8), AMBER, lit), 3, lit);
     for (int i = 0; i < 6; i++) {
-        float k = (T - 1.0f - i * .08f) / 1.1f;
-        if (k > 0 && k < 1) oval(far_ + V{40 * k + 14 * std::sin(k * 9 + i), -150 * k}, 10 + 30 * k, 10 + 30 * k, CREAM, 0, .5f * (1 - k));
+        float k = (T - 1.05f - i * .08f) / 1.1f;
+        if (k > 0 && k < 1) oval(far_ + V{40 * k + 14 * std::sin(k * 9 + i), -150 * k}, 14 + 40 * k, 14 + 40 * k, CREAM, 0, .5f * (1 - k));
     }
-    float j = struck();
-    V look = key({{0, {0, 0}}, {.35f, {0, 0}}, {.55f, {-1, .1f}}, {1.55f, {-1, .1f}}, {1.75f, {0, 0}}, {2.45f, {0, 0}}, {2.6f, {-1.1f, .2f}}});
-    Face f{1.0f + .3f * ease(.35f, .5f) + .12f * j, -.3f - .5f * ease(.35f, .5f), .35f * ease(2.5f, 2.7f), 0, look};
-    V c{590, 1080 - 26 * j};
+    float j = struck(), step = (1 - stop) * std::fabs(std::sin(T * PI / .28f)), sway = (1 - stop) * std::sin(T * PI / .28f);
+    V look = key({{0, {.5f, .1f}}, {.55f, {.5f, .1f}}, {.66f, {0, 0}}, {.9f, {0, 0}}, {1.05f, {-1, .1f}}, {1.55f, {-1, .1f}}, {1.75f, {0, 0}}, {2.45f, {0, 0}}, {2.6f, {-1.1f, .2f}}});
+    Face f{mix(.75f, 1.0f + .3f * ease(.55f, .66f) + .12f * j, stop), mix(.2f, -.3f - .5f * ease(.55f, .66f), stop), .35f * ease(2.5f, 2.7f), 1 - stop, look};
+    V c{590 + 46 * sway, 1080 - 26 * j - 60 * step};
     blob({c + V{-520, 900}, c + V{-330, 430}, c + V{0, 340}, c + V{330, 430}, c + V{520, 900}}, MOSS, 6);
-    man_head(c, 300, f, j * .25f);
+    man_head(c, 300, f, j * .4f);
     line(c + V{-250, 400}, c + V{250, 400}, 80, 80, RED, 5);
     scarf(c + V{-220, 410}, {c + V{-440, 480}, {-160, 1500}}, 2.6f);
-    rings({60, 1540}, 0, 3, 1.5f);
+    rings({270, 1400}, 0, 3, 1.35f);
 }
 // He stops with one shoe in the air, and waits.
 static void shoe_up() {
@@ -356,31 +370,7 @@ static void shoe_up() {
     scarf(h.neck, {h.neck + V{-200, 80}, {-200, 1100}}, 1.1f);
     float drop = std::fmod(T - 3.4f, 1.3f);
     if (T > 3.4f) blob({V{585, 700 + 120 * drop * drop}, V{600, 728 + 120 * drop * drop}, V{585, 742 + 120 * drop * drop}, V{570, 728 + 120 * drop * drop}}, rgb(0x8fc4f0), 2.5f, max(0.f, 1 - drop));
-    rings({190, 1520}, 3, 6.2f, 1.1f);
-}
-static void barrel(V f, float s) {
-    oval(f + V{0, 8}, 150 * s, 24 * s, NIGHT, 0, .45f);
-    blob({f + V{-105, -250} * s, f + V{105, -250} * s, f + V{140, -125} * s, f + V{105, 0} * s, f + V{-105, 0} * s, f + V{-140, -125} * s}, WOOD, 4);
-    for (float x : {-70.f, -24.f, 24.f, 70.f}) bend(f + V{x, -246} * s, f + V{x * 1.32f, -125} * s, f + V{x, -6} * s, 2.5f, mix(WOOD, INK, .4f));
-    for (float y : {-205.f, -55.f}) line(f + V{-127, y} * s, f + V{127, y} * s, 10 * s, 10 * s, IRON, 2);
-    oval(f + V{0, -250 * s}, 105 * s, 24 * s, mix(WOOD, INK, .5f), 3);
-    float u = std::fmod(T * 1.1f, 1.f);
-    oval(f + V{20, -250} * s, (10 + 50 * u) * s, (3 + 10 * u) * s, CREAM, 0, .5f * (1 - u));
-}
-// He turns under the lamp to look back: only a barrel. Then a tap from behind it.
-static void look_back() {
-    cam({495, 1210}, mix(1.34f, 1.46f, ease(6.2f, 8.6f)));
-    night(520);
-    lamp({600, 1450}, 850);
-    barrel({215, 1540}, 1.0f);
-    float turn = ease(6.25f, 6.6f), sigh = ease(6.9f, 7.3f), again = ease(7.95f, 8.1f);
-    Pose p{{0, -325 + 20 * sigh * (1 - again)}, -70 * turn + 40 * sigh * (1 - again), {{-70, 0}, {60, 0}}, {0, 0},
-           {mix(V{-110, -270}, V{-190, -340}, turn), V{80, -250 + 40 * sigh}}, {-30 * turn, 0}, -1};
-    Face f{again > 0 ? 1.4f : 1.2f - 1.05f * sigh, again > 0 ? -.9f : -.5f + .5f * sigh, again > 0 ? .8f : 0, again > 0 ? 0 : sigh,
-           {again > 0 ? .9f : -1, again > 0 ? 0.f : .3f}};
-    Held h = man({760, 1530}, .98f, p, f, pulse(7.9f, .5f));
-    scarf(h.neck, {h.neck + V{-40, 210}, {420, 1500}, {-150, 1440}}, 1.05f);
-    rings({195, 1280}, 6.2f, 8.6f, 1.0f);
+    rings({340, 1545}, 3, 6.2f, 1.1f);
 }
 // Tiptoe, and it tiptoes too.
 static void tiptoe() {
@@ -396,7 +386,7 @@ static void tiptoe() {
     Face f{1.1f, -.2f, 0, 0, {T - std::floor(T * 2) / 2 < .2f ? -1.f : .3f, 0}};
     Held h = man({560, 1530}, 1.0f, p, f);
     scarf(h.neck, {h.neck + V{-220, 60}, {-200, 1010}}, 1.1f);
-    rings({230, 1545}, 8.6f, 11, .9f);
+    rings({350, 1545}, 8.6f, 11, .9f);
 }
 // He runs, and it runs, twice as many steps as his.
 static void run_shot() {
@@ -420,7 +410,7 @@ static void run_shot() {
         line({x, y}, {x + 150, y}, 3, 6, CREAM, 0, .35f);
     }
     for (int i = 0; i < 3; i++) oval({420 - 90.f * i - 40 * std::fmod(go * 5, 1.f), 1510.f}, 30.f - 6 * i, 18.f - 3 * i, CREAM, 0, .35f);
-    rings({200, 1540}, 11, 13.6f, .8f);
+    rings({390, 1575}, 11, 13.6f, .8f, 100);
 }
 // His own door, under its lamp.
 static void doorstep() {
@@ -448,7 +438,7 @@ static void umbrella(V hand, V tip) {
 // Back to the door, umbrella up; two eyes come out of the dark, and get lower and lower.
 static void eyes_come() {
     float u = ease(13.6f, 17.6f);
-    cam(mix(V{540, 1090}, V{605, 1190}, u), mix(1.08f, 1.28f, u));
+    cam(mix(V{540, 1090}, V{630, 1190}, u), mix(1.08f, 1.28f, u));
     doorstep();
     float slam = ease(13.6f, 13.9f), sink = ease(15.5f, 17.4f);
     float shake = 5 * std::sin(T * 34);
@@ -471,7 +461,7 @@ static void eyes_come() {
         oval(c, r, r * there * shut, CREAM, 0, there);
         oval(c + V{3, 2}, r * .42f, r * .45f * there * shut, INK, 0, there);
     }
-    rings({max(230.f, e.x), 1500}, 13.6f, 17.6f, .9f);
+    rings({max(410.f, e.x + 40), 1500}, 13.6f, 17.6f, .9f);
 }
 // She comes into the light: tiny, a stick, a dead lantern, the end of his scarf, and she looks behind her.
 static void meet() {
@@ -481,9 +471,10 @@ static void meet() {
     float come = ease(17.6f, 18.5f), behind = ease(19.4f, 19.7f) * (1 - ease(20.6f, 20.9f)), his = ease(19.9f, 20.2f) * (1 - ease(20.9f, 21.2f));
     float soft = ease(21.0f, 21.5f);
     V f{mix(200.f, 405.f, come), 1490 - 16 * std::fabs(std::sin(come * PI * 2))};
-    Pose p{{40, -270 - 20 * soft}, mix(-30.f, -80.f, ease(18.0f, 18.6f)), {{-60, 0}, {90, 0}}, {0, 0},
+    Pose p{{15, -270 - 20 * soft}, mix(-25.f, -52.f, ease(18.0f, 18.6f)), {{-60, 0}, {90, 0}}, {0, 0},
            {mix(V{-200, -280}, V{-90, -200}, soft), V{-10, -250 + 30 * soft}}, {-24 - 14 * his, 6}, -1};
     Face mine{soft > .5f ? .9f : 1.25f, -.7f + .8f * soft, soft > .5f ? 0.f : .4f, soft, {mix(-1.f, -1.3f, his), mix(.9f, -.1f, his)}};
+    p.hem = 56, p.sway = .2f;
     Held h = man({830, 1465}, .9f, p, mine);
     V hand = h.left, tip = hand + mix(V{-150, -110}, V{-30, 190}, soft);  // the umbrella comes down
     umbrella(hand, tip);
@@ -495,6 +486,58 @@ static void meet() {
     woman(f, .9f, hers, 0, f + V{150, 4 - lift_stick}, f + V{112, -125 - lift_stick});
     fist(hold, .75f);
     rings(f + V{150, 4}, 17.6f, 19, .7f);
+}
+// Very near: her lantern, cold, between her face and his hand. He looks down at it, then up at the lamp over his door.
+static void her_lantern() {
+    float u = ease(19.3f, 22.2f);
+    cam(mix(V{540, 990}, V{540, 950}, u), 1.0f + .07f * u);
+    sky(NIGHT, rgb(0x3a3a70), 100, 1700);
+    stars(.6f);
+    box(-100, 1560, 1180, 2100, mix(rgb(0x3b3a5c), NIGHT, .15f), 0);
+    box(-200, 690, 390, 1560, mix(TEAL, NIGHT, .25f), 6);
+    for (float x : {20.f, 150.f, 280.f}) line({x, 710}, {x, 1540}, 5, 5, mix(TEAL, INK, .5f));
+    float up = ease(21.15f, 21.45f);
+    V door_lamp{190, 560};
+    glow(door_lamp, 260 + 200 * up, AMBER, .35f + .5f * up);
+    lamp(door_lamp + V{0, 100}, 100, 1.5f, false);
+    // him, above: the eyes are the story here
+    blob({V{330, 1000}, V{480, 800}, V{690, 760}, V{940, 830}, V{1120, 1300}, V{700, 1150}}, MOSS, 6);
+    V look = key({{19.3f, {-.3f, .2f}}, {19.9f, {-.3f, .2f}}, {20.15f, {-.5f, 1.5f}}, {21.1f, {-.5f, 1.5f}}, {21.35f, {-1.1f, -.55f}}});
+    Face mine{.95f + .3f * up, -.1f - .5f * up, 0, up, look};
+    man_head({650 - 30 * ease(19.9f, 20.3f) * (1 - up), 600 + 60 * ease(19.9f, 20.3f) - 66 * up}, 180, mine, up * .2f);
+    line({530, 905}, {770, 905}, 48, 48, RED, 5);
+    // her, below, holding it up between them
+    blob({V{-80, 1900}, V{40, 1470}, V{260, 1390}, V{480, 1470}, V{600, 1900}}, PLUM, 6);
+    Face hers{1.05f, -.55f, 0, 0, {mix(.2f, 1.1f, ease(19.45f, 19.7f)), mix(-.6f, -.15f, ease(19.45f, 19.7f))}};
+    woman_head({260, 1270}, 175, hers);
+    V hook{610, 1000};
+    line({470, 1620}, {700, 1520}, 62, 48, PLUM, 5);
+    line({700, 1520}, hook + V{40, -20}, 48, 30, PLUM, 5);
+    float sway = 8 * std::sin(T * 2.6f);
+    V c = hook + V{sway, 60};
+    bend(hook + V{-44, 10}, hook + V{sway * .5f, -40}, hook + V{44, 10}, 9, INK);
+    line(hook + V{0, -14}, c, 6, 6, INK);
+    box(c.x - 92, c.y + 20, c.x + 92, c.y + 250, rgb(0x596080), 6);
+    for (float k : {-44.f, 44.f}) line({c.x + k, c.y + 24}, {c.x + k, c.y + 246}, 7, 7, IRON);
+    line({c.x - 6, c.y + 200}, {c.x + 2, c.y + 160}, 6, 4, INK);  // the burnt wick
+    poly({{c.x - 122, c.y + 24}, {c.x, c.y - 44}, {c.x + 122, c.y + 24}}, IRON, 5);
+    box(c.x - 108, c.y + 244, c.x + 108, c.y + 286, IRON, 5);
+    // the last of its smoke, in puffs that part and fade above the cap
+    for (int i = 0; i < 9; i++) {
+        float h = std::fmod(T * .42f + i / 9.f, 1.f);
+        V q{c.x - 66 - 90 * h + 34 * std::sin(h * 9 + i), c.y - 26 - 250 * h};
+        oval(q, 9 + 30 * h, 8 + 25 * h, CREAM, 0, .5f * (1 - h) * smooth(0, .12f, h));
+    }
+    fist(hook + V{26, -14}, 3.0f);
+    // his hand, open beside it, not quite touching
+    V hand_{850 - 40 * ease(20.3f, 20.8f), 1190};
+    line({1140, 1010}, {1010, 1200}, 76, 56, MOSS, 5);
+    line({1010, 1200}, hand_ + V{40, 0}, 56, 40, MOSS, 5);
+    fist(hand_, 3.6f);
+    for (int i = 0; i < 26; i++) {
+        float drift = std::fmod(T * 30, 200.f);
+        oval({std::fmod(hash(float(i), 61) * 1300 + drift, 1300.f) - 100, hash(float(i), 62) * 1900}, 4, 4, CREAM, 0, .25f);
+    }
 }
 // A whole day over the roofs: night, sunrise, noon, dusk, and night again.
 static void a_day() {
@@ -513,72 +556,97 @@ static void a_day() {
     street(1430, 1200, .1f - .1f * day);
     lamp({860, 1450}, 700);
 }
+// His lantern over a finished picture, at screen point `l`: warm and bright near it, dimmer with distance, never black.
+static void light_from(V l) {
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            float dx = x - l.x, dy = (y - l.y) * 1.25f, k = std::exp(-(dx * dx + dy * dy) / (620.f * 620.f));
+            C &c = img[y * W + x];
+            float m = .74f + .5f * k;
+            c = {clamp01(c.r * m + .12f * k), clamp01(c.g * m + .065f * k), clamp01(c.b * m)};
+        }
+}
 // The corner where the lamps end. He only happens to be passing, and behind her come five more.
 static void corner() {
-    float walk = ease(27.9f, 30.0f);
-    cam(mix(V{730, 1200}, V{562, 1200}, ease(24.6f, 27.0f)) + V{40 * walk, 0}, mix(1.45f, 1.13f, ease(24.6f, 27.0f)));
+    float walk = ease(27.9f, 30.0f), in_ = ease(24.6f, 27.0f), z = mix(1.3f, 1.07f, in_);
+    float cx = mix(640.f, 545.f, in_) + 40 * walk;
+    cam({cx, 1500 - 580 / z}, z);  // feet stay at screen row 1540
     sky(NIGHT, rgb(0x4a4a86), 100, 1400);
     stars(1);
-    moon({130, 870}, 56);
+    moon({170, 330}, 56);
     houses(1430, 1500 + walk * 120, .3f);
     street(1430, 1500 + walk * 120, .05f);
-    lamp({1040 - walk * 130, 1450}, 700);
+    lamp({1120 - walk * 130, 1450}, 700);
     float roll = 40 * walk;
     float lead = 1 - ease(24.8f, 25.4f);
     float see = ease(24.45f, 24.7f);
-    V mf{870 + roll, 1500};
-    float ph = walk * 26;
-    Pose p{{0, -325 - 8 * std::fabs(std::sin(ph))}, 8, {{-45 + 40 * std::sin(ph) * (walk > 0), -max(0.f, std::sin(ph)) * 30 * (walk > 0)},
-           {50 - 40 * std::sin(ph) * (walk > 0), -max(0.f, -std::sin(ph)) * 30 * (walk > 0)}}, {0, 0}, {V{-60, -250}, V{130, -360}}, {4 * lead, -8 * lead}};
-    Face mine{see > 0 ? .95f : .75f, see > 0 ? .1f : -.3f, see > 0 ? 0.f : .25f, see, {see > 0 && walk <= 0 ? -1.f : .6f, see > 0 ? .7f : -.9f}};
+    V mf{825 + roll, 1500};
+    float ph = walk * 26, going = walk > 0;
+    Pose p{{0, -330 - 8 * std::fabs(std::sin(ph))}, 0, {{-45 + 40 * std::sin(ph) * going, -max(0.f, std::sin(ph)) * 30 * going},
+           {45 - 40 * std::sin(ph) * going, -max(0.f, -std::sin(ph)) * 30 * going}}, {0, 0}, {V{-148, -535}, V{92, -262}}, {0, -8 * lead - 6 * see}};
+    Face mine{see > 0 ? .82f : .75f, see > 0 ? .25f : -.3f, see > 0 ? 0.f : .25f, see, {see > 0 ? -.8f : .6f, see > 0 ? .35f : -.9f}};
     if (see <= 0)  // he whistles at the moon
         for (int i = 0; i < 3; i++) {
             float k = std::fmod(T * .9f + i * .33f, 1.f);
-            V n = mf + V{-80 - 130 * k, -640 - 140 * k + 20 * std::sin(k * 9)};
+            V n = mf + V{80 - 30 * k, -640 - 140 * k + 20 * std::sin(k * 9)};
             oval(n, 17, 13, CREAM, 0, 1 - k, -.4f);
             line(n + V{14, -4}, n + V{14, -60}, 4, 4, CREAM, 0, 1 - k);
             line(n + V{14, -60}, n + V{36, -46}, 5, 3, CREAM, 0, 1 - k);
         }
     struct Who { float x, s, from; int kind; };
-    static const Who W5[5] = {{605, .9f, 24.9f, 0}, {495, .9f, 25.4f, 1}, {385, .92f, 25.9f, 2}, {272, .9f, 26.4f, 3}, {145, .92f, 26.9f, 4}};
+    static const Who W5[5] = {{564, 1.02f, 24.9f, 0}, {470, 1.02f, 25.4f, 1}, {378, 1.06f, 25.9f, 2}, {286, 1.02f, 26.4f, 3}, {182, 1.14f, 26.9f, 4}};
     float her = ease(23.9f, 24.5f);
-    V wf{mix(100.f, 718.f, her) + roll, 1500 - 12 * std::fabs(std::sin(her * PI * 3))};
-    V coat_end = mf + V{-80, -215};
-    V prev_back = wf + V{-55, -130};
+    V wf{mix(100.f, 662.f, her) + roll, 1500 - 12 * std::fabs(std::sin(her * PI * 3))};
+    V coat_end = mf + V{-64, -238};
+    V prev_back = wf + V{-55, -140};
     V backs[5], fs[5];
     for (int i = 0; i < 5; i++) {
         float in = ease(W5[i].from - .7f, W5[i].from);
-        fs[i] = {mix(-170.f, W5[i].x, in) + roll, 1500};
-        backs[i] = fs[i] + V{-38, -150} * W5[i].s;
+        fs[i] = {mix(-200.f, W5[i].x, in) + roll, 1500};
+        backs[i] = fs[i] + V{-30, -150} * W5[i].s;
     }
     for (int i = 4; i >= 0; i--) {
         V ahead = i ? backs[i - 1] : prev_back;
-        if (fs[i].x - roll < -160) continue;
-        V reach{min(ahead.x, fs[i].x + 130), ahead.y};
+        if (fs[i].x - roll < -190) continue;
+        float near_ = clamp01(1 - (ahead.x - fs[i].x - 110 * W5[i].s) / 40);
+        V reach = mix(fs[i] + V{52, -140} * W5[i].s, ahead, near_);
         bool arrived = ease(W5[i].from - .7f, W5[i].from) >= 1;
         bool looks = i == 4 && T > 28.3f && T < 29.6f;
         Face f{looks ? 1.35f : 1, looks ? -.8f : -.15f, looks ? .5f : 0, arrived && !looks ? 1.f : 0, {looks ? -1.4f : .8f, looks ? 0.f : -.2f}};
         follower(fs[i], W5[i].s, W5[i].kind, reach, f);
     }
-    Held h = man(mf, .9f, p, mine);
+    Held h = man(mf, .98f, p, mine);
     Face hers{1, -.1f, 0, her >= 1 ? 1.f : 0, {1, -.7f}};
-    woman(wf, .8f, hers, 0, wf + V{120, 4}, coat_end, her >= 1);
-    scarf(h.neck, {h.neck + V{-70, 130}, h.neck + V{-110, 250}}, .8f);
-    lantern(h.right + V{0, 12}, 1.15f, 1);
-    fist(h.right, 1.0f);
-    rings(wf + V{120, 6}, 23.8f, 25.5f, .7f);
+    woman(wf, .95f, hers, 0, wf + V{112, 4}, coat_end, her >= 1);
+    scarf(h.neck, {h.neck + V{60, 130}, h.neck + V{80, 270}}, .8f);
+    V hook = h.left + V{0, 14};
+    lantern(hook, 1.5f, 1);
+    fist(h.left, 1.1f);
+    rings(wf + V{100, 6}, 23.8f, 25.5f, .7f);
     float drift = std::fmod(T * 40, 200.f);
     for (int i = 0; i < 26; i++) oval({std::fmod(hash(float(i), 61) * 1300 + drift, 1300.f) - 100, hash(float(i), 62) * 1900}, 4, 4, CREAM, 0, .25f);
+    light_from(S(hook + V{0, 80}));
+    // the policeman's helmet and badge catch it
+    if (fs[4].x - roll > 0) {
+        V hd = fs[4] + V{0, -305 * 1.22f} * W5[4].s;
+        float r = 48 * W5[4].s;
+        bend(hd + V{.25f, -1.85f} * r, hd + V{.8f, -1.6f} * r, hd + V{.92f, -.8f} * r, 5, mix(AMBER, WHITE, .4f));
+        float tw = .6f + .4f * std::sin(T * 6);
+        for (int k = 0; k < 4; k++) line(hd + V{0, -1.15f} * r, hd + V{0, -1.15f} * r + unit(k * PI / 2 + .4f) * (30 * tw), 4, 1, WHITE);
+    }
 }
 
 static void film() {
+    float t = T;
+    // A shot that moved keeps its own clock: `OFF` is how far that clock is ahead of the film's.
+    auto shot = [&](void (*draw)(), float off) { OFF = off, T = t + off; draw(); T = t; };
     if (T < 3.0f) close_up();
-    else if (T < 6.2f) shoe_up();
-    else if (T < 8.6f) look_back();
-    else if (T < 11.0f) tiptoe();
-    else if (T < 13.6f) run_shot();
-    else if (T < 17.6f) eyes_come();
-    else if (T < 22.2f) meet();
+    else if (T < 5.7f) shoe_up();
+    else if (T < 8.1f) shot(tiptoe, 2.9f);
+    else if (T < 10.7f) shot(run_shot, 2.9f);
+    else if (T < 14.7f) shot(eyes_come, 2.9f);
+    else if (T < 19.3f) shot(meet, 2.9f);
+    else if (T < 22.2f) her_lantern();
     else if (T < 23.8f) a_day();
     else corner();
 }

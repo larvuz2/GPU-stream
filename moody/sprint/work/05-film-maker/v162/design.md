@@ -10,5 +10,5 @@ Takeaway, written first: after this, you know what to do about the dark on your 
 6. The man: long and thin, a crumpled tall hat, a long nose, stubble, a moss coat, big shoes; comic from the start.
 7. The old woman: half his height, white bun, round glasses, plum shawl, a stick that taps, a lantern that is out.
 8. Each tap is seen as a knock on the cobbles where it came from. The scarf's end stays out of the picture until the door.
-9. A shape for each turn: shoe in the air, turned to look, tiptoe, flat run, back to the door, bent to see her.
+9. A shape for each turn: strolling, shoe in the air, tiptoe, flat run, back to the door, bent to see her, eyes down then up.
 10. Last: he waits with a lit lantern; she holds his coat, and five more come, the policeman last, who looks behind him.
