@@ -89,3 +89,12 @@ Vibraphone is now in V93 and V98: **for the next films** do not take it. Free: f
 | V107 | the maker's: felt piano, upright bass, nylon guitar | not measured apart | final, the maker's score |
 
 Felt piano and vibraphone are in V100 and V98: **for the next films** take neither. Free: flute, oboe, viola, banjo, clarinet.
+
+## Added in shift 25
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V90 | the maker's: pizzicato, tremolo strings, clarinet, xylophone, celesta, timpani, slow strings, nylon guitar, upright bass, music box; a cello added under the four holds | 9 dB, 2 of 22 before (2 dB at 21.5 s); 13 dB, 0 of 22 now | final |
+| V89 | the maker's: harp, oboe, pizzicato, cello, low conga, tambourine | 15 dB, 1 of 54 before (-2 dB at 27.0 s); 15 dB, 0 of 54 now | final |
+
+Pizzicato is in V90 and V89 both: **for the next films** do not take it. Free: flute, viola, banjo.

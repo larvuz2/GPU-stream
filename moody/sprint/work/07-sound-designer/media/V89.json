@@ -1,0 +1,39 @@
+{
+  "card": "V89",
+  "title": "Cleopatra, on one rope of years",
+  "style": "chart story, told in cut paper",
+  "feature": "motion videos made in a chat",
+  "takeaway": "After this, you know how old the pyramid already was for Cleopatra.",
+  "claims": [
+    {
+      "text": "The Great Pyramid was finished about 2560 BC; sources run from about 2600 to 2540 BC.",
+      "source": "search summaries read by the Launch lead (facts.md, L41; no page was opened): history.com and worldhistory.org"
+    },
+    {
+      "text": "Cleopatra VII lived from about 69 BC to 30 BC.",
+      "source": "search summaries read by the Launch lead (facts.md, L41; no page was opened): worldhistory.org and history.com"
+    },
+    {
+      "text": "The first Moon landing was on 20 July 1969.",
+      "source": "search summaries read by the Launch lead (facts.md, L41; no page was opened): airandspace.si.edu and nasa.gov"
+    },
+    {
+      "text": "From about 69 BC, the Moon landing is about 2,040 years later and the pyramid about 2,500 years earlier. The rope is drawn to one scale.",
+      "source": "arithmetic on the three lines above; motion/styles/cleo.py"
+    }
+  ],
+  "cta": {
+    "angle": "question",
+    "words": "Know two dates that feel wrong? Chat, and race them in a cartoon.",
+    "at": 22.59
+  },
+  "credits": [
+    "Voice: Kokoro",
+    "Instruments: MuseScore General (MIT)",
+    "Objects: Sonic Pi samples (CC0)",
+    "Music: the maker's score on recorded instruments, mixed by the Sound designer"
+  ],
+  "seconds": 28.5,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v89.py <empty folder>"
+}

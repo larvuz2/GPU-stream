@@ -1,0 +1,28 @@
+{
+  "card": "V90",
+  "title": "One minute to seven",
+  "style": "code film, flat painted cartoon in our own C++",
+  "feature": "a film drawn by code",
+  "takeaway": "After this, you know some mornings can wait.",
+  "claims": [
+    {
+      "text": "Chat its worst morning into a cartoon.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "cta": {
+    "angle": "dare",
+    "words": "Is your alarm meaner? Chat its worst morning into a cartoon.",
+    "at": 19.0
+  },
+  "credits": [
+    "C++ helpers from this seat's earlier films",
+    "MuseScore General soundfont (MIT)",
+    "Sonic Pi samples (CC0)",
+    "Kokoro voice",
+    "Music: the maker's score on recorded instruments, its electronic samples struck on recorded drums by the Sound designer"
+  ],
+  "seconds": 25.4,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v90.py <empty folder>"
+}
