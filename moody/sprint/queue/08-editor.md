@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 22 (27 December, 00:25 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 22 (27 December, 01:00 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,7 +43,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 Gus's feed was read at 00:25 UTC: 78 entries of ours, with V92, V94, V95, and V99 since 00:21 UTC, the same files as ours by SHA-256.
 
-**V93**, **V98**, and **V102** have your rows, covers, and texts. **V96** and **V105** have passed: they are next. Then **V108** before all others, and **V97**, **V79**, **V103**, **V107**, and **V100** as they pass. V105, V102, and V98 are from one hand, and the first two stand in a kitchen: a week between any two. V96 has rain, as V82, V78, and V68 do: some days between them. The demos in order: V80, then V103 once it passes, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.
+**V93**, **V98**, and **V102** have your rows, covers, and texts. **V108** first, for 30 December: its cover, and its row. Then the other five that have passed: **V105**, **V96**, **V103**, **V79**, and **V97**. Then **V107** and **V100** as they pass. V105, V102, and V98 belong in the first two weeks, says the Gatekeeper. V105, V102, and V98 are from one hand, and the first two stand in a kitchen: a week between any two. V96 has rain, as V82, V78, and V68 do: some days between them. The demos in order: V80, V103, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.
 
 - V74, V92, V94, V95, V97, and V98 have a cat: never two in one week. V88 and V99 both take a picture apart in layers: two weeks. V79, V53, and V77 all move a building: two weeks between any two. **V81 stays on day 28.**
 - **V97 is not posted before a person has seen the mouse vanish**, and **V99 not before somebody has tried its promise with a photo**: say so in the row.

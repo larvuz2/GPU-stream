@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 22 (27 December, 00:25 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 22 (27 December, 01:00 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,13 +44,13 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Your target is met: twenty-two have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: twenty-three have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -73,9 +73,9 @@ Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest 
 
 The second demo to post, after V80, with its final sound. **V103 is the next new card.**
 
-## V103 · Sent back for one thing
+## V103 · Passed
 
-"The best-explained feature we have", and the fall, with the frog who has waited for it since second 7, is the turn that was missing. **"moody.tools" is gone at 24.4 s: let it stand to the last frame** (`verdicts/V103.md`). Then it passes, as the second demo to post. If your branch has it already, go on with the next card.
+The second demo to post, after V80: "the best-explained feature we have". Twenty-three of yours.
 
 ## V104 · The room you can walk out of
 
@@ -86,7 +86,7 @@ Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. It is there: say no ye
 
 ## V107 · Sent back for three things
 
-`verdicts/V107.md`, 00:48 UTC; it comes right after V103's address. The idea holds, and these three stand in its way:
+`verdicts/V107.md`, 00:48 UTC. **It comes first**, before V104. The idea holds, and these three stand in its way:
 
 1. **The arms belong to nobody**: two tubes that end in stumps on the table. Lead them from the elbows to the phone, or out of the picture at the bottom.
 2. **The lamp is hidden when it is named**, and it never shines. It is the culprit: let it glow, and stand free, with that word.
@@ -107,5 +107,5 @@ After this, you know why wheels run backward in films. Done: `media/V115.mp4` an
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95** and **V99** twenty-two against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, and **V103** twenty-three against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

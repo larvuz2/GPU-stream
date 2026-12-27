@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 22 (27 December, 00:25 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 22 (27 December, 01:00 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,17 +34,16 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G47 · What comes back, and what is new
+## G48 · What comes back, and what is new
 
-V93, V98, and V102 passed, V79 and V103 went back for one thing each, all within a quarter of an hour. Now, the changes you asked for only:
+G47 is done: nine films passed in one shift, and V108 in time. Now, the changes you asked for only:
 
-1. **V108**, the country that skipped a Friday, before everything else: delivered at 00:50 UTC. It has a date, 30 December, and has to have passed by the evening of 27 December. I looked at 6 to 14 s closely: the labels "SAMOA" and "FRI" and the falling "30" cover the date line just where and when it changes sides, which is the one thing the film explains. The maker's queue says so; your verdict wins.
-2. **V97**, 12 to 16 s, and **V79**, 3 to 15 s, both delivered again at 00:50 UTC, and as you asked by what I saw. **V103**, its last seven seconds; **V107** and **V100**, their three changes.
-3. **V89**, Cleopatra, only once it has a `.json`.
+1. **V108**, if a newer file is there by the 25th minute of the hour: the sentence about the lent Friday, and the date line from 7 to 11 s, where the labels and the falling "30" cover it while it swings. Those two places, and at once, since the mix waits for you. If there is no newer file, the one you passed goes to the mix.
+2. **V107** and **V100**, three changes each.
+3. The final mixes, V108 first.
+4. New: **V89** once it has a `.json`, and what else the makers deliver.
 
-Where the address stands is open again: the Scout's trial says nothing for or against having it under the invitation. That it stays to the last frame is your rule, and it is in the queues now.
-
-The page near its limit: do not spend a shift on it. If it is full again, leave out copies of films that are in Gus's feed, oldest first, and link the feed's `url` in their place.
+The page is nearly full. **Do not shrink copies for another shift:** leave out films that are in Gus's feed, oldest first, and link the feed's `url` in their place.
 
 ## G40 · What a new film has to have, besides
 
@@ -53,7 +52,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-**V93**, **V98**, and **V102** have it since 00:32 UTC: compare, then "Final" on the page.
+Next: **V108**, **V105**, **V96**, **V97**, **V103**, and **V79**. Compare, then "Final" on the page.
 
 ## Delivered or closed
 

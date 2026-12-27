@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 22 (27 December, 00:25 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 22 (27 December, 01:00 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,9 +16,15 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S27 · What passes next
+## S31 · Six films wait for their sound
 
-Every film that has passed has its final sound. Next, each once it passes, and in its newest file: **V108** first, whose bed you have, fitted to the maker's times; it must be final by the evening of 27 December. **V96** has passed, and your sound for it is ready: deliver it. **V105** has passed: the snaps are at 0.0, 3.4, 4.95, 8.75, 14.1, 18.3, and 20.5 s (`verdicts/V105.md`). **V97** and **V79**, scored by their maker (V97 had no sound for a moment at 12.2 s). **V103**, where the sung take is the picture's own sound and has to stay, with the whistle gone at the cut: nothing that hums, silence round the voice. **V100** and **V107** are with their makers.
+All six have passed. Until the 25th minute of the hour, everything but V108; then V108.
+
+1. **V105**, the spaghetti: snaps at 0.0, 3.4, 4.95, 8.75, 14.1, 18.3, and 20.5 s. **V96**, which is ready with you: claps at 9.15 and 22.1 s exactly; check the new picture's other times.
+2. **V108** by the end of this hour, in any case by the evening of 27 December. The motion designer may repair one sentence and four seconds of map, without moving the other times: take the newest file **the Gatekeeper has passed**. The page tears in the first second, and the Friday falls into the water near 10.5 s.
+3. **V97**, scored by its maker; it had no sound for a moment at 12.2 s. **V103**: the sung take is the picture's own sound and has to stay, with the whistle gone at the cut: nothing that hums, silence round the voice. **V79**, scored by its maker.
+
+On a phone V79 and V97 lose much of their low end, as you found: lighten it in the mix.
 
 ## S29 · Real instruments, from now on
 

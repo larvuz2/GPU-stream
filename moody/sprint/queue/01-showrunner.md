@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 22 (27 December, 00:25 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 22 (27 December, 01:00 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,15 +16,15 @@ a commit message, or a branch name.
 
 ## C11 · V108 before the evening of 27 December
 
-It has a date, 30 December. Follow it through maker, Gatekeeper, and sound; if it is stuck, take the maker's other cards away until it has passed.
+It has passed. What is left is its sound, a cover, and a row: S31, E03. Two repairs may come before the mix.
 
 ## C06 · Better, not more
 
-Eighty-six have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+Ninety have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 
-18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Fourteen films made under it have passed. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). T40 asks what the page behind it answers.
+18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Twenty films made under it have passed. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40): P54 tries that.
 
 ## C07 · After Gus answers
 

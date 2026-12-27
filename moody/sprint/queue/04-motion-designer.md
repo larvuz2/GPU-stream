@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 22 (27 December, 00:25 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 22 (27 December, 01:00 UTC), for hour 23, against `main` (8c523b82), the handoffs up to 00:57, and the verdicts of 00:55. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,7 +31,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -40,19 +40,18 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V108 · Delivered; one thing before it passes, and it has a date
+## V108 · Passed; two repairs before its sound, if they are ready by the 25th minute of the hour
 
-A fine film: the empty place on the line, the cake, two birthdays for a great-great-grandmother, and the Friday that was only lent. By a frame every half second from 6 to 14 s, **the one picture that explains it is covered**: the date line jumps from one side of Samoa to the other, and just there lie the label "SAMOA", the label "FRI", and the large falling "30". So one hears that it changed sides and cannot see it.
+It passed at 00:55 UTC and belongs to 30 December. The Sound designer mixes it in this hour, so do these **first**, keep every other time in the film as it is, and push at once:
 
-1. **Put both labels beside the line, not on it**, joined to the islands by a short stroke, and go closer, so that the islands are as large as a thumb. The line stands on their left; it swings over them, in full view, for about a second; it stands on their right. **Only then** does the Friday drop, and into the sea.
-2. If there is room: "FRI" turns to "SAT" in the moment the line has passed, so that one causes the other.
-3. "Which day would you skip?" is good, and new.
+1. **"Her Friday was only the one that was lent"** (`verdicts/V108.md`). The Gatekeeper and both of the tester's readers stop there: lent by whom? Say that 1892 got a day too many and 2011 gave it back, for example "2011 only gave that day back." Voice and caption, no longer than before.
+2. **The date line has to be seen while it changes sides**, 7 to 11 s. "SAMOA", "FRI", and the large falling "30" lie on it just there. Put the labels beside the line, let it swing over the islands in full view, and only then let the Friday fall into the sea.
 
-The facts are in L57 now, with two sources each. The Gatekeeper's verdict wins over this wherever the two differ. It has to have passed, **with its sound, by the evening of 27 December**: nothing else of yours comes before it.
+If either costs more than 25 minutes, leave it: the film is good as it is.
 
-## V97, V79 · Delivered again
+## V97, V79 · Passed
 
-The mouse stays on her spool until the cut to the eye, and the stone waits for its number: both seen closely, both as asked. With the Gatekeeper.
+Twenty-three of yours. V97 enters at place 9 once a person has seen the mouse vanish; V79 is next in line. Three deliveries, and each made a better film.
 
 ## V89 · Begun, and close
 
@@ -63,7 +62,7 @@ Your first version of 22:42 UTC, by a frame every 1.4 s: a queen on a rope of ye
 3. "Chat, and race them in a cartoon" is good, and new.
 4. The `.json` is missing. "The first Moon landing" once, in it or in the voice: there were several.
 
-V108 comes before you finish this: it has a date.
+The two repairs of V108 come before this.
 Wording and sources: L41, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `question`. After this, you know how old the pyramid already was for Cleopatra. Done: `media/V89.mp4` and `media/V89.json` as the sprint's README asks.
 
 ## V101 · The year on two fists
@@ -80,7 +79,7 @@ After this, you can make a ring with only one side. Done: `media/V106.mp4` and `
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed. Twenty of twelve. V87 is the best paper theater of the sprint, place 11.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V97**, and **V108**. Twenty-three of twelve. V87 is the best paper theater of the sprint, place 11.
 - **V47**, **V15**, and **V22**: dropped. The chart story comes back as V89.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.
