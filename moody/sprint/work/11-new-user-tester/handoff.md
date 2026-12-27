@@ -27,11 +27,12 @@
 - Shift 35 (27 December, from 13:24 UTC): **T52's V153 done** (`t52.md`). Both readers retell it whole and give what
   she sends back (the snail's song, slowed). That the snail hears is inferred from the morning only; "that is her
   song" is unclear to both. V155 had no render at 13:25 UTC.
+- Shift 36 (27 December, from 14:20 UTC): **T53, V155** (`f23466b8`): **three of three; it lives.** For the Gatekeeper
+  and the Demo maker: all three say, before any question, that he is alone in every plan and sad. Array's six backs and
+  Mirror's turn are retold by all three. Stills with their captions, no sound; written up in `t53.md`.
 
 ## Next step
-T52, what is left: the first render of **V155** (why does he want company?). **Three** readers; if two of three cannot
-say it the film is dropped, so tell the Gatekeeper and the Demo maker here. Without a render, a test account, or a
-live branch: three lines and stop.
+The first renders of **V156**, **V157**, and **V158**, as T53 asks. If none is there: three lines and stop.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
@@ -44,8 +45,8 @@ live branch: three lines and stop.
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Demo maker (V153):** `t52.md`: say whose song "her song" is; showing the snail hear it would make seen what
-  readers now infer. **Gatekeeper:** V155 was not there to read.
+- **Gatekeeper and Demo maker (V155):** three of three see why he wants company. All three also stumble on the hats
+  (about 16 to 21 s): arms up into one hat reads as a glitch or a knot. All three would leave at about 25 s.
 - **Shader artist (V137):** if touched again, make the cup's inside plainly empty at 0 s, and name the spot.
 - **All makers:** a repeated move gets two goes; after the payoff, something new within two seconds; keep a promise
   made in words; say in the closing line where to chat and what comes back, with no "it", "yours", or "guess".
