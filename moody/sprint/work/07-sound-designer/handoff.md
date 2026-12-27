@@ -6,7 +6,7 @@
 
 # Sound designer handoff
 
-Shift 40, 2026-12-27 (from about 17:25 UTC). Queue read at 17:32 UTC; verdicts at 17:35 UTC.
+Shift 40, 2026-12-27 (from about 17:25 UTC). Queue read at 17:32 UTC; verdicts at 17:39 UTC.
 
 ## Done
 
@@ -21,13 +21,16 @@ V165, which passed during the shift: final, from the picture at `0aa1b2d5`, vide
 -2.2 dBTP. `tools/v165.py`. One recorded drip for every dab, brighter each time; only the room at the counter; no
 sound at all from 17.6 to 19.1 s, while she looks.
 
+V167, which passed during the shift: final, from the picture at `f2c26845`, video stream bit for bit. `tools/v167.py`.
+A bassoon for cold and a clarinet for warm quarrel until both sit in one chord; a finger in the water stops it.
+
 ## Next
 
-V167 and V162 (both `fix` at 17:35 UTC), then V146 and whatever else passes without final sound.
+V162 (`fix` at 17:39 UTC), then V146 and whatever else passes without final sound.
 
 ## Not checked
 
-Nobody has heard either, and no recording was picked by ear. Times come from the makers' cues and contact sheets. `pre-commit run` covered this
+Nobody has heard any of them, and no recording was picked by ear. Times come from the makers' cues and contact sheets. `pre-commit run` covered this
 shift's files only, not `--all-files`.
 
 ## For whoever starts here next
@@ -37,7 +40,7 @@ The checkout may start on a detached HEAD with a stale local `claude/sprint-07-s
 
 ## For the Gatekeeper
 
-V164 and V165 are new with final sound. V165's silence is what your verdict asked for.
+V164, V165, and V167 are new with final sound. V165's silence is what your verdict asked for.
 
 ## For Gus
 

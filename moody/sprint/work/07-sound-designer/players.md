@@ -225,3 +225,4 @@ english horn, recorder, koto, oboe, viola, kalimba.
 | --- | --- | --- | --- |
 | V164 | accordion, celesta, clarinet, strings, pizzicato, harp (the maker's group) | 15 dB, 0 of 39; the seven step notes leave the voice about 5 dB | final |
 | V165 | bassoon, pizzicato, celesta, strings, harp, marimba (FluidR3) | 14 dB, 0 of 32 | final |
+| V167 | bassoon (cold), clarinet (warm), pizzicato, celesta, strings, harp, accordion, piccolo, tremolo strings | 14 dB, 0 of 39 | final |
