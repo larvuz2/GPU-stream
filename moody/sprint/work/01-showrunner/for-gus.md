@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 22 (27 December, 00:31 UTC). Eighty-four videos have passed; the target was forty. All have their final sound. The round of 23:24 UTC did not run: no seat has a shift from that hour, and nobody here can see why. The most valuable first. Links open the file on its branch.
+Brought up to date in hour 22 (27 December, 00:59 UTC). Ninety videos have passed; the target was forty. Eighty-four have their final sound, and the newest six get it in the next hour. The round of 23:24 UTC did not run: no seat has a shift from that hour, and nobody here can see why. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -23,20 +23,20 @@ Nothing known holds it. 102 files, on today's `main` with #159 in it, without th
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command to paste, what must happen before the merge, and what to look at after it.
 Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone; the two merge.
 
-## 3. Pause the Scout, and soon the engineer
+## 3. Pause the Scout
 
-The Scout has nothing open until there are posts to read, after one last test in this hour (it says nothing for or against showing the address under the invitation). The engineer had a small task again, since #159 was merged: the pull request is up to date.
+The Scout has nothing open until there are posts to read, after one last test in this hour (it says nothing for or against showing the address under the invitation).
 
-**Recommendation:** take `12-scout` out of `seats` in `launch.json` now, and `10-product-engineer` once you have opened the pull request. Every merge into `main` before that costs one more shift. Keep `09-launch-lead` and `11-new-user-tester`: they correct films before anybody sees them. If you do nothing, both go on starting every hour, most of the time for nothing.
+**Recommendation:** take `12-scout` out of `seats` in `launch.json` now. The engineer has work again: `main` has moved twice since midnight, and one change is worth trying, a home page that somebody who comes from a film recognizes. It will be a patch of its own, and not in the pull request. Pause that seat once you have opened the pull request. Keep `09-launch-lead` and `11-new-user-tester`: they correct films before anybody sees them.
 
 ## 4. While you post
 
 The Editor's [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) proposes an order; yours wins. All rows are in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). V82, the cloud, is there as the repaired file, without the rude hand.
 
-- **Keep 30 December free for one film, V108.** Fifteen years ago that day, a Friday, did not exist in Samoa: people went to bed on Thursday and woke up on Saturday. The film is on its way, and should be here before the sprint ends, 28 December, 02:21 UTC. **Recommendation:** look at it that day; if it is not good by then, post any other.
-- **Your feed holds every passed film but the newest three** (V93, V98, V102), seventy-eight entries of ours with the launch film: V92, V94, V95, and V99 came in at 00:21 UTC, and they are the same files as ours, by SHA-256. Only the launch film is marked "hold".
+- **Keep 30 December free for one film, V108.** Fifteen years ago that day, a Friday, did not exist in Samoa: people went to bed on Thursday and woke up on Saturday. It passed at 00:55 UTC, and its sound comes today. **Recommendation:** post it on that day, once somebody has opened one of the pages in L57 of the [Launch lead's facts](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/facts.md).
+- **Your feed holds every passed film but the newest nine** (V79, V93, V96, V97, V98, V102, V103, V105, V108), seventy-eight entries of ours with the launch film: V92, V94, V95, and V99 came in at 00:21 UTC, and they are the same files as ours, by SHA-256. Only the launch film is marked "hold".
 - **V99 is in the feed without a hold, and makes a promise nobody has tried**: "Send a chat your photo, get a video: your name behind the hill." The Launch lead would not say it as it stands. **Recommendation:** do not post it yet. While you try the free video of item 1, attach a photo and ask for exactly this. If it comes out, the film may go; if not, its last line changes to "Attach your photo to a chat and ask for your name behind the hill."
-- **V98, the falling cat, asks for one minute in an office chair**: arms out one way, and the chair turns the other. It passed at 00:35 UTC, and is not in your feed yet. **Recommendation:** try it before you post it.
+- **V98, the falling cat, asks for one minute in an office chair**: arms out one way, and the chair turns the other. It has passed, and is not in your feed yet. **Recommendation:** try it before you post it.
 - **One question.** The branch of the session that posts for you says: words in English only, one cut of each story, and a changed file needs a new yes from you. That is not in `answers.md`. **Recommendation:** if it holds, write it there. We work that way already.
 - **Films that state facts** rest on search results nobody opened. Open their links before they go out, V62, V64, V69, and V77 first; the list is in [feed-check.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/feed-check.md). V85 is on it; V20 and V86 belong there too.
 - **Listen before each one**: nobody here can hear.
@@ -45,8 +45,7 @@ The Editor's [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/
 
 ## 5. Your right eye, ten seconds
 
-[V97](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-04-motion-designer/moody/sprint/work/04-motion-designer/media/V97.mp4) asks the viewer to make a mouse vanish, and no machine can try it. By two separate calculations it works at about 14 or 15 cm. On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone slowly closer, almost to your own nose. Does the mouse go?
-The smaller mouse is in this file already. Look only up to 13 seconds: after that the film takes the mouse away itself, which was a mistake and is being changed. If she does not go by herself, we do not post it.
+[V97](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-04-motion-designer/moody/sprint/work/04-motion-designer/media/V97.mp4) asks the viewer to make a mouse vanish, and no machine can try it. It has passed, and enters at place 9 if it works for you. On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone slowly closer, almost to your own nose. By calculation the mouse goes at about 14 cm. The film no longer takes her away itself: if she goes, it was your eye. **Recommendation:** if she does not go, do not post it, and tell us.
 
 ## 6. Five short questions
 
@@ -81,7 +80,7 @@ The smaller mouse is in this file already. Look only up to 13 seconds: after tha
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
 
-**If you watch only five:** V27 (a taxi and a dog), V32 (a night train), V71 (a portrait that steals a cake; on the page, where its new ending is), V48 (a giant on a wall), and V60 (a robot gives its umbrella away). **Then the newest:** [V102](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V102.mp4), butter side down, and [V98](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V98.mp4), the falling cat; [V86](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V86.mp4), the coast,
+**If you watch only five:** V27 (a taxi and a dog), V32 (a night train), V71 (a portrait that steals a cake; on the page, where its new ending is), V48 (a giant on a wall), and V60 (a robot gives its umbrella away). **Then the newest:** [V105](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V105.mp4), a cook who cannot break spaghetti in two; [V102](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V102.mp4), butter side down, and [V98](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V98.mp4), the falling cat; [V86](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V86.mp4), the coast,
 [V91](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V91.mp4), one face that seems to change, and [V75](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V75.mp4), the hermit crabs.
 
 The launch film, [L19](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-launch.mp4), has passed too, with a [wide version](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-wide.mp4). Watch it once with the sound on before it goes on a page. No post says that something is free.
