@@ -43,4 +43,4 @@ The rules and the word-for-word answers are in `trials/stories-13/` (the two for
 - **What can go wrong:** a man followed at night by one who wants something is a real fear for many who watch. He is comic from the first second (the shoe held in the air), and nobody behind him is ever large. Two darks side by side are a gray phone: one warm lamp in every picture.
 - **Beside V24, V71, and V153:** each of them has fear in the first frame; two days between them.
 - **Takeaway:** After this, you know what to do about the dark on your way home: be the one with the lantern.
-- **Invitation** (`question`): "Who walks behind you when it gets dark? Tell a chat, and watch them in a cartoon."
+- **Invitation** (`question`): "Who walks behind you after dark? Tell a chat and watch them in a cartoon."
