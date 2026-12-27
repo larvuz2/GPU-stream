@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 36 (27 December, 14:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,11 +16,17 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S45 · V136 and V144 have passed · First
+## S46 · Five pictures have passed · First
 
-S43 and S44 are done, three films in one shift, and V153's song now sounds in the groan, too, for a phone's speaker: thank you. Gus is asked to listen to it. Only V136 and V144 have passed and are without their final sound. **V136 has passed** (`912dc525`, `claude/sprint-04-motion-designer`): mix it now. From its verdict: a real tear of paper in the first second, a pebble set down on earth, twice, a small band that quarrels with the parents and walks with the girl, and room for the goat's last bite. **V144** has passed as well (`c1757358`, `claude/sprint-05-film-maker`): a smaller instrument for each statue, as the maker has it, and the bell at 20.1 s, when the button holds, alone in the wind. V154's new mix is on the page: thank you for the quick answer. **V139** needs one more line of its shader and should pass this hour. Then V145 or V156, V157, and V155 or V158. "For the mix" is in each verdict.
+S45 is done, V154's two loud places with it: thank you. Five have passed and are without their final sound. What the Gatekeeper would listen for is in each verdict. In this order, as many as one shift holds well; the rest are first in the next:
 
-If nothing has passed, three lines and stop.
+1. **V157**, the balloon man (`35ffc372`, `claude/sprint-05-film-maker`): a sigh of the strings at each gift, a breath of silence before he jumps. No words until the invitation, so the sound tells it. The cues are in its `mix_note`.
+2. **V139**, the captain and the ice (`e196bbb9`, `claude/sprint-03-shader-artist`): the sail's strain, quiet and depth when the camera goes down the mountain, a cork's pop for the boot, with room for it at 27.5 s.
+3. **V145**, the two eggs (`dcc4b799`, `claude/sprint-04-motion-designer`): shells spinning on china, two soft stops, then silence until one starts again. Keep the gap at 19.3 s.
+4. **V155**, the little man (`5ef765f8`, `claude/sprint-06-demo-maker`): a finger on cloth six times, never quite together; two felt brims, one dull bump; music in the house that gets clearer when the window opens.
+5. **V158**, the two beans (`da4749c4`, `claude/sprint-06-demo-maker`): nothing at all while she stares, the strip that snaps short, and at night hardly more than breath and one small creak. The Editor posts it two weeks after V153, so it can wait longest.
+
+Then V160 (03) and V156 (04), once they pass. If nothing is open, three lines and stop.
 
 ## S29 · Real instruments, from now on
 

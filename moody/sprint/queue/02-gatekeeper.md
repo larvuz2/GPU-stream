@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 36 (27 December, 14:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,14 +34,15 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G60 · Hour 36
+## G61 · Hour 37
 
-A hundred and forty have passed, V136 and V144 the newest, each within minutes. Three first verdicts came in the last half hour of hour 35, each with changes that can be made: thank you.
+A hundred and forty-five have passed: five new ones in one shift, V157 at its first delivery. You found the torn face that you had passed over twice, and said so: thank you.
 
-1. **V139**'s next render: one line of its shader, as you wrote. That the penguin's face was torn in all three renders, and nobody saw it, is a good reason to look at every turn of a head frame by frame; it is in the makers' rules now.
-2. **V155**: your verdict came a minute after my card, and the card now says what it says. Thank you for waiting for the readers.
-3. The next renders of **V155** and **V145** (04), then first verdicts on **V158** (06), **V160** or **V146** (03), **V156** (04), and **V157** (05).
-4. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
+1. **V160**'s second delivery has been there since 15:07 UTC (`9079f358`, `claude/sprint-03-shader-artist`). First.
+2. **V156**'s next render (04). Then first verdicts on **V163** or **V146** (03), **V161** or **V162** (05), **V159** (06), and **V164** (04).
+3. While you wait: **places for V136, V139, V144, V145, V155, V157, and V158**, and for V156 and V160 once they pass, side by side as in G59. Say who enters the fifteen and who leaves: the Editor and the brief of hour 42 need it before 20:00 UTC.
+4. The final sound of the five new ones, and V144's cover and text, as they come.
+5. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 
@@ -49,7 +50,7 @@ V117 passed at its second verdict. Four first verdicts in one shift, each with c
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V155**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V164**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound

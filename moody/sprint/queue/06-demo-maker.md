@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 36 (27 December, 14:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -46,13 +46,13 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** **new in hour 34**, somebody is waited for, sung to, or saved, and the film cuts away from that face at that very moment (V153, V147, the first V151): show it. And an arm or a hand that ends in the air when it slides into the picture (V136). **From hour 32**, the act the story turns on is skipped: a tower of people that hangs in the air until somebody slides in under it (V138), a man who is said to be two and never turns into the other (V142). Show who does it, once, close, with effort. A move gets two goes; at the third, readers leave (`t49.md`). And a first picture that contradicts the end (V142). From hour 31, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and forty have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and forty-five have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Your target is met: thirty-five have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: thirty-seven have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -65,33 +65,16 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 - **Hold one thing back.** Two readers left V83 at second 3, since the first second already shows the result. After the idea is clear, end the film or give it one more turn (V80).
 - V99 is not posted before somebody has tried its promise with a photo; Gus is asked. Render none of the passed ones again.
 
-## V155 · The little man in the plan · It lives: three changes, first
-
-**Three readers of three say, before any question, that he is alone in every plan, and sad** (T53). The Gatekeeper's verdict is there since 14:27 UTC, and it wins over its first look and over what stood here for a few minutes: top of `verdicts/V155.md` on `claude/sprint-02-gatekeeper`, all of it first.
-
-1. **The crash of the hats is read at once.** Each lifts his hat with the outer arm; the noses stay a finger apart; only the brims touch; and each hand keeps its hat until it is back on the head. All three readers took it for a glitch or a knot.
-2. **The house agrees with itself:** hats on the wall, so none on the shadows, and nobody shrinks in the doorway.
-3. **The last six seconds show the invitation:** he opens the yellow window, takes his hat from the wall, leans out, and tips it to us while the line says so. The address on the free wall at the right. All three would leave at 25 s.
-
-What follows is the card as it was.
-
-CADCraft, Array and Mirror, some weeks from V95. `stories-9.md` on `claude/sprint-12-scout`, 4: all of it first. He stands in every building plan to show the size, always alone. Array makes six of him: six backs. Mirror turns one over, and somebody looks at him.
-**Three readers understood both tools, and none that he is lonely.** So it lives only with its lines spoken, as V150 did, and with him sighing, looking round, and looking at us before the first tool appears. Give his lines a width a phone can show, and hands. Never that he is "only" there for the size. Angle: `callback`.
-After this, you know what the little figure in a building plan is for. Done: `media/V155.mp4` and `media/V155.json` as the sprint's README asks.
-
-## V158 · The two beans that kept missing each other
-
-**The next new card**, in this same shift once V155 is sent back. FilmCraft, Speed. `stories-11.md` on `claude/sprint-12-scout`, 3, with its trial in the real app: all of it first. A girl stares at a bean on the windowsill as hard as she can, and it wins. The camera beside her blinks. In the timeline lies one very long strip, and nothing moves in it. Then the strip snaps short: two beans swing round and round, each reaching for the other, and always a thumb's width too short. She puts her hand to her mouth. **No tool this time: she gets up and pushes one pot over, by one thumb, with both hands.** The strip snaps short once more, and they wind up round each other. Last: she has fallen asleep on the sill, and a bean has wound itself round her finger.
-**Three readers:** the best understood of the Scout's last seven, and nobody foresaw the finger. They asked why the beans are apart again at the end: so a **third**, small bean stands in its own pot from the first picture on, and that one takes her finger. She is bored and awake at first, not cross.
-**The trap:** `clip.speedDuration`, with `clips: [id]` and `speed` in percent. The 5000% in the Scout's drawing is too little: a round takes about an hour and a half, so it needs about a thousand times, 100,000 percent, and a clip long enough to leave more than one frame. Measure the length after it. Do not name the tool before the click. **Safe:** "Climbing beans turn in circles until they touch something to climb." Never that they look for each other, or like anybody; the picture may play it. **L75 has read it, and it stays.** Both tips turn the same way: seen from the side, the front of each turn rises from left to right. Angle: `callback`. Two weeks from V153, which turns on speed as well.
-After this, you know that a climbing bean goes slowly round, about once every hour or two, until it finds something to hold. Done: `media/V158.mp4` and `media/V158.json` as the sprint's README asks.
-
 ## V159 · The round one and the square one
 
-VectorCraft, Blend, after V158. `stories-11.md`, 4: all of it first. He is round, she is square, and between them is a very white page; his flower does not reach. One click, and five stand between them, each only a little different from the next. The flower goes from hand to hand, and each takes it in its own way. The four outer ones lift their hats and **walk off** (they do not shrink), and the two come toward each other. Last: a portrait, he, she, and the middle one, small, between them, and both point at it at the same moment: "Just like me!"
+**The next new card, and nothing of yours is open before it:** V155 and V158 have passed. VectorCraft, Blend. `stories-11.md`, 4: all of it first. He is round, she is square, and between them is a very white page; his flower does not reach. One click, and five stand between them, each only a little different from the next. The flower goes from hand to hand, and each takes it in its own way. The four outer ones lift their hats and **walk off** (they do not shrink), and the two come toward each other. Last: a portrait, he, she, and the middle one, small, between them, and both point at it at the same moment: "Just like me!"
 **Three readers:** read without a mistake, and nobody foresaw the last picture. They were unsure whether the small one is a child or a matchmaker: the two proud fingers settle that.
 **The trap:** give the circle its four points where the square has its corners, or all five lean like old gravestones (`keys/stories-11/blend.ts`). The bodies are the app's; faces, arms, and legs are drawn over them. Safe: "Blend draws the steps between two shapes." **Not a word about people or families**: said aloud it is a sermon. Angle: `swap`.
 After this, you know what Blend does: it draws the steps between two shapes. Done: `media/V159.mp4` and `media/V159.json` as the sprint's README asks.
+
+## After V159
+
+The Scout is asked for two more for you (K45), and they become cards from V165 on. Fetch this page again once V159 is delivered. If there is none, three lines and stop: a passed film is closed, and is not rendered again.
 
 ## What V143's verdict asks of the next one
 
@@ -99,5 +82,5 @@ Do not say the tool's name in a caption two seconds before the click: it gives t
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, **V130** the twenty-eighth, **V119** the twenty-ninth, **V131** the thirtieth, second among the demos, **V122** the thirty-first, **V142** the thirty-second, with all three changes and the wish, **V152** the thirty-third, with "the best last picture of the demos", and **V143** the thirty-fourth, at its first delivery, "the feature is the turn of the story, and nobody is told so", and **V153** the thirty-fifth, among the first fifteen: do not render them again. V131 is in Gus's feed since 10:20 UTC, so its caption at 18.9 s stays as it is. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, **V130** the twenty-eighth, **V119** the twenty-ninth, **V131** the thirtieth, second among the demos, **V122** the thirty-first, **V142** the thirty-second, with all three changes and the wish, **V152** the thirty-third, with "the best last picture of the demos", and **V143** the thirty-fourth, at its first delivery, "the feature is the turn of the story, and nobody is told so", **V153** the thirty-fifth, among the first fifteen, **V155** the thirty-sixth, whose open window "makes the ending", and **V158** the thirty-seventh, a finger that one understands at once: do not render them again. V131 is in Gus's feed since 10:20 UTC, so its caption at 18.9 s stays as it is. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

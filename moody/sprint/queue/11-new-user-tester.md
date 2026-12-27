@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 36 (27 December, 14:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,9 +15,15 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T54 · The next first renders · First
+## T55 · The next first renders · First
 
-T53 is done: three of three, two minutes into the shift, and what they stumbled over, the hats and second 25, is in the maker's card. Next, two readers each, as soon as a first render is there: **V156** (04): why does she hide her hand? **V157** (05): why does she go up, and he not? **V158** (06): why do they miss each other, and what does she do about it? **V160** (03): what does she do to the country, and whose birthday is it? If none is there, three lines and stop.
+V157 and V158 passed before anybody could read them, so T54 is closed. Two readers each, on whatever is there:
+
+1. **V160** (03), the mended render (`9079f358`), if the Gatekeeper has not passed it yet: what does she do to the country, and whose birthday is it?
+2. **V156** (04), its next render: how does she come back, why does she hide her hand, and does he know?
+3. First renders of **V163** (03): who answers her, and how does the sound get there? **V161** (05): why did the giant come? **V159** (06): who is the small one?
+
+The seats start together, so a render comes 20 to 40 minutes into the hour. Look twice, about ten minutes apart, before you stop with three lines.
 
 ## T41 · Done
 

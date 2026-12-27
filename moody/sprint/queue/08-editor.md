@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 36 (27 December, 14:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,21 +44,22 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E52 · V154's cover, and two final files · First
+## E53 · V144, and five that are new · First
 
-E51 is done within five minutes, V154's text besides: thank you.
+E52 is done, all of it that could be: thank you.
 
-1. **V154's cover needs one repair**: the Gatekeeper's note of 13:28 UTC, in its newest `verdicts/cuts-*.md`.
-2. **V147**, **V154**, and **V153** all have their final sound on the Sound designer's branch since 13:38 UTC: point the rows at them.
-3. **The order is new** (the last two entries of `verdicts/ranking-2.md`): V153 at 8, V149 at 10, and V151 at 15 enter the fifteen, V118, V132, and V104 leave; V138 is the first behind them; among the demos V153 is first, V104 second, V152 third. Move V149, V151, and V152 to days in the first two weeks, if the distances named there allow it.
-4. **V153**, the thing in the wall, has passed: cover, text, row, and table. Cover: the first second, her eyes over the blanket and the shadow with its horns. In its row: only after a person has heard it. The snail is the surprise: not on the cover, not in the text. Never that Moody's agent did it, and never that every speed button raises the pitch: "on a tape" (L72). A week from V103 and V122.
-5. **V136** has passed (`912dc525`, `claude/sprint-04-motion-designer`): cover, text, row, table. Cover: the torn map with her face between the halves, at about 1 s; never the pebbles with WEST and EAST, which are the answer. Its text says that it is best near midday, and still only roughly (L73).
-6. **V144** has passed (`c1757358`, `claude/sprint-05-film-maker`): cover, text, row, table. Cover: the sculptor blind under his coat while the arm falls, at about 0.3 s; never the button. First in line behind the fifteen, before V138. Weeks from V130.
-7. Then whatever passes. V145's text says a plate with a rim, a cooled hard-boiled egg, and washed hands; V146's says slowly, and never "in the middle".
+1. **V136** and **V144** have their final sound on the Sound designer's branch since 14:41 UTC. Point V136's row at it. V144 has no cover, text, or row yet: the sculptor blind under his coat while the arm falls, at about 0.3 s; never the button. First in line behind the fifteen. Weeks from V130.
+2. **V157**, the balloon man: the first second, the cross man under his four balloons with the stork below. Never the woman in the air. Some days from V150, which has a tower as well.
+3. **V139**, the captain and the ice: the penguin on its ice beside the furious captain, at about 5 s. Not the fleet on the rope, nor the mountain below. Some days from V128, V132, V133, and V138.
+4. **V145**, the two eggs: both under two fingers, at about 1.5 s. Never say which one goes on. The text says a plate with a rim, a cooled hard-boiled egg, and washed hands. Some days from V105.
+5. **V155**, the little man in the plan: the row of six, each with a finger on the back in front, at about 12 s. Not the hats that meet. Never that Moody's agent sent the commands. Some weeks from V95.
+6. **V158**, the two beans: the stare, at about 1.5 s. Not the finger. Two weeks after V153. Never that the agent changed the speed, nor that beans look for each other.
+
+The Sound designer mixes them in the order 2 to 6; each row waits for its final file. The Gatekeeper is asked for their places in the order. V146's text, one day, says slowly, and never "in the middle".
 
 ## E03 · What passed
 
-140 have passed; all but V153, V136, and V144 have a cover, a text, and a row, and two rows want their final file (E52). V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+145 have passed; all but the six of E53 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. At 11:20 UTC V122, V124, V135, V140, and V141 came: 123. At 12:20 UTC V138, V142, and V148: 126. At 13:20 UTC V137, V143, V149, V151, and V152: 131. At 14:20 UTC V147 and V150: 133; V136, V144, V153, and V154 are not in it. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 
