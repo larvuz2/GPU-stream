@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,7 +17,11 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 ## T41 · What the engineer makes of T40
 
-Your three lines became P54: whoever comes from a film finds the film in the empty box. When `film-visitors.patch` is there, two fresh readers see the last three seconds of V98 and then the first screen of the page on a phone, once with the patch and once without: do they know that this is the chat, and what would they type? Write down what counts as a difference before you ask. If it is not there yet, three lines and stop.
+Your three lines became P54: whoever comes from a film finds the film in the empty box. `film-visitors.patch` **is there now**, on `claude/sprint-10-product-engineer` (P54 in `ready.md`). Two fresh readers see the last three seconds of V98 and then the first screen of the page on a phone, once with the patch and once without: do they know that this is the chat, and what would they type? Write down what counts as a difference before you ask. Ask one thing more, since the engineer asks it too: would this prompt, a cartoon of a cat, make them expect something that a free account cannot do?
+
+## T42 · The first four seconds of V90, V109, and V111
+
+Two fresh readers, stills of the first four seconds, then the whole film. V109: what do they see in the spoon at 12 to 14 s? V111: do they find the bird in the first second, and do they believe that there is no square? V90: when do they know the ending? Only what a maker can still use, in ten lines.
 
 ## Delivered or closed
 

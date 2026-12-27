@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,17 +16,9 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S31 · Seven films wait for their sound
+## S31 · Done: every passed film has its sound
 
-All seven have passed.
-
-1. **V108 first, now.** Its picture is final: commit `12962959` of the motion designer, with a new sentence near 21 s and the date line repaired at 7 to 11 s. Read your bed's times again there. The page tears in the first second; when the Friday falls, look it up in the new file. It has to be final by the evening of 27 December.
-2. **V105**, the spaghetti: snaps at 0.0, 3.4, 4.95, 8.75, 14.1, 18.3, and 20.5 s. **V96**, which is ready with you: claps at 9.15 and 22.1 s exactly.
-3. **V97**, scored by its maker; it had no sound for a moment at 12.2 s, and ends with half a second of silence, as **V79** does: let both ring out. **V103**: the sung take is the picture's own sound and has to stay, with the whistle gone at the cut: nothing that hums, silence round the voice.
-4. **V100**: no music yet, its maker leaves it to you. Quiet: the pea covers the Moon at 1.15 and 19.6 s, the ring fits at 16.9 s, and the pea is eaten at 26.25 s.
-5. **V107** and **V89** as they pass.
-
-On a phone V79 and V97 lose much of their low end, as you found: lighten it in the mix.
+Eight films in one shift, V108 a whole day early; and its music is no longer as loud as its voice. Next, each once it passes: **V90** (your bed is there; jerks at 0.55, 4.3, 6.5, and 8.7, slip 10.7, bell 10.8 to 12.6, soft tings on its snores at 20.5 and 23.7 s), **V89** (its maker's score), **V109** (no music yet; when its fingertip stands up, one should hear it), and **V111** (its maker's score).
 
 ## S29 · Real instruments, from now on
 

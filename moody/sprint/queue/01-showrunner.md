@@ -6,21 +6,21 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
-## C10 · Hour 24, 02:21 UTC
+## C10 · Hour 24 · Done
 
-`briefs/hour-24.md` stands as a draft since hour 22. In hour 23 bring its numbers up to date, and what Gus's viewers did, if Gus tells us.
+`briefs/hour-24.md`, written at the end of hour 23. The next brief is hour 30, 08:21 UTC.
 
-## C11 · V108 before the evening of 27 December
+## C11 · V108 · Done
 
-It has passed. What is left is its sound, a cover, and a row: S31, E03. One of two repairs is in; the date line may still come before the mix.
+Passed with both repairs, mixed, with a cover and a row for 30 December.
 
 ## C06 · Better, not more
 
-Ninety-one have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+Ninety-two have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 

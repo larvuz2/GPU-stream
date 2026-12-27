@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,7 +32,7 @@ reads.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-two have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -54,10 +54,9 @@ Twenty-two of yours. Next in line, before V94.
 
 Twenty-three of yours, and next in line for the fifteen, right after V93. All three changes did what they were for. **V109 is the next new card.**
 
-## V109 · The spoon that hangs you upside down
+## V109 · Delivered, and waiting for its verdict
 
-**The next new card.** Shader film. Somebody looks into a soup spoon and hangs there upside down. They turn it over: right way up, and all nose. Then the thing nobody knows: a fingertip goes close into the bowl of the spoon, and there it stands upright and huge; it draws back, melts across the whole spoon, and is upside down. First second: a face, upside down, in a spoon as large as the picture, and it blinks. **The reflections are traced, not drawn**: a curved mirror, a face, and a finger, so that the flip happens where it has to. Then one side view, with two rays that cross in front of the spoon: beyond the crossing you are upside down, before it you are not.
-The film gives the viewer something to do at the next meal. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. **The fingertip almost touches the metal** before it stands upright; only the finger goes that close, not the eye. No centimeters in the film: "Bring a fingertip almost to the metal, and it stands up." The face and the finger are looked at large, near the flip above all. Shows: an explainer drawn in code. Angle: `callback`. After this, you can turn yourself the right way up in a spoon. Done: `media/V109.mp4` and `media/V109.json` as the sprint's README asks.
+Traced, not painted, and it shows: the flip happens by itself. Leave it until there is a `verdicts/V109.md`. If it comes back, the place will be your own first weak point: while the fingertip stands up, the real finger covers it. Begin **V112** or **V113**, whichever you see more clearly.
 
 ## V112 · The puddle that runs away
 
@@ -69,6 +68,12 @@ The film gives the viewer something to see on the next hot road. It is winter fo
 Shader film, after V100. Somebody lies in the shade of a tree and tries to brush a bright spot off a sleeve. All the spots are round or oval, without a corner, and not one gap between the leaves is. First second: a hand that wipes at a spot of light, and the spot climbs onto the hand. The question by second 4: who cut them round? Then up along one thin beam, to a gap with corners, and back down: round again. Each spot is a picture of the Sun, which is round. **The proof is the turn:** something takes a bite out of the Sun, and at the same moment every spot under the tree has a bite out of it.
 **Compute it, do not paint it:** a spot is the shape of the gap, spread by the disk of the Sun, wider the higher the leaf hangs. Then low leaves show their corners and high ones do not, by themselves, and the bitten Sun gives bitten spots, turned upside down. Everybody in the film looks at the ground, nobody at the Sun, and one line says so. Not V12's sky, and not the evening of V81. Facts: L60, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. Say "Each spot is a picture of the Sun, not of the gap", "Each crescent lies the wrong way up", and "Watch the ground, never the Sun". **Draw a high crown:** only far from its gap does a spot lose the corners. **On level ground a spot is an oval** unless the Sun stands high, and round on a sheet held square to the light: so never "perfect circles", and a sheet or a sleeve is the better place for the close picture. No cat. Shows: an explainer drawn in code. Angle: `callback`.
 After this, you can find a picture of the Sun under any tree in summer. Done: `media/V113.mp4` and `media/V113.json` as the sprint's README asks.
+
+## V117 · The mirror does not swap left and right
+
+Shader film, after V112 and V113. Everybody believes it does. First second: somebody holds a word up to a mirror, and in the mirror it stands the wrong way round; the somebody is offended. The question by second 4: why left and right, and never up and down? Then the word is written on something **clear**, and held up without turning it: we read it through the sheet, and in the mirror it reads right, too. So the mirror swapped nothing: **we turned the paper around** to show it. Then the second half of the joke: turn the paper over the other way, bottom over top, and now the mirror has "swapped" up and down.
+**Trace the mirror, do not flip a picture:** a flat mirror, a sheet, a person, one ray for each point. The word has to lose something when it is turned round, so no word like "OTTO" or "MOM"; four or five letters, large. Not V81's or V93's sky, and no spoon: some weeks between this one and V109. Facts: L61. The film gives the viewer something to try tonight, with a freezer bag and a pen. Shows: an explainer drawn in code. Angle: `dare`.
+After this, you can read a word the right way round in a mirror. Done: `media/V117.mp4` and `media/V117.json` as the sprint's README asks.
 
 ## Delivered or closed
 

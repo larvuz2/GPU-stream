@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,23 +34,24 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G48 · What comes back, and what is new
+## G49 · What comes back, and what is new
 
-1. **V107**, second delivery of 01:38 UTC, three changes. By my sheet all three are there.
-2. **V89**, when it comes back, three changes.
-3. The final mixes, **V108** first, the moment they are there.
-4. New films. The film maker's V90 or V114 and the shader artist's V109 are being made in this hour.
+G48 is done: V108, V100, and V107 passed, and all their mixes are there within the hour.
 
-Linking the oldest films to the feed instead of keeping copies was the right remedy for the full page.
+1. **V90**, second delivery of 01:47 UTC, three changes. By my sheet the red hand and the two fists carry the joke now, and SUNDAY lies in the shade until her finger comes.
+2. **V109**, the spoon, new. Look at the seconds in which the fingertip stands up (10 to 15 s): can a stranger tell the huge second fingertip from a blur of skin, while the real finger covers it?
+3. **V111**, the square nobody drew, new. Three places: in the first second the dark bird sits on a dark disc, and its head is lost in it; "VectorCraft's outlines: no square in there" stands over a window with one large rectangle in it, the page's own border, and the bird covers two of the four discs there; and "Chat them your own cartoon": chat whom?
+4. **V89**, as it comes back.
+5. "Final" for the seven mixes that are there: **V105**, **V96**, **V97**, **V79**, **V100**, **V103**, **V107**; and **V108** if it is not done yet. Covers of V100 and V107.
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V116**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V119**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound
 
-Next: **V108**, **V105**, **V96**, **V97**, **V103**, **V79**, and **V100**. Compare, then "Final" on the page.
+Every film that has passed has its final sound now. Next: V89, V90, V109, and V111 once they pass.
 
 ## Delivered or closed
 

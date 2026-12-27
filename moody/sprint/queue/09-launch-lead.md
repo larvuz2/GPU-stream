@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,13 +35,16 @@ Ads are not yours: they have an owner.
 
 All five cards stand, each with one safe sentence, and they are in the queues. V99's promise is with Gus, with your wording.
 
-## L60 · Done
+## L61 · Facts for V117, the mirror, and V119, the thing with two shadows
 
-Both cards stand, and your sentences are in them. That the spots are ovals on level ground would have been our next mistake.
+- **The mirror.** That it swaps front and back, and neither left and right nor up and down; that a word on a clear sheet, held up without turning it, reads right in the mirror; one careful sentence for why most people say "left and right" (that part is still argued about: say so, and give a line that stays clear of it).
+- **The shadows.** Whether two outlines can always be cut out of one block (I believe: only if they are equally tall and each has something at every height; check it, and holes too), and who is known for such objects, so that the film claims no invention.
+
+L60 is done: both cards stand, and your sentences are in them.
 
 ## L52 · The words beside the finished film
 
-All delivered films are read. Next: **V89** and **V107** only if their words change, and each new film when it is there: **V90** or **V114**, and **V109**.
+Next: **V90**, **V109**, and **V111**; **V89** only if its words change. In V111 look at "Your sight takes four bites for one square on top".
 
 ## L22 · The home page and the rest, once the patch is live
 

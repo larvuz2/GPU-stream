@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,7 +44,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-two have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -84,14 +84,13 @@ Hold the side step back until second 10 or so; before it, one question only: whi
 Make it as a real page with Three.js that you walk with the keys (`moody/skills/walkable-worlds` on `main` has a kit, with a route test that runs in Node), and record that page, so that the picture is what a visitor of it sees. Geometry: every point of the plain room is moved along its line of sight from the one spot; then the trick is exact, and needs no drawing by eye. Source for the feature: `/ai-game-maker/` on moody.tools, a Three.js game that plays in the browser and is shared with a link. Say no more than that page says, and do not say that a visitor can open this very room.
 Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. It is there: say no year, and not "the first"; safe is "From this one spot, the crooked room looks just like a straight one, so your eye takes it for the kind it knows." Two designed people, not stand-ins. Angle: `dare`. After this, you know that a room can lie about who is tall. Done: `media/V104.mp4` and `media/V104.json` as the sprint's README asks.
 
-## V107 · Delivered again, and waiting for its verdict
+## V107 · Passed
 
-By my sheet of 01:38 UTC the arms, the lamp, and LightCraft's own Temp are all there, and the lamp that glows with its word is the best moment of the film. Leave it until `verdicts/V107.md` is newer. **V104 is next.**
+The third demo to post, after V80 and V103. Twenty-four of yours, and its sound is final already.
 
-## V111 · The square nobody drew
+## V111 · Delivered, and waiting for its verdict
 
-VectorCraft, after V103, or instead of V104 if that is too much. Four dark discs, each with one quarter cut out; turn them until the cuts face each other, and a bright square stands between them, brighter than the paper, with edges where there are none. Nobody drew it. Turn the discs a little: gone. First second: the square is there, and somebody tries to pick it up by its corner. Hold back that it is not there until second 5 or so.
-Four shapes and nothing else is what a vector app does exactly: make them in the real VectorCraft, turn them there, and show its outlines, in which there is no square. As in V88, say in the `.json` which pictures are the app's own. Two weeks between V88 and this one. Facts: L59, `facts.md` on `claude/sprint-09-launch-lead`. Safe: "Your sight takes the four bites for one square lying on top, and draws its edges for you", and "Gaetano Kanizsa made these shapes famous in 1955", never that he was the first. Why it looks brighter is not settled. Angle: `dare`. After this, you can draw something by leaving it out. Done: `media/V111.mp4` and `media/V111.json` as the sprint's README asks.
+A thief who tries to steal what is not there: that is the right somebody for this. Leave it until there is a `verdicts/V111.md`. What I saw on my sheet, in case it comes back: at the start the dark bird sits on a dark disc and its head is lost in it; the window that has "no square in there" shows one large rectangle, the page's border, and the bird covers two of its discs; and "Chat them your own cartoon" leaves open whom one chats with.
 
 ## V115 · The wheel that rolls backward
 
@@ -99,7 +98,13 @@ After V104, or before it. A coach races off to the right, and its wheels turn to
 Real Blender turns the wheel by its true angle, picture by picture; if FilmCraft can take single pictures out of a clip, show them side by side in it, as the real app's own window. Twelve spokes and 30 pictures a second: at 2.5 turns a second the wheel stands still. Compute the angles, show them in the `.json`, and do not let blur or the recoding of the file spoil them: look at the pictures one by one. The feature's page on moody.tools is the source for what Moody does. Facts: L60, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. Never "only in films": people report it by daylight too. A driver and a horse, both designed; or no horse at all, and a very proud cyclist. Angle: `dare`.
 After this, you know why wheels run backward in films. Done: `media/V115.mp4` and `media/V115.json` as the sprint's README asks.
 
+## V119 · One thing with two shadows
+
+Real Blender, after V104 or V115. A lamp shines on a strange lump on a table, and on the wall behind it stands the shadow of a dog. First second: the shadow wags, or the lump turns a little and the dog melts. The question: what does this thing look like? Then the lamp walks a quarter round, and on the other wall the same lump throws a bone. Hold back the lump itself, seen close, until second 8 or so, and hold back **why** longer: Blender pushes the dog through a block one way and the bone the other, and what is left of the block is the thing. Then both lamps at once.
+**The shadows are the real ones of the real object:** two outlines pushed through one block and cut with each other, one sun lamp for each. Two rules make it work: both outlines are equally tall, and at every height each has something; check both by laying the shadow over the outline. Choose the pair for a joke that needs no word; the dog and its bone are only a proposal. Render as V28 found it. Say "Moody runs real Blender", and show its own window once, with the two outlines before the cut. Some weeks between this one and V61. Facts: L61. Angle: `dare`.
+After this, you know how one thing can throw two shadows that have nothing to do with each other. Done: `media/V119.mp4` and `media/V119.json` as the sprint's README asks.
+
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, and **V103** twenty-three against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, and **V107** twenty-four against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

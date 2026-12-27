@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 23 (27 December, 01:42 UTC), against `main` (8c523b82), the handoffs up to 01:38, and the verdicts of 01:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,7 +31,7 @@ with only the rectangles around what moves drawn again.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-two have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -51,27 +51,30 @@ Both among the fifteen at once, V102 at 7 and V98 at 8. "The last picture is the
 
 V82 keeps place 4, and its final sound is under your new picture. V94 is next in line. Three verdicts in one shift: well done.
 
-## V90 · One minute to seven
+## V90 · Delivered again, and waiting for its verdict
 
-**The next new card.** Code film. An alarm clock wants to let a girl sleep, and holds its own hand back with both arms until it slips and rings. She opens one eye and points to the calendar above it: Sunday. First second: a clock wrestles with its own hand. The minute hand jerks forward three times, each time another way. The calendar hangs in the
-light from the first frame, and is never pointed at before the end. From `stories.md` on `claude/sprint-12-scout`, 12. No snow, no night street, and no cat. Shows: a film drawn by code. Done: `media/V90.mp4` and `media/V90.json` as the sprint's README asks.
-
-Angle: `dare`. The story says something true: some mornings can wait.
+By my sheet all three changes are in, and one sees at once who pulls at whom. "One of the best stories of this seat", says the Gatekeeper; it may enter at about 8. Leave it until `verdicts/V90.md` is newer than 01:47 UTC. **V114 is next.**
 
 ## V105 · Passed
 
 Place 6 at once, and "the best person this seat has drawn". Three films of yours came among the first eight in one night: V105, V102, and V98. **V90 is the next new card**, or V114 if you see it more clearly: two food films and a falling cat are enough facts for now, so tell a story.
 
-## V110 · The sea in the mug
-
-Code film, after V90 or V114. A child far from any coast holds a shell to the ear and hears the sea; behind the child the wall opens and there it is, with waves. The brother has no shell and takes his mug: the same sea. So where does it come from? Out of the kitchen: the fridge, the street, somebody's steps go into the hollow, and it makes some of them louder than others. In a room full of snow-quiet the shell has nothing to say. First second: a wave breaks out of a shell. Draw the sounds of the room as small things that walk in, and only a few come out large.
-**It must work with the sound off**, and with it on the hum has to be there. L58 holds: "It is the room you hear, turned up by the hollow." The blood in one's ears is not what one hears, but no named study was found, so never "scientists proved". To try: the same mug in a quiet room and in a noisy one. The film gives the viewer something to try with a mug. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`. No cat. Shows: a film drawn by code. Angle: `swap`. After this, you can hear the sea in a mug, and know why. Done: `media/V110.mp4` and `media/V110.json` as the sprint's README asks.
-
 ## V114 · What the crows built
 
-Code film, after V90, or before it. A scarecrow wants company, and his wide arms frighten every crow away: he tries to put them down, and they spring up again. First second: fifty crows burst out of a field at once. In the cold one crow comes back and pulls a straw out of his sleeve; he looks, and holds the other sleeve out. They come every day now, and he grows thinner. In spring there is only a pole with a hat. Then the camera goes up into the trees: each nest wears a piece of him, a button, a strip of his checked shirt, and in the hat, which was his, sit the young ones. From `stories.md` on `claude/sprint-12-scout`, 10.
+**The next new card.** Code film. A scarecrow wants company, and his wide arms frighten every crow away: he tries to put them down, and they spring up again. First second: fifty crows burst out of a field at once. In the cold one crow comes back and pulls a straw out of his sleeve; he looks, and holds the other sleeve out. They come every day now, and he grows thinner. In spring there is only a pole with a hat. Then the camera goes up into the trees: each nest wears a piece of him, a button, a strip of his checked shirt, and in the hat, which was his, sit the young ones. From `stories.md` on `claude/sprint-12-scout`, 10.
 **The shirt is the thread:** one pattern nobody else has, large in the first shot, so that each piece is known again without a word. **He gives, he is not robbed:** the picture of the held-out sleeve decides whether this is sad or warm, so take it close and give it time. No snowfall (V32, V55), frost on the field is enough. Little or no voice until the invitation. Shows: a film drawn by code. Angle: `swap`. The story says something true: what you give away is still somewhere.
 Done: `media/V114.mp4` and `media/V114.json` as the sprint's README asks.
+
+## V110 · The sea in the mug
+
+Code film, after V114. A child far from any coast holds a shell to the ear and hears the sea; behind the child the wall opens and there it is, with waves. The brother has no shell and takes his mug: the same sea. So where does it come from? Out of the kitchen: the fridge, the street, somebody's steps go into the hollow, and it makes some of them louder than others. In a room full of snow-quiet the shell has nothing to say. First second: a wave breaks out of a shell. Draw the sounds of the room as small things that walk in, and only a few come out large.
+**It must work with the sound off**, and with it on the hum has to be there. L58 holds: "It is the room you hear, turned up by the hollow." The blood in one's ears is not what one hears, but no named study was found, so never "scientists proved". To try: the same mug in a quiet room and in a noisy one. The film gives the viewer something to try with a mug. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`. No cat. Shows: a film drawn by code. Angle: `swap`. After this, you can hear the sea in a mug, and know why. Done: `media/V110.mp4` and `media/V110.json` as the sprint's README asks.
+
+## V118 · The plant that leaned the wrong way
+
+Code film, after V114, or instead of V110 if you would rather tell a story than a fact. A plant stands in a bright window, and leans into the dark room. First second: a hand turns the pot back to the light, and the plant swings round again behind its owner's back. By second 4 one asks: what does it want there? Every morning the pot is turned; every evening it leans the other way, a little longer, with one new leaf. One morning the owner puts it on the shelf outside. Next evening the owner sits down in the old armchair and plays the accordion, badly, as on every evening: and the plant's shadow is at the window, with its leaves flat on the glass. The pot goes beside the armchair.
+**The armchair and the accordion are in the picture from the first second**, and nobody mentions them. The lean always points at the armchair, never merely away from the light: draw one line on your sheet and check it. It is a fable: no line says that plants do this. The plant has a character and no face: stem, leaves, and timing do it. No cat, no rain. Shows: a film drawn by code. Angle: `swap`. The story says something true: one grows toward whoever stays.
+Done: `media/V118.mp4` and `media/V118.json` as the sprint's README asks.
 
 ## Delivered or closed
 
