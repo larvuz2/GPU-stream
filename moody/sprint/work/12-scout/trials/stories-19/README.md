@@ -17,3 +17,7 @@
 - Told and not foreseen: this end replaces the fish. Otherwise the fish stays, with what its own readers said.
 
 **Known beforehand.** As in `../stories-18/`. A second try with a rule I wrote after reading the first is worth less than a first one.
+
+# The result: it holds, and this end replaces the fish
+
+Told by 3 of 3, foreseen by none. Reader 3 had the two sitting together on the dock, without the hug, and wrote "little surprised me": by the rule that does not count, and it says how far the surprise goes.
