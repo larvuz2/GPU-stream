@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Brought up to date in hour 22 (27 December, 00:27 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 22 (27 December, 00:25 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,7 +20,7 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 ## P52 · The branch on today's `main`
 
-This is the case your `pull-request.md` prepared. Merged on paper at 00:26 UTC (`git merge-tree`), the only conflict is still `moody/web/src/studio/GuestStudio.tsx`.
+This is the case your `pull-request.md` prepared. Merged on paper at 00:24 UTC (`git merge-tree`), the only conflict is still `moody/web/src/studio/GuestStudio.tsx`.
 
 1. Merge `main`, keep both lines, run the commands of `pull-request.md` again, and correct its commit, its number of files, and the paragraph "If ... is merged first", which is now history.
 2. #159 changed what a first visit shows, on pages your branch changes too (`GuestStudio.tsx`, `studio.css`, `styles.css`, `demo.ts`). Look at the visitor's page once in a browser, on a laptop and a phone size, with both in it: your handoff says that nobody has.

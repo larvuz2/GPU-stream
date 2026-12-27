@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 22 (27 December, 00:27 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 22 (27 December, 00:25 UTC), against `main` (b700d507). No round ran at 23:24 UTC, so every card below is still open as it was written at 22:57 UTC. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -29,7 +29,7 @@ Gus's word binds you: the invitation is a line of its own, **just before** "mood
 
 ## K30 · The four additions on today's `main`
 
-#159 was merged at 00:23 UTC and changed `moody/skills/blender`, `games`, and `studio`. On paper (`git merge-tree`, 00:26 UTC) your branch still goes on without a conflict. Run the commands of your `for-gus.md` again on b700d507, correct the commit and the counts there, and read `blender/SKILL.md` as it comes out: does the page on moving tiles still agree with the new asset kit and its `--glimpse`? Ten minutes; K29 comes first.
+#159 was merged at 00:23 UTC and changed `moody/skills/blender`, `games`, and `studio`. On paper (`git merge-tree`, 00:24 UTC) your branch still goes on without a conflict. Run the commands of your `for-gus.md` again on b700d507, correct the commit and the counts there, and read `blender/SKILL.md` as it comes out: does the page on moving tiles still agree with the new asset kit and its `--glimpse`? Ten minutes; K29 comes first.
 
 ## K02 · The first reading
 
