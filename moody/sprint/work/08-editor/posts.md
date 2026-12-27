@@ -2115,7 +2115,7 @@ Headline: Why does it lean that way?
 > Cuenta en un chat de moody.tools junto a quién acabas siempre, y mira la caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed with draft sound: waits for its mix. It is a story and makes no claim about plants. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+Check: Passed, with its final sound. It is a story and makes no claim about plants. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
 
 ## V134 · It will not go through
 
@@ -2134,4 +2134,80 @@ Headline: Why won't it go?
 > Cuenta en un chat de moody.tools qué se te atoró en la puerta, y mira la caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed with draft sound: waits for its mix. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+Check: Passed, with its final sound. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V133 · The plug of the sea
+
+Headline: Where's the sea?
+
+**English** (Shorts title: She pulled the plug on the sea)
+
+> She pulled a plug in the sand, and the whole sea ran out.  
+> So she sat on it to keep the rest in. A cartoon drawn in code.  
+> Describe what you believed at six in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: Le quitó el tapón al mar)
+
+> Jaló un tapón en la arena y se fue todo el mar.  
+> Así que se sentó encima para cuidarlo. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools qué creías a los seis años, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. It is a story and states no fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V131 · Nobody came
+
+Headline: Nobody came?
+
+**English** (Shorts title: The photo that was not empty)
+
+> She came home to a dark room. Her photo of it came out black.  
+> A photo can hide more than you think: watch Exposure and Shadows in LightCraft. The photo is drawn.  
+> Describe who was in your black photo in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: La foto que no estaba vacía)
+
+> Llegó a un cuarto oscuro. La foto que tomó salió negra.  
+> Una foto puede esconder más de lo que crees: mira Exposure y Shadows en LightCraft. La foto es un dibujo.  
+> Cuenta en un chat de moody.tools quién estaba en tu foto negra, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. The sliders were moved by a sprint script, not by Moody's agent: never say otherwise beside it. Not every dark photo can be saved. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V110 · The sea in the mug
+
+Headline: Is the sea in that mug?
+
+**English** (Shorts title: A mug does it too)
+
+> She heard the sea in a shell. He held up a mug.  
+> Try it somewhere noisy, then somewhere quiet. A cartoon drawn in code.  
+> Describe the sound that hums at your place in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: Una taza también lo hace)
+
+> Ella oyó el mar en un caracol. Él levantó una taza.  
+> Pruébalo donde haya ruido y luego en silencio. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools qué zumba en tu casa, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. Its two sources were not opened by this seat. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V106 · A strip with only one side
+
+Headline: Where is the inside?
+
+**English** (Shorts title: A ring with only one side)
+
+> He planned it: red outside, white inside. There is no inside.  
+> Make one: a paper strip, one half twist, tape. Without the twist, cutting it gives two rings.  
+> Describe whose jaw would drop in a chat at moody.tools, and watch the cartoon.  
+
+**Español** (título de Shorts: Un anillo con un solo lado)
+
+> Su plan: rojo por fuera, blanco por dentro. No hay un dentro.  
+> Haz uno: una tira de papel, media vuelta y cinta. Sin la media vuelta, al cortarlo salen dos anillos.  
+> Cuenta en un chat de moody.tools a quién se le caería la quijada, y mira la caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed, with its final sound. The claim of one ring twice as long rests on the sprint's own computation and search summaries: try it with paper. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
