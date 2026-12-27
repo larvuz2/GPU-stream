@@ -71,7 +71,7 @@ def main(folder: Path) -> None:
     run("session.new", name="One knock", sample_rate=RATE)
     marks = []
     track = None
-    for number, (at, rate, seconds) in enumerate(STEPS):
+    for at, rate, seconds in STEPS:
         count, length = (11, 1200) if rate == 440 else (1, round(RATE / rate))
         clip = np.zeros(length)
         for k in range(count):
