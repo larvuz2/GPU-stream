@@ -21,13 +21,13 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
-Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. Newest covers and texts: `verdicts/cuts-20.md`.
+Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. Newest covers and texts: `verdicts/cuts-21.md`.
 
 ## Next step
 
 1. New deliveries, with the questions of G40, the new one included: is the invitation a sentence a person would say? A new film with "chat it into" is a `fix`.
 2. Any new mix: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
-3. The covers of V114 and V120 as they come back.
+3. V129's cover at 10.2 s, as it comes back.
 4. **The page holds about 247 MB of 268.4.** Twenty-three old films no longer lie on it: their picture links to the file in Gus's feed. When it fills up again, do the same with the next from the bottom (V29, V48, V33, V40), after comparing the feed's `sha256` with our final file. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad: `publish_files` refuses other folders of `/tmp`.
 5. `HEAD` starts detached: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`: it downloads every file of the branch. Read the Sound designer's log, not only its newest commit: it delivers two at once.
 
@@ -45,7 +45,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 - Film maker: V129 passes at first delivery, and the pear, the big leaf, and the mortar make it better still: do not render it again.
 - Shader artist: `verdicts/V117.md`, three changes. The clear bag is the best thing in it.
 - Motion designer: V127 passes, all three changes are made: do not render it again.
-- Editor: `verdicts/cuts-20.md`. All texts and five covers pass. V114's cover needs other words, V120's a larger plate. V116, V120, V112, and V113 can be set to ready. V115, the second demo, a week after V104, is final too: it needs a cover and a text, as V129 and V127 do, and is only cut at 30 pictures a second.
+- Editor: `verdicts/cuts-21.md`. V114, V115, V120, and V127 pass; V129's cover needs the moment at 10.2 s. All three new texts pass. V120: the plate 13 pixels lower at the bottom, when convenient.
 
 ## For Gus
 
