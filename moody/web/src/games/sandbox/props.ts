@@ -77,9 +77,10 @@ import { Creature } from './creatures';
 import { disposeTree, isMesh } from './figure';
 import { prepareMeshes } from './model';
 import { cutOut } from './picture';
-import { columnGeometry, gridMaterial, rampCorners, type Stage } from './scene';
+import { driftWater, flipTile, pathBody, signBody, tileBody, waterBody } from './tiles';
+import { columnGeometry, gridMaterial, rampCorners, readable, type Stage } from './scene';
 import { sceneryGeometry } from './scenery';
-import { sameThing, scatterOf, type Thing } from './things';
+import { keepOff, sameThing, scatterOf, type Thing } from './things';
 import game from '../../../../game.json' with { type: 'json' };
 
 /** Seconds of one bob, up and back down. */
@@ -189,7 +190,10 @@ function bodyKey(thing: Thing, files: ReadonlyMap<string, ArrayBuffer>): string 
   const shaped = shape === 'box' || shape === 'ramp' || shape === 'picture' || (shape === 'model' && model === null) ? thing.size : null;
   const made =
     shape === 'animal' ? [species, species === 'person' ? outfit : null, tinted ? color : null] : shape === 'scenery' ? [kind, tinted ? color : null, count, spread, thing.turn] : null;
-  return JSON.stringify([shape, made ?? drawn, shaped, model, fileSize(model), image, fileSize(image)]);
+  // A tile's drawing and slab are built at its size; turning it over is animated, never rebuilt.
+  const tile = shape === 'tile' || shape === 'water' || shape === 'sign' ? [thing.size, thing.icon, thing.ink, thing.back, thing.text, thing.tinted] : null;
+  const ribbon = shape === 'path' ? [thing.points, thing.width, thing.closed, thing.style, thing.ink, thing.tinted] : null;
+  return JSON.stringify([shape, made ?? drawn, shaped, tile, ribbon, model, fileSize(model), image, fileSize(image)]);
 }
 
 /**
@@ -342,6 +346,11 @@ function haloTexture(): CanvasTexture {
  */
 function disposeBody(body: Object3D, shared: ReadonlySet<Material>): void {
   body.traverse((node) => {
+    // A sprite's geometry is every sprite's, and its drawing is shared, so only its material goes.
+    if (node instanceof Sprite) {
+      node.material.dispose();
+      return;
+    }
     if (!isMesh(node)) {
       return;
     }
@@ -384,6 +393,8 @@ export class Props {
   private haloMap: Texture | null = null;
   /** Things that move with no script: they spin or bob. */
   private readonly moving = new Set<Entry>();
+  /** Tiles turning over. */
+  private readonly flipping = new Set<Entry>();
   /** Things a picture stands for, which turn to the camera. */
   private readonly cards = new Set<Entry>();
   /** What the world's loads ran into since the last {@link Props.takeProblems}. */
@@ -618,6 +629,7 @@ export class Props {
     this.entries.delete(entry.thing.id);
     this.moving.delete(entry);
     this.cards.delete(entry);
+    this.flipping.delete(entry);
     entry.removed = true;
     this.solidMoved = true;
     this.stage.shadowsDirty = true;
@@ -646,8 +658,15 @@ export class Props {
       this.scaleCreature(entry);
     } else if (entry.body !== null && thing.shape === 'scenery') {
       this.scatter(entry, entry.body);
-    } else if (entry.body !== null && entry.card === null && thing.shape !== 'box' && thing.shape !== 'ramp' && thing.shape !== 'picture') {
+    } else if (entry.body !== null && thing.shape === 'tile') {
+      this.flipping.add(entry);
+    } else if (entry.body !== null && entry.card === null && thing.shape !== 'box' && thing.shape !== 'ramp' && thing.shape !== 'picture' && thing.shape !== 'water' && thing.shape !== 'path') {
       entry.body.scale.set(thing.size[0], thing.size[1], thing.size[2]);
+    }
+    // What spins or bobs is there to be picked up, so it stays readable in the dark; a shared
+    // material is left as it is.
+    if (entry.body !== null && entry.creature === null && !((thing.shape === 'box' || thing.shape === 'ramp') && thing.grid) && (thing.spin !== 0 || thing.bob !== 0)) {
+      readable(entry.body);
     }
     this.buildLight(entry);
     this.buildHalo(entry);
@@ -657,6 +676,25 @@ export class Props {
       this.moving.delete(entry);
     }
     this.stage.shadowsDirty = true;
+  }
+
+  /**
+   * Clears scattered scenery from under what else stands ({@link keepOff}), drawing anew what changed.
+   *
+   * @returns Whether anything did, for the simulation's world to be made again.
+   */
+  clearScatter(): boolean {
+    const entries = [...this.entries.values()].filter((entry) => !entry.hidden);
+    const places = new Map(entries.map((entry) => [entry.thing, entry.thing.shape === 'scenery' && entry.thing.count > 1 ? entry.thing : { ...entry.thing, at: entry.place }]));
+    const changed = new Set(keepOff([...places.values()]));
+    for (const entry of entries) {
+      const copies = entry.body instanceof InstancedMesh ? entry.body.count : null;
+      if (changed.has(entry.thing) || (copies !== null && copies !== scatterOf(entry.thing, spawnOf(this.stage.look)).length)) {
+        this.dropBody(entry);
+        this.buildBody(entry);
+      }
+    }
+    return changed.size > 0;
   }
 
   /**
@@ -671,7 +709,27 @@ export class Props {
     root.position.set(entry.place[0], entry.place[1] + lift, entry.place[2]);
     // Scattered copies are turned one by one, so that they stay where their columns are.
     const turned = thing.shape === 'scenery' && thing.count > 1 ? 0 : thing.turn;
-    root.rotation.y = entry.heading ?? ((turned + thing.spin * time) * Math.PI) / 180;
+    // Turned first, then tipped about its own axes, around the middle of its bottom.
+    root.rotation.set((thing.tilt * Math.PI) / 180, entry.heading ?? ((turned + thing.spin * time) * Math.PI) / 180, (-thing.lean * Math.PI) / 180, 'YXZ');
+    if (entry.creature !== null) {
+      entry.creature.stance = thing.pose;
+    }
+  }
+
+  /**
+   * Turns and tips a thing where it stands, as a slide does.
+   *
+   * @param entry The thing's entry.
+   * @param angles Its new `turn`, `tilt`, and `lean` in degrees.
+   * @param time Seconds of game time.
+   */
+  orient(entry: Entry, angles: { turn: number; tilt: number; lean: number }, time: number): void {
+    if (angles.turn !== entry.thing.turn) {
+      entry.heading = null;
+    }
+    entry.thing = { ...entry.thing, ...angles };
+    this.placeRoot(entry, time);
+    this.stage.shadowsDirty = true;
   }
 
   /**
@@ -687,6 +745,18 @@ export class Props {
       case 'box':
       case 'ramp':
         this.showBody(entry, this.columnMesh(entry));
+        return;
+      case 'tile':
+        this.showBody(entry, tileBody(thing));
+        return;
+      case 'water':
+        this.showBody(entry, waterBody(thing));
+        return;
+      case 'path':
+        this.showBody(entry, pathBody(thing));
+        return;
+      case 'sign':
+        this.showBody(entry, signBody(thing));
         return;
       case 'animal':
         if (thing.model !== null) {
@@ -1199,7 +1269,14 @@ export class Props {
    *
    * @param time Seconds of game time.
    */
-  animate(time: number): void {
+  animate(time: number, dt = 0): void {
+    driftWater(time);
+    for (const entry of this.flipping) {
+      if (entry.body === null || !flipTile(entry.body, entry.thing.down, dt)) {
+        this.flipping.delete(entry);
+      }
+      this.stage.shadowsDirty = true;
+    }
     for (const entry of this.moving) {
       this.placeRoot(entry, time);
       if (entry.thing.bob !== 0 && entry.thing.solid && !entry.hidden) {

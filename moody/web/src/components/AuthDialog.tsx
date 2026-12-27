@@ -601,7 +601,7 @@ function LegalNote() {
       {LEGAL_LINKS.map((link, index) => (
         <span key={link.slug}>
           {index === 0 ? null : ' and '}
-          <a href={pagePath(link.slug)} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-fg">
+          <a href={pagePath(link.slug)} target="_blank" rel="noopener" className="link">
             {link.label}
           </a>
         </span>

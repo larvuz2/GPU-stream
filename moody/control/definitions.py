@@ -9,8 +9,9 @@ other files are what its text sends the agent to. Nothing of a skill is put in t
 prompt here: the loop lists each offered skill by its description and loads
 its text, then a reference file, when the work calls for it (`loop.py`), so
 this module decides which skills a project is offered (`skills_for`). The one
-piece of a skill a turn is handed unasked is a kind's opening card, on the
-project's first turn (`opening_card`), so the first answer waits on no skill.
+pieces of a skill a turn is handed unasked are a kind's opening card, on the
+project's first turn (`opening_card`), or where no kind's opening is, the table
+of routes (`routes_card`), so the first answer waits on no skill.
 
 Beside Moody's own skills are those it takes from other repositories
 (`read_upstream_skills`): each vendored unmodified under
@@ -69,6 +70,10 @@ OPERATOR_TEMPLATE = "_operator.md"
 OPERATOR_TOOLS = ("engine_*", "preview")
 # The heading a kind's reference writes its opening card under (`opening_card`)
 OPENING_HEADING = "## The opening card"
+# Where the table of routes is in the skill that holds it, and the heading it is written under (`routes_card`)
+ROUTES_SKILL = "studio"
+ROUTES_REFERENCE = "references/routes.md"
+ROUTES_HEADING = "## The routes"
 # The directory the skills Moody takes from upstream are under, beside `skills`: the lock, a folder of vendored
 # skills per source, which the lock names, and Moody's overlays (`read_upstream_skills`)
 UPSTREAM_DIRECTORY = "skills-upstream"
@@ -344,7 +349,22 @@ def opening_card(skill: Skill, kind: str) -> str:
     path = skill.directory / "references" / kind_reference(kind)
     if not path.is_file():
         return ""
-    found = re.search(rf"^{re.escape(OPENING_HEADING)}\n(.*?)(?=^## |\Z)", path.read_text(), re.S | re.M)
+    return section(path, OPENING_HEADING)
+
+
+def routes_card(skill: Skill) -> str:
+    """The table of routes a first turn is handed where no kind's opening is: its section of the `studio` skill's reference.
+
+    `references/routes.md` writes it under `ROUTES_HEADING`; empty where the
+    skill has no such file.
+    """
+    path = skill.directory / ROUTES_REFERENCE
+    return section(path, ROUTES_HEADING) if path.is_file() else ""
+
+
+def section(path: Path, heading: str) -> str:
+    """The text under a heading of a Markdown file, up to the next heading of the same level; empty where it has none."""
+    found = re.search(rf"^{re.escape(heading)}\n(.*?)(?=^## |\Z)", path.read_text(), re.S | re.M)
     return found.group(1).strip() if found else ""
 
 

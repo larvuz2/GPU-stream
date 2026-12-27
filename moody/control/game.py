@@ -59,9 +59,8 @@ PLAY_SECONDS = 20
 EMPTY: dict[str, Any] = {"rev": 0, "character": None, "tuning": {}, "world": None, "scripts": [], "files": []}
 # What the agent is told of where a thing shows in the chase camera's picture, beside the fields
 IN_VIEW = (
-    "A thing's at is the middle of its bottom. Within about 6 m of the player the camera shows things up to about "
-    "3 m high, so hang something overhead at about 2.5 to 3.5 m, or put it farther away (10 m or more) to go "
-    "higher; the picture a change returns is the check."
+    "Within about 6 m of the player the camera shows things up to about 3 m high, so hang something overhead at 2.5 to "
+    "3.5 m, or 10 m or more away to go higher; the picture a change returns is the check."
 )
 # A thing's id, a script's name: a slug of lowercase letters, digits, and hyphens
 SLUG = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?")
@@ -254,6 +253,8 @@ def kind_said(field: dict[str, Any]) -> str:
     kind = field.get("type")
     if kind == "number":
         return f"a number{spanned(field)}"
+    if kind == "extent":
+        return f"a number or [across, up], each{spanned(field)}"
     if kind == "vector":
         each = spanned(field)
         return f"a list of {field['size']} numbers" + (f", each{each}" if each else "")
@@ -268,15 +269,54 @@ def kind_said(field: dict[str, Any]) -> str:
     if kind == "file":
         kinds = ", ".join(f".{ending}" for ending in field.get("kinds", []))
         return "the name of one of the game's files" + (f" ({kinds})" if kinds else "") + ", or a library tag like @poster"
+    if kind == "points":
+        fewest, most = field["count"]
+        return f"a list of {fewest} to {most} places, each [x, z] or [x, y, z]{spanned(field)}"
     return f"a value of the type {kind}"
 
 
+# How `field_line` writes a field, told once above the lists
+FIELDS_READ = (
+    'A field below reads `name: what it takes (its default). What it does.` A color is a string like "#ff2bd6", a range '
+    "is a number within it, and `x2` or `x3` a list of that many."
+)
+
+
+def kind_listed(name: str, field: dict[str, Any]) -> str:
+    """What a value of a field is, as the lists of fields write it once `FIELDS_READ` is told: `0 to 10 m`, `0 to 10 m x3`.
+
+    The choices of a field whose names the natural sizes list are not written twice.
+    """
+    kind = field.get("type")
+    if kind == "choice" and set(field["choices"]) == set(world_tables().get("natural", {}).get(name, ())):
+        return "a name under Natural sizes"
+    if kind == "extent":
+        return f"{spanned(field).removeprefix(' from').strip()} or [across, up]"
+    if kind in ("number", "vector"):
+        span = spanned(field).removeprefix(" from").strip() or "number"
+        return f"{span} x{field['size']}" if kind == "vector" else span
+    if kind == "color":
+        return "color"
+    if kind == "choice":
+        return ", ".join(str(choice) for choice in field["choices"])
+    if kind == "text":
+        return f"text up to {field.get('max', FILE_NAME_CHARACTERS)}"
+    if kind == "points":
+        return f"{field['count'][0]} to {field['count'][1]} [x,z]"
+    return kind_said(field)
+
+
 def field_line(name: str, field: dict[str, Any]) -> str:
-    """One field of a table as the agent is told it: its name, what it takes, its default, and its note."""
+    """One field of a table as the agent is told it: its name, what it takes, its default, and its note.
+
+    A hundred of these are in `game_world`'s definition, which a project that
+    may become a game carries from its first request, so each is written as
+    shortly as `FIELDS_READ` lets it be; a refusal says it in full (`kind_said`).
+    """
     default = field.get("default")
-    shown = "" if default is None else f", {json.dumps(default)} by default"
+    shown = "" if default in (None, "") else f" ({default if isinstance(default, str) else json.dumps(default, separators=(',', ':'))})"
     only = f" ({', '.join(field['shapes'])} only)" if field.get("shapes") else ""
-    return f"{name}{only}: {kind_said(field)}{shown}. {field.get('note', '')}".rstrip()
+    return f"{name}{only}: {kind_listed(name, field)}{shown}. {field.get('note', '')}".rstrip()
 
 
 def number(value: Any) -> bool:
@@ -287,6 +327,23 @@ def number(value: Any) -> bool:
 def within(field: dict[str, Any], value: float) -> bool:
     """Whether a number is in the range a field allows."""
     return (field.get("min") is None or value >= field["min"]) and (field.get("max") is None or value <= field["max"])
+
+
+def places(name: str, field: dict[str, Any], value: Any) -> list[Any]:
+    """A list of places as a field of the type `points` takes it: `[x, z]` or `[x, y, z]` each, `count` of them.
+
+    Raises:
+        Refused: 400 saying which of those it breaks: not a list, too few or too many, or the first place that is not one.
+    """
+    fewest, most = field["count"]
+    if not isinstance(value, list):
+        raise Refused(400, f"{name} is {kind_said(field)}, like [[0, 0], [20, 5]].")
+    if not fewest <= len(value) <= most:
+        raise Refused(400, f"{name} has {len(value)}; it takes {fewest} to {most} places.")
+    for number_of, place in enumerate(value, 1):
+        if not (isinstance(place, list) and len(place) in (2, 3) and all(number(one) and within(field, one) for one in place)):
+            raise Refused(400, f"{name}: place {number_of} is {json.dumps(place)[:40]}, not [x, z] or [x, y, z]{spanned(field)}.")
+    return value
 
 
 def held(name: str, field: dict[str, Any], value: Any, files: Collection[str]) -> Any:
@@ -303,6 +360,9 @@ def held(name: str, field: dict[str, Any], value: Any, files: Collection[str]) -
     taken: Any = value
     if kind == "number":
         good = number(value) and within(field, value)
+    elif kind == "extent":
+        sides = value if isinstance(value, list) else [value]
+        good = (not isinstance(value, list) or len(value) == 2) and all(number(one) and within(field, one) for one in sides)
     elif kind == "vector":
         good = isinstance(value, list) and len(value) == field.get("size") and all(number(one) and within(field, one) for one in value)
     elif kind == "color":
@@ -314,6 +374,9 @@ def held(name: str, field: dict[str, Any], value: Any, files: Collection[str]) -
         good = isinstance(value, bool)
     elif kind == "text":
         good = isinstance(value, str) and len(value) <= field.get("max", FILE_NAME_CHARACTERS)
+    elif kind == "points":
+        taken = places(name, field, value)
+        good = True
     elif kind == "file":
         endings = tuple(f".{ending.lower()}" for ending in field.get("kinds", []))
         good = isinstance(value, str) and value in files and (not endings or value.lower().endswith(endings))
@@ -512,6 +575,8 @@ def thing_faults(thing: dict[str, Any], files: Collection[str]) -> tuple[dict[st
                 kept[name] = held(f"{named}'s {name}", field, value, files)
             except Refused as refused:
                 faults[name] = refused
+    if shape == "path" and thing.get("points") is None:
+        faults["points"] = Refused(400, f"{named}: a path needs points, like [[0, 0], [20, 5], [30, 25]].")
     return kept, faults
 
 
@@ -597,6 +662,11 @@ def footprint(thing: dict[str, Any]) -> float:
     return float(max(size[0], size[2]))
 
 
+def needs_place(thing: dict[str, Any], place: str) -> bool:
+    """Whether a thing added with no place is given one: a path is where its points are."""
+    return place not in thing and thing.get("shape") != "path"
+
+
 def placed(
     things: list[dict[str, Any]],
     at: tuple[float, float, float],
@@ -614,7 +684,7 @@ def placed(
     its first spot where none within `PLACE_TRIES` is.
     """
     place = prop().get("place")
-    loose = [thing for thing in things if place and place not in thing]
+    loose = [thing for thing in things if place and needs_place(thing, place)]
     if not loose:
         return things
     x, y, z = at
@@ -662,8 +732,8 @@ def world_changed(
     then on the manifest holds the whole list, base pieces included, so every
     later change is by id on one list. A reset with nothing else goes back
     to `null`. The base things are a playground for jumping about, so the
-    call that first makes them a game of its own, giving a `play` action or a
-    ground other than the grid, takes them out, unless it changes or removes
+    call that first makes them a game of its own (`game_of_its_own`) takes them
+    out, unless it changes or removes
     things itself. A change of `all` sets each field only on the things whose
     shape takes it. Every thing changed or added is held to the tables
     whole (`thing_faults`), so a thing never holds what its shape does not
@@ -827,8 +897,29 @@ def world_changed(
 
 
 def game_of_its_own(play: dict[str, Any], look: dict[str, Any]) -> bool:
-    """Whether a world's settings say it is a game rather than the playground: an action to take, or a ground of its own."""
-    return play.get("action") not in (None, "none") or look.get("ground") not in (None, "grid")
+    """Whether a world's settings say it is a game rather than the playground.
+
+    An action to take, a ground of its own, a flat view, or a way of moving other than walking is one.
+    """
+    return (play.get("action") not in (None, "none") or look.get("ground") not in (None, "grid")
+            or play.get("view") in ("top", "side", "fixed") or play.get("move") not in (None, "walk"))
+
+
+def played_line(facts: dict[str, Any]) -> str:
+    """One line of what a playtest found: the shots where there were any, what the screen said, and how it ended."""
+    parts = []
+    if facts.get("shots"):
+        parts.append(f"{facts.get('hits', 0)} hits from {facts['shots']} shots, {facts.get('down', 0)} down")
+    else:
+        parts.append(f"{facts.get('seconds', 0):g} seconds")
+    shown = [str(line).replace("\n", " ") for line in facts.get("hud") or [] if isinstance(line, str)]
+    if shown:
+        parts.append("; ".join(shown[:3]))
+    if facts.get("won"):
+        parts.append("won")
+    elif facts.get("lost"):
+        parts.append("lost")
+    return f"Played it: {', '.join(parts)}"[:200]
 
 
 def world_reference() -> str:
@@ -849,7 +940,7 @@ def world_reference() -> str:
     look = [f"- {field_line(name, field)}" for name, field in tables["look"].items()]
     play = [f"- {field_line(name, field)}" for name, field in tables.get("play", {}).items()]
     natural = [
-        f"- {group}: " + ", ".join(f"{name} {'x'.join(f'{side:g}' for side in one['size'])} m" for name, one in listed.items())
+        f"- {group}: " + ", ".join(f"{name} {'x'.join(f'{side:g}' for side in one['size'])}" for name, one in listed.items())
         for group, listed in tables.get("natural", {}).items()
     ]
     hidden = ("id", "shape", *build_fields().values())
@@ -857,12 +948,11 @@ def world_reference() -> str:
     limits = ", ".join(f"{count} {name}" for name, count in tables.get("limits", {}).items())
     base = [thing_line(thing) for thing in tables["base"]]
     return "\n".join(
-        ["Shapes:", *shapes, "Look settings:", *look, "Play settings:", *play,
-         "A thing's fields beside its id and shape:", *things, "Natural sizes:", *natural, IN_VIEW]
+        ["Shapes:", *shapes, FIELDS_READ, "Look settings:", *look, "Play settings:", *play,
+         "A thing's fields beside its id and shape:", *things, "Natural sizes, in meters:", *natural, IN_VIEW]
         + ([f"A world holds at most {limits}."] if limits else [])
-        + ["The base world, a playground of blocks which a game plays until its world is changed, and which the "
-           "turn's state lists only where it differs. The first call with a play action or its own ground takes the "
-           "blocks out, unless it changes or removes things:", *base]
+        + ["The base world, a playground of blocks, played until the world is changed. The first call with a play "
+           "action or its own ground takes the blocks out, unless it changes or removes things:", *base]
     )
 
 
@@ -907,7 +997,7 @@ def thing_line(thing: dict[str, Any]) -> str:
     """One thing as the agent reads it: its id, its shape (and whether its model is being built), and the fields it sets."""
     build = build_fields()
     rest = " ".join(
-        f"{name} {json.dumps(value, separators=(',', ':'))}"
+        f"{name} {value if COLOR.fullmatch(str(value)) else json.dumps(value, separators=(',', ':'))}"
         for name, value in thing.items()
         if name not in ("id", "shape", build["started"], build["finished"])
     )

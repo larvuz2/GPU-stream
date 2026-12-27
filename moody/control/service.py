@@ -230,6 +230,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Callable, Collection, Iterator, Mapping, Protocol, Sequence
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
@@ -255,6 +256,7 @@ import reading
 import relay
 import schedule
 import signup_source
+import sketching
 import socials
 import styles
 import takes
@@ -1222,6 +1224,7 @@ class Catalog:
         self.settings = {setting["id"]: setting for setting in self.data.get("settings", [])}
         self.signup_credits: int = self.data["signup_credits"]
         self.free = free.Taste.read(self.data.get("free"))
+        self.sketch = sketching.Hand.read(self.data.get("sketch"))
         # The answers to how a person found Moody, their names by id, in the order the page lists them (`signup_source.py`)
         self.signup_sources: dict[str, str] = {source["id"]: source["name"] for source in self.data.get("signup_sources", [])}
         # The name a project made without one keeps until its first message names it (`naming.py`)
@@ -1699,6 +1702,9 @@ class Jobs(Protocol):
 
     def name(self, project_id: str, text: str) -> None:
         """Have `naming.name_project` name this project from the person's first words."""
+
+    def sketch(self, draw: Callable[[], None]) -> None:
+        """Run `draw`, a message's sketch (`sketching.py`), without the caller waiting on it."""
 
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         """Have `Sessions.publish_web` run for this project, on the publish `claimed` names where one is claimed already."""
@@ -2179,6 +2185,8 @@ class Sessions:
         self._present: dict[str, float] = {}
         # The locks a change of the library is made under in this process (`library_lock`)
         self._library_locks = tuple(threading.Lock() for _ in range(LIBRARY_LOCKS))
+        # What sketches a message beside its turn (`sketching.py`), which the API gives it; without it none is drawn
+        self.sketches: sketching.Sketches | None = None
 
     # Who is asking
 
@@ -5939,7 +5947,7 @@ class Sessions:
         )
         if guest is not None and claimed is not None:
             try:
-                self.store.rpc(
+                taken = self.store.rpc(
                     "moody_claim_guest_reply",
                     p_id=guest[0],
                     p_secret_hash=secret_hash(guest[1]),
@@ -5949,6 +5957,8 @@ class Sessions:
             except Refused:
                 self.store.delete("projects", id=f"eq.{row['id']}")
                 raise
+            if self.sketches is not None and isinstance(taken, dict):
+                self.sketches.carry(row, taken.get("sketch"))
             self.name_soon(row, claimed["prompt"])
             return self.public_project(row)
         card = None if project_format else self.opening_card(offered)
@@ -8378,6 +8388,8 @@ class Sessions:
             return data.get("media", [])
         if row["kind"] == "library":
             return data.get("asset", {}).get("media", [])
+        if row["kind"] == sketching.EVENT:
+            return [{"path": data["path"]}] if own_path(row["project_id"], data.get("path")) else []
         return []
 
     def shown_events(self, rows: list[dict[str, Any]], slim: bool = True) -> list[dict[str, Any]]:
@@ -8451,6 +8463,11 @@ class Sessions:
                 event["data"] = {**data, "asset": self.public_asset(data["asset"], links)}
             elif row["kind"] == GAME_EVENT:
                 event["data"] = self.shown_game(row, links)
+            elif row["kind"] == sketching.EVENT and "path" in data:
+                kept = {key: value for key, value in data.items() if key != "path"}
+                url = links.get(data["path"]) if own_path(row["project_id"], data["path"]) else None
+                # A picture no longer in Storage takes its frame away
+                event["data"] = {**kept, "url": url} if url else {**kept, "state": "gone", "caption": ""}
             shown.append(event)
         return shown
 
@@ -8616,6 +8633,7 @@ class Sessions:
         )
         if sent["queued"]:
             self.name_soon(project, text)
+            self.sketch_soon(user, project, profile, sent["turn_id"], text, attached, locked)
             return sent
         turn_id = sent["turn_id"]
         if kind is not None:
@@ -8628,6 +8646,7 @@ class Sessions:
             self.mark_locked(project, card, locked["value"])
         self.run_turn(project["id"], turn_id)
         self.name_soon(project, text)
+        self.sketch_soon(user, project, profile, turn_id, text, attached, locked)
         return {"turn_id": turn_id, "queued": False}
 
     def mark_locked(self, project: dict[str, Any], card: dict[str, Any], value: Any) -> None:
@@ -8666,6 +8685,31 @@ class Sessions:
         except Exception:
             # Whatever the job runner raised, the message was taken and its turn runs
             log.warning("project %s could not be handed to its naming", project["id"], exc_info=True)
+
+    def sketch_soon(
+        self,
+        user: User,
+        project: dict[str, Any],
+        profile: dict[str, Any],
+        turn_id: str,
+        text: str,
+        attached: list[str],
+        locked: dict[str, Any] | None,
+    ) -> None:
+        """Have a message sketched beside its turn (`sketching.py`), and never before it or in its way.
+
+        Nothing is read here: the sketch's own thread checks what it may draw.
+        A card's answer, a message of neither words nor files, and a request
+        made with an API key, which no page watches, are sketched by nothing.
+        """
+        sketches = self.sketches
+        if sketches is None or locked is not None or user.by_key or not (text or attached):
+            return
+        try:
+            self.jobs.sketch(partial(sketches.draw, project, profile, turn_id, text, attached))
+        except Exception:
+            # The message was taken and its turn runs
+            log.warning("project %s: a message could not be handed to its sketch", project["id"], exc_info=True)
 
     def runs_on_own_key(self, profile: dict[str, Any]) -> bool:
         """Whether a person's turns run their model where they are billed for it and Moody charges no credits.

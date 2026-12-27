@@ -61,17 +61,13 @@ def holds() -> dict:
     }
 
 
-def read(path: str) -> None:
-    """Open a `.blend`, or import any other format into an empty scene.
+def bring(path: str) -> None:
+    """Add another format's model to the open scene.
 
     Raises:
-        ValueError: where the suffix is none of `FORMATS`.
+        ValueError: where the suffix is none of `FORMATS`, or is `.blend`, which is opened rather than imported.
     """
     suffix = os.path.splitext(path)[1].lower()
-    if suffix == ".blend":
-        bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
-        return
-    empty_scene()
     if suffix in (".glb", ".gltf"):
         bpy.ops.import_scene.gltf(filepath=path)
     elif suffix == ".fbx":
@@ -84,6 +80,20 @@ def read(path: str) -> None:
         bpy.ops.wm.usd_import(filepath=path)
     else:
         raise ValueError(f"{suffix or 'a file with no suffix'} is not a format this converts: {', '.join(FORMATS)}.")
+
+
+def read(path: str) -> None:
+    """Open a `.blend`, or import any other format into an empty scene.
+
+    Raises:
+        ValueError: where the suffix is none of `FORMATS`.
+    """
+    suffix = os.path.splitext(path)[1].lower()
+    if suffix == ".blend":
+        bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
+        return
+    empty_scene()
+    bring(path)
     spans = [action.frame_range for action in bpy.data.actions]
     if spans:
         scene = bpy.context.scene

@@ -41,8 +41,14 @@ import type { GameProblem, GameScript } from '../bridge';
 import type { Vector } from './aim';
 import type { Arms } from './action';
 import type { OrbitCamera } from './camera';
+import { sees, type Nav } from './nav';
 import type { Effects } from './effects';
 import type { Life } from './life';
+import { Meter, type MeterKind } from './meter';
+import { meet, type Hole, type Motions, type Angles, type Reach } from './motion';
+import { courseOf, type Course, type Located, type Place } from './path';
+import type { PointerAct, Spot, Way } from './pointer';
+import type { Ending, Outcome, Screen } from './ui';
 import { UNLOCK_EVENTS, type Sounds, type Effect } from './sounds';
 import type { World } from './world';
 import type { Entry, Props } from './props';
@@ -53,6 +59,19 @@ import { changedFields, columnOf, FLOOR_TOP, isLit, LIMITS, readThing, SCRIPT_LI
 export const SCRIPT_GATE = '__moodyGameScript';
 /** How a script's code is named in stacks: its token follows. */
 const SOURCE_PREFIX = 'moody-script-';
+/** What a problem says of a field a thing's shape has no use for. */
+const DOES_NOT_APPLY = 'does not apply to a';
+
+/** Whether a roll's place is `[x, z, radius]` rather than a thing. */
+function isPlace(value: unknown): value is readonly [number, number, number] {
+  return Array.isArray(value) && value.length === 3 && value.every((item) => typeof item === 'number' && Number.isFinite(item));
+}
+
+/** Whether `into` names one place rather than a list of them. */
+function isTarget(value: RollTarget | readonly RollTarget[]): value is RollTarget {
+  return isPlace(value) || !Array.isArray(value);
+}
+
 /** The lines the wrapper puts before a script's first line. */
 const WRAPPER_LINES = 1;
 
@@ -80,9 +99,56 @@ export interface ThingHandle {
   set(fields: Record<string, unknown>): void;
   /** Takes it out of the world. */
   remove(): void;
+  /** Whether it is being slid, flung, or walked along a path. */
+  readonly moving: boolean;
+  /**
+   * Slides it to a place over some seconds, lifting `hop` meters on the way; an object also turns
+   * and tips it as it goes (`{ at?, turn?, tilt?, lean? }`, degrees).
+   */
+  slide(to: readonly [number, number, number] | Slide, seconds?: number, done?: () => void, hop?: number): void;
+  /** Flings it at a velocity in m/s; after `seconds` it is removed, or `done` is called. */
+  fling(velocity: readonly [number, number, number], options?: { seconds?: number; gravity?: number; done?: () => void }): void;
+  /**
+   * Walks it along places at a speed in m/s, or along a path (the path or its id): onward from
+   * where it stands, `side` meters to the right of the middle.
+   */
+  follow(along: readonly (readonly [number, number, number])[] | ThingHandle | string, speed: number, options?: { loop?: boolean; side?: number; done?: () => void }): void;
+  /** A path's place `share` of the way along it, 0 to 1 (round again on a closed one), `side` meters to the right. */
+  along(share: number, side?: number): Place;
+  /** Where a place lies against a path: how far along, 0 to 1, and how many meters off its middle, right positive. */
+  locate(place: readonly [number, number, number]): Located;
+  /** Stops it where it is. */
+  stop(): void;
+  /**
+   * Rolls it as a ball at `[x, z]` m/s ({@link Motions}): `done` hears `null` as it comes to rest, or the
+   * place of `into` it went in, and `hit` each thing it bounces off. A velocity of `[0, 0]` leaves it
+   * waiting to be knocked.
+   */
+  roll(velocity: readonly [number, number] | readonly [number, number, number], options?: RollOptions): void;
+}
+
+/** A place a ball can go into: a thing (by its footprint) or `[x, z, radius]`. */
+export type RollTarget = ThingHandle | readonly [number, number, number];
+
+/** How a rolled thing behaves. */
+export interface RollOptions {
+  /** m/s of speed lost each second. */
+  friction?: number;
+  /** The share of speed kept off a wall or a ball, 0 to 1. */
+  bounce?: number;
+  into?: RollTarget | readonly RollTarget[];
+  done?: (into: RollTarget | null) => void;
+  hit?: (thing: ThingHandle) => void;
 }
 
 /** The player, as a script sees it. */
+export interface Slide {
+  at?: readonly [number, number, number];
+  turn?: number;
+  tilt?: number;
+  lean?: number;
+}
+
 export interface PlayerHandle {
   /** Where the player's feet are, `[x, y, z]`. */
   readonly at: [number, number, number];
@@ -96,6 +162,16 @@ export interface PlayerHandle {
   launch(speed: number): void;
   /** How far it is, from its middle, from a thing's middle or a point. */
   distanceTo(target: ThingHandle | readonly [number, number, number]): number;
+  /**
+   * Which way it faces in degrees, as a thing's `turn`: 0 is toward the viewer (+z), 90 toward +x.
+   * From the eyes it is where the view looks.
+   */
+  readonly facing: number;
+  /**
+   * Makes these things its body, drawn in place of the figure: built around `[0, 0, 0]` facing +z,
+   * they stay with the player and turn as it does, and are walked through. An empty list takes them off.
+   */
+  wear(parts: readonly ThingHandle[]): void;
 }
 
 /** A sound a script started. */
@@ -115,6 +191,52 @@ export interface Hit {
   distance: number;
   /** The health it took; 0 for a photograph. */
   damage: number;
+}
+
+/** What lies under a screen position. */
+export interface Picked {
+  entry: Entry | null;
+  at: [number, number, number];
+}
+
+/** What a playtest's solver asks for next. */
+/** A place, a thing, or the player. */
+export type Somewhere = 'player' | ThingHandle | PlayerHandle | readonly [number, number, number];
+
+/** Where the pointer meets the upright or level plane at `x`, `y`, or `z`, or `null` where it cannot. */
+export type OnPlane = (plane: { x?: number; y?: number; z?: number }) => [number, number, number] | null;
+
+export interface CameraHandle {
+  readonly at: [number, number, number];
+  /** A unit vector the way it looks. */
+  readonly direction: [number, number, number];
+  /**
+   * Turns it to a thing or a place: for some seconds and then back, or, with none, to stay (from the
+   * eyes the player then faces it). A flat view pans instead.
+   */
+  look(target: ThingHandle | readonly [number, number, number], seconds?: number): void;
+  /** Shakes it, `strength` meters, dying away over `seconds`. */
+  shake(strength?: number, seconds?: number): void;
+}
+
+export interface SolveMove {
+  /** A thing, a screen place `[x, y]` as fractions, or a world place `[x, y, z]`. */
+  tap?: string | ThingHandle | [number, number] | [number, number, number];
+  /** A thing to drag, and what to drop it on. */
+  drag?: [string | ThingHandle, string | ThingHandle | [number, number, number]];
+  /** A keyboard key's `code` to press. */
+  key?: string;
+  /** A button's or a choice's label to press. */
+  button?: string;
+  /** The stick, `[right, forward]`, held until the next answer. */
+  move?: [number, number];
+  /** A thing or place to move to, round what is solid; with `within`, it stops that near. */
+  to?: string | ThingHandle | [number, number, number];
+  within?: number;
+  /** Whether the action is held and pressed. */
+  fire?: boolean;
+  /** Whether jump is pressed. */
+  jump?: boolean;
 }
 
 /** What a script's `game` offers. */
@@ -161,15 +283,81 @@ export interface ScriptApi {
   hud(text: unknown): void;
   /** The bytes of one of the game's files, or `null`. */
   file(name: string): ArrayBuffer | null;
+  /** A named number on screen, with a bar where `max` is given; `null` takes it away. */
+  stat(name: string, value: string | number | null, options?: { max?: number; color?: string }): void;
+  /** A button on screen; a `null` label takes it away. */
+  button(id: string, label: string | null, press?: () => void, options?: { key?: string }): void;
+  /** Holds the game still with words and choices; a choice closes it and runs. */
+  dialog(title: string, text?: string, choices?: Record<string, () => void>): void;
+  /** Ends the round won, with words and a play-again button, whose title and label may be its own. */
+  win(text?: string, options?: EndWords): void;
+  /** Ends the round lost, as {@link ScriptApi.win} ends it won. */
+  lose(text?: string, options?: EndWords): void;
+  /** Calls a function on a swipe across the screen, or an arrow or W A S D key, with its way. */
+  onSwipe(hook: (way: Way) => void): void;
+  /** Calls a function when the player has fallen out of the world and is back at the start. */
+  onFall(hook: () => void): void;
+  /** A gauge the player works with the action or the screen (`meter.ts`); `done` hears how it ended. */
+  meter(options: { type?: MeterKind; label?: string; zone?: [number, number]; speed?: number; seconds?: number }, done: (value: number, good: boolean) => void): void;
+  /** Calls a function on a tap or click, with the thing under it and the place. */
+  onTap(hook: (thing: ThingHandle | null, at: [number, number, number], on: OnPlane) => void): void;
+  /**
+   * Lets things be dragged: the function hears the thing let go, where the pointer is, and what it was dropped
+   * on, the thing itself standing where it was lifted from; `false` leaves it there.
+   */
+  onDrag(hook: (thing: ThingHandle, at: [number, number, number], onto: ThingHandle | null) => unknown): void;
+  /** Where the pointer is in the world, what it covers, and whether it is down. */
+  readonly pointer: { at: [number, number, number] | null; thing: ThingHandle | null; down: boolean; on: OnPlane };
+  /** The view: where it is, which way it looks, and turning or shaking it. */
+  readonly camera: CameraHandle;
+  /** The way round what is solid from one place (or thing, or `'player'`) to another, as the corners to walk to. */
+  path(from: Somewhere, to: Somewhere): [number, number, number][];
+  /** Whether nothing solid is between two places, things (at their heads), or `'player'`. */
+  sees(from: Somewhere, to: Somewhere): boolean;
+  /** Calls a function when a key goes down, with its `code`. */
+  onKey(hook: (code: string) => void): void;
+  /** Whether a key is held. */
+  held(code: string): boolean;
+  /** One player's stick and button on a shared keyboard: 1 is W A S D and Space, 2 the arrows and Enter. */
+  control(player: 1 | 2): { x: number; y: number; fire: boolean };
+  /** Calls a function when things whose ids start with `a` and with `b` (or `player`) begin to meet. */
+  onCollide(a: string, b: string, hook: (first: ThingHandle, second: ThingHandle | null) => void): void;
+  /** A number from 0 up to 1; a playtest plays the same ones every time. */
+  random(): number;
+  /** A list in random order. */
+  shuffle<T>(list: readonly T[]): T[];
+  /** Keeps a small value in the browser for the next visit. */
+  save(key: string, value: unknown): void;
+  /** A value kept by `save`, or `fallback`. */
+  load(key: string, fallback?: unknown): unknown;
+  /** Says how a good player plays, for a playtest: asked a few times a second for the next move. */
+  solve(solver: () => SolveMove | null): void;
   /** Sound through Web Audio. */
   readonly sound: {
     /** Plays an audio file of the game's, once or looping, at a volume from 0 to 1. */
     play(name: string, options?: { loop?: boolean; volume?: number }): SoundHandle;
     /** Plays a short tone. */
     tone(frequency: number, seconds: number, volume?: number): void;
-    /** Plays one of the game's own sounds: `hit`, `down`, `win`, `bite`, `reload`, or an action's. */
+    /** Plays one of the game's own sounds ({@link Effect}): a hit, a bell, a register, a purr, or an action's. */
     effect(name: Effect): void;
   };
+}
+
+/** An end screen's own title and button, in place of the kit's in the game's language. */
+export interface EndWords {
+  title?: string;
+  button?: string;
+}
+
+/** The way each key swipes. */
+const SWIPE_KEYS: Readonly<Record<string, Way>> = {
+  ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down',
+};
+
+/** A thing worn by the player, and where it was built around the middle. */
+interface Worn {
+  entry: Entry;
+  at: readonly [number, number, number];
 }
 
 /** A timer a script set. */
@@ -193,6 +381,14 @@ interface Running {
   timers: Set<Timer>;
   hud: string;
   sounds: Set<{ stop: () => void }>;
+  tapHooks: ((thing: ThingHandle | null, at: [number, number, number], on: OnPlane) => void)[];
+  dragHooks: ((thing: ThingHandle, at: [number, number, number], onto: ThingHandle | null) => unknown)[];
+  keyHooks: ((code: string) => void)[];
+  swipeHooks: ((way: Way) => void)[];
+  fallHooks: (() => void)[];
+  collisions: { a: string; b: string; hook: (first: ThingHandle, second: ThingHandle | null) => void; met: Set<string> }[];
+  meterDone: ((value: number, good: boolean) => void) | null;
+  solver: (() => SolveMove | null) | null;
   added: number;
   stopped: boolean;
 }
@@ -215,10 +411,38 @@ export interface ScriptWorld {
   sounds: Sounds;
   life: Life;
   camera: OrbitCamera;
+  /** The ways round what is solid. */
+  nav: Nav;
+  /** The camera's ray through a screen place: where it starts and its direction. */
+  ray: (spot: Spot) => { from: [number, number, number]; along: [number, number, number] };
   /** The world's solid shape now. */
   world(): World;
   /** Starts the game over. */
   restart(): void;
+  /** The screen's pieces, and the motion the game carries out. */
+  screen: Screen;
+  motions: Motions;
+  /** What lies under a screen position, looking past one thing. */
+  pick: (spot: Spot, past: Entry | null) => Picked;
+  /** The pointer's place on screen and whether it is down. */
+  pointer: () => { at: Spot; down: boolean };
+  /** The keys held. */
+  keys: () => ReadonlySet<string>;
+  /** A number from 0 up to 1. */
+  random: () => number;
+  /** What the last visits kept, and keeping more. */
+  memory: Map<string, unknown>;
+  remember: () => void;
+}
+
+/** The fields a script gave, one left `undefined` counting as not given. */
+function given(fields: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+}
+
+/** Whether `slide` was given the object form. */
+function isSlide(to: readonly [number, number, number] | Slide): to is Slide {
+  return !Array.isArray(to);
 }
 
 /**
@@ -263,6 +487,32 @@ function scriptLine(error: unknown): { token: number; line: number } | null {
   return found === null ? null : { token: Number(found[1]), line: Number(found[2]) - WRAPPER_LINES };
 }
 
+/**
+ * Words a script gave, whatever it gave, cut to fit the screen.
+ *
+ * @param value The value.
+ * @param most The most characters.
+ * @returns The words.
+ */
+function words(value: unknown, most: number): string {
+  return String(value).slice(0, most);
+}
+
+/**
+ * Reads a place a script gave.
+ *
+ * @param at The place.
+ * @returns Its three numbers.
+ * @throws An `Error` where it is not three numbers.
+ */
+function triple(at: readonly number[]): [number, number, number] {
+  const [x, y, z] = at;
+  if (at.length !== 3 || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+    throw new Error('A place is three numbers: [x, y, z].');
+  }
+  return [x ?? 0, y ?? 0, z ?? 0];
+}
+
 /** The game's scripts, run and stopped as the manifest asks. */
 export class ScriptHost {
   /** The scripts in manifest order, stopped ones included until the manifest drops them. */
@@ -275,6 +525,12 @@ export class ScriptHost {
   private nextToken = 1;
   /** The script being loaded, which an error thrown while loading belongs to. */
   private loading: Running | null = null;
+  /** The action's button, as the loop last read it, which works a gauge. */
+  fireHeld = false;
+  firePressed = false;
+  private wasHeld = false;
+  /** The thing being dragged, and where it was taken from. */
+  private dragged: { entry: Entry; from: [number, number, number] } | null = null;
   /** Things the player touches now, so a touch hook fires once a touch. */
   private touching = new Set<Entry>();
   /** The audio context, made at the first sound. */
@@ -382,6 +638,45 @@ export class ScriptHost {
     this.apply(scripts);
   }
 
+  /** The falls the scripts have heard of. */
+  private falls = 0;
+  /** What the player wears, and the script that put it on. */
+  private parts: Worn[] = [];
+  private wearer = '';
+
+  /** How many things the player wears. */
+  get worn(): number {
+    return this.parts.length;
+  }
+
+  /**
+   * Puts what the player wears where it is, turned as it faces.
+   *
+   * @param x The player's x.
+   * @param y The height of its feet.
+   * @param z Its z.
+   * @param yaw Which way it faces, in radians.
+   */
+  dress(x: number, y: number, z: number, yaw: number): void {
+    const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
+    for (const { entry, at } of this.parts) {
+      if (entry.removed) {
+        continue;
+      }
+      entry.heading = yaw + (entry.thing.turn * Math.PI) / 180;
+      this.world.props.move(entry, x + at[0] * cos + at[2] * sin, y + at[1], z + at[2] * cos - at[0] * sin, this.world.time());
+    }
+  }
+
+  /** Tells the scripts a swipe or a key swiped. */
+  private emitSwipe(way: Way): void {
+    this.emit((script) => {
+      for (const hook of script.swipeHooks) {
+        hook(way);
+      }
+    });
+  }
+
   /** Tells the scripts the action was used. */
   emitFire(): void {
     this.emit((script) => {
@@ -395,7 +690,7 @@ export class ScriptHost {
   emitHit(entry: Entry, at: Vector, distance: number, damage: number): void {
     this.emit((script) => {
       for (const hook of script.hitHooks) {
-        hook({ thing: this.handle(entry), at: [...at], distance, damage });
+        hook({ thing: this.handle(entry, script.name), at: [...at], distance, damage });
       }
     });
   }
@@ -404,7 +699,134 @@ export class ScriptHost {
   emitDown(entry: Entry): void {
     this.emit((script) => {
       for (const hook of script.killHooks) {
-        hook(this.handle(entry));
+        hook(this.handle(entry, script.name));
+      }
+    });
+  }
+
+  /** Whether the game plays with the pointer: a script hears taps or drags. */
+  get pointed(): boolean {
+    return this.running.some((script) => !script.stopped && (script.tapHooks.length > 0 || script.dragHooks.length > 0));
+  }
+
+  /** The first running script's solver, for a playtest. */
+  solve(): SolveMove | null {
+    let move: SolveMove | null = null;
+    this.emit((script) => {
+      move ??= script.solver?.() ?? null;
+    });
+    return move;
+  }
+
+  /** Whether any script says how to play it. */
+  get solvable(): boolean {
+    return this.running.some((script) => !script.stopped && script.solver !== null);
+  }
+
+  /** Tells the scripts a key went down. */
+  emitKey(code: string): void {
+    this.emit((script) => {
+      for (const hook of script.keyHooks) {
+        hook(code);
+      }
+    });
+    const way = SWIPE_KEYS[code];
+    if (way !== undefined) {
+      this.emitSwipe(way);
+    }
+  }
+
+  /**
+   * Carries out what the pointer did: a tap is told, and a drag carries the thing it began on.
+   *
+   * @param act The act.
+   */
+  point(act: PointerAct): void {
+    const { pick, motions, props } = this.world;
+    if (act.kind === 'swipe') {
+      this.emitSwipe(act.way);
+    } else if (act.kind === 'tap') {
+      const found = pick(act.at, null);
+      this.emit((script) => {
+        for (const hook of script.tapHooks) {
+          hook(found.entry === null ? null : this.handle(found.entry, script.name), [...found.at], this.onPlane(act.at));
+        }
+      });
+    } else if (act.kind === 'grab') {
+      const { entry } = pick(act.at, null);
+      if (entry !== null && this.running.some((script) => !script.stopped && script.dragHooks.length > 0)) {
+        motions.stop(entry);
+        this.dragged = { entry, from: [...entry.place] };
+      }
+    } else if (this.dragged !== null) {
+      const { entry, from } = this.dragged;
+      this.dragged = null;
+      if (entry.removed) {
+        return;
+      }
+      const found = pick(act.to, entry);
+      const at: [number, number, number] = [found.at[0], from[1], found.at[2]];
+      // A box, since a hook answers from inside a closure.
+      const verdict = { taken: true };
+      // Hooks see it where it was lifted from, so a shot reads its own start under a finger and in a playtest alike.
+      props.move(entry, from[0], from[1], from[2], this.world.time());
+      this.emit((script) => {
+        for (const hook of script.dragHooks) {
+          const onto = found.entry === null ? null : this.handle(found.entry, script.name);
+          if (hook(this.handle(entry, script.name), [...found.at], onto) === false) {
+            verdict.taken = false;
+          }
+        }
+      });
+      // Asked afresh, since a hook may have removed it.
+      if (props.entries.get(entry.thing.id) === entry && !motions.busy(entry)) {
+        const [x, y, z] = verdict.taken ? at : from;
+        props.move(entry, x, y, z, this.world.time());
+      }
+    }
+  }
+
+  /** Keeps the dragged thing under the pointer. */
+  private carry(): void {
+    if (this.dragged === null || this.dragged.entry.removed) {
+      return;
+    }
+    const { entry, from } = this.dragged;
+    const found = this.world.pick(this.world.pointer().at, entry);
+    this.world.props.move(entry, found.at[0], from[1] + 0.4, found.at[2], this.world.time());
+  }
+
+  /** Calls the collision hooks for every pair that began to meet. */
+  private collide(): void {
+    const { props, sim } = this.world;
+    const box = (entry: Entry): Reach => {
+      const [x, y, z] = props.placeOf(entry);
+      const [width, height, depth] = entry.thing.size;
+      const flat = entry.thing.shape === 'animal' && entry.down ? 0.3 : 1;
+      return { x, y: y + (height * flat) / 2, z, halfX: (Math.max(width, depth) * 0.45), halfY: (height * flat) / 2, halfZ: (Math.max(width, depth) * 0.45) };
+    };
+    const tall = this.world.height();
+    const r = footprintRadius(tall);
+    const player: Reach = { x: sim.x, y: sim.y + tall / 2, z: sim.z, halfX: r, halfY: tall / 2, halfZ: r };
+    const named = (prefix: string): Entry[] => [...props.entries.values()].filter((entry) => !entry.hidden && !entry.down && entry.thing.id.startsWith(prefix) && entry.thing.shape !== 'path');
+    this.emit((script) => {
+      for (const collision of script.collisions) {
+        const now = new Set<string>();
+        const others = collision.b === 'player' ? [null] : named(collision.b);
+        for (const first of named(collision.a)) {
+          const reach = box(first);
+          for (const second of others) {
+            if (second === first || !meet(reach, second === null ? player : box(second))) {
+              continue;
+            }
+            const key = `${first.thing.id}|${second?.thing.id ?? 'player'}`;
+            now.add(key);
+            if (!collision.met.has(key) && !first.removed && second?.removed !== true && !isStopped(script)) {
+              collision.hook(this.handle(first, script.name), second === null ? null : this.handle(second, script.name));
+            }
+          }
+        }
+        collision.met = now;
       }
     });
   }
@@ -444,6 +866,14 @@ export class ScriptHost {
       timers: new Set(),
       hud: '',
       sounds: new Set(),
+      tapHooks: [],
+      dragHooks: [],
+      keyHooks: [],
+      swipeHooks: [],
+      fallHooks: [],
+      collisions: [],
+      meterDone: null,
+      solver: null,
       added: 0,
       stopped: false,
     };
@@ -552,6 +982,19 @@ export class ScriptHost {
     script.killHooks = [];
     script.timers.clear();
     script.hud = '';
+    script.tapHooks = [];
+    script.dragHooks = [];
+    script.keyHooks = [];
+    script.swipeHooks = [];
+    script.fallHooks = [];
+    if (this.wearer === script.name) {
+      this.parts = [];
+    }
+    script.collisions = [];
+    script.meterDone = null;
+    script.solver = null;
+    this.world.motions.removeOwned(script.name);
+    this.world.screen.removeOwned(script.name);
     for (const sound of script.sounds) {
       sound.stop();
     }
@@ -566,6 +1009,14 @@ export class ScriptHost {
    */
   frame(dt: number): void {
     const now = this.world.time();
+    if (this.falls !== this.world.sim.falls) {
+      this.falls = this.world.sim.falls;
+      this.emit((script) => {
+        for (const hook of script.fallHooks) {
+          hook();
+        }
+      });
+    }
     for (const script of this.running) {
       if (script.stopped) {
         continue;
@@ -592,8 +1043,80 @@ export class ScriptHost {
         this.fail(script, error);
       }
     }
+    this.carry();
+    this.world.motions.step(dt, (owner, done) => {
+      const script = this.running.find((candidate) => candidate.name === owner && !candidate.stopped);
+      if (script !== undefined) {
+        try {
+          done();
+        } catch (error) {
+          this.fail(script, error);
+        }
+      }
+    }, this.world.world().spawn);
+    this.collide();
     this.touch();
+    this.gauge(dt);
     this.renderHud();
+  }
+
+  /** Moves a script's gauge with the action's button, the pointer, or Space. */
+  private gauge(dt: number): void {
+    const { screen } = this.world;
+    for (const script of this.running) {
+      const meter = script.stopped ? null : screen.meterOf(script.name);
+      if (meter === null) {
+        continue;
+      }
+      const held = this.world.pointer().down || this.world.keys().has('Space') || this.fireHeld;
+      const result = meter.step(dt, held, (held && !this.wasHeld) || this.firePressed);
+      this.wasHeld = held;
+      if (result !== null) {
+        screen.dropGauge(script.name);
+        const done = script.meterDone;
+        try {
+          done?.(result.value, result.good);
+        } catch (error) {
+          this.fail(script, error);
+        }
+      }
+    }
+    this.firePressed = false;
+  }
+
+  /** Where a screen place meets a plane, as an `onTap` hook and `game.pointer` are told. */
+  private onPlane(spot: Spot): OnPlane {
+    return (plane) => {
+      const { from, along } = this.world.ray(spot);
+      const axis = plane.x !== undefined ? 0 : plane.y !== undefined ? 1 : 2;
+      const share = (([plane.x, plane.y, plane.z][axis] ?? Number.NaN) - from[axis]) / along[axis];
+      return Number.isFinite(share) && share > 0 ? [from[0] + along[0] * share, from[1] + along[1] * share, from[2] + along[2] * share] : null;
+    };
+  }
+
+  /**
+   * Tells the touch hooks a creature reached the player, which stops an arm's length off and so
+   * never walks into them.
+   *
+   * @param entry The creature.
+   */
+  bitten(entry: Entry): void {
+    this.touched(entry);
+  }
+
+  private touched(entry: Entry): void {
+    for (const script of this.running) {
+      if (script.stopped || entry.removed) {
+        continue;
+      }
+      try {
+        for (const hook of script.touchHooks) {
+          hook(this.handle(entry, script.name));
+        }
+      } catch (error) {
+        this.fail(script, error);
+      }
+    }
   }
 
   /** Calls the touch hooks for every thing the player began to touch this frame. */
@@ -607,7 +1130,7 @@ export class ScriptHost {
     const top = sim.y + this.world.height();
     const now = new Set<Entry>();
     for (const entry of props.entries.values()) {
-      if (entry.hidden || entry.thing.shape === 'light') {
+      if (entry.hidden || entry.thing.shape === 'light' || entry.thing.shape === 'path') {
         continue;
       }
       const [x, y, z] = props.placeOf(entry);
@@ -619,18 +1142,7 @@ export class ScriptHost {
     const began = [...now].filter((entry) => !this.touching.has(entry));
     this.touching = now;
     for (const entry of began) {
-      for (const script of this.running) {
-        if (script.stopped || entry.removed) {
-          continue;
-        }
-        try {
-          for (const hook of script.touchHooks) {
-            hook(this.handle(entry));
-          }
-        } catch (error) {
-          this.fail(script, error);
-        }
-      }
+      this.touched(entry);
     }
   }
 
@@ -649,10 +1161,30 @@ export class ScriptHost {
    * @param entry The thing's entry.
    * @returns The handle.
    */
-  private handle(entry: Entry): ThingHandle {
+  private handle(entry: Entry, by: string): ThingHandle {
+    // Motion ends with the script that asked for it.
+    const owner = (): string => by;
     const { props } = this.world;
     const time = (): number => this.world.time();
     const read = (fields: Record<string, unknown>): Thing => this.read(fields, entry);
+    const { motions } = this.world;
+    const course = (of: Entry): Course => {
+      if (of.thing.shape !== 'path') {
+        throw new Error(`${of.thing.id} is not a path.`);
+      }
+      return courseOf(of.thing);
+    };
+    const walk = (along: unknown, side: number): Vector[] => {
+      if (Array.isArray(along) && along.length > 0) {
+        return along.map(triple);
+      }
+      const id = typeof along === 'string' ? along : typeof along === 'object' && along !== null && 'id' in along ? along.id : null;
+      const path = typeof id === 'string' ? props.entries.get(id) : undefined;
+      if (path === undefined) {
+        throw new Error('follow takes a list of places, or a path or its id, and a speed.');
+      }
+      return course(path).onward(props.placeOf(entry), side);
+    };
     const hurt = (damage: number): void => {
       if (this.world.life.hurt(entry, damage, [0, 0])) {
         this.world.arms.fallen += 1;
@@ -662,7 +1194,7 @@ export class ScriptHost {
     };
     return {
       id: entry.thing.id,
-      name: nameOf(entry.thing),
+      name: nameOf(entry.thing, this.world.arms.play.kit.names),
       get health(): number {
         return entry.health;
       },
@@ -708,13 +1240,101 @@ export class ScriptHost {
         if (entry.removed) {
           return;
         }
-        const next = read(changedFields(entry.thing, fields));
+        const next = read(changedFields(entry.thing, given(fields)));
         props.change(entry, next);
       },
       remove(): void {
         if (!entry.removed) {
+          motions.stop(entry);
           props.remove(entry);
         }
+      },
+      get moving(): boolean {
+        return motions.busy(entry);
+      },
+      slide(to: readonly [number, number, number] | Slide, seconds = 0.25, done?: () => void, hop = 0): void {
+        if (entry.removed) {
+          return;
+        }
+        const angles: Partial<Angles> = {};
+        let at: readonly number[] = entry.place;
+        if (isSlide(to)) {
+          at = to.at ?? at;
+          for (const key of ['turn', 'tilt', 'lean'] as const) {
+            const value = to[key];
+            if (value !== undefined) {
+              if (!Number.isFinite(value)) {
+                throw new Error(`slide takes ${key} as a number of degrees.`);
+              }
+              angles[key] = value;
+            }
+          }
+        } else {
+          at = to;
+        }
+        motions.slide(owner(), entry, triple(at), Math.max(0, seconds), hop, done ?? null, angles);
+      },
+      fling(velocity: readonly [number, number, number], options: { seconds?: number; gravity?: number; done?: () => void } = {}): void {
+        if (!entry.removed) {
+          motions.fling(owner(), entry, triple(velocity), options.seconds ?? 3, options.gravity ?? 0, options.done ?? null);
+        }
+      },
+      follow(along: unknown, speed: number, options: { loop?: boolean; side?: number; done?: () => void } = {}): void {
+        if (!Number.isFinite(speed)) {
+          throw new Error('follow takes a list of places, or a path or its id, and a speed.');
+        }
+        const places = walk(along, options.side ?? 0);
+        if (!entry.removed) {
+          motions.follow(owner(), entry, places, Math.max(0, speed), options.loop === true, options.done ?? null);
+        }
+      },
+      along(share: number, side = 0): Place {
+        const path = course(entry);
+        return path.at(share * path.length, side);
+      },
+      locate(place: readonly [number, number, number]): Located {
+        return course(entry).locate(triple(place));
+      },
+      stop(): void {
+        motions.stop(entry);
+      },
+      roll: (velocity: readonly number[], options: RollOptions = {}): void => {
+        const vx = velocity[0];
+        const vz = velocity[velocity.length - 1];
+        const { friction = 3, bounce = 0.8, into = [], done, hit } = options;
+        if (vx === undefined || vz === undefined || ![vx, vz, friction, bounce].every(Number.isFinite)) {
+          throw new Error('roll takes [x, z] in m/s, and numbers for friction and bounce.');
+        }
+        if (entry.removed) {
+          return;
+        }
+        const targets: readonly RollTarget[] = isTarget(into) ? [into] : into;
+        const holes = targets.map((target): Hole => {
+          if (isPlace(target)) {
+            const [x, z, radius] = target;
+            return () => ({ x, z, radius });
+          }
+          const hole = props.entries.get(target.id);
+          if (hole === undefined) {
+            throw new Error(`roll: nothing has the id "${target.id}" to go into.`);
+          }
+          return () => {
+            const [x, , z] = props.placeOf(hole);
+            return { x, z, radius: Math.max(hole.thing.size[0], hole.thing.size[2]) / 2 };
+          };
+        });
+        motions.roll(owner(), entry, {
+          velocity: [Math.min(60, Math.max(-60, vx)), Math.min(60, Math.max(-60, vz))],
+          friction: Math.max(0, friction),
+          bounce: Math.min(1, Math.max(0, bounce)),
+          into: holes,
+          done: done === undefined ? null : (index) => {
+            done(index === null ? null : (targets[index] ?? null));
+          },
+          hit: hit === undefined ? null : (thing) => {
+            hit(this.handle(thing, owner()));
+          },
+        });
       },
     };
   }
@@ -732,7 +1352,8 @@ export class ScriptHost {
     const problems: GameProblem[] = [];
     const taken = new Set(entry === null ? this.world.props.entries.keys() : []);
     const thing = readThing(fields, problems, taken);
-    const first = problems[0];
+    // A field the shape has no use for is ignored here as in the world, so one set of fields serves several shapes.
+    const first = problems.find((problem) => !problem.message.includes(DOES_NOT_APPLY));
     if (thing === null || first !== undefined) {
       throw new Error(first?.message ?? 'The thing could not be read.');
     }
@@ -752,21 +1373,32 @@ export class ScriptHost {
    * @returns Its API, every effect recorded on the script so stopping it takes them away.
    */
   private api(script: Running): ScriptApi {
-    const { props, sim, arms, effects, sounds, camera } = this.world;
+    const { props, sim, arms, effects, sounds, camera, nav, ray } = this.world;
     const world = (): World => this.world.world();
+    const onPlane = (spot: Spot): OnPlane => this.onPlane(spot);
+    /** A place for a thing, the player, or a place: `up` of a thing's or the player's height above its feet. */
+    const point = (target: unknown, up: number): [number, number, number] => {
+      if (target === 'player' || target === player) {
+        return [sim.x, sim.y + this.world.height() * up, sim.z];
+      }
+      if (typeof target === 'object' && target !== null && 'id' in target && typeof target.id === 'string') {
+        const entry = props.entries.get(target.id);
+        if (entry !== undefined) {
+          const [x, y, z] = props.placeOf(entry);
+          return [x, y + entry.thing.size[1] * up, z];
+        }
+      }
+      return triple(Array.isArray(target) ? target.map(Number) : []);
+    };
     const restart = (): void => {
       // After the frame that asked: restarting takes every script down, the one asking included.
       queueMicrotask(() => {
         this.world.restart();
       });
     };
-    const place = (at: readonly number[]): Vector => {
-      const [x, y, z] = at;
-      if (at.length !== 3 || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
-        throw new Error('A place is three numbers: [x, y, z].');
-      }
-      return [x ?? 0, y ?? 0, z ?? 0];
-    };
+    const place = triple;
+    const { screen, pick, pointer, keys, memory } = this.world;
+    const own = (entry: Entry): ThingHandle => this.handle(entry, script.name);
     const listen = <T>(list: T[], hook: T, name: string): void => {
       if (typeof hook !== 'function') {
         throw new Error(`${name} takes a function.`);
@@ -775,7 +1407,7 @@ export class ScriptHost {
     };
     const time = (): number => this.world.time();
     const height = (): number => this.world.height();
-    const handle = (entry: Entry): ThingHandle => this.handle(entry);
+    const handle = own;
     const read = (fields: Record<string, unknown>): Thing => this.read(fields, null);
     const hud = (): void => {
       this.renderHud();
@@ -793,6 +1425,26 @@ export class ScriptHost {
       },
       get grounded(): boolean {
         return sim.grounded;
+      },
+      get facing(): number {
+        const yaw = camera.perspective === 'first' ? camera.yaw : sim.yaw;
+        return Math.round((Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 180) / Math.PI);
+      },
+      wear: (parts: readonly ThingHandle[]): void => {
+        const given: unknown = parts;
+        if (!Array.isArray(given)) {
+          throw new Error('wear takes a list of things.');
+        }
+        this.wearer = script.name;
+        this.parts = parts.flatMap((part) => {
+          const entry = props.entries.get(part.id);
+          if (entry === undefined) {
+            return [];
+          }
+          // Walked through, or the player would stand inside its own body.
+          entry.thing.solid = false;
+          return [{ entry, at: [...entry.place] }];
+        });
       },
       place(x: number, y: number, z: number): void {
         if (![x, y, z].every(Number.isFinite)) {
@@ -821,6 +1473,26 @@ export class ScriptHost {
         return Math.hypot(sim.x - (point[0] ?? 0), middle - (point[1] ?? 0), sim.z - (point[2] ?? 0));
       },
     };
+    const random = (): number => this.world.random();
+    /** An end screen's words: the script's, else the kit's in the game's language. */
+    const ending = (outcome: Outcome, text: unknown, options: EndWords): Ending => {
+      const { kit } = arms.play;
+      return {
+        title: words(options.title ?? (outcome === 'won' ? kit.won : kit.lost), 80),
+        text: words(text, 200),
+        button: words(options.button ?? kit.playAgain, 40),
+      };
+    };
+    /** Runs a callback the screen handed back, a throw stopping the script as one in a hook does. */
+    const run = (hook: () => void): void => {
+      if (!script.stopped) {
+        try {
+          hook();
+        } catch (error) {
+          this.fail(script, error);
+        }
+      }
+    };
     const timer = (seconds: number, hook: () => void, every: boolean): (() => void) => {
       if (!Number.isFinite(seconds) || typeof hook !== 'function') {
         throw new Error('A timer takes seconds and a function.');
@@ -845,7 +1517,7 @@ export class ScriptHost {
         }
         script.added += 1;
         const id = typeof fields.id === 'string' ? fields.id : `${script.name}-${script.added}`.replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 40);
-        const thing = read({ shape: 'box', ...fields, id });
+        const thing = read({ shape: 'box', ...given(fields), id });
         return handle(props.add(thing, script.name));
       },
       player,
@@ -863,6 +1535,12 @@ export class ScriptHost {
           throw new Error('onTouch takes a function.');
         }
         script.touchHooks.push(hook);
+      },
+      onSwipe(hook: (way: Way) => void): void {
+        listen(script.swipeHooks, hook, 'onSwipe');
+      },
+      onFall(hook: () => void): void {
+        listen(script.fallHooks, hook, 'onFall');
       },
       onFire(hook: () => void): void {
         listen(script.fireHooks, hook, 'onFire');
@@ -904,6 +1582,121 @@ export class ScriptHost {
       hud(text: unknown): void {
         script.hud = String(text).slice(0, 120);
         hud();
+      },
+      stat(name: string, value: string | number | null, options: { max?: number; color?: string } = {}): void {
+        const shown = typeof value === 'number' ? Math.round(value * 100) / 100 : value;
+        screen.stat(script.name, words(name, 24), shown === null ? null : { value: typeof shown === 'number' ? shown : words(shown, 40), ...options });
+      },
+      button(id: string, label: string | null, press?: () => void, options: { key?: string } = {}): void {
+        if (label !== null && typeof press !== 'function') {
+          throw new Error('A button takes an id, a label, and a function.');
+        }
+        screen.button(script.name, words(id, 24), label === null || press === undefined ? null : {
+          label: words(label, 24),
+          key: options.key ?? null,
+          press: () => {
+            run(press);
+          },
+        });
+      },
+      dialog(title: string, text = '', choices: Record<string, () => void> = { OK: () => undefined }): void {
+        const made = new Map(Object.entries(choices).map(([label, choose]) => [label.slice(0, 40), () => {
+          run(choose);
+        }]));
+        screen.dialog(script.name, { title: words(title, 80), text: words(text, 400), choices: made });
+      },
+      win(text = '', options: EndWords = {}): void {
+        arms.won = true;
+        sounds.play('win');
+        screen.end('won', ending('won', text, options), restart);
+      },
+      lose(text = '', options: EndWords = {}): void {
+        sounds.play('down');
+        screen.end('lost', ending('lost', text, options), restart);
+      },
+      meter(options: { type?: MeterKind; label?: string; zone?: [number, number]; speed?: number; seconds?: number }, done: (value: number, good: boolean) => void): void {
+        if (typeof done !== 'function') {
+          throw new Error('meter takes its options and a function.');
+        }
+        const { type = 'sweep', label = '', zone = [0.4, 0.6], speed = 1, seconds = 2.5 } = options;
+        script.meterDone = done;
+        screen.gauge(script.name, script.name, words(label, 60), new Meter({ kind: type, zone, speed, seconds }));
+      },
+      onTap(hook: (thing: ThingHandle | null, at: [number, number, number], on: OnPlane) => void): void {
+        listen(script.tapHooks, hook, 'onTap');
+      },
+      onDrag(hook: (thing: ThingHandle, at: [number, number, number], onto: ThingHandle | null) => unknown): void {
+        listen(script.dragHooks, hook, 'onDrag');
+      },
+      get pointer(): { at: [number, number, number] | null; thing: ThingHandle | null; down: boolean; on: OnPlane } {
+        const now = pointer();
+        const found = pick(now.at, null);
+        return { at: [...found.at], thing: found.entry === null ? null : handle(found.entry), down: now.down, on: onPlane(now.at) };
+      },
+      camera: {
+        get at(): [number, number, number] {
+          const { x, y, z } = camera.camera.position;
+          return [x, y, z];
+        },
+        get direction(): [number, number, number] {
+          camera.camera.updateMatrixWorld();
+          return ray([0.5, 0.5]).along;
+        },
+        look(target: ThingHandle | readonly [number, number, number], seconds?: number): void {
+          const [x, y, z] = point(target, 0.6);
+          camera.look(x, y, z, Number.isFinite(seconds) ? seconds : undefined);
+        },
+        shake(strength = 0.15, seconds = 0.4): void {
+          if (!Number.isFinite(strength) || !Number.isFinite(seconds)) {
+            throw new Error('shake takes a strength in meters and seconds.');
+          }
+          camera.shake(Math.min(3, Math.max(0, strength)), Math.min(10, Math.max(0, seconds)));
+        },
+      },
+      path(from: Somewhere, to: Somewhere): [number, number, number][] {
+        const width = typeof from === 'object' && 'id' in from ? (props.entries.get(from.id)?.thing.size[0] ?? 0.8) : 0.8;
+        return nav.path(world(), point(from, 0), point(to, 0), Math.min(width, 1.2) / 2);
+      },
+      sees(from: Somewhere, to: Somewhere): boolean {
+        return sees(world(), point(from, 0.8), point(to, 0.8));
+      },
+      onKey(hook: (code: string) => void): void {
+        listen(script.keyHooks, hook, 'onKey');
+      },
+      held(code: string): boolean {
+        return keys().has(code);
+      },
+      control(who: 1 | 2): { x: number; y: number; fire: boolean } {
+        const down = keys();
+        const [left, right, up, back, fire] = who === 2 ? ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter'] : ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space'];
+        const axis = (less: string, more: string): number => (down.has(more) ? 1 : 0) - (down.has(less) ? 1 : 0);
+        return { x: axis(left, right), y: axis(back, up), fire: down.has(fire) };
+      },
+      onCollide(a: string, b: string, hook: (first: ThingHandle, second: ThingHandle | null) => void): void {
+        if (typeof a !== 'string' || typeof b !== 'string' || typeof hook !== 'function') {
+          throw new Error('onCollide takes two id prefixes and a function.');
+        }
+        script.collisions.push({ a, b, hook, met: new Set() });
+      },
+      random,
+      shuffle<T>(list: readonly T[]): T[] {
+        return list
+          .map((item) => ({ item, order: random() }))
+          .sort((a, b) => a.order - b.order)
+          .map(({ item }) => item);
+      },
+      save: (key: string, value: unknown): void => {
+        memory.set(words(key, 80), structuredClone(value));
+        this.world.remember();
+      },
+      load(key: string, fallback: unknown = null): unknown {
+        return memory.has(words(key, 80)) ? structuredClone(memory.get(words(key, 80))) : fallback;
+      },
+      solve(solver: () => SolveMove | null): void {
+        if (typeof solver !== 'function') {
+          throw new Error('solve takes a function.');
+        }
+        script.solver = solver;
       },
       file(name: string): ArrayBuffer | null {
         const bytes = props.file(name);

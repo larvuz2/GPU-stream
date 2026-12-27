@@ -2,8 +2,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Pose a character like a reference picture, one step a command.
+"""Pose a figure from words, or a character like a reference picture, one step a command.
 
+    selkies-modal-pose-tool pose FILE POSE... [--body humanoid|quadruped] [--loop SECONDS] [--materials]
     selkies-modal-pose-tool rig FILE
     selkies-modal-pose-tool poses FILE [OTHER...] [--reference PICTURE] [--points MARKS.json]
     selkies-modal-pose-tool reference PICTURE [--points MARKS.json] [--at hand.L=X,Y ...]
@@ -500,8 +501,50 @@ def run_final(args: argparse.Namespace, work: str) -> None:
     said(args, {**result, "file": str(Path(args.file).resolve())})
 
 
+def read_poses(given: list[str]) -> list:
+    """The poses asked for: names, tables written inline, and files holding a table or a list of them.
+
+    Raises:
+        SystemExit: 1 where a table or a file is not JSON.
+    """
+    out: list = []
+    for one in given:
+        try:
+            if one.lstrip().startswith(("{", "[")):
+                value = json.loads(one)
+            elif one.endswith(".json"):
+                value = json.loads(Path(one).read_text())
+            else:
+                value = one
+        except (OSError, ValueError) as error:
+            fail(1, f"The pose {one[:60]} could not be read: {error}")
+        out += value if isinstance(value, list) else [value]
+    return out
+
+
+def run_pose(args: argparse.Namespace, work: str) -> None:
+    """Pose the figure in words, and lay every pose out from the front and from three quarters."""
+    poses = read_poses(args.poses)
+    labels = [one if isinstance(one, str) else one.get("pose", f"pose {number + 1}") for number, one in enumerate(poses)]
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "-", f"{stem_of(Path(args.file))}-{labels[0] if len(labels) == 1 else 'poses'}")
+    posed = args.out / f"{stem}.blend"
+    if posed.resolve() == Path(args.file).resolve():
+        fail(1, "The posed file is a copy: name another folder with --out.")
+    result = blender({**request(args, work), "tool": "pose", "poses": poses, "body": args.body, "loop": args.loop, "materials": args.materials, "out": str(posed),
+                      "seat": args.seat, "hold": args.hold})
+    entries = []
+    for shot in result.pop("shots"):
+        flat = os.path.join(work, f"flat-{shot['pose']}-{shot['view']}.png")
+        over_backdrop(shot["picture"]).save(flat)
+        entries.append({"name": f"{labels[shot['pose']]}: {shot['view']}", "picture": flat})
+    sheet = contact_sheet(entries, args.out / f"{stem}.png", cell=(320, 400), columns=2 if len(poses) == 1 else 4 if len(poses) < 5 else 6)
+    result["poses"] = [{"pose": label, **checks} for label, checks in zip(labels, result["poses"])]
+    print(json.dumps({**result, "picture": str(sheet)}))
+
+
 # Each command in a line, in the order they are used
 COMMANDS = {
+    "pose": "pose a figure from words, on any humanoid or four-legged model, rigged or not: hero.blend sit_chair",
     "poses": "look for the pose the files already hold: hero.blend anim.glb --reference target.png",
     "rig": "say which bone is what and what each mark means: hero.blend",
     "reference": "draw the picture under a grid, then crops to read places off: target.png --at hand.L=1300,990",
@@ -514,6 +557,11 @@ ORDER = "Order: poses, rig, reference, (write marks.json), camera if needed, sol
 MARKS = 'marks.json: {"points": {"wrist.L": [x, y], ...}, "hidden": ["knee.L"], "in_front": [["hand.L", "shin.L"]]}, in the reference\'s pixels'
 # What each argument's value looks like
 VALUES = {
+    "poses": "names (stand, wave, sit_chair, sprint, ...), tables as JSON, or .json files; several make a sheet",
+    "--seat": "what the figure sits on: stump.blend, or a part's or group's name in the file",
+    "--hold": "what it holds, once each: book.blend, sword.blend:right, shield.blend:left, or a part's name",
+    "--body": "say which kind of body it is, only where it was taken for the other",
+    "--loop": "play the poses as a loop of this many seconds, and write it as a .glb too",
     "file": "the character, never written: hero.blend, .glb, .gltf, or .fbx",
     "picture": "the reference picture: target.png",
     "--out": "folder for the results (default renders/pose)",
@@ -534,7 +582,7 @@ VALUES = {
 
 def main() -> None:
     """Read the command line and run the tool it names."""
-    parser = argparse.ArgumentParser(prog="selkies-modal-pose-tool", description="Pose a character like a reference picture.", epilog=ORDER)
+    parser = argparse.ArgumentParser(prog="selkies-modal-pose-tool", description="Pose a figure from words or like a reference picture.", epilog=ORDER)
     tools = parser.add_subparsers(dest="tool", required=True)
     for name, line in COMMANDS.items():
         tool = tools.add_parser(name, help=line, description=line, epilog=ORDER)
@@ -549,6 +597,14 @@ def main() -> None:
             add("--at", action="append", nargs="+")
             continue
         add("file")
+        if name == "pose":
+            add("poses", nargs="+")
+            add("--body", choices=("humanoid", "quadruped"))
+            add("--loop", type=float)
+            add("--materials", action="store_true")
+            add("--seat")
+            add("--hold", action="append")
+            continue
         add("--camera")
         if name in ("poses", "camera", "solve", "compare"):
             add("--points", required=name in ("solve", "compare"))
@@ -581,7 +637,7 @@ def main() -> None:
         run_reference(args)
         return
     with tempfile.TemporaryDirectory() as work:
-        {"rig": run_rig, "poses": run_poses, "camera": run_camera, "solve": run_solve, "compare": run_compare, "final": run_final}[args.tool](args, work)
+        {"pose": run_pose, "rig": run_rig, "poses": run_poses, "camera": run_camera, "solve": run_solve, "compare": run_compare, "final": run_final}[args.tool](args, work)
 
 
 if __name__ == "__main__":

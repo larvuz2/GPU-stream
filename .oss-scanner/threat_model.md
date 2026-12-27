@@ -188,7 +188,10 @@
   form before any lookup and then read from the table, never by a path the caller writes: the copy's source is the
   table's path in the `catalog` bucket, its destination the owner's own folder of the private `library` bucket, both
   built by the control plane, and the copy runs inside Storage. Placing a piece in a game goes through the same world
-  checks every thing of `game_world` is held to. The files are third-party content served to browsers: each GLB is
+  checks every thing of `game_world` is held to. A game's scripts keep values between visits only through the page
+  around the game's sandboxed frame, which stores them in its own `localStorage` under that game's key, at most
+  32,000 characters, and hands back that game's values alone; a script reaches nothing else of the page's storage.
+  The files are third-party content served to browsers: each GLB is
   parsed by Three.js's `GLTFLoader` in the studio's game frame and in a shared game's page, and each WebP picture is
   shown as an image in the studio. What enters the catalog is checked by the operator's publish
   (`publish_catalog` in `moody/control/app.py`, called on the deployed app by an operator, never from a route): it
@@ -666,6 +669,20 @@
   is still the placeholder, a discipline and format only from the catalog and only while still unset, each write a
   compare-and-set on the project's own row, so a person's rename or card pick always wins and a message steering the
   namer can at worst give its own project a wrong name or kind.
+- Moody's instant sketch (`moody/control/sketching.py`, `Sessions.sketch_soon`, a thread of the API's container):
+  each message of a signed-in person on the site (not a card's answer, and not a request made with an API key), and a
+  signed-out visitor's prompt inside its reply's admission, leaves the control plane twice, on the deployment's keys
+  and never the person's: the words (their first 2000 characters), a line of the project's kind, name, summary, and
+  last sketch, and the first attached picture made small (`thumbs.make`, ffmpeg as an unprivileged child) go to the
+  deployment's cheapest model, and what that model wrote, with the picture made small, goes to fal
+  (`https://fal.run`, `sync_mode`, so fal keeps no history of it, safety checker on). No tool, no other project, and
+  no secret is in reach; the person's words are data to the model, and at worst steer their own drawing. The account
+  must have something left to spend; caps per project and per account a day are taken in one transaction
+  (`moody_sketch_admit`), a visitor's is bounded by the reply's captcha, network caps, and daily dollar cap with its
+  worst cost added to the reserve, and the operator's dial switches it off. The picture is kept under the project's
+  own folder of the `library` bucket, signed only for a reading of that project's log, and deleted with it; a
+  visitor's waits in their reply's row for its hour and is read only with the reply's secret. The table `sketches`
+  holds what each cost and is reached by the control plane alone.
 - Moody's reading of a posted picture (`moody/control/seeing.py`, `Agent.read_pictures`, the `seeing` skill): a
   picture a person attaches to a message (`POST /v1/projects/{pid}/attachments`) or adds to the library
   (`POST /v1/projects/{pid}/library/{asset_id}/media`, marked `unread`) is read once before the turn's first step by
@@ -822,6 +839,20 @@
   the picture the machine names must lie in the project's folder before the control plane reads it. Blender renders
   a previewed file on the CPU as the session's user, so a model file a person or the model brought in is parsed by
   Blender's importers there, in the person's own machine.
+- The work page of an engine with no application (`addons/modal/work`, `selkies-modal-work`, in the Cut Room's and
+  HyperFrames' images): a server the session runs for its own browser window, on the Sandbox's loopback alone (port
+  3020), with no login, showing the project folder's newest pictures and videos. It serves `GET`/`HEAD` of `/` (the
+  page, with the engine's name and line escaped), `/latest` (each listed file's base name, kind, and URL), and
+  `/media/<path>?v=<version>`, byte ranges included. What the folder holds is untrusted (a download, a model's
+  output), and file names reach the page as text alone. A request is refused 403 unless its `Host` is
+  `127.0.0.1:<port>` or `localhost:<port>`, so a name a page elsewhere resolves to this address reads nothing. A
+  media request names no path of its own: it is looked up among the listed files (the newest few finished pictures
+  and videos, none hidden, linked, or in a folder a tool regenerates), and the listed file must still resolve under
+  the project folder and still be the version listed, else 404. Responses carry `nosniff` and
+  `Cross-Origin-Resource-Policy: same-origin`, the page a `Content-Security-Policy` that loads nothing from
+  elsewhere, and no SVG or HTML is ever served from the folder. Its readers are whatever reaches the Sandbox's
+  loopback, which already runs as the session's user. The other pages that window shows, v2's versions page and the
+  HyperFrames preview, are their upstreams' own servers on the same loopback.
 - Moody's Unreal engine plugin (`addons/modal/unreal/plugin/UnrealHeadlessMCP`, built into the Unreal image): on a
   machine without a GPU the project opens in its commandlet (`UnrealEditor-Cmd -run=McpDaemon -nullrhi`), and in the
   streamed editor the same plugin loads, both serving Unreal MCP on `127.0.0.1:8000` with no authentication of its
@@ -1011,6 +1042,9 @@
   stored, answers the bundled list of ways video and music are made, with their sources, and the models on offer.
   It reads no user's data. A link a person pastes is matched against the list and never fetched, and the admin page
   makes a link only of an `https` address.
+- The first minutes (`GET /v1/admin/first-minutes`, `Reports.first_minutes`): behind the admin password and never
+  stored, it answers counts, medians, and shares of how long people waited in projects they opened. It reads events'
+  data to time them and answers none of it, and names no account or project.
 - The agent's controls (`moody/control/controls.py`, `moody/control/workings.py`,
   `moody/supabase/migrations/20270108000000_agent_controls.sql`): `GET` and `PUT /v1/admin/agent`,
   `GET /v1/admin/agent/history`, `POST /v1/admin/agent/preview`, and `POST /v1/admin/agent/ask`, all behind the admin

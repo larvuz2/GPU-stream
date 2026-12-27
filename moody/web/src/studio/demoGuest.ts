@@ -19,6 +19,7 @@
  */
 import type { GuestReplyKey } from '../lib/api';
 import type { GuestReply, GuestService } from '../lib/guest';
+import { demoSketch } from './demoSketch';
 
 /** The prompt the guest scenes open with where the address gives none. */
 export const DEMO_GUEST_PROMPT = 'A short film about a lighthouse keeper who finds a radio that only plays at night';
@@ -84,12 +85,18 @@ export function createDemoGuestService(scene: string | null): GuestService {
       await pause(700);
       // Split so that each line break stays with the word after it.
       const words = DEMO_GUEST_REPLY.split(/(?=\s)/);
+      handlers.onSketch(demoSketch('guest', 'drawing'));
+      await pause(1800);
       for (let at = 0; at < words.length; at += PIECE_WORDS) {
         reply.reply += words.slice(at, at + PIECE_WORDS).join('');
         handlers.onWords(reply.reply);
+        if (at === 24 * PIECE_WORDS) {
+          handlers.onSketch(demoSketch('guest', 'ready'));
+        }
         await pause(PIECE_MS);
       }
       reply.done = true;
+      handlers.onWritten('done');
       return 'done';
     },
     read: (key) =>

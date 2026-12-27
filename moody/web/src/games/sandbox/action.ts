@@ -28,6 +28,7 @@ import type { Effects } from './effects';
 import type { Life } from './life';
 import type { Entry, Props } from './props';
 import type { Sounds } from './sounds';
+import { topBar } from './ui';
 import { columnsOf, LIMITS, nameOf, type Play, readPlay } from './things';
 import { supportHeight, type World } from './world';
 
@@ -72,6 +73,8 @@ interface Flying {
 const GORE = game.world.gore;
 /** Degrees within which a touch player's shot is pulled onto a creature. */
 const TOUCH_ASSIST = 3.5;
+/** How opaque a thing must be for a tap to meet it; less is glass, water, or a glow, which the tap passes. */
+const SEE_THROUGH = 0.5;
 /** Seconds after winning before a press starts again, so the last shot's press does not. */
 const AGAIN_AFTER = 1.6;
 
@@ -121,6 +124,12 @@ function held(action: Play['action']): BufferGeometry[] {
         slab([0, 0.02, 0.32], [0.06, 0.06, 0.16], steel),
         limb([0, 0.02, 0.4], [0, 0.02, 0.5], 0.04, 0.025, '#4dfcff', 8),
         slab([0, -0.1, 0.01], [0.05, 0.13, 0.07], steel, 0.2),
+      ];
+    case 'cast':
+      return [
+        limb([0, -0.05, -0.2], [0, -0.03, 0.12], 0.022, 0.02, '#3a2415', 8),
+        limb([0, -0.03, 0.12], [0, 0.45, 1.15], 0.014, 0.004, '#c9a46a', 6),
+        limb([0.03, -0.06, 0.05], [0.09, -0.06, 0.05], 0.045, 0.045, '#9aa0a6', 10),
       ];
     case 'water':
       return [
@@ -175,6 +184,7 @@ const GRIPS: Readonly<Record<Play['action'], readonly [Point | null, Point | nul
   wand: [[0, -0.02, -0.02], null],
   camera: [[-0.11, -0.03, 0.02], [0.11, -0.03, 0.02]],
   ball: [[0, -0.05, 0.05], null],
+  cast: [[0, -0.05, -0.1], [0, -0.04, 0.08]],
 };
 
 /** Where on the character what an action uses is held, in a frame one unit tall. */
@@ -230,6 +240,12 @@ export class Arms {
   private readonly scene: Scene;
 
   /**
+   * The line shots take where the camera is no aim of the player's (a flat view): from the player
+   * toward the pointer or the way they face. `null` aims through the camera.
+   */
+  line: { from: Vector; along: Vector } | null = null;
+
+  /**
    * @param scene Where shots fly.
    * @param props The things.
    * @param effects The bursts, marks, and streaks.
@@ -247,7 +263,7 @@ export class Arms {
     const element = (className: string): HTMLElement => {
       const made = document.createElement('div');
       made.className = className;
-      document.body.append(made);
+      (className === 'score' ? topBar() : document.body).append(made);
       return made;
     };
     this.veil = element('veil');
@@ -288,7 +304,8 @@ export class Arms {
       this.reset();
     }
     this.ammo = Math.min(this.ammo, play.ammo);
-    this.crosshair.classList.toggle('on', this.armed);
+    const flat = play.view === 'top' || play.view === 'side' || play.view === 'fixed';
+    this.crosshair.classList.toggle('on', this.armed && !flat && play.action !== 'cast');
     this.crosshair.classList.toggle('frame', play.action === 'camera');
   }
 
@@ -308,6 +325,21 @@ export class Arms {
     for (const shot of this.flying.splice(0)) {
       this.drop(shot);
     }
+  }
+
+  /**
+   * Counts a thing as taken by means other than a shot: a fish landed.
+   *
+   * @param entry The thing.
+   */
+  landed(entry: Entry): void {
+    entry.down = true;
+    this.shots += 1;
+    this.hits += 1;
+    this.fallen += 1;
+    this.sounds.play('down');
+    this.banner(this.named(this.play.words.downText, entry), 2.5);
+    this.events.down(entry);
   }
 
   /**
@@ -361,6 +393,9 @@ export class Arms {
    * @returns The meeting, or `null` for the open sky.
    */
   aimed(camera: PerspectiveCamera, world: World, skip: number): Impact | null {
+    if (this.line !== null) {
+      return this.cast(this.line.from, this.line.along, this.play.range, world);
+    }
     const along = new Vector3();
     camera.getWorldDirection(along);
     const from = camera.position.clone().addScaledVector(along, skip);
@@ -375,9 +410,11 @@ export class Arms {
    * @param reach How far it goes.
    * @param world The world, whose floor it meets.
    * @param past A thing the ray goes through.
+   * @param soft Whether what is walked through (a coin, a crop) is met too, and what is see-through
+   *   (less than {@link SEE_THROUGH} opaque) is passed, as a tap does.
    * @returns The meeting, or `null`.
    */
-  cast(from: Vector, along: Vector, reach: number, world: World, past: Entry | null = null): Impact | null {
+  cast(from: Vector, along: Vector, reach: number, world: World, past: Entry | null = null, soft = false): Impact | null {
     let best: (Meeting & { entry: Entry | null }) | null = null;
     const offer = (entry: Entry | null, met: Meeting | null): void => {
       if (met !== null && (best === null || met.distance < best.distance)) {
@@ -386,12 +423,13 @@ export class Arms {
     };
     for (const entry of this.props.entries.values()) {
       const { thing } = entry;
-      if (entry === past || entry.hidden || thing.shape === 'light' || thing.opacity < 0.05) {
+      if (entry === past || entry.hidden || thing.shape === 'light' || thing.shape === 'path' || thing.opacity < (soft ? SEE_THROUGH : 0.05)) {
         continue;
       }
       const place = this.props.placeOf(entry);
-      if (thing.shape === 'scenery') {
-        for (const column of columnsOf(thing, place, world.spawn)) {
+      const columns = thing.shape === 'scenery' ? columnsOf(thing, place, world.spawn) : [];
+      if (thing.shape === 'scenery' && (columns.length > 0 || !(soft || thing.health > 0))) {
+        for (const column of columns) {
           offer(
             entry,
             rayBox(from, along, [(column.x0 + column.x1) / 2, column.bottom, (column.z0 + column.z1) / 2], [column.x1 - column.x0, column.top - column.bottom, column.z1 - column.z0], 0, reach),
@@ -436,11 +474,15 @@ export class Arms {
     this.shots += 1;
     this.cooldown = play.cooldown;
     this.recoil = 1;
-    this.flashLeft = play.action === 'rifle' || play.action === 'shotgun' || play.action === 'pistol' || play.action === 'blaster' ? 0.05 : 0;
+    this.flashLeft = this.line === null && (play.action === 'rifle' || play.action === 'shotgun' || play.action === 'pistol' || play.action === 'blaster') ? 0.05 : 0;
     this.sounds.play(play.action === 'none' ? 'rifle' : play.action);
     const forward = new Vector3();
     camera.getWorldDirection(forward);
     const eye = camera.position.clone().addScaledVector(forward, skip);
+    if (this.line !== null) {
+      forward.set(...this.line.along);
+      eye.set(...this.line.from);
+    }
     if (assist) {
       this.assisted(eye, forward);
     }
@@ -449,6 +491,9 @@ export class Arms {
     }
     const tip = new Vector3();
     this.muzzle.getWorldPosition(tip);
+    if (this.line !== null) {
+      tip.copy(eye).addScaledVector(forward, 0.7);
+    }
     this.events.fired();
     if (play.action !== 'camera' && play.action !== 'water' && play.action !== 'ball') {
       this.life.alarm([eye.x, eye.y, eye.z]);
@@ -592,7 +637,7 @@ export class Arms {
 
   /** A line with `{name}` filled in by what a thing is called. */
   private named(line: string, entry: Entry): string {
-    return line.replace('{name}', nameOf(entry.thing));
+    return line.replace('{name}', nameOf(entry.thing, this.play.kit.names));
   }
 
   /** Stains the ground under a creature. */
@@ -663,7 +708,8 @@ export class Arms {
     } else {
       this.roundSeconds += dt;
     }
-    if (this.armed) {
+    // A rod is cast and reeled by `angler.ts`, which lands its fish through `Arms.landed`.
+    if (this.armed && play.action !== 'cast') {
       if (trigger.reload) {
         this.reload();
       }
@@ -687,7 +733,8 @@ export class Arms {
       const taken = Math.round(this.roundSeconds);
       const { words } = play;
       const line = words.winText.replace('{count}', String(this.targets().length)).replace('{time}', `${Math.floor(taken / 60)}:${String(taken % 60).padStart(2, '0')}`);
-      const again = words.againText || (touch ? `Tap ${words.fireText} to play again` : 'Click to play again');
+      const { kit } = play;
+      const again = words.againText || (touch ? kit.tapAgain.replace('{fire}', words.fireText) : kit.clickAgain);
       this.banner(`${line}\n${again}`, 1e9);
     }
     this.show(dt, camera, world, skip);

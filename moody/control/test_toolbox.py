@@ -56,9 +56,9 @@ def test_every_kind_starts_light_and_is_told_it_can_make_sound_video_3d_and_publ
     assert "Never say you lack one of these or ask for a plugin" in listed
 
 
-def test_a_greeting_in_a_new_project_carries_no_shaders_or_unreal_and_each_kind_has_its_own():
-    assert toolbox.start("") == toolbox.CORE
-    assert not {name for name in toolbox.CORE if name.startswith(("shader", "unreal", "game", "engine"))}
+def test_a_new_project_starts_with_the_routes_tools_and_no_shaders_or_unreal_and_each_kind_has_its_own():
+    assert toolbox.start("") == (toolbox.CORE | toolbox.ROUTES | toolbox.PLAY) - toolbox.PLAY_WITHHELD
+    assert not {name for name in toolbox.start("") if name.startswith(("shader", "unreal", "engine_start"))}
     assert toolbox.FILM <= toolbox.start("media", "Film & TV")
     assert toolbox.SOUND <= toolbox.start("music", "Song")
     assert "game_script" in toolbox.start("games", "Three.js game") and "unreal_open" not in toolbox.start("games", "Three.js game")
@@ -67,7 +67,7 @@ def test_a_greeting_in_a_new_project_carries_no_shaders_or_unreal_and_each_kind_
 
 
 def test_planning_a_film_loads_what_its_opening_reads_with_and_planning_a_clip_loads_nothing():
-    assert toolbox.brings("media_route", {"intent": "film"}) == ("treg_call",)
+    assert toolbox.brings("media_route", {"intent": "film"}) == ("treg_call", "show_ui")
     assert toolbox.brings("media_route", {"intent": "clip"}) == ()
 
 

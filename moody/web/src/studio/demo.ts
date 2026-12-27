@@ -333,6 +333,7 @@ import { demoTakePreview, isTakeScene, takeLibrary, takeOpening, takeReply } fro
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
 import { VIEWER_SCENE, viewerAssets, viewerTurn } from './demoViewer';
 import { WORK_SCENE, workLibraries, workLogs, workProjects } from './demoWork';
+import { SKETCH_PROJECT, sketchProject, sketchScript } from './demoSketch';
 import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
 import {
   STYLE_START_PROJECT,
@@ -1139,8 +1140,10 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
    * @param call The call's identifier.
    * @param caption What the picture shows.
    * @param url The picture.
+   * @param width The picture's width in pixels.
+   * @param height The picture's height in pixels.
    */
-  const look = (call: string, caption: string, url: string): void => {
+  const look = (call: string, caption: string, url: string, width = 1200, height = 675): void => {
     add({
       turn_id: t2,
       kind: 'tool_start',
@@ -1153,7 +1156,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
         data: {
           engine_id: engine.id,
           caption,
-          items: [{ kind: 'image', url, name: `${call}.png`, width: 1200, height: 675 }],
+          items: [{ kind: 'image', url, name: `${call}.png`, width, height }],
           compare: false,
           step: true,
         },
@@ -1163,7 +1166,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
     add({ turn_id: t2, kind: 'tool_end', data: { call_id: call, ok: true, summary: 'Took a screenshot' } }, SECOND);
   };
   look('s1', 'The boards sequence, two clips on V1', '/media/engine-filmcraft.webp');
-  look('s2', 'The animatic with the title over the city on V2', '/media/engine-cutroom.webp');
+  look('s2', 'The animatic with the title over the city on V2', '/media/landing/shot-filmcraft.webp', 2880, 1800);
   command('f12', 'file.save');
   add({
     turn_id: t2,
@@ -2819,6 +2822,7 @@ export function createDemoControlPlane(
   const styleStart = scene === 'style-picker' || scene === 'versions';
   const ownVoice = scene === 'own-voice';
   const shelf = scene === 'catalog';
+  const sketching = scene === 'sketch' || scene === 'sketch-gone';
   const filed = scene === LIBRARY_SCENE;
   // The shape of the movie a timeline scene opens on, or `null` in any other scene.
   const timelineShape = scene === null ? null : (TIMELINE_SCENES[scene] ?? null);
@@ -2831,6 +2835,7 @@ export function createDemoControlPlane(
         ...(styleStart ? [styleStartProject(opened)] : []),
         ...(ownVoice ? [ownVoiceProject(opened)] : []),
         ...(shelf ? [shelfProject(opened)] : []),
+        ...(sketching ? [sketchProject(opened)] : []),
         ...(filed ? [libraryProject(opened)] : []),
         ...(scene === WORK_SCENE ? workProjects(opened) : []),
         ...demoProjects(opened),
@@ -3785,6 +3790,9 @@ export function createDemoControlPlane(
   }
   if (ownVoice) {
     play(OWN_VOICE_PROJECT, ownVoiceOpening(opened));
+  }
+  if (sketching) {
+    play(SKETCH_PROJECT, sketchScript(opened, scene === 'sketch-gone'));
   }
   if (scene === MEMORY_SCENE) {
     play('demo-film', memoryTurns(memory, opened));

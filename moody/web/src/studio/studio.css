@@ -1595,8 +1595,6 @@
 
   .memory-actions button:not(:disabled):is(:hover, :focus-visible) {
     color: var(--color-fg);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
   }
 
   /* A phone's fields hold their text at a size its browser does not zoom into. */
@@ -2586,10 +2584,6 @@
     .studio[data-focus='true'] .machine-notice {
       margin-inline: 1.5rem;
     }
-  }
-
-  .machine-notice .link {
-    color: var(--color-soft);
   }
 
   .stream-box {
@@ -5262,16 +5256,13 @@
   .low-balance-action {
     flex: none;
     border-radius: 0.375rem;
-    color: var(--color-fg);
+    color: var(--color-link);
     font-weight: 600;
-    text-decoration: underline;
-    text-decoration-color: rgb(255 255 255 / 0.3);
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
+    transition: color 0.15s ease;
   }
 
   .low-balance-action:hover {
-    text-decoration-color: currentColor;
+    color: var(--color-link-hover);
   }
 
   /* The sidebar's usage ring (`billing/UsageMeter.tsx`): a quiet square button around a 20 px ring. */
@@ -5323,14 +5314,13 @@
     align-items: center;
     gap: 0.25rem;
     border-radius: 0.375rem;
-    color: var(--color-fg);
+    color: var(--color-link);
     font-size: 0.8125rem;
     font-weight: 600;
   }
 
   .usage-see-all:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    color: var(--color-link-hover);
   }
 
   /*

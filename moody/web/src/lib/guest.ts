@@ -11,7 +11,10 @@
  * where one was (`style`), and a Turnstile token (`lib/turnstile.ts`), and answers with the reply
  * as it is written: lines of JSON, the first
  * naming the reply's identifier and secret, then pieces of text to append, then `done` or
- * `failed`. The server writes the whole reply whether or not the page stays to read it, so a
+ * `failed`. A line `{"sketch": {...}}` carries the reply's sketch (`sketch.ts`), which may still
+ * come after `done`, so the stream is read to its end while `done` is told at once; a finished one
+ * is kept with the reply, and the reading returns it.
+ * The server writes the whole reply whether or not the page stays to read it, so a
  * visitor who leaves for Google's sign-in comes back to all of it. `GET /v1/guest/replies/{id}`,
  * with the secret in a header, reads what has been written so far, which is how a stream that was
  * cut off catches up. The identifier and the secret are the only way to the reply: they stay in
@@ -29,7 +32,9 @@
  * @module
  */
 import { ApiError, createControlPlane, NETWORK_ERROR, NOT_FOUND, type GuestOffer, type GuestReplyKey } from './api';
+import { withoutCitations } from './citations';
 import { isBoolean, isRecord, isString } from './narrow';
+import { readSketch, type Sketch } from './sketch';
 import { siteKeyFor, turnstileToken } from './turnstile';
 
 /** The header the reply's secret is sent in. */
@@ -60,6 +65,8 @@ export interface GuestReply {
   done: boolean;
   /** Whether it will not be finished. */
   failed: boolean;
+  /** The finished sketch kept with it, where one is. */
+  sketch?: Sketch;
 }
 
 /** What the stream of a reply delivers as it arrives. */
@@ -76,6 +83,18 @@ export interface GuestStreamHandlers {
    * @param reply The text so far.
    */
   onWords: (reply: string) => void;
+  /**
+   * Called with each state of the reply's sketch (`sketch.ts`).
+   *
+   * @param sketch The sketch as it now stands.
+   */
+  onSketch: (sketch: Sketch) => void;
+  /**
+   * Called as soon as the reply is said to be whole or failed, which the stream may outlast.
+   *
+   * @param end How the reply ended.
+   */
+  onWritten: (end: 'done' | 'failed') => void;
 }
 
 /** How a streamed reply ended: whole, failed, or cut off before either was said. */
@@ -126,9 +145,18 @@ function refusalOf(payload: unknown, status: number): string {
  */
 function streamLine(
   value: unknown,
-): { type: 'start'; key: GuestReplyKey } | { type: 'text'; delta: string } | { type: 'done' | 'failed' } | null {
+):
+  | { type: 'start'; key: GuestReplyKey }
+  | { type: 'text'; delta: string }
+  | { type: 'sketch'; sketch: Sketch }
+  | { type: 'done' | 'failed' }
+  | null {
   if (!isRecord(value)) {
     return null;
+  }
+  if (value.sketch !== undefined) {
+    const sketch = readSketch(value.sketch, 'visitor');
+    return sketch === null ? null : { type: 'sketch', sketch };
   }
   if (value.type === 'start' && isString(value.id) && isString(value.secret)) {
     return { type: 'start', key: { id: value.id, secret: value.secret } };
@@ -172,11 +200,13 @@ export async function streamGuestReply(
   let buffered = '';
   let reply = '';
   let started = false;
+  // How the reply ended; the stream is read on to its end, since its sketch may follow.
+  let ended: 'done' | 'failed' | null = null;
   try {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) {
-        return 'lost';
+        return ended ?? 'lost';
       }
       buffered += value;
       const lines = buffered.split('\n');
@@ -200,9 +230,12 @@ export async function streamGuestReply(
           handlers.onStart(line.key);
         } else if (line.type === 'text') {
           reply += line.delta;
-          handlers.onWords(reply);
+          handlers.onWords(withoutCitations(reply));
+        } else if (line.type === 'sketch') {
+          handlers.onSketch(line.sketch);
         } else {
-          return line.type;
+          ended = line.type;
+          handlers.onWritten(ended);
         }
       }
     }
@@ -210,7 +243,7 @@ export async function streamGuestReply(
     if (!started) {
       throw new ApiError(NETWORK_ERROR, 'Could not reach Moody.');
     }
-    return 'lost';
+    return ended ?? 'lost';
   } finally {
     reader.releaseLock();
   }
@@ -245,7 +278,13 @@ export async function readGuestReply(baseUrl: string, key: GuestReplyKey): Promi
   if (!isRecord(payload) || !isString(payload.reply) || !isBoolean(payload.done) || !isBoolean(payload.failed)) {
     throw new ApiError(response.status, 'The reply could not be read.');
   }
-  return { reply: payload.reply, done: payload.done, failed: payload.failed };
+  const sketch = readSketch(payload.sketch, 'visitor');
+  return {
+    reply: withoutCitations(payload.reply),
+    done: payload.done,
+    failed: payload.failed,
+    ...(sketch === null ? {} : { sketch }),
+  };
 }
 
 /** What the studio asks of the control plane for a signed-out visitor. */

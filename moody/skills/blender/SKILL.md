@@ -1,6 +1,6 @@
 ---
 name: blender
-description: Model, light, animate, and render in 3D in Blender, by script, on your workspace or in the window the person works in. Open it whenever the work is 3D, a Blender script or `.blend` file that arrives, or a 3D model to convert: a model at real size, a building or an interior from a CADCraft plan or stated dimensions, a product on a studio backdrop, a drawing or a logo given depth, materials, daylight or studio light, a still render, a turntable or a fly-around, keyed motion and camera moves, a rigged character posed like a picture, a simulation (falling, draping, flowing), UV maps and baked textures, a stylized finish (toon shading, depth of field, fog), or a model checked, repaired, and exported to print or for the web or a game engine (STL, GLB, OBJ, FBX, USD).
+description: Model, light, animate, and render in 3D in Blender, by script, on your workspace or in the window the person works in. Open it whenever the work is 3D, a Blender script or `.blend` file that arrives, or a 3D model to convert: a model at real size, a building or an interior from a CADCraft plan or stated dimensions, a product on a studio backdrop, a drawing or a logo given depth, materials, daylight or studio light, a still render, a turntable or a fly-around, keyed motion and camera moves, a character or animal posed from words or a picture, a simulation (falling, draping, flowing), UV maps and baked textures, a stylized finish (toon shading, depth of field, fog), or a model checked, repaired, and exported to print or for the web or a game engine (STL, GLB, OBJ, FBX, USD).
 disciplines: all
 ---
 
@@ -17,10 +17,11 @@ version at once, they react to what they see, you build it at its real size and 
 about something that will be built or made: every size in it is one you were given or said you
 assumed.
 
-The detail lives in thirteen references; read the one a stage needs before you start it:
+The detail lives in fourteen references; read the one a stage needs before you start it:
 
 | Reference | Read it before |
 |---|---|
+| [references/assets.md](references/assets.md) | making any object (furniture, vehicle, building, plant, creature, prop): the asset kit's verbs |
 | [references/modeling.md](references/modeling.md) | building or changing geometry, units, modifiers, booleans, and any import or export |
 | [references/scripting.md](references/scripting.md) | a script that makes or reads thousands of things, Geometry Nodes, volumes, or an operator that fails with no window |
 | [references/look.md](references/look.md) | sun and sky, a panorama world, room light, cameras, materials |
@@ -28,7 +29,7 @@ The detail lives in thirteen references; read the one a stage needs before you s
 | [references/finishing.md](references/finishing.md) | depth of field, motion blur, fog, glare and grain, toon shading, outlines |
 | [references/rendering.md](references/rendering.md) | any render: the tools, a glimpse and its options, clips, the full render as a job, measured times |
 | [references/animation.md](references/animation.md) | keys, loops, camera moves and cuts, a rig, shape keys, sound, an animated file in or out |
-| [references/posing.md](references/posing.md) | posing a rigged character like a reference picture or video, and rendering it with a transparent background |
+| [references/posing.md](references/posing.md) | posing a figure from words or a name, or like a reference picture or video, rigged or not |
 | [references/simulation.md](references/simulation.md) | things that fall, drape, squash, burn, pour, or scatter, and baking them |
 | [references/surfaces.md](references/surfaces.md) | UV maps, baked textures, clean hard surfaces, levels of detail, hair, what each format keeps |
 | [references/archviz.md](references/archviz.md) | a building or an interior, from a plan or from dimensions |
@@ -87,7 +88,7 @@ layout only.
 
 ## What it can do
 
-Answer what it can do from here, without starting an engine; the sections below hold the commands.
+Answer what it can do from here, without starting an engine.
 
 - **Makes** 3D models at real size, materials, sun and sky or studio light, and cameras; still renders,
   turntables, fly-around clips, and animations with sound; things that fall, drape, and flow; UV maps and
@@ -114,13 +115,21 @@ What is another skill's job: the measured drawing a building is built from (`cad
 drawing is the source and the model follows it), retouching a render or laying out a board
 (`photocraft`), cutting frames into a film (`filmcraft`), a walkable scene (`unreal`). This skill
 has no recipes for sculpting with brushes, a character's rig with a face, or animating a
-character by hand: say so before you try one, and take small steps you check. Posing a rigged
-character is [references/posing.md](references/posing.md).
+character by hand: say so before you try one, and take small steps you check. Any pose, from words or a
+picture, is `selkies-modal-pose-tool` ([references/posing.md](references/posing.md), read first).
+
+## Any object
+
+A thing asked for in words or a picture is built with the asset kit
+([references/assets.md](references/assets.md), read first). Break it into parts; **block it out and
+show it within a minute** (`run … --glimpse`, about 20 s), then the part the eye goes to first, the
+rest, and the details, showing each. Hand over the `.blend`, the `.glb`, a picture, and one line on
+what they can change.
 
 ## The loop: show, propose, build, glimpse, render
 
 1. **Show first.** Within a minute of the request, put a picture of a first rough version on the
-   page: on your `workspace`, a script of plain solids at sizes you assume (or their own file or
+   page: on your `workspace`, a kit blockout at sizes you assume (or their own file or
    script), `run … --glimpse`, then `preview`. No question, plan, or long text before it.
 2. **Then the next step, then any choice.** A line says what you are doing next and which sizes
    you assumed. A real choice is proposed on the picture: two to four options, yours first, with
@@ -158,8 +167,7 @@ CADCraft, dimensions, a photograph), the light, and the finish (a white model or
 Offer each with your pick already built. Where the project already has a brief, these are
 answered.
 
-File names, collections, sample counts, the device, exposure, focal lengths, and how a model is
-built are yours to decide and report.
+File names, sample counts, exposure, lenses, and how a model is built are yours to decide.
 
 ## Recipes
 
@@ -368,8 +376,7 @@ The rules that hold in every stage:
 - **Measure the result, not the object.** `obj.dimensions` is stale until
   `bpy.context.view_layer.update()`, and under a Subdivision modifier it is the cage's (a vase
   read 92 mm across where its surface is 88.5). modeling.md has the measurement.
-- **Name things for what they are** (`Wall over Door`, `Glass Window east`) in collections
-  (`Building`, `Site`, `Cameras`): scripts and the tools find objects by the start of their name.
+- **Name things for what they are** (`Glass Window east`) in collections: tools find them by name.
 - **A simulation never jumps.** A frame far along is reached by stepping from the start or from a
   bake; the tools step it for you and say so, a script of your own must (simulation.md).
 
@@ -427,10 +434,8 @@ references' two test scenes (a one-room building on a site; a vase on a backdrop
 Import, build, light, cameras, and materials are each a script of about a second on either tier,
 and a print check, a GLB, an STL, or a hand-off file takes 3 to 7 s.
 
-The tools' own times, on a Tesla T4 and on a machine with no GPU, are in rendering.md: a
-glimpse, a sheet, and `health` each took 2 to 7 s on both. They were not measured on a `cpu`
-engine: a glimpse reports how long it took (`render_seconds`) and estimates the full render on
-the engine it ran on, which is the number to say.
+A glimpse, a sheet, and `health` take 2 to 7 s (rendering.md). A glimpse reports `render_seconds`
+and estimates the full render on the engine it ran on, which is the number to say.
 
 - **`final_render_minutes` is an estimate** from a frame of the full render cut short after a
   second. Against the full renders it predicted it was 0.98 to 1.24 times their time on the T4
@@ -442,11 +447,7 @@ the engine it ran on, which is the number to say.
   change tier: save, `engine_stop`, then `engine_start("blender", "t4")` on the same project,
   where the folder and the `.blend` wait (up in 11 to 15 s here; a GPU can take minutes to find).
   The tools render on the GPU by themselves there; `device` in their JSON says which.
-- **A job that goes from plan to final frames in one sitting** can start on `t4`: the building
-  scripts take the same second there.
-- **`cpu` engines differ.** The same frame took 24 s on one start and 15 s on another: time a
-  full render from a glimpse on the engine you have.
-- `l4` and `a10` were not measured.
+- **`cpu` engines differ**: time a full render from a glimpse on the engine you have.
 
 ## What is not possible yet
 

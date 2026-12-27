@@ -18,6 +18,7 @@ import { IcosahedronGeometry, type BufferGeometry } from 'three';
 import { blob, limb, merged, painted, shade, slab, spike } from './art';
 import type { SceneryKind } from './things';
 import { seeded } from './things';
+import { TOYS, type Builder, type Toy } from './toys';
 
 /**
  * A lump with its corners pushed in and out, for stone.
@@ -47,7 +48,7 @@ function stone(at: readonly [number, number, number], radii: readonly [number, n
 }
 
 /** Each kind's parts, given the color of its main part. */
-const BUILDERS: Readonly<Record<SceneryKind, { color: string; parts: (color: string) => BufferGeometry[] }>> = {
+const PLANTS: Readonly<Record<Exclude<SceneryKind, Toy>, Builder>> = {
   tree: {
     color: '#4f8f3a',
     parts: (leaf) => [
@@ -201,6 +202,9 @@ const BUILDERS: Readonly<Record<SceneryKind, { color: string; parts: (color: str
     ],
   },
 };
+
+/** Every kind's builder. */
+const BUILDERS: Readonly<Record<SceneryKind, Builder>> = { ...PLANTS, ...TOYS };
 
 /**
  * Builds a kind's geometry.

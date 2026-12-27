@@ -289,6 +289,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "fal_prices": {},
     "fal_jobs": {"state": "ready", "owner": None, "lease_until": None, "handle": None, "failure": None, "aliases": []},
     "guest_replies": {},
+    "sketches": {"drawn": True, "cost_usd": 0},
     "license_acceptances": {},
     "catalog_packs": {"theme": "", "source_url": "", "author": "", "fetched": None},
     "catalog_assets": {"tags": [], "triangles": None, "size": None},
@@ -412,7 +413,7 @@ class FakeStore:
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
                     "credit_ledger", "margins", "agent_models", "agent_controls", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts",
-                    "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies",
+                    "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies", "sketches",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
                     "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", "free_clips",
                     "blocked_mail_domains", "scheduled_tasks", "scheduled_runs", *OFFER_TABLES,
@@ -464,7 +465,8 @@ class FakeStore:
             "moody_perk_room", "moody_perk_hold", "moody_perk_release", "moody_perk_charge",
         )) or (function in MEMORY_FUNCTIONS and MEMORY_FUNCTIONS[function] in self.absent) or (
             function in ("moody_claim_away", "moody_finish_away") and "away_runs" in self.absent
-        ) or (function in SCHEDULE_FUNCTIONS and "scheduled_tasks" in self.absent):
+        ) or (function == "moody_sketch_admit" and "sketches" in self.absent) or (
+            function in SCHEDULE_FUNCTIONS and "scheduled_tasks" in self.absent):
             raise httpx.HTTPStatusError(
                 f"Could not find the function public.{function}", request=httpx.Request("POST", f"/rest/v1/rpc/{function}"),
                 response=httpx.Response(404, json={"code": "PGRST202"}),
@@ -562,6 +564,15 @@ class FakeStore:
         self.guest_admissions[made["id"]] = {"network": p_network, "cost_usd": p_reserve_usd, "at": moment()}
         return dict(made)
 
+    def moody_sketch_admit(self, p_user: str, p_project: str, p_project_cap: int, p_account_cap: int) -> str | None:
+        day = (moment() - timedelta(days=1)).isoformat()
+        drawn = [row for row in self.tables["sketches"].values() if row["drawn"] and row["created_at"] > day]
+        if sum(row["project_id"] == p_project for row in drawn) >= p_project_cap:
+            return None
+        if sum(row["user_id"] == p_user for row in drawn) >= p_account_cap:
+            return None
+        return self.insert("sketches", {"user_id": p_user, "project_id": p_project})["id"]
+
     def moody_guest_spent(self, p_id: str, p_usd: float) -> None:
         self.guest_admissions[p_id]["cost_usd"] = max(p_usd, 0)
 
@@ -577,6 +588,9 @@ class FakeStore:
             raise Refused(*Store.REFUSALS["guest_reply_writing"])
         del self.tables["guest_replies"][p_id]
         self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "user_message", "data": {"text": claimed["prompt"]}})
+        if claimed.get("sketch"):
+            frame = {key: value for key, value in claimed["sketch"].items() if key != "url"} | {"state": "drawing"}
+            self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "sketch", "data": frame})
         self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "text", "data": {"text": claimed["reply"]}})
         return claimed
 
@@ -2123,6 +2137,9 @@ class InlineJobs:
         self.turns: list[tuple[str, str]] = []
         # How many workers were started ahead of a message (`Sessions.warm_agent`)
         self.warmed = 0
+        # The sketches messages were handed to, run at once only where a test turns `draws` on
+        self.sketches: list[Callable[[], None]] = []
+        self.draws = False
         # The projects handed to their naming with the words, and what names them where a test gives it
         self.names: list[tuple[str, str]] = []
         self.namer: Callable[[str, str], None] | None = None
@@ -2153,6 +2170,11 @@ class InlineJobs:
 
     def thumbnails(self, project_id: str) -> None:
         self.sessions.make_thumbnails(project_id)
+
+    def sketch(self, draw: Callable[[], None]) -> None:
+        self.sketches.append(draw)
+        if self.draws:
+            draw()
 
     def name(self, project_id: str, text: str) -> None:
         self.names.append((project_id, text))
@@ -10583,7 +10605,7 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
                       "The message that ends a piece of work leads with the outcome",
                       "After a long job (many steps, subagents, or minutes of work) they pick it up from that message alone",
                       "Your job is to keep the project moving", "never leave them at an empty box",
-                      "A short exchange gets a short answer in plain sentences, with no headings"):
+                      "A short exchange gets a short answer, with no headings"):
         assert flat.count(said_once) == 1, said_once
     assert "recap" not in flat and "Keep messages short" not in flat, "how to close is said once, by the kind of work it closes"
 
@@ -12304,6 +12326,21 @@ def test_the_skills_say_the_cut_rooms_commands_run_on_the_workspace_and_when_the
     assert "Your workspace or the Cut Room" in workspace, "the studio skill points to the rule rather than repeating it"
 
 
+def test_no_skill_tells_the_agent_that_a_screen_shows_a_log_or_a_terminal():
+    stale = (
+        "a log of every", "log of commands", "log of every `cutroom` command", "following the commands",
+        "commands on its Screen", "which is all there is to watch", "desktop's terminal",
+    )
+    for path in sorted(skills_directory().rglob("*.md")):
+        text = " ".join(path.read_text(encoding="utf-8").split()).lower()
+        for said in stale:
+            assert said.lower() not in text, f"{path.relative_to(skills_directory())} says {said!r}"
+    skills = {skill.name: " ".join(skill.body.split()) for skill in read_skills(skills_directory())}
+    for name in ("studio", "cutroom", "hyperframes"):
+        assert "never open, start, or ask for a terminal window" in skills[name], name
+        assert "newest picture or video in the project folder" in skills[name], name
+
+
 def test_the_video_skill_sends_the_agent_to_its_research_reference_whose_calls_are_treg_tools_with_a_ceiling():
     video = next(skill for skill in read_skills(skills_directory()) if skill.name == "video")
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", video.body))
@@ -12582,7 +12619,7 @@ def test_the_agent_is_told_no_money_until_the_person_asks_and_credits_then_answe
     message(client, film["id"], "A lamp, and how many credits do I have left?")
 
     state = turn_state(model.requests[0])
-    assert "credit" not in state.lower() and str(int(before)) not in state, "the turn starts with no balance to size the work to"
+    assert "credit" not in state.lower() and not re.search(rf"\b{int(before)}\b", state), "the turn starts with no balance to size the work to"
     made = tool_results(model.requests[1])[lamp["id"]]["content"]
     assert made.startswith("Generated 1 image.") and "credit" not in made, "a generation tells the agent no charge"
     (charged,) = [end for end in ended(client, film["id"]) if end["call_id"] == lamp["id"]]
@@ -13253,7 +13290,7 @@ LONG_MESSAGE = (
     "Make a sixty second short of Mara at the lighthouse at dusk, with the lamp turning over the water, a slow push in "
     "on her face, and the storm arriving in the last shot. TAIL-OF-THE-MESSAGE"
 )
-ADMIN_ROUTES = ("overview", "users", "turns", "sessions", "pricing", "models", "agent", "agent/history")
+ADMIN_ROUTES = ("overview", "users", "turns", "first-minutes", "sessions", "pricing", "models", "agent", "agent/history")
 
 
 def admin_auth(password: str = ADMIN_PASSWORD) -> dict[str, str]:
@@ -15049,3 +15086,38 @@ def test_words_shown_on_a_card_or_split_across_calls_and_a_story_the_person_wrot
     message(client, drama["id"], "My story:\n1. Mara lights the lamp.\n2. A boat drifts close.\n3. The boat turns to the light.")
     assert not tool_results(model.requests[-1])[picture["id"]].get("is_error"), "the person's own numbered story is shown"
     assert len(fal.calls) == 3
+
+
+def test_the_first_minutes_are_how_long_each_opened_project_waited_for_words_and_for_a_real_thing(operated):
+    store = operated.store
+
+    def opened(user: str, started: dict[str, float], *told: tuple[str, float, dict[str, Any]], turn: str | None = "") -> None:
+        """A project made a while ago, its first message, and what its turn showed, each some seconds after it."""
+        at = ADMIN_NOW - timedelta(**started)
+        row = store.insert("projects", {"user_id": user, "name": "First", "discipline": "", "format": "", "created_at": at.isoformat()})
+        turn_id = str(uuid.uuid4()) if turn == "" else turn
+        for kind, after, data in (("user_message", 0, {"text": "Make me a game"}), *told):
+            store.insert("project_events", {"project_id": row["id"], "turn_id": turn_id, "kind": kind, "data": data,
+                                            "created_at": (at + timedelta(seconds=after)).isoformat()})
+
+    before = admin_get(operated.client, "first-minutes", days=1)
+    first = (ADMIN_NOW - timedelta(minutes=30, seconds=-5)).isoformat()
+    opened(ALICE.id, {"minutes": 30}, ("text", 40, {"text": "Whole later", "first_shown": first}),
+           ("game", 50, {}), ("text", 45, {"text": "A helper", "agent_id": "a1"}))
+    opened(ALICE.id, {"minutes": 20}, ("ui", 70, {"media": [{"path": "a.png"}]}))
+    opened(ALICE.id, {"minutes": 10}, ("text", 4, {"text": "On it."}), ("sketch", 6, {}), ("library", 9, {"sections": []}))
+    opened(ALICE.id, {"seconds": 30}, ("text", 4, {"text": "Too new to count"}))
+    guest = str(uuid.uuid4())
+    store.profiles[guest] = {"id": guest, "email": "", "created_at": ago(days=1)}
+    opened(guest, {"minutes": 9}, ("text", 1, {"text": "An account with no address is a guest"}))
+    opened(ALICE.id, {"minutes": 8}, turn=None)
+    operated.sessions.config.__dict__.update(team_emails=frozenset({CAROL.email}))
+    opened(CAROL.id, {"minutes": 7}, ("game", 1, {}))
+    answer = admin_get(operated.client, "first-minutes", days=1)
+    new = answer["projects"] - before["projects"]
+    assert new == 3 and answer["marks"] == [60, 180]
+    if not before["projects"]:
+        assert answer["word"] == {"reached": 3, "median_seconds": 5.0, "within_minute": 0.667, "within_three": 1.0}
+        assert answer["thing"] == {"reached": 2, "median_seconds": 60.0, "within_minute": 0.333, "within_three": 0.667}
+    assert admin_get(operated.client, "first-minutes", days=0)["projects"] >= answer["projects"]
+    assert operated.client.get("/v1/admin/first-minutes", headers=admin_auth(), params={"days": 5}).status_code == 400

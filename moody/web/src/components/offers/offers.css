@@ -531,12 +531,9 @@
   }
 
   .offer-perk-more {
-    color: var(--color-muted);
+    color: var(--color-link);
     font-size: 0.6875rem;
     font-weight: 500;
-    text-decoration: underline;
-    text-decoration-color: rgb(255 255 255 / 0.3);
-    text-underline-offset: 2px;
     white-space: nowrap;
   }
 

@@ -24,6 +24,9 @@
  * world and the scripts name, from their signed links and hands the `ArrayBuffer`s over,
  * transferred, not copied, so the links never enter the frame. Scripts cross as text.
  *
+ * What a script keeps with `game.save` crosses as a `save` message, which the studio keeps in its
+ * own storage and hands back in every `apply`: the frame's opaque origin has no storage of its own.
+ *
  * An `apply` carries the whole game each time (character, tuning, world, scripts, and files), and
  * the program applies the difference: unchanged things and scripts are left as they run, and what
  * it could not do as asked comes back in `applied.problems` rather than failing the `apply`.
@@ -109,6 +112,15 @@ export interface ApplyMessage {
   scripts: GameScript[];
   /** Every other file the manifest names (things' models and pictures, scripts' files), by name. Missing reads as none. */
   files: GameFile[];
+  /** What the game's scripts kept on earlier visits in this browser. Missing reads as nothing. */
+  saved?: Record<string, unknown>;
+}
+
+/** What the scripts keep for the next visit, whole each time it changes. */
+export interface SaveMessage {
+  moodyGame: 'save';
+  /** Values by name. */
+  saved: Record<string, unknown>;
 }
 
 /** Asks for a picture of the game as it is drawn now. */
@@ -132,6 +144,9 @@ export interface PauseMessage {
   paused: boolean;
 }
 
+/** What a step taps or drags: a thing's id, a screen place `[x, y]` as fractions, or a world place `[x, y, z]`. */
+export type Target3 = string | [number, number] | [number, number, number];
+
 /** One step of a playtest: what is held for some seconds. */
 export interface PlayStep {
   /** How long it lasts, in seconds of game time. */
@@ -148,6 +163,22 @@ export interface PlayStep {
   jump?: boolean;
   /** Whether zoom is held. */
   zoom?: boolean;
+  /** A thing tapped, by id, or a place on screen or in the world, at the step's start. */
+  tap?: Target3;
+  /** A thing or screen place dragged onto another, at the step's start. */
+  drag?: [Target3, Target3];
+  /** A keyboard key's `code`, held for the step. */
+  key?: string;
+  /** A button's or choice's label pressed at the step's start. */
+  button?: string;
+  /** Things to move to, by the game's own way of moving: an id, or several in turn. */
+  to?: string | string[];
+  /** Whether the script's own solver (`game.solve`) plays the step. */
+  solve?: boolean;
+  /** An id prefix: the step's tap, key, or button happens each time such a thing reaches `at`. */
+  when?: string;
+  /** Where `when` watches for them: a thing's id. */
+  at?: string;
 }
 
 /**
@@ -186,6 +217,10 @@ export interface PlayFacts {
   problems: GameProblem[];
   /** Milliseconds a frame took to simulate and draw here, on average. */
   frameMs: number;
+  /** Whether the round was lost. */
+  lost?: boolean;
+  /** The won or lost screen up as the run ended: its title, the words under it, and its button's label. */
+  end?: { title: string; text: string; button: string } | null;
 }
 
 /** What the studio sends a running game. */
@@ -281,7 +316,7 @@ export interface ErrorMessage {
 }
 
 /** What a running game sends the studio. */
-export type GameMessage = ReadyMessage | AppliedMessage | ScreenshotAnswer | StateAnswer | PlayedAnswer | ErrorMessage;
+export type GameMessage = ReadyMessage | AppliedMessage | ScreenshotAnswer | StateAnswer | PlayedAnswer | ErrorMessage | SaveMessage;
 
 const TIERS: readonly CharacterTier[] = ['stand-in', 'picture', 'toy', 'rigged'];
 
@@ -416,14 +451,26 @@ function readApply(data: Record<string, unknown>): ApplyMessage | null {
   const world = data.world ?? null;
   const scripts = data.scripts ?? [];
   const files = data.files ?? [];
+  const saved = data.saved ?? {};
   return isNumber(data.rev) &&
+    isRecord(saved) &&
     nullable(isCharacter)(data.character) &&
     isTuning(data.tuning) &&
     nullable(isGameWorld)(world) &&
     arrayOf(isGameScript)(scripts) &&
     arrayOf(isGameFile)(files)
-    ? { moodyGame: 'apply', rev: data.rev, character: data.character, tuning: data.tuning, world, scripts, files }
+    ? { moodyGame: 'apply', rev: data.rev, character: data.character, tuning: data.tuning, world, scripts, files, saved }
     : null;
+}
+
+/**
+ * Whether a value is something a step taps or drags: a thing's id or a place on screen.
+ *
+ * @param value The value to check.
+ * @returns `true` for either.
+ */
+function isTarget(value: unknown): value is Target3 {
+  return isString(value) || (Array.isArray(value) && (value.length === 2 || value.length === 3) && value.every(isNumber));
 }
 
 /**
@@ -441,7 +488,12 @@ export function isPlayStep(value: unknown): value is PlayStep {
     (value.aim === undefined || isString(value.aim)) &&
     (value.fire === undefined || isBoolean(value.fire)) &&
     (value.jump === undefined || isBoolean(value.jump)) &&
-    (value.zoom === undefined || isBoolean(value.zoom))
+    (value.zoom === undefined || isBoolean(value.zoom)) &&
+    (value.tap === undefined || isTarget(value.tap)) &&
+    (value.drag === undefined || (Array.isArray(value.drag) && value.drag.length === 2 && value.drag.every(isTarget))) &&
+    [value.key, value.button, value.when, value.at].every((word) => word === undefined || isString(word)) &&
+    (value.to === undefined || isString(value.to) || isStrings(value.to)) &&
+    (value.solve === undefined || isBoolean(value.solve))
   );
 }
 
@@ -459,8 +511,14 @@ function isPlayFacts(value: unknown): value is PlayFacts {
     isBoolean(value.won) &&
     isPosition(value.position) &&
     isStrings(value.hud) &&
-    arrayOf(isGameProblem)(value.problems)
+    arrayOf(isGameProblem)(value.problems) &&
+    (value.end === undefined || nullable(isEnding)(value.end))
   );
+}
+
+/** Whether a value is an end screen's words. */
+function isEnding(value: unknown): value is { title: string; text: string; button: string } {
+  return isRecord(value) && [value.title, value.text, value.button].every(isString);
 }
 
 /**
@@ -527,6 +585,8 @@ export function toGameMessage(data: unknown): GameMessage | null {
       return isString(data.id) && nullable(isPlayFacts)(data.facts) && (data.png === null || data.png instanceof ArrayBuffer)
         ? { moodyGame: 'played', id: data.id, facts: data.facts, png: data.png }
         : null;
+    case 'save':
+      return isRecord(data.saved) ? { moodyGame: 'save', saved: data.saved } : null;
     case 'error':
       return isString(data.message) ? { moodyGame: 'error', message: data.message } : null;
     default:

@@ -15,6 +15,13 @@ shelf: named to the agent with a few words each (`listing`), and loaded by
 starting an app, or planning a film loads what it uses (`brings`), so the
 agent rarely searches.
 
+A project whose first turn is handed the table of routes instead of a kind's
+opening (`routed`, `skills/studio/references/routes.md`) also starts with each
+tool a route makes its first thing with (`ROUTES`, and `PLAY` where a game can
+be played), so nothing has to be searched for before the person sees it. What
+such a start cannot also hold stays on the shelf and is brought by the skills
+that use it.
+
 The start is the same for every project of a kind and at every turn, whatever
 was loaded since, since a provider's cache of a request holds only as long as
 the request begins with the same bytes.
@@ -78,25 +85,37 @@ _DOCUMENT = ("engine_import", "library_keep", "library_read", "preview")
 _CODE = ("preview", "library_keep", "video_styles")
 _SITE = ("artifact", "preview", "library_keep")
 
+# The disciplines whose kinds each open with a card of their own (`opening_skill` in the catalog)
+OPENINGS = frozenset({"media", "games", "architecture"})
+# What a route makes its first thing with beside `CORE`: a page, a picture of a machine's work, a sound, a model run
+# by name, and the person's file brought to the workspace
+ROUTES = frozenset({"artifact", "preview", "generate_audio", "fal_run", "engine_import"})
+# The one call of a game's route, where a game can be played (`plays`), and the change to an Unreal kind
+PLAY = frozenset({"game_world"})
+# What a routed start leaves on the shelf to stay within a start's size: a game's, the card tool; a film's or an
+# animation's, its plan and its take card, which the video skills bring
+PLAY_WITHHELD = frozenset({"show_ui"})
+FILM_WITHHELD = frozenset({"media_route", "show_take"})
+
 # What opening a skill loads. A skill not named here loads nothing: the agent searches for what it needs
 SKILLS: Mapping[str, tuple[str, ...]] = {
     "video": (
-        "media_route", "treg_call", "generate_video", "show_take", "generate_audio", "scene_look", "shot_redo", "shot_dialogue",
+        "show_ui", "media_route", "treg_call", "generate_video", "show_take", "generate_audio", "scene_look", "shot_redo", "shot_dialogue",
         "finish_draft", "media_edit", "preview", "library_keep", "video_styles",
     ),
     "cinematic": (
-        "media_route", "treg_call", "generate_video", "show_take", "scene_look", "finish_draft", "shot_redo", "video_frame",
+        "show_ui", "media_route", "treg_call", "generate_video", "show_take", "scene_look", "finish_draft", "shot_redo", "video_frame",
         "audio_stems", "preview", "library_keep", "engine_import",
     ),
     "movie": (
-        "generate_video", "show_take", "generate_audio", "finish_draft", "scene_look", "video_frame", "set_library_sections",
+        "show_ui", "generate_video", "show_take", "generate_audio", "finish_draft", "scene_look", "video_frame", "set_library_sections",
         "library_read", "engine_import", "filmcraft",
     ),
-    "animated-short": ("treg_call", "show_take", "generate_audio", "finish_draft", "library_keep", "preview", "video_frame"),
+    "animated-short": ("show_ui", "treg_call", "show_take", "generate_audio", "finish_draft", "library_keep", "preview", "video_frame"),
     "previs-film": ("cinematic_guide", "generate_video", "show_take", "scene_look", "preview"),
     "shaders": ("shader_check", "shader_render", "generate_audio", "social_post"),
     "games": (
-        "engine_start", "engine_screenshot", "engine_call", "game_script", "game_character", "game_set",
+        "show_ui", "engine_start", "engine_screenshot", "engine_call", "game_script", "game_character", "game_set",
         "game_world", "game_prop", "game_play", "project_kind", "catalog_search", "catalog_add", "generate_audio", "set_library_sections",
     ),
     "unreal": _UNREAL,
@@ -113,11 +132,11 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
         "library_keep",
     ),
     "architecture": (*_STUDIO, "set_library_sections"),
-    "motion": ("treg_call", "brand_kit", "engine_start", "generate_audio", "social_post", "preview", "library_keep"),
+    "motion": ("show_ui", "treg_call", "brand_kit", "engine_start", "generate_audio", "social_post", "preview", "library_keep"),
     "beat-sampling": ("audio_stems", "voice_clone", "preview", "library_keep"),
     "ads": ("ads", "social_post", "schedule", "preview"),
     "brand": ("brand_kit", "library_keep", "engine_import"),
-    "cards": ("preview", "video_styles", "scene_look", "library_keep"),
+    "cards": ("show_ui", "preview", "video_styles", "scene_look", "library_keep"),
     "code-film": _CODE,
     "canvas-design": _CODE,
     "theme-factory": _CODE,
@@ -140,8 +159,8 @@ APPS: Mapping[str, tuple[str, ...]] = {
     "cutroom": (*_STUDIO, "filmcraft"),
     "blender": (*_STUDIO, "engine_show"),
 }
-# What planning a production loads: its opening reads what is trending before its first cards
-PLANNING = ("treg_call",)
+# What planning a production loads: its opening reads what is trending before its first cards, which it shows
+PLANNING = ("treg_call", "show_ui")
 
 # What each tool does, in the few words the shelf lists it with, in the order it lists them
 LINES: Mapping[str, str] = {
@@ -207,7 +226,7 @@ LINES: Mapping[str, str] = {
     "github_read": "read a GitHub repository",
     "github_import": "bring a repository into the project",
     "social_post": "publish a social post",
-    "schedule": "do work later or on a rhythm, by itself",
+    "schedule": "work later or on a rhythm, by itself",
     "ads": "plan, launch, and read ad campaigns",
     "connectors": "the accounts the person connected",
     "connector_call": "use a connected account",
@@ -239,7 +258,7 @@ LINES: Mapping[str, str] = {
 # characters to a file and shows the model only its beginning
 PIECE_CHARACTERS = 9_500
 # How many pieces one opening may bring; what does not fit is left for a search
-PIECES = 6
+PIECES = 7
 
 WRITTEN = (
     "These tools of yours are now loaded. Call any of them directly by its name, with the input below; no search is "
@@ -247,9 +266,32 @@ WRITTEN = (
 )
 
 
+def routed(discipline: str, chosen_format: str = "") -> bool:
+    """Whether a project's first turn is handed the table of routes: no kind's opening stands for it."""
+    return discipline not in OPENINGS or not chosen_format
+
+
+def plays(discipline: str, chosen_format: str = "") -> bool:
+    """Whether a routed project can be given a game in the person's tab: one with no discipline yet, or a game's with no kind."""
+    return not discipline or (discipline == "games" and not chosen_format)
+
+
 def start(discipline: str, chosen_format: str = "") -> frozenset[str]:
-    """The tools a project of a discipline and format starts with."""
-    return CORE | FORMATS.get(chosen_format, KINDS.get(discipline, frozenset()))
+    """The tools a project of a discipline and format starts with.
+
+    A routed project that can be given a game starts with the routes' tools and
+    the game's one call in place of its discipline's, and without the card tool,
+    so that it stays within a start's size; a game kind's own tools come with the
+    `games` skill, and the card tool with the skills that show cards. A routed
+    film or animation project leaves its plan and take card to the video skills.
+    """
+    base = FORMATS.get(chosen_format, KINDS.get(discipline, frozenset()))
+    if not routed(discipline, chosen_format):
+        return CORE | base
+    if plays(discipline, chosen_format):
+        project = {"project_kind"} if discipline else set()
+        return (CORE | ROUTES | PLAY | project) - PLAY_WITHHELD
+    return (CORE | base | ROUTES) - (FILM_WITHHELD if base >= FILM else frozenset())
 
 
 def listing(shelved: Collection[str]) -> str:

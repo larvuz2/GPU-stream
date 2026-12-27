@@ -89,6 +89,8 @@ export const THEME: Readonly<Record<string, string>> = {
   '--moody-warn': '--color-warn',
   '--moody-bad': '--color-bad',
   '--moody-info': '--color-info',
+  '--moody-link': '--color-link',
+  '--moody-link-hover': '--color-link-hover',
   '--moody-font': '--font-sans',
   '--moody-mono': '--font-mono',
 };
@@ -116,6 +118,9 @@ button:disabled{opacity:.5;cursor:default}
 input:not([type]),input[type=text],input[type=number],select,textarea{min-height:2.1rem;padding:0 .6rem;border:1px solid var(--moody-line-strong);border-radius:.5rem;background:var(--moody-surface);color:var(--moody-fg);font:inherit}
 textarea{padding:.5rem .6rem}
 label{color:var(--moody-soft);font-size:.8125rem}
+a{color:var(--moody-link);text-decoration:none}
+a:hover{color:var(--moody-link-hover)}
+a:focus-visible{outline:2px solid var(--moody-link);outline-offset:2px}
 input[type=checkbox],input[type=radio]{accent-color:var(--moody-lime)}
 input[type=range]{width:100%;height:1.25rem;margin:0;background:transparent;cursor:pointer;-webkit-appearance:none;appearance:none}
 input[type=range]::-webkit-slider-runnable-track{height:.25rem;background:linear-gradient(to right,var(--moody-lime) var(--moody-fill,0%),var(--moody-line-strong) var(--moody-fill,0%))}

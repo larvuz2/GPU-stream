@@ -19,8 +19,8 @@
 # in; after that the wait is nothing. Outside a session, as when the image is
 # built, it runs the release that is linked and asks for no update.
 #
-# Each run's command line is added to the session's log, which the session's
-# screen shows until a preview is on it (autostart).
+# Each run's command line is added to the session's log, a file for whoever
+# looks into a session, which the session's screen does not show (autostart).
 
 ROOT="/opt/hyperframes"
 LOG="${HYPERFRAMES_LOG:-/tmp/selkies-modal/hyperframes.log}"

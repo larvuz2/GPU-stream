@@ -27,7 +27,10 @@ import game from '../../../../game.json' with { type: 'json' };
 import type { GameProblem } from '../bridge';
 import { canStand, rayBox } from './aim';
 import { Life } from './life';
+import { Nav, sees, walkable } from './nav';
+import { Course, STYLES } from './path';
 import { Props, type Entry } from './props';
+import { nightFloor } from './scene';
 import { Simulation, STEP } from './sim';
 import {
   ACTIONS,
@@ -37,7 +40,9 @@ import {
   changedFields,
   columnsOf,
   GOALS,
+  keepOff,
   KINDS,
+  LANGUAGES,
   nameOf,
   readPlay,
   readThing,
@@ -293,7 +298,7 @@ check('the player is dressed by the action, the game\'s own settings over it, an
   expect(own.face === 'robot' && own.top === '#ff0000', JSON.stringify(own));
   expect(readPlay({ action: 'camera' }).words.scoreText === 'Photos' && readPlay({ scoreText: 'Abatidos' }).words.scoreText === 'Abatidos', 'words');
   const read = readWorld({ look: {}, things: [{ id: 'deer-2', shape: 'animal', species: 'deer' }, { id: 'x1', shape: 'animal', species: 'wolf', label: 'Lobo' }, { id: 'thing-9', shape: 'box', health: 1 }] });
-  expect(read.things.map(nameOf).join() === 'Deer,Lobo,Target', read.things.map(nameOf).join());
+  expect(read.things.map((thing) => nameOf(thing)).join() === 'Deer,Lobo,Target', read.things.map((thing) => nameOf(thing)).join());
 });
 
 check('a creature takes its species\' size, health, and pace, and is walked through', () => {
@@ -369,7 +374,7 @@ function stateOf(props: Props): string {
 
 check('a new round puts the world back as the manifest gave it, whatever was done to its things', () => {
   const props = drawnThings();
-  const life = new Life(props);
+  const life = new Life(props, new Nav());
   const read = readWorld({
     look: {},
     things: [
@@ -398,6 +403,144 @@ check('a new round puts the world back as the manifest gave it, whatever was don
   life.revive();
   expect(stateOf(props) === fresh, `${stateOf(props)}\nagainst\n${fresh}`);
   expect(props.takeProblems().length === 0, 'nothing is reported again');
+});
+
+check('a path runs smoothly through its points, measured along and either side, round again where closed', () => {
+  const straight = new Course([[0, 0, 0], [0, 0, 20]], 4, false);
+  expect(Math.abs(straight.length - 20) < 1e-6 && straight.at(10)[2] === 10, `${straight.length}`);
+  // To the right of the way it runs, +z, is -x.
+  expect(straight.at(10, 2)[0] === -2 && straight.locate([-3, 0, 10]).off === 3, 'right is -x');
+  expect(straight.locate([1, 0, 5]).share === 0.25 && straight.at(99)[2] === 20, 'along and held at the end');
+  const loop = new Course([[10, 0, 0], [0, 0, 10], [-10, 0, 0], [0, 0, -10]], 4, true);
+  expect(loop.length > 4 * Math.hypot(10, 10) && loop.length < 2 * Math.PI * 11, `${loop.length}`);
+  expect(Math.hypot(loop.at(loop.length + 1)[0] - loop.at(1)[0], loop.at(loop.length + 1)[2] - loop.at(1)[2]) < 1e-6, 'round again');
+  expect(loop.locate([0, 0, 10]).share > 0.2 && loop.locate([0, 0, 10]).share < 0.3, 'a quarter round');
+  const on = loop.onward([0, 0, 10], 0);
+  expect(on.length === loop.samples.length && (on[0]?.[0] ?? 0) < 0, 'onward from where it stands, all the way round');
+});
+
+check('no side of a path folds back over itself where it bends tighter than it is wide', () => {
+  const course = new Course([[0, 0, 0], [20, 0, 0], [20, 0, 2], [0, 0, 2]], 8, false);
+  for (const side of [-4, 4]) {
+    const line = course.line(side);
+    line.slice(1).forEach((place, i) => {
+      const before = line[i] ?? place;
+      const [dx, dz] = course.heading(i + 1);
+      expect((place[0] - before[0]) * dx + (place[2] - before[2]) * dz >= -1e-9, `folded at ${i + 1} of side ${side}`);
+    });
+  }
+});
+
+check('a path is walked over, stands at the world\'s middle whatever is asked, and needs two places at least', () => {
+  const road = { id: 'road', shape: 'path', points: [[0, 0], [0, 1, 20]], width: 6, style: 'road', at: [5, 5, 5], turn: 90, solid: true };
+  const problems: GameProblem[] = [];
+  const thing = readThing(road, problems, new Set());
+  expect(problems.length === 0 && thing !== null, JSON.stringify(problems));
+  expect(JSON.stringify(thing?.points) === '[[0,0,0],[0,1,20]]' && thing?.at.join() === '0,0,0' && thing.turn === 0, JSON.stringify(thing));
+  expect(withThings([road]).columns.length === BASE_WORLD.columns.length, 'nothing to stand on or bump into');
+  for (const points of [undefined, [[1, 2]], 'north', [[0, 0], [1]]]) {
+    const wrong: GameProblem[] = [];
+    expect(readThing({ ...road, points }, wrong, new Set()) === null && wrong.length > 0, `${JSON.stringify(points)} is refused`);
+  }
+  expect(STYLES.join() === game.world.thing.style.choices.join(), 'the styles the table names');
+});
+
+check('every language says everything the kit says, and the game\'s own texts win over it', () => {
+  expect(LANGUAGES.join() === game.world.play.language.choices.join() && LANGUAGES.join() === Object.keys(game.world.words).join(), 'the languages offered');
+  const keys = (value: object): string => Object.keys(value).sort().join();
+  const english = keys(game.world.words.en);
+  const texts = ['downText', 'scoreText', 'winText', 'reloadText', 'fireText', 'jumpText', 'dashText', 'zoomText', 'cast', 'camera'];
+  for (const language of LANGUAGES.slice(1)) {
+    const tongue: object = game.world.words[language];
+    expect(keys(tongue) === [...english.split(','), ...texts].sort().join(), `${language} says ${keys(tongue)}`);
+  }
+  const spanish = readPlay({ language: 'es', action: 'cast', jumpText: 'Brinca' });
+  expect(spanish.words.fireText === 'Lanzar' && spanish.words.jumpText === 'Brinca' && spanish.kit.won === '¡Has ganado!', JSON.stringify(spanish.words));
+  expect(readPlay({}).words.fireText === 'Fire' && readPlay({}).kit.playAgain === 'Play again', 'English as before');
+});
+
+check('a flat view\'s span is one number or what must be seen across and up', () => {
+  expect(readPlay({ view: 'top', span: 9 }).span === 9, 'one number');
+  expect(JSON.stringify(readPlay({ view: 'top', span: [12, 20] }).span) === '[12,20]', 'across and up');
+  const problems: GameProblem[] = [];
+  expect(JSON.stringify(readPlay({ span: [1] }, problems).span) === '16' && problems.length === 1, JSON.stringify(problems));
+});
+
+check('scattered scenery keeps off what else was placed, but not off the ground it was scattered on', () => {
+  const read = readWorld({
+    look: {},
+    things: [
+      { id: 'meadow', shape: 'scenery', kind: 'flowers', count: 200, spread: [30, 30] },
+      { id: 'board', shape: 'box', size: [8, 0.4, 8], at: [8, 0, 8] },
+      { id: 'lawn', shape: 'box', size: [40, 0.1, 40], at: [0, -0.1, 0] },
+    ],
+  });
+  const [meadow] = read.things;
+  if (meadow === undefined) {
+    throw new Error('no meadow');
+  }
+  const before = scatterOf(meadow, [0, 0]);
+  expect(keepOff(read.things).includes(meadow), 'the meadow changed');
+  const after = scatterOf(meadow, [0, 0]);
+  expect(after.length > 0 && after.length < before.length, `${before.length} then ${after.length}`);
+  expect(after.every((copy) => Math.abs(copy.x - 8) >= 4 || Math.abs(copy.z - 8) >= 4), 'none on the board');
+});
+
+/** A level floor with a wall across the middle of it, open at its right end. */
+function walled(): World {
+  const column = (x0: number, x1: number, z0: number, z1: number, top: number): Column => ({ x0, x1, z0, z1, bottom: 0, top, rises: null, standing: true });
+  return { floor: { x0: -10, x1: 10, z0: -10, z1: 10 }, floorTop: 0, killHeight: -20, columns: [column(-10, 4, -0.5, 0.5, 3)], spawn: [0, 5] };
+}
+
+check('a way goes round a wall, never through it, and sight stops at it', () => {
+  const world = walled();
+  const way = new Nav().path(world, [0, 0, 5], [0, 0, -5], 0.4);
+  expect(way.length > 1, `${way.length} corners`);
+  let here: [number, number, number] = [0, 0, 5];
+  for (const corner of way) {
+    expect(walkable(world, here, corner, 0.4), `walked from ${here.join()} to ${corner.join()}`);
+    here = corner;
+  }
+  expect(Math.hypot(here[0], here[2] + 5) < 0.01, `ends at ${here.join()}`);
+  expect(!sees(world, [0, 1.5, 5], [0, 1.5, -5]), 'the wall hides');
+  expect(sees(world, [0, 4, 5], [0, 4, -5]) && sees(world, [7, 1.5, 5], [7, 1.5, -5]), 'over it and past its end');
+});
+
+check('a look darker than day keeps figures some of their own color, a day none', () => {
+  const day = { sun: '#fff6e8', sunStrength: 1.7, ambient: '#f4f8ff', ambientStrength: 1.9 };
+  expect(nightFloor({ ...readWorld(null).look, ...day }) === 0, 'day');
+  const night = nightFloor({ ...readWorld(null).look, sun: '#8090ff', sunStrength: 0.4, ambient: '#404a80', ambientStrength: 0.6 });
+  expect(night > 0.25 && night <= 0.4, `night ${night}`);
+});
+
+check('a thing tips about its own axes, a creature holds a pose, and a torch and a silent hint are play settings', () => {
+  const problems: GameProblem[] = [];
+  const thing = readThing({ id: 'kid', shape: 'animal', species: 'person', turn: 90, tilt: 30, lean: -20, pose: 'dive' }, problems, new Set());
+  expect(problems.length === 0 && thing !== null, JSON.stringify(problems));
+  const play = readPlay({ torch: true, hintText: '' });
+  expect(play.torch && !play.hint, 'torch without a hint');
+  expect(!readPlay({}).torch && readPlay({}).hint && readPlay({ hintText: 'Go' }).hint, 'left out');
+});
+
+check('a hunter walks round a wall to the player, and never bites through it', () => {
+  const props = drawnThings();
+  const life = new Life(props, new Nav());
+  const read = readWorld({ look: {}, things: [{ id: 'wolf', shape: 'animal', species: 'wolf', behavior: 'chase', pace: 4, at: [0, 0, -5] }] });
+  void props.applyWorld(read.things);
+  const wolf = props.entries.get('wolf');
+  if (wolf === undefined) {
+    throw new Error('no wolf');
+  }
+  const world = walled();
+  let bites = 0;
+  let through = false;
+  for (let frame = 0; frame < 900 && bites === 0; frame += 1) {
+    life.update(1 / 60, frame / 60, { x: 0, y: 0, z: 5 }, world, () => {
+      bites += 1;
+    });
+    through ||= Math.abs(wolf.place[2]) < 0.5 && wolf.place[0] < 4;
+  }
+  expect(bites > 0 && !through, `${bites} bites, at ${wolf.place.join()}, through ${through}`);
 });
 
 console.log(`${passed.length} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);

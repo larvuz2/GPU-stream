@@ -36,6 +36,7 @@
  */
 import game from '../../../../game.json' with { type: 'json' };
 import type { GameProblem, GameWorld } from '../bridge';
+import { courseOf, STYLES, type Place } from './path';
 import { FALL_DEPTH, type Column, type Rise, type World } from './world';
 
 /** One field of a table: its type and what bounds it. */
@@ -45,6 +46,8 @@ interface FieldSpec {
   min?: number;
   max?: number;
   size?: number;
+  /** The fewest and the most places of `points`. */
+  count?: readonly number[];
   choices?: readonly string[];
   kinds?: readonly string[];
   shapes?: readonly string[];
@@ -60,13 +63,24 @@ export type Shape = (typeof game.world.thing.shape.choices)[number];
  * The choices of the fields and settings that the view tells apart. JSON reads as plain strings, so
  * they are listed here for the types, and `world.test.ts` holds each list to `game.json`'s.
  */
-export const SPECIES = ['deer', 'boar', 'wolf', 'fox', 'rabbit', 'bear', 'bird', 'zombie', 'person'] as const;
+export const SPECIES = ['deer', 'boar', 'wolf', 'fox', 'rabbit', 'bear', 'bird', 'zombie', 'person', 'cat', 'dog'] as const;
 export const BEHAVIORS = ['wander', 'stand', 'flee', 'chase'] as const;
-export const KINDS = ['tree', 'pine', 'rock', 'bush', 'grass', 'flowers', 'log', 'stump', 'fence', 'cabin', 'cactus', 'mountain', 'tent', 'crate', 'barrel'] as const;
-export const ACTIONS = ['none', 'rifle', 'shotgun', 'pistol', 'bow', 'blaster', 'water', 'wand', 'camera', 'ball'] as const;
-export const VIEWS = ['auto', 'first', 'shoulder', 'third'] as const;
+export const KINDS = ['tree', 'pine', 'rock', 'bush', 'grass', 'flowers', 'log', 'stump', 'fence', 'cabin', 'cactus', 'mountain', 'tent', 'crate', 'barrel',
+  'car', 'truck', 'boat', 'ship', 'plane', 'fish', 'slime', 'coin', 'gem', 'heart', 'star', 'bomb', 'flag', 'tower', 'cloud',
+  'carrot', 'tomato', 'pumpkin', 'wheat', 'sprout', 'pawn', 'rook', 'knight', 'bishop', 'queen', 'king', 'disc'] as const;
+export const ACTIONS = ['none', 'rifle', 'shotgun', 'pistol', 'bow', 'blaster', 'water', 'wand', 'camera', 'ball', 'cast'] as const;
+export const VIEWS = ['auto', 'first', 'shoulder', 'third', 'top', 'side', 'fixed'] as const;
+export const MOVES = ['walk', 'drive', 'fly', 'lanes', 'grid', 'none'] as const;
+export const RIDES = ['figure', 'none', 'car', 'truck', 'boat', 'ship', 'plane', 'cat', 'dog', 'fox', 'wolf', 'rabbit', 'bear', 'deer', 'boar', 'bird'] as const;
+/** The rides that are vehicles. */
+export const VEHICLES = ['car', 'truck', 'boat', 'ship', 'plane'] as const;
+/** The rides that are animals, built as the creatures are. */
+export const BEASTS = ['cat', 'dog', 'fox', 'wolf', 'rabbit', 'bear', 'deer', 'boar', 'bird'] as const;
+export const LANGUAGES = ['en', 'es', 'fr', 'de', 'it', 'pt', 'ja', 'ko', 'zh'] as const;
+export const ICONS = ['none', 'circle', 'square', 'triangle', 'diamond', 'star', 'heart', 'drop', 'leaf', 'moon', 'sun', 'bolt', 'fish', 'apple', 'carrot',
+  'crown', 'skull', 'coin', 'flower', 'arrow', 'cross', 'check', 'bomb', 'bell', 'cloud', 'gem', 'shield', 'sword', 'music', 'paw'] as const;
 export const GOALS = ['none', 'clear'] as const;
-export const AMBIENCES = ['none', 'forest', 'night', 'wind', 'rain'] as const;
+export const AMBIENCES = ['none', 'forest', 'night', 'wind', 'rain', 'crowd', 'farm', 'room'] as const;
 export const OUTFITS = ['hunter', 'soldier', 'explorer', 'villager', 'zombie', 'robot'] as const;
 export const HATS = ['none', 'cap', 'brim', 'helmet', 'beret', 'hood'] as const;
 export const HAIRS = ['none', 'short', 'long', 'bun'] as const;
@@ -113,10 +127,24 @@ export interface Words {
   zoomText: string;
 }
 
+/** The kit's own words in one language, beside the settings' texts (`world.words`). */
+export type KitWords = typeof game.world.words.en;
+
+/** A language the kit speaks. */
+export type Language = (typeof LANGUAGES)[number];
+
+/** A picture a tile draws. */
+export type Icon = (typeof ICONS)[number];
+/** How the player moves. */
+export type Move = (typeof MOVES)[number];
+/** What the player is. */
+export type Ride = (typeof RIDES)[number];
 /** Which creature an `animal` is. */
 export type Species = (typeof SPECIES)[number];
 /** What a creature does by itself. */
 export type Behavior = (typeof BEHAVIORS)[number];
+export const STANCES = ['none', 'sit', 'lie', 'dive', 'cheer'] as const;
+export type Stance = (typeof STANCES)[number];
 /** Which piece of scenery. */
 export type SceneryKind = (typeof KINDS)[number];
 /** What the player does with a click or the Fire button. */
@@ -132,6 +160,11 @@ export interface Thing {
   size: [number, number, number];
   /** Degrees about the upright axis. */
   turn: number;
+  /** Degrees it leans forward, the way it faces, and sideways, toward +x when `turn` is 0; drawn only. */
+  tilt: number;
+  lean: number;
+  /** The pose a creature holds in place of moving its limbs. */
+  pose: Stance;
   /** `#rrggbb`. */
   color: string;
   glow: number;
@@ -163,10 +196,24 @@ export interface Thing {
   health: number;
   /** Which piece of `scenery`. */
   kind: SceneryKind;
+  /** The picture drawn on a `tile`, and its color or `null` for its own. */
+  icon: Icon;
+  ink: string | null;
+  /** A tile's color face down, or `null` for its `color`. */
+  back: string | null;
+  /** Words on a `tile`. */
+  text: string;
+  /** Whether a `tile` shows its back. */
+  down: boolean;
   /** How many copies of a piece of scenery are scattered. */
   count: number;
   /** The width and depth a `count` is scattered over. */
   spread: [number, number];
+  /** The places a `path` runs through, its width in meters, whether it is a loop, and its look. */
+  points: Place[];
+  width: number;
+  closed: boolean;
+  style: (typeof STYLES)[number];
   /** Whether its color was given, which recolors a creature or a piece of scenery. */
   tinted: boolean;
 }
@@ -175,6 +222,19 @@ export interface Thing {
 export interface Play {
   action: Action;
   view: (typeof VIEWS)[number];
+  /** A flat view's meters across, its angle down in degrees, and where it looks when nothing moves. */
+  span: number | [number, number];
+  angle: number;
+  center: [number, number, number];
+  move: Move;
+  /** The mode's top speed in m/s, the mode's own where 0. */
+  pace: number;
+  lanes: number;
+  cell: number;
+  bounds: [number, number];
+  ride: Ride;
+  /** The vehicle's color, or `null` for its own. */
+  rideColor: string | null;
   goal: (typeof GOALS)[number];
   ambience: (typeof AMBIENCES)[number];
   /** Shots before reloading; 0 never runs out. */
@@ -197,6 +257,13 @@ export interface Play {
   /** How the player's figure looks until a character is built. */
   person: PersonLook;
   words: Words;
+  /** The language of the kit's own words, and those words. */
+  language: Language;
+  kit: KitWords;
+  /** Whether the player carries a flashlight. */
+  torch: boolean;
+  /** Whether the line of controls shows; a game that gives an empty `hintText` has none. */
+  hint: boolean;
 }
 
 /** The fields of a thing the program draws from; the others in the table are the control plane's bookkeeping. */
@@ -206,6 +273,9 @@ const DRAWN: ReadonlySet<string> = new Set([
   'at',
   'size',
   'turn',
+  'tilt',
+  'lean',
+  'pose',
   'color',
   'glow',
   'metal',
@@ -223,12 +293,21 @@ const DRAWN: ReadonlySet<string> = new Set([
   'species',
   'outfit',
   'label',
+  'points',
+  'width',
+  'closed',
+  'style',
   'behavior',
   'pace',
   'health',
   'kind',
   'count',
   'spread',
+  'icon',
+  'ink',
+  'back',
+  'text',
+  'down',
 ]);
 
 /** The world's limits. */
@@ -302,6 +381,24 @@ export function readValue(spec: FieldSpec, value: unknown): { value: unknown; pr
         value: held,
         problem: held.every((item, index) => item === value[index]) ? null : `is outside ${spec.min ?? '…'} to ${spec.max ?? '…'}; held to it`,
       };
+    }
+    case 'extent': {
+      const sides = typeof value === 'number' ? [value, value] : value;
+      if (!isNumbers(sides) || sides.length !== 2) {
+        return { value: undefined, problem: 'is not a number or [across, up]' };
+      }
+      const [across = 0, up = 0] = sides.map((item) => bound(spec, item));
+      const problem = across === sides[0] && up === sides[1] ? null : `is outside ${spec.min ?? '…'} to ${spec.max ?? '…'}; held to it`;
+      return { value: typeof value === 'number' ? across : [across, up], problem };
+    }
+    case 'points': {
+      const [fewest = 2, most = 2] = spec.count ?? [];
+      const places = Array.isArray(value) ? value.filter((one): one is number[] => isNumbers(one) && (one.length === 2 || one.length === 3)) : [];
+      if (!Array.isArray(value) || places.length !== value.length || places.length < fewest || places.length > most) {
+        return { value: undefined, problem: `is not a list of ${fewest} to ${most} places, each [x, z] or [x, y, z]` };
+      }
+      const held = places.map(([a = 0, b = 0, c]): Place => (c === undefined ? [bound(spec, a), 0, bound(spec, b)] : [bound(spec, a), bound(spec, b), bound(spec, c)]));
+      return { value: held, problem: null };
     }
     case 'color':
       return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
@@ -447,7 +544,16 @@ export function readThing(given: Record<string, unknown>, problems: GameProblem[
       values[name] = own;
     }
   }
-  if (shape === 'animal' && typeof given.solid !== 'boolean') {
+  if (shape === 'path' && values.points === null) {
+    problems.push({ where, message: 'A path has no points; left out.' });
+    return null;
+  }
+  if (shape === 'path') {
+    // Its points are world meters, so nothing else places or turns the ribbon.
+    values.at = [0, 0, 0];
+    values.turn = 0;
+  }
+  if ((shape === 'animal' || shape === 'tile' || shape === 'water' || shape === 'path' || shape === 'sign') && typeof given.solid !== 'boolean') {
     values.solid = false;
   }
   values.tinted = typeof given.color === 'string';
@@ -462,7 +568,7 @@ interface Natural {
 }
 
 /**
- * The measures a creature or a piece of scenery has of its own.
+ * The measures a creature, a piece of scenery, a tile, or water has of its own.
  *
  * @param shape The thing's shape.
  * @param values Its fields, defaults filled in.
@@ -474,7 +580,21 @@ function naturalOf(shape: Shape, values: Record<string, unknown>): Natural | und
   if (shape === 'animal' && typeof values.species === 'string') {
     return species[values.species];
   }
-  return shape === 'scenery' && typeof values.kind === 'string' ? kinds[values.kind] : undefined;
+  if (shape === 'scenery' && typeof values.kind === 'string') {
+    return kinds[values.kind];
+  }
+  const shapes: Readonly<Record<string, Natural>> = game.world.natural.shape;
+  return shapes[shape];
+}
+
+/**
+ * Whether a resolved value is a path's places.
+ *
+ * @param value The value.
+ * @returns `true` for a list of triples.
+ */
+function isPlaces(value: unknown): value is Place[] {
+  return Array.isArray(value) && value.every((one) => isNumbers(one) && one.length === 3);
 }
 
 /**
@@ -508,7 +628,16 @@ function toThing(id: string, shape: Shape, values: Record<string, unknown>): Thi
     species: choice('species', SPECIES, 'deer'),
     outfit: choice('outfit', OUTFITS, 'villager'),
     label: name('label'),
+    points: isPlaces(values.points) ? values.points : [],
+    width: number('width'),
+    closed: flag('closed'),
+    style: choice('style', STYLES, 'plain'),
     behavior: choice('behavior', BEHAVIORS, 'wander'),
+    icon: choice('icon', ICONS, 'none'),
+    ink: name('ink'),
+    back: name('back'),
+    text: name('text') ?? '',
+    down: flag('down'),
     pace: number('pace'),
     health: number('health'),
     kind: choice('kind', KINDS, 'tree'),
@@ -518,6 +647,9 @@ function toThing(id: string, shape: Shape, values: Record<string, unknown>): Thi
     at: triple('at'),
     size: triple('size'),
     turn: number('turn'),
+    tilt: number('tilt'),
+    lean: number('lean'),
+    pose: choice('pose', STANCES, 'none'),
     color: name('color') ?? game.world.thing.color.default,
     glow: number('glow'),
     metal: number('metal'),
@@ -597,6 +729,9 @@ export function readWorld(world: GameWorld | null): ReadWorld {
   return { look, things, play, problems };
 }
 
+/** How steeply each flat view looks down, in degrees, where the game gives no angle. */
+const FLAT_ANGLE: Readonly<Record<string, number>> = { top: 75, side: 6, fixed: 50 };
+
 /** The play table by setting. */
 const PLAY_TABLE: Readonly<Record<string, FieldSpec>> = game.world.play;
 
@@ -639,9 +774,21 @@ export function readPlay(given: Record<string, unknown>, problems: GameProblem[]
     const value = values[name];
     return typeof value === 'string' ? value : '#ffffff';
   };
+  const triple = (value: unknown): [number, number, number] => (isNumbers(value) ? [value[0] ?? 0, value[1] ?? 0, value[2] ?? 0] : [0, 0, 0]);
+  const pair = (value: unknown): [number, number] => (isNumbers(value) ? [value[0] ?? 0, value[1] ?? 0] : [0, 0]);
   return {
     action,
     view: choice('view', VIEWS, 'auto'),
+    span: isNumbers(values.span) ? [values.span[0] ?? 16, values.span[1] ?? 16] : number('span') || 16,
+    angle: typeof read.angle === 'number' ? read.angle : FLAT_ANGLE[choice('view', VIEWS, 'auto')] ?? 50,
+    center: triple(read.center),
+    move: choice('move', MOVES, 'walk'),
+    pace: number('pace'),
+    lanes: Math.max(2, Math.round(number('lanes') || 3)),
+    cell: number('cell') || 2,
+    bounds: pair(read.bounds),
+    ride: choice('ride', RIDES, 'figure'),
+    rideColor: typeof read.rideColor === 'string' ? read.rideColor : null,
     goal: choice('goal', GOALS, 'none'),
     ambience: choice('ambience', AMBIENCES, 'none'),
     ammo: Math.round(number('ammo')),
@@ -660,7 +807,11 @@ export function readPlay(given: Record<string, unknown>, problems: GameProblem[]
     blood: color('blood'),
     gore: GORES.find((one) => one === values.gore) ?? 'moderate',
     person: personLook(read, { ...weapons[action], ...read }),
-    words: words(read, { ...weapons[action], ...read }),
+    words: words(read, { ...weapons[action], ...read }, choice('language', LANGUAGES, 'en'), action),
+    language: choice('language', LANGUAGES, 'en'),
+    kit: game.world.words[choice('language', LANGUAGES, 'en')],
+    torch: values.torch === true,
+    hint: read.hintText !== '',
   };
 }
 
@@ -710,15 +861,21 @@ function personLook(read: Record<string, unknown>, values: Record<string, unknow
 }
 
 /**
- * The words on screen: the game's, else its action's, else the table's.
+ * The words on screen: the game's, else the language's for the action or in general, else the action's,
+ * else the table's. English has no words of its own in `world.words`, so the last two are its.
  *
  * @param read The settings the game names.
  * @param values Them over the ones its action comes with.
+ * @param language The game's language.
+ * @param action What the Fire button does.
  * @returns The words.
  */
-function words(read: Record<string, unknown>, values: Record<string, unknown>): Words {
+function words(read: Record<string, unknown>, values: Record<string, unknown>, language: Language, action: Action): Words {
+  const tongue: Readonly<Record<string, unknown>> = game.world.words[language];
+  const own = tongue[action];
+  const local = { ...tongue, ...(isRecord(own) ? own : {}) };
   const word = (name: keyof Words): string => {
-    const value = read[name] ?? values[name] ?? PLAY_TABLE[name]?.default;
+    const value = read[name] ?? local[name] ?? values[name] ?? PLAY_TABLE[name]?.default;
     return typeof value === 'string' ? value : '';
   };
   return {
@@ -739,17 +896,20 @@ function words(read: Record<string, unknown>, values: Record<string, unknown>): 
  * What the game calls a thing on screen: its `label`, else its species or kind, never its id.
  *
  * @param thing The thing.
+ * @param names The species' names in the game's language.
  * @returns A name such as `Deer`, `Pine`, or `Target`.
  */
-export function nameOf(thing: Thing): string {
-  const own = thing.label ?? (thing.shape === 'animal' ? thing.species : thing.shape === 'scenery' ? thing.kind : 'target');
+export function nameOf(thing: Thing, names: KitWords['names'] = game.world.words.en.names): string {
+  const own = thing.label ?? (thing.shape === 'animal' ? names[thing.species] : thing.shape === 'scenery' ? thing.kind : names.target);
   return own.charAt(0).toUpperCase() + own.slice(1);
 }
 
 /** The share of its width a kind of scenery blocks the way with, so a tree's trunk stops the player and its leaves do not. */
 const TRUNKS: Readonly<Partial<Record<SceneryKind, number>>> = { tree: 0.2, pine: 0.2, cactus: 0.35, fence: 1, mountain: 0.7 };
 /** The scenery walked through. */
-const SOFT: ReadonlySet<SceneryKind> = new Set(['bush', 'grass', 'flowers']);
+const SOFT: ReadonlySet<SceneryKind> = new Set([
+  'bush', 'grass', 'flowers', 'sprout', 'wheat', 'carrot', 'tomato', 'pumpkin', 'coin', 'gem', 'heart', 'star', 'cloud', 'fish', 'flag',
+]);
 /** How far around the start a scattered copy keeps clear, in meters. */
 const CLEAR_START = 4.5;
 
@@ -780,6 +940,71 @@ export function seeded(text: string): () => number {
   };
 }
 
+/** A stretch of ground scattered copies keep off, in world meters. */
+export interface Footprint {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+
+/** What each scattered thing keeps off, as {@link keepOff} last found it. */
+const KEPT_OFF = new WeakMap<Thing, readonly Footprint[]>();
+
+/** How far above the ground a thing may start and still have scenery cleared from under it. */
+const OVERHEAD = 2.5;
+
+/**
+ * The ground the placed things take up: each thing but creatures, lights, and scenery scattered
+ * itself, and a path all along its way. A thing overhead takes none.
+ *
+ * @param things The things.
+ * @returns Their footprints.
+ */
+function footprints(things: readonly Thing[]): Footprint[] {
+  const taken: Footprint[] = [];
+  for (const thing of things) {
+    const { shape } = thing;
+    if (shape === 'animal' || shape === 'light' || (shape === 'scenery' && thing.count > 1) || thing.at[1] > OVERHEAD) {
+      continue;
+    }
+    if (shape === 'path') {
+      const course = courseOf(thing);
+      const half = thing.width / 2;
+      for (let along = 0; along <= course.length; along += Math.max(0.5, half)) {
+        const [x, , z] = course.at(along);
+        taken.push({ x0: x - half, x1: x + half, z0: z - half, z1: z + half });
+      }
+      continue;
+    }
+    const { x0, x1, z0, z1 } = columnOf(thing, thing.at[0], thing.at[1], thing.at[2], FLOOR_TOP);
+    taken.push({ x0, x1, z0, z1 });
+  }
+  return taken;
+}
+
+/**
+ * Has every piece of scattered scenery keep off what else was placed, so no flower or tree grows
+ * through a board, a road, or a counter. A footprint as large as half of a scatter's own area is
+ * what it was scattered on, a floor or a lawn, and is not kept off.
+ *
+ * @param things Every thing, as it stands.
+ * @returns The scattered things whose copies changed.
+ */
+export function keepOff(things: readonly Thing[]): Thing[] {
+  const taken = footprints(things);
+  return things.filter((thing) => {
+    if (thing.shape !== 'scenery' || thing.count <= 1) {
+      return false;
+    }
+    const half = (thing.spread[0] * thing.spread[1]) / 2;
+    const own = taken.filter((rect) => (rect.x1 - rect.x0) * (rect.z1 - rect.z0) < half);
+    const before = JSON.stringify(KEPT_OFF.get(thing) ?? []);
+    KEPT_OFF.set(thing, own);
+    return before !== JSON.stringify(own);
+  });
+}
+
 /**
  * The places of a thing's copies: the thing's own place for a `count` of 1, else scattered over its
  * `spread` around it, the start kept clear.
@@ -789,6 +1014,7 @@ export function seeded(text: string): () => number {
  * @returns The copies, their places relative to the thing's.
  */
 export function scatterOf(thing: Thing, spawn: readonly [number, number]): Copy[] {
+  const off = KEPT_OFF.get(thing) ?? [];
   const count = Math.min(LIMITS.scattered, thing.count);
   if (count <= 1) {
     return [{ x: 0, z: 0, turn: 0, scale: 1 }];
@@ -804,7 +1030,14 @@ export function scatterOf(thing: Thing, spawn: readonly [number, number]): Copy[
     }
     copies.push({ x, z, turn: next() * Math.PI * 2, scale: 0.75 + next() * 0.55 });
   }
-  return copies;
+  // Taken out afterwards, so what stays stands where it did.
+  const reach = Math.max(thing.size[0], thing.size[2]) / 2;
+  return copies.filter((copy) => !off.some((rect) => {
+    const x = thing.at[0] + copy.x;
+    const z = thing.at[2] + copy.z;
+    const own = reach * copy.scale;
+    return x > rect.x0 - own && x < rect.x1 + own && z > rect.z0 - own && z < rect.z1 + own;
+  }));
 }
 
 /**
@@ -890,7 +1123,7 @@ export function columnOf(thing: Thing, x: number, y: number, z: number, floorTop
  * @returns `true` where it collides.
  */
 export function isSolid(thing: Thing): boolean {
-  return thing.solid && thing.shape !== 'light';
+  return thing.solid && thing.shape !== 'light' && thing.shape !== 'path';
 }
 
 /** The floor's top: the plane things at a height of 0 stand on. */

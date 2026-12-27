@@ -23,9 +23,9 @@
 # same commands on its workspace and nothing else to read them from.
 #
 # Each run is also written to the session's log, the command first and then
-# what it printed, which is what the session's screen shows (autostart): a
-# person watching the engine sees what the agent is running. The exit status
-# is the script's own.
+# what it printed, for whoever looks into a session; the session's screen shows
+# what the scripts make, never this (autostart). The exit status is the
+# script's own.
 
 set -u -o pipefail
 

@@ -494,7 +494,7 @@ def test_a_script_past_its_time_is_stopped_with_what_it_made_saved_and_the_slowe
 
 
 def test_a_script_that_raises_says_its_line_and_keeps_what_it_made(machine: SimpleNamespace) -> None:
-    script = machine.renders.parent / "broken.py"
+    script = machine.renders.parent / "raises.py"
     script.write_text("import bpy\nbpy.ops.mesh.primitive_monkey_add()\nraise ValueError('no roof')\n")
     made = stopped(machine, "run", script, status=1)
     assert made["script_error"] == "line 3: ValueError: no roof" and made["objects"] == 1 and Path(made["saved"]).is_file()
