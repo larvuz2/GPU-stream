@@ -160,3 +160,8 @@ One enters, V105, so V87 leaves. The order now: V27, V32, V71, V82, V68, **V105*
 
 - **V100**, the Moon and the pea, passed and is next in line, before V87. Three weeks from V93 and V81. The first fifteen do not change.
 - V89, Cleopatra, once it is changed: next in line near V79, and some days from V79, V97, and V108.
+
+## Changed on 27 December at 01:42 UTC
+
+- **V107**, the orange kitchen, passed. The demos to post, in order: V80, V103, **V107**, V91, V95, V99, V88, V83. V107 and V88 are both about color that fools the eye: some days between them.
+- V90, the alarm clock, may enter at about 8 once it is changed: a story with a hero, which the list is short of.

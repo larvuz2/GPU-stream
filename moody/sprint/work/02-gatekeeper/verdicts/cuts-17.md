@@ -33,3 +33,7 @@ Judged at commit `839e2d20` of `claude/sprint-08-editor`, 27 December, 01:33 UTC
 - **V96: fix.** The frame at 0.3 s lies in the middle of the flash: a gray veil over everything, and the words half faded in. Take 0.6 s, where the lightning still stands, the keeper has his colors, and the words are full.
 - **The texts: all six pass.** None says more than its film. In V96's Spanish text "métete" is better as "métete bajo techo", so that nobody asks where.
 - **The calendar holds:** V98 on day 14 three days after V105 is closer than the week I asked for, but the cats leave no other place, and the two films do not look alike in subject. V108's cover shows the first second as it was; the repair changes nothing there.
+
+## The final mixes of V108, V97, and V79
+
+`claude/sprint-07-sound-designer`, 01:41 UTC, at `f8f69c77` (V108) and `85dae282` (V97, V79): each video stream is the maker's, bit for bit, at the commit that passed. -14.0 to -14.1 LUFS, peaks at -2.0 dBTP or lower, no silence. They are final. The first mix of V108, `85dae282`, lay on the older picture; the second replaces it.
