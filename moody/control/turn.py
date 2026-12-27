@@ -251,7 +251,7 @@ PICTURE_NOTE = (
 # so the page offers the way to more credits
 CREDITS_STOPPED = {"message": "You ran out of credits, so this turn stopped.", "limit": "credits"}
 # The same where what is left is a free account's, held for the video it has still to make (`free.hold`)
-VIDEO_KEPT = {"message": "The rest of your free credits is kept for your video. Say the word and I make it.", "limit": "video"}
+VIDEO_KEPT = {"message": "The rest of your free credits is kept for a glimpse of your idea in motion. Say the word and I make it.", "limit": "video"}
 # What the page is shown, once a turn that goes on, of a call refused at a balance of nothing and of a cloud engine or
 # a video refused to an account without a plan or credits bought or granted (`service.Sessions.paid_for`), named in
 # `limit` so the page offers the way on (`agent.Agent.limited`); the second's words are also what a route refusing

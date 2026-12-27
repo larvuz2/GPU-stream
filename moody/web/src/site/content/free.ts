@@ -18,7 +18,7 @@ const { clips, clip_seconds: seconds, clip_resolution: resolution, engine_minute
 const CLIPS =
   clips <= 0
     ? ''
-    : `${clips === 1 ? 'one short video' : `${clips} short videos`} with sound, up to ${seconds} seconds at ${resolution}`;
+    : `${clips === 1 ? 'one short glimpse' : `${clips} short glimpses`} of your idea in motion, a video with sound of up to ${seconds} seconds at ${resolution}`;
 
 /** The free minutes of a live Blender window, as a phrase, or `''` for none. */
 const WINDOW = (minutes.blender ?? 0) > 0 ? `${minutes.blender ?? 0} minutes in a live Blender window` : '';
@@ -30,7 +30,8 @@ const PARTS = [CLIPS, WINDOW].filter((part) => part !== '').join(', and ');
 export const FREE_COVER = PARTS === '' ? '' : `The free credits also cover ${PARTS}.`;
 
 /** What the free credits make, as a phrase. */
-export const FREE_MAKES = clips <= 0 ? 'pictures' : `pictures and ${clips === 1 ? 'one short video' : `${clips} short videos`}`;
+export const FREE_MAKES =
+  clips <= 0 ? 'pictures' : `pictures and ${clips === 1 ? 'a few seconds of video' : `${clips} videos of a few seconds`}`;
 
 /** What the free credits make first, as a phrase. */
 export const FREE_FIRST = `first ${FREE_MAKES}`;
@@ -39,7 +40,7 @@ export const FREE_FIRST = `first ${FREE_MAKES}`;
 export const FREE_START =
   clips <= 0
     ? `They cover your ${FREE_FIRST}; video comes with a plan.`
-    : `They cover your ${FREE_FIRST} with sound; more video comes with a plan.`;
+    : `They cover your ${FREE_FIRST}, with sound; more video comes with a plan.`;
 
 /** How Blender work is made without a machine, which any account has. */
 export const AGENT_BLENDER =
@@ -49,7 +50,7 @@ export const AGENT_BLENDER =
 export const FREE_VIDEO =
   CLIPS === ''
     ? 'Video comes with a plan.'
-    : `A free account makes ${CLIPS}; more video comes with a plan.`;
+    : `A free account gets ${CLIPS}; more video comes with a plan.`;
 
 /** What a free account gets of a live Blender machine. */
 export const FREE_MACHINE =

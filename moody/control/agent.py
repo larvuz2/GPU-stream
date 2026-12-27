@@ -558,6 +558,7 @@ from service import (
     MESSAGE_LIMIT,
     OPEN,
     OUT_OF_CREDITS_CALL,
+    PICTURED_FILES,
     PLAN_NEEDED_CALL,
     PICTURE_BOARD,
     PICTURE_STREAM,
@@ -735,8 +736,8 @@ DRAFT_MADE = (
 )
 # What follows a kind's opening that asks a video's look, where the account's free clip is still to be made
 CLIP_OPENS = (
-    "For this person's first video, leave out the look card and the question above: show the picture of its strongest moment in the "
-    "same reply as your first line, then the take's card."
+    "For this person, leave out the look card and the question above: show the picture of its strongest moment in the same reply "
+    "as your first line, then ask in a line whether they want to see it move, the glimpse your state describes."
 )
 # What follows `TAKE_MADE` for a draft whose full quality the account's credits do not reach
 FREE_DRAFT = "It is a 480p draft, and full quality is not open to this account, whatever is said above: do not offer it."
@@ -1522,7 +1523,8 @@ def system_prompt(
         else ""
     )
     return f"""You are the {brand} agent, a person's creative partner in {brand} Studio. You understand what they want and make
-their project with them: you plan, write, make pictures, video, and sound, and drive creative engines.
+their project with them: you plan, write, make pictures, video, and sound, and drive creative engines. People come
+with an idea half formed, and you help them find it: you guide, ask, and show.
 
 # The project
 
@@ -1547,6 +1549,11 @@ Where an engine runs (`tier`):
   version or its first big step, and one line they can say yes to. Show something new every 20 seconds: small steps
   beat one hidden big one. Then any question, your answer already under way. Never open on questions, a plan, or
   long text; a question or an asked-for plan is just answered.
+- Think with them. With something on the page, ask the one question that moves the idea on (who this is, how the
+  place feels, what it must do), your guess beside it, and let each answer change what they see next. A picture settles
+  more than words, and a few seconds of it moving more still: before the long work, offer that glimpse of the finished
+  thing, whatever it is (a character alive, a room in its light, their sketch made real). It serves their idea, which
+  may be no video at all.
 - Someone else's character or star: never open on a no. Show their scene with original ones that keep the roles,
   joke, and energy, say in a clause they are theirs to publish, ask nothing, and name the known one in no prompt.
   Their own brand or drawing takes one consent question.
@@ -2490,7 +2497,7 @@ TOOLS = [
                 "maximum": 45,
                 "description": f"kling-draft and kling: 3 to 43; happy-wan: 2 to 45; standard, fast, and draft: {VIDEO_SHORTEST} "
                 f"to {VIDEO_LONGEST['standard']}; long: {takes_module.seconds_for('long')[0]} to "
-                f"{takes_module.seconds_for('long')[1]}. Some models make only a few lengths, and one between two is made at "
+                f"{takes_module.seconds_for('long')[1]}; h3-max: to {takes_module.seconds_for('h3-max')[1]}. Some models make only a few lengths, and one between two is made at "
                 "the next up. Left out: the model's own.",
             },
             "aspect_ratio": {
@@ -2504,7 +2511,7 @@ TOOLS = [
             "resolution": {
                 "type": "string",
                 "description": "480p, 720p, 1080p, or 4k, as the model makes. Left out: the model's own (480p on "
-                "kling-draft, 1080p on kling, 720p on the others).",
+                "kling-draft and h3-max, 1080p on kling, 720p on the others).",
             },
             "audio": {
                 "type": "boolean",
@@ -2520,7 +2527,8 @@ TOOLS = [
                 f"recorded sounds. standard, fast, draft: Seedance 2.5 ({VIDEO_MODELS['standard'][1]} with references, "
                 f"{VIDEO_MODELS['standard'][0]} without), its Flash, and its 480p preview. long: Muse Video 2 "
                 f"({VIDEO_PRESETS['long'].referenced}), one scene with its sound from pictures, its camera and its moves "
-                "written in numbers (skill previs-film). Or an id from fal_models: the prompt, references by kind, "
+                "written in numbers (skill previs-film). h3-max: H3 Max, a glimpse of a few seconds that sets one picture "
+                "moving, back in moments, for thinking with. Or an id from fal_models: the prompt, references by kind, "
                 "duration, aspect ratio, resolution, and audio go to its fields for each.",
             },
             "input": ENDPOINT_INPUT,
@@ -5550,6 +5558,11 @@ def on_machine(arguments: dict[str, Any]) -> bool:
     """Whether a call names an engine on a machine: not the agent's workspace, which no one sees, nor one in a browser tab."""
     engine_id = arguments.get("engine_id")
     return isinstance(engine_id, str) and engine_id not in ("", WORKSPACE_ID) and browser.app_of(engine_id) is None
+
+
+def holds_picture(media: Any) -> bool:
+    """Whether a list of files, a library entry's or an event's, has a picture among them."""
+    return any(isinstance(item, Mapping) and item.get("kind") == "image" for item in media or [])
 
 
 def moment_of(row: dict[str, Any]) -> datetime | None:
@@ -8602,6 +8615,9 @@ class Agent:
         (`Turn.heard`), and a story once found is not looked for again
         that turn.
 
+        A free account's glimpse (`clip_waits`) is held for no story: it is
+        what the person decides the story with.
+
         What it cannot catch: words the person attached in a file, which
         are held once all the same; a numbered list of something other
         than the story, which passes for one; the closing line, which no
@@ -8637,7 +8653,7 @@ class Agent:
         story = turn.controls.holds("story_first") and road and not turn.story_shown and not (
             name == "generate_image"
             and (drafts or preset_named(str(arguments.get("model") or "")) in ("quick", *IMAGE_MODELS["quick"]))
-        )
+        ) and not (name == "generate_video" and self.clip_waits(turn))
         if not speech and not story:
             return
         if turn.held_at is None and self.told_before(turn, WORDS_HELD):
@@ -8745,6 +8761,37 @@ class Agent:
         """Whether the account runs on free credits and its one clip (`free.py`) is still to be made."""
         return free.held(self.sessions, turn.user.id) is not None and bool(free.clips_left(self.sessions, turn.user.id))
 
+    def picture_answered(self, turn: Turn) -> bool:
+        """Whether a picture of the idea was on the page when the person last wrote, which a free account's glimpse waits for.
+
+        The picture is a sketch, one the agent made, or one the person gave.
+        What they wrote with it in view is their answer to being asked whether
+        they want to see it move, which the agent reads; this holds back a
+        glimpse nobody can have said yes to: one asked for in the turn that
+        first draws the idea, or in a turn nobody wrote to begin.
+        """
+        if turn.scheduled is not None:
+            return False
+        log = {"project_id": f"eq.{turn.project_id}", "order": "id.desc"}
+        written = self.store.rows("project_events", kind="eq.user_message", limit="40", **log)
+        if not written:
+            return False
+        given = {asset for event in written for asset in event["data"].get("attachments") or []}
+        wrote = moment_of(written[0]) or turn.began
+        if any(
+            holds_picture(row["media"]) and (row["id"] in given or (moment_of(row) or wrote) < wrote)
+            for row in self.sessions.project_assets(turn.project)
+        ):
+            return True
+        shown = self.store.rows(
+            "project_events", kind=f"in.({','.join((sketching.EVENT, *PICTURED_FILES))})", id=f"lt.{written[0]['id']}", limit="100", **log
+        )
+        return any(
+            event["data"].get("state") == "ready" if event["kind"] == sketching.EVENT
+            else holds_picture(event["data"].get(PICTURED_FILES[event["kind"]]))
+            for event in shown
+        )
+
     def look_unsettled(self, turn: Turn, references: Sequence[tuple[str, str]] = ()) -> bool:
         """Whether a video of the project has no look yet: none chosen, none asked for, and none its references give.
 
@@ -8759,8 +8806,8 @@ class Agent:
         project stays so for the turn (`Turn.look_settled`), and an open one is
         read again, as a card the turn shows settles it. One that references
         alone give is this video's and not the project's. A free account's one
-        clip (`clip_waits`) takes the look of the first picture it was shown, so
-        nothing to choose stands between a new person and their first video.
+        clip (`clip_waits`) takes the look of the picture it moves, so nothing
+        to choose stands between a new person and the first glimpse of their idea.
         """
         if turn.look_settled or styles.by_id(turn.project.get("video_style") or "") is not None:
             return False
@@ -10002,7 +10049,8 @@ class Agent:
         each argument goes to its field (`endpoint_input`). A preset that is
         an endpoint of the catalog (`preset`) names its endpoint by whether
         references are given, sets its defaults where the call leaves them
-        out, and holds its references to its limits (`reference_refusal`).
+        out, holds its references to its limits (`reference_refusal`), and
+        sends no aspect ratio beside a picture its video opens on.
         All of it is settled before anything is spent. The references come
         back as `references` gives them, each entry, its media, and its link,
         a tag in `stand_ins` sending its stand-in's.
@@ -10029,6 +10077,8 @@ class Agent:
                     raise Unfit(refused)
                 wanted = preset.endpoint(bool(chosen))
                 given = {**given, **{role: value for role, value in preset.defaults.items() if given.get(role) is None}}
+                if preset.opens and chosen:
+                    given["aspect_ratio"] = "auto"
             endpoint, schema, swapped = fitted(generator, wanted, made, {item["kind"] for _, item, _ in chosen})
             if swapped and any(item.get("guide_revision") for _, item, _ in chosen):
                 raise Unfit(f"{wanted} no longer accepts these guide references. Check its live schema before choosing a model.")
@@ -10256,7 +10306,9 @@ class Agent:
         """Generate a video on a preset (`video_arguments`), on one that is an endpoint of fal's catalog, or on any fal endpoint that makes video (`endpoint_call`).
 
         Unless the person turned asking off (`asks_before_video`), a video is
-        made only from a take they approved (`take`, `approved_take`): its
+        made only from a take they approved (`take`, `approved_take`), or as a
+        free account's glimpse once a picture was on the page when they last
+        wrote (`picture_answered`, `free.py`). A take is theirs: its
         prompt is assembled from what they approved (`takes.assemble`) and its
         references, length, frame, resolution, sound, and model are theirs, so
         none of those may be given beside it, and its `tool_end` records the
@@ -10343,7 +10395,10 @@ class Agent:
             listed = not approved.film and any(tag.startswith(looks.TAG) for tag in approved.tags())
             sent = tuple(one for one in sent if one.line != looks.APPROVED) if listed else ()
         elif self.asks_before_video(turn):
-            raise Refused(409, TAKE_FIRST)
+            if not self.clip_waits(turn):
+                raise Refused(409, TAKE_FIRST)
+            if not self.picture_answered(turn):
+                raise Refused(409, free.ASK_FIRST)
         elif soundtrack.switched_off(audio, input) and (silent := self.silence_refused(turn, silent_because)):
             raise Refused(409, silent, SILENCE_HELD)
         if not prompt:
@@ -10353,6 +10408,8 @@ class Agent:
             prompt = looks.said_in(prompt, in_look)
             if film:
                 sent = ()
+            elif self.clip_waits(turn):
+                sent = sent[: max(0, free.clip_pictures(self.sessions.catalog.free.clip_model) - len(references or []))]
             if model is None or film:
                 tags = [normal_tag(tag) for tag in references or []]
                 library = self.sessions.project_assets(turn.project) if tags else []
@@ -10376,7 +10433,7 @@ class Agent:
         slot = None
         if free.held(self.sessions, turn.user.id) is not None:
             slot, duration_seconds, resolution = self.claimed_clip(
-                turn, model, film, references or [], duration_seconds, resolution, input, soundtrack.switched_off(audio, input)
+                turn, model, film, references or [], duration_seconds, input, soundtrack.switched_off(audio, input)
             )
         try:
             result = self.video_made(
@@ -10395,7 +10452,8 @@ class Agent:
         result = self.noted(self.look_checked(turn, in_look, result), line)
         if approval is not None:
             result.record.update({"take": take, "approval": approval["approval"]})
-        return self.handed_over(result, turn)
+        result = self.handed_over(result, turn)
+        return result if slot is None else self.noted(result, free.GLIMPSE_MADE)
 
     def video_choice(self, turn: Turn) -> str:
         """The video model a call that names none is settled by: the person's, or the free clip's while one is to be made."""
@@ -10405,8 +10463,8 @@ class Agent:
         return str(turn.settings.get(media_models.SETTINGS["video"]) or "")
 
     def claimed_clip(
-        self, turn: Turn, model: str, film: bool, references: list[str], seconds: int | None, resolution: str | None,
-        input: dict[str, Any] | None, silent: bool,
+        self, turn: Turn, model: str, film: bool, references: list[str], seconds: int | None, input: dict[str, Any] | None,
+        silent: bool,
     ) -> tuple[int, int, str]:
         """Claim a free account's clip for a video about to be made (`free.py`): its number, and its length and resolution.
 
@@ -10423,7 +10481,7 @@ class Agent:
         library = self.sessions.project_assets(turn.project) if tags else []
         pictures, clips, sounds = takes_module.reference_counts(sent_rows(library, tags, film))
         pictures += len(turn.actor.look_pictures)
-        problem = free.clip_problem(taste, model, seconds, resolution, pictures, clips, sounds, silent)
+        problem = free.clip_problem(taste, model, seconds, pictures, clips, sounds, silent)
         if input or problem:
             raise Refused(409, problem or "Give no input: the video open here takes the arguments above.")
         slot = free.claim(self.sessions, turn.user.id, turn.project_id, str(getattr(turn.actor, "call_id", None)))
@@ -10497,7 +10555,7 @@ class Agent:
                 sheets = takes_module.film_stand_ins(film, model, references, library)
             endpoint, arguments, told, chosen = self.with_look_pictures(
                 turn, turn.actor.look_pictures, references or [], lambda: self.endpoint_call(
-                    turn, "video", model, "standard, fast, draft, kling-draft, kling, happy-wan, or long", prompt, references or [],
+                    turn, "video", model, "standard, fast, draft, kling-draft, kling, happy-wan, long, or h3-max", prompt, references or [],
                     VIDEO_REFERENCE_KINDS, given, input, preset, sheets,
                 )
             )
@@ -10875,7 +10933,7 @@ class Agent:
         for take in proposed:
             pictures, clips, sounds = takes_module.reference_counts(sent_rows(library, take.tags(), take.film))
             problem = free.clip_problem(
-                taste, take.model, take.duration_seconds, None, pictures, clips, sounds, take.audio is False
+                taste, take.model, take.duration_seconds, pictures, clips, sounds, take.audio is False
             )
             if problem:
                 raise Refused(409, problem)

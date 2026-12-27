@@ -74,7 +74,7 @@ function said(limit: CardLimit, me: Me | null, open: boolean): [string, string] 
       : ['You are out of credits', way];
   }
   if (limit === 'video') {
-    return ['Your video is next', 'The rest of your free credits is kept for it, with sound.'];
+    return ['Your idea in motion is next', 'The rest of your free credits is kept for a short glimpse of it, with sound.'];
   }
   const reached = { budget: 'spending', steps: 'step', time: 'time' }[limit];
   return [
@@ -97,7 +97,7 @@ export function StopCard(props: StopCardProps) {
   const made = (assets ?? []).filter((asset) => asset.section !== GIVEN && asset.media.length > 0);
   const open = canGoOn(limit, me);
   const [title, sentence] = said(limit, me, open);
-  // The free clip is a 480p draft, so its full quality and a longer film are what a plan adds to it.
+  // The free clip is a glimpse of a few seconds, so longer videos in full quality are what a plan adds to it.
   const clipMade = me?.free?.clips_left === 0 && made.some((asset) => asset.media.some((media) => media.kind === 'video'));
   const step = nextStep(props.left, props.plan);
 
@@ -158,7 +158,7 @@ export function StopCard(props: StopCardProps) {
         </>
       )}
       {open || !clipMade || (limit !== 'credits' && limit !== 'plan') ? null : (
-        <p className="mt-4 text-sm text-soft">A plan also opens your clip in full quality, and a longer film.</p>
+        <p className="mt-4 text-sm text-soft">A plan also opens longer videos, in full quality.</p>
       )}
       {step === '' || limit === 'video' ? null : (
         <>
@@ -176,7 +176,7 @@ export function StopCard(props: StopCardProps) {
               onGoOn(goOnWords(limit, step));
             }}
           >
-            {limit === 'video' ? 'Make my video' : 'Continue'}
+            {limit === 'video' ? 'Show me it moving' : 'Continue'}
           </button>
         ) : way === null ? null : (
           <button type="button" className="btn btn-primary" onClick={way.open}>

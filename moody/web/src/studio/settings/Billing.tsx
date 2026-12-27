@@ -319,7 +319,7 @@ function mediaText(me: Me | null): string {
   if (free === null) {
     return 'The images, videos, and sound it makes for you.';
   }
-  const clips = free.clips_left === 1 ? 'one short video' : `${free.clips_left} short videos`;
+  const clips = free.clips_left === 1 ? 'a few seconds of video' : `${free.clips_left} videos of a few seconds`;
   return free.clips_left > 0
     ? `The images and sound it makes for you, and ${clips}. More video needs a plan.`
     : 'The images and sound it makes for you. More video needs a plan.';

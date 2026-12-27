@@ -729,9 +729,10 @@
   rows, written only by the control plane from a paid checkout, the admin's grant, or an old plan invoice, add up to
   more than nothing), checked in the service and the agent before anything is started or charged (`paid_for`), so
   the free sign-up credits pay for a GPU machine or a video only as far as the catalog's `free` opens them
-  (`moody/control/free.py`): a fixed number of short videos by `generate_video`, each claimed as a row of
-  `free_clips` keyed by account and number before anything is submitted, so two calls cannot take one; the full
-  quality of that clip where the balance covers it; and a fixed number of minutes of each app named, on one tier,
+  (`moody/control/free.py`): a fixed number of short videos by `generate_video`, for signed-in accounts alone, each
+  made only once a picture was on the page when the person last wrote and claimed as a row of `free_clips` keyed by
+  account and number before anything is submitted, so two calls cannot take one; the full quality of that clip where
+  its model drafts and the balance covers it; and a fixed number of minutes of each app named, on one tier,
   one machine at a time (the database's account seat), stopped by the reconciler when they are used, never started
   with an API key. Such an account runs on the free model on Moody's keys, subagents and fallback no dearer, and an
   API key drives its agent only on its own Anthropic key or ChatGPT plan. An address at a disposable mail domain

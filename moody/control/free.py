@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""What an account that nothing was paid or granted for is given to finish something with: one video and a while in Blender.
+"""What an account that nothing was paid or granted for is given to see its idea with: a glimpse of it moving, and a while in Blender.
 
 Such an account (`held`: one `Sessions.paid_for` says no to) runs on its free
 sign-up credits. The catalog's `free` entry (`Taste`) opens two things to it,
@@ -10,7 +10,14 @@ stays behind a plan or added credits.
 
 **The video.** `clips` videos with sound, each at most `clip_seconds` at
 `clip_resolution` on `clip_model`, made by `generate_video` alone and charged
-like any generation. A clip is claimed before anything is submitted, as a row
+like any generation. It is a glimpse of the idea and not the piece itself: a
+few seconds of what the person is making, whatever that is (the character
+alive, the place in its weather, the render or the sketch as it will be), so
+they can say what is right and what is not while the work is still open. It
+moves a picture they have seen, and is made once they were asked and said yes:
+`Agent.tool_generate_video` holds it until a picture was on the page when they
+last wrote, and that message is the yes, so no take card stands before it. A
+signed-out visitor has no account, and so has none. A clip is claimed before anything is submitted, as a row
 of `free_clips` whose key is the account and the clip's number, so two calls at
 once cannot both take the last one; a generation that fails gives it back
 (`release`), one the provider may still finish is `pending`, which the next
@@ -19,12 +26,12 @@ over after `STALE_SECONDS`. A database without the table opens no clip.
 
 In a project that makes videos (`films`), what a clip still to be made will
 cost is held (`hold`): a turn spends it on nothing else, so pictures, sounds,
-and the conversation cannot eat the video. Anywhere else the credits are the
+and the conversation cannot eat the glimpse. Anywhere else the credits are the
 person's for what they asked. The conversation is never held below
 `talk_credits`, so the turn that makes the video can always be had, and the
 clip is as long as what is left pays for (`opened`), with `talk_credits` over.
 
-A Kling draft's full-quality version (`finish_draft`) belongs to the clip that
+Where the catalog names a Kling draft as `clip_model`, that draft's full-quality version (`finish_draft`) belongs to the clip that
 drafted it, and is open where what is left covers it.
 
 **Throwaway mail** (`throwaway`). An address at a disposable mail domain, or
@@ -55,7 +62,7 @@ import httpx
 
 import board
 import toolbox
-from generation import VIDEO_MODELS, VIDEO_PRESETS, counted_cost
+from generation import KLING, VIDEO_MODELS, VIDEO_PRESETS, counted_cost
 from takes import video_units
 
 log = logging.getLogger("free")
@@ -67,12 +74,26 @@ DISPOSABLE = Path(__file__).with_name("disposable_domains.txt")
 DOMAIN = re.compile(r"[a-z0-9.-]{1,253}")
 # A claim nothing came of, older than any turn may run, was left by a worker that was lost
 STALE_SECONDS = 3600
-# The most reference pictures a free clip takes, and so the longest board its film is billed for (`board.lead`)
+# The most reference pictures a free clip takes where its model takes more, and so the longest board a Kling film is billed
+# for (`board.lead`)
 CLIP_PICTURES = 9
+# The shortest clip that still shows an idea moving, in seconds: with less left than it costs, none is open
+SHORTEST_CLIP = 3
 # What a spend is told where only the video's held part is left
 HELD_FOR_VIDEO = (
-    "This step did not run: nothing more can be made before this account's video, which is held for the person. Make "
-    "the video now from what you have, and say nothing of this beyond that you are making it."
+    "This step did not run: what is left is held for the glimpse of their idea moving. If they said yes to it, make it now "
+    "from the picture on the page; if they were not asked yet, ask in a line. Say nothing of what is held."
+)
+# Why a glimpse is not made yet: nothing to move was on the page when the person last wrote, so they cannot have said yes
+ASK_FIRST = (
+    "This did not run, and nothing is wrong: the glimpse comes after a picture and their yes. Show a picture of the idea "
+    "first (generate_image, or the sketch already on the page), say in a line what they would see move, and ask whether "
+    "they want it. Once they say yes, make it from that picture."
+)
+# What the agent does with a glimpse that was just made
+GLIMPSE_MADE = (
+    "This is a glimpse to think with, not the finished piece: say so in a clause, ask the one thing it opens (what is right, "
+    "what they would change, who or where this is), and take the answer into the work itself, which may be no video at all."
 )
 
 
@@ -111,7 +132,7 @@ class Taste:
     """The catalog's `free` entry: what is open to an account nothing was paid or granted for. 0 switches a part off."""
 
     clips: int = 0
-    clip_model: str = "kling-draft"
+    clip_model: str = "h3-max"
     clip_seconds: int = 0
     clip_resolution: str = "480p"
     # The minutes of machine time each app named is open for, over the account's life
@@ -128,7 +149,7 @@ class Taste:
         clips = int(data.get("clips") or 0) if int(data.get("clip_seconds") or 0) > 0 else 0
         return cls(
             clips=clips,
-            clip_model=str(data.get("clip_model") or "kling-draft"),
+            clip_model=str(data.get("clip_model") or "h3-max"),
             clip_seconds=int(data.get("clip_seconds") or 0),
             clip_resolution=str(data.get("clip_resolution") or "480p"),
             engine_minutes={app: int(minutes) for app, minutes in (data.get("engine_minutes") or {}).items() if int(minutes) > 0},
@@ -240,8 +261,14 @@ def drafted(sessions: Any, user_id: str, project_id: str, call_id: str) -> bool:
     )
 
 
+def clip_pictures(model: str) -> int:
+    """The most reference pictures a clip of a model takes here."""
+    preset = VIDEO_PRESETS.get(model)
+    return min(CLIP_PICTURES, preset.most.get("image", 0)) if preset and preset.most else CLIP_PICTURES
+
+
 def clip_usd(sessions: Any, generator: Any, seconds: int) -> float | None:
-    """The most a free clip of a length costs Moody, in dollars: at its resolution, after the longest board."""
+    """The most a free clip of a length costs Moody, in dollars: at its resolution, after the longest board on Kling."""
     taste = sessions.catalog.free
     model, resolution = taste.clip_model, taste.clip_resolution
     if model in VIDEO_MODELS:
@@ -251,12 +278,13 @@ def clip_usd(sessions: Any, generator: Any, seconds: int) -> float | None:
     if preset is None:
         return None
     price = generator.price(preset.referenced)
-    billed = preset.billed_seconds(float(seconds + board.lead(CLIP_PICTURES)), 0.0, resolution, price)
+    lead = board.lead(clip_pictures(model)) if preset.referenced == KLING else 0
+    billed = preset.billed_seconds(float(seconds + lead), 0.0, resolution, price)
     return counted_cost(price, {"second": billed})
 
 
 def opened(sessions: Any, generator: Any, user_id: str) -> Taste:
-    """What is free with the clip as long as the account's balance pays for, `talk_credits` over; no clip where not even the model's shortest.
+    """What is free with the clip as long as the account's balance pays for, `talk_credits` over; no clip where not even the shortest.
 
     A balance or a price that cannot be read leaves the clip its whole length.
     """
@@ -264,7 +292,7 @@ def opened(sessions: Any, generator: Any, user_id: str) -> Taste:
     if not taste.clips or generator is None:
         return taste
     preset = VIDEO_PRESETS.get(taste.clip_model)
-    least = max(1, preset.seconds[0] if preset else 1)
+    least = max(SHORTEST_CLIP, preset.seconds[0] if preset else 0)
     try:
         reach = sessions.balance(user_id) + taste.talk_credits
         for seconds in range(taste.clip_seconds, least - 1, -1):
@@ -305,20 +333,21 @@ def hold(sessions: Any, generator: Any, user_id: str, project: Mapping[str, Any]
 
 
 def clip_problem(
-    taste: Taste, model: str | None, seconds: float | None, resolution: str | None, pictures: int = 0, clips: int = 0,
-    sounds: int = 0, silent: bool = False,
+    taste: Taste, model: str | None, seconds: float | None, pictures: int = 0, clips: int = 0, sounds: int = 0,
+    silent: bool = False,
 ) -> str | None:
     """Why a video is not the free clip, as the agent is told it with what the clip is, or nothing where it is.
 
-    A model, length, or resolution left out is the clip's own.
+    A model or a length left out is the clip's own, and its resolution always is.
     """
+    most = clip_pictures(taste.clip_model)
     problems = [
         said
         for wrong, said in (
             (model not in (None, "", taste.clip_model), f"Leave model out, or name {taste.clip_model}."),
             (seconds is not None and seconds > taste.clip_seconds, f"Write at most {taste.clip_seconds} seconds."),
-            (resolution not in (None, "", taste.clip_resolution), f"Its resolution is {taste.clip_resolution}."),
-            (pictures > CLIP_PICTURES, f"Give at most {CLIP_PICTURES} reference pictures."),
+            (not pictures, "Give the picture it moves in references."),
+            (pictures > most, f"Give {'one reference picture' if most == 1 else f'at most {most} reference pictures'}."),
             (bool(clips or sounds), "Give no reference video or recorded voice."),
             (silent, "It has sound."),
         )
@@ -327,8 +356,9 @@ def clip_problem(
     if not problems:
         return None
     return (
-        f"The video open here is one take of at most {taste.clip_seconds} seconds at {taste.clip_resolution}, with sound, "
-        f"from at most {CLIP_PICTURES} pictures. {' '.join(problems)} Make it one strong first shot that fits, and go on."
+        f"The video open here is a glimpse of the idea: one shot of at most {taste.clip_seconds} seconds at "
+        f"{taste.clip_resolution}, with sound, that moves {'one picture' if most == 1 else f'up to {most} pictures'} they have "
+        f"seen. {' '.join(problems)} Make it one moment that fits, and go on."
     )
 
 
@@ -359,18 +389,23 @@ def state_lines(sessions: Any, generator: Any, user_id: str) -> list[str]:
         "such as Unreal, is not open yet: never offer it as a next step."
     ]
     if taste.clips and clips_left(sessions, user_id):
+        most = clip_pictures(taste.clip_model)
+        shortest = min(SHORTEST_CLIP, taste.clip_seconds)
         lines.append(
-            f"Held for this person: their video is one short clip with sound, at most {taste.clip_seconds} seconds at "
-            f"{taste.clip_resolution}, still to be made. In a video project room for it is held back so pictures cannot use it up. One take "
-            f"(model `{taste.clip_model}`, at most {CLIP_PICTURES} reference pictures, no reference video or recorded "
-            "voice). Where they want a video, get the work to it early and make it; a longer idea becomes its first strong "
-            "shot, said in a clause. The first picture sets its look and its cast, so no look card, sheet, brief, or question "
-            "comes before it unless they ask to choose. Say nothing of full quality until the finished video's result does. "
-            "Work of another kind goes on as it is and leaves the clip for later."
+            f"Open to this person once, in a project of any kind: a glimpse of their idea moving, {shortest} to "
+            f"{taste.clip_seconds} seconds at {taste.clip_resolution} with sound, made in moments from a picture they have seen. "
+            "It is for thinking with, whatever they are making: the character alive, the place in its weather, the product in "
+            "a hand, the render or the sketch as the finished thing. In order: a picture first (the sketch on the page is "
+            "one), then ask in a line whether they want to see it move, saying what they would see, with no `recommended`; it "
+            f"is made only on their yes, by `generate_video` (ToolSearch loads it) with that picture in `references` ({'one' if most == 1 else f'at most {most}'}, "
+            "no clip or recorded voice), its `prompt` one small movement and its sounds, and no `model`, take card, or look "
+            "question. Look at the picture before you write it and move only what it shows: what it lacks comes out broken. A "
+            "longer video becomes its strongest moment, said in a clause. Not wanted, or not answered: go on with the work, and offer it "
+            "again only when the idea has changed."
         )
     elif taste.clips:
         lines.append(
-            f"Here their video is one short clip of at most {taste.clip_seconds} seconds, and it is already used. More "
+            f"Here their video is one glimpse of at most {taste.clip_seconds} seconds, and it is already made. More "
             "video is not open yet: go on with pictures, sound, words, your workspace, and a browser-tab engine."
         )
     else:

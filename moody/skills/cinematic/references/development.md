@@ -202,24 +202,23 @@ Its route names the recipe that follows (SKILL.md). Then the storyboard (storybo
 card. Each is shown as it lands. A small slip is said with an offer, never repaired unasked (a sheet with a view missing
 is made again); places have options and a gray camera rehearsal is made (motion-guide.md) only when they ask.
 
-**Where the state says one short clip with sound is held for them**, it is one clip of the strongest moment, made before any
-sheet, place, or score: in place of the message above, one 10-second take that animates `@style` (role `frame`), with no
-`model` and no `film`, on its card:
+**Where the state says a glimpse is open to them**, it comes from `@style` before any sheet, place, or score, and only on
+their yes. In place of the message above, the key picture and one line that asks, in what they would see:
 
 ```text
-show_take(title="Edda lifts the dog", takes=[{"take_id": "first-shot", "title": "Into the lamplight",
-  "duration_seconds": 10, "aspect_ratio": "9:16", "references": [{"tag": "@style", "role": "frame", "note": "The first frame"}],
-  "beats": [{"start": 0, "end": 10,
-    "camera": "Medium-wide from knee height, 28mm, a slow push-in that ends close on the two faces.",
-    "frame": "Foreground lower left, soft: the blue bowl. Center: the woman and the dog. Top right: the great lens.",
-    "action": "She lifts the dog higher into the light; it shakes, water flying, then licks her chin, and she laughs once.",
-    "world": "The lens turns and sweeps warm light across them; rain runs down the black panes; her loose sleeve swings.",
-    "sound": "Storm wind, rain on glass, the dog's shake, one low laugh, a single cello note rising."}],
-  "standing": {"look": "Hyper-realistic live action: true skin and wool, fine film grain, sharp where the eye goes."}}])
+Here she is, lifting the dog into the lamplight. Want to see it move for a few seconds, the lens turning and the storm at the glass?
 ```
 
-On Generate, `generate_video(take="first-shot")`; the work goes on with what is open (references, storyboard, the rest
-of the film prepared), with no more video.
+On their yes, one small movement of what the picture already shows, with its sounds, and nothing the picture lacks:
+
+```text
+generate_video(references=["@style"], duration_seconds=5, prompt="She lifts the dog a little higher into the light; it shakes,
+water flying, and licks her chin. The great lens turns and sweeps warm light across them; rain runs down the black panes. A slow
+push-in. Storm wind, rain on glass, one low laugh. No music, no words on screen.")
+```
+
+Hand it over as a glimpse, ask what they would change, and take the answer into the story and the cast; the work goes on with
+what is open (references, storyboard, the rest of the film prepared), with no more video.
 
 ## The double reference
 

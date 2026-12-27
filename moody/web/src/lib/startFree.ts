@@ -22,7 +22,7 @@ import type { PlanChoice } from './offers';
 export const START_FREE = `Start with ${creditCount(catalog.signup_credits)} free credits, no card needed. ${FREE_START}`;
 
 /** The same in a shorter line, for the sign-up form: on the smallest phones each row it takes pushes the form's button down. */
-export const SIGN_UP_FREE = `${creditCount(catalog.signup_credits)} free credits, no card: ${FREE_MAKES}. ${catalog.free.clips <= 0 ? 'Video' : 'More video'} needs a plan.`;
+export const SIGN_UP_FREE = `${creditCount(catalog.signup_credits)} free credits, no card: ${FREE_MAKES}. ${catalog.free.clips <= 0 ? 'Video' : 'More'} needs a plan.`;
 
 /**
  * What the sign-up form says under its title.

@@ -85,8 +85,8 @@ A new cinematic production starts with the `cinematic` skill's
 [opening](../cinematic/references/development.md), which holds all it needs, so nothing else is read
 for it: the brief, the key picture, and the look card, then the story, its key picture, and a face for each lead on one
 card the person locks, in under five minutes; then the references,
-the storyboard, and the take on its card, with nothing to approve in between (where one video with sound is held for
-them, its clip from the key picture comes first). A camera rehearsal is made only when the person asks
+the storyboard, and the take on its card, with nothing to approve in between (where the state says a glimpse is
+open to them, the key picture is offered moving first). A camera rehearsal is made only when the person asks
 for one, after the storyboard.
 
 - **Sound is part of the work from the first plan.** Anything that moves (a film, an explainer, an

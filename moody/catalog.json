@@ -5,8 +5,8 @@
   "signup_credits": 300,
   "free": {
     "clips": 1,
-    "clip_model": "kling-draft",
-    "clip_seconds": 10,
+    "clip_model": "h3-max",
+    "clip_seconds": 5,
     "clip_resolution": "480p",
     "engine_minutes": {
       "blender": 15

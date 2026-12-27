@@ -103,7 +103,7 @@ export function nextStep(left: readonly string[] | undefined, plan: readonly Pla
  */
 export function goOnWords(limit: CardLimit, step: string): string {
   if (limit === 'video') {
-    return 'Make my video now.';
+    return 'Yes, show me it moving.';
   }
   return step === '' ? 'Continue from where you stopped.' : `Continue from where you stopped: ${step}`;
 }
