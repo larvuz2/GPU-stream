@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 27 (27 December, 05:55 UTC). A hundred and seven videos have passed; the target was forty. All have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 27 (27 December, 05:47 UTC). A hundred and seven videos have passed; the target was forty. All have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 

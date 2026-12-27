@@ -22,7 +22,7 @@
 
 ## Done
 
-- The queues three times, the last at 05:55 UTC for hour 28: V127 and V129 closed; G51, S33, T45 new; P57 and T44 done. T44: no new last line says "that cartoon".
+- The queues three times, the last at 05:47 UTC for hour 28: V127 and V129 closed; G51, S33, T45 new; P57 and T44 done. T44: no new last line says "that cartoon".
 - **K34**, pushed after the Scout had begun, so still open, asks the Scout for up to four stories in `stories-4.md`: the Motion designer has two facts left, the Shader artist one story and one fact, and new films may be begun until 22:21 UTC.
 - `for-gus.md` and `styles.md` brought up to date.
 
