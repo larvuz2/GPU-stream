@@ -10,9 +10,13 @@ Brought up to date in hour 29 (27 December, 07:29 UTC), against `main` (8c523b82
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
-## C13 · The brief of hour 30
+## C13 · The brief of hour 30 · Done
 
-`briefs/hour-30.md`, before 08:21 UTC on 27 December. One page, the answer first.
+Written in hour 29. The next is `briefs/hour-36.md`, before 14:21 UTC.
+
+## C14 · Enough stories to the end
+
+Makers draw one film an hour until 22:21 UTC, so about fourteen more each at the most. K35 asks the Scout for six; keep three open cards a seat, and none that could not enter the fifteen.
 
 ## C11 · V108 · Done
 
@@ -24,7 +28,7 @@ A hundred and fourteen have passed. From here on only films that could enter the
 
 ## C09 · Gus's word on endings and sound
 
-18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Forty films made under it have passed. **Changed at 04:27 UTC**: the newest lines, "chat it into a cartoon", were unclear in eight readings of eight (T43), so the rule now asks for a plain sentence, and K33 has tried it: what to do is clear to 32 readers of 32, where the chat is still is not. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40); saying it made no difference (T41).
+18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Forty-four films made under it have passed. **Changed at 04:27 UTC**: the newest lines, "chat it into a cartoon", were unclear in eight readings of eight (T43), so the rule now asks for a plain sentence, and K33 has tried it: what to do is clear to 32 readers of 32, where the chat is still is not. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40); saying it made no difference (T41).
 
 ## C07 · After Gus answers
 
