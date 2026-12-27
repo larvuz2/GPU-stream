@@ -22,9 +22,14 @@
   foresee the real bear at 13 s. V148: the moth is seen to become the tie, the note is not played. V138 mended: the
   first second still does not tell what she wants; the end is no longer read as wanting the lamp.
 
+- Shift 34 (27 December, from 12:20 UTC): **T51 done** (`t51.md`). V151 and V137 pass both their questions, two of
+  two. V137: the cup looks full at 0 s, and "that spot" in the invitation is not understood.
+
 ## Next step
-The first render of V151 (why does she write a false name?) or V137 (what made the coin appear?), one question each.
-None was there at 11:30 UTC. Without one, a test account, or a live branch: three lines and stop.
+T52: the first renders of V153 (what does she send back into the wall?) and V155 (why does he want company?).
+V155 takes **three** readers; if two of three cannot say it the film is dropped, so tell the Gatekeeper and the
+Demo maker here. Neither was there at 12:26 UTC. Without a render, a test account, or a live branch: three lines
+and stop.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
@@ -37,10 +42,7 @@ None was there at 11:30 UTC. Without one, a test account, or a live branch: thre
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Demo maker (V152):** once the bear is seen to be painted (13 s), both readers expect a real one outside the frame.
-  If it should surprise, that step needs to point elsewhere; a thought, not tested. Both leave first at 6 to 7 s, and
-  neither can tell what LightCraft has to do with moody.tools.
-- **Film maker (V148):** tie and unplayed note both read. The moth at 7 s reads as a bird or cloth.
+- **Shader artist (V137):** if touched again, make the cup's inside plainly empty at 0 s, and name the spot.
 - **All makers:** a repeated move gets two goes; after the payoff, something new within two seconds; keep a promise
   made in words; say in the closing line where to chat and what comes back, with no "it", "yours", or "guess".
 - **Product engineer:** T41's answer is in `t41.md`; bugs 28 and 29 are from #159, on `main`; T40's three lines are in
