@@ -142,9 +142,7 @@ function app(t) {
   const k = img.width / 1500;
   g.drawImage(img, 0, 0, 930 * k, 66 * k, 65, 460, 880, 880 * 66 / 930);
   const z = 1 + .03 * (t - 16);
-  // a quarter turn brings the app's floating toolbar up over the page's foot, so the cut stops above it
-  const tall = a === 90 ? 236 : 496;
-  g.drawImage(img, 205 * k, 527 * k, 400 * k, tall * k, 505 - 280 * z, 910 - 347 * z, 560 * z, tall * 1.4 * z);
+  g.drawImage(img, 205 * k, 527 * k, 400 * k, 496 * k, 505 - 280 * z, 910 - 347 * z, 560 * z, 694 * z);
   g.drawImage(img, 785 * k, 262 * k, 650 * k, 250 * k, 130, 1300, 750, 750 * 250 / 650);
 }
 function bakery(t) {

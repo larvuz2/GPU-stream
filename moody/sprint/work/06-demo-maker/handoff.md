@@ -24,7 +24,8 @@
 - V142: the cook's cheek lines can read as whiskers. No fresh reader was asked whether both faces are seen at once,
   or whether "the king wants that cook" makes the laugh's blame clear: the cook is never shown before the poster.
 - V142: seconds 3 to 6 are only the angry king stamping. The window that laughs has a face of its own.
-- V142: the app's selection handles cover parts of the face while it turns. They are the real window.
+- V142: the app's selection handles cover parts of the face while it turns. They are the real window, and its
+  floating toolbar shows under the page at the quarter turn.
 - No source page was opened.
 
 ## Next
