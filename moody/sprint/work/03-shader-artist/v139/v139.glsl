@@ -113,6 +113,11 @@ void captain(vec2 p, int mood, float t, vec3 coat) {
     }
     if (mood == 6) { hf = vec2(0.032, 0.070); hb = vec2(-0.052, 0.070); chin = 0.012; lean = -0.010; shut = 1.0; }
 
+    if (mood == 7) {
+        float s = sin(t * 9.0);
+        hb = vec2(-0.080, 0.185 + 0.012 * s); hf = vec2(0.082, 0.190 - 0.012 * s);
+        ff = vec2(0.090, 0.066 + 0.006 * s); lean = -0.014; mouth = 1.0; brow = 1.0; shut = 0.0; eyeX = 1.0;
+    }
     vec2 hip = vec2(lean * 0.3, 0.062);
     vec2 chest = vec2(lean, 0.118);
     vec2 head = vec2(lean * 1.4, 0.163 + chin * 0.4);
@@ -163,7 +168,7 @@ void captain(vec2 p, int mood, float t, vec3 coat) {
     inked(coat, min(limb(p, sh, e, 0.016, 0.013), limb(p, e, hf, 0.013, 0.011)));
     inked(vec3(1.0, 0.80, 0.28), length(p - mix(e, hf, 0.82)) - 0.012);
     float hand = min(length(p - hf) - 0.012, limb(p, hf, hf + vec2(0.014, 0.001), 0.0058, 0.0048));
-    if (mood == 1) for (int i = 0; i < 4; i++) {
+    if (mood == 1 || mood == 7) for (int i = 0; i < 4; i++) {
         // an open hand, fingers spread, so that it is read as alarm and nothing else
         float a = 0.5 + 0.55 * float(i);
         hand = min(hand, limb(p, hf, hf + 0.024 * vec2(cos(a), sin(a)), 0.0050, 0.0040));
@@ -345,6 +350,13 @@ vec3 side(vec2 uv, float t, float px) {
     float far = 0.075 + 0.004 * sin(p.x * 17.0 - t * 1.4) - p.y;
     paint(mix(vec3(0.16, 0.48, 0.74), vec3(0.45, 0.76, 0.88), sat(1.0 - far * 18.0)), -far);
     paint(vec3(0.85, 0.96, 1.0), max(-far + 0.012, abs(fract(p.y * 55.0) - 0.5) / 55.0 - 0.0015) + 0.02 * step(noise(vec2(p.x * 22.0 + t * 1.6, floor(p.y * 55.0))), 0.68));
+    // a barrel the ship passes whole
+    vec2 behind = vec2(1.0);
+    if (t < 3.34) {
+        float along = mix(-0.34, 0.50, (t - 0.1) / 2.2);
+        vec2 k = turn(0.14 * sin(t * 5.0)) * (p - vec2(sx + along, 0.028 + 0.008 * sin(t * 4.0)));
+        behind = k;
+    }
     int mood = t < 0.25 ? 0 : t < 1.7 ? 1 : t < 3.3 ? 4 : t < 3.6 ? 1 : t < 5.9 ? 2 : t < 7.2 ? 3 : t < 11.2 ? 2 : t < 13.8 ? 4 : t < 15.1 ? 5 : t < TAUT + 0.4 ? 2 : 6;
     ship(p - vec2(sx, 0.0), t, furl(t), mood, vec3(0.62, 0.30, 0.20), vec3(0.90, 0.24, 0.20), vec3(0.86, 0.14, 0.16));
     // a red buoy, fixed: the ship slides past it stern first
@@ -356,8 +368,21 @@ vec3 side(vec2 uv, float t, float px) {
         inked(LINE, limb(b, vec2(0.0, 0.05), vec2(0.0, 0.11), 0.005, 0.004));
         inked(vec3(1.0, 0.8, 0.2), length(b - vec2(0.0, 0.115)) - 0.013);
     }
+    if (t < 3.34 && abs(behind.x) < 0.1) {
+        inked(vec3(0.66, 0.40, 0.18), sdEll(behind, vec2(0.064, 0.054)) + 0.0);
+        paint(LINE, max(sdEll(behind, vec2(0.064, 0.054)), min(abs(behind.x - 0.028), abs(behind.x + 0.028)) - 0.006));
+    }
     // the ship's wake opens to the right, since it is going left, and to the left once it is towed
-    float going = t < 11.0 ? 1.0 : t > TAUT + 0.5 ? -1.0 : 0.0;
+    if (t < 3.34) {
+        // heaped up where the ship is pushing, which is its stern
+        for (int i = 0; i < 7; i++) {
+            float fi = float(i);
+            float a = fract(t * 2.3 + hash(vec2(fi, 31.0)));
+            vec2 o = vec2(sx - 0.285 - 0.05 * a * hash(vec2(fi, 8.0)) - 0.004 * fi, 0.004 + 0.075 * a * (1.0 - a) + 0.006 * sin(fi));
+            inked(vec3(0.97, 1.0, 1.0), length(p - o) - 0.034 * (1.0 - 0.6 * a) * (1.0 - 0.07 * fi));
+        }
+    }
+    float going = t < 3.34 ? 0.0 : t < 11.0 ? 1.0 : t > TAUT + 0.5 ? -1.0 : 0.0;
     if (going != 0.0) {
         float d = (p.x - sx - (going > 0.0 ? 0.30 : -0.28)) * going;
         if (d > 0.0 && d < 0.4) paint(vec3(0.95, 0.99, 1.0), abs(p.y - 0.008 - 0.012 * sin(d * 60.0 - t * 9.0) * d * 3.0) - 0.008 * (1.0 - d / 0.4));
@@ -523,7 +548,7 @@ vec3 fleet(vec2 uv, float t, float px) {
         // the sheets of far ships are thicker in their own units, so that they do not break up
         gPx = px / sc;
         float cheer = 23.9 + 0.45 * float(k);
-        ship(l, t + 0.7 * float(k), 1.0, t > cheer && t < cheer + 1.3 ? 1 : k == 0 ? 6 : (k % 2 == 1 ? 2 : 6), hull, stripe, k == 0 ? vec3(0.86, 0.14, 0.16) : 0.45 + 0.40 * cos(6.283 * (hash(vec2(float(k), 11.0)) + vec3(0.0, 0.33, 0.67))));
+        ship(l, t + 0.7 * float(k), 1.0, k == 0 && t > 27.7 ? 7 : (k == 1 || k == 2) && t > 27.7 ? 1 : t > cheer && t < cheer + 1.3 ? 1 : k == 0 ? 6 : (k % 2 == 1 ? 2 : 6), hull, stripe, k == 0 ? vec3(0.86, 0.14, 0.16) : 0.45 + 0.40 * cos(6.283 * (hash(vec2(float(k), 11.0)) + vec3(0.0, 0.33, 0.67))));
         gPx = px;
         // its foam and its shadow on the water
         gC = mix(gC, vec3(0.90, 0.98, 1.0), sat(0.5 - sdEll(uv - at.xy - vec2(0.0, -0.035 * sc), vec2(0.34, 0.016 + 0.004 * sin(t * 4.0 + float(k))) * sc) / px) * 0.85);
@@ -542,7 +567,7 @@ vec3 fleet(vec2 uv, float t, float px) {
     // the lost boot comes up ahead of them all, where it has been going
     float rise = ease(27.5, 28.1, t);
     if (rise > 0.0) {
-        vec2 at = vec2(0.30, -0.52) + vec2(0.012 * sin(t * 3.0), mix(-0.10, 0.0, rise) + 0.02 * sin(3.14159 * sat((t - 27.5) / 0.9)));
+        vec2 at = vec2(0.22, -0.53) + vec2(0.012 * sin(t * 3.0), mix(-0.10, 0.0, rise) + 0.02 * sin(3.14159 * sat((t - 27.5) / 0.9)));
         vec2 l = (uv - at) / 1.5;
         gPx = px / 1.5;
         boot(l, t);

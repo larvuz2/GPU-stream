@@ -23,7 +23,8 @@
  "seconds": 30.0,
  "sound": "draft",
  "events": {
-  "the sail cracks full, the ship goes backward past the buoy": "0.4",
+  "the sail cracks full, the ship goes backward, foam at the stern": "0.4",
+  "a barrel passes the whole ship, stern to bow": "0.1 to 2.3",
   "he hauls on a line to get more sail": "1.7 to 3.3",
   "the ice and its penguin go by the other way": "3.3 to 6.4",
   "he stamps and his boot flies off": "6.3",
@@ -37,6 +38,7 @@
   "down the whole mountain of ice": "18.5 to 21.5",
   "the fleet is seen": "21.5 to 23.8",
   "captains cheer down the line": "23.9 to 28.5",
+  "the captain sees his boot: arms up, socked foot over the rail": "27.7 to the end",
   "the penguin hides behind a flipper": "25.8 to 27.5",
   "the lost boot comes up ahead of them all": "27.5",
   "invitation": "23.4 to 28.2",

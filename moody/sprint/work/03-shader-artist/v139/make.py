@@ -74,8 +74,9 @@ def overlay(t: float) -> Image.Image:
     for (start, _, caption, _), off in zip(LINES, UNTIL):
         alpha = ramp(t, start - 0.1, off, 0.15)
         for row, text in enumerate(caption.split("|")):
-            word(300 + 74 * row, text, CAPTION, WHITE, alpha)
-    word(560, "moody.tools", ADDRESS, LIME, ramp(t, 28.3, 99.0))
+            # the second line stands in the water, clear of the sail and the captain
+            word((1400 if start == 4.2 else 300) + 74 * row, text, CAPTION, WHITE, alpha)
+    word(374, "moody.tools", ADDRESS, LIME, ramp(t, 28.3, 99.0))
     return picture
 
 
@@ -185,7 +186,7 @@ def encode(clip: Path, mix: Path) -> None:
     encoder = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", str(FPS), "-i", "-", "-i", mix,
          "-map", "0:v", "-map", "1:a", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-         "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-maxrate", "2900k", "-bufsize", "5800k",
+         "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-maxrate", "2700k", "-bufsize", "5400k",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", str(SECONDS),
          "-movflags", "+faststart", MEDIA / "V139.mp4"],
         stdin=subprocess.PIPE,
