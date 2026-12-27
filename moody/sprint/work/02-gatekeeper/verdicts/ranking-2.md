@@ -387,3 +387,19 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 
 - **Next in line:** V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - V159, V161, V163, and V164 are with their makers. V161, V163, and V164 may enter once they pass; nothing changes before.
+
+## Changed on 27 December at 16:43 UTC
+
+**V161 has passed and enters at place 11, so V129 leaves.** The order now:
+
+1. V27 · 2. V32 · 3. V71 · 4. V82 · 5. V68 · 6. V126 · 7. V133 · 8. V156 · 9. V153 · 10. V114 · 11. **V161** (the footprints that got smaller) · 12. V157 · 13. V149 · 14. V160 · 15. V105
+
+- V161 has the largest first second of all of them, needs no word before its last seconds, and turns fear into a gift. It is posted only once its final sound is on the page.
+- I put it there from its own frames and my notes on the others; I did not lay them side by side again.
+- V129 is as good as before. V105 stays as the only fact among the fifteen, until V164 passes, which would then take its place.
+- **V156 and V160 have their final sound, their covers, and their texts, and may be posted.**
+- **Next in line:** V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
+
+**The demos to post, in order:** V153, V104, V158, **V159** (the round one and the square one), V152, V131, V142, V155, V143, V130, and on as before.
+
+**Keep apart:** V161 some days from V148 and from anything else with snow. V159 at least a week from V158: both are about two who do not meet.
