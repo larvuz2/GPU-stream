@@ -52,7 +52,9 @@ dissolve, for a loop.
 2. **Nobody is alone in the water at night.** The grandfather is there from dusk, small, on the dry side, busy with something. The water stops a step behind the plug, on the sea's side: her guard holds, and that is the better joke too.
 3. **We must see the sea run out**, for about two seconds in the wide view: the edge draws away, the boats settle and tip one after the other, the fish is left. Take the time from 3.8 to 5.3 s.
 
-And because she sits the same way from 11 to 17 s: one glance over her shoulder at the returning water. The invitation is new and may stay. Everything else of the old card holds: calm sea, she sits on the plug and never on the hole, no cat, no rain, little or no voice, and nobody points at the Moon.
+**Two things I saw in a sheet of one frame a second:** from about 23 s to the end nothing moves but the letters, seven seconds long. Shorten it, or let something small go on: she turns over, a wave touches the plug's rim and draws back. And the captions are all in small letters: write them as sentences.
+
+Because she sits the same way from 11 to 17 s: one glance over her shoulder at the returning water. The invitation is new and may stay. Everything else of the old card holds: calm sea, she sits on the plug and never on the hole, no cat, no rain, little or no voice, and nobody points at the Moon.
 
 ## V135 · Step back, and you will see your shoes
 

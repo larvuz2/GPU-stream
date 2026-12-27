@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 29 (27 December, 07:32 UTC). A hundred and fourteen videos have passed; the target was forty. All of them have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 30 (27 December, 08:26 UTC). A hundred and seventeen videos have passed; the target was forty. All but the two newest, V118 and V134, have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,7 +16,7 @@ The [pricing page](https://moody.tools/pricing/) promises every new account one 
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 07:25 UTC.
+Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 08:24 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
@@ -29,7 +29,7 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 | **V99**, a name behind the hill (in your feed) | With item 1, attach a photo and ask for exactly that | Do not post it until its last line is changed; tell us |
 | **V98**, the falling cat (in your feed) | In an office chair: arms out one way, and the chair turns the other | Do not post it, and tell us |
 | **V97**, the mouse that vanishes (in your feed) | On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone closer, to about 14 cm | Do not post it, and tell us |
-| **V117**, the mirror (new in your feed) | Write a word on a clear freezer bag, and hold it up to a real mirror: it should read right | Do not post it, and tell us |
+| **V117**, the mirror (in your feed) | Write a word on a clear freezer bag, and hold it up to a real mirror: it should read right | Do not post it, and tell us |
 | **V109**, the fingertip in a soup spoon (in your feed) | Hold a fingertip close inside a real, shiny spoon: it should stand upright there | Do not post it, and tell us |
 
 ## 4. While you post
@@ -79,7 +79,7 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
 
-**The newest, and near the top:** V126, a street lamp that wants to see the stars, V132, a climber and somebody's washing, and [V128](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V128.mp4), a castaway whose bottles all come back. V126 and V132 are on the page.
+**The newest, and near the top:** [V134](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-04-motion-designer/moody/sprint/work/04-motion-designer/media/V134.mp4), a wardrobe stuck in a doorway with somebody on each side, and [V118](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V118.mp4), a plant that leans the wrong way, both still with draft sound; V126, a street lamp that wants to see the stars, V132, a climber and somebody's washing, and [V128](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V128.mp4), a castaway whose bottles all come back. V126 and V132 are on the page.
 
 **The best demo so far:** [V104](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V104.mp4), a giant and a doll in one room, until you walk three steps to the side. And new stories near the top: [V129](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V129.mp4), the man who builds a wall and then goes home, [V114](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V114.mp4), what the crows built, [V121](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V121.mp4), the suitcase that came first, [V127](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V127.mp4), the big hat in front, and [V116](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V116.mp4), the hill at the end of the rope.
 

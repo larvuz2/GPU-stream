@@ -6,25 +6,25 @@
 
 # Which styles pass
 
-Checked in hour 29 (27 December; the newest verdict is of 07:25 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and seventeen first verdicts: 31
-passed, 85 were sent back, 1 was dropped. Eighty-four second verdicts: 76 passed, 8 were sent back again, and seven of those passed at the third. That makes 114. V119 waits for its third, for one line, and V118 for its second.
+Checked in hour 30 (27 December; the newest verdict is of 07:56 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. A hundred and twenty-one first verdicts: 31
+passed, 89 were sent back, 1 was dropped. Eighty-six second verdicts: 78 passed, 8 were sent back again, and all eight passed at the third. That makes 117. V110, V131, and V133 wait for their second.
 
 | Style | First try | Second try |
 | --- | --- | --- |
-| Shader explainers and loops | V01, V03, V96, V113 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V126 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125 pass; V126 fix, then pass |
+| Shader explainers and loops | V01, V03, V96, V113 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125, V126, V133 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78, V81, V85, V86, V92, V93, V100, V109, V112, V117, V125 pass; V126 fix, then pass |
 | Shader visualizers | V04 fix, V07 fix | V04 pass, V07 pass |
-| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102, V129 pass; V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V114, V118, V121, V128 fix | V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V114, V121, V128 pass |
+| Code film | V25, V32, V55, V60, V66, V67, V68, V71, V75, V82, V102, V129 pass; V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V110, V114, V118, V121, V128 fix | V27, V29, V30, V33, V49, V74, V94, V98, V105, V90, V114, V118, V121, V128 pass |
 | Blender | V26, V28, V31 fix | V26 fix, for one line, then pass; V28, V31 pass |
 | Bold words | V14 fix, V21 fix | V14 pass, V21 pass |
 | Map story | V13, V20, V79, V120 fix; V43, V53, V77, V108 pass | V13 pass; V20 fix, for one label, then pass; V79 fix, then pass; V120 pass |
 | Whiteboard | V16 fix, V46 pass | V16 pass |
 | Chart story | V17, V89 fix | V17 fix, then pass; V89 pass |
 | Paper theater | V18, V23, V87, V97, V101, V123, V132 fix | V18 pass, V23 pass, V87, V101, V123, V132 pass; V97 fix, then pass |
-| Shadow play | V24, V70, V116 pass; V19 fix, V48 fix, V61 fix, V127 fix | V19 pass, V48 pass, V61 pass, V127 pass |
+| Shadow play | V24, V70, V116 pass; V19 fix, V48 fix, V61 fix, V127 fix, V134 fix | V19 pass, V48 pass, V61 pass, V127 pass, V134 pass |
 | Paper explainer | V62 pass | |
 | Evidence board | V15 drop, V45 fix | V45 pass |
 | Game demo | V42, V104 fix | V42, V104 pass |
-| Demo drawn full frame, without a chat | V57, V58, V80, V83, V99 pass; V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V119, V130 fix | V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V130 pass; V119 fix, for one line |
+| Demo drawn full frame, without a chat | V57, V58, V80, V83, V99 pass; V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V119, V130, V131 fix | V56, V59, V72, V73, V88, V91, V95, V103, V107, V111, V115, V130 pass; V119 fix, for one line, then pass |
 | Split-chat demo | V41 pass; V35 to V40 and V54 fix | V35, V36, V37, V39, V40, V54 pass; V38 fix, then pass |
 
 ## What it says so far
@@ -47,7 +47,7 @@ passed, 85 were sent back, 1 was dropped. Eighty-four second verdicts: 76 passed
 - **Since 17:52 UTC Gus keeps every style**, so nothing below is a stop any longer, only a record of what ranked low with us. The chart story comes back as V89.
 - Loops without anybody in them were stopped too: V09 and V10 are dropped, V06 is the one we need. So are visualizers (V11), and split chats: V72 and V73 make V41 and V37 again without one.
 - The numbers are small. At hour 24 no style is stopped, by Gus's word; the queues lean to code films, to facts with somebody in them, and to demos of a real app.
-- **Under Gus's rule of 18:00 UTC**: forty-six films judged. V75, V82, V96, V99, V102, V108, V113, V116, and V129 passed at once; the rest at the second try, V79, V97, and V126 at the third; V118 and V119 are open.
+- **Under Gus's rule of 18:00 UTC**: fifty films judged. V75, V82, V96, V99, V102, V108, V113, V116, and V129 passed at once; the rest at the second try, V79, V97, V119, and V126 at the third; V110, V131, and V133 are open.
 - **What frames once a second do not show**: a hand that reads as a rude gesture (V82), an ear cut in two (V95). Both went past the maker, the Showrunner, and the tester; enlarging hands, ears, and faces is now in the makers' rules.
 - **An invitation can be false.** "No camera fits in a lock" (V94) was praised twice before anybody asked. The Launch lead reads the last lines as claims now.
 - **Facts told as stories now enter at once**: V105 (the spaghetti) at 6, V102 (butter side down) at 7, V98 (the falling cat) at 8, V92 at 9, V93 at 14, each when it came in. Each gives the viewer something to do or to look for the same day, and each has somebody in it. That is the kind to make in the second half.
@@ -62,3 +62,5 @@ passed, 85 were sent back, 1 was dropped. Eighty-four second verdicts: 76 passed
 - **The act itself is left out.** The last five sent back share one fault: the thing the story turns on is not seen to happen. A bottle leaves an empty hand and a mast flies by itself (V128), a door does not open and a curtain vanishes (V126), the block is missing while it is carved (V119), the hand is in the air while the words say it is in the water (V123). List the acts of a film first, and look at each one at ten frames a second. V123 and V128 passed as soon as it was shown.
 - **What somebody wants must be seen before what they do.** V126's lamp shuts its eye to see a star, but no star shows before the lid falls, so four readers in two rounds saw a lamp dozing off (`t45.md`, `t46.md`). It passed as that other story.
 - **A question asked aloud wants its answer.** V125 asks "so why is it warm?", and never says: both readers name that first. If the reason cannot be said truthfully, ask what happens next instead.
+- **The world moves and the people stand.** V110, V131, and V133 came back in one hour for the same reason: two children in one pose for half the film, a woman whose coat and frown never change, a girl who sits alike from 11 to 17 s. In V134 and V118, which passed that hour, the bodies push, bend, and carry. Give each turn of a story its own pose before drawing anything else.
+- **Waiting for the verdict pays.** V134 was drawn, judged three times, and passed within one shift, because maker and Gatekeeper read each other's branches. But two renders, of V118 and V134, were made minutes before the verdict they should have answered: fetch it before rendering again.
