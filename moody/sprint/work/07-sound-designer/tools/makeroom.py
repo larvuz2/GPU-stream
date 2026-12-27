@@ -27,6 +27,8 @@ from scorecheck import ebu
 
 RATE, HOP = 48000, 480
 UNDER_SPEECH, BETWEEN = 13.0, 4.0
+# a card with sharp strikes sets these: the master's aim before the limiter in LUFS, and the limiter's ceiling
+TARGET, CEILING = -13.8, 0.76
 
 
 def levels(x: np.ndarray, window: int) -> np.ndarray:
@@ -65,9 +67,9 @@ def main(film: str, bed_path: str, voice_path: str, out: str, *dips: str) -> Non
     with tempfile.TemporaryDirectory() as name:
         raw, wav = Path(name) / "raw.wav", Path(name) / "mix.wav"
         soundfile.write(raw, mix, RATE, subtype="FLOAT")
-        gain = -13.8 - ebu(str(raw))[0]
+        gain = TARGET - ebu(str(raw))[0]
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af",
-                        f"volume={gain:.2f}dB,alimiter=limit=0.76:attack=3:release=60:level=false", "-ar", str(RATE), wav], check=True)
+                        f"volume={gain:.2f}dB,alimiter=limit={CEILING}:attack=3:release=60:level=false", "-ar", str(RATE), wav], check=True)
         # a picture near the 12 MB a file may weigh leaves the sound less room
         for rate in ("192k", "128k"):
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", film, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy",

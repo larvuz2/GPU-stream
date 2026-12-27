@@ -1,0 +1,38 @@
+{
+  "card": "V126",
+  "title": "The lamp that looked up",
+  "style": "Shader film, a fable with no narrator: a street lamp with one eye wants to see past its own haze; the haze is the true sum of the lamps' light",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you know a story where a lamp sees the stars by putting out its own light.",
+  "cta": {
+    "angle": "swap",
+    "words": "Who do you leave a light on for? Chat about that night owl, watch their cartoon.",
+    "at": 22.5
+  },
+  "claims": [],
+  "credits": [
+    "Painted with distance functions; the integral of 1/d^2 along a ray is the textbook form, and no code was taken.",
+    "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+    "Instruments: the factory's band.py with the MuseScore General soundfont (MIT)",
+    "Steps, stumble, lids, door, and switch: recorded drums of that soundfont and samples of Sonic Pi (CC0)"
+  ],
+  "seconds": 29.2,
+  "sound": "final",
+  "events": {
+    "her steps": "0.3 to 5.2, 6.4 to 7.0, 8.1 to 12.4",
+    "the lid sinks, one star": "2.0 to 3.1",
+    "the lid lifts a crack, the star drowns": "3.75 to 4.15",
+    "it shuts again, the star is back": "4.6 to 5.05",
+    "she trips": "5.35 to 6.0",
+    "it lights again, ashamed": "6.3 to 8.3",
+    "it lights her way up the street": "8.1 to 13.0",
+    "she waves, the door opens, she steps in, it shuts": "12.6, 13.0, 13.3 to 14.0, 14.3",
+    "her window lights, she draws the curtain, it goes out": "14.5, 15.3 to 16.1, 16.35",
+    "it looks up and closes its eye": "17.0 to 19.5",
+    "the other lamps close, one by one": "20.3 to 23.0",
+    "invitation": "22.5 to 27.3",
+    "meteor": "25.6 to 26.3",
+    "moody.tools": "26.8 to the end"
+  },
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v126.py <empty folder>"
+}

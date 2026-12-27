@@ -21,15 +21,16 @@ from pathlib import Path
 
 import numpy as np
 
+import makeroom
 from finalmix import RATE, deliver, fit, open_film
 from struck import strike
 from v129 import trimmed
 
-COMMIT = "03431f58"
+COMMIT = "7e8ae751"
 SECONDS = 29.2
-WALKS = ((0.3, 3.3), (4.35, 4.95), (6.1, 12.4), (13.3, 14.0))
+WALKS = ((0.3, 5.2), (6.35, 6.95), (8.1, 12.4), (13.3, 14.0))
 # each lid's second and how loud the maker made it
-LIDS = ((2.4, 1.0), (4.3, 1.3), (18.0, 0.8), (20.3, 0.7), (21.2, 0.6), (21.8, 0.5), (22.3, 0.5), (24.7, 0.4))
+LIDS = ((2.0, 0.7), (3.75, 0.6), (4.65, 1.0), (6.3, 1.3), (18.0, 0.8), (20.3, 0.7), (21.2, 0.6), (21.8, 0.5), (22.3, 0.5), (24.7, 0.4))
 
 
 def things(band) -> np.ndarray:
@@ -39,7 +40,7 @@ def things(band) -> np.ndarray:
     for start, end in WALKS:
         for index, at in enumerate(np.arange(start, end, np.pi / 6.4)):
             band.place(total, step, at, -24 - 2 * (index % 2))
-    band.place(total, band.hit("drum_tom_lo_soft", 0.8, 0.5), 4.0, -16)
+    band.place(total, band.hit("drum_tom_lo_soft", 0.8, 0.5), 6.0, -16)
     lid = strike(band, "triangle", 0.8, 0.25)
     for at, loud in LIDS:
         band.place(total, lid, at, -24 + 20 * np.log10(loud))
@@ -67,7 +68,9 @@ def main(work: Path) -> None:
     voice = fit(np.stack([line, line], axis=1) * scale, count)
     # the maker lays the score 0.55 under the voice; `room` in `deliver` does the ducking
     bed = fit(make.music(work), count) * 0.55 * scale + things(band)
-    deliver(work, "V126", trimmed(voice), bed, dips=((23.45, -4.0),))
+    # the maker's level is met only with a little more gain ahead of the limiter
+    makeroom.TARGET = -13.3
+    deliver(work, "V126", trimmed(voice), bed)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The final sound of a motion designer's card: their voice and score built apart, lightened, and mixed again.
 
-    /opt/moody-tools/bin/python motionmix.py V79|V97|V108|V116|V120|V123|V127 <empty work folder> [maker's commit]
+    /opt/moody-tools/bin/python motionmix.py V79|V97|V108|V116|V120|V123|V127|V132 <empty work folder> [maker's commit]
 
 The maker's own steps (`remake.sh` without the picture) rebuild `voice.wav` and `bed.wav`, so that the music can
 be held under the voice by `makeroom.py`, which keeps their picture bit for bit. A phone speaker plays little
@@ -13,7 +13,9 @@ the last word does.
 
 Two places the maker's score leaves open are filled: V108's page meets the sea at 10.7 s with no sound of its own
 (a short run down the dulcimer and a slow drum splash, as no recording of water is at hand), and V97's held chord
-has died away before "Gone?" (a soft held cello and viola carry it there). Needs what `drawnbeds.py` needs, and `cutroom`.
+has died away before "Gone?" (a soft held cello and viola carry it there). V132's wind is filtered noise, and no
+recording of wind is at hand, so the music carries the climb without it; its one electronic sample gives way to a
+recorded drum (`RECORDED`). Needs what `drawnbeds.py` needs, and `cutroom`.
 """
 
 from __future__ import annotations
@@ -26,13 +28,20 @@ from pathlib import Path
 import numpy as np
 import soundfile
 
+import makeroom
 from makeroom import main as master
 
 CLONE = "/tmp/sprint"
 SEAT = "04-motion-designer"
 RATE = 48000
 DIPS = {"V123": ("9.0:-9",), "V108": ("27.9:-4",), "V120": ("15.0:-4",), "V127": ("16.0:-7", "24.5:-6")}
-SHELF = {"V79": -6.0, "V97": -6.0, "V108": -2.0, "V116": -2.0, "V120": -2.0, "V127": -2.0, "V123": -2.0}
+SHELF = {"V79": -6.0, "V97": -6.0, "V108": -2.0, "V116": -2.0, "V120": -2.0, "V127": -2.0, "V123": -2.0, "V132": -2.0}
+# what a maker's `bed.py` synthesizes, and what it is given instead
+RECORDED = {"V132": (("    air,\n", "    0 * air,\n"), ('hit("elec_pop", 0.7, 0.3)', 'hit("drum_tom_hi_soft", 1.3, 0.3)'))}
+
+# cards whose drum strikes come out of the AAC encoder above the limiter's ceiling
+CEILINGS = {"V132": 0.62}
+TARGETS = {"V132": -13.0}
 
 
 def git(*arguments: str) -> bytes:
@@ -87,6 +96,11 @@ def main(card: str, work: Path, ref: str = f"origin/claude/sprint-{SEAT}") -> No
         steps.append(["/opt/moody-tools/bin/python", "pause.py", folder])
     steps.append(["cutroom", "motion", "time", folder, "--voice", folder / "voice.wav", "--script", folder / "script.txt",
                   "--words", folder / "voice.motion.json"])
+    score = (folder / "bed.py").read_text(encoding="utf-8")
+    for synthesized, recorded in RECORDED.get(card, ()):
+        assert synthesized in score, synthesized
+        score = score.replace(synthesized, recorded)
+    (folder / "bed.py").write_text(score, encoding="utf-8")
     steps.append(["/opt/moody-tools/bin/python", folder / "bed.py"])
     for step in steps:
         subprocess.run(step, check=True, cwd=base, stdout=subprocess.DEVNULL)
@@ -97,6 +111,8 @@ def main(card: str, work: Path, ref: str = f"origin/claude/sprint-{SEAT}") -> No
     voice, bed = work / "voice.wav", work / "score.wav"
     shelved(folder / "voice.wav", voice, SHELF[card], samples)
     shelved(folder / "bed.wav", bed, SHELF[card], samples)
+    makeroom.CEILING = CEILINGS.get(card, makeroom.CEILING)
+    makeroom.TARGET = TARGETS.get(card, makeroom.TARGET)
     master(str(film), str(bed), str(voice), str(work / f"{card}.mp4"), *DIPS.get(card, ()))
 
 
