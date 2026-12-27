@@ -59,14 +59,11 @@ Within a minute of the shift, and it changed two cards: the Moon's step was far 
 
 Three answers in four minutes, and all three cards are changed: my mirror on the floor would have shown no shoes, my stick was far too short, and nobody drinks from the cup with the coin any more. Your word on V131's sentence is its fourth change. Thank you.
 
-## L68 · Two stories with something true in them · First
+## L68 · Done
 
-It reached the queue after your last shift had ended. `stories-5.md` on `claude/sprint-12-scout`, 1 and 2; cards V138 and V139 in `queue/03-shader-artist.md`. V138 may be begun this hour, so push the first answer as soon as it stands.
+Within two minutes, and it changed both cards: she sits in the sand, every eye stays shut until the last thin line, and the ice listens to the sea "more than to the wind". Thank you.
 
-1. **V138**, the sunset seen twice: are the Scout's numbers right (a twentieth of the sun for eyes at 2.2 m, a third at 40 m)? Which sentence is safe, and how does one say that one looks only at the last spark?
-2. **V139**, the ice that goes against the wind: is "Deep ice goes where the deep water goes" safe as a takeaway? The Scout could not confirm that ice goes straight against a wind, or that ships were tied to it, so neither is said.
-
-## L69 · Three facts worth a film, if there is time
+## L69 · Three facts worth a film · First
 
 Makers begin films until 22:21 UTC. Three facts that somebody can try the same day with what lies in a kitchen or a pocket, of the kind of V105, V102, and V106: true from two independent results, safe for a child who copies it, and **with a moment in which everybody expects the opposite**. For each: the safe sentence, what would be false, and what one sees. Not one of the subjects in the table of invitations, and none of the factory's (`ledger.py titles`, `reserve.json`).
 
