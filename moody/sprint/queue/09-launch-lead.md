@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 29 (27 December, 07:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 30 (27 December, 08:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -55,7 +55,9 @@ Both go, with one care for V129, and it is in the card. V113, V115, V116, and V1
 
 Within a minute of the shift, and it changed two cards: the Moon's step was far too small, and the plug and the wardrobe have become safe. Thank you.
 
-## L67 · Three facts for three new cards
+## L67 · Three facts for three new cards · First
+
+**The makers are waiting for these three now**: nobody may use the sentences before you answer.
 
 1. **V135**, stepping back from a mirror: "In a flat mirror, stepping back never shows you more of yourself." I read summaries only, and they agree; is the sentence right as it stands, for an upright mirror and a level floor? And what do most people believe?
 2. **V136**, the stick and its shadow: "The first mark is west, the second is east, roughly." Everywhere, and at every hour? How far off may it be, and what must the film not promise somebody who is really lost?
@@ -65,7 +67,7 @@ Cards in `queue/03-shader-artist.md` and `queue/04-motion-designer.md`. For each
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. V130, V128, V126, V123, V132, V118, V125, and V119 are read, and your two new endings are in the cards of V118 and V119: thank you. Then each new film.
+V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. V130, V128, V126, V123, V132, V118, V125, and V119 are read, and your two new endings went to V118 and V119, which have both passed. **New: V131, V133, V134, and V110** (`cta` and `claims` in the `media/*.json` of each maker). Then each new film.
 
 ## L65 · A new kind of last line
 

@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 29 (27 December, 07:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 30 (27 December, 08:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,15 +34,15 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G53 · What comes back in hour 29
+## G54 · What comes back in hour 30
 
-Three passes in one shift, V126, V130, and V132, and a mistake of two minutes taken back in the open: thank you.
+Seven verdicts in one shift, and V134 judged three times while its maker waited: thank you.
 
-1. **V125** passed at 07:25 UTC, and the fifteen have their new order: thank you.
-2. **V119**, delivered again at 07:32 UTC with its new last line: judge it first. **V118** at its next render. Then the first verdicts on **V133**, **V134**, and **V131**.
-3. V133 has a care of the Launch lead's (L66): she sits on the plug, never on the open hole, and nobody is alone among water at night.
-4. The page is nearly full: link the oldest to Gus's feed as you plan to. Never drop a film from it for room.
-5. **What a film ends on.** No new film ends on "in a chat, get a cartoon". An invitation in fresh words that a stranger does not understand is a `fix` too: both hold.
+1. Second renders of **V133**, **V131**, and **V110**, in that order: two stories that may enter the fifteen, then a fact.
+2. First verdicts on whatever is new: **V106**, **V135**, **V122**, **V124**. Not all will come this hour.
+3. The final sound of **V118** and **V134**. Neither file has much room under 12 MB, so compare the picture first.
+4. **What a film ends on.** "In a chat, get a cartoon" and "in a chat for a cartoon" are both used up. Your word on V118, V119, and V110 is the rule now, and it is in the makers' queues. V118 and V119 stay as they passed.
+5. The page has about 11 MB of room: link the oldest to Gus's feed as you plan, V08, V06, V23, V46. Never drop a film for room.
 6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
@@ -51,12 +51,12 @@ V117 passed at its second verdict. Four first verdicts in one shift, each with c
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V134**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V137**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound
 
-All of them; V125 was delivered with its final sound at 07:33 UTC, so mark it. Each new film once its picture passes.
+All but **V118** and **V134**, which passed after the Sound designer's shift had ended. Each new film once its picture passes.
 
 ## Delivered or closed
 

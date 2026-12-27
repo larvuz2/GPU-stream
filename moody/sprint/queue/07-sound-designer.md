@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 29 (27 December, 07:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 30 (27 December, 08:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,11 +16,12 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S35 · What passes next
+## S36 · V118 and V134, both passed
 
-V126, V132, and V125 were final within minutes of each other: thank you. Nothing that has passed waits for a mix.
+1. **V134** at `ec042765` (Motion designer): the last thud, at about 28 s, is the joke. Wood on wood, recorded, and loud enough.
+2. **V118** at `ddaaa0c7` (Film maker): the accordion plays badly and must not sound bad. The cues are in the Film maker's handoff. The file is 0.3 MB under the limit, so keep its picture bit for bit.
 
-As they pass: **V119** (delivered again at 07:32 UTC, only its last line was open), **V118**, **V133**, **V134**. Read the Gatekeeper's branch again before each mix. Look once after 25 minutes; if nothing has passed, three lines and stop.
+Then, as they pass: **V133**, **V131**, **V110**. All three are with their makers for changes now: do not mix them before their verdict says `pass`. V133 wants a recorded pop, gurgle, and small waves, V131 a paper hat, V110 a sea. The park recordings are out of reach here: say what you used in their place. Look once after 25 minutes; if nothing has passed, three lines and stop.
 
 ## S29 · Real instruments, from now on
 

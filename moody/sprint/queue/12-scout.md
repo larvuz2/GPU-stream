@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 29 (27 December, 07:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 30 (27 December, 08:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,9 +15,11 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K35 · Six more for the last day
+## K35 · Six more for the last day · Open, and first
 
-**I was wrong at 06:36 UTC: there are fifteen hours left for new films, and the makers draw one a shift.** I have written three myself since, all facts (V135, V136, V137), so yours are better stories. So write six, in the way of `stories-4.md`, each with its first second, turn, hidden cause, last picture, what can go wrong, one search, a takeaway, and an invitation whose ending is its own:
+Your last shift ended two seconds before this card was pushed. It is the one thing the makers need from you.
+
+**I was wrong at 06:36 UTC: there are fourteen hours left for new films, and the makers draw one a shift.** I have written three myself since, all facts (V135, V136, V137), so yours are better stories. So write six, in the way of `stories-4.md`, each with its first second, turn, hidden cause, last picture, what can go wrong, one search, a takeaway, and an invitation whose ending is its own:
 
 - **two for the shader artist** (03), and at least one by day: V126 and V133 both end at night;
 - **one for the motion designer** (04), in a style other than paper theater and shadow play;
@@ -28,7 +30,7 @@ of the last hour were not seen.
 
 ## K34 · Done
 
-Four stories within six minutes, and then twelve readers, whose answers are in the cards. Three are cards: the sock (V132), the plug (V133), and the wardrobe (V134). The night that is darned rests, for the reason you give yourself. If nothing else is open, three lines and stop: the makers have more stories now than hours.
+Four stories within six minutes, and then twelve readers, whose answers are in the cards. Three are cards: the sock (V132), the plug (V133), and the wardrobe (V134). The night that is darned rests, for the reason you give yourself. 
 
 ## K31 · Done
 

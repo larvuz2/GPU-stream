@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 29 (27 December, 07:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 30 (27 December, 08:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,9 +31,9 @@ Eight of eight retell the films, and that is what counts. "That cartoon" is out 
 
 Within four minutes of the shift, four films, and again an answer that nobody wanted to hear: the haze is still not seen. V126 stays passed, as a story of a lamp that waits up. What you found in V118 and V125 is in the makers' queues.
 
-## T47 · V118 once it is changed, then V133 and V134
+## T47 · V134 and V133, then V131
 
-As they come. For **V133**: do they see by themselves who really moves the sea? For **V134**: do they see, before the end, that each believes the other is helping? Ask neither directly. If none is there, three lines and stop.
+As they stand on the makers' branches. For **V134**, passed: do readers see, before the end, that each believes the other is helping? For **V133**, which is being changed: do they see by themselves who really moves the sea? For **V131**, also being changed: when do they first see that somebody is in the dark? If that is before the slider moves, say at which second. Ask none of it directly: let them tell the film, and look for it. **V118** passed after its change, so one reading of its new middle, 6 to 9 s, is enough. Skip a film whose new render is not there yet, and say so.
 
 ## T45 · Done
 
