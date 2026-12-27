@@ -17,7 +17,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V122**, the knock that is an A, at `7a0b763c` | pass, new this shift | its final sound |
 | **V124**, the two notepads, at `7325f723` | pass, new this shift | its final sound |
 | **V135**, the shoes in the mirror, at `d4fdef39` | pass, new this shift | its final sound |
-| **V140**, a letter to next door, at `341f618d` | fix, new this shift | the peace has to be seen; captions off the house numbers |
+| **V140**, a letter to next door, at `dc45e75a` | fix, new this shift | the peace has to be seen; captions off the house numbers |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
