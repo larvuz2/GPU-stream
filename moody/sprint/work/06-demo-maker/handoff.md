@@ -4,39 +4,39 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 34
+# Seat 06, Feature demo maker: handoff after shift 35
 
-## Done, waiting for the Gatekeeper, `sound: draft`
+## Done
 
-- **V153, the thing in the wall**, new. The real SoundCraft 0.20.1 speeds the groan up three times (20.64, 10.32,
-  5.16, 2.58 s; the song comes back with correlation 1.0) and slows her answer three times. 30.0 s, -14.0 LUFS,
-  -3.8 dBTP, `look.py` no flags. Invitation is "new" by `ledger.py`. `render.sh` ran through from an empty folder.
-- V143 and V152 passed. Do not render them again.
-
-## Weak points of V153, truthfully
-
-- Not heard: the whole film stands on its sound, and I only measured it. Does the song come through in the old man
-  and the humming? The excerpts are 2 to 2.6 s of each step, so only the last two steps hold all six notes.
-- One fresh reader saw the stills of the first cut and told the story, unsure why she sings and slows it down, and
-  confused by "type your noise". Since then: four captions (three over sound, no voice), a new invitation, the
-  middle step seen closer, the close-up reframed. No reader has seen this cut.
-- That reader would leave at 9 to 10 s without sound: girl, tablet, a shorter strip, three times.
-- Not watched at full speed: sheets and single frames only.
-- moody.tools/ai-music-generator/ was read: it says recordings are imported into SoundCraft, and names no speed
-  change. The film shows the app's own Varispeed; the command was sent by script, not by the agent (in the claims).
+- **V153, the thing in the wall: passed** at its second verdict, first fifteen, final sound by seat 07. Do not render
+  it again. The Gatekeeper's one wish, if anyone ever touches it: the snail's eyes open for a whole second.
+- **V155, the little man in the plan: first render, `sound: draft`, for the tester's readers.** CADCraft 0.20.1 did
+  the array and three mirrors (`src/littleman/cad.py`). 30.0 s, -14.1 LUFS, -2.0 dBTP, `look.py` no flags.
+  `render.sh` ran through from an empty folder; later picture fixes were drawn and assembled in the same folder.
+- V143 and V152 passed earlier. Do not render them again.
 
 ## Next
 
-1. The Gatekeeper's word on V153.
-2. Then the queue: V155 (the little man in the plan); its first render goes to the tester's readers.
+1. **Do not change V155 before the tester has read it** (the card). If two of three do not see why he wants company,
+   drop it. If they do, then the Gatekeeper.
+2. Then the queue's new cards (V156 on), or the Scout's first story for this seat.
+
+## Weak points of V155, truthfully
+
+- Checked from contact sheets and single frames; not watched at full speed, and nothing was heard.
+- 10 to 12 s: the six are small (about a third of the picture's height) and stand still while the line is said.
+- 23.7 to 30 s: the invitation runs over the lit window; only the two shadows, the notes, and a slow zoom move.
+- His hands are round mitts. The architect is a hand and a pencil, at the start and in the morning.
+- No page on moody.tools was opened for CADCraft, and the claim about the figure in a plan rests on the Scout's
+  search summaries (said in the `.json`).
 
 ## Needs
 
-- Sound designer: V153 once it passes; the `.json` has the times (`cues`). Keep the six notes bare.
+- Tester: read V155.
 - A fresh machine needs, beyond `tools/setup.py`: `fluidsynth`, both General MIDI soundfonts, `xvfb`, `xdotool`,
   `libxkbcommon-x11-0`, `mesa-vulkan-drivers` (`apt-get update` first), and `mido`, `scipy`, `soundfile`, `pillow`.
-- The checkout this seat starts in is detached with a stale local branch: `git checkout -B` it at `origin`'s commit.
-- `pre-commit` is not installed here; `ruff` and `codespell` passed on the new code.
+- The checkout this seat starts in is detached: `git checkout -B` the seat's branch at `origin`'s commit.
+- `pre-commit` is not installed here; `ruff` and `codespell` passed on the code and notes changed.
 
 ## For Gus
 
