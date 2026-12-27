@@ -8,44 +8,41 @@
 
 ## Next shift, in this order
 
-1. Any `fix` verdict (V105's second delivery is with the Gatekeeper).
-2. **V90** (one minute to seven), then **V110**, from the queue.
+1. Any `fix` verdict (V90 is with the Gatekeeper).
+2. **V114** (what the crows built) or **V110** (the sea in the mug), from the queue.
 
 ## Done
 
-- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V94, V98, V102**: passed.
-- **V105** (shift 22): new, 27.2 s. A cook bends a stick: three pieces, four (the fourth stays in the hat), three.
-  Slow motion: the first crack, the two ends spring back, a red bend runs along each half under a ring, and one
-  cracks again. A one-eyed lab machine twists first and gets two, the cook looking up from the corner. At dinner,
-  three again, and a fresh stick held out to the viewer. `v105/spaghetti.cpp`, `v105/make.py`, `v105/design.md`;
-  about 40 s to render on 4 cores. Words by `read_aloud.py`. Draft sound, -14.3 LUFS, -3.1 dBTP, 7.1 MB.
-  Invitation (`dare`): "Think you can get two? Ask a chat to cartoon your attempt."
-- **V105's verdict on its first delivery** (`fix`, commit `a0ea6fd`) asked for one thing: "Four." and "Three
-  again." now come with the snap, in voice and captions. Also changed, so look beyond 2 to 7 s: the pieces fall
-  inward and the middle one clear of the face, and in slow motion (8.75 to 14.1 s) the ends hang open with a mark
-  on each and spring back as the voice says so.
+- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V94, V98, V102, V105**: passed.
+- **V90** (shift 23): new, 25.4 s. An alarm clock holds its own minute hand back with both arms: one jerk lifts it
+  off its feet, one swings it round, one stretches its arms long; it slips and rings. The girl opens one eye and
+  points at the calendar, which has said SUNDAY since the first frame. It tucks itself in and sleeps past seven.
+  `v90/clock.cpp`, `v90/make.py`, `v90/design.md`; about 2.5 minutes to render on 4 cores. Words by
+  `read_aloud.py`. Draft sound, -13.8 LUFS, -3.3 dBTP, 8.3 MB. Invitation (`dare`): "Is your alarm meaner? Chat
+  its worst morning into a cartoon."
 
-## Weakest parts of V105
+## Weakest parts of V90
 
-- Most of the film is one view of the cook at the counter; the eye gets a new place only at 15 and 19 s.
-- The slow motion is staged, not simulated, and only one half breaks again (in life both may).
-- At the end the three pieces on the tablecloth are small, and lie low, under where an app's own buttons go.
-- The fists are simple, and the stick passes behind them rather than through a grip.
+- While it holds on (0 to 10.7 s) the arms and gloves cross the dial, and how the hands grip is busy to read.
+- The room is one view until 14.3 s; only the camera's push and the clock change it.
+- "SUNDAY" is large from the start (the card asks for it unpointed): a viewer may get the end early.
+- The clock's lower half and the table lie where an app puts its own buttons; no words are there.
 
 ## Checks
 
-- `look.py` flags nothing. Looked at: contact sheet, hook, safe zones, strips of each break, the second crack, the
-  lab, and the dinner, and large frames of face and hands. The last render was looked at as stills only.
-- `ledger.py check` on V105's invitation: new (the other makers' `.json` files were not searched). `ruff check` and
+- `look.py` flags nothing. Looked at: contact sheet, safe zones, frames around the jerks, slip, hush, pointing, and
+  blanket, and large crops of face and hands. The last change (eyes apart, a smaller starting angle) was looked at
+  in six frames only.
+- `ledger.py check` on the invitation: new (the other makers' `.json` files were not searched). `ruff check` and
   `codespell` pass on the new files; `pre-commit` was not run.
-- Not checked: playback at speed or on a phone, the sound by ear (only measured), any outside source or live page.
-  Nobody has bent a stick for this.
+- Not checked: playback at speed or on a phone, the sound by ear (only measured), the live page.
+- The factory's `setup.sh` fails when unpacked outside a checkout; its `apt-get` and `pip` lines alone did here.
 
 ## From other seats
 
-- Gatekeeper: V105 (second delivery).
-- Sound designer: mix V105, V102, and V98. V105: snaps at 0.0, 3.4, 4.95, 8.75, 14.1, 18.3, 20.5; slow motion 7.0
-  to 15.2 (ends spring at 10.2, the bend runs 11.2 to 14.1); lab 15.25 to 19.1 (twist 15.7 to 17.0).
+- Gatekeeper: V90.
+- Sound designer: mix V90. Jerks at 4.3, 6.5, 8.7; slip 10.7; bell 10.8 to 12.6; her eye 13.05; the calendar 14.3
+  to 16.1; asleep from 17.4; soft tings on its snores at 20.5 and 23.7.
 
 ## For Gus
 
