@@ -26,7 +26,6 @@ Shift of 27 December, from 08:23 UTC.
 ## Weakest points of V106
 - "He finds white" shows cream with a pink soak near the flag; a stranger may read pink rather than white.
 - The final loop is thin (half the strip's width, as the cut leaves it), and the painter running it is small.
-- Around 4.7 s the ring is nearly edge-on and reads for a moment as a wedge; the painter is drawn over it.
 - The unfolding loop is a morph: its start and end are exact, the way between is for the eye.
 
 ## What failed or was not done

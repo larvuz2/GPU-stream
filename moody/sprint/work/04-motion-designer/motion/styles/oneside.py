@@ -121,10 +121,10 @@ class View:
                     self.at * (1 - a) + other.at * a)
 
 
-def follow(s: float, scale: float, at=(540, 1010)) -> View:
+def follow(s: float, scale: float, at=(540, 1010), lean: float = 52) -> View:
     """The view that keeps the painter at `s` upright at `at`."""
     place_, along, up = frame(s)
-    tilt = math.radians(52)
+    tilt = math.radians(lean)
     f = np.stack([along, up, np.cross(along, up)], 1)
     g = np.stack([(1, 0, 0), (0, math.cos(tilt), math.sin(tilt)), (0, -math.sin(tilt), math.cos(tilt))], 1)
     return View(g @ f.T, place_, scale, at)
@@ -161,7 +161,7 @@ def quads(view: View, grid: np.ndarray, s_of: np.ndarray, sp: float, keep: np.nd
         else:
             color = CREAM * (0.66 + 0.36 * max(0.0, lit[i, j]))
             if (s + TAU) % (2 * TAU) < sp:
-                soak = 0.17 if (s + TAU) % (2 * TAU) < 0.75 else 0.05
+                soak = 0.15 if (s + TAU) % (2 * TAU) < 0.7 else 0.0
                 color = color * (1 - soak) + RED * soak
         poly = np.array((p[i, j], p[i + 1, j], p[i + 1, j + 1], p[i, j + 1]))
         edges = []
@@ -423,7 +423,8 @@ def draw(t: float) -> np.ndarray:
         near = follow(sp, keys(t, (0, 1000), (SET_OUT - 0.2, 940), (SET_OUT + 1.4, 430), (ROUND_ONE - 0.5, 430),
                                 (ROUND_ONE + 0.5, 800), (ON_AGAIN, 860), (ON_AGAIN + 0.9, 430)),
                       (keys(t, (0, 470), (SET_OUT, 470), (SET_OUT + 1.4, 540), (ROUND_ONE, 540), (ROUND_ONE + 0.5, 470),
-                            (ON_AGAIN, 470), (ON_AGAIN + 0.9, 540)), keys(t, (0, 1330), (SET_OUT, 1330), (SET_OUT + 1.4, 1090))))
+                            (ON_AGAIN, 470), (ON_AGAIN + 0.9, 540)), keys(t, (0, 1330), (SET_OUT, 1330), (SET_OUT + 1.4, 1090))),
+                      keys(t, (3.8, 52), (4.6, 74), (5.2, 74), (6.0, 52)))
         view = near.blend(hero(-0.4 + 0.2 * (t - ROUND_TWO), 390, (540, 960)), span(t, ROUND_TWO + 0.1, ROUND_TWO + 1.0))
         items = ring_items(view, sp + 0.04)
         stood, _, up = frame(sp)
@@ -487,7 +488,7 @@ def draw(t: float) -> np.ndarray:
             here = view.pix(view.cam(opened(np.array(run), np.array((GAP + HALF) / 2), lam)))
             a = span(t, CTA - 0.5, CTA + 0.3)
             foot = np.array((250, 1560)) * (1 - a) + here * a - (0, 260 * math.sin(math.pi * a))
-            painter(img, foot, 330 - 100 * a, t, a, (0.9, 0.2), 0, 0.0)
+            painter(img, foot, 330 - 55 * a, t, a, (0.9, 0.2), 0, 0.0)
     return img
 
 
