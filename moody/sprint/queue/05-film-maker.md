@@ -63,7 +63,7 @@ After this, you know that the best thing somebody does tonight may be the thing 
 ## V147 · The man and the stone
 
 Code film and a story, after V148. `stories-6.md`, 1: all of it first. A man pushes a round stone up a hill, and at the top it always rolls down again, away from the small swept pedestal with a ribbon that waits for it. The day it stays, the village below looks up in alarm: **it has been grinding their flour.** He looks at the ribbon, at the baker with the empty tray, and gives it one finger. In his pocket is a bread roll, still warm.
-**Show the act once, close:** the stone in the trough, the grain that bursts, white flour coming out. And the stone is a little whiter each time he pushes it past us, and nobody mentions it. We see the baker's hand put the roll in his pocket in round 3. A pose for each round, never the same push twice; nobody stands in the stone's way. Never "new", and never the name of the old tale. Angle: `callback`.
+**Show the act once, close:** the stone in the basin at the foot of the hill, the grain that bursts, white flour coming out. And the stone is a little whiter each time he pushes it past us, and nobody mentions it. We see the baker's hand put the roll in his pocket in round 3. A pose for each round, never the same push twice; nobody stands in the stone's way. Never "new", and never the name of the old tale. Angle: `callback`.
 After this, you know that work that comes to nothing up here may be bread down there. Done: `media/V147.mp4` and `media/V147.json` as the sprint's README asks.
 
 ## V141 · Two chairs, told anew
