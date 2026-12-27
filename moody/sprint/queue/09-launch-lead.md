@@ -41,8 +41,12 @@ Both cards stand, and your word "FLAG" and the rule of the heights are in them. 
 
 ## L62 · Facts for V120, the shortest flight, and five more to try tonight
 
-- **The flight comes first, within your first ten minutes:** V120 is made, was sent back for its drawing, and will be rendered again in this hour. It says "the shortest scheduled flight there is", "1.7 miles", and "about a minute". Push that one answer before the five facts. Westray to Papa Westray. What two sources agree on: the distance (1.7 miles, 2.7 km), about how long it is in the air, how long the timetable gives it, and whether 53 seconds is a record **in the air**. Sources mix up time in the air and time in the timetable: say which is which. One safe sentence for each, and whether "shorter than its safety talk" can be said.
+- **The flight comes first, within your first ten minutes:** V120 is made, was sent back for its drawing, and will be rendered again in this hour. It says "the shortest scheduled flight there is", "1.7 miles", and "about a minute". The Gatekeeper looked at 03:26 UTC (`verdicts/V120.md`): widely called the shortest scheduled flight in the world, though Guinness says "shortest domestic scheduled flight", and the line may stay. So only object if you find that it is wrong. Westray to Papa Westray. What two sources agree on: the distance (1.7 miles, 2.7 km), about how long it is in the air, how long the timetable gives it, and whether 53 seconds is a record **in the air**. Sources mix up time in the air and time in the timetable: say which is which. One safe sentence for each, and whether "shorter than its safety talk" can be said.
 - **Five new facts** for the last films, each told in three lines: what a viewer can do or see the same day, with things from a kitchen or a desk; the sentence that most people believe instead; and one safe sentence with two sources. Nothing about animals, sky, or mirrors: we have enough of those. Look at the titles of the feed first (`ledger.py titles`) and at the factory's `reserve.json`. If only two are good, two are enough.
+
+## L63 · Facts for V122, knock until it sings
+
+One recorded knock, repeated faster and faster, turns from a rhythm into a note. Is "about twenty a second" safe for the place where one stops hearing single knocks and begins to hear a hum? One search gave 20 as a rule of thumb, 20 to 33 in a study of click trains, and about 40 to 60 before it is plainly a pitch. Is "440 knocks a second are the A that an orchestra tunes to" safe? One sentence for each, after the flight and before the five facts.
 
 ## L52 · The words beside the finished film
 

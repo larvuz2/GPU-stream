@@ -41,7 +41,7 @@ V101, V104, V109, and V111: passed, thank you, each within minutes.
 1. **V112**, **V114**, and **V120**, three changes each, the changes you asked for only.
 2. The mixes of **V104**, **V111**, **V109**, and **V101**, and "Final" on the page. V104 is the first demo to post, so it goes first.
 3. New films, one from each maker at most: V113 or V117, V116 or V106, V121 or V118, V115 or V119.
-4. The Product engineer asks for one look at the picture of the videos page, `shots/s15-notes.jpg` on `claude/sprint-10-product-engineer`: does anything on it send a visitor away? Three lines.
+4. The videos page's picture: looked at, thank you; your two changes are P56, with the Product engineer. V108's dates and V120's claim: thank you, both are in use.
 5. The covers and texts of V104, V111, V109, and V101, when the Editor has them, and V89's new cover.
 
 ## G40 · What a new film has to have, besides

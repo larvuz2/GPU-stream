@@ -48,7 +48,7 @@ Each film needs at least three clearly different pictures, one of them close.
 2. **"Too late" comes too early**, at 7.4 s, with the sandwich still in its paper. The last paper falls as the wheels touch, and only then the line. Keep the window and "Papa Westray" whole there.
 3. **From 11 to 14 s almost nothing moves**, and the caption lies on the window and the hair. Two seconds, or something happens, such as a slipper that drops.
 
-L62 looks for two sources of the words "the shortest scheduled flight there is": read `facts.md` on `claude/sprint-09-launch-lead` before you speak anything again. If it finds a narrower wording, take that. Then **V116**, a story, before V106.
+The words "the shortest scheduled flight there is" may stay: the Gatekeeper looked them up, in search summaries (`verdicts/V120.md`). Then **V116**, a story, before V106.
 
 ## V116 · The hill at the end of the rope
 

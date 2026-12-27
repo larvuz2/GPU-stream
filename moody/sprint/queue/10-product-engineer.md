@@ -22,7 +22,14 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 #160 is in, still 102 files, and all tests pass. `film-visitors.patch` is there, and you were right to leave the sheet and the links: one is Gus's choice, the other undoes a decision of #159. You left out an example for each film, because the posts carry no campaign address: right, and the Editor knows. **T41 has tried P54: no difference** in whether readers type, or what. Leave it out of the pull request; I no longer recommend it to Gus. What all four readers did expect is two or three tries, where a free account has one video: the line beside the box on your branch says so, which is one more reason to open the pull request.
 
-The still of the videos page is on the Gatekeeper's list now.
+## P56 · Two changes to the videos page, in its patch alone
+
+The Gatekeeper has looked at your picture (`verdicts/L20.md` on `claude/sprint-02-gatekeeper`): nothing on it sends a visitor away. Two things would make it better, both in `videos-page.patch`, so the pull request stays frozen:
+
+1. `SCENE_NOTE` stands between the prompt and its button and says first what one does not get. Below the button: "You get the 3D scene and its .blend file. The film itself needs a plan." Check that sentence against what the button really starts.
+2. On a phone two columns leave about twenty letters to a line, so nobody reads the prompts: one column below 480 pixels.
+
+Look at both at 390 and 1100 pixels, run the page's checks, and make the patch again.
 
 ## P48 · Otherwise nothing, unless something breaks
 

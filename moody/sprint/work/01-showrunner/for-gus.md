@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 24 (27 December, 02:45 UTC). Ninety-six videos have passed; the target was forty. All but the newest two, V109 and V111, have their final sound, and all but the newest four were in your feed at 02:24 UTC. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 25 (27 December, 03:27 UTC). Ninety-eight videos have passed; the target was forty. All but the newest four (V101, V104, V109, and V111) have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,7 +16,7 @@ The [pricing page](https://moody.tools/pricing/) promises every new account one 
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 02:24 UTC.
+Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 03:25 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
@@ -32,7 +32,7 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 
 ## 4. While you post
 
-- **Keep 30 December free for one film, V108.** Fifteen years ago that day, a Friday, did not exist in Samoa. It is in your feed, with a cover and a text: [the file](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V108.mp4). **Recommendation:** open one of the pages in L57 of the [Launch lead's facts](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/facts.md) first, and do not tell the great-great-grandmother in it as history: she is invented.
+- **Keep 30 December free for one film, V108.** Fifteen years ago that day, a Friday, did not exist in Samoa. It is in your feed, with a cover and a text: [the file](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V108.mp4). **Recommendation:** open the two pages named at the end of [its verdict](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-02-gatekeeper/moody/sprint/work/02-gatekeeper/verdicts/V108.md) first, one for 1892 and one for 2011; search summaries agree with the film, and do not tell the great-great-grandmother in it as history: she is invented.
 - **V90, the alarm clock, is best on a Sunday**, since its last joke is that it is Sunday. The calendar has it on 3 January.
 - **Films that state facts** rest on search results nobody opened. Open their links before they go out, V53 and V51 first, since they stand on day 1; the list is in [feed-check.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/feed-check.md).
 - **Listen before each one**: nobody here can hear.
@@ -75,6 +75,8 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 ## Ready when you are
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
+
+**New, and the best demo so far:** [V104](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-06-demo-maker/moody/sprint/work/06-demo-maker/media/V104.mp4), a giant and a doll in one room, until you walk three steps to the side. Its sound is still a draft.
 
 **If you watch only five:** V27 (a taxi and a dog), V32 (a night train), V71 (a portrait that steals a cake; on the page, where its new ending is), V48 (a giant on a wall), and V60 (a robot gives its umbrella away). **Then the newest:** [V105](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V105.mp4), a cook who cannot break spaghetti in two; [V102](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V102.mp4), butter side down, and [V98](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V98.mp4), the falling cat; [V86](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V86.mp4), the coast,
 [V91](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V91.mp4), one face that seems to change, and [V75](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V75.mp4), the hermit crabs.
