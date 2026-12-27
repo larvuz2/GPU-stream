@@ -184,67 +184,103 @@ def distance(t: float) -> float:
     return float(np.interp(t, [k for k, _ in keys], [v for _, v in keys]))
 
 
-def popped(t: float, km_at: float) -> float:
-    """How large a find is on the chart: nothing before the ring reaches `km_at`, then a jump past its size and back."""
+@lru_cache(maxsize=16)
+def reached(km_at: float) -> float:
+    """The first moment the ring is `km_at` kilometers out."""
     L = cues()[0]
-    since = next((i / 30 for i in range(int(L[1] * 30), int(t * 30) + 1) if distance(i / 30) >= km_at), None)
-    if since is None:
-        return 0.0
-    u = min(1.0, (t - since) / 0.35)
-    return u * (1 + 1.2 * (1 - u))
+    return next(i / 30 for i in range(int(L[1] * 30), int(L[4] * 30) + 30) if distance(i / 30) >= km_at)
+
+
+def passing(t: float, km_at: float) -> tuple[float, float]:
+    """A find on the chart: its size, which pops and then dwindles to nothing, and how far it has been left behind."""
+    since = t - reached(km_at)
+    if since < 0:
+        return 0.0, 0.0
+    u = min(1.0, since / 0.25)
+    left = span(since, 0.55, 0.8)
+    return u * (1 + 1.2 * (1 - u)) * (1 - left), left
+
+
+def crumb(t: float) -> float:
+    """How large the boat still is while the view draws back from it."""
+    L = cues()[0]
+    return float(mix(1.7, 0.27, span(t, L[1] - 0.1, 0.9)))
+
+
+def top_boat(s: Sheet, x, y, k: float, t: float) -> None:
+    """Her boat on the chart, `k` times its drawn size: hull, table, candle, and her red hat."""
+
+    def at(*p) -> list:
+        return [(x + a * k, y + b * k) for a, b in p]
+
+    s.poly(at((-130, 0), (130, 0), (80, 84), (-86, 84)), (190, 74, 60), 10 * k, 6 * k)
+    s.poly(at((6, -34), (112, -34), (112, 0), (6, 0)), CLOTH, 3 * k, 5 * k)
+    s.oval(x + 58 * k, y - 66 * k, 13 * k, 27 * k, (255, 170, 60), 0, 4 * k)
+    look = 1 if math.sin(t * 3.6) > 0 else -1
+    s.poly(at((-92, -40), (-32, -40), (-20, 0), (-104, 0)), MUSTARD, 4 * k, 5 * k)
+    s.oval(x - 62 * k, y - 78 * k, 44 * k, 44 * k, SKIN, 4 * k, 5 * k)
+    if k > 0.6:
+        face(s, x - 62 * k, y - 72 * k, 42 * k, "soft", t, look)
+    s.poly(at((-108, -96), (-62, -146), (-16, -96)), HAT, 0, 5 * k)
+
+
+def island(s: Sheet, x, y, k: float) -> None:
+    """An island with nothing on it but sand and green."""
+    s.oval(x, y, 84 * k, 50 * k, (236, 214, 160), 8, 5, 8)
+    s.oval(x + 8 * k, y - 6 * k, 48 * k, 26 * k, (112, 148, 92), 0, 4)
 
 
 def chart_shot(t: float) -> np.ndarray:
-    """The sea from above: a ring that only grows, and what it finds."""
+    """The sea from above: the boat falls away to a crumb, and a ring runs out to one scale until it meets land."""
     s = Sheet((540.0, 960.0, 1.0), SEA)
-    km = distance(t)
-    # The view draws back with the ring, which stays large on the screen.
-    scale = 420 / float(np.interp(km, [40, 500, 1000, 1500, 2700], [500, 700, 1200, 1700, 2700]))
-    for i in range(60):
-        x, y = (i * 397) % 1100 - 10, (i * 241) % 1900
-        x += 22 * math.sin(t * 2.0 + i)
-        s.stroke([(x - 18, y), (x, y - 9), (x + 18, y)], SEA_LIGHT, 5)
+    km, k = distance(t), crumb(t)
+    far = 0.35 + 0.65 * (k / 1.7)
+    for i in range(130):
+        x, y = (i * 397) % 1300 - 110, (i * 241) % 2100 - 90
+        x, y = 540 + (x - 540) * (0.8 + 0.5 * far), 1060 + (y - 1060) * (0.8 + 0.5 * far)
+        x += 22 * math.sin(t * 2.0 + i) * far
+        s.stroke([(x - 30 * far, y), (x, y - 15 * far), (x + 30 * far, y)], SEA_LIGHT, 8 * far)
+    r = km * PER_KM
+    s.stroke([(BOAT[0] + r * math.cos(a), BOAT[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 90)], WHITE, 9)
 
-    r = km * scale
-    s.stroke([(BOAT[0] + r * math.cos(a), BOAT[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 90)], WHITE, 11)
-    if km >= 420:
-        x, y, k = 320 + 14 * math.sin(t * 3), 890, 1.8 * max(0.05, popped(t, 420))
-        s.oval(x, y, 72 * k, 36 * k, (60, 70, 106), 6, 5)
-        s.poly([(x + 60 * k, y), (x + 112 * k, y + (-36 + 16 * math.sin(t * 7)) * k), (x + 104 * k, y + (28 + 16 * math.sin(t * 7)) * k)], (60, 70, 106), 0, 4)
-        s.oval(x - 38 * k, y - 6 * k, 7 * k, 7 * k, WHITE, 0)
+    size, left = passing(t, 430)
+    if size > 0.05:
+        x, y, q = 405 - 190 * left, 1000 - 70 * left, 0.75 * size
+        s.oval(x, y, 72 * q, 36 * q, (60, 70, 106), 6, 5)
+        s.poly([(x + 60 * q, y), (x + 112 * q, y + (-36 + 16 * math.sin(t * 7)) * q), (x + 104 * q, y + (28 + 16 * math.sin(t * 7)) * q)], (60, 70, 106), 0, 4)
+        s.oval(x - 38 * q, y - 6 * q, 7 * q, 7 * q, WHITE, 0)
         for d in (-18, 0, 18):
-            s.stroke([(x - 12 * k, y - 42 * k), (x + (d - 12) * k, y - 78 * k)], WHITE, 7 * k)
-    if km >= 900:
-        x, y, k = 752, 896 + 8 * math.sin(t * 3), 1.6 * max(0.05, popped(t, 900))
-        s.poly([(x - 70 * k, y + 30 * k), (x - 24 * k, y - 56 * k), (x + 6 * k, y - 18 * k), (x + 30 * k, y - 40 * k), (x + 74 * k, y + 30 * k)], (232, 244, 250), 8, 5)
-    if km >= 1400:
-        x, y, k = 430, 1245 + 10 * math.sin(t * 4), 1.7 * max(0.05, popped(t, 1400))
+            s.stroke([(x - 12 * q, y - 42 * q), (x + (d - 12) * q, y - 78 * q)], WHITE, 7 * q)
+    size, left = passing(t, 930)
+    if size > 0.05:
+        x, y, q = 700 + 180 * left, 950 - 90 * left, 0.8 * size
+        s.poly([(x - 70 * q, y + 30 * q), (x - 24 * q, y - 56 * q), (x + 6 * q, y - 18 * q), (x + 30 * q, y - 40 * q), (x + 74 * q, y + 30 * q)], (232, 244, 250), 8, 5)
+    size, left = passing(t, 1450)
+    if size > 0.05:
+        x, y, q = 470 - 90 * left, 1250 + 200 * left, 0.8 * size
         for d in range(-2, 3):
-            s.stroke([(x + d * 17 * k, y + 16 * k), (x + (d * 30 + 9 * math.sin(t * 6 + d)) * k, y + 52 * k), (x + (d * 24 - 9 * math.sin(t * 6 + d)) * k, y + 76 * k)], (206, 100, 132), 12 * k)
-        s.oval(x, y - 6 * k, 42 * k, 46 * k, (206, 100, 132), 6, 5)
+            s.stroke([(x + d * 17 * q, y + 16 * q), (x + (d * 30 + 9 * math.sin(t * 6 + d)) * q, y + 52 * q), (x + (d * 24 - 9 * math.sin(t * 6 + d)) * q, y + 76 * q)], (206, 100, 132), 12 * q)
+        s.oval(x, y - 6 * q, 42 * q, 46 * q, (206, 100, 132), 6, 5)
         for d in (-15, 15):
-            s.oval(x + d * k, y, 10 * k, 12 * k, WHITE, 0, 3)
-    if km >= 2680:
-        found = span(t, cues()[0][3] + 1.0, 0.25)
-        for a in (-90, 150, 30):
-            x, y = BOAT[0] + 420 * math.cos(math.radians(a)), BOAT[1] + 420 * math.sin(math.radians(a))
-            k = 0.4 + 0.6 * found
-            s.oval(x, y, 84 * k, 50 * k, (236, 214, 160), 8, 5, 8)
-            s.oval(x + 8 * k, y - 6 * k, 48 * k, 26 * k, (112, 148, 92), 0, 4)
-    bx, by = BOAT[0], BOAT[1] + 6 * math.sin(t * 3)
-    s.poly([(bx - 130, by), (bx + 130, by), (bx + 80, by + 84), (bx - 86, by + 84)], (190, 74, 60), 10, 6)
-    s.rect(bx + 6, by - 34, bx + 112, by, CLOTH, 3, 5)
-    s.oval(bx + 58, by - 66, 13, 27, (255, 170, 60), 0, 4)
-    look = 1 if math.sin(t * 3.6) > 0 else -1
-    s.poly([(bx - 92, by - 40), (bx - 32, by - 40), (bx - 20, by), (bx - 104, by)], MUSTARD, 4, 5)
-    s.oval(bx - 62, by - 78, 44, 44, SKIN, 4, 5)
-    face(s, bx - 62, by - 72, 42, "soft", t, look)
-    s.poly([(bx - 108, by - 96), (bx - 62, by - 146), (bx - 16, by - 96)], HAT, 0, 5)
+            s.oval(x + d * q, y, 10 * q, 12 * q, WHITE, 0, 3)
+    if km >= 2250:
+        meet = reached(2690)
+        found = span(t, meet, 0.25)
+        for n, a in enumerate((-90, 150, 30)):
+            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+            x, y = BOAT[0] + 420 * ca, BOAT[1] + 420 * sa
+            island(s, x, y, 0.55 + 0.55 * found - 0.1 * span(t, meet + 0.25, 0.2))
+            ripple = (t - meet - 0.12 * n) % 0.9
+            if t >= meet + 0.12 * n:
+                q = 60 + 110 * ripple
+                s.stroke([(x + q * math.cos(b), y + 0.62 * q * math.sin(b)) for b in np.linspace(0, 2 * math.pi, 40)], WHITE, 7 * (1 - ripple))
+    bx, by = BOAT[0], BOAT[1] + 6 * math.sin(t * 3) * k
+    top_boat(s, bx, by, k, t)
     shown = 2700 if km > 2680 else int(round(km / 100) * 100)
     if shown >= 100:
-        y = BOAT[1] + r
-        s.rect(540 - 150, y - 46, 540 + 150, y + 46, CLOTH, 6, 5, 20)
-        s.text(f"{shown:,} km", 540, y, 58)
+        y = max(BOAT[1] + r + 6, BOAT[1] + 175 * min(1.0, k + 0.45))
+        s.rect(540 - 140, y - 44, 540 + 140, y + 44, CLOTH, 6, 5, 20)
+        s.text(f"{shown:,} km", 540, y, 56)
     return s.img
 
 
@@ -267,14 +303,19 @@ def plates_shot(t: float) -> np.ndarray:
 
 def sail(s: Sheet, y: float, up: float, t: float) -> None:
     """A mast behind her and, over her head, a sail that fills as it rises, with a plate painted on it."""
-    top = y - 690 * up
+    top = y - 590 * up
     s.stroke([(720, y), (720, top - 20)], INK, 22)
     s.stroke([(720, y), (720, top - 20)], WOOD, 12)
     belly = 20 * math.sin(t * 3)
     s.poly([(708, top), (470 - belly, top + 30 * up), (300 - belly, top + 190 * up), (708, top + 200 * up)], CLOTH, 10, 6)
     if up > 0.8:
-        s.oval(560 - belly * 0.5, top + 108, 66, 66, WHITE, 0, 6)
-        s.oval(560 - belly * 0.5, top + 108, 36, 36, (232, 104, 130), 0, 4)
+        x = 580 - belly * 0.5
+        s.oval(x, top + 112, 66, 66, WHITE, 0, 6)
+        s.oval(x, top + 112, 40, 40, (200, 210, 226), 0, 4)
+        s.stroke([(x - 96, top + 60), (x - 96, top + 172)], INK, 12)
+        for k in (-18, 0, 18):
+            s.stroke([(x - 96 + k, top + 54), (x - 96 + k, top + 92)], INK, 8)
+        s.stroke([(x - 114, top + 92), (x - 78, top + 92)], INK, 8)
 
 
 def deck(
@@ -310,45 +351,61 @@ def pass_shot(t: float) -> np.ndarray:
 
 
 def wheel_shot(t: float) -> np.ndarray:
-    """The ring stands up on its edge like a wheel and is suddenly small: 400 kilometers, straight up."""
+    """The chart tips over to be seen from the side: the ring stays, and the station is one short step straight up.
+
+    The step, a seventh of the ring's radius, then swings down onto the sea and walks out to the island, so that the
+    two distances are measured against each other in one picture.
+    """
     L = cues()[0]
-    stand = span(t, L[6] + 0.1, 0.7)
-    small = span(t, L[6] + 0.8, 0.8)
-    close = span(t, L[6] + 1.7, 0.6)
-    # One scale until the ring has shrunk, then the view closes on it.
-    r = float(mix(420.0, 400 * PER_KM, small))
-    z = float(mix(1.0, 5.0, close))
-    base = np.array((540.0, 1320.0))
-    s = Sheet((540.0, 960.0, 1.0), NIGHT)
-    stars(s, t)
-    water(s, 1330, t, SEA_DARK, 6)
-    ry = r * z * float(mix(0.3, 1.0, stand))
-    ring = [(base[0] + r * z * math.cos(a), base[1] + ry * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 100)]
-    s.stroke(ring, WHITE, 11)
-    k = float(mix(1.0, 2.2, close))
-
-    def on_boat(*p) -> list:
-        return [(540 + a * k, 1320 + b * k) for a, b in p]
-
-    s.poly(on_boat((-70, 0), (70, 0), (44, 48), (-46, 48)), (190, 74, 60), 8, 5)
-    s.poly(on_boat((-22, -2), (22, -2), (16, -26), (-16, -26)), MUSTARD, 0, 4)
-    s.oval(540, 1320 - 42 * k, 24 * k, 24 * k, SKIN, 0, 4)
-    s.poly(on_boat((-26, -52), (0, -84), (26, -52)), HAT, 0, 4)
-    top = base[1] - ry
-    if close > 0:
-        station(s, 540, top, 0.4 + 0.9 * close)
-        s.rect(365, top - 190, 715, top - 76, CLOTH, 6, 5, 24)
-        s.text("400 km up", 540, top - 133, 64)
-    if small < 0.05:
-        s.rect(390, base[1] + 60, 690, base[1] + 150, CLOTH, 6, 5, 20)
-        s.text("2,700 km", 540, base[1] + 105, 58)
-    near = span(t, L[7] + 0.15, 0.3)
-    if near > 0:
-        # The land, still off the edge of the picture.
-        x = 1340 - 600 * near
-        s.rect(x - 200, 1430, x + 210, 1540, (236, 214, 160), 8, 5, 16)
-        s.text("land: 2,700 km", x - 30, 1485, 40)
-        s.poly([(x + 150, 1462), (x + 192, 1485), (x + 150, 1508)], INK, 0)
+    tip = span(t, L[6], 0.8)
+    s = Sheet((540.0, float(mix(960, 1118, tip)), float(mix(1.0, 1.25, tip))), tuple(int(v) for v in mix(SEA, NIGHT, tip)))
+    base = mix(BOAT, (540.0, 1270.0), tip)
+    radius, flat = 420.0, float(mix(1.0, 0.13, tip))
+    step = radius * 400 / 2700
+    if tip > 0.3:
+        stars(s, t)
+        s.rect(-20, float(mix(2200, 1020, span(t, L[6] + 0.25, 0.55))), 1100, 2200, SEA_DARK, 0, 0)
+    bx, by = float(base[0]), float(base[1])
+    ring = [(bx + radius * math.cos(a), by + radius * flat * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 100)]
+    s.stroke(ring, WHITE, 9)
+    for a, k in ((-90, 1.0 - tip), (150, 1.0 - 0.3 * tip), (30, 1.0 - 0.3 * tip)):
+        if k > 0.05:
+            island(s, bx + radius * math.cos(math.radians(a)), by + radius * flat * math.sin(math.radians(a)), k)
+    top_boat(s, bx, by, 0.27, t)
+    rise = span(t, L[6] + 0.8, 0.45)
+    if rise > 0:
+        x, y0 = bx, by - 46
+        y1 = y0 - step * rise
+        s.stroke([(x, y0), (x, y1)], GOLD, 16)
+        for y in (y0, y1):
+            s.stroke([(x - 22, y), (x + 22, y)], GOLD, 9)
+        bob = 3 * math.sin(t * 5)
+        station(s, x, y1 - 40 + bob, 0.74 * min(1.0, rise * 2))
+        if rise > 0.9:
+            s.rect(x - 190, y1 - 196, x + 190, y1 - 100, CLOTH, 6, 5, 24)
+            s.text("400 km up", x, y1 - 148, 56)
+    lay = span(t, L[7] - 0.1, 0.45)
+    if lay > 0:
+        sea = by + 30
+        a = -math.pi / 2 * (1 - lay)
+        x0 = bx + 30
+        s.stroke([(x0, sea), (x0 + step * math.cos(a), sea + step * math.sin(a))], GOLD, 16)
+        for k in range(1, 6):
+            u = span(t, L[7] + 0.35 + 0.19 * (k - 1), 0.19)
+            if u <= 0:
+                break
+            gap = step + 1.0
+            a0 = x0 + gap * k
+            a1 = min(a0 + step, bx + radius - 22)
+            lift = 44 * math.sin(u * math.pi)
+            xa = a0 - gap * (1 - u)
+            s.stroke([(xa, sea - lift), (min(xa + step, a1), sea - lift)], GOLD, 16)
+            s.stroke([(a0 - 1, sea - 16), (a0 - 1, sea + 16)], INK, 6)
+    label = span(t, L[7] + 0.9, 0.25)
+    if label > 0:
+        y = by + radius * flat + 40 + 80 * label
+        s.rect(bx - 230, y - 48, bx + 230, y + 48, (236, 214, 160), 8, 5, 20)
+        s.text("land: 2,700 km", bx, y, 52)
     return s.img
 
 
@@ -396,10 +453,31 @@ def window_shot(t: float) -> np.ndarray:
     return s.img
 
 
+def clock_and_stove(s: Sheet, t: float, up: float) -> None:
+    """The stove with its clock, growing up from the deck: there is time for another course."""
+    L = cues()[0]
+    k = up * (1 + 0.8 * (1 - up))
+    if k < 0.02:
+        return
+    x, floor = 815.0, 1340.0 + math.sin(t * 2) * 8
+    s.rect(x - 68 * k, floor - 140 * k, x + 68 * k, floor, (70, 74, 92), 8, 6, 14 * k)
+    s.rect(x - 46 * k, floor - 100 * k, x + 46 * k, floor - 28 * k, (255, 160, 60), 0, 5, 10 * k)
+    cy = floor - 214 * k
+    s.oval(x, cy, 74 * k, 74 * k, CLOTH, 8, 7)
+    for i in range(12):
+        a = i * math.pi / 6
+        s.stroke([(x + 54 * k * math.cos(a), cy + 54 * k * math.sin(a)), (x + 63 * k * math.cos(a), cy + 63 * k * math.sin(a))], INK, 6 * k)
+    run = 1.5 * span(t, L[10] + 0.2, 0.9)
+    for turns, start, length, color, width in ((run, -0.25, 54, HAT, 8), (run / 12, 0.42, 36, INK, 12)):
+        a = 2 * math.pi * (start + turns)
+        s.stroke([(x, cy), (x + length * k * math.cos(a), cy + length * k * math.sin(a))], color, width * k)
+
+
 def wave_shot(t: float) -> np.ndarray:
     """She jumps up and waves; the light goes down behind the sea; then the clock and the oven."""
     L = cues()[0]
-    s = Sheet((540.0, 1120.0, 1.3), NIGHT)
+    u = span(t, L[10] - 0.3, 0.6)
+    s = Sheet((float(mix(540, 560, u)), 1120.0, float(mix(1.3, 1.16, u))), NIGHT)
     stars(s, t)
     u = span(t, L[9], 1.3)
     x, y = 660 + 320 * u, 760 + 640 * u**2
@@ -410,70 +488,81 @@ def wave_shot(t: float) -> np.ndarray:
     hop = 0.0 if plan or t > L[9] + 1.2 else 70 * abs(math.sin((t - L[9]) * 7))
     if plan:
         deck(s, t, "happy", (-20, -40), (150, -130), 1, tool=False)
-        # The clock and the stove: there is time for another course.
-        s.oval(770, 1000, 96, 96, CLOTH, 8, 7)
-        for k in range(12):
-            a = k * math.pi / 6
-            s.stroke([(770 + 72 * math.cos(a), 1000 + 72 * math.sin(a)), (770 + 82 * math.cos(a), 1000 + 82 * math.sin(a))], INK, 6)
-        a = -math.pi / 2 + 2 * math.pi * span(t, L[10], 0.9) * 1.6
-        s.stroke([(770, 1000), (770 + 68 * math.cos(a), 1000 + 68 * math.sin(a))], HAT, 9)
-        s.stroke([(770, 1000), (728, 1022)], INK, 11)
-        s.rect(720, 1130, 890, 1310, (70, 74, 92), 8, 6, 16)
-        s.rect(744, 1180, 866, 1270, (255, 160, 60), 0, 5, 12)
-        water(s, 1500, t, (24, 70, 98), 24, 2.0)
+        clock_and_stove(s, t, span(t, L[10] - 0.15, 0.4))
     else:
         deck(s, t, "happy" if t < L[9] + 0.8 else "soft", (-150, -270), (150, -280) if t < L[9] + 1.1 else (130, -90), 1, hop)
     return s.img
 
 
-def evening(s: Sheet, t: float, y0: float, since: float, hour: str, food: str, high: float) -> None:
-    """One panel of the three: her table at `hour`, the light going over at height `high`, her glass raised."""
-    s.rect(70, y0, 950, y0 + 330, (44, 56, 98), 12, 7, 18)
-    for i in range(12):
-        s.oval(100 + (i * 263) % 820, y0 + 20 + (i * 97) % 150, 3, 3, (210, 214, 236), 0)
-    u = span(t, since, 1.0)
-    x = 130 + 740 * u
-    ly = y0 + 150 - high * math.sin(u * math.pi)
-    s.oval(x, ly, 26, 26, (120, 112, 90), 0)
-    s.oval(x, ly, 13, 13, GOLD, 0)
-    s.rect(78, y0 + 262, 942, y0 + 322, SEA_DARK, 0, 0)
-    up = span(t, since + 0.25, 0.3)
-    if t >= cues()[0][14]:
-        up = 1.0
-    hx, hy = 330, y0 + 268
-    glass = (150 + 6 * math.sin(t * 3), -70 - 110 * up)
-    s.poly([(hx - 50, hy - 110), (hx + 50, hy - 110), (hx + 72, hy), (hx - 72, hy)], MUSTARD, 6, 5)
-    s.oval(hx, hy - 162, 58, 58, SKIN, 4, 5)
-    face(s, hx, hy - 158, 56, "happy" if up > 0.5 else "soft", t, 1)
-    s.poly([(hx - 62, hy - 190), (hx - 36, hy - 236), (hx + 36, hy - 236), (hx + 62, hy - 190)], HAT, 4, 5)
-    arm(s, (hx + 44, hy - 90), (hx + glass[0], hy + glass[1]), MUSTARD, 28)
-    gx, gy = hx + glass[0], hy + glass[1] - 34
-    s.poly([(gx - 20, gy - 28), (gx + 20, gy - 28), (gx + 12, gy + 8), (gx - 12, gy + 8)], (200, 60, 96), 3, 4)
-    s.poly([(470, y0 + 236), (840, y0 + 236), (856, y0 + 284), (454, y0 + 284)], CLOTH, 6, 5)
-    for cx in (560, 750):
-        plate(s, cx, y0 + 234, food)
-    s.rect(754, y0 + 18, 926, y0 + 82, CLOTH, 4, 4, 14)
-    s.text(hour, 840, y0 + 50, 46)
+def evening(t: float, box, since: float, hour: str, food: str, high: float, raised: float) -> np.ndarray:
+    """One evening cut to the box `(x0, y0, x1, y1)`: her table at `hour`, the light going over, her glass going up."""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+    z = min(w / 500, h / 600)
+    wx, wy = 505.0, 935.0
+    s = Sheet((wx - ((x0 + x1) / 2 - 540) / z, wy - ((y0 + y1) / 2 - 960) / z, z), (44, 56, 98))
+    for i in range(70):
+        s.oval(-300 + (i * 263) % 1600, 420 + (i * 97) % 560, 3, 3, (210, 214, 236), 0)
+    u = span(t, since, 1.6)
+    top = wy - 300
+    lx, ly = wx - 210 + 420 * u, top + 110 - high * math.sin(u * math.pi)
+    station(s, lx, ly, 0.42)
+    water(s, 1130, t, SEA_DARK, 14)
+    glass = (178 + 4 * math.sin(t * 3), -86 - 130 * raised)
+    cook(s, 390, 1090, t, "happy" if raised > 0.5 else "soft", (-80, -70), glass, 1)
+    table(s, 520, 1070, t, food)
+    gx, gy = 390 + glass[0], 1090 + glass[1] - 40
+    s.stroke([(gx, gy + 6), (gx, gy + 34)], WHITE, 7)
+    s.poly([(gx - 26, gy - 38), (gx + 26, gy - 38), (gx + 15, gy + 8), (gx - 15, gy + 8)], (200, 60, 96), 3, 4)
+    hull(s, 520, 1225)
+    water(s, 1330, t, (24, 70, 98), 18, 2.0)
+    cx, cy = s.cx + ((x0 + x1) / 2 - 540) / z, s.cy + (y0 - 960) / z
+    s.rect(cx - 74 / z, cy + 16 / z, cx + 74 / z, cy + 80 / z, CLOTH, 4, 4, 14 / z)
+    s.text(hour, cx, cy + 48 / z, 44 / z)
+    return s.img
+
+
+def paste(s: Sheet, img: np.ndarray, box) -> None:
+    """Lay the part of `img` inside `box` onto `s`, with a cut-paper rim round it."""
+    x0, y0, x1, y1 = (int(round(v)) for v in box)
+    s.rect(x0 - 10, y0 - 10, x1 + 10, y1 + 10, CLOTH, 12, 6, 22)
+    a, b, c, d = max(0, x0), max(0, y0), min(1080, x1), min(1920, y1)
+    if c > a and d > b:
+        s.img[b:d, a:c] = img[b:d, a:c]
 
 
 def evenings_shot(t: float) -> np.ndarray:
-    """Three courses, one above the other; in the last, up there, a can is lifted too."""
+    """Three courses; then the third evening and his window stand side by side, and glass and can rise together."""
     L = cues()[0]
-    second, third = span(t, L[12] - 0.15, 0.35), span(t, L[13] - 0.15, 0.35)
-    view = mix(mix((510, 700, 1.22), (510, 860, 1.18), second), (540, 960, 1.0), third)
-    s = Sheet(tuple(view), (22, 28, 56))
-    for i, (line, hour, food, high) in enumerate(((11, "19:00", "soup", 120), (12, "20:35", "fish", 60), (13, "22:10", "cake", 45))):
-        if t >= L[line] - 0.1:
-            evening(s, t, 500 + 352 * i, L[line], hour, food, high)
-    if t >= L[14] - 0.05:
-        u = span(t, L[14], 0.3)
-        r = 330 * (0.6 + 0.4 * u)
-        inner = Sheet((540.0, 960.0, 1.0), (150, 158, 176))
-        crew(inner, 600, 780, t, "happy", span(t, L[14] + 0.3, 0.45))
-        yy, xx = np.mgrid[0 : s.img.shape[0], 0 : s.img.shape[1]]
-        s.oval(540, 830, r + 24, r + 24, (214, 218, 228), 16, 8)
-        inside = (xx - 540) ** 2 + (yy - 830) ** 2 < r**2
-        s.img[inside] = inner.img[inside]
+    fish, cake, can = span(t, L[12] - 0.2, 0.35), span(t, L[13] - 0.2, 0.35), span(t, L[14] - 0.15, 0.4)
+    lift = span(t, L[14] + 0.2, 0.4)
+    s = Sheet((540.0, 960.0, 1.0), (22, 28, 56))
+    for i in range(60):
+        s.oval((i * 383) % 1100, (i * 227) % 1900, 3 + i % 3, 3 + i % 3, (150, 156, 190), 0)
+    full, low = (80, 520, 940, 1530), (80, 910, 940, 1530)
+    soup_box = mix(full, (80, 520, 500, 880), fish)
+    paste(s, evening(t, soup_box, L[11], "19:00", "soup", 150, span(t, L[11] + 0.3, 0.3)), soup_box)
+    if fish > 0:
+        fish_box = mix(mix((1100, 910, 1960, 1530), low, fish), (520, 520, 940, 880), cake)
+        paste(s, evening(t, fish_box, L[12], "20:35", "fish", 60, span(t, L[12] + 0.2, 0.3)), fish_box)
+    if cake > 0:
+        cake_box = mix(mix((1100, 910, 1960, 1530), low, cake), (80, 910, 500, 1530), can)
+        raised = span(t, L[13] + 0.2, 0.3) * (1 - span(t, L[14] - 0.1, 0.25)) + lift
+        paste(s, evening(t, cake_box, L[13], "22:10", "cake", 45, raised), cake_box)
+    if can > 0:
+        box = mix((1100, 910, 1520, 1530), (520, 910, 940, 1530), can)
+        x0, x1 = float(box[0]), float(box[2])
+        z = 0.82
+        # His own picture: the round window's rim frames him, and the can is on the side nearer to her glass.
+        inner = Sheet((700.0 - ((x0 + x1) / 2 - 540) / z, 1140.0 - (1220 - 960) / z, z), (150, 158, 176))
+        for x in (460, 940):
+            inner.stroke([(x, 300), (x, 2100)], (118, 126, 146), 26)
+        inner.oval(590, 915, 115, 115, (214, 218, 228), 10, 7)
+        inner.oval(590, 915, 90, 90, (14, 20, 46), 0, 6)
+        inner.oval(575, 920, 24, 24, (90, 80, 56), 0)
+        inner.oval(575, 920, 10, 10, GOLD, 0)
+        crew(inner, 720, 1130, t, "happy", lift)
+        paste(s, inner.img, box)
     return s.img
 
 
@@ -500,7 +589,7 @@ def draw(t: float) -> np.ndarray:
     L = cues()[0]
     shots = (
         (L[1] - 0.1, sea_shot), (L[4] - 0.1, chart_shot), (L[5] - 0.1, plates_shot), (L[6] - 0.1, pass_shot),
-        (L[8] - 0.1, wheel_shot), (L[9] - 0.1, window_shot), (L[11] - 0.15, wave_shot), (L[15] - 0.1, evenings_shot),
+        (L[8] - 0.1, wheel_shot), (L[9] - 0.1, window_shot), (L[11] - 0.15, wave_shot), (L[15] + 0.2, evenings_shot),
     )
     shot = next((f for until, f in shots if t < until), supper_shot)
     return np.clip(shot(t) * paper.grain(), 0, 255)

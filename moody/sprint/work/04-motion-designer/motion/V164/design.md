@@ -16,5 +16,5 @@ After this, you know who may be nearest at the loneliest place in the sea: the c
 6. Her: silver bun, round glasses, red knit hat, mustard sweater, a ladle.
 7. Him: black curls, headset, blue shirt, a fork in a can.
 8. Turns: wave, rings, second plate, light, ring on edge, his window, wave of the ladle, clock and oven, three evenings.
-9. The ring only grows until the light; then it stands up like a wheel and is small.
+9. The boat falls to a crumb; after the light the ring is seen from the side, with one short step straight up.
 10. Never a line or a bowl between boat and station.
