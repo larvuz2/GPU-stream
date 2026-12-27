@@ -2780,4 +2780,99 @@ Headline: Why two plates?
 > ¿Le cocinaste a alguien hace poco? Cuenta esa cena en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The sailor is made up. The text and cover leave out who passes overhead. Its sources were read only as search summaries: open them first. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. The sailor is made up. The text and cover leave out who passes overhead. Its sources were read only as search summaries: open them first. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V162 · The steps behind him
+
+Headline: Who goes tap?
+
+**English** (Shorts title: The steps behind him)
+
+> He walks: tap. He runs: tap, tap, tap, tap.  
+> Follow the red scarf and see who is behind him. A cartoon drawn in code.  
+> Describe your night walk in a chat at moody.tools: whose cartoon feet tap behind you?  
+
+**Español** (título de Shorts: Los pasos detrás de él)
+
+> Camina: tap. Corre: tap, tap, tap, tap.  
+> Sigue la bufanda roja y mira quién viene detrás. Una caricatura dibujada con código.  
+> Describe tu caminata de noche en un chat de moody.tools: ¿de quién son los pasitos que te siguen en la caricatura?  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover do not say who follows him. The lantern is the story's joke: do not offer it as safety advice in a reply. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V165 · The photo that was nobody
+
+Headline: Just one mole?
+
+**English** (Shorts title: The photo that was nobody)
+
+> Passport photo day, and one mole. Surely one dab of the healing brush?  
+> The healing is PhotoCraft's own brush. He does not stop at one. Do not retouch yours.  
+> Odd passport photo? Describe it in a chat at moody.tools, for a cartoon that sends it on holiday.  
+
+**Español** (título de Shorts: La foto que no era de nadie)
+
+> Día de la foto del pasaporte, y un lunar. ¿Qué tanto es un toquecito del pincel corrector?  
+> El arreglo es del propio pincel de PhotoCraft. Él no se queda en uno. No retoques la tuya.  
+> ¿Te salió rara la foto del pasaporte? Descríbela en un chat de moody.tools, para una caricatura que la mande de vacaciones.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is final. The brush was run by command: never say Moody's agent healed the photo. The text and cover do not say who flies. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V166 · The word turned round
+
+Headline: Can he stay?
+
+**English** (Shorts title: The word turned round)
+
+> A wet walrus in the door, and a father who reads The Daily No.  
+> She has a recorder, and SoundCraft has Reverse. Listen closely. A cartoon drawn in code.  
+> Refused a pet as a child? Describe that pet in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: La palabra al revés)
+
+> Una morsa empapada en la puerta, y un papá que lee The Daily No.  
+> Ella tiene una grabadora, y SoundCraft tiene Reverse. Escucha bien. Una caricatura dibujada con código.  
+> ¿De niño no te dejaron tener una mascota? Descríbela en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. **Do not post before a person has heard** that the turned "say" sounds like "yes", and that it is plainly his voice. The text and cover do not give the answer away. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V167 · Too hot, too cold
+
+Headline: Too hot, or too cold?
+
+**English** (Shorts title: Too hot, too cold)
+
+> He is frozen, she is baking, and there is one tub.  
+> Try it: one hand in cold water, one in warm, never hot, then both in the same lukewarm bowl.  
+> Had a silly fight? Describe it in a chat at moody.tools: a cartoon referee arrives.  
+
+**Español** (título de Shorts: Muy caliente, muy fría)
+
+> Él está helado, ella se asa, y solo hay una tina.  
+> Pruébalo: una mano en agua fría, otra en agua tibia, nunca caliente, y luego las dos en el mismo recipiente templado.  
+> ¿Tuvieron un pleito tonto? Cuéntalo en un chat de moody.tools: llega un réferi de caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is final. Say warm water, never hot. The family is a story. Its sources were read only as search summaries: open them first. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V168 · The quietest man in town
+
+Headline: Who can hush this?
+
+**English** (Shorts title: The quietest man in town)
+
+> The baby wails. So they sing, drum, and blow a trumpet.  
+> Louder does not help. Wait and see what does. A cartoon drawn in code.  
+> Who keeps your house awake? Describe the noise they make in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: El hombre más silencioso del pueblo)
+
+> El bebé llora. Así que le cantan, le tocan el tambor y la trompeta.  
+> Más ruido no ayuda. Espera a ver qué sí. Una caricatura dibujada con código.  
+> ¿Quién no deja dormir en tu casa? Describe su ruido en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out the visitor. A short called *Burglar Sitter* has a near name and could not be opened: somebody should look at it first. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
