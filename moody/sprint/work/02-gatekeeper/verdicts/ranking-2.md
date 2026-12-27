@@ -155,3 +155,8 @@ One enters, V105, so V87 leaves. The order now: V27, V32, V71, V82, V68, **V105*
 - **V97**, the mouse, passed. It enters at 9, after V98, and V93 leaves for "next in line", but only when a person has seen the mouse vanish. Until then nothing moves. It has a cat, as V98 does: a week between them.
 - **V79**, the bridge, passed and is next in line near V20. Some days from V53, the church that also moved.
 - **V103**, the mosquito, passed and is the second demo to post.
+
+## Changed on 27 December at 01:30 UTC
+
+- **V100**, the Moon and the pea, passed and is next in line, before V87. Three weeks from V93 and V81. The first fifteen do not change.
+- V89, Cleopatra, once it is changed: next in line near V79, and some days from V79, V97, and V108.

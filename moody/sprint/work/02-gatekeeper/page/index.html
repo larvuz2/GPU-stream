@@ -6,7 +6,7 @@
 -->
 <html lang="en"><head><meta charset="utf-8">
 <title>Moody sprint: passed videos</title>
-<meta name="claude:search" content="The vertical videos that passed review in the Moody sprint, newest first. Each one plays on the page beside its card number, style, feature, and one line on why it passed. A dark screening room, or review reel.">
+<meta name="claude:search" content="The vertical videos that passed review in the Moody sprint, newest first. Most play on the page and the oldest open from the feed, each beside its card number, style, feature, and one line on why it passed. A dark screening room, or review reel.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <style>
@@ -19,14 +19,24 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12
 header p{margin:0;color:var(--soft);max-width:62ch}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(32px,5vw,72px)}
 video{display:block;width:100%;max-width:440px;aspect-ratio:9/16;background:#000;border-radius:10px}
+.feed{display:block;position:relative;max-width:440px;color:var(--ink);text-decoration:none}
+.feed img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;border-radius:10px}
+.feed span{position:absolute;inset:auto 16px 16px;padding:12px 16px;border-radius:8px;background:var(--bg);font-weight:600;text-align:center}
+.feed:hover span,.feed:focus-visible span{background:var(--ink);color:var(--bg)}
 h2{font-size:26px;line-height:1.15;margin:20px 0 8px}
 article p{margin:0 0 12px;max-width:46ch}
 dl{display:grid;grid-template-columns:5em minmax(0,1fr);gap:4px 12px;margin:0;color:var(--soft);font-size:15px}
 dt{color:var(--ink);font-weight:600}dd{margin:0}
 </style></head><body>
 <header><h1>Moody sprint: passed videos</h1>
-<p>Newest first. Judged from frames and measurements; nobody has listened yet, so please play them with the sound on. These are smaller copies, 720 by 1280, with the same sound; the full files are on the makers' branches.</p></header>
+<p>Newest first. Judged from frames and measurements; nobody has listened yet, so please play them with the sound on. These are smaller copies, 720 by 1280, with the same sound; the full files are on the makers' branches. The ten oldest open from your own feed, where they play in full size.</p></header>
 <main>
+<article>
+<video controls playsinline preload="metadata" poster="media/V100.jpg" src="media/V100.mp4"></video>
+<h2>The Moon is as big as a pea</h2>
+<p>Passed because one pea hides the huge Moon and then the small one, and you can try it on the next clear evening.</p>
+<dl><dt>Card</dt><dd>V100, 30 seconds</dd><dt>Style</dt><dd>Shader film</dd><dt>Feature</dt><dd>Films drawn in code</dd><dt>Sound</dt><dd>Draft</dd></dl>
+</article>
 <article>
 <video controls playsinline preload="metadata" poster="media/V108.jpg" src="media/V108.mp4"></video>
 <h2>The country that skipped a Friday</h2>
@@ -490,61 +500,61 @@ dt{color:var(--ink);font-weight:600}dd{margin:0}
 <dl><dt>Card</dt><dd>V02, 27.4 seconds</dd><dt>Style</dt><dd>Shader film</dd><dt>Feature</dt><dd>Films drawn in code</dd><dt>Sound</dt><dd>Final</dd></dl>
 </article>
 <article>
-<video controls playsinline preload="metadata" poster="media/V18.jpg" src="media/V18.mp4"></video>
+<a class="feed" href="https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v18-the-coyote-and-the-moon.mp4"><img src="media/V18.jpg" alt="The coyote and the moon" loading="lazy" width="720" height="1280"><span>Play it in your feed</span></a>
 <h2>The coyote and the moon</h2>
 <p>Passed because it is a whole fable in 26 seconds, and the moon that comes back in the pond is worth waiting for.</p>
 <dl><dt>Card</dt><dd>V18, 25.8 seconds</dd><dt>Style</dt><dd>Paper Theater</dd><dt>Feature</dt><dd>Motion graphics</dd><dt>Sound</dt><dd>Final</dd></dl>
 </article>
 <article>
-<video controls playsinline preload="metadata" poster="media/V16.jpg" src="media/V16.mp4"></video>
+<a class="feed" href="https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v16-why-the-sky-is-blue-but-sunsets-are-red.mp4"><img src="media/V16.jpg" alt="Why the sky is blue but sunsets are red" loading="lazy" width="720" height="1280"><span>Play it in your feed</span></a>
 <h2>Why the sky is blue but sunsets are red</h2>
 <p>Passed because one wipe of the board turns the blue day into the red evening, and the answer fits in four words.</p>
 <dl><dt>Card</dt><dd>V16, 19.2 seconds</dd><dt>Style</dt><dd>Whiteboard Sketch</dd><dt>Feature</dt><dd>Motion graphics</dd><dt>Sound</dt><dd>Final</dd></dl>
 </article>
 <article>
-<video controls playsinline preload="metadata" poster="media/V04.jpg" src="media/V04.mp4"></video>
+<a class="feed" href="https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v04-your-song-has-a-shape.mp4"><img src="media/V04.jpg" alt="Your song has a shape" loading="lazy" width="720" height="1280"><span>Play it in your feed</span></a>
 <h2>Your song has a shape</h2>
 <p>Passed because the track draws one ring for 24 seconds, and the finished ring is worth the wait.</p>
 <dl><dt>Card</dt><dd>V04, 30 seconds</dd><dt>Style</dt><dd>Music visualizer</dd><dt>Feature</dt><dd>Visualizers drawn in code from a track</dd><dt>Sound</dt><dd>Final</dd></dl>
 </article>
 <article>
-<video controls playsinline preload="metadata" poster="media/V03.jpg" src="media/V03.mp4"></video>
+<a class="feed" href="https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v03-one-drop-seen-a-hundred-times-slower.mp4"><img src="media/V03.jpg" alt="One drop, seen a hundred times slower" loading="lazy" width="720" height="1280"><span>Play it in your feed</span></a>
 <h2>One drop, seen a hundred times slower</h2>
 <p>Passed because every stage of the splash would make a good still, and the last frame runs into the first.</p>
 <dl><dt>Card</dt><dd>V03, 20 seconds</dd><dt>Style</dt><dd>Shader loop</dd><dt>Feature</dt><dd>Motion graphics drawn in code</dd><dt>Sound</dt><dd>Final</dd></dl>
 </article>
 <article>
-<video controls playsinline preload="metadata" poster="media/V36.jpg" src="media/V36.mp4"></video>
+<a class="feed" href="https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v36-tell-it-your-style-once.mp4"><img src="media/V36.jpg" alt="Tell it your style once" loading="lazy" width="720" height="1280"><span>Play it in your feed</span></a>
 <h2>Tell it your style once</h2>
 <p>Passed because the second film arrives in the right style without being asked, and the snowy cabin is worth the wait.</p>
 <dl><dt>Card</dt><dd>V36, 15.6 seconds</dd><dt>Style</dt><dd>Split chat over a shader film</dd><dt>Feature</dt><dd>Memory that holds across projects</dd><dt>Sound</dt><dd>Final</dd></dl>
 </article>
 <article>
-<video controls playsinline preload="metadata" poster="media/V35.jpg" src="media/V35.mp4"></video>
+<a class="feed" href="https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v35-pick-the-look-first.mp4"><img src="media/V35.jpg" alt="Pick the look first" loading="lazy" width="720" height="1280"><span>Play it in your feed</span></a>
 <h2>Pick the look first</h2>
 <p>Passed because one harbor changes from paper to ink to neon in a second and a half, which is the whole feature.</p>
 <dl><dt>Card</dt><dd>V35, 18.4 seconds</dd><dt>Style</dt><dd>Split chat over a shader film</dd><dt>Feature</dt><dd>Choosing a look from pictures</dd><dt>Sound</dt><dd>Final</dd></dl>
 </article>
 <article>
-<video controls playsinline preload="metadata" poster="media/V14.jpg" src="media/V14.mp4"></video>
+<a class="feed" href="https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v14-you-read-this-word-before-you-knew-it.mp4"><img src="media/V14.jpg" alt="You read this word before you knew it" loading="lazy" width="720" height="1280"><span>Play it in your feed</span></a>
 <h2>You read this word before you knew it</h2>
 <p>Passed because the viewer loses a game in two seconds, and then plays it again out loud.</p>
 <dl><dt>Card</dt><dd>V14, 21.6 seconds</dd><dt>Style</dt><dd>Bold Words</dd><dt>Feature</dt><dd>Motion graphics</dd><dt>Sound</dt><dd>Final</dd></dl>
 </article>
 <article>
-<video controls playsinline preload="metadata" poster="media/V13.jpg" src="media/V13.mp4"></video>
+<a class="feed" href="https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v13-the-island-that-changes-hands-twice-a-year.mp4"><img src="media/V13.jpg" alt="The island that changes hands twice a year" loading="lazy" width="720" height="1280"><span>Play it in your feed</span></a>
 <h2>The island that changes hands twice a year</h2>
 <p>Passed because the two banks trade color in the first second, so the odd fact is clear with the sound off.</p>
 <dl><dt>Card</dt><dd>V13, 22.2 seconds</dd><dt>Style</dt><dd>Map Story</dd><dt>Feature</dt><dd>Motion graphics</dd><dt>Sound</dt><dd>Final</dd></dl>
 </article>
 <article>
-<video controls playsinline preload="metadata" poster="media/V25.jpg" src="media/V25.mp4"></video>
+<a class="feed" href="https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v25-one-street-six-looks.mp4"><img src="media/V25.jpg" alt="One street, six looks" loading="lazy" width="720" height="1280"><span>Play it in your feed</span></a>
 <h2>One street, six looks</h2>
 <p>Passed because the walk never breaks while the whole world around it changes, and any of the six would make a good still.</p>
 <dl><dt>Card</dt><dd>V25, 24 seconds</dd><dt>Style</dt><dd>Code film: clay, neon rain, ink, cut paper, blueprint, pixels</dd><dt>Feature</dt><dd>3D films drawn in code</dd><dt>Sound</dt><dd>Final</dd></dl>
 </article>
 <article>
-<video controls playsinline preload="metadata" poster="media/V01.jpg" src="media/V01.mp4"></video>
+<a class="feed" href="https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v01-what-falls-into-a-black-hole.mp4"><img src="media/V01.jpg" alt="What falls into a black hole" loading="lazy" width="720" height="1280"><span>Play it in your feed</span></a>
 <h2>What falls into a black hole</h2>
 <p>Passed because one falling clock explains the idea with the sound off, and the numbers on screen are the real physics.</p>
 <dl><dt>Card</dt><dd>V01, 24.5 seconds</dd><dt>Style</dt><dd>Shader film</dd><dt>Feature</dt><dd>Explainers drawn in code on a voice</dd><dt>Sound</dt><dd>Final</dd></dl>
