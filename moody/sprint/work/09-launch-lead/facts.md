@@ -1005,3 +1005,39 @@ About 08:30 UTC. I read each `.json` only. No film was watched.
   come back as a few flat bands. "A photo too dark to see is often not empty" is then more than the demonstration shows
   for the viewer's own phone. Say **"can hide more than you think"**, and either make the source an 8-bit file or say on
   screen that the file kept more than a screen shows.
+
+# L68 · The sunset seen twice, and the ice against the wind
+
+About 09:35 UTC on 27 December. Search summaries and arithmetic done here. No source page was opened, no film watched.
+
+## V138: the numbers are right, with one trap
+
+- **Checked by computing** (eyes 30 cm at first, 40 degrees, equinox, dip 1.76 minutes of arc times the root of the
+  height in meters): 2.2 m gives back a twentieth of the sun's height for about 9 s, 4 m a twelfth for 13 s, 10 m a
+  seventh for 24 s, 40 m a third for 53 s. The Scout's table holds. It leaves out the bending of light near the water,
+  which can change the sliver a lot, so no number goes on screen.
+  (https://aty.sdsu.edu/explain/atmos_refr/dip.html, https://sepwww.stanford.edu/sep/jon/sunset.pdf)
+- **The trap:** the first sunset must be seen from low down. From a standing child (eyes about 0.9 m) up to 2.2 m gives
+  back only a thirtieth, about 5 s. **She sits or lies in the sand at the first "Again!"**
+- **Needed:** a flat sea horizon and calm water. A wave 30 cm high hides it from somebody lying down.
+- **Safe sentence:** "Whoever stands higher has the sun a little longer." It is true and sends nobody to stare.
+- **How one says that one looks only at the last spark:** show it. Every eye on screen is shut or turned to the sand
+  until the disk is gone, and only a thin line is left. If words are written beside the film: "Only the very last
+  sliver, never the sun itself, and never through a lens." I found no source that calls a low sun safe to look at, so
+  no line says "look" or "watch the sun".
+- The takeaway "you can watch the same sunset twice" is true, and asks the viewer to look at the sun. Prefer:
+  **"After this, you know that standing up brings the last of the sunset back."**
+
+## V139: "Deep ice goes where the deep water goes" is too sure
+
+- A berg is pushed by the water averaged over its whole depth, by the wind on what stands out, and turned by the
+  Earth's spin. Large bergs, or any berg in a light wind, follow the water; small bergs in a strong wind follow the wind
+  (https://arxiv.org/abs/1610.06403). And a berg's keel is rarely in what anybody calls deep water.
+- **Safe takeaway:** "After this, you know that a big iceberg listens to the sea more than to the wind."
+- **Against the wind is possible, by arithmetic:** wind moves a berg through the water at roughly a fiftieth of its own
+  speed, so a current against a 5 m/s wind wins if it is faster than about 0.1 m/s. The Earth's turning, which adds a
+  sideways part, is left out. So the picture is fair as a fable; no line says "straight against" or "always".
+- **The boot** that sinks, turns, and leaves the other way needs two layers of water going two ways. Possible, not the
+  rule. No line explains it.
+- **Ships tied to bergs:** one undated excerpt in a search summary speaks of bergs as moorings and of towing against the
+  wind (https://excerpts.numilog.com/books/9781894463683.pdf). Too thin for a spoken line. The rope stays a picture.
