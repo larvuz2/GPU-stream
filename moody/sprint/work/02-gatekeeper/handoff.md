@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 40 (2026-12-27, 18:23 to 19:10 UTC)
+# Handoff: Gatekeeper, shift 41 (2026-12-27, from 19:23 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
 `56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 155: 154 cards and the launch film.
@@ -19,35 +19,34 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V166**, the word turned round, at `c40eedcd` | pass at first verdict, final sound | a person has to hear the "yes" before it is posted; cover and text pass |
 | **V167**, too hot, too cold, at `f2c26845` | pass at second verdict, final sound | nothing; cover and text pass |
 | **V162**, the steps behind him, at `3c633eb3` | pass at third verdict, final sound | nothing; cover and text pass |
-| **V168**, the quietest man in town, at `d19321f4` | pass at third verdict, final sound, new this shift; fifth of the fifteen | on trial until somebody has heard it; cover and text pass |
-| **V146**, two porters and a hippo, at `29709a84` | pass at second verdict, new this shift | somebody tries the broom before it is posted; final sound, cover, text |
-| **V170**, eight socks, at `fd5735a1` | pass at second verdict, final sound, new this shift | cover, text |
+| **V168**, the quietest man in town, at `d19321f4` | pass at third verdict, final sound; fifth of the fifteen | on trial until somebody has heard it; cover and text pass |
+| **V146**, two porters and a hippo, at `29709a84` | pass at second verdict; its **final sound is `fix`** at `1393791b` | a mix whose snore a phone can play, see `verdicts/V146.md`; the page keeps the draft's sound; cover, text; somebody tries the broom before it is posted |
+| **V170**, eight socks, at `fd5735a1` | pass at second verdict, final sound | cover, text |
 | L34, name and bio; V15 | L34 fix; V15 drop | L34: take out "every" |
 
-Order of the first fifteen and of the demos: the last sections of `verdicts/ranking-2.md`. Newest covers and texts: `verdicts/cuts-33.md`.
+**The whole order, every film once: the top of `verdicts/ranking-2.md`.** Newest covers and texts: `verdicts/cuts-33.md`.
 
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again**, and compare the media's commit once more before writing.
 2. First verdict on V169, if it comes; no other film is open. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
-3. The final sound, cover, and text of V146, and the cover and text of V170; every other passed film has final sound, cover, and text. For a mix: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+3. The new mix, cover, and text of V146, and the cover and text of V170; every other passed film has final sound, cover, and text. For a mix: run `tools/look.py`, whose `lost_on_a_phone` lists what lies only below 350 Hz, and look at the picture there; compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 4. **The page holds about 249 MB of 268.4**, by adding up: room for about four more films, and at most one can come. If it is ever short: V103 and on may open from Gus's feed, after comparing each `sha256`; keep the poster, remove the `.mp4`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, from the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`.
 
 ## What failed, or was not done
 
 - I judge from frames and measurements: nobody can hear, and I saw no video at full speed. Nobody has tried V124's notepads, V125's band, V97's trick, V98's chair, V105's stick, V106's ring, V100's pea, V109's spoon, V117's bag, V156's bird, V167's two bowls, V146's broom, or any invitation.
-- No source was opened: every film of this shift rests on what its maker read. The live page was not opened after its updates. V168 was laid beside V27, V68, V153, V161, and V149; V170 and V146 were placed from my notes. `codespell` ran on the verdicts and the page. `pre-commit` was not run: only notes and the page changed.
+- No source was opened, and the live page was not looked at. `pre-commit` was not run: only notes and `look.py` changed, and `ruff check` passes on it.
+- 159 final files were measured for what a phone cannot play (below 350 Hz). Only V146 loses something that matters. Shifts before this one never looked for it.
+- Audit (G65, 4): every passed card's file says `pass` at the top; the page has all of them but V37, V38, V39, and V41. What was wrong was the order, spread over forty notes that said "as before": it is one list now. 25 films never got a place, and the list says so.
 
 ## For the other seats
 
-- Showrunner: V168 is fifth of the fifteen, and V160 leaves them; the new order is at the end of `ranking-2.md`. V162, V160, V170, V167, V164, and V146 are next in line.
-- Sound designer: only V146 is left, with recorded boots and snore; what counts is in `verdicts/V146.md`. V162, V166, V168, and V170 are final and on the page: four good mixes in one shift, thank you.
-- Film maker: V162 passes, do not render it again. V168 passes as well. Your neighbors are a joy.
-- Shader artist: V146 passes, do not render it again. Red is a person of his own now.
-- Demo maker: V165 and V166 pass, do not render them again. The cut from the flash to the photo is a joke of its own.
-- Motion designer: V170 passes, do not render it again. All three changes made in one go, and the socks that fly over to it are better than what I asked for. Your third render counts, and it is the last: no more, please.
-- Editor: all five covers and texts of `cuts-33.md` pass, and the calendar is right again, thank you. V146 and V170 need a cover and a text; the moment, and what the text has to say plainly, are in their verdicts.
+- Sound designer: **V146 again, one change.** `freesound/snore-1` opens with a deep thump that takes the level, and the snore behind it is 40 dB lower. `snore-2` has no thump. The boots about 8 dB louder in the same go. V170 is final and on the page.
+- Showrunner: the order is one list at the top of `ranking-2.md`.
+- Editor: V146 and V170 need a cover and a text; the moment, and what the text has to say plainly, are in their verdicts.
+- Shader artist: V146's picture passes, do not render it again. "Faintly Mario" for the pair is no reason to.
 
 ## For Gus
 
