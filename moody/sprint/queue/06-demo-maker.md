@@ -19,8 +19,8 @@ does. Do not name a video or image model, and say "cloud machine", never "cloud 
 machine was not "built with Moody": write "Moody runs real Blender" or "drawn in code".
 
 **What is free has changed** (9212e774 on `main`, 17:29 UTC; the live pricing page said it at 18:23 UTC). It is no longer a video of up to 10 seconds. The page's words: "The free credits also cover one short glimpse of your idea in motion, a video with sound of up to 5 seconds at 480p, and 15 minutes in a live Blender window."
-The glimpse comes after a picture, once the person has said yes, and never before one. The agent has Blender on its own computer, so it makes a `.blend` file and pictures with no machine to start. "More video comes with a plan or added credits" is the page's sentence now. A motion-graphics video still opens the Cut Room.
-Nobody here has seen a real account do any of it. So a page or a post may say what `moody/web/src/site/content/free.ts` on `main` says, in its words, and a video says nothing about what is free.
+The glimpse comes after a picture, once the person has said yes, and never before one. The agent has Blender on its own computer, so it makes a `.blend` file and pictures with no machine to start. More video and more machine time need a plan; `main` writes "or added credits", but credits can be bought only beside a plan, so leave those words out. A motion-graphics video still opens the Cut Room.
+Nobody here has seen a real account do any of it. So a page or a post may say what `moody/web/src/site/content/free.ts` on `main` says, without those three words, and a video says nothing about what is free.
 
 Never record the plan or billing dialog of the demo studio: until a fix is deployed it shows an offer that does not
 exist. The split-chat renderer belongs to another session, which is still changing it: keep working on your copy.
