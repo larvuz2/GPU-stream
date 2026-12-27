@@ -9,7 +9,7 @@
  "cta": {
   "angle": "swap",
   "words": "Fished out something odd? Describe the catch in a chat; its cartoon owner wants a word.",
-  "at": 19.99
+  "at": 20.69
  },
  "credits": [
   "Story: stories-18.md of the Scout",
@@ -18,7 +18,7 @@
   "Objects: Sonic Pi samples (CC0)",
   "Lettering: the theater style's"
  ],
- "seconds": 26.73,
+ "seconds": 27.43,
  "sound": "draft",
  "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V170"
 }
