@@ -84,7 +84,7 @@ float blink(float t, float seed) { return step(0.955, fract(t * 0.29 + seed)); }
 void hand(inout vec3 c, vec2 p, vec2 at, vec2 dir, float px) {
     vec2 d = normalize(dir), n = vec2(-d.y, d.x);
     vec2 q = vec2(dot(p - at, d), dot(p - at, n));
-    float palm = min(sdEll(q - vec2(0.012, 0.0), vec2(0.032, 0.025)), sdTaper(q, vec2(-0.004, 0.014), vec2(0.020, 0.036), 0.011, 0.008));
+    float palm = min(sdEll(q - vec2(0.012, 0.0), vec2(0.032, 0.025)), sdTaper(q, vec2(-0.004, 0.012), vec2(0.022, 0.022), 0.011, 0.008));
     inked(c, SKIN, palm, px);
     for (float k = -0.5; k < 1.0; k += 1.0)
         paint(c, LINE, sdSeg(q, vec2(0.020, k * 0.016), vec2(0.043, k * 0.018)) - 0.0016, px);
@@ -352,8 +352,14 @@ vec3 wide(vec2 p, float t, float px) {
         if (hold > 0.99) hand(c, p, held + vec2(-0.068, 0.030), vec2(1.0, 0.2), px);
     }
     float startled = t > 0.8 && t < 9.0 ? 1.0 : 0.0;
-    director(c, p, vec2(0.29, -0.34), vec2(0.215, -0.165 + 0.05 * startled * ease(0.8, 1.2, t)),
-             vec2(0.355, -0.170), vec2(-0.8, 0.3), t < 9.0 ? -0.6 : 0.6, startled * ease(0.8, 1.0, t) * (1.0 - ease(2.4, 2.8, t)), t, px);
+    // the director has a pose for each turn: alarm at the rip, applause at the new sea, fright as it grows
+    vec2 la = vec2(0.215, -0.165 + 0.05 * startled * ease(0.8, 1.2, t)), ra = vec2(0.355, -0.170);
+    float clap = ease(11.6, 11.9, t) * (1.0 - ease(14.3, 14.7, t)), fright = ease(14.7, 15.3, t);
+    float apart = 0.010 + 0.028 * abs(sin(t * 8.0));
+    la = mix(mix(la, vec2(0.29 - apart, -0.125), clap), vec2(0.180, 0.015), fright);
+    ra = mix(mix(ra, vec2(0.29 + apart, -0.125), clap), vec2(0.400, 0.015), fright);
+    director(c, p, vec2(0.29, -0.34), la, ra, vec2(-0.8, 0.3), t < 9.0 || fright > 0.5 ? -0.6 : 0.8,
+             max(startled * ease(0.8, 1.0, t) * (1.0 - ease(2.4, 2.8, t)), 0.8 * fright), t, px);
     curtains(c, p, t, px);
     house(c, p, t, px);
     if (t > 0.75 && t < 1.7) c += vec3(0.20) * exp(-(t - 0.75) * 5.0) * sat(1.0 - abs(p.y - 0.0) * 4.0);
