@@ -16,5 +16,5 @@ After this, you know what comes back to you again and again may be your way out.
 6. He: a big head, wild brown hair, stubble, a striped shirt with a torn hem, rolled trousers, bare feet.
 7. Look: a flat woodblock print, ink outlines, paper grain.
 8. Beats: throw; a clink at his heel; harder; faster; with all his might, and it drops on his head.
-9. Then: he sits on the heap, the tide lifts it, and it spreads into a raft; his shirt goes up a stick.
+9. Then: he sits down among the bottles, the tide lifts it, and it spreads into a raft; he pulls the old stick out of the sand, sets it among them, and runs his shirt up it.
 10. Sunrise: he sails, every bottle with its letter still in it, and the island falls behind.

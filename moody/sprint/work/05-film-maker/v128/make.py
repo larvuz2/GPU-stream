@@ -149,10 +149,10 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     knocks = [("perc_swoosh", 1.2, 0.4, at - 0.1, -13) for at in (0.45, 6.5, 9.3, 10.7, 11.9, 12.9, 15.6)]
     knocks += [("perc_swash", 0.8, 0.8, 1.75, -12), ("perc_swash", 1.3, 0.4, 7.7, -18), ("perc_swash", 0.6, 1.2, 21.2, -13)]
     knocks += [("perc_snap", 0.9, 0.15, at, -16) for at in (2.35, 2.62, 2.88, 3.15)]
-    knocks += [("elec_ping", 1.5, 0.25, 3.7, -15), ("drum_tom_mid_soft", 1.6, 0.2, 3.72, -13)]
+    knocks += [("elec_ping", 1.5, 0.25, 3.7, -15), ("elec_ping", 2.0, 0.12, 5.1, -22), ("drum_tom_mid_soft", 1.6, 0.2, 3.72, -13)]
     knocks += [("drum_cowbell", 0.8, 0.35, 17.3, -12), ("drum_tom_lo_hard", 1.0, 0.4, 17.3, -9)]
     knocks += [("elec_blup", 1.4, 0.2, at, -19) for at in (17.7, 18.0, 18.3, 18.6, 19.0, 19.5, 20.2)]
-    knocks += [("perc_swoosh", 0.7, 0.6, 22.9, -14), ("perc_door", 1.5, 0.2, 22.95, -20)]
+    knocks += [("perc_swoosh", 0.7, 0.6, 23.1, -14), ("perc_door", 1.5, 0.2, 22.95, -18), ("perc_snap", 0.7, 0.15, 22.05, -18)]
     for name, pitch, long, at, gain in knocks:
         band.place(music, band.hit(name, pitch, long), at, gain)
 

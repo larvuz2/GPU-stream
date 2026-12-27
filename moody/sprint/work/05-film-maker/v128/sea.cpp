@@ -21,6 +21,7 @@ constexpr float PI = 3.14159265f;
 
 struct V { float x, y; V operator+(V o) const { return {x + o.x, y + o.y}; } V operator-(V o) const { return {x - o.x, y - o.y}; }
     V operator*(float k) const { return {x * k, y * k}; } };
+static const V HEEL{575, 1390};
 static float dot(V a, V b) { return a.x * b.x + a.y * b.y; }
 static float len(V a) { return std::sqrt(dot(a, a)); }
 static V unit(float a) { return {std::cos(a), std::sin(a)}; }
@@ -130,7 +131,9 @@ static V key(const std::vector<K> &k) {
 
 // ---- the plan ----------------------------------------------------------------------------------------------------
 
-constexpr float GY = 1360, T_LIFT = 21.2f, T_RAFT = 23.2f;
+constexpr float GY = 1360, T_LIFT = 21.2f, T_RAFT = 23.5f, T_PICK = 5.1f;
+// The one bottle with the strip of his shirt: its size wherever it is, and the place at his heel where it first lands.
+constexpr float RAGS = 1.45f;
 
 // When each throw leaves his hand. The first flies at the viewer; the later ones fly to the horizon.
 static const float THROW[] = {.45f, 6.5f, 9.3f, 10.7f, 11.9f, 12.9f, 15.6f};
@@ -195,12 +198,14 @@ static V raftslot(int i) {
 
 static void heap(int layer) {  // layer 0: behind him, 1: the front of the raft
     for (int i = 0; i < BOTTLES; i++) {
+        if (i == 0 && T >= T_PICK) continue;  // he picks it up, and it is the next one he throws
+        int place = max(0, i - 1);
         bool front = i % 3 > 0;
         float spread = ease((T - T_LIFT - .4f - (i % 7) * .09f) / 1.5f);
-        if ((front && spread > .5f ? 1 : 0) != layer) continue;
+        bool before_him = spread > .5f ? front : T >= 19.0f && spread <= 0 && slot(place).y > GY - 25;  // sat among them
+        if ((i == 0 || before_him ? 1 : 0) != layer) continue;
         float t = ARRIVE[i];
-        V to = i == 0 ? V{505, GY + 14} : slot(i);
-        if (i == 0) to = mix(to, slot(0), at(10, 11));
+        V to = i == 0 ? HEEL : slot(place);
         float u = clamp01((T - (t - .8f)) / .8f);
         if (T < t - .8f) continue;
         V from{i % 4 == 0 ? 120.f : 1000.f + (i % 3) * 60, tide() + 190};
@@ -219,9 +224,9 @@ static void heap(int layer) {  // layer 0: behind him, 1: the front of the raft
             if (T < 16.8f) continue;
             a = d < 1 ? (T - 16.8f) * 9 : lie;
         }
-        p = mix(p, raftslot(i), spread);
+        p = mix(p, raftslot(place), spread);
         a = mix(a, std::sin(T * 2 + i) * .1f + (i % 2 ? PI : 0), spread);
-        bottle(p, a, i == 0 && T < 9 ? 1.25f : .98f, i == 0);
+        bottle(p, a, i < 2 ? RAGS : .98f, i < 2);
     }
 }
 
@@ -317,7 +322,27 @@ static void island(float dx, float s) {
 
 // ---- him ---------------------------------------------------------------------------------------------------------
 
-struct Man { V foot{470, GY}; float face = 1, lean = 0, sit = 0, mouth = 0, brow = 0, raise = 0, turn = .2f, shut = 0, tilt = 0; V look{.6f, 0}, back{-90, 160}, front{100, 160}; bool shirt = true; float walk = 0; };
+struct Man { V foot{470, GY}; float face = 1, lean = 0, sit = 0, mouth = 0, brow = 0, raise = 0, turn = .2f, shut = 0, tilt = 0; V look{.6f, 0}, back{-90, 160}, front{100, 160}; bool shirt = true; float walk = 0;
+    float crouch = 0;
+    int hold = 0;  // the bottle in his hand: 0 none, 1 the front hand, 2 the back one, behind his body
+    bool rag = false, mast = false;
+    float grip = -1.2f, size = 1.2f; };
+
+static V hips(const Man &m) { return {m.foot.x - 6 * m.face, m.foot.y - 158 + 92 * m.sit + m.crouch - std::fabs(std::sin(m.walk)) * 14}; }
+static V shoulders(const Man &m) { V h = hips(m); return {h.x + m.lean * 95, h.y - 160 + std::fabs(m.lean) * 20 + std::sin(T * 2.2f) * 3}; }
+constexpr float ARM = 98;
+// Where the hand really is: a target beyond the arm's length is brought back to it.
+static V reach(V shoulder, V to) {
+    V d = to - shoulder;
+    float l = max(1.f, len(d));
+    return l > 2 * ARM - 4 ? shoulder + d * ((2 * ARM - 4) / l) : to;
+}
+// The middle of the bottle in his hand.
+static V held(const Man &m) {
+    V sh = shoulders(m);
+    V h = m.hold == 2 ? reach(sh + V{-55, 28}, sh + m.back) : reach(sh + V{55, 28}, sh + m.front);
+    return h + unit(m.grip) * (16 * m.size);
+}
 
 static void head(V c, float r, const Man &m) {
     float tilt = m.tilt + m.lean * .25f * m.face, turn = m.turn * m.face;
@@ -365,8 +390,9 @@ static void hand(V p, float an, float r) {
 }
 static void arm(V s, V to, float side, bool shirt) {
     V d = to - s;
-    float l = max(1.f, len(d)), a = 98;
-    if (l > 2 * a - 4) to = s + d * ((2 * a - 4) / l), d = to - s, l = 2 * a - 4;
+    float a = ARM;
+    to = reach(s, to), d = to - s;
+    float l = max(1.f, len(d));
     V n{-d.y / l, d.x / l};
     // the elbow bulges outward and down, away from his face, and passes smoothly through straight
     float out = std::max(-1.f, std::min(1.f, 4 * dot(n, V{side * .82f, .57f})));
@@ -381,14 +407,15 @@ static void arm(V s, V to, float side, bool shirt) {
     hand(to, std::atan2(f.y, f.x), 23);
 }
 
+static void stick(V grip);
 static void man(const Man &m) {
     float s = m.sit;
-    V hip{m.foot.x - 6 * m.face, m.foot.y - 158 + 92 * s - std::fabs(std::sin(m.walk)) * 14};
-    V sh{hip.x + m.lean * 95, hip.y - 160 + std::fabs(m.lean) * 20 + std::sin(T * 2.2f) * 3};
+    V hip = hips(m), sh = shoulders(m);
     auto leg = [&](float k) {
         float step = std::sin(m.walk + (k > 0 ? PI : 0)) * (m.walk != 0);
-        V foot{m.foot.x + k * 54 + step * 50 + 66 * s * m.face, m.foot.y - 8 - max(0.f, step) * 30 + 66 * s};
-        V knee = mix((hip + foot) * .5f + V{k * 10 + 8 * m.face, 0}, V{hip.x + 92 * m.face + k * 30, hip.y - 26}, s);
+        V foot{m.foot.x + k * 54 + step * 50, m.foot.y - 8 - max(0.f, step) * 30};
+        foot = mix(foot, V{hip.x + k * 72, hip.y + 58}, s);  // sat down: heels drawn in, a knee up on each side
+        V knee = mix((hip + foot) * .5f + V{k * (10 + m.crouch * .45f) + 8 * m.face, 0}, V{hip.x + k * 108, hip.y - 66}, s);
         line(knee, foot, 24, 16, shade(SKIN), 3);
         oval(foot + V{18 * m.face, 4}, 36, 16, shade(SKIN), 3);
         line(hip + V{k * 26, 0}, knee, 40, 31, shade(TROUSER), 3);
@@ -396,6 +423,7 @@ static void man(const Man &m) {
     };
     leg(-1), leg(1);
     V sb = sh + V{-55, 28}, sf = sh + V{55, 28};
+    if (m.hold == 2) bottle(held(m), m.grip, m.size, m.rag);
     arm(sb, sh + m.back, -1, m.shirt);
     std::vector<V> torso{{sh.x - 76, sh.y + 8}, {sh.x - 34, sh.y - 18}, {sh.x + 34, sh.y - 18}, {sh.x + 76, sh.y + 8}, {hip.x + 62, hip.y + 26}, {hip.x - 62, hip.y + 26}};
     if (m.shirt) {
@@ -414,6 +442,8 @@ static void man(const Man &m) {
     V hc = sh + V{m.lean * 40, -102};
     line(sh + V{0, -20}, hc + V{0, 50}, 24, 27, shade(SKIN));
     head(hc, 80, m);
+    if (m.hold == 1) bottle(held(m), m.grip, m.size, m.rag);
+    if (m.mast) stick(reach(sf, sh + m.front));
     arm(sf, sh + m.front, 1, m.shirt);
 }
 
@@ -423,23 +453,31 @@ static Man pose() {
     m.foot = key({{0, {430, GY}}, {3, {430, GY}}, {5.4f, {410, GY}}, {6.0f, {260, GY}}, {6.5f, {430, GY}}, {8.6f, {430, GY}}, {9.2f, {410, GY}}});
     m.walk = T > 5.5f && T < 6.45f ? T * 17 : 0;
     // the first throw, at us
-    m.front = key({{0, {120, -140}}, {.25f, {135, -160}}, {.5f, {165, 40}}, {1.3f, {130, 90}}, {2.2f, {40, 60}}, {3.0f, {100, 160}},
+    m.front = key({{0, {140, -110}}, {.25f, {150, -145}}, {.45f, {165, -70}}, {.7f, {165, 50}}, {1.3f, {130, 90}}, {2.2f, {40, 60}}, {3.0f, {100, 160}},
                    {5.2f, {100, 160}}, {5.8f, {110, -110}}, {6.35f, {125, -165}}, {6.6f, {180, -20}}, {7.2f, {60, 80}}});
     m.back = key({{0, {-150, 30}}, {.5f, {-170, 90}}, {2.2f, {-40, 60}}, {3.0f, {-90, 160}}, {5.8f, {-160, -20}}, {6.6f, {-180, 60}}, {7.2f, {-60, 80}}});
     m.lean = key({{0, {-.2f, 0}}, {.25f, {-.3f, 0}}, {.55f, {.45f, 0}}, {1.6f, {.15f, 0}}, {2.4f, {0, 0}}, {6.35f, {-.35f, 0}}, {6.65f, {.5f, 0}}, {7.4f, {0, 0}}}).x;
     m.mouth = key({{0, {.7f, 0}}, {1.4f, {0, 0}}}).x;
     m.brow = .08f;
+    if (T < THROW[0]) m.hold = 1, m.rag = true, m.size = RAGS * 1.15f, m.grip = -1.25f + .5f * at(.25f, .45f);
     if (T > 1.9f && T < 3.7f) m.shut = 1, m.tilt = -.08f;  // well pleased, hands clapped clean
     if (T > 2.3f && T < 3.3f) { float c = std::fabs(std::sin((T - 2.3f) * 12)) * 30; m.front = {20 + c, 70}, m.back = {-20 - c, 70}; }
     if (T >= 3.7f && T < 5.4f) m.tilt = .2f, m.look = {.2f, 1}, m.raise = 1, m.mouth = .35f, m.brow = -.05f, m.turn = .12f;
     if (T >= 5.4f && T < 6.6f) m.brow = -.16f, m.mouth = .6f;
+    float stoop = at(4.6f, T_PICK) - at(T_PICK + .05f, 5.5f);
+    if (stoop > 0) {  // down to the one at his heel
+        m.crouch = 120 * stoop, m.lean += .6f * stoop;
+        m.front = mix(m.front, HEEL - shoulders(m), stoop);
+    }
+    if (T >= T_PICK && T < THROW[1]) m.hold = 1, m.rag = true, m.size = RAGS, m.grip = mix(PI + .1f, 4.98f, at(T_PICK, 5.8f)) + 1.1f * at(6.35f, 6.5f);
     if (T >= 7.2f && T < 8.4f) m.shut = 1, m.front = {-70, 70}, m.back = {70, 80}, m.tilt = -.1f;
     if (T >= 8.4f && T < 9.0f) m.look = {.8f, .8f}, m.raise = 1, m.mouth = .25f, m.turn = .32f;
     if (T >= 9.0f && T < 13.8f) {  // one throw after another, each quicker, his back to the heap
         float last = 9.3f;
         for (int i = 2; i < 6; i++) if (T >= THROW[i] - .5f) last = THROW[i];
         float u = T - last;
-        V rest{-90, 140}, up{-70, -185}, out{-190, 25};  // he throws away from the heap, with the arm on that side
+        V rest{-5, 110}, up{-120, -165}, out{-190, 25};  // he throws away from the heap, with the arm on that side
+        if (u > -.62f && u < 0) m.hold = 2, m.size = 1.2f, m.grip = -1.57f - .5f * at(last - .12f, last);
         m.back = u < -.12f ? mix(rest, up, ease((u + .5f) / .38f)) : u < .14f ? mix(up, out, ease((u + .12f) / .26f)) : mix(out, rest, ease((u - .14f) / .4f));
         m.front = {150, 40};
         m.lean = u < -.12f ? .3f * ease((u + .5f) / .38f) : .3f - .8f * ease((u + .12f) / .26f) + .5f * ease((u - .2f) / .5f);
@@ -447,7 +485,9 @@ static Man pose() {
     }
     if (T >= 13.8f && T < 15.6f) {  // round and round
         float a = (T - 13.8f) * (T - 13.8f) * 3.4f + .4f;
-        m.front = {std::cos(a) * 185, std::sin(a) * 90 - 10}, m.back = m.front + V{-30, 25};
+        float out = at(13.8f, 14.1f);
+        m.front = mix(V{150, 40}, V{std::cos(a) * 185, std::sin(a) * 90 - 10}, out), m.back = mix(V{-5, 110}, m.front + V{-30, 25}, out);
+        if (T < THROW[6]) m.hold = T < 14.0f ? 2 : 1, m.size = 1.2f, m.grip = T < 14.0f ? -1.57f : a;
         m.lean = -std::cos(a) * .3f, m.face = std::cos(a) > 0 ? 1.f : -1.f, m.brow = -.2f, m.mouth = .9f, m.look = {std::cos(a), 0};
     }
     if (T >= 15.6f && T < 17.3f) {  // gone for good: he shades his eyes and watches it go up
@@ -462,23 +502,29 @@ static Man pose() {
     }
     float climb = at(18.5f, 19.4f);
     if (T >= 18.5f) {  // onto the heap, chin in hands
-        V seat{735, 1190};
+        V seat{735, 1362};
         m.foot = mix(V{410, GY}, seat, climb) + V{0, -std::sin(climb * PI) * 160};
         m.sit = climb, m.face = -1, m.turn = .1f;
         m.front = mix(V{70, 120}, V{-42, 0}, climb), m.back = mix(V{-70, 120}, V{28, 4}, climb);
         m.lean = -.18f * climb, m.tilt = -.14f * climb, m.mouth = -.7f, m.brow = .16f, m.look = {-.3f, .8f}, m.shut = 0;
     }
     if (T >= 19.8f) m.look = {-.9f, .9f}, m.raise = at(19.8f, 20.1f), m.brow = 0, m.mouth = .3f, m.tilt = .05f;
-    if (T >= T_LIFT) {  // it floats
-        float u = at(21.2f, 22.6f);
-        m.foot = mix(V{735, 1190}, V{660, 1340}, u) + V{0, std::sin(T * 2.4f + 4) * 8};
-        m.sit = 1 - at(21.6f, 22.4f), m.face = -1, m.lean = 0, m.tilt = 0, m.mouth = .7f, m.raise = 1, m.look = {-.6f, .1f};
-        m.front = mix(V{-42, 0}, V{160, -95}, at(21.5f, 22)), m.back = mix(V{28, 4}, V{-160, -95}, at(21.5f, 22));
+    if (T >= T_LIFT) {  // it floats; he walks to the old stick, pulls it out, carries it to the middle and sets it down
+        V deck{0, std::sin(T * 2.4f + 4) * 8};
+        m.foot = key({{T_LIFT, {735, 1362}}, {21.85f, {240, 1345}}, {22.2f, {240, 1345}}, {22.8f, {645, 1345}}, {23.1f, {645, 1345}}, {T_RAFT, {772, 1345}}}) + deck;
+        m.walk = (T > 21.4f && T < 21.85f) || (T > 22.2f && T < 22.8f) ? T * 14 : 0;
+        m.sit = 1 - at(21.2f, 21.55f), m.face = T < 22.2f ? -1.f : 1.f, m.lean = 0, m.tilt = 0, m.mouth = .5f, m.raise = 1;
+        m.look = {-.8f, .2f}, m.turn = T < 22.2f ? .25f : .1f;
+        m.back = {-110, 40};
+        m.front = mix(V{-42, 0}, V{-90, 80}, at(21.6f, 21.95f));
+        m.front = mix(m.front, V{-90, 20}, at(22.0f, 22.2f) - at(22.8f, 23.0f));
+        m.mast = T >= 22.0f && T < 23.0f;
+        m.shirt = T < 23.05f;
+        if (T >= 23.0f) m.front = key({{23.0f, {-90, 80}}, {23.2f, {40, -180}}, {23.5f, {-150, 40}}});
     }
-    if (T >= 22.5f) m.front = key({{22.5f, {160, -95}}, {22.9f, {40, -180}}, {23.3f, {-150, 40}}}), m.shirt = T < 22.9f;
     if (T >= T_RAFT) {  // under way
         m.foot = {772, 1345 + std::sin(T * 2.4f + 4) * 8}, m.face = 1, m.turn = .12f;
-        float wave = at(23.8f, 24.4f);
+        float wave = at(24.0f, 24.6f);
         m.front = mix(V{-90, 120}, V{150 + std::sin(T * 7) * 36, -150}, wave), m.back = {-175, -20};
         m.mouth = .65f, m.raise = .5f, m.brow = 0, m.look = {.3f, .1f}, m.lean = std::sin(T * 2.4f) * .05f;
         if (T > 26.6f) m.shut = std::fmod(T, 3.f) < 1.2f, m.mouth = 0;
@@ -486,15 +532,21 @@ static Man pose() {
     return m;
 }
 
-static void stick() {  // bare in the sand from the start; the mast at the end
-    float u = at(22.0f, 23.0f);
-    V foot = mix(V{150, GY + 30}, V{560, 1360 + std::sin(T * 2.4f + 2) * 7}, u) + V{0, -std::sin(u * PI) * 220};
-    float a = mix(-.09f, .02f, u) - PI / 2;
-    V top = foot + unit(a) * mix(330.f, 620.f, at(22.3f, 23.1f));
+// The bare stick that becomes the mast, `grip` being his hand while he has it.
+static void stick(V grip) {
+    float u = at(22.8f, 23.0f);
+    V foot{150, GY + 30};
+    float a = -.09f;
+    if (T >= 22.0f) {
+        V carried{grip.x, grip.y + mix(270, 200, at(22.0f, 22.25f))};
+        foot = mix(carried, V{560, 1360 + std::sin(T * 2.4f + 2) * 7}, u);
+        a = mix(-.09f, .02f, at(22.0f, 22.4f));
+    }
+    V top = foot + unit(a - PI / 2) * 520;
     line(foot, top, 14, 10, shade(WOOD), 3);
-    float up = at(22.9f, 23.6f);
+    float up = at(23.05f, 23.75f);
     if (up > 0) {
-        float yard = mix(.5f, .97f, up), f = std::sin(T * 3.1f) * 14;
+        float yard = mix(.35f, .97f, up), f = std::sin(T * 3.1f) * 14;
         V tl = mix(foot, top, yard) + V{-200 * up - 20, 0}, tr = mix(foot, top, yard) + V{200 * up + 20, 0};
         line(tl, tr, 9, 9, shade(WOOD), 2.5f);
         V br = tr + V{-20 + 60 * up + f, 330 * up + 30}, bl = tl + V{20 + 60 * up + f, 340 * up + 30};
@@ -506,6 +558,17 @@ static void stick() {  // bare in the sand from the start; the mast at the end
     }
 }
 
+static Man pose();
+
+// Where the bottle of throw `i` leaves his hand: his pose a moment before it, asked for it.
+static V release(int i) {
+    float now = T;
+    T = THROW[i] - .005f;
+    V p = held(pose());
+    T = now;
+    return p;
+}
+
 static void flying() {  // the throws, going
     for (int i = 0; i < 7; i++) {
         float u = T - THROW[i];
@@ -513,16 +576,15 @@ static void flying() {  // the throws, going
         if (i == 0) {
             float d = u / 1.3f;
             if (d > 1) continue;
-            V p = mix(mix(V{560, 1010}, V{500, 560}, d), mix(V{500, 560}, V{250, 1680}, d), d);
-            bottle(p, -.3f + u * 5.2f, 1.2f + 3.1f * std::sin(min(1.f, d * 1.15f) * PI), true);
+            V p = mix(mix(release(0), V{520, 560}, d), mix(V{520, 560}, V{250, 1680}, d), d);
+            bottle(p, -.75f + u * 5.2f, RAGS * 1.15f + 3.1f * std::sin(min(1.f, d * 1.15f) * PI), true);
         } else if (i == 6) {
             float d = u / .9f;
-            if (d > 1) continue;
-            bottle(mix(V{590, 1050}, V{600, -60}, d), u * 14, 1.5f - d, true);
+            if (d <= 1) bottle(mix(release(i), V{600, -60}, d), u * 14, 1.2f - .7f * d, false);
         } else {
             float d = u / (i == 1 ? 1.2f : .8f);
-            V from{i == 1 ? 610.f : 230.f, i == 1 ? 1030.f : 1120.f}, to{i == 1 ? 860.f : 40.f + i * 55, HZ + 40};
-            if (d <= 1) bottle(mix(from, to, d) + V{0, -std::sin(d * PI) * 420}, u * (i == 1 ? 9 : -11), 1.5f - 1.2f * d, i == 1);
+            V to{i == 1 ? 860.f : 40.f + i * 55, HZ + 40};
+            if (d <= 1) bottle(mix(release(i), to, d) + V{0, -std::sin(d * PI) * (i == 1 ? 420 : 300)}, u * (i == 1 ? 9 : -11) - 1.5f, (i == 1 ? RAGS : 1.2f) * (1 - .8f * d), i == 1);
         }
     }
 }
@@ -531,14 +593,15 @@ static void frame() {
     Man m = pose();
     V cam = key({{0, {540, 1050}}, {2.0f, {520, 1070}}, {3.4f, {500, 1150}}, {4.0f, {480, 1180}}, {5.3f, {490, 1160}}, {6.0f, {540, 1000}},
                  {8.6f, {560, 1010}}, {13.6f, {560, 1010}}, {14.4f, {480, 1050}}, {15.6f, {500, 1000}}, {16.6f, {520, 920}},
-                 {17.3f, {520, 1040}}, {18.6f, {590, 1080}}, {20.0f, {700, 1100}}, {21.0f, {690, 1120}}, {23.0f, {540, 1040}}, {28, {540, 1020}}});
+                 {17.3f, {520, 1040}}, {18.6f, {590, 1080}}, {20.0f, {700, 1100}}, {21.0f, {690, 1120}}, {21.8f, {430, 1080}}, {22.2f, {440, 1060}}, {23.0f, {540, 1040}}, {28, {540, 1020}}});
     float zoom = key({{0, {1.12f, 0}}, {2.0f, {1.1f, 0}}, {3.6f, {1.45f, 0}}, {5.3f, {1.4f, 0}}, {6.0f, {1.02f, 0}}, {9.0f, {1.04f, 0}},
                       {13.6f, {1.12f, 0}}, {14.4f, {1.2f, 0}}, {16.6f, {1.02f, 0}}, {17.3f, {1.22f, 0}}, {20.0f, {1.38f, 0}},
-                      {21.0f, {1.3f, 0}}, {23.2f, {1.04f, 0}}, {28.8f, {1.0f, 0}}}).x * key({{0, {1.16f, 0}}, {16.4f, {1.16f, 0}}, {16.8f, {1.02f, 0}}, {17.4f, {1.12f, 0}}, {21, {1.1f, 0}}, {23.2f, {1.08f, 0}}}).x;
+                      {21.0f, {1.3f, 0}}, {21.8f, {1.1f, 0}}, {23.2f, {1.04f, 0}}, {28.8f, {1.0f, 0}}}).x * key({{0, {1.16f, 0}}, {16.4f, {1.16f, 0}}, {16.8f, {1.02f, 0}}, {17.4f, {1.12f, 0}}, {21, {1.1f, 0}}, {23.2f, {1.08f, 0}}}).x;
+    if (T >= THROW[4] - .65f && T < THROW[4] + .4f) cam = {400, 1010}, zoom = 1.75f;  // one throw of the flurry from close
     CX = cam.x, CY = cam.y, Z = zoom;
     sky();
-    float sy = key({{0, {0, 330}}, {18, {0, 690}}, {22, {0, 830}}, {23, {0, 850}}, {28.8f, {0, 660}}}).y;
-    float sx = T < 22.5f ? 190 : 850;
+    float sy = key({{0, {0, 330}}, {18, {0, 690}}, {22, {0, 900}}, {23, {0, 1060}}, {24, {0, 1060}}, {28.8f, {0, 660}}}).y;
+    float sx = T < 23.5f ? 190 : 850;
     C sun = shade(mix(mix(rgb(0xfff1b0), rgb(0xe8532f), evening()), rgb(0xffc857), dawn()));
     float sr = mix(62.f, 120.f, max(evening(), dawn()));
     oval({sx, sy}, sr * 1.7f, sr * 1.7f, sun, 0, .18f);
@@ -547,17 +610,17 @@ static void frame() {
     water(HZ, 6, 150, 18, DEEP, 3, 0);
     for (int i = 0; i < 12; i++) {  // the sun on the water
         float y = HZ + 20 + i * 24, l = 28 + i * 9 + std::sin(T * 3 + i * 2) * 16;
-        line({sx - l + std::sin(T * 2 + i) * 18, y}, {sx + l, y}, 5, 3, sun, 0, .75f);
+        line({sx - l + std::sin(T * 2 + i) * 18, y}, {sx + l, y}, 5, 3, sun, 0, .75f * (1 - smooth(840, 960, sy)));
     }
     water(HZ + 190, 11, 230, -34, MID, 4, .3f);
-    float away = at(23.2f, 27.5f);
+    float away = at(23.7f, 27.8f);
     island(-away * 470, 1 - away * .72f);
     for (int i = 1; i < 6; i++) splash({i == 1 ? 860.f : 40.f + i * 55, HZ + 40}, THROW[i] + (i == 1 ? 1.2f : .8f), .5f);
     if (away > 0) water(HZ + (1440 - HZ) * (1 - away * .72f), 8, 210, 30, MID, 3, .45f);
     // the sea over the sand, behind the raft
     float ty = tide();
     water(ty + 6 - 40 * at(21, 23), 12, 300, 52, SHOAL, 5, .1f);
-    stick();
+    if (T < 22.0f || T >= 23.0f) stick({});
     heap(0);
     man(m);
     heap(1);
