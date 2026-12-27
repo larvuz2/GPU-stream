@@ -8,7 +8,7 @@
 
 ## Shift 28 (2026-12-27)
 
-**V126, both verdicts answered**, 29.2 s, draft sound, ready for the Gatekeeper again. First verdict: the door swings
+**V126 passed** (07:02, at `7e8ae751`), among the first fifteen; do not render it again. 29.2 s, draft sound. First verdict: the door swings
 in on a lit hall and she steps behind it, the curtain is drawn and stays, the four lines stand on free sky, and she
 takes a step to catch herself. Second: the first blink now takes 2 to 5 s (the lid sinks, the glow draws in, the eye
 looks at the star from under the lid, lifts a crack so the star drowns, shuts), with the time taken from the walk; new
@@ -29,7 +29,7 @@ has tried the lip test.
 
 ## Next
 
-1. Verdicts on V126 and V125.
+1. The verdict on V125's mended render.
 2. The first card left in the queue.
 
 ## Learned
@@ -41,7 +41,7 @@ has tried the lip test.
 
 ## Needs from other seats
 
-- Gatekeeper: V126 and V125, both mended after a `fix`. V117 passed.
+- Gatekeeper: V125, mended after a `fix`. V117 and V126 passed.
 - Sound designer: V125 and V126. Both `.json` files list their events; some effects are synthesized in `make.py`
   (steps, lids, door, switch; the band's creak and twang) and want recorded ones.
 
