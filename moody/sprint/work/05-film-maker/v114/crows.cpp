@@ -240,12 +240,19 @@ static void body(const Him &h) {
         if (blink > .03f) {
             float y = -37 + 74 * blink;
             std::vector<V> lid;
-            float a0 = std::asin(std::max(-1.f, std::min(1.f, y / 37)));
+            float a0 = std::asin(std::max(-1.f, std::min(1.f, y / 38)));
             for (int i = 0; i <= 16; i++) lid.push_back(e + unit(PI - a0 + (PI + 2 * a0) * i / 16) * 38);
+            float half = std::sqrt(max(0.f, 38 * 38 - y * y)), sag = 32 * (1 - blink);
+            std::vector<V> edge;  // from the right corner to the left one, arched over the eye
+            for (int i = 1; i < 12; i++) edge.push_back(e + V{half - 2 * half * i / 12, y - sag * std::sin(PI * i / 12)});
+            lid.insert(lid.end(), edge.begin(), edge.end());
             poly(lid, mix(SACK, HAT, .18f), 0);
-            float half = std::sqrt(max(0.f, 38 * 38 - y * y));
             if (blink > .8f) bend({e.x - 30, e.y}, {e.x, e.y + 26}, {e.x + 30, e.y}, 5, INK);
-            else line({e.x - half, e.y + y}, {e.x + half, e.y + y}, 4, 4, INK);
+            else {
+                V last = e + V{half, y};
+                for (V q : edge) line(last, q, 4, 4, INK), last = q;
+                line(last, e + V{-half, y}, 4, 4, INK);
+            }
         }
         line({e.x - s * 30, e.y - 54 - h.brow * 16}, {e.x + s * 30, e.y - 54 + h.brow * 4}, 6, 5, HAT);
         oval({e.x + s * 30, e.y + 52}, 24, 15, RED, 0, .25f);
@@ -304,7 +311,8 @@ static void field() {
             line(p, p + V{0, 26}, 3, 3, rgb(0x4f7c34));
         } else {
             line(p, p + V{(hash(i, 33) - .5f) * 22, -30}, 4, 1.5f, mix(STRAWD, rgb(0xeef2ff), c));
-            if (c > .5f && std::sin(T * 4 + i * 2.3f) > .9f) line(p + V{-9, -34}, p + V{9, -34}, 2, 2, WHITE), line(p + V{0, -43}, p + V{0, -25}, 2, 2, WHITE);
+            if (c > .5f && std::sin(T * 4 + i * 2.3f) > .9f)
+                for (int j = 0; j < 3; j++) line(p + V{0, -34} - unit(j * PI / 3 + PI / 2) * 10, p + V{0, -34} + unit(j * PI / 3 + PI / 2) * 10, 1.8f, 1.8f, WHITE);
         }
     }
     CX = cx, CY = cy, Z = z;
@@ -369,25 +377,40 @@ static Him act() {
             h.right = -.24f * o;
             h.reach = o;
             h.lean = 14 * o;
-            if (T > OFFER + 1.5f) h.look = {200, 930}, h.turn = mix(.5f, -.5f, smooth(OFFER + 1.5f, OFFER + 1.9f, T)), h.lids = .45f;
+            if (T > OFFER + 1.4f) h.look = {915, 760};
+            if (T > OFFER + 2.35f) h.lids = 1, h.look = {0, 0};  // shut, over the smile
         }
     }
     if (T >= DAYS) {
         int day = T < DAYS + .75f ? 0 : min(4, 1 + int((T - DAYS - .75f) / .85f));  // one step as each crow leaves
         h.thin = day / 4.f;
-        h.smile = 1, h.lids = day >= 3 ? .9f : .35f;
+        h.smile = 1;
+        h.lids = day >= 3 ? 1.f : 0;  // wide awake, until at the last visit he dozes off over his smile
+        int visit = max(0, min(3, int((T - DAYS - .2f) / .85f)));
+        float to = visit & 1 ? 1.f : -1.f, from = visit ? -to : .5f;
+        h.turn = mix(from, to * .5f, smooth(DAYS + .2f + visit * .85f, DAYS + .5f + visit * .85f, T));
+        h.look = {540 + to * 330, 860};
         h.left = h.right = .045f * day - .05f;
         h.button = day < 1, h.strip = day < 3, h.hat = T < DAYS + 2.55f;
     }
     return h;
 }
 
-// The pole when nothing of him is left on it.
+// The pole when nothing of him is left on it: the crossbar has slipped its knot at one end and hangs down along it, so
+// that nothing upright and crossed stands on the hill, and a green shoot comes up at the foot.
 static void bare() {
-    line({540, 760}, {540, 1640}, 22, 24, WOOD, 1);
-    line({300, 935}, {780, 925}, 17, 17, WOOD, 1);
-    line({520, 950}, {562, 915}, 6, 6, STRAWD);
-    bend({545, 928}, {600, 990}, {575, 1060 + std::sin(T * 2) * 12}, 4, STRAW);
+    line({540, 800}, {540, 1640}, 22, 24, WOOD, 1);
+    float swing = std::sin(T * 1.7f) * .025f;
+    V knot{552, 900}, end = knot + unit(PI / 2 - .13f + swing) * 470;
+    line(knot - unit(PI / 2 - .13f + swing) * 30, end, 17, 17, WOOD, 1);
+    line({516, 884}, {578, 918}, 7, 7, STRAWD);
+    line({516, 918}, {578, 886}, 7, 7, STRAWD);
+    bend(knot, {628, 930}, {622 + std::sin(T * 2) * 10, 1045}, 5, STRAW);
+    bend(knot + V{-22, 6}, {462, 960}, {470 + std::sin(T * 2.6f) * 14, 1080}, 6, RED);
+    V foot{500, 1630};
+    float nod = std::sin(T * 2.2f) * 6;
+    bend(foot, foot + V{-4, -60}, foot + V{nod, -112}, 9, rgb(0x3f7a2c));
+    for (float s : {-1.f, 1.f}) oval(foot + V{nod + s * 30, -112}, 34, 16, rgb(0x6fc04a), .5f, 1, s * -.45f);
 }
 
 // ---- the tree ---------------------------------------------------------------------------------------------------
@@ -434,13 +457,17 @@ template <class F> static void nest(V c, float k, int seed, F inside) {
     twigs(0, PI, 90, seed + 7);
 }
 
-static void chick(V c, float k, float phase, float arms = 0) {
+static void chick(V c, float k, float phase, float arms = 0, float foot = 0) {
     float open = max(0.f, std::sin(T * 7 + phase));
     float bob = std::sin(T * 5 + phase) * 7;
     c.y += bob;
     oval(c + V{0, 40} * k, 58 * k, 62 * k, CROW, .6f);
     if (arms > 0)  // its wings held out straight and level, as he held his
-        line(c + V{0, 40} * k, c + V{0, 40 + 52 * arms} * k, 58 * k, 54 * k, CROW);  // stood up to its full height
+        for (float s : {-1.f, 1.f}) {  // up on its legs, to its full height
+            V hip = c + V{s * 20, 90} * k;
+            line(hip, {c.x + s * 30 * k, max(hip.y, foot)}, 9 * k, 8 * k, rgb(0xd9921e), .5f);
+        }
+    if (arms > 0) oval(c + V{0, 40 + 16 * arms} * k, 56 * k, (62 + 14 * arms) * k, CROW, .6f);
     if (arms > 0)
         for (float s : {-1.f, 1.f}) {
             V a = c + V{s * 34, 42} * k, b = a + V{s * 108 * arms, -6 + 4 * std::sin(T * 9)} * k;
@@ -487,11 +514,11 @@ static void nests() {
         float x = -180 + 360 * hash(i, 63);
         line(crown(x, 0), crown(x * 1.35f + (hash(i, 64) - .5f) * 70, -50 - 90 * hash(i, 65)), 6, 2, i % 3 ? STRAW : STRAWD);
     }
-    chick(crown(-112, -62), 1.2f, 0);
-    chick(crown(116, -56), 1.15f, 4.1f);
     float x = T - 26.6f;  // the middle one stands up and does what he did
     float arms = x < 0 ? 0 : 1 - std::exp(-x * 7) * std::cos(x * 17);
-    chick(crown(2, -92 - 46 * arms), 1.35f, 2.0f, arms);
+    chick(crown(2, -92 - 175 * arms), 1.35f, 2.0f, arms, crown(0, -40).y);
+    chick(crown(-118, -62), 1.2f, 0);
+    chick(crown(122, -56), 1.15f, 4.1f);
     std::vector<V> cup;
     for (int i = 0; i <= 10; i++) cup.push_back(crown(-190 + 38.f * i, 36 * std::sin(PI * i / 10.f)));
     cup.push_back(crown(160, 200)), cup.push_back(crown(90, 262)), cup.push_back(crown(-70, 268)), cup.push_back(crown(-165, 205));
@@ -514,7 +541,7 @@ static void camera() {
         {0, 540, 960, 1.10f}, {1.6f, 540, 990, 1.0f}, {5.2f, 540, 985, 1.04f}, {5.2f, 470, 1060, 1.12f}, {7.3f, 450, 1040, 1.18f},
         {8.2f, 330, 940, 1.65f}, {9.3f, 340, 935, 1.7f}, {10.4f, 680, 890, 1.42f}, {12.6f, 665, 890, 1.52f}, {12.6f, 540, 1000, 1.02f},
         {16.2f, 540, 990, 1.1f}, {16.2f, 540, 1010, .96f}, {18.3f, 540, 960, 1.0f}, {19.5f, 340, -150, 1.9f}, {20.6f, 350, -155, 1.98f},
-        {21.4f, 700, -500, 1.8f}, {22.5f, 705, -495, 1.88f}, {23.6f, 500, -1150, 1.42f}, {29.6f, 500, -1180, 1.56f},
+        {21.4f, 700, -500, 1.8f}, {22.5f, 705, -495, 1.88f}, {23.6f, 500, -1300, 1.42f}, {29.6f, 500, -1340, 1.56f},
     };
     constexpr int n = sizeof keys / sizeof *keys;
     int i = 0;

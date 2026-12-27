@@ -41,9 +41,9 @@ LINES = [
     (12.8, "They came every day."),
     (16.6, "By spring, he was gone."),
     (23.1, "Well. Not gone."),
-    (24.9, "Where's your old sweater now? Chat its next life into a cartoon."),
+    (24.9, "Where's your old shirt now? Chat its next life into a cartoon."),
 ]
-INVITE = ["Where's your old", "sweater now?", "Chat its next life", "into a cartoon."]
+INVITE = ["Where's your old", "shirt now?", "Chat its next life", "into a cartoon."]
 
 # (shown from, shown until, rows)
 CARDS = [
