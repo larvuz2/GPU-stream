@@ -16,6 +16,7 @@
 - The sea is computed: two rows of teeth multiplied, the second turned by 10 degrees, later 5. Waves are level
   bands a pitch divided by the angle apart; a slide of one tooth moves them one whole wave. On the backcloth
   the light is mostly its local mean, so the teeth stay faint and nothing flickers (under 1 wave a second).
+- Both combs have very long teeth; a pocket comb would show one broad patch.
 - One comb: wide bars over captain and ship. Two, held large before the lamp: the bands show through the teeth.
 - Feet go up one by one, shoes in hand; the floor under them ripples blue.
 - End: dry boards, one stockinged toe tries them, the director combs his hair, a shoe falls and knocks.

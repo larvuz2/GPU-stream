@@ -135,7 +135,7 @@ void head(inout vec3 c, vec2 p, int hair, vec2 look, float mood, float gape, vec
         vec2 e = p - vec2(k * 0.029, 0.006);
         eye(c, e, 0.017, look, blink(t, seed), px);
         float worried = max(-mood, 0.0);
-        paint(c, LINE, sdSeg(e, vec2(-0.017, 0.029 - 0.010 * worried * k), vec2(0.017, 0.029 + 0.010 * worried * k)) - 0.0045, px);
+        paint(c, LINE, sdSeg(e, vec2(-0.017, 0.029 + 0.010 * worried * k), vec2(0.017, 0.029 - 0.010 * worried * k)) - 0.0045, px);
     }
     inked(c, skin * 0.9, sdTaper(p, vec2(0.0, -0.008), vec2(0.003, -0.030), 0.006, 0.013), px);
     vec2 m = p - vec2(0.0, -0.060);
@@ -175,7 +175,7 @@ void ship(inout vec3 c, vec2 p, float t, float ride, float green, float px) {
     float grow = 1.0 + 0.9 * ease(14.2, 16.8, t);
     float ph = swell(vec2(0.04, 0.06), t);
     vec2 at = vec2(0.04, 0.055) + vec2(0.0, 0.028 * grow * cos(ph)) * ride;
-    vec2 q = rot(0.10 * grow * sin(ph) * ride) * (p - at);
+    vec2 q = rot((0.10 + 0.16 * ease(14.2, 15.2, t)) * sin(ph) * ride) * (p - at);
     inked(c, WOOD * 0.8, sdBox(q - vec2(-0.075, 0.180), vec2(0.008, 0.180), 0.004), px);
     float sail = max(sdEll(q - vec2(-0.075, 0.245), vec2(0.115, 0.100)), q.x + 0.075 - 0.018 * sin(q.y * 25.0 + t * 2.0) - 0.09);
     inked(c, vec3(0.95, 0.90, 0.78), max(sail, -(q.x + 0.155)), px);
@@ -347,9 +347,11 @@ vec3 wide(vec2 p, float t, float px) {
     // the comb, from his hair to the lamp
     if (t > 2.15) {
         vec2 at = mix(b + vec2(0.035, 0.02), held, hold);
-        comb(c, rot(-0.5 * (1.0 - hold)) * (p - at), 0.060, 0.065, vec3(0.12, 0.09, 0.12), px);
-        if (t > 9.0) comb(c, rot(crossing(t) * 2.0) * (p - at - vec2(0.012 + shake, -0.006)), 0.060, 0.065, vec3(0.55, 0.14, 0.14), px);
-        if (hold > 0.99) hand(c, p, held + vec2(-0.068, 0.030), vec2(1.0, 0.2), px);
+        // long teeth, since a pocket comb gives one broad patch and no rows; both are held up before the lamp
+        vec2 up = vec2(0.045, 0.030) * hold;
+        comb(c, rot(-0.5 * (1.0 - hold) - crossing(t) * 2.2 * ease(9.0, 9.1, t)) * (p - at - up), 0.100, 0.200, vec3(0.12, 0.09, 0.12), px);
+        if (t > 9.0) comb(c, rot(crossing(t) * 2.2) * (p - at - up - vec2(0.062 + shake, -0.030)), 0.100, 0.200, vec3(0.62, 0.14, 0.14), px);
+        if (hold > 0.99) hand(c, p, held + up + vec2(-0.100, 0.060), vec2(1.0, 0.2), px);
     }
     float startled = t > 0.8 && t < 9.0 ? 1.0 : 0.0;
     // the director has a pose for each turn: alarm at the rip, applause at the new sea, fright as it grows
@@ -382,7 +384,7 @@ vec3 gift(vec2 p, float t, float px) {
              vec2(-0.7, -0.2 + 0.3 * give), -0.9, 0.5 * ease(1.6, 2.0, u), t, px * 0.5);
     stagehand(c, z, vec2(-0.135, -0.370), vec2(-0.215, -0.170), mix(vec2(-0.13, -0.16), at * 0.5 + vec2(-0.026, -0.008), ease(1.0, 1.5, u)),
               vec2(0.8, -0.3), 0.7 * give - 0.2, 0.0, t, px * 0.5);
-    comb(c, rot(0.12 - 0.25 * give) * (p - at), 0.105, 0.120, vec3(0.62, 0.16, 0.16), px);
+    comb(c, rot(0.12 - 0.25 * give) * (p - at), 0.130, 0.300, vec3(0.62, 0.16, 0.16), px);
     if (out_ > 0.0) hand(c, z, (at + vec2(0.11, -0.01)) * 0.5, vec2(-1.0, 0.15), px * 0.5);
     return c;
 }
@@ -404,8 +406,8 @@ vec3 closeCombs(vec2 p, float t, float px) {
     float toothA = 1.0 - (0.5 + 0.5 * clamp((cos(TAU * q.x / P) - 0.30) * 2.2, -1.0, 1.0));
     float u2 = q2.x * cos(a) - q2.y * sin(a) - P * 0.30 * t;
     float toothB = 1.0 - (0.5 + 0.5 * clamp((cos(TAU * u2 / P) - 0.30) * 2.2, -1.0, 1.0));
-    c = mix(c, vec3(0.08, 0.06, 0.14), 0.97 * toothA * inA);
-    c = mix(c, vec3(0.10, 0.05, 0.12), 0.97 * toothB * inB);
+    c = mix(c, vec3(0.16, 0.13, 0.28), 0.84 * toothA * inA);
+    c = mix(c, vec3(0.20, 0.12, 0.25), 0.84 * toothB * inB);
     // their backs, and the two hands that hold them
     inked(c, vec3(0.14, 0.10, 0.15), sdBox(q - vec2(0.0, 0.325), vec2(0.41, 0.045), 0.03), px);
     inked(c, vec3(0.55, 0.13, 0.16), sdBox(rot(a) * q2 - vec2(0.0, -0.325), vec2(0.41, 0.045), 0.03), px);
@@ -434,7 +436,10 @@ void shoe(inout vec3 c, vec2 q, vec2 s, float k, float px) {
     upper = max(upper, -(length(w - vec2(-0.010, 0.038)) - 0.017));
     inked(c, vec3(0.44, 0.22, 0.10), upper, px);
     inked(c, vec3(0.93, 0.76, 0.50), sdBox(w - vec2(0.012, -0.027), vec2(0.046, 0.006), 0.004), px);
-    paint(c, vec3(1.0, 0.9, 0.8), sdSeg(w, vec2(0.006, 0.006), vec2(0.022, -0.002)) - 0.003, px);
+    for (float i = 0.0; i < 3.0; i++)
+        paint(c, vec3(1.0, 0.95, 0.85), sdSeg(w, vec2(-0.002 + 0.012 * i, 0.016 - 0.005 * i), vec2(0.008 + 0.012 * i, -0.002 - 0.005 * i)) - 0.0022, px);
+    for (float i = -1.0; i < 2.0; i += 2.0)
+        paint(c, vec3(1.0, 0.95, 0.85), abs(length(w - vec2(0.000 + 0.010 * i, 0.028)) - 0.009) - 0.0022, px);
 }
 
 /**
@@ -470,10 +475,10 @@ void sitter(inout vec3 c, vec2 p, int hair, vec3 dress, vec3 sock, vec2 look, fl
 }
 
 /** The front row from the stage; `dry` is the end, under the house lights. */
-vec3 row(vec2 p, float t, bool dry, float px) {
+vec3 row(vec2 p, float t, bool dry, bool standing, float px) {
     vec3 c = mix(vec3(0.16, 0.06, 0.12), vec3(0.34, 0.12, 0.16), sat(0.5 - p.y)) * (0.92 + 0.08 * sin(p.x * 50.0));
     if (dry) c = mix(vec3(0.62, 0.30, 0.24), vec3(0.85, 0.52, 0.32), sat(p.y));
-    for (float k = 0.0; k < 2.0; k++) {
+    for (float k = 0.0; k < 2.0 && !dry; k++) {
         vec2 q = vec2(mod(p.x + 0.11 * k, 0.22) - 0.11, p.y - 0.40 - 0.17 * k);
         paint(c, mix(c, vec3(0.08, 0.03, 0.07), 0.8), min(length(q) - 0.045, sdEll(q + vec2(0.0, 0.075), vec2(0.078, 0.052))), px);
     }
@@ -509,20 +514,20 @@ vec3 row(vec2 p, float t, bool dry, float px) {
             float ripple = abs(fract(p.y * 17.0 + 0.25 * sin(p.x * 17.0 + t * 2.0) + t * 0.4) - 0.5);
             c = mix(c, vec3(0.75, 0.92, 0.95), 0.35 * sat(1.0 - ripple * 9.0) * step(0.3, noise(p * vec2(7.0, 17.0))));
         }
-    } else {
+    } else if (standing) {
         // the director has his comb back, and combs his one hair
         vec2 z = (p - vec2(0.285, -0.520)) / 1.25 + vec2(0.0, -0.200);
         float stroke = 0.5 + 0.5 * sin(t * 4.2);
         vec2 h = vec2(0.060, 0.262 - 0.035 * stroke);
         director(c, z, vec2(0.0, -0.200), vec2(-0.085, 0.000), h, vec2(-0.6, -0.2), 0.9, 0.0, t, px / 1.25);
-        comb(c, rot(-0.5) * (z - h - vec2(-0.028, 0.012)), 0.040, 0.044, vec3(0.62, 0.16, 0.16), px / 1.25);
+        comb(c, rot(-0.5) * (z - h - vec2(-0.040, 0.000)), 0.060, 0.120, vec3(0.62, 0.16, 0.16), px / 1.25);
     }
     if (dry && t > 26.2) {
         float u = t - 26.2;
         float y = max(0.185 - 2.6 * u * u, -0.400 + 0.05 * abs(sin(max(u - 0.48, 0.0) * 12.0)) * exp(-max(u - 0.48, 0.0) * 5.0));
         shoe(c, p, vec2(0.455 - 0.03 * sat(u * 2.0), y), -1.0, px);
     }
-    curtains(c, p, t, px);
+    if (standing || !dry) curtains(c, p, t, px);
     return c;
 }
 
@@ -546,10 +551,20 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         c = wide((p - vec2(0.0, 0.06)) / z + vec2(0.0, 0.06), t, px / z);
     } else if (t < 20.8) {
         float z = 1.0 + 0.06 * ease(17.6, 20.8, t);
-        c = row(p / z, t, false, px / z);
+        c = row(p / z, t, false, false, px / z);
+    } else if (t < 23.3 || t >= 26.1) {
+        float z = 1.02 + 0.07 * ease(20.8, 23.3, t);
+        c = row((p - vec2(0.0, -0.05)) / z + vec2(0.0, -0.05), t, true, true, px / z);
     } else {
-        float z = 1.02 + 0.07 * ease(23.0, 28.0, t);
-        c = row((p - vec2(0.0, -0.05)) / z + vec2(0.0, -0.05), t, true, px / z);
+        // close: the director and his one hair, the row small behind him
+        c = row((p - vec2(-0.06, 0.08)) / 0.74, t, true, false, px / 0.74);
+        float k = 1.55 + 0.10 * ease(23.3, 26.1, t);
+        vec2 z = (p - vec2(0.17, -0.40)) / k + vec2(0.0, -0.200);
+        float stroke = 0.5 + 0.5 * sin(t * 4.2);
+        vec2 h = vec2(0.085, 0.265 - 0.035 * stroke);
+        director(c, z, vec2(0.0, -0.200), vec2(-0.085, 0.000), h, vec2(0.6 * sin(t * 1.4), 0.2), 0.9, 0.0, t, px / k);
+        comb(c, rot(-0.5) * (z - h - vec2(-0.050, 0.000)), 0.060, 0.120, vec3(0.62, 0.16, 0.16), px / k);
+        curtains(c, p, t, px);
     }
     c *= 1.0 - 0.28 * pow(length(p * vec2(1.3, 0.75)), 2.6);
     c += (hash(fragCoord) - 0.5) / 255.0;

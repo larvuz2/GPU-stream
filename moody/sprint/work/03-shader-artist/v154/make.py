@@ -39,11 +39,11 @@ LINES = (
     (0.25, "Opening night, and the sea just tore.", ((0.0, 2.6, "Opening night,|and the sea just tore."),)),
     (3.0, "One comb? Now the captain is in jail.", ((2.9, 5.7, "One comb?|Now the captain's in jail."),)),
     (6.0, "He needs one more. From the bald director.", ((5.9, 8.55, "He needs one more.|From the bald director."),)),
-    (9.0, "Two combs, a little crossed, make waves.", ((8.9, 11.6, "Two combs, a little|crossed, make waves."),)),
-    (14.1, "Cross them less, and the waves grow.", ((14.0, 16.7, "Cross them less,|and the waves grow."),)),
+    (9.0, "Two long combs, a little crossed, make waves.", ((8.9, 11.6, "Two long combs, a little|crossed, make waves."),)),
+    (14.1, "Cross them less, and the waves spread apart.", ((14.0, 16.7, "Cross them less,|and the waves spread apart."),)),
     (17.9, "The front row lifts its feet.", ((17.75, 20.2, "The front row|lifts its feet."),)),
-    (21.0, "What sailed your first bathtub sea? Type that voyage in a chat; see it on film.",
-     ((20.9, 23.25, "What sailed your|first bathtub sea?"), (23.3, 26.1, "Type that voyage in a chat;|see it on film."))),
+    (21.0, "What sailed on your bathtub sea? Type that voyage in a chat; see it on film.",
+     ((20.9, 23.25, "What sailed on your|bathtub sea?"), (23.3, 26.1, "Type that voyage in a chat;|see it on film."))),
     (26.3, "Moody dot tools.", ()),
 )
 
@@ -84,7 +84,7 @@ def overlay(t: float) -> Image.Image:
             rows = caption.split("|")
             for row, text in enumerate(rows):
                 word(base(on) - 70 * (len(rows) - 1 - row), text, CAPTION, WHITE, ramp(t, on - 0.1, off, 0.1))
-    word(560, "moody.tools", ADDRESS, LIME, ramp(t, 26.1, 99.0))
+    word(1505, "moody.tools", ADDRESS, LIME, ramp(t, 26.1, 99.0))
     return picture
 
 
@@ -169,7 +169,7 @@ def things() -> np.ndarray:
     # surf under the new sea, one swell for each wave the combs make
     swell = 0.55 + 0.45 * np.cos(2 * np.pi * 0.34 * t)
     track += 0.030 * low(14) * swell * (span(10.6, 11.6, 0.4) + span(11.6, 21.4, 0.6))
-    for at in (22.3, 24.6, 26.68):
+    for at in (22.3, 26.68):
         track += 0.12 * np.sin(2 * np.pi * 150 * t) * burst(at, 0.05) + 0.05 * low(4) * burst(at, 0.012)
     for at in np.arange(3.55, 3.85, 0.035):
         track += 0.03 * np.sin(2 * np.pi * (1500 + 3000 * (at - 3.55)) * t) * burst(at, 0.012)

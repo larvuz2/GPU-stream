@@ -3,16 +3,16 @@
  "title": "A sea made of two combs",
  "style": "Flat drawing in a shader: a theater, and a sea computed as the light through two combs",
  "feature": "films drawn in code, made by chatting",
- "takeaway": "After this, you can make waves roll with two combs.",
+ "takeaway": "After this, you can make shadow bands slide with two combs.",
  "cta": {
   "angle": "callback",
-  "words": "What sailed your first bathtub sea? Type that voyage in a chat; see it on film.",
+  "words": "What sailed on your bathtub sea? Type that voyage in a chat; see it on film.",
   "at": 21.0
  },
  "claims": [
   {
-   "text": "Two equal combs, a little crossed, show wave-like bands; crossed less, the bands lie farther apart.",
-   "source": "Line moiré, computed in v154.glsl as the product of two rows of teeth (spacing = pitch / angle). The Scout's stories-9.md gives https://en.wikipedia.org/wiki/Line_moir%C3%A9 and Technorama by search summaries; no page was opened and nobody tried it by hand. No L-check of the lines was found."
+   "text": "Two equal long-toothed combs, a little crossed, show wave-like bands; crossed less, the bands lie farther apart.",
+   "source": "Line moiré, computed in v154.glsl as the product of two rows of teeth (spacing = pitch / angle). The Scout's stories-9.md gives https://en.wikipedia.org/wiki/Line_moir%C3%A9 and Technorama by search summaries; no page was opened and nobody tried it by hand. Both spoken lines are the wording of L72 in the launch lead's facts.md: long teeth are needed, a pocket comb shows one broad patch."
   }
  ],
  "credits": [
@@ -32,10 +32,11 @@
   "comb slides over comb, the bands appear": "8.75 to 9.9",
   "both open their mouths": "10.1 to 11.2",
   "the new sea rolls": "11.6 to 17.6",
-  "he crosses the combs less, the waves grow, the captain turns green": "14.2 to 16.8",
+  "he crosses the combs less, the waves spread apart, the captain turns green": "14.2 to 16.8",
   "feet go up one by one": "17.85 to 19.0",
   "lights up, dry boards": "20.8",
-  "toe touches the boards (knocks)": "22.3 and 24.6",
+  "toe touches the boards (knock)": "22.3",
+  "close: the director combs his one hair": "23.3 to 26.1",
   "invitation": "21.0 to 25.9",
   "moody.tools": "26.1 to the end",
   "the hat lady's shoe falls and knocks on dry boards": "26.2 to 26.7"
