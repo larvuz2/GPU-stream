@@ -52,5 +52,5 @@ const plan = [
 check(nextStep(undefined, plan) === 'Animate', 'the plan names the next step');
 check(nextStep(['Render'], plan) === 'Render', 'what the stop told comes first');
 check(goOnWords('budget', 'Animate') === 'Continue from where you stopped: Animate', 'and it is what is sent');
-check(goOnWords('video', 'Animate') === 'Make my video now.', 'and where the credits left are the video’s, the word to make it');
+check(goOnWords('video', 'Animate') === 'Yes, show me it moving.', 'and where the credits left are the glimpse’s, the word to make it');
 check(canGoOn('video', null), 'which needs nothing first');

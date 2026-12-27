@@ -75,7 +75,7 @@ def test_a_cloud_engine_and_a_video_refuse_without_a_plan_and_run_with_one(studi
     assert results[engine["id"]]["content"] == PLAN_NEEDED_CALL and results[video["id"]]["content"] == PLAN_NEEDED_CALL
     assert launcher.started == [] and fal.calls == [], "nothing reached a machine or a video model"
     assert limits_shown(studio, film["id"]) == ["plan"], "the page is shown the plan once a turn, and the turn goes on"
-    assert "their video is one short clip of at most 10 seconds, and it is already used" in turn_state(model.requests[0])
+    assert "their video is one glimpse of at most 5 seconds, and it is already made" in turn_state(model.requests[0])
     assert "Your workspace: open" in turn_state(model.requests[0])
 
     studio.store.profiles[ALICE.id].update(plan="lite", plan_status="active")

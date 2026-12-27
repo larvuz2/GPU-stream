@@ -74,7 +74,11 @@ the agent makes per call:
   (`meta/muse-video-2/reference-to-video`), or its text-to-video from words
   alone: takes of 4 to 30 seconds at 720p from up to 20 reference images and 5
   reference sounds, no reference video, always with sound, which the endpoint
-  has no switch for.
+  has no switch for; `h3-max`, MiniMax's H3 Max
+  (`minimax/h3-max/image-to-video`), or its text-to-video from words alone: a
+  glimpse of up to 15 seconds that opens on its one picture and keeps that
+  picture's shape, at 480p where its own default is 768p, and back within
+  seconds, which is what a free account's video is made with (`free.py`).
 
 Kling's reference endpoint opens every film on a board of its reference
 pictures side by side, which no prompt prevents, so a call of it is sent with
@@ -571,7 +575,10 @@ class CatalogPreset:
     (`expected_seconds`, `wait_seconds`), which `pace_by_pixels` says grows
     with the frame. `always_sound` marks an endpoint that
     makes every video with sound and has no switch for it, so a call that asks
-    for sound is left as it is (`placed`).
+    for sound is left as it is (`placed`). `opens` marks one whose video opens
+    on the picture it is given and keeps that picture's shape, so an aspect
+    ratio asked beside a picture is not sent. `timed` says its prompt may be
+    written against the clock (`takes.TIMED`).
 
     The rest is what the preset is offered as (`media_models.preset_offer`):
     `label` its name, `seconds` the shortest and longest it makes, `resolutions`
@@ -591,6 +598,8 @@ class CatalogPreset:
     pace: tuple[float, float] | None = None
     always_sound: bool = False
     pace_by_pixels: bool = True
+    opens: bool = False
+    timed: bool = True
     label: str = ""
     seconds: tuple[int, int] = (0, 0)
     resolutions: tuple[str, ...] = ()
@@ -615,7 +624,7 @@ class CatalogPreset:
         """
         if self.second_prices is None:
             return seconds
-        total = seconds + reference_seconds
+        total, resolution = seconds + reference_seconds, resolution.lower()
         if price is None or price.unit != "second" or price.usd <= 0 or resolution not in self.second_prices:
             return total
         quoted = min(self.second_prices.values(), key=lambda usd: abs(math.log(usd / price.usd)))
@@ -691,6 +700,12 @@ MUSE_WORDS = "meta/muse-video-2/text-to-video"
 # How long Muse Video 2 takes on fal, from submit to result, as measured at 720p, the one resolution it makes: 31 and 35 s
 # for 9 s from words alone; 64 s for 8 s and 82 and 86 s for 18 s with three pictures
 MUSE_PACE = (55.0, 1.05)
+# MiniMax's H3 Max, the `h3-max` preset: opening on a picture and from words alone
+H3_FRAME = "minimax/h3-max/image-to-video"
+H3_WORDS = "minimax/h3-max/text-to-video"
+# How long H3 Max takes on fal at 480p, from submit to result: 4 s for 3 s of video and 6 s for 5 s as measured, with
+# room at the start for a queue
+H3_PACE = (20.0, 1.0)
 # How many times its measured pace a call is waited for, so a busy queue or a slower run is not canceled
 TAKE_WAIT_MARGIN = 2.0
 # Presets that are endpoints of fal's catalog, by what they make, beside the presets built here (`IMAGE_MODELS`, `VIDEO_MODELS`)
@@ -752,6 +767,21 @@ VIDEO_PRESETS = {
         shapes=("16:9", "9:16", "1:1", "4:3", "3:4", "21:9"),
         most={"image": 20, "audio": 5},
     ),
+    "h3-max": CatalogPreset(
+        H3_WORDS,
+        H3_FRAME,
+        {"resolution": "480p"},
+        second_prices={"480p": 0.05, "768p": 0.08, "1080p": 0.16},
+        pace=H3_PACE,
+        opens=True,
+        timed=False,
+        label="H3 Max",
+        seconds=(1, 15),
+        resolutions=("480p", "768p", "1080p"),
+        shapes=VIDEO_ASPECT_RATIOS,
+        most={"image": 1},
+        prompt_characters=50_000,
+    ),
 }
 
 
@@ -786,6 +816,7 @@ MODEL_NAMES = {
     VIDEO_MODELS["fast"][0]: "Seedance 2.5 Flash",
     HAPPY_WAN_WORDS: "Happy Wan",
     MUSE_WORDS: "Muse Video 2",
+    H3_WORDS: "H3 Max",
     AUDIO_MODELS["music"]: "MiniMax Music 3",
     AUDIO_MODELS["sound"]: "ElevenLabs Sound Effects v3",
     AUDIO_MODELS["speech"]: "Gemini 3.8 Flash TTS",

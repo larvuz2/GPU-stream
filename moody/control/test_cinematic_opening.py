@@ -23,10 +23,11 @@ import pytest
 from agent import SPECS
 from definitions import skills_directory
 from media_route import STYLE_TAG, resolve
+from scripted_fal import H3_FRAME
 from test_api import PRICE_TALK, ended, events, fal_catalog, message, new_project, reply, say, studio, tool_results, use
 from test_free import free_account
 from test_genui import checked, written_cards
-from test_takes import door, film_with_cast, generate, lock
+from test_takes import door, film_with_cast
 
 # The backends the tests run on, which pytest finds by name in this module
 __all__ = ["fal_catalog", "studio"]
@@ -135,15 +136,14 @@ def test_the_film_card_shows_and_locks_what_the_calls_beside_it_make_at_1k():
     assert plan["route"] != "development" and "places" in plan, "nothing is approved between the lock and the take"
 
 
-def test_only_a_held_video_is_a_clip_from_the_key_picture_and_every_other_film_goes_straight_to_its_references():
+def test_only_an_open_glimpse_moves_the_key_picture_and_every_other_film_goes_straight_to_its_references():
     third = page()[page().index(LAST_REPLY) :]
-    usual, held = third.split("Where the state says one short clip with sound is held for them")
+    usual, held = third.split("Where the state says a glimpse is open to them")
     assert "a character sheet for" in " ".join(usual.split()) and "show_take(" not in usual, "no separate first shot"
     ((tool, shot),) = whole_calls(held)
-    (take,) = shot["takes"]
-    assert tool == "show_take" and "model" not in take and "film" not in take
-    assert take["references"] == [{"tag": STYLE_TAG, "role": "frame", "note": "The first frame"}]
-    assert take["duration_seconds"] == 10 and len(take["beats"]) == 1 and take["beats"][0]["sound"]
+    assert tool == "generate_video" and set(shot) == {"references", "duration_seconds", "prompt"}
+    assert shot["references"] == [STYLE_TAG] and shot["duration_seconds"] == 5
+    assert "Want to see it move" in held and "only on their yes" in " ".join(held.split())
     assert "before any sheet, place, or score" in " ".join(held.split()) and "with no more video" in " ".join(held.split())
 
 
@@ -151,31 +151,6 @@ def test_the_cards_written_out_are_calls_show_ui_takes():
     for card in written_cards(PAGE):
         jsonschema.Draft202012Validator(SPECS["show_ui"]["input_schema"]).validate(card)
         assert set(card) <= set(SPECS["show_ui"]["input_schema"]["properties"])
-
-
-def test_a_held_video_is_the_key_picture_moving_with_no_sheet_or_place(studio):
-    film = new_project(studio.client, style="mf-photoreal")["id"]
-    calls = whole_calls(page())
-    key = next(arguments for tool, arguments in calls if tool == "generate_image")
-    shot = next(arguments for tool, arguments in calls if tool == "show_take")
-    plan, picture, shown = use("media_route", intent="film", seconds=90), use("generate_image", **key), use("show_take", **shot)
-    studio.agent.takes_first = True
-    studio.model.script(reply(plan), reply(picture), reply(say("1. A storm.\n2. A dog.\n3. A boat."), shown))
-    message(studio.client, film, "A short drama about a lighthouse keeper")
-    told = tool_results(studio.model.requests[-1])
-    assert not told[picture["id"]].get("is_error"), told[picture["id"]]
-    cards = [event["data"] for event in events(studio.client, film)["events"] if event["kind"] == "ui"]
-    (take,) = cards[-1]["takes"]
-    assert take["take_id"] == "first-shot" and take["duration_seconds"] == 10 and take["references"][0]["role"] == "frame"
-
-    before = len(studio.fal.calls)
-    made = use("generate_video", take="first-shot")
-    studio.model.script(reply(made), reply(say("It moves.")))
-    assert lock(studio, {"id": film}, cards[-1], generate(shot["takes"][0])).status_code == 202
-    ended(studio.client, film)
-    told = tool_results(studio.model.requests[-1])[made["id"]]
-    ((_, sent),) = studio.fal.calls[before:]
-    assert not told.get("is_error") and sent["duration"] in (10, "10") and any("url" in name for name in sent), (told, sent)
 
 
 @pytest.mark.parametrize("planned", [{"developed": True}, {"direct": True}], ids=["after the lock", "a ready script"])
@@ -194,30 +169,27 @@ def test_a_film_with_no_held_video_goes_from_its_sheets_to_the_films_take_with_n
     assert not told[sheet["id"]].get("is_error") and [[take["take_id"] for take in card["takes"]] for card in cards] == [["door"]], (told, cards)
 
 
-def test_a_new_free_account_goes_from_an_idea_to_its_moving_shot_and_then_to_the_plans(studio, fal_catalog):
-    """The first visit in one piece: the picture, the shot made from it with sound, and the card that offers what comes next."""
+def test_a_new_free_account_goes_from_an_idea_to_its_picture_to_a_glimpse_of_it_moving_and_then_to_the_plans(studio, fal_catalog):
+    """The first visit in one piece: the picture, the question, the glimpse on their yes, and the card that offers what comes next."""
     free_account(studio)
     film = new_project(studio.client, style="mf-photoreal")["id"]
     studio.agent.takes_first = True
     calls = whole_calls(page())
     key = next(arguments for tool, arguments in calls if tool == "generate_image")
-    shot = next(arguments for tool, arguments in calls if tool == "show_take")
-    plan, picture, shown = use("media_route", intent="film", seconds=90), use("generate_image", **key), use("show_take", **shot)
-    studio.model.script(reply(plan), reply(picture), reply(say("1. A storm.\n2. A dog.\n3. A boat."), shown))
+    shot = next(arguments for tool, arguments in calls if tool == "generate_video")
+    plan, picture = use("media_route", intent="film", seconds=90), use("generate_image", **key)
+    studio.model.script(reply(plan), reply(picture), reply(say("Want to see it move for a few seconds?")))
     message(studio.client, film, "A short drama about a lighthouse keeper")
-    assert "one short clip with sound" in json.dumps(studio.model.requests[0]["messages"]), "the state says what is held"
-    cards = [event["data"] for event in events(studio.client, film)["events"] if event["kind"] == "ui"]
-    (take,) = cards[-1]["takes"]
-    assert (take["model"], take["resolution"], take["duration_seconds"]) == ("kling-draft", "480p", 10)
+    assert "a glimpse of their idea moving" in json.dumps(studio.model.requests[0]["messages"]), "the state says what is open"
 
-    made = use("generate_video", take="first-shot")
+    made = use("generate_video", **shot)
     studio.model.script(reply(made), reply(say("It moves.")))
-    assert lock(studio, {"id": film}, cards[-1], generate(take)).status_code == 202
+    message(studio.client, film, "Yes, please")
     ended(studio.client, film)
     told = tool_results(studio.model.requests[-1])[made["id"]]
     assert not told.get("is_error"), told
     endpoint, sent = fal_catalog.runs[-1]
-    assert "kling" in endpoint and sent["resolution"] == "480p" and any("image" in name for name in sent), (endpoint, sent)
+    assert endpoint == H3_FRAME and (sent["resolution"], sent["duration"]) == ("480P", 5) and sent["image_url"], (endpoint, sent)
 
     more = use("generate_video", prompt="The next scene, the boat in the storm.", duration_seconds=5)
     studio.model.script(reply(more), reply(say("The next scene opens with a plan.")))

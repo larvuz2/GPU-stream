@@ -188,7 +188,7 @@ NOTES = {"kling-draft": "Quick drafts, finished in 1080p", "kling": "1080p"}
 ONE_PICTURE, WORDS_ONLY, FROM_PICTURES = "Takes one picture", "Words only", "Starts from pictures"
 # Who makes each preset
 PRESET_MAKERS = {
-    "kling-draft": "Kuaishou", "kling": "Kuaishou", "happy-wan": "Alibaba", "long": "Meta", "standard": "ByteDance",
+    "kling-draft": "Kuaishou", "kling": "Kuaishou", "happy-wan": "Alibaba", "long": "Meta", "h3-max": "MiniMax", "standard": "ByteDance",
     "fast": "ByteDance", "draft": "ByteDance", "nano-banana-2": "Google", "best": "Google", "quick": "Meta",
     "storyboard": "Google",
 }

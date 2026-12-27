@@ -90,6 +90,8 @@ KLING = "kling/v4.5-preview/reference-to-video"
 KLING_WORDS = "kling/v4.5-preview/text-to-video"
 KLING_FRAME = "kling/v4.5-preview/image-to-video"
 KLING_FINISH = "kling/v4.5-preview/draft-to-video"
+H3_FRAME = "minimax/h3-max/image-to-video"
+H3_WORDS = "minimax/h3-max/text-to-video"
 UPSCALE = "topaz/upscale/video/precision"
 NANO_BANANA_2 = "fal-ai/nano-banana-2"
 NANO_BANANA_2_EDIT = "fal-ai/nano-banana-2/edit"
@@ -457,6 +459,34 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
         "schema": ({"dataset_path": {"type": "string"}, "steps": {"type": "integer"}}, ["dataset_path"], {"weights": {"$ref": "#/components/schemas/File"}}),
     },
 }
+# What both of H3 Max's endpoints take: the picture it opens on, or a shape where there is none
+H3_INPUTS = {
+    "prompt": {"type": "string", "minLength": 1, "maxLength": 50000},
+    "duration": {"type": "number", "minimum": 0.92, "maximum": 15, "default": 5},
+    "resolution": {"type": "string", "enum": ["480P", "768P", "1080P"], "default": "768P"},
+    "generate_audio": {"type": "boolean", "default": True},
+    "enable_safety_checker": {"type": "boolean", "default": True},
+    "sync_mode": {"type": "boolean", "default": False},
+}
+ENDPOINTS |= {
+    H3_FRAME: {
+        "entry": ("H3 Max Image to Video", "image-to-video", "Video that opens on a picture.", "active"),
+        "price": (0.05, "seconds"),
+        "schema": (
+            {**H3_INPUTS, "image_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+             "end_image_url": {"anyOf": [{"type": "string"}, {"type": "null"}]}},
+            ["prompt"], {"video": {"$ref": "#/components/schemas/File"}, "expanded_prompt": {"type": "string"}},
+        ),
+    },
+    H3_WORDS: {
+        "entry": ("H3 Max Text to Video", "text-to-video", "Video from a prompt.", "active"),
+        "price": (0.05, "seconds"),
+        "schema": (
+            {**H3_INPUTS, "aspect_ratio": {"type": "string", "enum": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], "default": "16:9"}},
+            ["prompt"], {"video": {"$ref": "#/components/schemas/File"}, "expanded_prompt": {"type": "string"}},
+        ),
+    },
+}
 # Prices of the presets, which run here as on fal without being in this catalog
 PRESET_PRICES = {
     "fal-ai/nano-banana-pro": (0.15, "images"), "fal-ai/nano-banana-pro/edit": (0.15, "images"), "minimax/music-3": (0.002, "seconds"),
@@ -610,9 +640,11 @@ class ScriptedFal:
         return httpx.Response(200, json=result, headers=said)
 
     def weighed(self, endpoint: str, body: dict[str, Any]) -> str | None:
-        """The units a run of Kling is billed, its seconds weighted by the published price of its resolution; nothing for another."""
+        """The units a run of Kling or H3 Max is billed, its seconds weighted by the published price of its resolution; nothing for another."""
         if endpoint == KLING_FINISH:
             return str(self.drafts.get(body.get("draft_id", ""), 10.0))
+        if endpoint in (H3_FRAME, H3_WORDS):
+            return str(float(body["duration"]) * {"480P": 1.0, "768P": 1.6, "1080P": 3.2}[body["resolution"]])
         if endpoint not in (KLING, KLING_WORDS, KLING_FRAME):
             return None
         weight = 1.0 if body.get("resolution", "1080p") == "1080p" else 66 / 246
@@ -629,7 +661,7 @@ class ScriptedFal:
             return idol_answer(body, ran)
         if endpoint == PROP:
             return prop_answer(ran)
-        if endpoint == VIDEO:
+        if endpoint in (VIDEO, H3_FRAME, H3_WORDS):
             return {"video": {"url": f"{FILES}/clip-{ran}.mp4", "content_type": "video/mp4"}}
         if endpoint in (HAPPY_WAN, HAPPY_WAN_WORDS):
             return {"video": {"url": f"{FILES}/take-{ran}.mp4", "content_type": "video/mp4"}, "duration": float(body.get("duration") or 5)}

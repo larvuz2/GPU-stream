@@ -10596,7 +10596,7 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     prompt = system_prompt(CATALOG, project, frozenset({"cpu"}))
     offered = skills_for(skills, CATALOG, "media")
     assert len(offered) >= 2 and not any(skill.body[:200] in prompt for skill in offered)
-    assert len(prompt) < 12000 < sum(len(skill.body) for skill in offered), "the prompt is a fraction of what the skills' texts were in it"
+    assert len(prompt) < 12600 < sum(len(skill.body) for skill in offered), "the prompt is a fraction of what the skills' texts were in it"
     flat = " ".join(prompt.split())
     for said_once in ("none starts unless the work needs it or the person asked", "The person approves the steps", "Agent tool",
                       "Skill tool", "<project_state>", "mcp__moody__<name>", "the Moody agent",
@@ -10712,6 +10712,9 @@ def test_the_system_prompt_shows_before_it_asks_casts_anew_for_a_known_character
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
         for said_once in ("Show, then ask: within a minute put a first version of their idea on the page",
+                          "you help them find it: you guide, ask, and show",
+                          "Think with them. With something on the page, ask the one question that moves the idea on",
+                          "before the long work, offer that glimpse of the finished thing", "which may be no video at all",
                           "Never open on questions, a plan, or long text",
                           "Someone else's character or star: never open on a no", "name the known one in no prompt",
                           "A greeting alone gets one line and `ask_user` with three things to see in a minute, no `recommended`",
@@ -10723,7 +10726,7 @@ def test_the_system_prompt_says_how_to_work_fast_and_how_to_speak_once_and_stays
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         prompt = system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills)
-        assert len(prompt) < 12000, discipline
+        assert len(prompt) < 12600, discipline
         flat = " ".join(prompt.split())
         for said_once in ("# Working fast", "never starts or waits on a machine", "check live only when the person asks",
                           "One call that does the whole job beats many", "Make independent calls together",

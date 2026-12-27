@@ -1064,13 +1064,13 @@ PARAGRAPH = ParagraphFamily()
 # The endpoints of the presets that follow timestamps, which an endpoint id given as the model is matched against
 TIMED_ENDPOINTS = frozenset(
     {endpoint for pair in VIDEO_MODELS.values() for endpoint in pair}
-    | {endpoint for preset in VIDEO_PRESETS.values() for endpoint in (preset.plain, preset.referenced)}
+    | {endpoint for preset in VIDEO_PRESETS.values() if preset.timed for endpoint in (preset.plain, preset.referenced)}
 )
 
 
 def family_for(model: str) -> PromptFamily:
-    """The prompt family a model reads: `TIMED` for the presets and their endpoints, `PARAGRAPH` for any other endpoint."""
-    presets = (*VIDEO_MODELS, *VIDEO_PRESETS, CINEMATIC)
+    """The prompt family a model reads: `TIMED` for the presets that follow timestamps and their endpoints, else `PARAGRAPH`."""
+    presets = (*VIDEO_MODELS, *(name for name, preset in VIDEO_PRESETS.items() if preset.timed), CINEMATIC)
     return TIMED if model in presets or model in TIMED_ENDPOINTS else PARAGRAPH
 
 

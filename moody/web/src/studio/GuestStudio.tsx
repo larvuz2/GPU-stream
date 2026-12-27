@@ -50,7 +50,7 @@ import { AuthDialog, type AuthMode } from '../components/AuthDialog';
 import { DisciplineIcon } from '../components/DisciplineIcon';
 import { MoodyLogo } from '../components/Moody';
 import { ApiError, type GuestReplyKey, type Project } from '../lib/api';
-import { brand } from '../lib/catalog';
+import { brand, catalog } from '../lib/catalog';
 import type { GuestService } from '../lib/guest';
 import type { Sketch, SketchState } from '../lib/sketch';
 import { ActivityLine, AgentRow, UserMessage } from './Conversation';
@@ -83,6 +83,13 @@ const OPENING_CHARACTERS = 280;
 
 /** The media query under which the studio's sidebar is a drawer. */
 const NARROW = '(max-width: 1023.98px)';
+
+/** What signing in goes on with beside a whole reply: the free glimpse of the idea in motion, where the catalog gives one. */
+const GLIMPSE = catalog.free.clips > 0 ? 'see your idea move' : 'keep going';
+
+/** What the free credits of a new account start with. */
+const FREE_START =
+  catalog.free.clips > 0 ? 'their first pictures and a short glimpse of the idea in motion' : 'their first pictures';
 
 /** What the agent's thinking looks like while nothing is written yet. */
 const THINKING = { activity: 'thinking', detail: null } as const;
@@ -610,7 +617,7 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
           <div className="guest-bar">
             <div className="guest-bar-inner">
               <p className="text-sm text-muted">
-                {written ? 'Sign in to read the whole reply and keep going.' : `Sign in and ${brand} starts on this.`}
+                {written ? `Sign in to read the whole reply and ${GLIMPSE}.` : `Sign in and ${brand} starts on this.`}
               </p>
               <button ref={barButton} type="button" className="btn btn-primary btn-sm" onClick={openDialog}>
                 Sign in
@@ -629,8 +636,8 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
         guest={{
           title: written ? 'Sign in to see the rest' : 'Sign in to start your project',
           lede: written
-            ? 'Your project is waiting. New accounts get free credits for their first pictures.'
-            : `${brand} is ready to start on this. New accounts get free credits for their first pictures.`,
+            ? `Your project is waiting. New accounts get free credits for ${FREE_START}.`
+            : `${brand} is ready to start on this. New accounts get free credits for ${FREE_START}.`,
           returnTo: demo ? window.location.href : returnAddress(carried),
           onSignedIn: () => {
             onSignedIn(carried);

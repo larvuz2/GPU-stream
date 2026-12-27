@@ -1691,7 +1691,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
   9 pictures, its sound always on), `happy-wan` (Happy Wan, 2 to 45 seconds
   from up to 50 pictures, 10 clips, and 10 sounds such as recorded voices),
   `long` (Muse Video 2, one scene of 4 to 30 seconds at 720p, its camera and
-  moves written in numbers by the `previs-film` skill), and `storyboard`
+  moves written in numbers by the `previs-film` skill), `h3-max` (H3 Max, a
+  glimpse of up to 15 seconds that opens on one picture, at 480p unless a call
+  says otherwise, which a free account's video is made with), and `storyboard`
   (`generate_image`, Nano Banana 3, its `/edit` with references) run on the path
   any endpoint id runs on, with Moody's own settings kept in
   `generation.CatalogPreset`: the resolution, the form a prompt names
@@ -2757,17 +2759,20 @@ project's `Game`) is shown and named as it is, and only plays no game.
   loops, its helpers and fallback no dearer, and work done while away too; a
   turn on the person's own Anthropic key or ChatGPT plan is left as chosen.
   The model picker lists every other model as `locked`, with `locked_note`. It
-  gets one video with sound (`clips`, at most `clip_seconds` at
-  `clip_resolution` on `clip_model`), by `generate_video` and takes alone,
-  claimed in `free_clips` before anything is submitted, given back where
+  gets one glimpse of its idea in motion (`clips` videos with sound, at most
+  `clip_seconds` at `clip_resolution` on `clip_model`), in a project of any kind,
+  by `generate_video` and takes alone: a picture comes first, the agent asks
+  whether the person wants to see it move, and a call made before a picture was
+  on the page when they last wrote is refused. A signed-out visitor gets none.
+  It is claimed in `free_clips` before anything is submitted, given back where
   nothing was made, and marked `pending` where the provider may still finish
   it, for the next call to collect. Until it is made, what it would cost is
   held from every other spend in a project of a kind that makes videos, and
   nowhere else; a turn that stops there says so (`VIDEO_KEPT`), and the page
   offers to make it. Where less is left the video is as long as that pays
-  for. `finish_draft` makes that clip in full quality where the credits
-  left cover it. It gets `engine_minutes` of each app named on `engine_tier`,
-  one machine at a time, stopped by the reconciler with the work kept. An API
+  for, and no shorter than three seconds. On a `clip_model` that drafts,
+  `finish_draft` makes that clip in full quality where the credits left cover
+  it. It gets `engine_minutes` of each app named on `engine_tier`, one machine at a time, stopped by the reconciler with the work kept. An API
   key starts no machine for it and runs its agent only on the person's own
   provider. Away work waits until the free video is made. `GET /v1/me` says
   `free`: `{clips_left, engine_minutes, throwaway_mail}`, or `null` for an
