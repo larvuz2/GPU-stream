@@ -435,3 +435,12 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 
 - It is the funniest of them, and one sees what the tool does because it goes too far. It stands behind V104 only for its first second, which is a calm face. I placed it from its own frames and my notes on the others.
 - **Keep apart:** V165 a week from V131 and V143, which also mend or change a photograph.
+
+## Changed on 27 December at 17:39 UTC
+
+**V167 has passed (too hot, too cold) and stands first in line, before V164.** The fifteen stay as they are.
+
+- The tester's two readers held to second 22, longer than with any other film of the night, and what it teaches can be tried with two bowls. But nearly every picture has the same tub in the same brown room, and V149 and V160, the last two of the fifteen, show more.
+- **Next in line:** V167, V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
+- **When V162 passes**, it is judged against V149 and V157.
+- **Keep apart:** V167 a week from V105, V124, and V137, and from V145 and V136: all are tricks to try. V165 has its final sound and may be posted once its cover and text have passed.
