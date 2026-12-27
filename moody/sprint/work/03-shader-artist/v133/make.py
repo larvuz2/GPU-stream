@@ -31,14 +31,14 @@ CLONE = os.environ.get("SPRINT_CLONE", str(ROOT))
 SHADE = ROOT / "moody/marketing/ads/split-chat/shade.ts"
 READER = "origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py"
 BAND = "origin/claude/epic-wozniak-o4tvfa:moody/sprint/factory/tools/band.py"
-FPS, SECONDS, RATE = 30, 29.5, 48000
+FPS, SECONDS, RATE = 30, 30.0, 48000
 TEXT_X = 515
 WHITE, LIME = (255, 255, 255), (198, 255, 61)
 # When each line starts, what is said, and the caption, with `|` between its rows.
 LINES = (
-    (22.6, "What did you believe at six?", "what did you|believe at six?"),
-    (24.75, "Type that belief in a chat. A film returns.", "type that belief in a chat.|a film returns."),
-    (28.0, "Moody dot tools.", ""),
+    (23.4, "What did you believe at six?", "what did you|believe at six?"),
+    (25.45, "Type that belief in a chat. A film returns.", "type that belief in a chat.|a film returns."),
+    (28.65, "Moody dot tools.", ""),
 )
 
 
@@ -74,7 +74,7 @@ def overlay(t: float) -> Image.Image:
         off = LINES[1][0] - 0.05 if index == 0 else 99.0
         for row, text in enumerate(caption.split("|")):
             word(330 + 72 * row, text, CAPTION, WHITE, ramp(t, start - 0.1, off, 0.15))
-    word(1470, "moody.tools", ADDRESS, LIME, ramp(t, 27.4, 99.0))
+    word(1505, "moody.tools", ADDRESS, LIME, ramp(t, 28.1, 99.0))
     return picture
 
 
@@ -112,8 +112,8 @@ def music(work: Path) -> np.ndarray:
     band.play("pizzicato", [(0.0, 0.3, "G3", 0.6), (0.5, 0.3, "A3", 0.6), (1.0, 0.3, "B3", 0.65), (1.5, 0.3, "C4", 0.65), (2.0, 0.3, "D4", 0.7), (2.35, 0.3, "E4", 0.75), (2.65, 0.3, "F#4", 0.8)])
     # free, and then the sea goes down the hole
     band.play("celesta", [(3.05, 1.0, "G6", 0.7)])
-    band.play("harp", [(3.9 + 0.17 * i, 0.8, note, 0.5) for i, note in enumerate(("E6", "D6", "B5", "A5", "G5", "E5", "D5", "B4", "A4", "G4", "E4", "D4", "B3", "A3", "G3", "E3"))], pan=0.2)
-    band.play("clarinet", [(6.8, 0.8, "B3", 0.4), (7.6, 1.4, "G3", 0.35)], swell=0.4)
+    band.play("harp", [(4.1 + 0.2 * i, 0.8, note, 0.5) for i, note in enumerate(("E6", "D6", "B5", "A5", "G5", "E5", "D5", "B4", "A4", "G4", "E4", "D4", "B3", "A3", "G3", "E3"))], pan=0.2)
+    band.play("clarinet", [(7.0, 0.8, "B3", 0.4), (7.8, 1.0, "G3", 0.35)], swell=0.4)
     band.play("pizzicato", [(9.0, 0.25, "D4", 0.6), (9.25, 0.25, "D4", 0.6), (9.8, 0.4, "G2", 0.8), (10.45, 0.4, "D3", 0.6)])
     # the long wait, a slow tune that falls with the light
     tune = ((11.0, "D5"), (11.75, "E5"), (12.5, "G5"), (14.0, "E5"), (14.75, "D5"), (15.5, "B4"), (17.0, "C5"), (17.75, "B4"), (18.5, "G4"))
@@ -121,9 +121,9 @@ def music(work: Path) -> np.ndarray:
     steps = ("G2", "D3", "E2", "B2", "C3", "G3", "D3", "A2")
     band.play("harp", [(11.0 + i, 1.5, note, 0.4) for i, note in enumerate(steps)], pan=-0.25)
     # asleep, the grandfather, and the Moon
-    band.play("slow strings", [(19.0, 3.0, ["C3", "E3", "G3"], 0.3), (22.0, 3.0, ["A2", "E3", "C4"], 0.3), (25.0, 2.0, ["D3", "F#3", "C4"], 0.32), (27.0, 2.5, ["G2", "D3", "B3"], 0.36)], swell=0.5)
-    band.play("celesta", [(24.95, 0.8, "B5", 0.5), (25.35, 0.8, "D6", 0.5), (25.75, 1.6, "G6", 0.55)])
-    band.play("music box", [(27.4, 0.8, "B4", 0.45), (28.0, 0.8, "D5", 0.45), (28.6, 0.9, "G5", 0.5)])
+    band.play("slow strings", [(18.7, 3.0, ["C3", "E3", "G3"], 0.3), (21.7, 3.0, ["A2", "E3", "C4"], 0.3), (24.7, 2.8, ["D3", "F#3", "C4"], 0.32), (27.5, 2.5, ["G2", "D3", "B3"], 0.36)], swell=0.5)
+    band.play("celesta", [(21.4, 0.8, "B5", 0.5), (22.3, 0.8, "D6", 0.55), (22.85, 1.6, "G6", 0.6)])
+    band.play("music box", [(28.1, 0.8, "B4", 0.45), (28.7, 0.8, "D5", 0.45), (29.3, 0.7, "G5", 0.5)])
     return band.render(SECONDS)
 
 
@@ -153,9 +153,12 @@ def things() -> np.ndarray:
     age = np.maximum(t - 3.0, 0)
     track = track + 0.45 * np.sin(2 * np.pi * (180 * age + 900 * age * age)) * burst(3.0, 0.07) * np.clip(age * 400, 0, 1)
     # the drain: a rush with a gurgle that slows
-    gurgle = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(np.interp(t, [3, 8], [13, 3])) / RATE)
-    track = track + low(14) * gurgle * span(3.15, 8.4, 0.9) * 0.085
+    gurgle = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(np.interp(t, [3, 7.2], [13, 3])) / RATE)
+    track = track + low(14) * gurgle * span(3.15, 7.4, 0.9) * 0.085
     track = track + 0.5 * low(120) * burst(9.8, 0.09)
+    # the boats come down on the sand, one and then the other
+    for at in (5.6, 6.0):
+        track = track + 0.35 * low(90) * burst(at, 0.06)
     for at in (6.05, 7.25, 8.45, 9.65):
         track = track + 0.16 * soft * burst(at, 0.035)
     for at in (12.3, 13.7, 15.1):
@@ -164,7 +167,7 @@ def things() -> np.ndarray:
     for on, off in ((13.0, 15.2), (16.4, 19.3)):
         for at in np.arange(on, off, 0.13):
             track = track + 0.045 * np.sin(2 * np.pi * 2300 * t) * burst(at, 0.006)
-    for at in (19.8, 20.35, 20.9, 21.45, 22.0):
+    for at in (11.0, 11.55, 12.1, 19.7, 20.15):
         track = track + 0.09 * soft * burst(at, 0.03)
     return track
 

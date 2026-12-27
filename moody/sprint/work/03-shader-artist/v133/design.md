@@ -15,4 +15,5 @@
   moustache, mustard cardigan, a checked green blanket.
 - One clock drives the Moon and the tide: a quarter of its round from high water to low, and again back.
 - Beats: tug; pop, the plug seen from below; the sea runs out; back in the hole and she sits on it;
-  a sandwich, a crab, dusk; the sea comes back; she sleeps; he looks from the plug to the Moon.
+  the grandfather sits down with the blanket at dusk; a sandwich, a crab, one look back at the
+  returning sea; she sleeps on dry sand; he wraps her and looks from the plug to the Moon.

@@ -50,26 +50,39 @@ const vec2 VP = vec2(0.0, 0.06);
 const float F = 1.1, EYE = 1.55;
 /** Where the plug sits: x across, z away. */
 const vec2 PLUG = vec2(0.12, 3.7);
-const float NEAR = 3.45;
+// high water stops a step on the sea's side of the plug
+const float NEAR = 4.45;
 const vec3 LINE = vec3(0.055, 0.025, 0.045);
 
-const float POP = 3.0, BACK = 9.3, SAT = 10.5, SLEEP = 19.0, COMES = 19.6;
+const float POP = 3.0, BACK = 9.3, SAT = 10.5, SLEEP = 18.6;
+/** The grandfather comes down at dusk, and gets up once she sleeps. */
+const float DUSK = 10.9, RISE = 19.2, WRAP = 20.6;
+/** The framing of this frame, which the Moon is placed against. */
+vec3 gCam;
 
 /** How far the Moon has gone since the pull, as a turn: 0 high water, pi/2 low, pi high again. */
 float round_(float t) {
-    float a = 1.5708 * ease(POP + 0.9, 8.4, t);
-    a += 1.5708 * sat((t - 11.0) / 10.5);
-    return a + 0.012 * t;
+    float a = 1.5708 * ease(4.1, 7.1, t);
+    a += 1.5708 * sat((t - 11.0) / 10.0);
+    return a;
 }
-/** The distance of the water's edge. */
+/** The distance of the water's edge; its line on the screen travels evenly between high and low water. */
 float edge(float t) {
     float out_ = 0.5 - 0.5 * cos(2.0 * min(round_(t), 3.14159));
-    return NEAR * exp(3.3 * out_ * out_);
+    float near_ = EYE * F / NEAR;
+    return EYE * F / mix(near_, 0.015, out_);
 }
 vec2 screen(vec3 p) { return VP + vec2(p.x, p.y - EYE) * F / p.z; }
+/**
+ * Where the Moon stands on the screen: left at high water, past the middle at low, far right at high water again.
+ * It is placed against the frame, not the beach, so that no framing carries it into the strip the app covers,
+ * and it is lifted only as far as a close view's horizon needs.
+ */
 vec2 moonAt(float t) {
-    float u = round_(t) / 3.3;
-    return vec2(mix(-0.23, 0.22, u), 0.29 + 0.17 * sin(3.14159 * (0.12 + 0.76 * u)));
+    float a = round_(t) / 1.5708;
+    float x = a < 1.0 ? mix(-0.32, 0.01, a) : mix(0.01, 0.27, a - 1.0);
+    float y = 0.375 + 0.035 * sin(1.5708 * a);
+    return vec2(x, max(y, (VP.y - gCam.y) * gCam.z + 0.085));
 }
 /** 0 gold afternoon, 1 sunset, 2 night. */
 float hour(float t) { return ease(10.0, 14.0, t) + ease(14.5, 18.0, t); }
@@ -95,18 +108,18 @@ vec3 sky(vec2 uv, float t) {
     return c;
 }
 
-/** The Moon a few days before full: its lit side to the right. */
+/** The Moon a few days before full, its lit side to the right; `uv` and `soft` are in screen units. */
 void moon(inout vec3 c, vec2 uv, float soft, float t) {
     vec2 q = uv - moonAt(t);
     float night = sat(hour(t) - 0.8);
-    c += vec3(0.55, 0.65, 0.95) * night * (0.20 * exp(-length(q) / 0.07));
-    float r = 0.052;
+    float r = 0.060;
+    c += mix(vec3(0.35, 0.25, 0.12), vec3(0.55, 0.65, 0.95) * 1.2, night) * (0.22 * exp(-length(q) / 0.085));
     float disc = length(q) - r;
-    float dark = sdEll(q - vec2(-0.030, 0.004), vec2(0.045, 0.060));
+    float dark = sdEll(q - vec2(-0.035, 0.005), vec2(0.052, 0.069));
     float lit = max(disc, -dark);
-    vec3 ink = mix(vec3(1.0, 0.96, 0.88), vec3(1.12, 1.08, 0.94), night);
-    ink *= 0.90 + 0.16 * fbm(q * 80.0);
-    paint(c, mix(c, ink, 0.18), disc, soft);
+    vec3 ink = mix(vec3(1.08, 1.03, 0.90), vec3(1.14, 1.10, 0.95), night);
+    ink *= 0.90 + 0.16 * fbm(q * 70.0);
+    paint(c, mix(c, ink, 0.35), disc, soft);
     paint(c, ink, lit, soft);
 }
 
@@ -142,7 +155,7 @@ vec3 ground(vec2 uv, float soft, float t) {
     float rib = sin(z * 11.0 + 3.0 * fbm(vec2(x * 1.3, z * 0.9)) * 3.0);
     float fade = sat(1.0 - z / 16.0);
     vec3 sand = vec3(0.78, 0.53, 0.29) * (1.0 + 0.09 * rib * fade + 0.14 * (fbm(vec2(x * 6.0, z * 6.0)) - 0.5) * fade);
-    float wet = ease(NEAR - 0.5, NEAR - 0.1, z);
+    float wet = ease(NEAR - 0.45, NEAR - 0.1, z);
     sand = mix(sand, sand * vec3(0.55, 0.52, 0.55), wet) * tint(t);
     // wet sand holds the sky
     vec3 mirror = sky(vec2(uv.x, 2.0 * VP.y - uv.y + 0.004 * rib), t);
@@ -162,7 +175,7 @@ vec3 ground(vec2 uv, float soft, float t) {
     // the drain: rings of foam wound into the hole
     vec2 d = vec2(x, z) - PLUG;
     float r = length(d);
-    float drain = ease(POP, POP + 0.3, t) * (1.0 - ease(5.6, 6.6, t));
+    float drain = ease(POP, POP + 0.3, t) * (1.0 - ease(5.8, 6.8, t));
     if (drain > 0.0) {
         float a = atan(d.y, d.x + 1e-5);
         float arm = smoothstep(0.45, 0.95, sin(a * 3.0 - 7.0 * log(r + 0.08) + t * 11.0));
@@ -170,13 +183,13 @@ vec3 ground(vec2 uv, float soft, float t) {
     }
     float cover = sat(0.5 + (z - ze) / max(px * 3.0, 0.04));
     // the first water stays round the hole until it has run down it
-    float left = drain * sat((1.5 * (1.0 - ease(5.0, 6.4, t)) - r) * 3.0);
+    float left = drain * sat((1.3 * ease(POP, POP + 0.4, t) * (1.0 - ease(5.2, 6.6, t)) - r) * 3.0);
     cover = max(cover, left);
     vec3 c = mix(sand, sea, cover);
     float foam = exp(-abs(z - ze) / (0.035 + px)) * (0.55 + 0.6 * noise(vec2(x * 14.0, t * 2.0)));
     c = mix(c, vec3(0.97, 0.96, 0.90) * tint(t), sat(foam));
     // the Moon's road on the water and on the wet sand
-    float mx = moonAt(t).x;
+    float mx = moonAt(t).x / gCam.z + gCam.x;
     float road = exp(-abs(uv.x - mx) / (0.025 + 0.22 * (VP.y - uv.y)));
     float glint = smoothstep(0.55, 0.85, noise(vec2(x * 7.0, z * 9.0 - t * 2.4)) * 0.6 + noise(vec2(uv.x * 90.0, uv.y * 420.0 + t * 3.0)) * 0.5);
     c += vec3(0.80, 0.86, 1.0) * road * glint * sat(hour(t) - 0.7) * max(cover, wet * 0.3) * 0.95;
@@ -261,7 +274,7 @@ Pose girl(float t) {
     p.handA += vec2(-0.13, 0.15) * bite;
     p.handB += vec2(-0.12, 0.15) * bite;
     p.head += vec2(0.02, -0.03) * bite;
-    float tired = ease(17.3, 17.8, t) * (1.0 - ease(18.4, 18.9, t));
+    float tired = ease(17.1, 17.6, t) * (1.0 - ease(18.1, 18.6, t));
     p.handA = mix(p.handA, p.head + vec2(0.13, -0.14), tired);
     p.head += vec2(-0.03, 0.03) * tired;
     // breathing
@@ -304,6 +317,10 @@ vec4 her(vec2 p, float soft, float t, vec3 lit) {
     nod += 0.10 * ease(6.9, 7.0, t) * (1.0 - ease(7.5, 7.6, t)) - 0.07 * ease(7.6, 7.7, t) * (1.0 - ease(8.3, 8.4, t));
     nod -= 0.45 * ease(SLEEP, SLEEP + 1.2, t);
     q = rot(-nod) * q;
+    // once, over her shoulder, at the sea coming back: the head turns round and back
+    float back = ease(15.6, 15.8, t) * (1.0 - ease(16.7, 16.9, t));
+    float face = 1.0 - 2.0 * back;
+    q.x /= (face < 0.0 ? -1.0 : 1.0) * max(abs(face), 0.75);
     PART(skin, limb(p, j.chest + vec2(0.0, 0.06), j.head - vec2(0.0, 0.10), 0.052, 0.050));
     float swing = 0.025 * sin(t * 3.1);
     PART(hair, min(sdEll(q - vec2(-0.205, 0.075 + swing), vec2(0.085, 0.075)), sdEll(q - vec2(0.02, 0.225 - swing * 0.5), vec2(0.082, 0.070))));
@@ -318,7 +335,7 @@ vec4 her(vec2 p, float soft, float t, vec3 lit) {
     // did anybody see that: a look one way, then the other
     float peek = -ease(6.9, 7.0, t) * (1.0 - ease(7.5, 7.6, t)) + ease(7.6, 7.7, t) * (1.0 - ease(8.3, 8.4, t));
     // and, when the day is done, a yawn
-    float yawn = ease(17.3, 17.8, t) * (1.0 - ease(18.4, 18.9, t));
+    float yawn = ease(17.1, 17.6, t) * (1.0 - ease(18.1, 18.6, t));
     shut = max(shut, step(0.5, yawn));
     for (float k = 0.0; k < 2.0; k++) {
         vec2 eye = q - vec2(k < 0.5 ? 0.035 : 0.128, -0.008);
@@ -371,22 +388,24 @@ vec4 her(vec2 p, float soft, float t, vec3 lit) {
 vec4 elder(vec2 p, float soft, float t, vec3 lit) {
     vec3 c = vec3(0.0);
     float a = 0.0;
-    float walk = 1.0 - ease(21.8, 22.2, t);
-    float bend = ease(22.0, 22.6, t) * (1.0 - ease(23.1, 23.6, t));
-    float down = ease(23.5, 24.0, t) * (1.0 - ease(24.7, 25.3, t));
-    float up = ease(24.9, 25.6, t);
+    float walk = (1.0 - ease(12.3, 12.6, t)) + ease(RISE + 0.3, RISE + 0.5, t) * (1.0 - ease(20.0, 20.3, t));
+    float sit = ease(12.4, 13.2, t) * (1.0 - ease(RISE, RISE + 0.6, t));
+    float bend = ease(20.1, 20.6, t) * (1.0 - ease(20.9, 21.3, t));
+    float down = ease(21.2, 21.6, t) * (1.0 - ease(22.1, 22.5, t));
+    float up = ease(22.2, 22.8, t);
     float st = sin(t * 6.0) * walk;
-    vec2 hip = vec2(0.0, 0.72);
+    vec2 hip = mix(vec2(0.0, 0.72), vec2(-0.04, 0.20), sit);
     vec2 chest = hip + vec2(0.08 + 0.30 * bend, 0.46 - 0.15 * bend);
-    vec2 head = chest + vec2(0.10 + 0.14 * bend - 0.04 * up, 0.28 - 0.10 * bend);
+    float busy = sit * sin(t * 2.3);
+    vec2 head = chest + vec2(0.10 + 0.14 * bend - 0.04 * up, 0.28 - 0.10 * bend - 0.015 * busy);
     for (float k = -1.0; k < 2.0; k += 2.0) {
-        vec2 foot = vec2(0.20 * st * k + 0.07 * k, 0.04);
+        vec2 foot = mix(vec2(0.20 * st * k + 0.07 * k, 0.04), vec2(0.45 + 0.07 * k, 0.05), sit);
         vec2 knee = joint(hip, foot, 0.36, 1.0);
         PART(vec3(0.16, 0.20, 0.32), min(limb(p, hip, knee, 0.095, 0.070), limb(p, knee, foot, 0.070, 0.052)));
         PART(vec3(0.20, 0.09, 0.05), limb(p, foot, foot + vec2(0.13, 0.0), 0.055, 0.045));
     }
     PART(vec3(0.82, 0.52, 0.09), limb(p, hip, chest, 0.175, 0.185));
-    paint(c, LINE, max(abs(p.x - mix(hip.x, chest.x, sat((p.y - hip.y) / 0.46)) - 0.10) - 0.008, abs(p.y - 0.95) - 0.22), soft);
+    paint(c, LINE, max(abs(p.x - mix(hip.x, chest.x, sat((p.y - hip.y) / 0.46)) - 0.10) - 0.008, abs(p.y - hip.y - 0.23) - 0.22), soft);
     vec2 q = rot(-(0.62 * up - 0.48 * down - 0.12 * bend)) * (p - head);
     vec3 skin = vec3(0.80, 0.50, 0.36), white = vec3(0.90, 0.90, 0.92);
     PART(skin, limb(p, chest + vec2(0.04, 0.08), head - vec2(0.02, 0.09), 0.055, 0.052));
@@ -394,37 +413,39 @@ vec4 elder(vec2 p, float soft, float t, vec3 lit) {
     PART(white, max(sdEll(q - vec2(-0.03, -0.005), vec2(0.158, 0.165)), -sdEll(q - vec2(0.055, 0.03), vec2(0.165, 0.175))));
     PART(skin, sdEll(q - vec2(-0.060, -0.015), vec2(0.030, 0.042)));
     PART(skin, limb(q, vec2(0.130, -0.002), vec2(0.172, -0.032), 0.020, 0.028));
-    // the smile is all he says: the eye creases shut and the mouth turns up under the moustache
-    float smile = ease(25.6, 26.1, t);
+    // the smile is all he says: the eye creases shut, the brow lifts, the cheek rises
+    float smile = ease(22.8, 23.2, t);
     vec2 eye = q - vec2(0.055, 0.022);
     if (smile < 0.5) {
         paint(c, white * min(lit, vec3(1.0)) * 1.2, sdEll(eye, vec2(0.030, 0.026)), soft);
         paint(c, LINE, length(eye - vec2(0.010, 0.0)) - 0.016, soft);
-    } else paint(c, LINE, max(abs(length(eye + vec2(0.0, 0.018)) - 0.030) - 0.008, -eye.y - 0.004), soft);
-    paint(c, white * lit, sdSeg(q, vec2(0.025, 0.070), vec2(0.100, 0.072 + 0.012 * smile)) - 0.015, soft);
-    PART(white, min(limb(q, vec2(0.125, -0.062), vec2(0.055, -0.080), 0.022, 0.010), limb(q, vec2(0.125, -0.062), vec2(0.180, -0.076), 0.022, 0.010)));
+    } else paint(c, LINE, max(abs(length(eye + vec2(0.0, 0.024)) - 0.040) - 0.011, -eye.y - 0.006), soft);
+    vec2 brow = q - vec2(0.0, 0.016 * smile);
+    paint(c, white * lit, min(sdSeg(brow, vec2(0.012, 0.072), vec2(0.060, 0.092)), sdSeg(brow, vec2(0.060, 0.092), vec2(0.108, 0.078))) - 0.013, soft);
+    PART(white, min(limb(q, vec2(0.125, -0.062), vec2(0.055, -0.080 + 0.012 * smile), 0.022, 0.010), limb(q, vec2(0.125, -0.062), vec2(0.180, -0.076 + 0.012 * smile), 0.022, 0.010)));
     vec2 m = q - vec2(0.078, -0.122);
     paint(c, LINE, max(abs(m.y - 9.0 * m.x * m.x * smile) - 0.009, abs(m.x) - 0.048), soft);
-    paint(c, mix(c, vec3(0.95, 0.20, 0.15) * lit, 0.4), sdEll(q - vec2(0.05, -0.045), vec2(0.035, 0.022)), soft + 0.03);
-    // the blanket over his arm, until it is round her
+    paint(c, mix(c, vec3(1.0, 0.18, 0.14) * lit, 0.4 + 0.35 * smile), sdEll(q - vec2(0.045, -0.040 + 0.012 * smile), vec2(0.040, 0.026)), soft + 0.03);
+    // the blanket in his lap, then over his arm, until it is round her
     vec2 sh = chest + vec2(0.02, 0.05);
-    vec2 hand = mix(vec2(0.42, 0.85), vec2(0.82, 0.62), bend);
-    hand = mix(hand, vec2(0.16, 0.66), ease(23.1, 23.6, t));
+    vec2 hand = mix(vec2(0.42, 0.85), vec2(0.34, 0.40 + 0.07 * sin(t * 2.3)), sit);
+    hand = mix(hand, vec2(0.82, 0.62), bend);
+    hand = mix(hand, vec2(0.16, 0.66), ease(20.9, 21.3, t));
     vec2 elbow = joint(sh, hand, 0.29, -1.0);
     PART(vec3(0.72, 0.43, 0.07), min(limb(p, sh, elbow, 0.078, 0.058), limb(p, elbow, hand, 0.058, 0.044)));
-    PART(skin, length(p - hand) - 0.055);
-    if (t < 22.65) {
-        vec2 b = p - hand - vec2(0.03, -0.11);
-        float d = sdBox(b, vec2(0.14, 0.17), 0.07);
+    if (t < WRAP + 0.05) {
+        vec2 b = p - hand - mix(vec2(0.03, -0.11), vec2(0.04, -0.09), sit);
+        float d = sdBox(b, mix(vec2(0.14, 0.17), vec2(0.22, 0.11 + 0.03 * sin(t * 2.3)), sit), 0.07);
         PART(vec3(0.13, 0.40, 0.24), d);
         paint(c, vec3(0.90, 0.80, 0.50) * lit, max(d, min(abs(b.x - 0.02), abs(b.y + 0.03)) - 0.014), soft);
     }
+    PART(skin, length(p - hand) - 0.055);
     return vec4(c, a);
 }
 
 /** The blanket once it is round her shoulders, falling behind her to the plug. */
 void wrap(inout vec4 fig, vec2 p, float soft, float t, vec3 lit) {
-    float on = ease(22.45, 22.75, t);
+    float on = ease(WRAP - 0.15, WRAP + 0.15, t);
     if (on <= 0.0) return;
     Pose j = girl(t);
     vec2 top = j.chest + vec2(-0.02, 0.13);
@@ -477,12 +498,13 @@ void crab(inout vec3 c, vec2 uv, float soft, float t) {
 
 /** A fish left behind, flapping on the bare sand. */
 void fish(inout vec3 c, vec2 uv, float soft, float t) {
-    if (t < 5.8 || t > 11.0) return;
+    float grown = ease(4.55, 5.8, edge(t));
+    if (t > 11.0 || grown <= 0.0) return;
     // it flaps off down the sand, out of the picture, while she settles
-    vec3 at = vec3(-0.62 - 1.1 * ease(9.3, 11.0, t), 0.0, 3.0);
-    float s = F / at.z;
+    vec3 at = vec3(0.90 + 2.0 * ease(9.3, 11.0, t), 0.0, 4.6);
+    float s = F / at.z * 1.6 * grown;
     float flap = max(sin(t * 5.2), 0.0);
-    vec2 p = (uv - screen(at)) / s - vec2(0.0, 0.09 + 0.22 * flap * flap);
+    vec2 p = (uv - screen(at)) / s - vec2(0.0, 0.09 + 0.10 * flap * flap);
     if (abs(p.x) > 0.5 || abs(p.y) > 0.5) return;
     float px = soft / s;
     p = rot(0.45 * sin(t * 10.4) * sat(flap * 3.0)) * p;
@@ -544,14 +566,15 @@ void cast_(inout vec3 c, vec2 uv, float soft, float t) {
 vec3 camera(float t) {
     vec2 a = screen(vec3(PLUG.x, 0.0, PLUG.y));
     float s = F / PLUG.y;
-    vec3 c = vec3(a + vec2(-0.40, 0.62) * s, 2.2 + 0.05 * t);
-    c = mix(c, vec3(a + vec2(-0.22, 0.86) * s, 2.3), ease(POP, POP + 0.5, t));
-    c = mix(c, vec3(0.0, -0.02, 1.45), ease(4.9, 6.0, t));
+    // first the whole sea and the Moon over it, then in on the tug
+    vec3 c = vec3(a.x - 0.09, -0.125, 1.62);
+    c = mix(c, vec3(a + vec2(-0.40, 0.62) * s, 2.2), ease(0.9, 2.3, t));
+    c = mix(c, vec3(a + vec2(-0.22, 0.86) * s, 2.3), ease(POP, POP + 0.4, t));
+    c = mix(c, vec3(0.0, -0.06, 1.45), ease(3.7, 4.4, t));
     c = mix(c, vec3(a + vec2(-0.20, 0.55) * s, 1.85), ease(8.8, 9.6, t));
-    c = mix(c, vec3(0.0, -0.05, 1.55), ease(11.0, 12.2, t));
-    c = mix(c, vec3(0.0, -0.03, 1.45), ease(17.0, 19.0, t));
-    c = mix(c, vec3(-0.01, -0.05, 1.48), ease(20.8, 22.4, t));
-    c = mix(c, vec3(-0.01, -0.19, 1.48), ease(22.4, 23.8, t));
+    c = mix(c, vec3(-0.02, -0.08, 1.50), ease(10.6, 11.6, t));
+    c = mix(c, vec3(-0.01, -0.10, 1.48), ease(18.0, 20.0, t));
+    c = mix(c, vec3(-0.01, -0.115, 1.52), ease(21.0, 23.5, t));
     return c;
 }
 
@@ -559,12 +582,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float t = iTime;
     vec2 screenUv = (fragCoord - 0.5 * iResolution.xy) / iResolution.x;
     vec3 cam = camera(t);
+    gCam = cam;
     vec2 uv = screenUv / cam.z + cam.xy;
     float soft = 1.3 / (iResolution.x * cam.z);
     vec3 c;
     if (uv.y > VP.y) {
         c = sky(uv, t);
-        moon(c, uv, soft, t);
+        moon(c, screenUv, 1.3 / iResolution.x, t);
         // a headland with a house whose window lights at night
         float land = uv.y - VP.y + 0.009 - 0.055 * exp(-pow((uv.x + 0.46) / 0.19, 2.0)) - 0.008 * fbm(vec2(uv.x * 30.0, 1.0));
         if (uv.x < -0.15) {
@@ -573,14 +597,15 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         }
     } else c = ground(uv, soft, t);
     boat(c, uv, soft, t, vec3(-2.55, 0.0, 8.0), -0.30, vec3(0.12, 0.30, 0.55));
-    boat(c, uv, soft, t, vec3(2.7, 0.0, 11.5), 0.34, vec3(0.72, 0.16, 0.09));
-    cast_(c, uv, soft, t);
+    boat(c, uv, soft, t, vec3(3.0, 0.0, 13.0), 0.34, vec3(0.72, 0.16, 0.09));
     fish(c, uv, soft, t);
+    cast_(c, uv, soft, t);
     crab(c, uv, soft, t);
-    if (t > COMES) {
-        // he comes down the beach from the left
-        float x = mix(-1.8, -0.68, ease(COMES, 22.0, t));
-        vec3 at = vec3(x, 0.0, 3.68);
+    if (t > DUSK) {
+        // he comes down the beach from the left, sits on the dry sand, and later steps to her
+        float x = mix(-2.0, -0.86, ease(DUSK, 12.5, t));
+        x = mix(x, -0.68, ease(RISE + 0.4, 20.2, t));
+        vec3 at = vec3(x, 0.0, 3.62);
         float s = F / at.z;
         vec2 p = (uv - screen(at)) / s;
         if (abs(p.x) < 1.2 && p.y > -0.2 && p.y < 2.0) {
