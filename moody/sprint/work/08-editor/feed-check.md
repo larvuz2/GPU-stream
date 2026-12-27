@@ -41,4 +41,6 @@ None.
 
 ## In the calendar and not in the feed
 
-None.
+- V102 (day 4, post 3)
+- V98 (day 14, post 1)
+- V93 (day 26, post 1)

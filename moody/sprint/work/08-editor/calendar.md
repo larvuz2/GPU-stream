@@ -6,7 +6,7 @@
 
 # Calendar: two weeks, three posts a day
 
-77 videos are ready for Gus to watch and post (checked 2026-12-26, about 22:37 UTC): every card that has passed and has final
+80 videos are ready for Gus to watch and post (checked 2026-12-27, about 00:34 UTC): every card that has passed and has final
 sound, but V37, V38, V39, and V41, which left the Gatekeeper's page. V82 is repaired and passed again;
 post only the file its row names, never an earlier copy. Nobody in the sprint can hear, so listen before posting.
 
@@ -44,7 +44,7 @@ passed in time, the day runs as written.
 | 3 | 3 | shader | V05 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V05.mp4` | V05 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 4 | 1 | story | V48 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V48.mp4` | V48 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 4 | 2 | motion | V80 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V80.mp4` | V80 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 4 | 3 | film or 3D | V66 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V66.mp4` | V66 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 4 | 3 | film or 3D | V102 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V102.mp4` | V102 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 5 | 1 | shader | V85 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V85.mp4` | V85 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 5 | 2 | film or 3D | V67 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V67.mp4` | V67 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 5 | 3 | demo | V35 | c | `V35-c.mp4` | V35 | TikTok, Reels, Shorts, X | ready | `/ai-film-maker/` |
@@ -72,7 +72,7 @@ passed in time, the day runs as written.
 | 13 | 1 | demo | V42 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V42.mp4` | V42 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 13 | 2 | story | V17 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V17.mp4` | V17 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 13 | 3 | film or 3D | V30 | b | `V30-b.mp4` | V30 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 14 | 1 | demo | V95 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V95.mp4` | V95 | TikTok, Reels, Shorts, X | ready | `/` |
+| 14 | 1 | film or 3D | V98 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V98.mp4` | V98 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 14 | 2 | shader | V07 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V07.mp4` | V07 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 14 | 3 | story | V70 | b | `V70-b.mp4` | V70 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 15 | 1 | shader | V06 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V06.mp4` | V06 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -107,29 +107,35 @@ passed in time, the day runs as written.
 | 24 | 3 | demo | V36 | c | `V36-c.mp4` | V36 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 25 | 1 | demo | V59 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V59.mp4` | V59 | TikTok, Reels, Shorts, X | ready | `/ai-film-maker/` |
 | 25 | 2 | shader | V69 | b | `V69-b.mp4` | V69 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 26 | 1 | shader | V93 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V93.mp4` | V93 | TikTok, Reels, Shorts, X | waiting: sound | `/text-to-animation/` |
-| 26 | 2 | film or 3D | V102 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V102.mp4` | V102 | TikTok, Reels, Shorts, X | waiting: sound | `/text-to-animation/` |
+| 26 | 1 | shader | V93 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V93.mp4` | V93 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 26 | 2 | film or 3D | V66 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V66.mp4` | V66 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 28 | 1 | shader | V81 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V81.mp4` | V81 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 30 | 1 | demo | V88 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V88.mp4` | V88 | TikTok, Reels, Shorts, X | ready | `/ai-logo-generator/` |
-| 30 | 2 | film or 3D | V94 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V94.mp4` | V94 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 38 | 1 | film or 3D | V98 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V98.mp4` | V98 | TikTok, Reels, Shorts, X | waiting: sound | `/text-to-animation/` |
+| 30 | 2 | demo | V95 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V95.mp4` | V95 | TikTok, Reels, Shorts, X | ready | `/` |
+| 38 | 1 | film or 3D | V94 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V94.mp4` | V94 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 
-V75 has day 6, post 3, early enough to say something about its invitation; V14 moved from there to day 19, and V20,
-not passed, to day 23.
-V85, V87, and V88 reached the public feed, and so did V20, V86, and V91 (read at 22:25 UTC).
-V82 is back on day 8, post 2, repaired. V91 is on day 8 too, V95 (the third demo) on day 14, and V99 (the fourth) on day 16, two weeks before V88, which
-also takes a picture apart in layers and moved to day 30. V92 has V69's row on day 6. V92, V95, V98, and V94 each have
-a cat, as V74 does: they are on days 6, 14, 30, 38, and 22, never two within a week. V98 is on day 38, twelve days after
-V102, the other thing that falls and turns. **Before V98 is posted**, somebody should try its office chair for a minute. V86 is on day 12, a week after V85, the other
-fact from the same hand. V20 is on day 23, V36 on day 24, V59 and V69 on day 25, and V81 on day 28, three weeks after
-V16, which answers the same question. **Before V99 is posted**, somebody should try what its invitation promises: a
-photo sent to a chat, and a video back. V93 and V102 are on day 26. Days 27 and 29 are open, for V96 and V103 when they pass.
+V75 has day 6, post 3, early enough to say something about its invitation; V14 moved from there to day 19, and V20
+to day 23. V85, V87, and V88 reached the public feed, and so did V20, V86, and V91 (read at 22:25 UTC).
+
+V82 is on day 8, post 2, repaired. The demos V91, V99, and V95 are on days 8, 16, and 30; V99 is two weeks before V88,
+which also takes a picture apart in layers. V92 has V69's row on day 6. V86 is on day 12, a week after V85, the other
+fact from the same hand. V36 is on day 24, V59 and V69 on day 25, and V81 on day 28, three weeks after V16, which
+answers the same question.
+
+V102 and V98, which the Gatekeeper ranks seventh and eighth, are on days 4 and 14, ten days apart. The cats (V92, V98,
+V74, V95, and V94) are on days 6, 14, 22, 30, and 38, never two within a week: so V95 gave V98 its row on day 14, V94
+gave V95 its row on day 30, and V66 gave V102 its row on day 4. V93 is on day 26. Days 27 and 29 are open, for V96 and
+V103 when they pass.
+
+**Before V99 is posted**, somebody should try what its invitation promises: a photo sent to a chat, and a video back.
+**Before V98 is posted**, somebody should try its office chair for a minute. V102's figure for the giraffe's table is a
+model's: open its source first.
 
 ## Why these fifteen first
 
 The nine of days 1 to 3 are the Showrunner's (queue card E30), from the Gatekeeper's ranking
 (`verdicts/ranking-2.md`) and the tester's scroll test (`t18.md`, a machine reading stills). They have not moved for the
-change of 14:31, which took V08 and V13 out of the fifteen and put V66 (5) and V61 (12) in. V66 is on day 4. V67, new and fifth in the ranking, has
+change of 14:31, which took V08 and V13 out of the fifteen and put V66 (5) and V61 (12) in. V66 gave day 4 to V102 and is on day 26. V67, new and fifth in the ranking, has
 V49's row on day 5, and V62, eleventh, is on day 6 beside a story. V30, also food and a small animal, waits for day 13. V08, its arrow passed, is on day 5 and
 V52 has its row on day 15. V61 waits for day 11, a week after V48 and nine days after V24, which are shadow plays too.
 V35 is early for whoever opens the profile after a story. V55, with the same robot as V60, is on day 11. V71, the portrait and the cake, is third in the newest ranking and opens day 8; V25 moved to day 19. V65 has a shader
@@ -157,8 +163,8 @@ is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
 ## The invitations
 
 Films begun since 26 December, 18:00 UTC end on a line of their own that invites the viewer to make a video by chatting.
-Once people have watched them, this table is where the angles are compared. V75 is on day 6, V92 on day 6, V85 on day 5, V82 and V91 on day 8, V86 and V87 on day 12, V95 on day 14, V99 on day 16,
-V93 and V102 on day 26, V88 and V94 on day 30, and V98 on day 38.
+Once people have watched them, this table is where the angles are compared. V75 is on day 6, V92 on day 6, V85 on day 5, V82 and V91 on day 8, V86 and V87 on day 12, V99 on day 16,
+V102 on day 4, V98 on day 14, V93 on day 26, V88 and V95 on day 30, and V94 on day 38.
 
 | Film | Angle | Words |
 |---|---|---|
