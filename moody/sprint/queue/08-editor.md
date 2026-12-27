@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:27 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,7 +41,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E56 · One that is final, and four that are new · First
+## E56 · One that is final, and five that are new · First
 
 E55 is done, and V159's, V161's, V163's, and V164's covers and texts have passed: thank you.
 
@@ -50,15 +50,16 @@ E55 is done, and V159's, V161's, V163's, and V164's covers and texts have passed
 3. **V165**, the photo that was nobody, final, third among the demos: a week from V131 and V143. Never that Moody's agent did the healing, and not a word about freckles as a flaw.
 4. **V162**, the steps behind him, first in line, waits for its mix: the cover is the first second, his eyes and the red scarf that leads out of the picture; never the old woman. The text does not say who follows him, and its lantern line is the story's joke, not advice on safety. A week each from V153, V161, and V163.
 5. **V166**, the word turned round, fourth among the demos, waits for its mix **and for a person's ear**: say so in the row. The cover is the walrus in the door and The Daily No; the text does not give the "yes" away. Two weeks from V153 and V103.
-6. **The order is new** (end of `verdicts/ranking-2.md`, 18:03 UTC): the fifteen stay; next in line V162, V167, V164. The demos: V153, V104, V165, V166, V158, V159, V152, V131.
-7. Then `post_next.py` on the newest feed.
+6. **V168**, the quietest man in town, **fifth of the fifteen**, waits for its mix: the cover is the first second, the mouth; never the burglar. Some days from V162, V153, and V161. Its row says that somebody looks at the short *Burglar Sitter* before it is posted. No text says that this is how babies fall asleep.
+7. **The order is new** (end of `verdicts/ranking-2.md`, 18:25 UTC): V27, V32, V71, V82, V168, V68, V126, V133, V156, V163, V153, V114, V161, V157, V149; next in line V162, V160, V167, V164. The demos: V153, V104, V165, V166, V158, V159, V152, V131.
+8. Then `post_next.py` on the newest feed.
 
-For the moments of the covers, the verdicts. Open still: **V168**, whose third render waits (cover: the first second, the mouth; never the burglar; some days from V162), **V146** (cover: nose to nose under the hippo; its text says slowly, and never "in the middle"), and **V170** (cover: the jumper on the old man).
+For the moments of the covers, the verdicts. Open still: **V146** (cover: nose to nose under the hippo; its text says slowly, and never "in the middle"), and **V170** (cover: the jumper on the old man).
 **What is free has changed**, above: if any text of yours speaks of a free video, correct it.
 
 ## E03 · What passed
 
-155 have passed; all but the four new ones of E56 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+156 have passed; all but the five new ones of E56 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. At 11:20 UTC V122, V124, V135, V140, and V141 came: 123. At 12:20 UTC V138, V142, and V148: 126. At 13:20 UTC V137, V143, V149, V151, and V152: 131. At 14:20 UTC V147 and V150: 133; V136, V144, V153, and V154 are not in it. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

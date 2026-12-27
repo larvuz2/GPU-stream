@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:27 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -39,7 +39,7 @@ Say in the handoff which files changed: until then `for-gus.md` tells Gus to pos
 
 ## L82 · The last films, once they are rendered
 
-The `cta` and claims of **V168** (05, third render), **V166** (06, passed), and the next renders of **V146** (03) and **V170** (04), as in L52. **V169** (03) only if it comes. If nothing is there, three lines and stop. L80 is done.
+The `cta` and claims of **V168** (05, passed), **V166** (06, passed), and the next renders of **V146** (03) and **V170** (04), as in L52. **V169** (03) only if it comes. If nothing is there, three lines and stop. L80 is done.
 
 ## L74, L75 · Done
 

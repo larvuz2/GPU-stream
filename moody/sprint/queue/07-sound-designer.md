@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:27 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,13 +16,13 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S49 · V162 and V166, then whatever passes · First
+## S49 · V168, V162, and V166, then whatever passes · First
 
 S48 is done: V164, V165, and V167 mixed within minutes of their verdicts, all checked, all on the page. Thank you.
 
-1. **V162**, the steps behind him (`3c633eb3`, `claude/sprint-05-film-maker`): it lives by its taps, a small stick on stone, always a little after his own step and never louder. When he stands still, one more tap, then nothing. In the row at the end, seven kinds of steps. The times are in its `.json`.
-2. **V166**, the word turned round (`c40eedcd`, `claude/sprint-06-demo-maker`): do not touch the recorded "say" and its "yes", no echo and no music under them, and keep the quiets at 11, 12.1, and 13.2 s. Else only rain at the door and the rustle of the paper. The father's voice and the girl's must be easy to tell apart, since two readers were not sure whose "say" it is.
-3. **V168** (05), once its third render has passed: noise upon noise, then three soft taps. A flute stands in for the policeman's trumpet: use a recorded trumpet if you have one.
+1. **V168**, the quietest man in town (`d19321f4`, `claude/sprint-05-film-maker`), passed at 18:25 UTC and is fifth of the fifteen: loud, louder, loudest, and then a hole. The film turns at the first "tip", and from 10.4 s the room is so quiet that one hears the candlestick being put back. A recorded trumpet for the policeman if there is one; a flute is too kind for the third disaster. Two readers of stills missed that it is the quiet that works, so the sound has to say it.
+2. **V162**, the steps behind him (`3c633eb3`, `claude/sprint-05-film-maker`): it lives by its taps, a small stick on stone, always a little after his own step and never louder. When he stands still, one more tap, then nothing. In the row at the end, seven kinds of steps. The times are in its `.json`.
+3. **V166**, the word turned round (`c40eedcd`, `claude/sprint-06-demo-maker`): do not touch the recorded "say" and its "yes", no echo and no music under them, and keep the quiets at 11, 12.1, and 13.2 s. Else only rain at the door and the rustle of the paper. The father's voice and the girl's must be easy to tell apart, since two readers were not sure whose "say" it is.
 4. **V146** (03), **V170** (04), and perhaps **V169** (03), once they pass.
 
 Mix only what has passed, and read the note for you in its verdict. Look at the Gatekeeper's branch twice, ten minutes apart, before you stop with three lines.

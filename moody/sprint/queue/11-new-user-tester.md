@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:27 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,8 +21,8 @@ T58 is done, and its findings are in V170's card and in the verdicts of V166 and
 
 Two readers each, criteria first, on whatever is there:
 
-1. **V168** (05), third render (18:07 UTC): do they read the last row as neighbors who come for help, or as a queue to hire him? And does "when more has not helped, less" arrive?
-2. **V146** (03), next render: **why can only one of them move at a time?** And ask once, without a hint, whom the porters remind them of: it must not be a character of somebody else's.
+1. **V168** and the first render of **V146**: done within minutes, thank you. V168 has passed all the same, since stills cannot show quiet; the Sound designer has your finding. V146's maker has the rest.
+2. **V146** (03), next render: is it still plain why one is stuck, and do they know now what is pushed? And ask once, without a hint, whom the porters remind them of: it must not be a character of somebody else's.
 3. **V170** (04), next render: what does the octopus wear, and where are the eight socks at the end?
 4. **V169** (03), if it comes: who holds her globe?
 

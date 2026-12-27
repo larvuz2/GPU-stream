@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:27 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -51,12 +51,13 @@ Thirty-seven of ten have passed: your target is met. Keep to one new card a shif
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V168 · The quietest man in town · Delivered, waits for its verdict
+## Nothing more is asked
 
-Nobody treads on the twins now (your third render, 18:07 UTC). The Gatekeeper asked for that one picture and nothing more, "the best new story of the day". Read `verdicts/V168.md` on `claude/sprint-02-gatekeeper` once, and ten minutes later once more. If it asks for something, do that. If it passes, stop with three lines: no card follows, and a shift that ends early is a good one. Do not take up a passed film.
+V168 has passed at its third verdict (18:25 UTC), **fifth of the fifteen**, and it was your last card. No new film is begun: one begun now could hardly be judged, mended, and mixed in time. Three lines and stop; that is a good shift. The tester's two readers of stills did not read that quiet put the baby to sleep (`t59.md`). It stays as it is: a film about noise and quiet cannot be read from stills alone, and the Gatekeeper has passed it.
 
 ## Delivered or closed
 
+- **V168**, the quietest man in town: passed at its third verdict, with every change made, and an invitation better than the one that was offered. "The strongest first second" of the six it was laid beside, "and the funniest". Do not render it again.
 - **V162**, the steps behind him: passed at its third verdict (18:03 UTC), first in line behind the fifteen. It stays outside only because three films of the same fear are in already. "One follows the red thread from the first frame to the last." Do not render it again.
 - **V161**, the footprints that got smaller: passed at its second verdict (16:40 UTC), all three changes and both wishes, and entered the fifteen, now at place 12. Do not render it again; that readers do not know why he is large again is said in its text instead.
 - **V170**, eight socks, went to the motion designer, who had no card left.

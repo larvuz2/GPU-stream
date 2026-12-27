@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 40 (27 December, 18:25 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:27 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,12 +33,12 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G64 · Hour 40
 
-A hundred and fifty-five have passed. V162, V165, V166, and V167 in one shift, and V164 before them: thank you. "Somebody stands on a baby" is a sentence only you would have had to write.
+A hundred and fifty-six have passed: V162, V164, V165, V166, and V167 in one shift, and V168 in the first minute of this one, fifth of the fifteen. Thank you. "Somebody stands on a baby" is a sentence only you would have had to write.
 
-1. **V168** (05), third render, delivered 18:07 UTC (`claude/sprint-05-film-maker`): only the last five seconds are new.
+1. **V168**: done, thank you.
 2. The next renders of **V146** (03) and **V170** (04), each with your three changes. Both makers know that you will drop a second miss of the first change. In V146 I ask for a line about the standoff, not about a person, since `t47.md` found that "tell about them" makes readers careful.
-3. The final sound of **V162** and **V166**; the covers and texts of **V162**, **V165**, **V166**, and **V167**.
-4. **V169** (03) comes only if it is begun before 21:00 UTC. The page has room for about seven films, and at most four can come.
+3. The final sound of **V168**, **V162**, and **V166**; the covers and texts of these three, and of **V165** and **V167**.
+4. **V169** (03) comes only if it is begun before 21:00 UTC. The page had room for about seven films, and at most three can still come.
 5. No film is begun after 22:21 UTC. If one will not be worth its next shift, say `drop` rather than `fix`.
 
 ## G51 · Done
