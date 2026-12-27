@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -19,10 +20,11 @@ from agent import SPECS, Turn
 from test_api import (
     ALICE, answering, auth, events, message, new_project, reply, said, say, studio, tool_results, use,
 )
+from test_own_loop import moody
 from test_socials import keep_teaser, paste, social
 
 # The backends the tests run on, which pytest finds by name in this module
-__all__ = ["social", "studio"]
+__all__ = ["moody", "social", "studio"]
 
 ZONE = "America/Sao_Paulo"
 
@@ -400,3 +402,283 @@ def test_scheduled_instructions_are_not_the_persons_words(there):
 
 def test_the_tool_asks_every_time_and_only_the_agent_itself_has_it():
     assert SPECS["schedule"]["approval"] == "ask" and not SPECS["schedule"]["always"] and SPECS["schedule"]["main_only"]
+
+
+# One yes for a whole flow
+
+
+def allow_posting(there: SimpleNamespace) -> None:
+    """The person's "always allow" for posting, as the panel keeps it."""
+    response = there.client.patch(
+        f"/v1/projects/{there.project}", headers=auth("alice-token"), json={"permissions": {"social_post": "always"}},
+    )
+    assert response.status_code == 200, response.text
+
+
+def once(there: SimpleNamespace, **fields: Any) -> dict[str, Any]:
+    """A call that sets one post at a set time; a field given as None is left out."""
+    given = {
+        "action": "create", "summary": PLAINLY, "instructions": "Post @teaser.", "in_minutes": 90,
+        "may_post": [there.social_id], **fields,
+    }
+    return use("schedule", **{key: value for key, value in given.items() if value is not None})
+
+
+def test_always_allowing_posts_covers_a_post_at_a_set_time(there):
+    allow_posting(there)
+    result = turn_of(there, once(there, summary=None))
+    assert not result.get("is_error"), result
+    (task,) = tasks(there)
+    assert task["may_post"] == [there.social_id] and of_kind(there, "approval") == []
+    moved = use("schedule", action="update", task=task["id"], at=later(days=2), instructions="Post @teaser again.")
+    assert not turn_of(there, moved).get("is_error")
+    for action in ("pause", "resume", "run_now"):
+        assert not turn_of(there, use("schedule", action=action, task=task["id"])).get("is_error"), action
+    assert of_kind(there, "approval") == []
+
+
+@pytest.mark.parametrize("changes", [
+    {"may_make_video": True}, {"in_minutes": None, "repeats": {"every": "day", "at": "09:00"}},
+], ids=["makes video", "repeats"])
+def test_always_allowing_posts_covers_neither_video_nor_a_rhythm(there, changes):
+    allow_posting(there)
+    answer = answering(there, there.project, "deny")
+    result = turn_of(there, once(there, **changes))
+    answer.join()
+    assert result["is_error"] and len(of_kind(there, "approval")) == 1 and tasks(there) == []
+
+
+def test_always_allowing_posts_covers_one_run_now_of_a_rhythm_but_not_resuming_it(there):
+    allow_posting(there)
+    task = make(there, run_at=None, repeats={"every": "day", "at": "09:00"}, may_post=[there.social_id])
+    there.jobs.agent.takes_first = False
+    there.model.script(reply(use("schedule", action="run_now", task=task["id"])), reply(say("Done.")))
+    assert message(there.client, there.project, "Please.").status_code == 202
+    assert of_kind(there, "approval") == []
+    assert not turn_of(there, use("schedule", action="pause", task=task["id"])).get("is_error")
+    answer = answering(there, there.project, "deny")
+    resumed = turn_of(there, use("schedule", action="resume", task=task["id"], summary=PLAINLY))
+    answer.join()
+    assert resumed["is_error"] and len(of_kind(there, "approval")) == 1
+
+
+def series(there: SimpleNamespace, count: int = 3, **fields: Any) -> dict[str, Any]:
+    """A call that makes `count` posts, written latest first."""
+    items = [
+        {"title": f"Clip {number}", "instructions": f"Post clip {number}.", "in_minutes": 60 * number}
+        for number in range(count, 0, -1)
+    ]
+    given = {
+        "action": "create", "title": "The clips", "summary": "I post one of your clips each hour.", "tasks": items,
+        "may_post": [there.social_id], **fields,
+    }
+    return use("schedule", **{key: value for key, value in given.items() if value is not None})
+
+
+def test_a_series_is_one_card_that_lists_every_run_in_order_and_one_yes_makes_them_all(there):
+    answer = answering(there, there.project, "once")
+    call = series(there, 10)
+    result = turn_of(there, call)
+    answer.join()
+    assert not result.get("is_error"), result
+    (card,) = of_kind(there, "approval")
+    shown = card["task"]
+    assert [one["title"] for one in shown["runs"]] == [f"Clip {number}" for number in range(1, 11)]
+    assert shown["title"] == "The clips" and shown["instructions"] == "" and shown["repeats_text"] is None
+    assert shown["next_run_at"] == shown["runs"][0]["next_run_at"] and "varies" not in shown
+    assert shown["runs"][0]["instructions"] == "Post clip 1." and "10 runs, each once" in card["detail"]
+    assert card["title"] == "Scheduling 10 tasks: The clips"
+    made = sorted(tasks(there), key=lambda task: task["next_run_at"])
+    assert [task["title"] for task in made] == [f"Clip {number}" for number in range(1, 11)]
+    assert all(task["repeats"] is None and task["may_post"] == [there.social_id] for task in made)
+    assert [one["title"] for one in json.loads(result["content"])["tasks"]] == [task["title"] for task in made]
+
+
+def test_a_series_that_only_posts_asks_nothing_where_posting_is_always_allowed(there):
+    allow_posting(there)
+    assert not turn_of(there, series(there, summary=None)).get("is_error")
+    assert len(tasks(there)) == 3 and of_kind(there, "approval") == []
+
+
+def test_a_denied_series_makes_nothing(there):
+    answer = answering(there, there.project, "deny")
+    result = turn_of(there, series(there))
+    answer.join()
+    assert result["is_error"] and tasks(there) == []
+
+
+@pytest.mark.parametrize("item, words", [
+    ({"instructions": "Post."}, "Task 2: Say when it runs"),
+    ({"instructions": "Post.", "in_minutes": 5, "at": "2027-01-04T09:00"}, "Task 2: Say when it runs"),
+    ({"instructions": " ", "in_minutes": 5}, "Task 2: Say what it should do"),
+    ({"instructions": "Post.", "at": "2020-01-01T09:00"}, "Task 2: That time has passed"),
+    ({"title": "Clip", "instructions": "Post.", "in_minutes": 60}, "Task 2: It has the same title and time"),
+], ids=["no time", "two times", "no words", "past", "twice"])
+def test_a_wrong_run_of_a_series_is_named_before_the_person_is_asked(there, item, words, monkeypatch):
+    still = datetime.now(timezone.utc)
+    monkeypatch.setattr(there.sessions, "clock", lambda: still)
+    first = {"title": "Clip", "instructions": "Post.", "in_minutes": 60}
+    result = turn_of(there, series(there, tasks=[first, item]))
+    assert result["is_error"] and words in result["content"]
+    assert of_kind(there, "approval") == [] and tasks(there) == []
+
+
+@pytest.mark.parametrize("beside", [
+    {"instructions": "Post."}, {"in_minutes": 5}, {"at": "2027-01-04T09:00"}, {"repeats": {"every": "hour"}},
+], ids=["instructions", "in_minutes", "at", "repeats"])
+def test_a_series_takes_no_words_or_time_beside_its_runs(there, beside):
+    result = turn_of(there, series(there, **beside))
+    assert result["is_error"] and "beside it" in result["content"] and tasks(there) == []
+
+
+def test_the_cap_counts_every_run_of_a_series(there):
+    allow_posting(there)
+    for _ in range(schedule.ACTIVE_MOST - 2):
+        make(there)
+    result = turn_of(there, series(there))
+    assert result["is_error"] and "3 more do not fit" in result["content"]
+    assert len(tasks(there)) == schedule.ACTIVE_MOST - 2
+    assert not turn_of(there, series(there, 2)).get("is_error")
+
+
+def test_a_series_that_stops_partway_says_which_runs_were_made(there, monkeypatch):
+    allow_posting(there)
+    create = schedule.create
+
+    def failing(sessions: Any, user: Any, project_id: str, fields: dict[str, Any], made_by: str) -> dict[str, Any]:
+        if fields["title"] == "Clip 2":
+            raise schedule.refusal(409, "No room.")
+        return create(sessions, user, project_id, fields, made_by)
+
+    monkeypatch.setattr(schedule, "create", failing)
+    result = turn_of(there, series(there))
+    assert result["is_error"]
+    made, lost = result["content"].split("Not made:")
+    assert "No room." in made and "Clip 1" in made and "Clip 2" not in made
+    assert "Clip 2" in lost and "Clip 3" in lost and len(tasks(there)) == 1
+
+
+def test_a_rhythm_that_varies_shows_its_slot_and_says_so(there, monkeypatch):
+    monkeypatch.setattr(schedule, "pick_minute", lambda least, most: most)
+    answer = answering(there, there.project, "once")
+    call = posting(there, repeats={"every": "hour", "vary_minutes": 59})
+    result = turn_of(there, call)
+    answer.join()
+    assert not result.get("is_error"), result
+    (card,) = of_kind(there, "approval")
+    (task,) = tasks(there)
+    assert card["task"]["varies"] is True
+    assert card["task"]["repeats_text"] == "Every hour, at a different minute each time"
+    assert "next " not in card["detail"]
+    shown = datetime.fromisoformat(card["task"]["next_run_at"])
+    assert datetime.fromisoformat(task["next_run_at"]) - datetime.fromisoformat(task["run_at"]) == timedelta(minutes=59)
+    assert abs(datetime.fromisoformat(task["run_at"]) - shown) < timedelta(minutes=1)
+
+
+def test_several_creates_in_one_reply_show_no_card_and_leave_what_asks_nothing(there):
+    calls = [once(there, instructions=f"Post clip {number}.") for number in (1, 2, 3)]
+    plain = use("schedule", action="create", instructions="Look at the render.", in_minutes=30)
+    there.model.script(reply(*calls, plain), reply(say("Done.")))
+    assert message(there.client, there.project, "Please.").status_code == 202
+    results = tool_results(there.model.requests[-1])
+    for call in calls:
+        assert results[call["id"]]["is_error"] and "`create` with `tasks`" in results[call["id"]]["content"]
+    assert not results[plain["id"]].get("is_error")
+    assert of_kind(there, "approval") == [] and len(tasks(there)) == 1
+
+
+def test_a_reply_of_single_runs_each_in_its_own_tasks_shows_no_card_either(there):
+    calls = [series(there, 1, title=f"Clip {number}") for number in range(10)]
+    there.model.script(reply(*calls), reply(series(there, 10)), reply(say("All set.")))
+    answer = answering(there, there.project, "once")
+    assert message(there.client, there.project, "Please.").status_code == 202
+    answer.join()
+    assert len(of_kind(there, "approval")) == 1 and len(tasks(there)) == 10
+
+
+def a_turn(there: SimpleNamespace) -> tuple[Any, Turn]:
+    """The agent and a turn the person began, with nothing run."""
+    turn_id = "22222222-2222-2222-2222-222222222222"
+    there.store.tables["projects"][there.project].update(turn_id=turn_id)
+    return there.jobs.agent, Turn(there.sessions, there.store.tables["projects"][there.project], turn_id, 60)
+
+
+def writes(there: SimpleNamespace, turn: Turn) -> None:
+    there.store.insert("project_events", {
+        "project_id": there.project, "turn_id": turn.turn_id, "kind": "user_message", "data": {"text": "Go on", "queued": True},
+    })
+
+
+def test_after_a_card_for_a_create_another_waits_for_the_person_to_write(there):
+    agent, turn = a_turn(there)
+    first, second = once(there)["input"], once(there, instructions="Post @teaser later.")["input"]
+    answer = answering(there, there.project, "once")
+    assert agent.approved(turn, "schedule", first, None)[0]
+    answer.join()
+    allowed, told = agent.approved(turn, "schedule", second, None)
+    assert not allowed and "`create` with `tasks`" in told and len(of_kind(there, "approval")) == 1
+    # One run given as `tasks` is always a way on
+    answer = answering(there, there.project, "once")
+    assert agent.approved(turn, "schedule", series(there, 1)["input"], None)[0]
+    answer.join()
+    writes(there, turn)
+    answer = answering(there, there.project, "once")
+    assert agent.approved(turn, "schedule", second, None)[0]
+    answer.join()
+    assert len(of_kind(there, "approval")) == 3
+
+
+def test_each_rhythm_is_a_flow_with_a_card_of_its_own(there):
+    calls = [
+        once(there, instructions=f"Post from the {name} folder.", in_minutes=None, repeats={"every": "hour"})
+        for name in ("first", "second")
+    ]
+    there.model.script(reply(*calls), reply(say("Both are on.")))
+
+    def answer_both() -> None:
+        for _ in calls:
+            answering(there, there.project, "once").join()
+
+    answers = threading.Thread(target=answer_both)
+    answers.start()
+    assert message(there.client, there.project, "Please.").status_code == 202
+    answers.join()
+    assert len(of_kind(there, "approval")) == 2 and len(tasks(there)) == 2
+
+
+def test_a_card_nobody_answered_is_not_followed_by_another_of_its_tool_until_they_write(there):
+    agent, turn = a_turn(there)
+    there.sessions.config = replace(there.sessions.config, approval_seconds=0.05)
+    task = make(there, may_post=[there.social_id])
+    call = use("schedule", action="run_now", task=task["id"], summary=PLAINLY)["input"]
+    allowed, lapsed = agent.approved(turn, "schedule", call, None)
+    assert not allowed and "did not answer in time" in lapsed
+    there.sessions.config = replace(there.sessions.config, approval_seconds=600)
+    for again in (call, series(there)["input"]):
+        assert agent.approved(turn, "schedule", again, None) == (False, lapsed)
+    assert len(of_kind(there, "approval")) == 1
+    # Another tool still asks, and so does this one once the person writes
+    answer = answering(there, there.project, "once")
+    assert agent.approved(turn, "social_post", {"social": there.social_id, "text": "Hi"}, None)[0]
+    answer.join()
+    writes(there, turn)
+    answer = answering(there, there.project, "once")
+    assert agent.approved(turn, "schedule", call, None)[0]
+    answer.join()
+
+
+@pytest.mark.parametrize("creates", [2, 8])
+def test_on_moodys_loop_too_several_creates_in_one_reply_show_no_card(moody, creates):
+    project = new_project(moody.client, asks=True)["id"]
+    moody.store.profiles[ALICE.id]["timezone"] = ZONE
+    calls = [
+        use("schedule", action="create", summary=PLAINLY, instructions=f"Cut clip {number}.", in_minutes=60 * number,
+            may_make_video=True)
+        for number in range(1, creates + 1)
+    ]
+    moody.provider.script(reply(*calls), reply(say("Done.")))
+    assert message(moody.client, project, "Please.").status_code == 202
+    back = [part for part in moody.provider.requests[-1].messages[-1]["parts"] if part["type"] == "tool_result"]
+    assert len(back) == creates and all(part["is_error"] and "`create` with `tasks`" in str(part) for part in back)
+    assert [event for event in events(moody.client, project)["events"] if event["kind"] == "approval"] == []
+    assert not moody.store.tables["scheduled_tasks"]

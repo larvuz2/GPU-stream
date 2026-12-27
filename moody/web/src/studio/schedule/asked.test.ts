@@ -84,6 +84,7 @@ check('a new task asks to be activated, and says what it does, when, and what it
       { mark: 'when', text: 'Every 4 hours, first today at 22:30' },
       { mark: 'nothing', text: 'Posts nothing and makes no video on its own.' },
     ],
+    runs: [],
     instructions: 'Read work/queue.json.',
   });
 });
@@ -119,6 +120,54 @@ check('an answered card does not name a next run, which passes', () => {
   same(lines({ repeats_text: null }, false)[0], 'Once');
 });
 
+/** @returns A series of runs, an hour apart from 12:07 in São Paulo. */
+function series(count: number): Partial<TaskAsked> {
+  const runs = Array.from({ length: count }, (_, index) => ({
+    title: `Clip ${String(index + 1)}`,
+    next_run_at: new Date(Date.parse('2027-01-04T15:07:00Z') + index * 3_600_000).toISOString(),
+    instructions: `Post clip ${String(index + 1)}.`,
+  }));
+  return {
+    title: 'Eight clips',
+    repeats_text: null,
+    next_run_at: runs[0]?.next_run_at ?? null,
+    instructions: '',
+    may_post: [TIKTOK],
+    runs,
+  };
+}
+
+check('a series is one question that counts its tasks, with each run and its clock time', () => {
+  const view = askedView({ title: '', detail: '', task: task(series(8)) }, NOW, ZONE, true);
+  same([view?.question, view?.yes, view?.done], ['Activate these 8 automated tasks?', 'Activate', 'Activated']);
+  same([view?.name, view?.summary], ['Eight clips', 'I look for new clips and add them to your queue.']);
+  same(view?.lines.map((line) => line.text), ['Runs 8 times, first in 1 hour', 'Posts to @pipstudio on TikTok without asking.']);
+  same(view?.runs.length, 8);
+  same(view?.runs.slice(0, 2), [
+    { title: 'Clip 1', time: 'today 12:07', instructions: 'Post clip 1.' },
+    { title: 'Clip 2', time: 'today 13:07', instructions: 'Post clip 2.' },
+  ]);
+});
+
+check('a series of one asks about one task', () => {
+  const view = askedView({ title: '', detail: '', task: task(series(1)) }, NOW, ZONE, true);
+  same(view?.question, 'Activate this automated task?');
+  same(view?.lines[0]?.text, 'Runs once, in 1 hour');
+});
+
+check('an answered series keeps its runs and names no time', () => {
+  const view = askedView({ title: '', detail: '', task: task(series(3)) }, NOW, ZONE, false);
+  same(view?.lines[0]?.text, 'Runs 3 times');
+  same(view?.runs.map((run) => run.time), ['', '', '']);
+});
+
+check('a rule that varies its minute is said alone, with no next time', () => {
+  const rule = { repeats_text: 'Every hour, at a different minute each time', varies: true };
+  same(lines(rule)[0], 'Every hour, at a different minute each time');
+  same(lines({ ...rule, action: 'resume' })[0], 'Every hour, at a different minute each time');
+  same(lines({ ...rule, action: 'update', next_run_at: null })[0], 'Every hour, at a different minute each time, when you resume it');
+});
+
 check('an approval with a title and a detail alone is read into the same card', () => {
   const detail =
     'Runs Every 4 hours (America/Mexico_City), next today at 14:48. Posts to #renders without asking, at most once a run.\n\n' +
@@ -133,6 +182,7 @@ check('an approval with a title and a detail alone is read into the same card', 
       { mark: 'when', text: 'Every 4 hours, next today at 14:48' },
       { mark: 'may', text: 'Posts to #renders without asking, at most once a run.' },
     ],
+    runs: [],
     instructions: 'Check the list. It is told: twice.\nPost one.',
   });
   const once = 'Runs once, tomorrow at 09:00 (UTC).\n\nIt is told:\nCut the clips.';

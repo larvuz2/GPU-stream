@@ -361,6 +361,9 @@ export function Workspace(props: WorkspaceProps) {
         open: (id: string) => {
           setScheduleView({ view: 'task', id });
         },
+        openList: () => {
+          setScheduleView({ view: 'list' });
+        },
       }
     : null;
   const game = useGameEngine(project, client, data.events);

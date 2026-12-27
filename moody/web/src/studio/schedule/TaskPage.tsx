@@ -25,7 +25,7 @@ import { RunLinks, type OpenFile, RunConfirm } from './parts';
 import { STATUS_WORDS, mayWords, postQuestion } from './words';
 import type { ScheduleView } from './SchedulePanel';
 import type { Scheduled } from './useSchedule';
-import { fullWords, ownZone, pastWords, whenWords } from './when';
+import { fullWords, datedWords, ownZone, whenWords } from './when';
 
 /** Why a task is paused, as its page says it. */
 const PAUSE_WORDS: Readonly<Record<PauseReason, string>> = {
@@ -367,7 +367,7 @@ export function TaskPage(props: TaskPageProps) {
                   )}
                 </p>
               </div>
-              <span className="sched-item-when">{pastWords(Date.parse(run.due_at), now, viewer)}</span>
+              <span className="sched-item-when">{datedWords(Date.parse(run.due_at), now, viewer)}</span>
             </li>
           ))}
         </ul>

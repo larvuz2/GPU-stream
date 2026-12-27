@@ -16,7 +16,7 @@
  * A failure throws, so the run exits with an error.
  * @module
  */
-import { fullWords, instantOf, nextAfter, pastWords, repeatWords, soonWords, wallAt, whenWords, zoneWords } from './when';
+import { datedWords, fullWords, instantOf, nextAfter, repeatWords, soonWords, wallAt, whenWords, zoneWords } from './when';
 
 /** The checks that ran, by name. */
 const passed: string[] = [];
@@ -77,9 +77,10 @@ check('a moment is said on the viewer’s clock, whatever zone the task keeps', 
 });
 
 check('what happened is dated, never due', () => {
-  same(pastWords(after(-5), NOW, SP), 'today 11:55');
-  same(pastWords(Date.parse('2026-12-25T12:00:00Z'), NOW, SP), 'yesterday 09:00');
-  same(pastWords(Date.parse('2026-12-21T12:00:00Z'), NOW, SP), 'Mon 21 Dec 09:00');
+  same(datedWords(after(-5), NOW, SP), 'today 11:55');
+  same(datedWords(after(-5), NOW, SP, true), 'today at 11:55');
+  same(datedWords(Date.parse('2026-12-25T12:00:00Z'), NOW, SP), 'yesterday 09:00');
+  same(datedWords(Date.parse('2026-12-21T12:00:00Z'), NOW, SP), 'Mon 21 Dec 09:00');
 });
 
 check('the header is as short as a header takes', () => {
@@ -112,6 +113,13 @@ check('a rule reads as a person says it', () => {
   same(repeatWords({ every: 'week', days: ['mon', 'tue', 'wed', 'thu', 'fri'], at: '09:00' }), 'every weekday at 09:00');
   same(repeatWords({ every: 'month', day: 22, at: '09:00' }), 'on the 22nd of every month at 09:00');
   same(repeatWords({ every: 'hour', interval: 1 }), 'every hour');
+});
+
+check('a rule that varies its minute says how, and promises no exact one', () => {
+  same(repeatWords({ every: 'hour', interval: 1, vary_minutes: 59 }), 'every hour, at a different minute each time');
+  same(repeatWords({ every: 'hour', interval: 3, vary_minutes: 10 }), 'every 3 hours, at a different minute each time');
+  same(repeatWords({ every: 'day', at: '09:00', vary_minutes: 30 }), 'every day at 09:00, up to 30 minutes later');
+  same(repeatWords({ every: 'week', days: ['mon'], at: '09:00', vary_minutes: 1 }), 'every Monday at 09:00, up to 1 minute later');
 });
 
 console.log(`${String(passed.length)} checks passed`);

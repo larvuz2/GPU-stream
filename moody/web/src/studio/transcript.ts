@@ -57,7 +57,8 @@
  *   and a card of an older version opens the newest one, which {@link newestArtifacts} reads.
  * - A `user_message` with `scheduled` is a task's run opening a turn, a `scheduled` entry: it answers
  *   no question, locks no card, and is no reply to a message left while the person was away. A
- *   `schedule` event of a task made is a `scheduleCard` entry; its other actions draw nothing.
+ *   `schedule` event of a task made is a `scheduleCard` entry; its other actions draw nothing. The
+ *   tasks a turn makes with only its steps and reasoning between them share one entry.
  * - A `ui` card is locked in by a later `user_message` whose `ui` names it, with that message's
  *   value; one not locked in is `current` until the person sends anything else.
  * - A `preview` is a card of work in progress. Each one knows how many previews its turn showed
@@ -181,8 +182,8 @@ export type TranscriptItem =
       dueAt: string;
       text: string;
     }
-  /** A scheduled task just made. */
-  | { type: 'scheduleCard'; key: string; task: ScheduleData['task'] }
+  /** The scheduled tasks just made together, in the order they were; never empty. */
+  | { type: 'scheduleCard'; key: string; tasks: ScheduleData['task'][] }
   | { type: 'agent'; key: string; text: string; streaming: boolean; first: boolean }
   | {
       type: 'thinking';
@@ -551,6 +552,26 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   let newestTurn: TurnId | null = null;
 
   /**
+   * Takes in a scheduled task just made. It joins the card of those made before it in the same turn
+   * where only the agent's steps and reasoning came between, so tasks made together read as one and
+   * words said between them part them. A task made outside a turn, as the person's own are, has a
+   * card of its own.
+   *
+   * @param key The key of a card it opens.
+   * @param turn The turn that made it, or `null`.
+   * @param task The task.
+   */
+  const made = (key: string, turn: TurnId | null, task: ScheduleData['task']): void => {
+    const index = items.findLastIndex((item) => item.type !== 'tool' && item.type !== 'thinking');
+    const card = items[index];
+    if (turn !== null && card?.type === 'scheduleCard' && turnOf[index] === turn) {
+      items[index] = { ...card, tasks: [...card.tasks, task] };
+    } else {
+      items.push({ type: 'scheduleCard', key, tasks: [task] });
+    }
+  };
+
+  /**
    * Sets where a queued message stands.
    *
    * @param id The message's event.
@@ -892,7 +913,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         break;
       case 'schedule':
         if (event.data.action === 'created') {
-          items.push({ type: 'scheduleCard', key, task: event.data.task });
+          made(key, event.turn_id, event.data.task);
         }
         break;
       case 'error':

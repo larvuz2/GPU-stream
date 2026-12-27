@@ -131,4 +131,30 @@ check('a change sends only what changed', () => {
   });
 });
 
+check('a rule that varies its minute keeps it through a change, unless it is made to run once', () => {
+  const varying: Task = { ...task, repeats: { every: 'week', days: ['mon'], at: '09:00', vary_minutes: 30 } };
+  const form = formOf(varying, NOW);
+  same(changeBody(varying, form, NOW), {});
+  same(changeBody(varying, { ...form, time: '10:00' }, NOW).repeats, {
+    every: 'week',
+    days: ['mon'],
+    at: '10:00',
+    vary_minutes: 30,
+  });
+  same(changeBody(varying, { ...form, often: 'hourly' }, NOW).repeats, { every: 'hour', interval: 2, vary_minutes: 30 });
+  same(changeBody(varying, { ...form, often: 'once', when: 'hour' }, NOW), {
+    repeats: null,
+    run_at: '2026-12-26T16:00:00.000Z',
+    timezone: SP,
+  });
+});
+
+check('a rule that varies its minute is promised no next time', () => {
+  same(
+    sentence(filled({ often: 'daily', varyMinutes: 30 }), NOW),
+    'Runs every day at 09:00, up to 30 minutes later, São Paulo time.',
+  );
+  same(sentence(filled({ often: 'hourly', interval: 1, varyMinutes: 59 }), NOW), 'Runs every hour, at a different minute each time.');
+});
+
 console.log(`${String(passed.length)} checks passed`);
