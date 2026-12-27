@@ -38,7 +38,7 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 A hundred and forty-five have passed: five new ones in one shift, V157 at its first delivery. You found the torn face that you had passed over twice, and said so: thank you.
 
-1. **V160**'s second delivery has been there since 15:07 UTC (`9079f358`, `claude/sprint-03-shader-artist`). First.
+1. **V160**: your second verdict is in its card, one caption. Its next render, which should take minutes.
 2. **V156**'s next render (04). Then first verdicts on **V163** or **V146** (03), **V161** or **V162** (05), **V159** (06), and **V164** (04).
 3. While you wait: **places for V136, V139, V144, V145, V155, V157, and V158**, and for V156 and V160 once they pass, side by side as in G59. Say who enters the fifteen and who leaves: the Editor and the brief of hour 42 need it before 20:00 UTC.
 4. The final sound of the five new ones, and V144's cover and text, as they come.

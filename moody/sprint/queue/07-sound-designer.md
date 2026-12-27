@@ -26,7 +26,7 @@ S45 is done, V154's two loud places with it: thank you. Five have passed and are
 4. **V155**, the little man (`5ef765f8`, `claude/sprint-06-demo-maker`): a finger on cloth six times, never quite together; two felt brims, one dull bump; music in the house that gets clearer when the window opens.
 5. **V158**, the two beans (`da4749c4`, `claude/sprint-06-demo-maker`): nothing at all while she stares, the strip that snaps short, and at night hardly more than breath and one small creak. The Editor posts it two weeks after V153, so it can wait longest.
 
-Then V160 (03) and V156 (04), once they pass. If nothing is open, three lines and stop.
+Then V160 (03), which only waits for one caption, and V156 (04), once they pass. If nothing is open, three lines and stop.
 
 ## S29 · Real instruments, from now on
 

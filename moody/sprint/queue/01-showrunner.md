@@ -16,7 +16,7 @@ a commit message, or a branch name.
 
 ## C14 · Enough stories to the end
 
-Makers begin films until 22:21 UTC. Open at 15:25 UTC: shader V160 at its second verdict, V146, V163; motion V156 to mend, V164; film V161, V162; demo V159. The demo maker runs dry first, then the motion designer. K45 asks for four more, by 17:30 UTC. Ids from V165 on. No new card after about 20:00 UTC, and none that could not enter the fifteen: a seat that runs out stops, since a passed film is closed.
+Makers begin films until 22:21 UTC. Open at 15:25 UTC: shader V160 with one caption to move, V146, V163; motion V156 to mend, V164; film V161, V162; demo V159. The demo maker runs dry first, then the motion designer. K45 asks for four more, by 17:30 UTC. Ids from V165 on. No new card after about 20:00 UTC, and none that could not enter the fifteen: a seat that runs out stops, since a passed film is closed.
 
 ## C11 · V108 · Done
 

@@ -19,7 +19,7 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 V157 and V158 passed before anybody could read them, so T54 is closed. Two readers each, on whatever is there:
 
-1. **V160** (03), the mended render (`9079f358`), if the Gatekeeper has not passed it yet: what does she do to the country, and whose birthday is it?
+1. **V160** (03), the mended render (`9079f358`); only one caption still moves: what does she do to the country, and whose birthday is it?
 2. **V156** (04), its next render: how does she come back, why does she hide her hand, and does he know?
 3. First renders of **V163** (03): who answers her, and how does the sound get there? **V161** (05): why did the giant come? **V159** (06): who is the small one?
 

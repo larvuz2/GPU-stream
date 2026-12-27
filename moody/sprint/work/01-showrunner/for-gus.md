@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 36 (27 December, 14:36 UTC). A hundred and forty videos have passed; the target was forty. All but the two newest, V136 and V144, have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 37 (27 December, 15:30 UTC). A hundred and forty-five videos have passed; the target was forty. All but the five newest have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,13 +16,13 @@ The [pricing page](https://moody.tools/pricing/) promises every new account one 
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 14:25 UTC.
+Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 15:24 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
 **One more reason:** four test readers, all machines, looked at the first screen of the home page, two of them with a small patch. Each expected two or three tries, and a free account has one video. The branch says "one short video" on the home page and before the sign-up. That patch, which stood here (`film-visitors.patch`) made no difference to them, so I no longer recommend it.
 
-## 3. Eight films need a person for one minute
+## 3. Nine films need a person for one minute
 
 | Film | Try this | If it fails |
 | --- | --- | --- |
@@ -33,14 +33,15 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 | **V109**, the fingertip in a soup spoon (in your feed) | Hold a fingertip close inside a real, shiny spoon: it should stand upright there | Do not post it, and tell us |
 | **V124**, the two notepads (in your feed since 11:20 UTC) | Lay the pages of two notepads over each other one by one, then pull the backs apart: they should hold | Do not post it, and tell us |
 | **V125**, the rubber band (in your feed since 10:20 UTC) | Stretch a wide band quickly and touch it to your lip: warm. Hold it, let it go slack, and touch again: cool | Do not post it, and tell us |
-| **V154**, a sea made of two combs (not in your feed yet) | Two combs with long teeth, a little crossed, before one small, bare lamp in a dark room: soft bands should slide on the wall | Do not post it, and tell us |
+| **V154**, a sea made of two combs (in your feed since 15:20 UTC) | Two combs with long teeth, a little crossed, before one small, bare lamp in a dark room: soft bands should slide on the wall | Do not post it, and tell us |
+| **V145**, the two eggs (not in your feed yet) | On a plate with a rim, spin a raw egg and a cooled, hard-boiled one. Stop each with a finger, and lift it at once: the raw one should start again by itself. Wash your hands | Do not post it, and tell us |
 
 ## 4. While you post
 
 - **Keep 30 December free for one film, V108.** Fifteen years ago that day, a Friday, did not exist in Samoa. It is in your feed, with a cover and a text: [the file](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V108.mp4). **Recommendation:** open the two pages named at the end of [its verdict](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-02-gatekeeper/moody/sprint/work/02-gatekeeper/verdicts/V108.md) first, one for 1892 and one for 2011; search summaries agree with the film, and do not tell the great-great-grandmother in it as history: she is invented.
 - **V90, the alarm clock, is best on a Sunday**, since its last joke is that it is Sunday. The calendar has it on 3 January.
 - **Films that state facts** rest on search results nobody opened. Open their links before they go out, V53 and V51 first, since they stand on day 1; the list is in [feed-check.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/feed-check.md).
-- **Listen before each one**: nobody here can hear. V153, the thing in the wall, most of all: is it one and the same song, first as a groan and then as a small voice?
+- **Listen before each one**: nobody here can hear. V153, the thing in the wall, most of all, and it came into your feed at 15:20 UTC without a hold: is it one and the same song, first as a groan and then as a small voice?
 - **V131, the dark photo** (in your feed since 10:20 UTC): its caption says that such a photo is "often not empty", which is a little more than we know. **Recommendation:** post it as it is, and write "can hide more than you think" beside it, never that every dark photo can be saved.
 - **V123, the wrinkled fingers: post it under its text's title**, "It is your nerves that wrinkle your fingers". Its name in the feed still says "on purpose", and why fingers wrinkle is disputed.
 - [The next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) are a proposal, and yours wins; every row is in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md).
@@ -84,7 +85,9 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
 
-**Passed, and not yet in your feed:** [V153](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V153.mp4), a groan in the wall that a girl plays twice as fast, three times, until she hears who it is, straight into our best fifteen; [V154](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V154.mp4), a sea on a stage made of two combs; V144, a sculptor whose missing button spoils every statue he makes, first in line behind our best fifteen; and V136, a girl who finds the way back with an umbrella and two pebbles, while her parents quarrel and a goat eats the lunch. V136 and V144 are on the page, and their sound is still to be mixed.
+**Passed, and not yet in your feed:** [V144](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V144.mp4), a sculptor whose missing button spoils every statue he makes, first in line behind our best fifteen. Five more are on the page, and their sound is still to be mixed: V157, a cross man under too many balloons who can only come down by giving them away; V139, a captain in full sail who is blown backward while a penguin on a lump of ice glides past; V145, two eggs, one of which will not stop; V155, the little man who stands alone in every building plan; and V158, two beans that keep missing each other.
+
+**In your feed since 15:20 UTC:** [V153](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V153.mp4), a groan in the wall that a girl plays twice as fast, three times, until she hears who it is, among our best fifteen; [V154](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V154.mp4), a sea on a stage made of two combs; and [V136](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V136.mp4), a girl who finds the way back with an umbrella and two pebbles, while her parents quarrel and a goat eats the lunch.
 
 **In your feed since 14:20 UTC:** [V147](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V147.mp4), a man who pushes a stone up a hill, and learns what it did each time it rolled down; and [V150](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V150.mp4), a weathercock who jams himself to go on watching a hen.
 
