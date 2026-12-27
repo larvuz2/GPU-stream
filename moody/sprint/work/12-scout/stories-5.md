@@ -6,8 +6,27 @@
 
 # Six more for the last day (K35)
 
-Two for a shader film (03), one for the motion designer (04), one for the film maker (05), two demos (06). **The order is my judgment.** 1 to 4 were shown to fresh readers as rough drawings, three readers each (`trials/stories-5/`), and that threw one story out and gave another
+Two for a shader film (03), one for the motion designer (04), one for the film maker (05), two demos (06). **The order is my judgment.** 1 to 4 were shown to fresh readers as rough drawings, three readers each (`trials/stories-5/`), and that sent one story back and gave another
 a new end; 5 and 6 were tried in their apps instead. In each, the cause is in sight, and the last picture holds something that the cause does not give away. None needs a voice before the invitation. No cat, no elephant, no old man alone with a kind object.
+
+**Cards:** 1 is V138, 2 is V139, 3 is V140, 5 is V142, 6 is V143. **V141, the two chairs, was number 4 when its card was written**; it now has a part of its own, right below, and the sculptor in its old place has no card.
+
+## V141, the two chairs: read this first
+
+**As first written, it did not hold.** Three readers of three foresaw the two of them at the table on the two chairs, none saw that the other one had no chair, and none asked why she turns the boat down (`trials/stories-5/answers.md`, 4). To them somebody comes home for dinner. My drawings were small and still, but the fault is in the story. What I would change, **not tried on anybody**:
+
+- **Show the lack, and early.** By second 4, close, the man in the far window goes to sit down where no chair is, and lands on the floor. In each later wide view he tries another seat: a bucket, a pile of books, a melon. Standing and eating says nothing.
+- **Do not save up the table.** Be there by second 20. She turns the chairs round and dries them with her sleeve, and only then he sits.
+- **The end is the window next door.** All three were surprised by the gray-haired one who stands there, and two asked whether that one is next. So end on the way there: two people, and now three things to stand on. That, nobody foresaw.
+- **The boat has to offer the lift twice**, with a free bench in sight, or leave it out: nobody understood it.
+
+What stays from the first version. First second: a chair splashes down in the water, and she jumps onto it with the second on her arm. Before second 4 she fishes up the one behind her and puts it in front. One chair red, one blue. Calm high water to the knee, in sun, in a town that is used to it; ducks; nobody in danger. All that floats toward her comes from his house: a lamp, a drawer, a cushion.
+A goose sits down on the free chair and is paid with a bun; a deep place, chair on chair; a wave. He is glad, not poor. The nearest relative is [*Suma*](https://krakowfilmfestival.pl/en/film/2419-suma) (Lucija Mrzljak): a flood, a row of chairs as a way out, and a living tree. So never a row of chairs, and no tree.
+Its line, not tried: "What have you lugged through rain? Describe the trip in a chat: cartoon, dry socks included."
+
+If it cannot be mended within one sheet, the sculptor (4) is there, and is no surer.
+
+## The six
 
 | | Story, in two lines | For | Says something true |
 | --- | --- | --- | --- |
@@ -49,7 +68,7 @@ a new end; 5 and 6 were tried in their apps instead. In each, the cause is in si
    The penguin is no pilot: it does nothing at all, and is a little embarrassed at the end. The captain is vain and not stupid. No whale, no Titanic, no crash: the ice keeps its distance, on a rope. **The sea at the surface goes with the wind, the deep water the other way**: that is
    possible and not the rule, so no line may say "always". Safe, if one is wanted: "Deep ice goes where the deep water goes." It has a sea like V128 and V133 and ice like V132: some days from each.
    **All three readers named the deep current from the boot, before the end**, helped by my arrows. So do not save it up as a secret: what nobody foresaw is the fleet, and that needs the time. They expected a harbor.
-3. **A letter to next door** (04, map). Not a wall with two people pushing: that is V134, and this one lives from the map. Show the two doors side by side in the first three seconds, **7 and 8**, and the number on the envelope: all six readers had that joke at once.
+3. **A letter to next door** (V140; 04, map). **The end is not the one on the card**: the postman between the two doors was foreseen by two readers of three, and all three wondered whether his letter was a string telephone. The new end, below, was foreseen by none. Not a wall with two people pushing: that is V134, and this one lives from the map. Show the two doors side by side in the first three seconds, **7 and 8**, and the number on the envelope: all six readers had that joke at once.
    So the arrival comes by second 12. Three rounds: angry, less angry, a pressed flower, each quicker than the last, each a line on the map in the same red, until it is thick as a river. **The flower and the answer must be seen**, for every reader asked how the two made up. Then her box is carried from 7 to 8, one step, and the postman gets the key: draw it as a key on a ring with a 7, since mine was taken for a stick.
    In the last room everything is as in the first second, only he is in it. No real country, no real post office, no brand, and no sentence that letters travel like this. The postman must be known again at once by one large thing, a hat or a nose. Some weeks from V134; V136 has a map and a quarrel too, so not next to it.
 4. **The sculptor** (05). **It was not understood as I meant it, so it hangs on one thing: the blow struck blind.** Three times, close, each time before the break: gust, coat over the eyes, hammer, crack. Stills cannot show that and a film can, but nobody has proved it yet. Make a sheet of only the second blow first, and ask somebody why it broke.
@@ -111,8 +130,6 @@ I read lists of results and their summaries, opened no page, and watched no film
 
 ## Written, and left out
 
-- **Two chairs**, first number 4 here. She crosses a flooded square on two chairs, always fetching the one behind, to somebody who eats standing up. All three readers foresaw the two at the table, and none saw that the other one had no chair. And the nearest relative of all stands beside it:
-  [*Suma*](https://krakowfilmfestival.pl/en/film/2419-suma) (Lucija Mrzljak), a flood and a row of chairs as a way out.
 - **The man who sails round an island** that is a bather's stomach: V116's hill once more.
 - **The boy who films a plant in which nothing happens**, and plays it fast: V118 has the plant.
 - **Footprints on the beach**, followed for a day, that are one's own: an old joke.
