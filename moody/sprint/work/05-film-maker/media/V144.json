@@ -6,7 +6,7 @@
   "takeaway": "After this, you know that the small thing you lack may be what spoils the great one.",
   "cta": {
     "angle": "callback",
-    "words": "Big plan sunk by a tiny snag? In a chat, describe that day. A cartoon follows.",
+    "words": "Tiny snag, ruined day? In a chat, describe that mess. Your mishap becomes a cartoon.",
     "at": 23.4
   },
   "claims": [
@@ -23,6 +23,6 @@
   ],
   "seconds": 29.0,
   "sound": "draft",
-  "mix_note": "No words until 23.4 s, so the score tells it: each statue has a smaller instrument, each blind blow is a gust, a held breath, and a crack (7.5, 13.05, 15.7 s). The wind returns at 19.4 s and nothing breaks: one bell at 20.1 s. The low horn of the first picture comes back for the giant at 22.2 s.",
+  "mix_note": "No words until 23.4 s, so the score tells it: each statue has a smaller instrument, each blind blow is a gust, a held breath, and a crack (7.5, 13.05, 15.7 s). The wind returns at 19.4 s and nothing breaks: one bell at 20.1 s. The low horn of the first picture comes back for the giant at 22.2 s. A light gust at 2.35 s opens the coat at the missing button.",
   "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v144/make.py --factory <moody/sprint/factory/tools> --reader <read_aloud.py>"
 }

@@ -180,7 +180,10 @@ static void button(V c, float r, bool shaded = true) {
 }
 // The two threads left where a button was.
 static void stub(V c, float s) {
-    for (int i = -1; i <= 1; i += 2) bend(c + V{i * 3.f, 0} * s, c + V{i * 14.f + 9 * WIND * std::sin(T * 30 + i), 6} * s, c + V{i * 9.f + 16 * WIND, 24} * s, 2.4f * s, RED);
+    for (int i = -1; i <= 1; i += 2) {
+        V from = c + V{i * 2.5f, -3} * s;
+        bend(from, from + V{i * 9.f + 7 * WIND * std::sin(T * 30 + i), -5} * s, from + V{i * 19.f + 12 * WIND, 12.f + 5 * i} * s, 2.4f * s, RED);
+    }
 }
 
 enum Face { CALM, SQUINT, PROUD, AGOG };
@@ -267,30 +270,67 @@ static void man(const Pose &p) {
     V b0 = p.chest - up * 4 + n * 26, b1 = p.chest - up * 56 + n * 26, b2 = p.chest - up * 108 + n * 26;
     button(b0, 13);
     if (p.sewn) button(b1, 13), line(b1 + V{-3, -3}, b1 + V{3, -3}, 1.5f, 1.5f, RED), line(b1 + V{-3, 3}, b1 + V{3, 3}, 1.5f, 1.5f, RED);
-    else stub(b1, 1);
+    else {
+        // The front parts where nothing holds it: the shirt shows through a slit that opens with the wind.
+        float g = 5 + 22 * WIND + 3 * WIND * std::sin(T * 19);
+        blob({b1 + up * 34, b1 + n * g + up * 2, b1 - up * 34, b1 - n * g - up * 2}, rgb(0xf1e3c4), 3);
+        stub(b1, 1.15f);
+    }
+    if (p.sewn && WIND > .05f) {
+        // The same wind drags both halves apart above and below the button, and the cloth creases toward it.
+        float g = 13 * WIND + 2 * std::sin(T * 23) * WIND;
+        for (float k : {-1.f, 1.f}) {
+            blob({b1 + up * (k * 46), b1 + up * (k * 30) + n * g, b1 + up * (k * 14), b1 + up * (k * 30) - n * g}, rgb(0xf1e3c4), 2.5f);
+            for (float j : {-1.f, 1.f}) bend(b1 + up * (k * 4) + n * (j * 16), b1 + up * (k * 6) + n * (j * 30), b1 + up * (k * 18) + n * (j * 42), 2.2f * WIND, mix(COAT, INK, .55f));
+        }
+        button(b1, 13 + 1.5f * std::sin(T * 31) * WIND);
+        line(b1 + V{-3, -3}, b1 + V{3, -3}, 1.5f, 1.5f, RED), line(b1 + V{-3, 3}, b1 + V{3, 3}, 1.5f, 1.5f, RED);
+    }
     button(b2, 13);
     line(p.chest + up * 24, mix(p.chest, p.head, .55f), 16, 15, SKIN, 2.5f);
     head(p.head, p.tilt, p.side, p.face, p.look);
     blob({p.chest + up * 22 - n * 30, p.chest + up * 8, p.chest + up * 34 - n * 4}, mix(COAT, WHITE, .14f), 3);
     blob({p.chest + up * 22 + n * 30, p.chest + up * 8, p.chest + up * 34 + n * 4}, mix(COAT, WHITE, .14f), 3);
+    auto arm = [&]() {
+        if (p.tool) hammer(p.rh, p.swing);
+        limb(shr, p.rh, 78, p.er, 23, 14, COAT);
+        if (p.tool) fist(p.rh, p.swing + PI / 2);
+        else if (p.pat) {
+            for (int i = 0; i < 3; i++) line(p.rh + V{6, i * 7.f - 6}, p.rh + V{34, 8 + i * 6.f}, 6, 5, SKIN, 2.2f);
+            oval(p.rh + V{2, 2}, 19, 13, SKIN, 3, 1, .3f);
+        } else hand(p.rh, joint(shr, p.rh, 78, p.er), SKIN, .95f);
+    };
+    if (p.flap > .5f) arm();
     if (p.flap > .01f) {
-        // The loose front of the coat, blown up from the waist and slapped across his eyes. His bald head shows above it
-        // and his nose below, and the shirt shows where it was, so it cannot pass for a hood or for somebody else.
-        float g = p.flap, q = std::sin(T * 24) * 7 * g;
-        C shirt = rgb(0xf1e3c4), lining = rgb(0xd9a13c);
-        V wr = p.hip + up * 12 + n * 48, wl = wr - n * 46;  // where the panel still hangs on
-        blob({p.chest + up * 14 - n * 6, p.chest + up * 14 + n * 28, p.chest - up * 40 + n * 38, wr - n * 6, wl, p.chest - up * 40 - n * 4}, shirt, 3);
-        for (float k : {-2.f, 24.f}) line(p.chest + up * 4 + n * k, p.hip + up * 24 + n * (k + 8), 5, 5, rgb(0xb8452f), 2);
+        // The whole front of the coat, blown up from below and hung from the shoulders: its hem lies across the crown
+        // of his head, one corner streams behind him, and the shirt is bare to the waist. The tip of his nose and one end
+        // of his mustache stick out past it, so a face is plainly behind the cloth. No button and no thread shows on it,
+        // or it reads as a mask with eyes.
+        float g = p.flap, q = std::sin(T * 24) * 9 * g, r = std::sin(T * 17 + 2) * 6 * g;
+        C under = mix(COAT, WHITE, .07f), fold = mix(COAT, INK, .42f), seam = mix(COAT, WHITE, .3f);
+        V low = hem + up * 14;
+        blob({p.chest + up * 14 - n * 22, p.chest + up * 14 + n * 34, p.chest - up * 60 + n * 40, low + n * 44, low + up * 6 + n * 14, low - n * 24, p.chest - up * 60 - n * 26}, rgb(0xf1e3c4), 3);
+        line(p.chest - up * 6 + n * 10, low + up * 4 + n * 12, 2, 2, mix(rgb(0xf1e3c4), INK, .45f));
+        for (int i = 0; i < 3; i++) oval(p.chest - up * (20 + 36.f * i) + n * 17, 3.5f, 3.5f, mix(rgb(0xf1e3c4), INK, .5f));
         auto to = [&](V from, float x, float y) { return mix(from, p.head + V{x, y}, g); };
-        V c = to(wr, 76, -30 - q), e = to(wl, -60, -30 + q), f = to(wl, -58, 6 + q), hh = to(wr, 46, 14);
-        V belly = mix(wr, p.chest + n * 92 + up * 24, g);
-        blob({wr, belly, c, to(wr, 8, -34), e, f, to(wl, 4, 4), hh, mix(wr, p.chest + n * 50, g), mix(wl, wr, .5f) + up * 10}, COAT, 4);
-        bend(mix(wr, belly, .5f) - n * 8, belly - n * 14, c - V{12, -14}, 4, mix(COAT, WHITE, .2f), g);
-        if (g > .5f) {
-            blob({e + V{4, 2}, e + V{-13, -4 + q}, e + V{-15, 16}, e + V{-11, 34 - q}, f + V{4, -2}}, lining, 3);
-            bend(f, to(wl, 4, 0), hh, 5, lining);
-            stub(to(wl, 14, -22), 1.2f);
-            button(to(wl, -30, -13), 12), button(to(wr, 56, -10), 12);
+        V sl = p.chest - n * 46, sr = p.chest + n * 46;  // where it still hangs from
+        V side = to(low + n * 70, 46, 42), front = to(low + n * 56, 64, -20 + q * .4f), crown = to(low + n * 30, 30, -37 + r),
+          mid = to(low, -8, -30 - r), back = to(low - n * 30, -56, -42 + q * .6f), tail = to(low - n * 60, -146, -26 + q * 2.4f),
+          notch = to(low - n * 50, -76, -2 + q);
+        blob({sl, sr, mix(sr, side, .5f) + n * 30, side, front, crown, mid, back, tail, notch, mix(notch, sl, .5f) - n * 12}, under, 4.5f);
+        bend(p.chest - n * 14, to(p.chest, -38, 44), back + V{4, 20}, 3.5f, fold, g);
+        bend(p.chest + n * 18, to(p.chest, 34, 40), crown + V{2, 24}, 3.5f, fold, g);
+        bend(sl + up * 6, to(sl, -46, 30), notch + V{6, -8}, 3, fold, g);
+        // the hem, turned toward us, with its stitching
+        V lift{0, 9};
+        bend(side + V{-9, -6}, front + V{-10, 6}, crown + lift, 3, seam, g);
+        bend(crown + lift, mid + lift * 1.6f, back + lift, 3, seam, g);
+        bend(back + lift, mix(back, tail, .5f) + V{0, 2}, tail + V{14, 4}, 3, seam, g);
+        if (g > .7f) button(mix(tail, notch, .42f) + V{8, -2}, 12);
+        if (g > .7f) {
+            auto F = [&](float x, float y) { return p.head + V{x * p.side, y}; };
+            blob({F(44, 6), F(66, 16), F(80, 30), F(68, 38), F(50, 34)}, mix(SKIN, RED, .16f), 3);
+            blob({F(46, 36), F(66, 38), F(78, 54 + 2 * std::sin(T * 3)), F(66, 68), F(62, 52), F(46, 46)}, GREY, 3);
         }
     }
     if (p.tool == 2) {  // the chisel: a steel shank from the left fist to its point
@@ -301,13 +341,7 @@ static void man(const Pose &p) {
         line(p.tip - dir * 16, p.tip, 7, 1.5f, mix(IRON, WHITE, .4f), 2);
         fist(p.lh, std::atan2(dir.y, dir.x));
     }
-    if (p.tool) hammer(p.rh, p.swing);
-    limb(shr, p.rh, 78, p.er, 23, 14, COAT);
-    if (p.tool) fist(p.rh, p.swing + PI / 2);
-    else if (p.pat) {
-        for (int i = 0; i < 3; i++) line(p.rh + V{6, i * 7.f - 6}, p.rh + V{34, 8 + i * 6.f}, 6, 5, SKIN, 2.2f);
-        oval(p.rh + V{2, 2}, 19, 13, SKIN, 3, 1, .3f);
-    } else hand(p.rh, joint(shr, p.rh, 78, p.er), SKIN, .95f);
+    if (p.flap <= .5f) arm();
 }
 static Pose standing(float x, float side = 1) {
     Pose p{{x, 1290}, {x + side * 6, 1158}, {x + side * 14, 1074}, {x - 56, 1270}, {x + 68, 1266}, {x - 30, 1450}, {x + 34, 1450}};
@@ -327,6 +361,12 @@ static void giant(bool armed) {
     bend({618, 752}, {634, 744}, {646, 752}, 3, SHADE), bend({660, 752}, {672, 744}, {684, 752}, 3, SHADE);
     line({652, 750}, {660, 784}, 3, 5, SHADE);
     bend({628, 804}, {656, 792}, {682, 804}, 5, SHADE);
+    for (float k : {-1.f, 1.f}) {
+        oval({648 + k * 19, 756}, 5, 4, VIOLET);
+        bend({648 + k * 8, 742}, {648 + k * 20, 732}, {648 + k * 34, 742}, 4, VIOLET);
+        marble({{648, 786}, {648 + k * 20, 782}, {648 + k * 40, 812}, {648 + k * 16, 800}}, 3);
+        marble({{648, 848}, {648 + k * 58, 826}, {648 + k * 62, 862}, {648 + k * 22, 888}}, 3.5f);
+    }
     if (armed) marble(ARM);
     else poly({{698, 852}, {712, 876}, {704, 884}, {726, 890}, {716, 908}, {736, 916}, {712, 922}, {690, 870}}, SHADE, 3);
 }
@@ -537,7 +577,7 @@ static float shake(float since) { return since > 0 ? std::sin(since * 60) * 12 *
 
 static void film() {
     WIND = max(gust(-1, 1.0f), max(gust(6.4f, 8.25f), max(gust(11.95f, 13.8f), max(gust(15.0f, 16.0f), gust(19.5f, 21.0f)))));
-    WIND = max(WIND, gust(24.6f, 29.5f));
+    WIND = max(WIND, max(gust(2.35f, 3.55f), gust(24.6f, 29.5f)));
     if (T < 2.3f) {  // the arm falls past him; he pushes his coat down
         float since = T - .7f;
         cam(mix(V{545, 1040}, V{525, 1090}, at(0, 2.3f)) + V{shake(since), shake(since) * .6f}, mix(1.5f, 1.58f, at(0, 2.3f)));
@@ -566,9 +606,9 @@ static void film() {
         giant(false);
         Pose p = standing(330);
         float shrug = at(2.95f, 3.15f) * (1 - at(3.4f, 3.6f));
-        p.face = T < 3.0f ? SQUINT : PROUD, p.look = T < 2.65f ? V{-.3f, 0} : V{1, -.5f};
-        p.chest.y -= 12 * shrug, p.head.y += 6 * shrug, p.tilt = .18f * shrug;
-        p.lh = mix(p.lh, V{222, 1188}, shrug), p.rh = mix(p.rh, V{446, 1184}, shrug), p.el = -1, p.er = 1;
+        p.face = T < 3.0f ? SQUINT : PROUD, p.look = T < 2.95f ? V{.3f, 1} : V{1, -.5f};
+        p.chest.y -= 12 * shrug, p.head.y += 6 * shrug, p.tilt = .3f * (1 - at(2.85f, 2.95f)) + .18f * shrug;
+        p.lh = mix(p.lh, V{204, 1188}, shrug), p.rh = mix(p.rh, V{488, 1184}, shrug), p.el = mix(1.f, .25f, shrug), p.er = mix(-1.f, -.25f, shrug);
         man(p);
     } else if (T < 6.0f) {  // the giant goes; a horse stands there
         cam(WIDE, mix(1.36f, 1.45f, at(3.6f, 6.0f)));
@@ -598,7 +638,7 @@ static void film() {
         Pose p = standing(350);
         float shrug = at(9.45f, 9.65f);
         p.face = shrug > .5f ? PROUD : AGOG, p.chest.y -= 12 * shrug, p.tilt = .18f * shrug;
-        p.lh = mix(p.lh, V{242, 1188}, shrug), p.rh = mix(p.rh, V{466, 1184}, shrug), p.el = -1, p.er = 1, p.look = {1, .3f};
+        p.lh = mix(p.lh, V{242, 1188}, shrug), p.rh = mix(p.rh, V{472, 1184}, shrug), p.el = mix(1.f, -1.f, shrug), p.er = mix(-1.f, 1.f, shrug), p.look = {1, .3f};
         man(p);
     } else if (T < 11.6f) {  // the dog
         cam(mix(V{600, 1180}, V{590, 1170}, at(10, 11.6f)), mix(1.75f, 1.9f, at(10, 11.6f)));
@@ -688,8 +728,8 @@ static void film() {
         p.face = T < 20.0f ? SQUINT : T < 20.35f ? AGOG : PROUD;
         p.look = T < 20.0f ? V{-.6f, 0} : T < 20.35f ? V{.3f, 1} : V{1, -.2f};
         p.tilt = T > 20.0f && T < 20.35f ? .35f : -.05f;
-        p.lh = {262, 1268}, p.rh = {418, 1266};
-        p.rh = mix(p.rh, V{452, 1020}, raise), p.lh = mix(p.lh, V{372, 1150}, raise), p.tool = raise > .1f ? 1 : 0, p.swing = .7f, p.er = 1;
+        p.lh = {252, 1262}, p.rh = {440, 1256};
+        p.rh = mix(p.rh, V{452, 1020}, raise), p.lh = mix(p.lh, V{262, 1150}, raise), p.tool = raise > .1f ? 1 : 0, p.swing = .7f, p.er = mix(-1.f, 1.f, raise);
         man(p);
         float glint = std::sin(PI * clamp01((T - 20.05f) / .4f));
         for (int i = 0; i < 4 && T < 20.45f; i++) {
@@ -709,15 +749,15 @@ static void film() {
         p.sewn = true;
         man(p);
         for (int i = 0; i < 6; i++) chips({940.f - 20 * (i % 3), 960 + i * 75.f}, T - 21.05f - i * .16f, 1.1f, 20);
-        dust({930, 1100}, T - 21.7f, 3.2f);
-        dust({930, 1280}, T - 21.85f, 2.8f);
+        dust({950, 1080}, T - 21.7f, 2.1f);
+        dust({940, 1290}, T - 21.85f, 1.9f);
     } else {  // the giant, in his coat, with one enormous button
         float out = at(22.6f, 23.6f), push = at(24.0f, 29.0f);
-        cam(mix(mix(V{650, 815}, V{540, 800}, out), V{546, 806}, push), mix(mix(3.0f, .92f, out), .96f, push));
+        cam(mix(mix(V{650, 815}, V{540, 700}, out), V{546, 708}, push), mix(mix(3.0f, .92f, out), .96f, push));
         yard(false, false);
         oval({650, 1398}, 240, 30, VIOLET, 0, .35f);
         colossus();
-        dust({650, 800}, T - 22.2f, 2.4f);
+        dust({650, 800}, T - 22.2f, 1.4f);
         chips({650, 700}, T - 22.2f, .8f, 20);
         float go = at(24.7f, 26.0f), sit = at(26.1f, 26.6f);
         float x = mix(300.f, 548.f, go), step = go < 1 ? std::sin(go * PI * 5) : 0;

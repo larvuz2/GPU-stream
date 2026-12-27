@@ -28,10 +28,11 @@ W, H, FPS, SECONDS, RATE = 1080, 1920, 30, 29.0, 48000
 TOP = 258
 
 SPOKEN_AT = 23.4
-WORDS = "Big plan sunk by a tiny snag? In a chat, describe that day. A cartoon follows."
+WORDS = "Tiny snag, ruined day? In a chat, describe that mess. Your mishap becomes a cartoon."
 CARDS = [
-    (SPOKEN_AT, 25.3, ["Big plan sunk", "by a tiny snag?"]),
-    (25.3, SECONDS, ["In a chat, describe", "that day. A cartoon follows."]),
+    (SPOKEN_AT, 25.0, ["Tiny snag,", "ruined day?"]),
+    (25.0, 26.8, ["In a chat,", "describe that mess."]),
+    (26.8, SECONDS, ["Your mishap", "becomes a cartoon."]),
 ]
 ADDRESS = 27.0
 """When moody.tools comes on, under the last words of the invitation."""
@@ -118,7 +119,7 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     music = np.pad(music, ((0, max(0, length - len(music))), (0, 0)))[:length]
     clock = np.arange(len(music)) / RATE
 
-    hits = [("perc_swoosh", 0.55, 1.0, 0.0, -14), ("perc_snap", 0.5, 0.2, 0.7, -10), ("perc_swoosh", 0.55, 1.6, 6.6, -15),
+    hits = [("perc_swoosh", 0.55, 1.0, 0.0, -14), ("perc_swoosh", 0.7, 1.2, 2.35, -19), ("perc_snap", 0.5, 0.2, 0.7, -10), ("perc_swoosh", 0.55, 1.6, 6.6, -15),
             ("perc_snap", 0.7, 0.15, 7.5, -10), ("perc_snap", 0.5, 0.2, 7.9, -16), ("perc_swoosh", 0.6, 1.6, 12.1, -15),
             ("perc_snap", 0.8, 0.15, 13.05, -11), ("perc_snap", 0.6, 0.2, 13.55, -16), ("perc_swoosh", 0.7, 0.9, 15.0, -17),
             ("perc_snap", 1.3, 0.1, 15.7, -12), ("perc_swoosh", 0.55, 1.4, 19.4, -15), ("perc_snap", 0.5, 0.2, 22.2, -12),

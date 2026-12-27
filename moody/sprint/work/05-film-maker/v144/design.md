@@ -9,6 +9,6 @@ Takeaway, written first: after this, you know that the small thing you lack may 
 5. Moves when nobody acts: clouds, tree, leaves and wind streaks, mustache, tufts, blinks.
 6. The sculptor, four heads tall: bald dome, grey tufts, long nose, drooping mustache, long blue coat with three marble buttons, the middle one gone.
 7. Each work is known at once and he is pleased with it: giant, horse, dog, mouse, button.
-8. Each blind blow: a chalk cross where he aims, the gust, the coat over his eyes, the chisel wanders, crack. The third is short.
-9. The button fits the gap; red thread; the same wind, and the coat holds; the second block becomes a giant in a coat with one enormous button.
+8. Each blind blow: a chalk cross, the gust, the whole coat front up over his face to the crown (his nose sticks out, the shirt bare below), the chisel wanders, crack. The third is short.
+9. The gap gapes in the first gust, no arm over it; the button fits; red thread; the same wind pulls and the button holds; the second block becomes a giant in a coat with one enormous button.
 10. Last: he walks over, sits on his giant's boot, and a pigeon lands on the great button.
