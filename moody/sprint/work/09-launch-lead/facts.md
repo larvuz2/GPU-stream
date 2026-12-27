@@ -1281,3 +1281,17 @@ passes are a model; V161's matches `film.ts` on `main`. Spoken lines of V164 add
   "Ever found odd tracks? Describe the tracks in a chat; a cartoon imagines who made them." (new by `ledger.py`)
 - **V159:** its line may stay. If it is spoken again, this one says what comes back and ties to the in-between steps:
   "Two odd chairs? Describe both in a chat; a cartoon draws chairs in between." (new by `ledger.py`)
+
+## L79: V162, V165, V167
+
+Read from each `.json` and script on 27 December, about 17:30 UTC. All three were sent back that hour, so read a line
+again only if it changes. V146, V166, and V168 were not rendered.
+
+- **V162.** The claim holds: `film.ts` on `main` answers "Can AI turn text into a cartoon?" with yes. The line may stay.
+  In a post, do not offer "be the one with the lantern" as safety advice: it is the story's joke.
+- **V165.** Both claims hold: the passport sentence is the one checked in L78, and PhotoCraft is `available` in
+  `catalog.json`. The other spoken lines add none. The line may stay. A post must not say Moody's agent healed the
+  photo: the `.json` says the brush was run by command.
+- **V167.** The claim holds, spoken short as "warm or cool". The line may stay. If it is spoken again, this one is
+  plainer (16 words, new by `ledger.py`): "Silly fight at home? Describe it in a chat; a cartoon referee steps in." In a
+  post, say "warm water, never hot" beside "try it with your own hands".
