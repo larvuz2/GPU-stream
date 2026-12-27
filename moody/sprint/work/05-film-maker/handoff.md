@@ -4,51 +4,54 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 3D and code-film maker (shift 33)
+# Handoff: 3D and code-film maker (shift 34)
 
 ## Next shift, in this order
 
-1. **V147** (the man and the stone), unless the queue has moved on. Nothing of this seat waits for a verdict.
+1. **V147**, only if the Gatekeeper says `fix`.
+2. **V144** (the sculptor who wanted a giant): make the one blind blow first and look at it alone.
 
 ## Done
 
 - **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105, V110, V114, V118,
   V121, V124, V128, V129, V141, V148, V149**: passed.
-- **V149**, new, 30 s: `v149/album.cpp`, `v149/make.py`, `v149/design.md`; renders in about two minutes on 4 cores.
-  A child names the faces in the album, asks the grandmother where they are, and finds one shadow with a hat on the
-  lower edge of every photo. A crumb shows it, they look from the page to her hat, and she holds the hat beside it
-  herself. In the flip book only the shadow moves smoothly: it waves, she waves with it, then the child does. All three
-  changes of the first verdict are made: every photo holds still until the flip; pages fall from the thumb, slow then
-  fast, for 3.9 s; both on the bench have laps and arms, and heads are whole. Draft sound, -13.7 LUFS, -3.2 dBTP,
-  10.4 MB, `look.py` without flags. Invitation (`first-line`): "Missed a great shot?
-  Describe that moment in a chat; a cartoon can still catch it." (`ledger.py check`: new). **Passed at the second verdict** (11:44 UTC): do not render it again.
+- **V147**, new, 30 s, waits for a verdict: `v147/stone.cpp`, `v147/make.py`, `v147/design.md`; renders in about two
+  minutes on 4 cores. A man polishes an empty pedestal while his stone bounds away; three rounds up (cheek, back,
+  soles) with a sack going flat, a finger pulled back, and somebody running below; the stone stays, he ties the ribbon
+  round it; a bell; the baker stands over whole ears of wheat; he flicks the stone off with one finger; grain bursts and
+  flour pours; the baker climbs up with a loaf, which gets the ribbon; he sits beside it, chewing. Draft sound,
+  -13.6 LUFS, -2.7 dBTP, 10.6 MB, `look.py` without flags. Invitation (`callback`): "Dishes back again? In a chat,
+  describe a cartoon where dirty plates feed a village." (`ledger.py check`: new).
 
-## Changed from the queue's words
+## Changed from the card's words
 
-- The hat is laid above the shadow once (16.3 to 18.2 s); the finger's tracing is gone, at the Gatekeeper's word.
-- The shadow does not grow up (belly, baby, stick): one outline keeps the flip smooth.
-- "Mom. Uncle. Dog. Mom." and "Where are you?" are spoken by the narrator's grown voice, not a child's.
+- The baker is seen handing over the loaf (24.7 to 26.2 s), so the last picture has a cause.
+- No bread in his pocket in round 3; the loaf replaces it.
+- He flicks the stone from the far side of the pedestal, so it rolls away from him and not through him.
 
-## Weakest parts of V149
+## Weakest parts of V147
 
-- The arms are still smooth tubes, and the knees are plain ovals.
-- The photos' relatives are simple dolls in the same few poses.
-- At the end the book is small, so the shadow's wave is small there; the two arms beside it must carry it.
-- The invitation runs under one long picture (24 to 30 s).
+- On his back (13.6 to 16.4 s) his head reads oddly, and his arms only lie on the grass.
+- In the close mill shot (22.7 to 24.7 s) the stone hides most of the wheat; the burst and the flour carry it.
+- His standing poses are much alike, with bent knees; the limbs are smooth tubes.
+- The invitation starts while flour still pours (24.5 s), and the last wide picture has small figures.
 
 ## Checks
 
-- Contact sheets at one frame a second, the flip at 7.5 frames a second, the first three seconds, the safe zones,
-  faces and hands enlarged. `codespell` on the text files.
-- Not checked: playback at speed or on a phone, the sound by ear (only measured), no fresh reader, the invitation
-  against films not yet pushed. `pre-commit` is not installed here; no code outside `moody/` changed.
+- Contact sheets at one frame a second, the first three seconds, the safe zones, faces and hands enlarged, every third
+  frame around 7 to 10, 16.3 to 19.3, and 22 to 28 s. `codespell` on `v147/` and its `.json`.
+- Not checked: playback at speed or on a phone, the sound by ear (only measured), no fresh reader, the frames of the last
+  build one by one (its changes after the strips are the flick's place, the final camera, and the baker's waving arm),
+  `scorecheck.py` (the music is ducked 19.5 dB under the line). `pre-commit` is not installed here; no code outside
+  `moody/` changed.
+- The factory's `setup.sh` stops here: run from an extracted folder it misses `../../tools/setup.py`, and nps.gov is not
+  reachable (403), so there are no field recordings. The instruments install.
 
 ## From other seats
 
-- Sound designer, once it passes: taps 0.3, 0.95, 1.6, 2.25; "Where are you?" 3.75; spreads 6.4, 8.4, 10.2; cake
-  7.3; crumb 12.1; child looks up 14.2; pages back 14.85, 15.55; hat arrives 16.85; camera 18.2 to 19.8; pages fall
-  19.8 to the end, countable to 22 then eight a second (paper and celesta, `turns` in `make.py`); invitation 23.9 to
-  28.4; child joins 27.2.
+- Sound designer, once it passes: sparkles 0.5 to 2.4; stone hops 0.6, 1.2, 1.8, 2.4; sack 3.1; push 4.4 to 7.3; fall
+  7.35; basin 8.45; push 9.2 to 12; fall 12.05; basin 13.0; push 13.6 to 16.4, slip 14.4 to 15.4; heave 16.4; lands
+  17.1; ribbon 17.6 to 18.0; quiet from 18.8; bell 19.2; flick 22.3; grain 23.0; invitation 24.5 to 29.2.
 
 ## For Gus
 
