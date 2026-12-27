@@ -34,11 +34,11 @@ TEXT_X = 515
 WHITE, LIME = (255, 255, 255), (198, 255, 61)
 # When each line starts, what is said, and the caption, with `|` between its rows.
 LINES = (
-    (0.9, "Again!", "Again!", "af_nicole"),
+    (0.65, "Again!", "Again!", "af_nicole"),
     (4.5, "Whoever stands higher has the sun a little longer.", "Whoever stands higher|has the sun a little longer.", "af_heart"),
     (22.65, "Again!", "Again!", "bf_emma"),
     (23.85, "Ever begged for one more go?", "Ever begged for|one more go?", "af_heart"),
-    (25.6, "Describe that evening in a chat: cartoon time.", "Describe that evening in a chat:|cartoon time.", "af_heart"),
+    (25.6, "Describe that evening in a chat: cartoon time.", "Describe that evening|in a chat:|cartoon time.", "af_heart"),
     (28.65, "Moody dot tools.", "", "af_heart"),
 )
 # When each caption leaves.
@@ -51,7 +51,9 @@ def font(size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(path, size)
 
 
-CAPTION, ADDRESS = font(42), font(72)
+CAPTION, CRY, ADDRESS = font(56), font(108), font(72)
+# Where each "Again!" stands: beside the fist that calls it.
+CRIES = {0: (550, 860), 2: (540, 900)}
 
 
 def ramp(t: float, on: float, off: float, fade: float = 0.2) -> float:
@@ -63,19 +65,24 @@ def overlay(t: float) -> Image.Image:
     """The words of the frame at `t`, on a clear ground."""
     picture = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
 
-    def word(y: float, text: str, face: ImageFont.FreeTypeFont, color: tuple[int, int, int], alpha: float) -> None:
+    def word(y: float, text: str, face: ImageFont.FreeTypeFont, color: tuple[int, int, int], alpha: float, x: int = TEXT_X) -> None:
         if alpha <= 0:
             return
         sheet = Image.new("RGBA", picture.size, (0, 0, 0, 0))
-        ImageDraw.Draw(sheet).text((TEXT_X, y), text, font=face, fill=color, anchor="mm", stroke_width=5, stroke_fill=(8, 10, 24))
+        ImageDraw.Draw(sheet).text((x, y), text, font=face, fill=color, anchor="mm", stroke_width=5, stroke_fill=(8, 10, 24))
         if alpha < 1:
             sheet.putalpha(sheet.getchannel("A").point(lambda value: int(value * alpha)))
         picture.alpha_composite(sheet)
 
-    for (start, _, caption, _), off in zip(LINES, UNTIL):
+    for index, ((start, _, caption, _), off) in enumerate(zip(LINES, UNTIL)):
+        alpha = ramp(t, start - 0.1, off, 0.15)
+        if index in CRIES:
+            word(CRIES[index][1], caption, CRY, WHITE, alpha, CRIES[index][0])
+            continue
         for row, text in enumerate(caption.split("|")):
-            word(318 + 58 * row, text, CAPTION, WHITE, ramp(t, start - 0.1, off, 0.15))
-    word(1500, "moody.tools", ADDRESS, LIME, ramp(t, 28.6, 99.0))
+            # the invitation stands lower, under the lamp that the close view puts at the upper left
+            word((650 if index > 2 else 318) + 72 * row, text, CAPTION, WHITE, alpha)
+    word(900, "moody.tools", ADDRESS, LIME, ramp(t, 28.6, 99.0))
     return picture
 
 
@@ -112,10 +119,10 @@ def music(work: Path) -> np.ndarray:
     for at, chord in ((0.0, ["D3", "A3"]), (4.0, ["G3", "B3", "D4"]), (10.0, ["E3", "G3", "B3"]), (14.2, ["F3", "A3", "C4"]), (17.5, ["G3", "B3", "D4"]), (20.0, ["A3", "C4", "E4"]), (23.4, ["C3", "G3", "C4", "E4"]), (26.5, ["C3", "E3", "G3"])):
         band.play("slow strings", [(at, 3.6, chord, 0.3)], swell=0.5)
     # the sun comes back: harp upward, one step higher every time
-    for at, notes in ((2.6, ("D4", "F#4", "A4", "D5")), (10.3, ("E4", "G4", "B4", "E5")), (14.5, ("F4", "A4", "C5", "F5")), (17.8, ("G4", "B4", "D5", "G5")), (20.3, ("A4", "C5", "E5", "A5")), (23.4, ("C5", "E5", "G5", "C6"))):
+    for at, notes in ((2.6, ("D4", "F#4", "A4", "D5")), (11.2, ("E4", "G4", "B4", "E5")), (15.1, ("F4", "A4", "C5", "F5")), (18.2, ("G4", "B4", "D5", "G5")), (19.4, ("A4", "C5", "E5", "A5")), (23.7, ("C5", "E5", "G5", "C6"))):
         band.play("harp", [(at + 0.14 * i, 1.4, note, 0.5) for i, note in enumerate(notes)], pan=-0.2)
     # and goes: two falling notes
-    for at in (0.55, 9.3, 13.5, 16.9, 22.2, 25.0):
+    for at in (0.45, 9.3, 13.5, 16.9, 22.2, 25.0):
         band.play("clarinet", [(at, 0.18, "A4", 0.45), (at + 0.2, 0.3, "F4", 0.4)], pan=0.2)
     band.play("tuba", [(14.4 + 0.5 * i, 0.3, note, 0.55) for i, note in enumerate(("F2", "C2", "F2", "C2", "F2", "A2", "C3", "F2"))], pan=0.3)
     band.play("music box", [(at, 1.0, note, 0.4) for at, note in ((24.4, "E5"), (25.3, "G5"), (26.2, "C6"), (27.4, "A5"), (28.4, "G5"), (29.2, "C5"))], pan=0.2)
@@ -136,7 +143,7 @@ def things() -> np.ndarray:
         return np.where(t >= at, np.exp(-np.maximum(t - at, 0) / width), 0.0)
 
     track = 0.018 * low(90) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 4.2))
-    for at in (2.9, 10.7, 14.9, 18.2, 20.7, 23.8):
+    for at in (2.9, 10.75, 14.75, 17.95, 19.15, 23.4):
         track = track + 0.4 * low(110) * burst(at, 0.07)
     for at in (5.9, 6.1, 6.3, 6.55, 6.8):
         track = track + 0.2 * low(14) * burst(at, 0.02)

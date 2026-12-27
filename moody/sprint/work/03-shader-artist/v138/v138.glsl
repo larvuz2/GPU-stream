@@ -8,7 +8,7 @@
 // and everything above the height `shade(t)`, lighthouse and people alike, still has the sun. The horizon is
 // seen through a longer lens than the beach, so the sliver is large. People are lengths in meters.
 
-const float RATE = 0.19, T0 = 0.8, SIT = 0.3, TIER = 1.55;
+const float RATE = 0.19, T0 = 0.8, SIT = 0.3, TIER = 1.55, LOW = 0.72;
 const float HOR = 0.10;
 const vec3 LINE = vec3(0.10, 0.04, 0.12), GOLD = vec3(1.0, 0.80, 0.30);
 
@@ -33,17 +33,27 @@ float limb(vec2 p, vec2 a, vec2 b, float r1, float r2) {
     return length(pa - ba * h) - mix(r1, r2, h);
 }
 
-/** The height up to which the sea's edge has put everything in shadow. */
-float shade(float t) { float a = 1.76 * sqrt(SIT) + RATE * (t - T0); return a * a / 3.0976; }
-/** When each pair of shoulders, or row of them, gets under her: 0 before, 1 standing. */
-float tier(int i, float t) {
-    float at = i == 1 ? 10.0 : i == 2 ? 14.2 : i == 3 ? 17.5 : i == 4 ? 20.0 : 23.1;
-    return ease(at, at + 0.8, t);
+/** The height up to which the sea's edge has put everything in shadow. The first 0.6 s run quicker than the
+    rest, so the film opens on a sliver that can be seen and goes. */
+float shade(float t) {
+    float a = 1.76 * sqrt(SIT) + (t < 0.6 ? -0.85 * (1.0 - t / 0.6) : RATE * max(t - T0, 0.0));
+    return a * a / 3.0976;
 }
+/** A row's three moments: it starts running, it starts to take the feet above it, and it starts to stand. */
+vec3 when(int i) {
+    return i == 1 ? vec3(9.75, 10.5, 11.0) : i == 2 ? vec3(13.85, 14.6, 14.95) : i == 3 ? vec3(17.2, 17.85, 18.1)
+        : i == 4 ? vec3(18.5, 19.05, 19.3) : vec3(22.75, 23.3, 23.55);
+}
+float arrive(int i, float t) { vec3 w = when(i); return ease(w.x, w.y - 0.05, t); }
+/** Those above step up onto the crouched row. */
+float aboard(int i, float t) { return ease(when(i).y, when(i).y + (i == 1 ? 0.4 : 0.22), t); }
+float rise(int i, float t) { return ease(when(i).z, when(i).z + (i == 1 ? 1.3 : 0.65), t); }
+/** How much a row adds under everybody above it: nothing until they are on it, then as far as it has stood. */
+float tier(int i, float t) { return aboard(i, t) * (LOW + (TIER - LOW) * rise(i, t)); }
 /** How high the father's feet are. */
 float lifted(float t) {
     float y = 0.0;
-    for (int i = 1; i <= 5; i++) y += TIER * tier(i, t);
+    for (int i = 1; i <= 5; i++) y += tier(i, t) + 0.18 * sin(3.14159 * aboard(i, t));
     return y;
 }
 /** The height of her eyes, in meters. */
@@ -65,7 +75,16 @@ vec2 joint(vec2 a, vec2 b, float len, float s) {
     return m + s * vec2(-d.y, d.x) / l * sqrt(max(len * len - 0.25 * l * l, 0.0));
 }
 
-struct Body { vec2 hip, chest, head, handL, handR, footL, footR; float size; vec3 top, legs, hair; float who; };
+struct Body { vec2 hip, chest, head, handL, handR, footL, footR; float size; vec3 top, legs, hair; float who, strain; };
+
+/** The arm on the viewer's side. Somebody holding feet (`who` 3) has it drawn behind the head, so the face shows. */
+void nearArm(vec2 p, Body b, float face, vec3 skin) {
+    float s = b.size;
+    vec2 sh = mix(b.hip, b.chest, 0.92);
+    vec2 e = joint(sh, b.handR, 0.30 * s, -face);
+    inked(b.top, min(limb(p, sh, e, 0.072 * s, 0.055 * s), limb(p, e, b.handR, 0.052 * s, 0.038 * s)));
+    inked(skin, min(length(p - b.handR) - 0.058 * s, limb(p, b.handR, b.handR + vec2(0.04 * face, 0.055) * s, 0.022 * s, 0.018 * s)));
+}
 
 /** Somebody in profile or three quarters, facing `face`; `shut` closes the eye and `yell` opens the mouth. */
 void person(vec2 p, Body b, float face, float shut, float yell) {
@@ -85,6 +104,7 @@ void person(vec2 p, Body b, float face, float shut, float yell) {
     inked(b.legs, min(limb(p, b.hip, k, 0.092 * s, 0.068 * s), limb(p, k, b.footR, 0.068 * s, 0.048 * s)));
     inked(skin, sdEll(p - b.footR - vec2(0.05 * face, 0.0) * s, vec2(0.09, 0.048) * s));
     inked(b.top, limb(p, b.hip, b.chest, (b.who == 1.0 || b.who == 2.0 ? 0.18 : 0.12) * s, 0.14 * s));
+    if (b.who == 3.0) nearArm(p, b, face, skin);
     inked(skin, limb(p, b.chest, b.head, 0.05 * s, 0.05 * s));
     // the head
     vec2 q = (p - b.head) / s;
@@ -105,20 +125,20 @@ void person(vec2 p, Body b, float face, float shut, float yell) {
         paint(vec3(1.0), (length(ey - vec2(0.018, 0.010)) - 0.006) * s);
     }
     paint(LINE, limb(q, vec2(0.035, 0.066 + 0.02 * yell), vec2(0.11, 0.070 + 0.02 * yell), 0.009, 0.007) * s);
-    if (yell > 0.3) inked(vec3(0.45, 0.06, 0.10), sdEll(q - vec2(0.088, -0.078), vec2(0.040, 0.050) * yell) * s);
+    if (b.strain > 0.5) {
+        inked(vec3(0.97), sdBox(q - vec2(0.085, -0.068), vec2(0.052, 0.025), 0.012) * s);
+        paint(LINE, sdBox(q - vec2(0.085, -0.068), vec2(0.052, 0.004), 0.002) * s);
+    } else if (yell > 0.3) inked(vec3(0.45, 0.06, 0.10), sdEll(q - vec2(0.088, -0.078), vec2(0.040, 0.050) * yell) * s);
     else paint(LINE, max(abs(length(q - vec2(0.085, -0.050)) - 0.035) - 0.007, q.y + 0.072) * s);
     paint(mix(gC, vec3(0.9, 0.2, 0.2), 0.35), sdEll(q - vec2(0.035, -0.048), vec2(0.03, 0.02)) * s);
-    // the near arm, over everything
-    e = joint(sh, b.handR, 0.30 * s, -face);
-    inked(b.top, min(limb(p, sh, e, 0.072 * s, 0.055 * s), limb(p, e, b.handR, 0.052 * s, 0.038 * s)));
-    inked(skin, min(length(p - b.handR) - 0.058 * s, limb(p, b.handR, b.handR + vec2(0.04 * face, 0.055) * s, 0.022 * s, 0.018 * s)));
+    if (b.who != 3.0) nearArm(p, b, face, skin);
 }
 
 /** Somebody standing with their feet at `at`, hands up to hold whoever is on their shoulders. */
 Body standing(vec2 at, float size, vec3 top, vec3 legs, vec3 hair, float who, float up, float run) {
     float st = 0.22 * sin(run);
     Body b;
-    b.size = size; b.top = top; b.legs = legs; b.hair = hair; b.who = who;
+    b.size = size; b.top = top; b.legs = legs; b.hair = hair; b.who = who; b.strain = 0.0;
     b.footL = at + vec2(-0.13 - st, 0.05 + 0.08 * max(sin(run), 0.0));
     b.footR = at + vec2(0.13 + st, 0.05 + 0.08 * max(-sin(run), 0.0));
     b.hip = at + vec2(0.0, 0.80 * size);
@@ -147,10 +167,10 @@ void family(vec2 p, float t) {
     f.handL = mix(f.handL, vec2(x + 0.08, y + 1.22), lift);
     person(p, f, 1.0, blink, 0.0);
     // the girl
-    float cry = max(max(fist(t, 0.95, 1.9), fist(t, 9.55, 10.1)), max(fist(t, 13.75, 14.3), fist(t, 17.1, 17.6)));
+    float cry = max(max(fist(t, 0.6, 1.75), fist(t, 9.55, 10.1)), max(fist(t, 13.75, 14.3), fist(t, 17.1, 17.6)));
     float seen = step(0.01, sliver(t)) * ease(3.0, 3.3, t);
     Body g;
-    g.size = 0.68; g.top = vec3(0.92, 0.16, 0.14); g.legs = vec3(0.93, 0.62, 0.46); g.hair = vec3(0.16, 0.07, 0.05); g.who = 1.0;
+    g.size = 0.68; g.top = vec3(0.92, 0.16, 0.14); g.legs = vec3(0.93, 0.62, 0.46); g.hair = vec3(0.16, 0.07, 0.05); g.who = 1.0; g.strain = 0.0;
     vec2 sit = vec2(0.22, 0.14), ride = vec2(x - 0.04, y + 1.62);
     vec2 h = mix(sit, ride, lift) + vec2(-0.35, 0.0) * sin(3.14159 * lift) + vec2(0.0, 0.012 * sin(t * 2.2));
     g.hip = h;
@@ -159,68 +179,88 @@ void family(vec2 p, float t) {
     g.footL = mix(vec2(0.62, 0.06), h + vec2(0.20, -0.42), lift);
     g.footR = mix(vec2(0.70, 0.07), h + vec2(0.29 + 0.05 * sin(t * 7.0) * seen, -0.40), lift);
     g.handL = h + mix(vec2(-0.25, 0.02), vec2(0.17, 0.42), lift);
-    g.handR = mix(h + vec2(0.24, 0.12), h + vec2(0.30 + 0.015 * sin(t * 30.0), 0.98), cry);
+    g.handR = mix(h + vec2(0.24, 0.12), h + vec2(0.46 + 0.015 * sin(t * 30.0), 0.74), cry);
     // a clap with the grandmother, and then both ask once more
     float clap = ease(25.2, 25.5, t) * (1.0 - ease(26.2, 26.6, t));
     float more = fist(t, 27.3, 99.0);
-    g.handR = mix(g.handR, vec2(0.30, y + 2.24), clap);
-    g.handR = mix(g.handR, h + vec2(0.30 + 0.015 * sin(t * 30.0), 0.98), more);
+    g.handR = mix(g.handR, vec2(0.48, y + 2.20), clap);
+    g.handR = mix(g.handR, h + vec2(0.46 + 0.015 * sin(t * 30.0), 0.74), more);
     person(p, g, 1.0, blink * (1.0 - cry), max(cry, max(more, 0.6 * clap)));
 }
 
-/** The grandmother on her chair, then up on a man's shoulders beside the girl, and at last higher than that. */
-void granny(vec2 p, float t) {
-    float y = lifted(t);
-    float up = ease(20.0, 20.7, t);
-    float yell = fist(t, 22.6, 24.0);
-    float hoist = ease(23.0, 23.4, t);
-    vec3 plum = vec3(0.50, 0.20, 0.52);
-    if (up > 0.0) {
-        Body m = standing(vec2(0.78 + 2.0 * (1.0 - up), y), 0.98, vec3(0.90, 0.50, 0.12), vec3(0.20, 0.25, 0.35), vec3(0.45, 0.20, 0.08), 0.0, 1.0, up * 18.0);
-        m.handR = vec2(m.footR.x - 0.36, y + 1.24);
-        m.handL = vec2(m.footR.x - 0.20, y + 1.22);
-        m.handR = mix(m.handR, m.footR + vec2(0.0, 2.0), hoist);
-        m.handL = mix(m.handL, m.footL + vec2(0.0, 2.0), hoist);
-        person(p, m, -1.0, step(0.93, fract(t * 0.37 + 0.4)), 0.0);
-    } else {
-        paint(LINE, min(limb(p, vec2(0.70, 0.0), vec2(1.20, 0.75), 0.05, 0.05), limb(p, vec2(1.20, 0.0), vec2(0.70, 0.45), 0.05, 0.05)) );
+/** How far the feet of row `i` are above the sand: whatever the later rows have put under it. */
+float floorOf(int i, float t) {
+    float y = 0.0;
+    for (int j = i + 1; j <= 5; j++) y += tier(j, t) + 0.18 * sin(3.14159 * aboard(j, t));
+    return y;
+}
+int many(int i) { return i == 1 ? 3 : i < 4 ? 4 : 5; }
+/** Where the last person of row `i` stands, on the grandmother's side. */
+float edgeOf(int i) { return 0.5 * float(many(i) - 1) * 0.74 + 0.30; }
+
+/** The grandmother's way up: how many hands she has passed, 0 on the sand and 5 beside the girl. */
+float passed(float t) {
+    float n = 0.0;
+    for (int k = 0; k < 5; k++) n += ease(23.35 + 0.3 * float(k), 23.65 + 0.3 * float(k), t);
+    return n;
+}
+/** Where the seat of her stool is. */
+vec2 seat(float t) {
+    float n = passed(t);
+    vec2 at = vec2(2.30 + 0.0, 0.45);
+    at.x = mix(0.95, 2.30, ease(9.7, 10.5, t));
+    for (int k = 0; k < 5; k++) {
+        int i = 5 - k;
+        // over the head of each row's last person, and at the top a little higher than the father's feet
+        vec2 to = vec2(edgeOf(i) + 0.22, floorOf(i, t) + 2.05);
+        if (k == 4) to = vec2(edgeOf(1) - 0.18, floorOf(1, t) + 2.25);
+        at = mix(at, to, sat(n - float(k)));
     }
-    Body g;
-    g.size = 0.90; g.top = plum; g.legs = vec3(0.35, 0.30, 0.45); g.hair = vec3(0.94, 0.92, 0.90); g.who = 2.0;
-    vec2 h = mix(vec2(0.95, 0.45), vec2(0.78 + 2.0 * (1.0 - up), y + 1.62 + 0.55 * hoist), up);
-    g.hip = h;
-    g.chest = h + vec2(0.04, 0.42);
-    g.head = h + vec2(0.0, 0.72);
-    g.footL = h + vec2(-0.36, -0.40);
-    g.footR = h + vec2(-0.27, -0.42);
-    g.handL = h + vec2(-0.26, 0.20 + 0.02 * sin(t * 8.0));
-    g.handR = mix(h + vec2(-0.30, 0.18 - 0.02 * sin(t * 8.0)), h + vec2(-0.34 - 0.015 * sin(t * 30.0), 1.20), yell);
-    float clap = ease(25.2, 25.5, t) * (1.0 - ease(26.2, 26.6, t));
-    float more = fist(t, 27.5, 99.0);
-    g.handR = mix(g.handR, vec2(0.36, y + 2.26), clap);
-    g.handR = mix(g.handR, h + vec2(-0.34 - 0.015 * sin(t * 30.0), 1.20), more);
-    person(p, g, -1.0, up < 0.5 ? 1.0 : step(0.93, fract(t * 0.29)), max(yell, max(more, 0.6 * clap)));
+    return at;
 }
 
-/** The rows that get in under them, each running in from both sides. */
+/** The rows that get in under them: they run in, crouch, take the feet above, and stand up. */
 void rows(vec2 p, float t) {
     for (int i = 1; i <= 5; i++) {
-        float here = tier(i, t);
-        if (here <= 0.0) continue;
-        float y = 0.0;
-        for (int j = i + 1; j <= 5; j++) y += TIER * tier(j, t);
-        y += TIER * (here - 1.0) * 0.15;
-        if (abs(p.y - y - 1.0) > 1.4) continue;
-        int n = i == 1 ? 3 : i < 4 ? 4 : 5;
+        vec3 w = when(i);
+        if (t < w.x) continue;
+        float come = arrive(i, t), up = rise(i, t), y = floorOf(i, t);
+        float kneel = ease(w.y - 0.25, w.y, t) * (1.0 - up);
+        float effort = step(w.y + 0.2, t) * step(up, 0.93);
+        if (p.y < y - 0.3 || p.y > y + 2.4) continue;
+        int n = many(i);
         for (int m = 0; m < n; m++) {
             float fm = float(m), fi = float(i);
             float x = (fm - 0.5 * float(n - 1)) * 0.74 + 0.30;
-            float from = x < 0.3 ? -3.2 - fm * 0.3 : 3.2 + fm * 0.3;
+            float from = x < 0.3 ? -2.6 - fm * 0.3 : 2.9 + fm * 0.2;
             float h = hash(vec2(fi, fm));
             vec3 top = 0.55 + 0.42 * cos(6.283 * (h + vec3(0.0, 0.33, 0.67)));
             vec3 hair = mix(vec3(0.12, 0.06, 0.05), vec3(0.85, 0.55, 0.2), step(0.7, hash(vec2(fm, fi))));
-            Body b = standing(vec2(mix(from, x, here), y), 0.96, top, vec3(0.22, 0.20, 0.34), hair, 0.0, here, (1.0 - here) * 22.0 + 0.0);
-            person(p, b, x < 0.3 ? 1.0 : -1.0, step(0.9, fract(t * 0.23 + h)), 0.0);
+            // the one who tried the door is the first row's last
+            if (i == 1 && m == 2) { from = 0.75; top = vec3(0.95, 0.85, 0.25); hair = vec3(0.6, 0.3, 0.1); }
+            float shake = effort * 0.028 * sin(t * 38.0 + h * 20.0);
+            Body b = standing(vec2(mix(from, x, come), y), 0.96, top, vec3(0.22, 0.20, 0.34), hair, 3.0, ease(w.y - 0.3, w.y, t), (1.0 - come) * 22.0);
+            b.hip.y -= 0.42 * kneel; b.chest.y -= 0.55 * kneel; b.head.y -= 0.58 * kneel;
+            b.hip.x += shake; b.chest.x += 0.5 * shake;
+            float held = mix(LOW, TIER, up) + 0.01;
+            float grip = ease(w.y - 0.3, w.y, t);
+            b.handL = mix(b.handL, vec2(b.footL.x - 0.16, y + held), grip);
+            b.handR = mix(b.handR, vec2(b.footR.x + 0.16, y + held), grip);
+            // the row's last person also hands the grandmother on
+            float n5 = passed(t);
+            float mine = float(5 - i);
+            if (m == n - 1) {
+                float reach = ease(mine - 0.8, mine + 0.2, n5) * (1.0 - ease(mine + 1.2, mine + 1.8, n5) * step(1.5, fi));
+                b.handR = mix(b.handR, seat(t) + vec2(0.0, -0.06), reach * step(23.3, t));
+            }
+            b.strain = effort;
+            person(p, b, x < 0.3 ? 1.0 : -1.0, max(effort, step(0.9, fract(t * 0.23 + h))), 0.0);
+            if (effort > 0.5 && i == 1) {
+                // sweat flying off
+                float f = fract(t * 1.7 + h);
+                vec2 d = b.head + vec2((x < 0.3 ? -1.0 : 1.0) * (0.20 + 0.22 * f), 0.14 + 0.22 * f - 0.4 * f * f);
+                inked(vec3(0.60, 0.85, 1.0), sdEll(p - d, vec2(0.028, 0.045)));
+            }
             if (i == 2 && m == 0) {
                 // the tuba, which came along
                 vec2 q = p - b.chest - vec2(-0.20, -0.1);
@@ -232,6 +272,34 @@ void rows(vec2 p, float t) {
     }
 }
 
+/** The grandmother on her stool: beside the girl on the sand, moved aside, and passed up row by row, stool and all. */
+void granny(vec2 p, float t) {
+    float y = lifted(t);
+    float yell = fist(t, 22.6, 24.0);
+    vec2 at = seat(t);
+    vec3 wood = vec3(0.62, 0.36, 0.18);
+    float walk = step(9.7, t) * step(t, 10.5);
+    at.y += walk * 0.06 * abs(sin(t * 16.0));
+    inked(wood, min(limb(p, at + vec2(-0.20, -0.04), at + vec2(0.20, -0.45), 0.035, 0.035),
+                    limb(p, at + vec2(0.20, -0.04), at + vec2(-0.20, -0.45), 0.035, 0.035)));
+    Body g;
+    g.size = 0.90; g.top = vec3(0.50, 0.20, 0.52); g.legs = vec3(0.35, 0.30, 0.45); g.hair = vec3(0.94, 0.92, 0.90); g.who = 2.0; g.strain = 0.0;
+    vec2 h = at + vec2(0.0, 0.05);
+    g.hip = h;
+    g.chest = h + vec2(0.04, 0.42);
+    g.head = h + vec2(0.0, 0.72);
+    g.footL = h + vec2(-0.36, -0.40);
+    g.footR = h + vec2(-0.27, -0.42);
+    g.handL = h + vec2(-0.26, 0.20 + 0.02 * sin(t * 8.0));
+    g.handR = mix(h + vec2(-0.30, 0.18 - 0.02 * sin(t * 8.0)), h + vec2(-0.52 - 0.015 * sin(t * 30.0), 0.98), yell);
+    float clap = ease(25.2, 25.5, t) * (1.0 - ease(26.2, 26.6, t));
+    float more = fist(t, 27.5, 99.0);
+    g.handR = mix(g.handR, vec2(0.52, y + 2.20), clap);
+    g.handR = mix(g.handR, h + vec2(-0.52 - 0.015 * sin(t * 30.0), 0.98), more);
+    inked(wood, sdBox(p - at + vec2(0.0, 0.02), vec2(0.25, 0.045), 0.02));
+    person(p, g, -1.0, t < 22.4 ? 1.0 : step(0.93, fract(t * 0.29)), max(yell, max(more, 0.6 * clap)));
+}
+
 /** The camera: meters to picture widths, and where the sand's zero is. */
 void camera(float t, out float cx, out float s, out float ground) {
     float y = lifted(t);
@@ -240,11 +308,17 @@ void camera(float t, out float cx, out float s, out float ground) {
     // near her for the first fist
     float near = 1.0 - ease(1.2, 2.3, t);
     cx = mix(0.02, -0.19, near);
-    // wider as the tower grows, then close to its top for the grandmother, and wide once more
+    // wider as the tower grows
     float wide = min(s, 0.93 / (y + 3.35));
-    float close = ease(21.6, 22.3, t);
-    s = mix(wide, 0.28, close) + 0.24 * near;
-    ground = mix(ground, -0.22 - (y + 1.9) * 0.28, close);
+    s = wide + 0.24 * near;
+    // close on the first row while it takes them and stands
+    float first = ease(9.8, 10.4, t) * (1.0 - ease(12.4, 13.3, t));
+    s = mix(s, 0.37, first); cx = mix(cx, -0.09, first); ground = mix(ground, -0.74, first);
+    // down to the grandmother for her fist, back to watch her go up, and in at the top
+    float her = ease(21.6, 22.3, t) * (1.0 - ease(23.05, 23.6, t));
+    s = mix(s, 0.34, her); cx = mix(cx, -0.70, her); ground = mix(ground, -0.60, her);
+    float top = ease(24.7, 25.3, t);
+    s = mix(s, 0.24, top); cx = mix(cx, -0.06, top); ground = mix(ground, -0.24 - (y + 1.9) * 0.24, top);
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -260,7 +334,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float cloud = ease(0.55, 0.8, noise(vec2(uv.x * 2.5 + t * 0.015, uv.y * 14.0)) * 0.75 + 0.25 * noise(uv * 18.0));
     c = mix(c, vec3(1.0, 0.56, 0.42), cloud * ease(0.1, 0.25, up) * (1.0 - ease(0.45, 0.7, up)) * 0.6);
     const float K = 0.058;
-    vec2 sun = vec2(0.20, HOR + (left - 16.0) * K);
+    vec2 sun = vec2(mix(0.11, 0.20, ease(2.0, 3.5, t)), HOR + (left - 16.0) * K);
     float d = length(uv - sun) - 16.0 * K;
     if (up > 0.0 && left > 0.0) {
         c += vec3(1.0, 0.65, 0.25) * exp(-max(d, 0.0) * 18.0) * (0.35 + 0.5 * glow) * exp(-abs(uv.x - sun.x) * 3.0);
@@ -333,7 +407,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     // somebody tries the lighthouse's door, rattles it, and comes back
     float go = ease(4.4, 5.8, t), back = ease(7.3, 8.6, t);
-    if (go > 0.0 && tier(1, t) < 0.6) {
+    if (go > 0.0 && t < when(1).x) {
         float door = -0.425 / s + 0.55;
         float x = mix(mix(4.0, door, go), 0.75, back) + 0.06 * sin(t * 28.0) * step(5.8, t) * step(t, 7.2);
         Body b = standing(vec2(x, 0.0), 0.95, vec3(0.95, 0.85, 0.25), vec3(0.25, 0.3, 0.5), vec3(0.6, 0.3, 0.1), 0.0, 0.0, (go + back) * 19.0);
@@ -342,7 +416,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
 
     // shadows on the sand, then the people
-    gC *= 1.0 - 0.4 * sat(1.0 - sdEll(p - vec2(0.2, 0.0), vec2(1.2 + 1.3 * tier(1, t), 0.10)) / 0.08);
+    gC *= 1.0 - 0.4 * sat(1.0 - sdEll(p - vec2(0.2, 0.0), vec2(1.2 + 1.3 * arrive(1, t), 0.10)) / 0.08);
     rows(p, t);
     family(p, t);
     granny(p, t);

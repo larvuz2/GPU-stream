@@ -15,4 +15,6 @@
 - One number: an eye at height h sees 1.76 √h minutes of arc below level, and the sun drops 0.2 of them in each
   film second. That drives the sliver, the shadow edge on the lighthouse and on the people, and the losses.
 - Only ever a sliver: the sun is never shown whole. Film quicker than the clock.
-- Beats: gone, "Again!"; shoulders; gone; two more under him; three; four; the grandmother's fist; up, once more.
+- Beats: gone, "Again!"; shoulders; gone; a row, close; a row; two quickly; the grandmother's fist; up, once more.
+- Nobody floats: a row runs in, crouches, takes the feet above, and stands, and the sun returns as it stands. The
+  grandmother is passed up the outside from hand to hand, stool and all.
