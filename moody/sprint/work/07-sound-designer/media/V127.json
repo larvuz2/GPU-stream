@@ -1,0 +1,21 @@
+{
+  "card": "V127",
+  "title": "A better seat",
+  "style": "shadow play",
+  "feature": "motion videos made in a chat",
+  "takeaway": "After this, you know that when everybody rises, nobody sees more.",
+  "claims": [],
+  "cta": {
+    "angle": "swap",
+    "words": "Who always blocks your view? Describe them in a chat, then watch that cartoon.",
+    "at": 18.6
+  },
+  "credits": [
+    "Voice: Kokoro (af_heart)",
+    "Music: pizzicato, clarinet, cello, music box, and nylon guitar of MuseScore General (MIT), played by band.py",
+    "Objects: Sonic Pi samples (CC0)"
+  ],
+  "seconds": 26.47,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/motionmix.py V127 <empty work folder> 4f6b5715"
+}
