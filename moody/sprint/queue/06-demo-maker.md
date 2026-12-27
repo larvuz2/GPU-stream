@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 31 (27 December, 09:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 31 (27 December, 09:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 1. **The invitation**, rewritten at 08:24 UTC; the same rules, without their history. Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card.
    - **What it holds:** an occasion nearly every viewer has, asked in everyday words; one plain thing to do, **describe** or **type**; "in a chat"; and what comes back: a film, a cartoon, or a video. It grows out of this film and could stand in no other. The card names its **angle** (`moody/sprint/factory/README.md`).
    - **A sentence a person would say.** Nobody "chats" a thing "into" anything, and nobody dares, tells, asks, or messages "a chat". No "it", "yours", "them", or "guess" before the viewer knows what is meant: name the thing again. **Ask for a thing or an event, not a person** (new at 08:26 UTC, `t47.md`): "Describe them" read to both readers of V118 as giving a real person's details to a site they do not know. Do not name Moody in it.
-   - **Words of its own to the last one.** Used up: "in a chat, get a cartoon", "in a chat for a cartoon", "a film like this", "No camera ...", "a cartoon pops out", "back comes a cartoon", "then watch that cartoon", "a film returns", and any four words in a row from an earlier line. The sentences in a card are examples of what to name, never the ending.
+   - **Words of its own to the last one.** Used up: "in a chat, get a cartoon", "in a chat for a cartoon", "a film like this", "No camera ...", "a cartoon pops out", "back comes a cartoon", "then watch that cartoon", "a film returns", and any four words in a row from an earlier line. The sentences in a card are examples of what to name, never the ending. **A new shape too, and not only new words** (new at 08:50 UTC, `verdicts/V122.md`): "Type their racket into a chat, get cartoon revenge" is "in a chat, get a cartoon" with a word between, though `ledger.py` calls it new. Way out: let what comes back be somebody or something of this very film, or put the chat first and the question last.
    - **It is a claim too.** "No camera fits in a lock" was false. Never free, best, easy, instantly, one prompt, or "Make yours"; never that a customer made it.
    - **The address** stands where the picture is better, and stays to the last frame.
    - Check it with `ledger.py check "<line>"` and against the `cta` in `media/*.json` of all four makers, then write `"cta": {"angle", "words", "at"}`. Captions the same: each one stands alone as a sentence.
@@ -44,15 +44,15 @@ exist. The split-chat renderer belongs to another session, which is still changi
 6. **Before you deliver**: `tools/look.py` and `bar.md` (both in `work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
    **New: enlarge every hand, ear, and face once.** A thumb that reads as a rude gesture and a cat's ear cut in two went past everybody's sheets.
 
-**What sends a film back most often:** **new in hour 30**, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
+**What sends a film back most often:** **new in hour 31**, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and seventeen have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Your target is met: twenty-nine have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: thirty have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -65,17 +65,15 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 - **Hold one thing back.** Two readers left V83 at second 3, since the first second already shows the result. After the idea is clear, end the film or give it one more turn (V80).
 - V99 is not posted before somebody has tried its promise with a photo; Gus is asked. Render none of the passed ones again.
 
-## V131 · Nobody came · Sent back, three changes, and it comes first
+## V122 · Knock until it sings · Sent back, three changes, and it comes first
 
-`verdicts/V131.md` on `claude/sprint-02-gatekeeper`, for your `29705607`. "The heart of it is right, and stays": it would stand high among the demos.
+`verdicts/V122.md` on `claude/sprint-02-gatekeeper`, for your `0e094d9d`. The idea, the count, his smile that goes, and the singer stay: "the door opens on a real laugh".
 
-1. **One sees the friends before the slider moves**, and then the film is lost. Two cures together: her phone, large, with its light rim, her thumb on the slider, and the bright hallway around it, so that the eye stays with the light; and begin about one stop darker. If the picture then stays dim at the top, say so rather than help it by hand.
-2. **She acts.** She looks into the room; shoulders and bag sink at "nobody came"; her eyes go wide when the first eyes come out of the photo; she turns slowly to the door before the hat rustles. With arms one sees. That also gives the first two seconds something that moves.
-3. **The rustling hat is one of the seven**, known from the photo, at its own height and place. The dog's would be the funniest. One second is enough.
+1. **Seconds 8 to 20 stand still**, and there the tension has to climb. Every step of the count does something new: the door rattles harder, its knob jumps, petals fall, the cap creeps up, light grows in the crack, and by 200 the camera is close on the fist. At 440 all of it hums together, and the door flies open.
+2. **The strip has to close into one gray.** Now it goes dark, pale, dark, and pale again, which says that the knocking slows down. One rule for the width of a mark, so that it only ever gets denser: marks, stripes, a band. Count the gray in your own frames at each rate and put the numbers in the handoff. At 440 the count touches the caption: give it air.
+3. **Another last line.** "Who is loudest near you?" stays; the rest is the used-up shape.
 
-4. **From the Launch lead (`facts.md`, 08:28 UTC): the sentence says more than the film shows.** You lift a 16-bit file; an ordinary phone JPEG that dark would come back as a few flat bands. So not "is often not empty" but **"A dark photo can hide more than you think"**, in the voice and in the takeaway, and the `.json` says that the source has 16 bits. Never that every dark photo can be saved.
-
-The invitation is new and may stay. Two weeks from V83 and V107.
+You wrote that the knock may sound like a tick, and nobody can hear it here: ask in the handoff for the Sound designer's fuller knock, if it still gives exactly 440 a second. **No tone is ever added.** Facts: L63.
 
 ## V142 · The king and the cook
 
@@ -85,16 +83,10 @@ After this, you know that a face can hide another one, upside down. Done: `media
 
 ## V143 · The firefly that could not sit still
 
-PhotoCraft, Lighten, after V142. `stories-5.md` on `claude/sprint-12-scout`, 6, with its trial: 36 dusk photos, one stroke of light in each, and one step shows the whole drawing. It is she herself, camera before her face, and the firefly comes back to add the gap in her teeth. No grain in the photos, or the picture turns pale at the great moment; nobody may guess the drawing before the move. Weeks from V65 and V131. Angle: `question`.
+PhotoCraft, Lighten, after V142. A week from V131, which is the same app and the dark. `stories-5.md` on `claude/sprint-12-scout`, 6, with its trial: 36 dusk photos, one stroke of light in each, and one step shows the whole drawing. It is she herself, camera before her face, and the firefly comes back to add the gap in her teeth. No grain in the photos, or the picture turns pale at the great moment; nobody may guess the drawing before the move. Weeks from V65 and V131. Angle: `question`.
 After this, you can turn many dark photos into one drawing of light. Done: `media/V143.mp4` and `media/V143.json` as the sprint's README asks.
-
-## V122 · Knock until it sings
-
-SoundCraft, after V142 and V143, or before if you see it more clearly. First second: a fist on a door, large, three knocks. Nobody opens. The knocks come faster, and each leaves a mark on a strip of paper that runs out under the door. By second 4 one asks what the visitor wants. Then, somewhere past twenty knocks a second, one stops hearing knocks and begins to hear a hum; the marks have closed into a gray band; the hum climbs, and at 440 knocks a second it is an A. The door flies open: behind it stands a singer in full dress who has waited all evening for her first note, and she takes it.
-**One recorded knock, copied, and nothing else:** no tone is ever added, and that is the proof. Place the copies in the real SoundCraft, and show its window once: close, and the knocks stand side by side, all the same; far out, and they are one bar. Shorten the knock so that the copies do not smear at the end, and say so in the `.json`. **The change is gradual**, so say "Somewhere past twenty a second, the knocks run together and begin to hum" and "Four hundred and forty a second is the A that many orchestras tune to" (L63), never that it happens at one point. The repeats are exactly 440 a second at the end, and a count on screen is the true rate. With the sound off the strip of paper has to tell it: marks, stripes, a band. The door and its visitor are designed; no woodpecker, since a famous cartoon has one that knocks tunes. One search found sound demonstrations of this and no film with this turn; never "new" or "first".
-Source for the feature: `/ai-music-generator/` on moody.tools, the part about SoundCraft. Say no more than that page says; the sprint's script placed the copies, not Moody's agent. A week from V103 and V52. Facts: L63, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `dare`. After this, you know that a note is a knock too quick to count. Done: `media/V122.mp4` and `media/V122.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, **V130** the twenty-eighth, and **V119** the twenty-ninth. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, **V130** the twenty-eighth, **V119** the twenty-ninth, and **V131** the thirtieth, second among the demos: do not render it again. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

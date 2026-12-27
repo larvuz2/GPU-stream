@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 31 (27 December, 09:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 31 (27 December, 09:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -80,7 +80,7 @@ The makers' last lines change (`t43.md`: eight readings of eight call "Chat its 
 
 ## L22 · The home page and the rest, once the patch is live
 
-`free-lines.patch` waits for Gus. The live home page still said "Engines and video come with a plan" at 09:26 UTC on 27 December. Until it says that one short video is included, pass over this card.
+`free-lines.patch` waits for Gus. The live home page still said "Engines and video come with a plan" at 09:24 UTC on 27 December. Until it says that one short video is included, pass over this card.
 
 ## Delivered or closed
 
