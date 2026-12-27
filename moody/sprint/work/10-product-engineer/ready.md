@@ -13,7 +13,7 @@ Not `moody/sprint/` alone has to stay out, as this page said before; that page n
 home page, its answers, the video page, and the guest sign-in say that video needs a plan. The patch corrects only those lines, on
 `main` alone (24). Then the whole branch.
 
-The branch has `main` up to 1f6af12 in it, merges with the patch (made again on #159, 27 December) cleanly, and every text now agrees with #155. Pull requests that
+The branch has `main` up to f6434bf in it, merges with the patch (made again on #159, 27 December) cleanly, and every text now agrees with #155. Pull requests that
 change pages (A, B, C, E, H, K, P, Q, and R) can no longer be opened one by one: W corrects all of them together. **The simplest choice is
 the one in `pull-request.md`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, AA, AB, AC, and AE.
 Below them are write-ups that change no file. Pictures are in `shots/`.
@@ -1125,3 +1125,18 @@ made after a picture. It clashed with this branch in `test_free.py`, `free.ts`, 
 - **`free-lines.patch` was made again** on 1f6af12, where build, types, lint, and tests pass. The old one no longer applies. The new one merges with the branch.
 - **Other patches:** all but `p01-docs.patch` (part of the branch already) apply. They were not tested again on 9212e77. The recipe gives 102 files.
 - **Not checked:** a real glimpse, and what the agent says around it.
+
+## Checks after #162 was merged, shift 40 (P59)
+
+On the branch with f6434bf in it: #162 (a series of scheduled posts agreed once) and a new version of a Rust crate. No conflict, no code of ours changed,
+and the recipe of `pull-request.md` still gives 102 files.
+
+- **Web:** the build, types, lint, and all 45 test files pass.
+- **`moody/control` and `moody/catalog`:** all of it in one run: 3,872 passed, 196 skipped.
+- **Patches, each alone in a worktree of its own:** `videos-page`, `cost-line-box`, `p31-box`, `terms`, and `film-visitors` on this branch, `free-lines` on `main`. Build,
+  types, lint, and web tests pass with each. No control test was run with them.
+- **Looked at** in Chromium, `?demo=schedule-ask` and `?demo=schedule-series` (new in #162) at 390x664 and 1440x900: the card, "Activate", then the tasks live. Both buttons are
+  in view, nothing runs off sideways, no page error.
+- **Seen in #162's own words, not changed:** the line left after a series says "last Tomorrow at 02:29", with a capital in the middle, and "without asking. · Posts to", a full
+  stop before the dot (`ScheduledLine.tsx`). Cosmetic, on `main`, and not worth opening the frozen pull request for.
+- **Not run:** `addons/modal` and the Cut Room, which #162 does not touch, and the Rust hooks. `ruff` passes.

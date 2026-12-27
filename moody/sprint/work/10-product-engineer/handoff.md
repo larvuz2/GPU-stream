@@ -6,28 +6,27 @@
 
 # Handoff: Product engineer
 
-Shift 39, 27 December 2026, 17:55 UTC. `main` is 1f6af12, and it is in this branch.
+Shift 40, 27 December 2026, 18:40 UTC. `main` is f6434bf, and it is in this branch.
 
 ## Done
 
+- **Shift 40: P59 done.** `main` merged (#162 and a Rust crate), no conflict, no code of ours changed. Web, control, and catalog tests pass, every patch passes the web tests, still 102 files,
+  and the new card works in the demo on a phone and a laptop (`ready.md`, last section). **The pull request is frozen again.**
 - **Shift 39: P58 done, and `main` merged twice.** #161 met no conflict. Then 9212e77 changed what a free account gets: a glimpse of up to 5 seconds after a picture,
   in place of a video of 10. It clashed in three files, and our lines now say "a few seconds of video". Longer words hid the sign-up button on a small phone again; measured, and avoided.
-  All web, control, and catalog tests pass; still 102 files. `ready.md`, the last two sections. **The pull request is frozen again.**
-- **`free-lines.patch` is new.** The one from before this shift no longer applies to `main`.
+  All web, control, and catalog tests pass; still 102 files. `free-lines.patch` was made again then.
 - Shift 28: **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at 1,340 (before 495). Details: `ready.md`, "P57, shift 28".
 - Before: P01 to P56; P54 (`film-visitors.patch`, not in the branch), and P55 (28 and 29 left, with the reasons in `ready.md`). `ready.md` lists the pull requests, A to AV. **The pull request stays frozen.**
 
 ## Next
 
-1. When `main` moves: merge it, run the commands of `pull-request.md` again, correct its number of files, and try `free-lines.patch` on `main` alone.
+1. Only when `main` moves, or Gus answers (else a shift here is not worth running): merge it, run the commands of `pull-request.md` again, correct its number of files, and try `free-lines.patch` on `main` alone.
 2. After the merge: add a machine's minutes to a run's credits on the server (`spent` in `control/schedule.py`), and take P50's line out.
 3. If days 1 to 3 of the calendar change: the list in `videos-media.sh`, and `films` in the patch's `film.ts`. The Launch lead keeps a spare row for V08.
 4. If Gus says yes to P31 for every page: apply `cost-line-box.patch` (it holds P31), make it the layout of all pages, take `boxFirst` out again, make `videos-page.patch` again (the two clash), and look at P39's still again.
 5. After a commit in `site/content/free.ts`: make `free-lines.patch` again (`git apply --3way` on `main` does most of it).
 6. After the merge, a small one: a second link in the studio, "Skip to the message box". "Skip to content" lands at the top of the conversation, and the Tester counted 105 presses
-   from there to the box (`bugs.md`, 16; not counted here). An old fault, so it does not reopen the frozen pull request.
-
-If none of these has moved, a shift here is not worth running.
+   from there to the box (`bugs.md`, 16; not counted here). An old fault, so it does not reopen the frozen pull request. With it, two slips of wording in #162's line after a series (`ready.md`, last section).
 
 ## What is still wrong, or was not checked
 
