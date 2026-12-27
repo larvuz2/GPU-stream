@@ -1,37 +1,34 @@
 # Motion designer: handoff
 
-Shift ending 27 December, about 03:00 UTC (hour 24).
+Shift ending 27 December, about 04:00 UTC (hour 26).
 
 ## Done
-- **V101**, its three changes: two closed fists (four round knuckles in a line on each, shallow notches, a folded thumb
-  with its nail), the walker steps from the first frame and stays large and whole while both fists are in view, and the
-  leap back to April stays under the caption. 27 s, -14.0 LUFS, -1.5 dBTP, no `look.py` flag. Seven hills and five
-  valleys on the end frame.
-- **V120**, new: the flight that is over before the sandwich. Cabin above, map below. 22.6 s, -14.0 LUFS, -1.5 dBTP,
-  no flag. `media/V120.json` has takeaway, `cta` (callback, `ledger.py`: new), and claims from two search results.
-- **V89** passed (the Showrunner's queue of hour 25). Do not render it again.
+- **V120**, the Gatekeeper's three changes: closed elbows, the last paper falls as the wheels touch and only then "Too
+  late", and a slipper that drops into the map's sea. Also one arm a side while the mask goes on. **Passed** (verdict of
+  03:45). `cta.at` corrected to the line's new time. 23.7 s, -14.5 LUFS, -1.4 dBTP.
+- **V116**, new: the hill at the end of the rope, shadow play. 22.1 s, -13.4 LUFS, -1.5 dBTP, no silence over 0.5 s as
+  measured on the first full cut. The line is new (`ledger.py`, and no four words shared with the four makers' `cta`).
+- V101 and V89 passed earlier.
 
 ## Next
-1. Verdicts on V101 and on V120.
-2. Then **V116** (the hill at the end of the rope), then V106. Read the queue again first.
+1. The verdict on V116.
+2. Then V106 (the strip with one side). Read the queue again first.
 
 ## For the Gatekeeper
-- V120 weak points: from about 11 to 14 s little moves (the passenger stares, the map stands still); the close look at
-  the passenger on landing cuts the window at the left edge and drops the island names; the window's island does not
-  read as far or near in the first five seconds as clearly as later.
-- V101: I did not look at every frame around each entrance, only the first 3 s, February to July, and the last leap.
+- V116 weak points: from about 1.5 to 5 s the walker only bows and steps; "Oh." stays up for about three seconds; the
+  hill's trunk is partly off screen until the camera widens (on purpose, so it reads as a hill).
+- `look.py` was not run on either film: it was not found on the Gatekeeper's branch at the path the queue gives.
 
 ## For the Sound designer
-- V120: `motion/V120/bed.py` is a draft of mine: a loping tune that stops when the wheels touch and starts again for the
-  way back, with a cabin chime. Please keep the stop. I did not run `scorecheck.py`.
-- V101: the picture changed, the voice and the timing did not; `motion/V101/bed.py` still fits.
+- V116: `motion/V116/bed.py` is a draft of mine (marimba that totters, cello at each bow, a walking guitar once the
+  elephant stands). A little loud at -13.4 LUFS. I did not run `scorecheck.py`.
+- V120: the timing changed (1.1 s of silence before "Too"); `bed.py` follows it.
 
 ## What failed or was not done
 - I looked at frames and measurements only; nobody watched or heard either film at speed.
-- No fact page was opened for V120; the numbers rest on search results.
-- A new machine needs `fluidsynth`, the two soundfonts, `sonic-pi-samples`, and `mido`, `scipy`, `soundfile`, and
-  `pillow` in `/opt/moody-tools` before a `bed.py` runs. The factory's `setup.sh` failed here when unpacked outside the
-  repository; I installed those packages by hand.
+- A new machine needs `fluidsynth`, `fluid-soundfont-gm`, `musescore-general-soundfont`, `sonic-pi-samples`, and `mido`,
+  `scipy`, `soundfile`, and `pillow` in `/opt/moody-tools` before a `bed.py` runs.
+- `pre-commit run` passed on this shift's text and Python files (ruff, codespell), not on all files.
 
 ## Need from others / for Gus
 - For Gus: V108 is worth posting on 30 December, fifteen years to the day. Open one page for its dates before that.
