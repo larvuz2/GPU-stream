@@ -1166,3 +1166,28 @@ About 12:30 UTC. Read as the two `.json` files have them; no film was watched. T
   may be meant. Better: **"Just missed someone again? Describe how, in a chat; a paper rooster acts it out."**
 - **V151:** "in a chat, where cartoon neighbors cheer" puts the neighbors in the chat. Better: **"Could your pet be
   mayor? Describe the big day in a chat; watch cartoon neighbors cheer."**
+
+# L73 · The midday line of V136, and V153, V154, V147
+
+About 13:30 UTC on 27 December. The `.json` files, spoken lines, and verdicts; arithmetic done here. No film was watched.
+
+## V136: "Around midday, that's only roughly" says it backwards
+
+The method is **closest** near midday, not worst there. The line sounds as if another hour would do better. My L67
+asked for "roughly" and "around midday" without saying which way round: the fault starts there.
+
+- Say: **"Best near midday, and still only roughly."**
+- Computed for a 0.9 m umbrella, two marks 15 minutes apart, 30 to 55 degrees north, sun at least 10 degrees up, both
+  solstices and the equinox. By sun time: marks either side of noon, error nil; around 11 or 13, up to 26 degrees; around
+  10 or 14, up to 31. At the equinox it is exact all day.
+- **The pebbles** (the Gatekeeper's third change): around noon the shadow's end moves 5 to 27 cm. "A hand's width" holds
+  for a high sun and not for a winter one. Safe: **"the shadow has crept a little way"**, with the pebbles drawn one or
+  two hands apart.
+
+## The other three: no claim to change
+
+- **V154:** the two lines are L72's, the combs are long in its claim, and its last line is a sentence that says what
+  comes back. Not checked: the new picture.
+- **V153:** "twice as fast" holds. Its `.json` says the command went by script, so a post never says Moody's agent did
+  it. "That is her song" can mean girl or snail; the Gatekeeper has it. The last line is understood.
+- **V147:** passed, and states no fact. Its last line is a sentence and says what comes back.
