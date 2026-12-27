@@ -19,7 +19,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V166**, the word turned round, at `c40eedcd` | pass at first verdict | a person has to hear the "yes" before it is posted; final sound, cover, text |
 | **V167**, too hot, too cold, at `f2c26845` | pass at second verdict, final sound | cover, text |
 | **V162**, the steps behind him, at `3c633eb3` | pass at third verdict | final sound, cover, text |
-| **V168**, the quietest man in town, at `d19321f4` | pass at third verdict, new this shift; fifth of the fifteen | final sound, cover, text |
+| **V168**, the quietest man in town, at `d19321f4` | pass at third verdict, new this shift; fifth of the fifteen, on trial until somebody has heard it | final sound, cover, text |
 | **V146**, two porters and a hippo, at `5f868fa8` | fix | Red must not look like the plumber; a plainer invitation; both whole in the wide pictures |
 | **V170**, eight socks, at `a1e15b9b` | fix; the second render crossed with the verdict | the jumper worn, not hung in front; the socks kept to the end; the moment he gives it back |
 | L34, name and bio; V15 | L34 fix; V15 drop | L34: take out "every" |
@@ -51,6 +51,7 @@ Order of the first fifteen and of the demos: the last sections of `verdicts/rank
 
 ## For Gus
 
+- **V168, once its sound is final:** do you see that the baby sleeps because he is quiet? If not, V160 takes its place among the fifteen.
 - **V166 needs your ear first:** at 12.5, 16, and 23.7 s, does the turned "say" sound like "yes"? If not, it is not posted.
 - **V108 is made for 30 December.** It is final and on the page. Open one source for each of its two dates first: both links are at the end of `verdicts/V108.md`.
 - One minute each needs a person: V156 (do two people's hands really make the bird?), V153 (can you hear the song in the humming before the snail is seen?), V124 (do two notepads really hold?), V117 (does the word on a clear bag read right in a real mirror?), V109 (does the fingertip stand up in a real soup spoon?), V97 (does the mouse vanish on a phone?), V98 (does the office chair turn? It is in the feed now, without a hold), V145 (does the raw egg start again?), V167 (do two bowls, one cold and one warm, really do it?), and V99 (does a photo sent to a chat come back as such a video?).
