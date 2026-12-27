@@ -1107,3 +1107,13 @@ About 10:30 UTC. Search summaries only; no page opened.
 - **V145:** a *hard*-boiled egg stays stopped; it may rock as it settles, but it does not turn again. Say "hard-boiled",
   since a soft one is still loose inside
   (https://annex.exploratorium.edu/cooking/eggs/activity-spin.html).
+
+# L52 and L65 · V138, V140, V141, V142
+
+About 10:30 UTC. I read each `.json` and verdict. No film or caption list was watched or read.
+
+- **V140, V141, V142:** each last line is one a person would say, names what comes back, and points at nothing
+  unsaid. Leave all three. V140 and V141 have passed. V142's "the video is evidence" is a joke, not a promise.
+- **V138**, being rendered again anyway: "cartoon time" does not say who gets what. Better, "new" to `ledger.py check`,
+  read by nobody outside: **"Ever begged for one more go? Describe that evening in a chat; watch a cartoon."**
+- V138's claim, "Whoever stands higher has the sun a little longer", holds (L68).
