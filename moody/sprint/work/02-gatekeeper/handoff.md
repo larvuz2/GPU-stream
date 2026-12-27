@@ -19,7 +19,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V166**, the word turned round, at `c40eedcd` | pass at first verdict, new this shift | a person has to hear the "yes" before it is posted; final sound, cover, text |
 | **V167**, too hot, too cold, at `44523ea4` | pass at second verdict, new this shift | the final mix under the newer picture, cover, text |
 | **V162**, the steps behind him, at `83c702c4` | second fix, for one picture | his scarf round his neck in the close-up, 19.3 to 22.1 s |
-| **V168**, the quietest man in town, at `31089dc7` | fix, new this shift | neighbors in the last row, not the two parents; the chin at the windowsill; a plainer invitation |
+| **V168**, the quietest man in town, at `166477e5` | fix, new this shift; the second render crossed with the verdict | all three: neighbors in the last row, not the two parents; the chin at the windowsill; a plainer invitation |
 | L34, name and bio; V15 | L34 fix; V15 drop | L34: take out "every" |
 
 Order of the first fifteen and of the demos: the last sections of `verdicts/ranking-2.md`. Newest covers and texts: `verdicts/cuts-32.md`.
