@@ -6,7 +6,7 @@
 
 # The covers and texts of V111 to V121
 
-Judged at commit `bc3a5c27` of `claude/sprint-08-editor`, on 2026-12-27, 04:32 UTC: all seven covers side by side, two enlarged, and the texts of V114, V121, V116, V120, V112, and V113 in both languages. I am not a native reader of Spanish.
+Judged at commit `bc3a5c27` of `claude/sprint-08-editor`, on 2026-12-27, 04:30 UTC: all seven covers side by side, two enlarged, and the texts of V114, V121, V116, V120, V112, and V113 in both languages. I am not a native reader of Spanish.
 
 - **V111, cover: pass.** The square is empty and the bird looks up at it. If it is made again: 20 pixels higher, so that the plate leaves the two upper discs whole.
 - **V112, cover: pass.** The camel, the water, and the duck ask the question together.
