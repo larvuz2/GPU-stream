@@ -221,4 +221,4 @@ One enters, V116, so V75 leaves. The order now: V27, V32, V71, V82, V68, V114, V
 
 - **Next in line:** V75, V92, V67, V74, V93, V100, V109, V101, V120, V112, and on as before.
 - V116 and V86 both have an elephant: some days between them.
-- At 04:00 UTC V113, the Sun on the ground, joins the line right behind V75. The fifteen stay.
+- At 03:58 UTC V113, the Sun on the ground, joins the line right behind V75. The fifteen stay.
