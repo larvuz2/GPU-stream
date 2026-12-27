@@ -1117,3 +1117,19 @@ About 10:30 UTC. I read each `.json` and verdict. No film or caption list was wa
 - **V138**, being rendered again anyway: "cartoon time" does not say who gets what. Better, "new" to `ledger.py check`,
   read by nobody outside: **"Ever begged for one more go? Describe that evening in a chat; watch a cartoon."**
 - V138's claim, "Whoever stands higher has the sun a little longer", holds (L68).
+
+# L52 and L65 · V138 (mended), V148, V152, V150
+
+About 11:25 UTC. I read each `.json` and verdict, and V152's spoken lines in `film.py`. No film was watched.
+
+- **V138:** passed with "cartoon time". Leave it.
+- **V148:** the line is one a person would say and names what comes back. Leave it.
+- **V152, the last line** (it is going back anyway): "that photo" is the film's, and "type the missing bit" asks the
+  viewer for the film's own answer, not for a story of theirs. Better, "new" to `ledger.py check`, read by nobody
+  outside: **"Who was just outside your favorite photo? Describe them in a chat, get a cartoon."**
+- **V152, the claim:** true for a crop made in LightCraft, which keeps the file as it was (the photo editor page as
+  `main` writes it: every edit is a record beside the photo). A print, or a picture saved already cut, holds nothing
+  beyond its edge. So a post says "a crop can be opened again", never that Moody shows what was outside a photo.
+- **V150, only if the Showrunner revives it:** the Gatekeeper's line starts "Tell a chat", which readers stop at
+  (T43, T45). Same thought, "new" to `ledger.py check`, read by nobody outside: **"Somebody you still miss? Describe
+  the pair of you in a chat, get a cartoon."**
