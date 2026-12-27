@@ -28,7 +28,7 @@ BLOCK = 14.7
 """Until when Blender's window covers the uncut block."""
 TALL, CENTER, RISE = 2.13, 0.6, 11.5
 """The wall views: the height the frame covers, the height at its middle, and the camera's own."""
-CTA = "Which two shapes could never be one? Describe them in a chat, get a cartoon."
+CTA = "Which two shapes could never be one? Describe the pair in a chat for a cartoon."
 LINES = [
     (0.10, "A dog. Now watch him while the thing turns.", "a dog. now watch him|while the *thing* turns", {}),
     (3.20, "So what shape is the thing that throws him?", "so what *shape* is the|thing that throws him?", {}),
@@ -39,7 +39,7 @@ LINES = [
     (15.60, "Push a dog through a block one way,", "push a *dog* through|a block one way,", {}),
     (18.40, "and a bone through it the other.", "and a *bone* through|it the other", {}),
     (21.40, "Two lamps. The dog gets a bone.", "two lamps.|the dog gets a *bone*", {}),
-    (23.80, CTA, "which two shapes could never|be one? describe them in|a chat, get a *cartoon*", {"size": 48, "until": 28.0}),
+    (23.80, CTA, "which two shapes could never|be one? describe the pair|in a chat for a *cartoon*", {"size": 48, "until": 28.0}),
     (28.15, "moody dot tools.", "*moody.tools*", {"size": 76, "until": END}),
 ]
 

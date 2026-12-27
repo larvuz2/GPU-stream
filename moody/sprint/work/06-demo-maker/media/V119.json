@@ -18,7 +18,7 @@
       "source": "https://moody.tools/blender-online/ (read as moody/web/src/site/content/engines.ts on main; the live page was not opened). The window shown is Blender 4.0.2 on the sprint's own machine, opened by the sprint's script, not by Moody's agent."
     },
     {
-      "text": "Describe them in a chat, get a cartoon: a chat makes a cartoon from a message.",
+      "text": "Describe the pair in a chat for a cartoon: a chat makes a cartoon from a message.",
       "source": "https://moody.tools/ai-video-maker/ (the page was not opened in this shift)"
     }
   ],
@@ -29,7 +29,7 @@
   ],
   "cta": {
     "angle": "question",
-    "words": "Which two shapes could never be one? Describe them in a chat, get a cartoon.",
+    "words": "Which two shapes could never be one? Describe the pair in a chat for a cartoon.",
     "at": 23.8
   },
   "seconds": 29.6,
