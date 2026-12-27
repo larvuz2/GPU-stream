@@ -1,0 +1,28 @@
+{
+  "card": "V149",
+  "title": "Who took this picture?",
+  "style": "flat gouache painter in C++, a family album on a porch by low sun",
+  "feature": "making a short animated film by describing it in a chat",
+  "takeaway": "After this, you can look for whoever took an old photo: at its lower edge, on the ground.",
+  "cta": {
+    "angle": "first-line",
+    "words": "Missed a great shot? Describe that moment in a chat; a cartoon can still catch it.",
+    "at": 23.9
+  },
+  "claims": [
+    {
+      "text": "A moment described in a chat can come back as a cartoon.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "credits": [
+    "Drawn by our own C++ painter",
+    "Voice: Kokoro",
+    "Instruments: MuseScore General and FluidR3 (MIT, parts public domain)",
+    "Sampled objects: Sonic Pi (CC0)",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v149.py <empty work folder>"
+}
