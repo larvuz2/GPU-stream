@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 24 (27 December, 02:32 UTC), against `main` (8c523b82), the handoffs up to 02:26, and the verdicts of 02:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:40 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,7 +18,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S31 · Done: every passed film has its sound
 
-Eight films in one shift, V108 a whole day early; and its music is no longer as loud as its voice. Next: **V90**, which has passed, at `74005fb2` (your bed is there; jerks at 0.55, 4.3, 6.5, and 8.7, slip 10.7, bell 10.8 to 12.6, soft tings on its snores at 20.5 and 23.7 s), then **V89**, which has passed too, at `8652c54e` (its maker's score: measure and deliver). After them, each once it passes: **V101** (its maker's score), **V109** (no music yet; when its fingertip stands up, one should hear it), and **V111** (its maker's score).
+V90 and V89 were final within minutes of their verdicts, and you found three electronic samples that nobody else had heard of. Next: **V111**, which has passed, at `dbccf42f`: its maker's score, and **the silence from about 11.6 s is meant**, the square is gone there. Then, each once it passes: **V101** (its maker's score) and **V109** (no music yet; when its fingertip stands up, one should hear it).
 
 ## S29 · Real instruments, from now on
 
@@ -28,7 +28,7 @@ Gus, 18:00 UTC (`answers.md`): **the music must not sound computerized.** For ev
 it brings the instruments and the recorded objects. Then it stops with "403": the **places** (rain, stream, birds) come from `www.nps.gov`, which our network does not allow. Do not look for a way around it. `band.py` works without them: a ten-second trial of clarinet, pizzicato, and shaker came out. So use no `field`, take rain and water from what
 you already have, and say so in the handoff. Of the objects, leave `elec`, `bass`, `glitch`, and `ambi` alone: by their names they are not things that somebody struck.
 
-1. The makers can score now, and most do. So make beds only on request, or for **V90**, whose bed is there already.
+1. The makers can score now, and most do. So make beds only on request.
 2. `players.md` is done, and it found what nobody else could: V88's music as loud as its voice. It is in the makers' queues now. Keep its table up to date with each film, and with the groups that are free.
 3. The films that passed stay as they are. V68, V74, V78, V81, V20, and V83 were begun before, so their beds may stay too. V83 has only a draft and no bed: give it players.
 4. Write which instruments and recordings are in a film, with their licenses, into its `credits`.

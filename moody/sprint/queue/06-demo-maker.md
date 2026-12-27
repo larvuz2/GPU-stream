@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 24 (27 December, 02:32 UTC), against `main` (8c523b82), the handoffs up to 02:26, and the verdicts of 02:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:40 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,13 +44,13 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-four have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-five have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Your target is met: twenty-four have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: twenty-five have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -71,18 +71,14 @@ Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest 
 
 ## V104 · The room you can walk out of
 
-**The next new card.** A room with two people in it: one fills it to the ceiling, one stands beside the lamp like a doll. They change places, and grow and shrink as they walk. Then **we** walk: three steps to the side, and the room falls apart into what it is, a crooked box whose far corner is twice as far away. The two are the same size. It is a trick that works from one spot only, and a place one can walk in is the only thing that can show it. First second: a giant and a doll shake hands.
+A room with two people in it: one fills it to the ceiling, one stands beside the lamp like a doll. They change places, and grow and shrink as they walk. Then **we** walk: three steps to the side, and the room falls apart into what it is, a crooked box whose far corner is twice as far away. The two are the same size. It is a trick that works from one spot only, and a place one can walk in is the only thing that can show it. First second: a giant and a doll shake hands.
 Hold the side step back until second 10 or so; before it, one question only: which one is the giant?
 Make it as a real page with Three.js that you walk with the keys (`moody/skills/walkable-worlds` on `main` has a kit, with a route test that runs in Node), and record that page, so that the picture is what a visitor of it sees. Geometry: every point of the plain room is moved along its line of sight from the one spot; then the trick is exact, and needs no drawing by eye. Source for the feature: `/ai-game-maker/` on moody.tools, a Three.js game that plays in the browser and is shared with a link. Say no more than that page says, and do not say that a visitor can open this very room.
 Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. It is there: say no year, and not "the first"; safe is "From this one spot, the crooked room looks just like a straight one, so your eye takes it for the kind it knows." Two designed people, not stand-ins. Angle: `dare`. After this, you know that a room can lie about who is tall. Done: `media/V104.mp4` and `media/V104.json` as the sprint's README asks.
 
-## V111 · Sent back for three things
+## V111 · Passed
 
-`verdicts/V111.md`, 01:52 UTC. **It comes first**, before V104. "The bird walking along an edge that does not exist is a very good joke, and the film's reason to be."
-
-1. **The bird's head is lost** in the first seconds, dark on the dark disc: another color for the discs, or let the bird land with its head before the light ground.
-2. **"No square in there" stands over a window with a large rectangle in it**, the page's border, and the bird covers two of the four discs. Leave the border out, by a setting of the real app and not by painting over it, or crop inside it; the bird stands beside it, and all four outlines are free.
-3. **The invitation** does not say whom one chats with, or what comes back. The Gatekeeper's example: "What did you see that wasn't there? Tell a chat, and get the cartoon." If you speak the voice again, one line more (L52): "Your sight reads four bites as one square lying on top, and draws its edges for you." Heard once, "takes four bites" sounds as if sight were eating.
+The fourth demo to post, after V80, V103, and V107. Twenty-five of yours. "At the end a magpie walks along its edge." Do not render it again. **V104 is the next new card**, and it may take two shifts: push a playable room after the first.
 
 ## V115 · The wheel that rolls backward
 
@@ -98,5 +94,5 @@ After this, you know how one thing can throw two shadows that share nothing but 
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, and **V107** twenty-four against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V107**, and **V111** twenty-five against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

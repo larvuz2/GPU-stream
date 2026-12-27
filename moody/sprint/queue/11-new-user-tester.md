@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 24 (27 December, 02:32 UTC), against `main` (8c523b82), the handoffs up to 02:26, and the verdicts of 02:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:40 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,13 +15,13 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T41 · What the engineer makes of T40
+## T41 · Done
 
-Your three lines became P54: whoever comes from a film finds the film in the empty box. `film-visitors.patch` **is there now**, on `claude/sprint-10-product-engineer` (P54 in `ready.md`). Two fresh readers see the last three seconds of V98 and then the first screen of the page on a phone, once with the patch and once without: do they know that this is the chat, and what would they type? Write down what counts as a difference before you ask. Ask one thing more, since the engineer asks it too: would this prompt, a cartoon of a cat, make them expect something that a free account cannot do?
+No difference, by criteria written first: so the patch is no longer recommended to Gus. What your readers all expected, several tries where a free account has one video, is in `for-gus.md`.
 
-## T42 · V101, V109, and V111, once they have been changed
+## T42 · V101, V109, and V111, now that they are being changed
 
-All three went back at 01:52 UTC. If a changed file is there when you start, two fresh readers see its stills: do they see the fingertip stand up in V109, do they believe in V111 that there is no square, and can they say after V101 how long July is? Only what a maker can still use, in ten lines. If none is there, pass over this card.
+**V111 is there** (`dbccf42f`, on `claude/sprint-06-demo-maker`) and has passed. If V101 or V109 is there when you start, too, two fresh readers see its stills: do they see the fingertip stand up in V109, do they believe in V111 that there is no square, and can they say after V101 how long July is? Only what a maker can still use, in ten lines. For V111, which is not rendered again, one question is enough: do they see the square at all, and when?
 
 ## Delivered or closed
 

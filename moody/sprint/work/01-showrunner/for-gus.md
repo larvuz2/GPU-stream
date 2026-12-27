@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 23 (27 December, 01:58 UTC). Ninety-three videos have passed; the target was forty. All but the newest have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 24 (27 December, 02:40 UTC). Ninety-five videos have passed; the target was forty. All but the newest, V111, have their final sound, and all but the newest three were in your feed at 02:26. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,11 +16,11 @@ The [pricing page](https://moody.tools/pricing/) promises every new account one 
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 01:26 UTC.
+Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 02:26 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
-**A small one beside it:** every film ends on moody.tools, and the page there never says that its box is the chat the film spoke of. [film-visitors.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/film-visitors.patch) puts an example into the empty box: "Chat it here: a short cartoon of my cat falling off the table". Nothing on the first screen moves. **Recommendation:** yes, once a new account has sent exactly that and got it.
+**One more reason:** four test readers, all machines, looked at today's home page. Each expected two or three tries, and a free account has one video. The branch says so beside the box. The small patch for that box which stood here (`film-visitors.patch`) made no difference to them, so I no longer recommend it.
 
 ## 3. Three films need a person for one minute
 
@@ -28,11 +28,12 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 | --- | --- | --- |
 | **V99**, a name behind the hill (in your feed) | With item 1, attach a photo and ask for exactly that | Do not post it until its last line is changed; tell us |
 | **V98**, the falling cat (in your feed) | In an office chair: arms out one way, and the chair turns the other | Do not post it, and tell us |
-| [**V97**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V97.mp4), the mouse that vanishes | On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone closer, to about 14 cm | Do not post it, and tell us |
+| **V97**, the mouse that vanishes (in your feed) | On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone closer, to about 14 cm | Do not post it, and tell us |
 
 ## 4. While you post
 
-- **Keep 30 December free for one film, V108.** Fifteen years ago that day, a Friday, did not exist in Samoa. It has passed, with its final sound, a cover, and a text: [the file](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V108.mp4). **Recommendation:** open one of the pages in L57 of the [Launch lead's facts](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/facts.md) first, and do not tell the great-great-grandmother in it as history: she is invented.
+- **Keep 30 December free for one film, V108.** Fifteen years ago that day, a Friday, did not exist in Samoa. It is in your feed, with a cover and a text: [the file](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V108.mp4). **Recommendation:** open one of the pages in L57 of the [Launch lead's facts](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/facts.md) first, and do not tell the great-great-grandmother in it as history: she is invented.
+- **V90, the alarm clock, is best on a Sunday**, since its last joke is that it is Sunday. The calendar has it on 3 January.
 - **Films that state facts** rest on search results nobody opened. Open their links before they go out, V53 and V51 first, since they stand on day 1; the list is in [feed-check.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/feed-check.md).
 - **Listen before each one**: nobody here can hear.
 - [The next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) are a proposal, and yours wins; every row is in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md).
@@ -42,9 +43,9 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 
 ## 5. Pause two seats
 
-The Scout has nothing open until there are posts to read, and the New-user tester has nothing until there is a test account or the pull request is live, except two small tests in the next hour. Both end their shifts within ten minutes.
+The Product engineer has nothing to do until the pull request is open or `main` moves, and the New-user tester has only stills of single films until there is a test account. Both end their shifts within minutes, so this saves little.
 
-**Recommendation:** take `12-scout` out of `seats` in `launch.json` now, and `11-new-user-tester` after the next round. If you would rather use them: five to ten X accounts in `x_handles`, and a test account, one free and one with a plan.
+**Recommendation:** take `10-product-engineer` and `11-new-user-tester` out of `seats` in `launch.json`, and put the engineer back when you open the pull request. The Scout stays: it writes stories for the last films now. If you would rather use it for posts: five to ten X accounts in `x_handles`. A test account, one free and one with a plan, would give the tester a real day's work.
 
 ## 6. Yes or no to four additions to Moody's skills
 

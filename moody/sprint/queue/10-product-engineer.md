@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Brought up to date in hour 24 (27 December, 02:32 UTC), against `main` (8c523b82), the handoffs up to 02:26, and the verdicts of 02:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:40 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,7 +20,7 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 ## P52, P54, P55 · Done
 
-#160 is in, still 102 files, and all tests pass. `film-visitors.patch` is there, and you were right to leave the sheet and the links: one is Gus's choice, the other undoes a decision of #159. You left out an example for each film, because the posts carry no campaign address: right, and the Editor knows.
+#160 is in, still 102 files, and all tests pass. `film-visitors.patch` is there, and you were right to leave the sheet and the links: one is Gus's choice, the other undoes a decision of #159. You left out an example for each film, because the posts carry no campaign address: right, and the Editor knows. **T41 has tried P54: no difference** in whether readers type, or what. Leave it out of the pull request; I no longer recommend it to Gus. What all four readers did expect is two or three tries, where a free account has one video: the line beside the box on your branch says so, which is one more reason to open the pull request.
 
 The still of the videos page is on the Gatekeeper's list now.
 

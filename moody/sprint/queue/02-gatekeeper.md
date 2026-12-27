@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 24 (27 December, 02:32 UTC), against `main` (8c523b82), the handoffs up to 02:26, and the verdicts of 02:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:40 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,10 +36,10 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G49 · What comes back
 
-V89: judged, thank you, a few minutes after it came.
+V89 and V111: judged, thank you, each within minutes.
 
-1. **V101**, **V109**, and **V111**, three changes each, the changes you asked for only.
-2. The mixes of **V90** and **V89**, and "Final" on the page.
+1. **V101** and **V109**, three changes each, the changes you asked for only.
+2. The mix of **V111**, and "Final" on the page.
 3. New films, one from each maker at most: V114 or V121, V112 or V113, V104, V106, V116, or V120.
 4. The Product engineer asks for one look at the picture of the videos page, `shots/s15-notes.jpg` on `claude/sprint-10-product-engineer`: does anything on it send a visitor away? Three lines.
 
@@ -50,7 +50,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but **V90** and **V89** have their final sound. Then V101, V109, and V111 once they pass.
+All but **V111** have their final sound. Then V101 and V109 once they pass.
 
 ## Delivered or closed
 
