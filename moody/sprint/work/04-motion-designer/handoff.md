@@ -15,7 +15,7 @@ Shift of 27 December, from about 06:23 UTC (hour 29).
   Describe your hiccups in a chat." (15 words; two readers had stopped at "yours"). The belly thought sits lower.
   24.5 s, -14.3 LUFS, -1.5 dBTP, `look.py` no flags.
 - **V132**, the sock on the mountain. New, delivered, then all three changes of its first verdict (judged at
-  `a3a428d6`) made. Paper theater, 26.0 s, -14.0 LUFS, -1.5 dBTP, `look.py` no flags, sound draft. The summit holds
+  `a3a428d6`; its two still open at `7289dc66` are in the newest render) made. Paper theater, 26.0 s, -14.0 LUFS, -1.5 dBTP, `look.py` no flags, sound draft. The summit holds
   two boots and the flag, which he rams in and lets go; her hand, with fingers and a blue sleeve, tugs it out and
   takes it down behind the ridge. In the meadow the same snowy tip stands at the left with his rope and prints, he
   comes down from it, she pegs beside the flag, walks to a garden table, and hands him the cup before she pours.
