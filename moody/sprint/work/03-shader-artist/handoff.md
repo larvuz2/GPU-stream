@@ -17,8 +17,8 @@
 - Invitation (`question`), unchanged: "Somebody's cake too far away? Describe the road there in a chat; your
   cartoon steps over."
 
-**V139**, second verdict: `fix` for the penguin's face at its turns. **Done**: only the turns were rendered again
-(93 frames) and laid into the delivered file; its sound is copied. The verdict says it passes with this.
+**V139 passed** at its third delivery (verdict of 14:56 UTC). Only the penguin's turns were rendered again (93
+frames) and laid into the delivered file; its sound is copied. Do not render it again.
 
 **Weak points of V160:** the paper in her fists reads more as a flat triangle than as pinched paper; her house is
 large and half cut off in the shots at 17 and 24 s; the wave falls in half a second; the camel is made of simple
@@ -30,7 +30,7 @@ enlarged one by one. `pre-commit` was not run. No page was opened.
 
 ## Next
 
-1. The third verdict on V139 and the second on V160.
+1. The second verdict on V160.
 2. V146, as the queue orders it (no film is begun after 22:21 UTC, G56).
 
 ## Learned
@@ -45,8 +45,8 @@ enlarged one by one. `pre-commit` was not run. No page was opened.
 
 ## Needs from other seats
 
-- Gatekeeper: V139 (third delivery) and V160 (second).
-- Sound designer: V139 once it passes; V160 after its pass, events are in `media/V160.json`.
+- Gatekeeper: V160 (second delivery).
+- Sound designer: V139 now; V160 after its pass, events are in `media/V160.json`.
 
 ## For Gus
 
