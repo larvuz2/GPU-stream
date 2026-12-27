@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:40 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -74,9 +74,20 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 **The trap:** give the circle its four points where the square has its corners, or all five lean like old gravestones (`keys/stories-11/blend.ts`). The bodies are the app's; faces, arms, and legs are drawn over them. Safe: "Blend draws the steps between two shapes." **Not a word about people or families**: said aloud it is a sermon. Angle: `swap`.
 After this, you know what Blend does: it draws the steps between two shapes. Done: `media/V159.mp4` and `media/V159.json` as the sprint's README asks.
 
-## After V159
+## V165 · The photo that was nobody
 
-The Scout is asked for two more for you (K45), and they become cards from V165 on. Fetch this page again once V159 is delivered. If there is none, three lines and stop: a passed film is closed, and is not rendered again.
+**After V159, or before it if V159 is not begun.** PhotoCraft, Spot Healing Brush, tried in the real app. `stories-16.md` on `claude/sprint-12-scout`, 1: all of it first, with `keys/stories-17/smooth.py`. First second: a flash, a face full of freckles that blinks, one large mole; in the window beside him a dummy in a red hat, and nobody mentions it. The photo comes out, he holds a thumb over the mole: better. Then the photo as large as the picture, and a ring. Pop, the mole. The freckles, faster and faster. The scar. He leans in again: **the nose.** "Perfect!" About second 13: a counter, the passport beside his face, her eyes go left, right, left. "That is not you." She looks at the photo, at the dummy next in the line, and beams. Last: the dummy at an airplane window, and below, behind the fence, he draws his freckles back in, one by one.
+**Three readers:** all told it whole, and nobody foresaw the dummy. All three asked how it got there: so it stands next in the line, a label on its foot, set down with the luggage.
+**The trap:** near an eye the brush brings a white fleck along; keep mole and scar away from eyes and eyebrows, or dab again. The healing is the app's own output; say so in the `.json`, and never that Moody's agent did it. Safe: "The Spot Healing Brush fills a spot from what is around it." The line about passport photos waits for the Launch lead (L78): look at `facts.md` before you speak it. **Freckles and moles are nothing to be ashamed of**, and his glad face at the end says so. No country, no flag, nobody is a suspect. The eyes stay glad when the mouth is gone. A week from V143, V130, and V99. Angle: `callback`; the Scout's line shares four words with an earlier one, so turn its middle.
+After this, you know what a healing brush does, and why not to use one on a passport photo. Done: `media/V165.mp4` and `media/V165.json` as the sprint's README asks.
+
+## V166 · The word turned round
+
+After V165. SoundCraft, Reverse. `stories-16.md`, 2: all of it first, with `keys/stories-16/reverse.py`. "Say, can he stay?" asks a very small girl, and behind her the door is filled by a walrus. "No," says the newspaper, three times, and never comes down. Then he looks for his glasses, which are on his forehead: "Say... where are my glasses?" A red light by her knee. SoundCraft, large: a thin hiss and a thick sound that fades; one click, and it lies the other way round. "Can he stay?" **"Yes," says his own voice.** He lowers the paper, sees the walrus in his slippers, and has to laugh. Then he holds the machine to her. Last: a warm window, "Who walks him when it rains?", "Yes!" says her voice, and she stands in the rain with a delighted walrus.
+**Three readers:** two told it whole for certain, and nobody foresaw the father's answer. Two asked how her word got in there: show him record her.
+**It lives by one sound, and nobody here can hear it.** Start from "say", never from "yes". Four computer voices passed a recognizer, `am_michael`, `am_fenrir`, `bm_george`, and `bf_emma`; `af_heart` failed. Use two of those, reverse them in the real app, leave a silence round each, and write under "For Gus" that it needs an ear before it is posted. If it does not pass the recognizer in your render either, stop and take another card.
+**A "yes" made from a voice is a forgery, so it stays a joke:** he hears it at once, laughs, and pays her back. She plays it to nobody else; no money, no signature, no word about copying voices. Safe, once L78 has read it: "Record 'say', play it backward, and it can sound like 'yes'." Never "always". Two weeks from V153 and V103. Angle: `swap`; write your own line.
+After this, you can make a recorded "say" answer "yes": play it backward. Done: `media/V166.mp4` and `media/V166.json` as the sprint's README asks.
 
 ## What V143's verdict asks of the next one
 

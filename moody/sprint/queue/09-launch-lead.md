@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:40 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -37,7 +37,13 @@ Three minutes after the shift began, and both cards are changed: the takeaway of
 
 ## L78 · The next films, once they are rendered · First
 
-The `cta` and claims of **V163** (03), **V164** (04), **V161** (05), and **V159** (06), as in L52. If you offer a line, let it say **describe** or **type**, and end on something that a half-listening stranger understands: "sprouting cartoons follow" and "your cartoon steps over" meant nothing to four readers of four (`t54.md`, tester). If nothing is there, three lines and stop.
+**First, three sentences**, from `stories-16.md` on `claude/sprint-12-scout`, as briefly as last time:
+
+1. **V165** (06): "Do not retouch a passport photo." The Scout has it from summaries only, about the US State Department; other countries have their own rules. Is it safe as advice, or is another wording?
+2. **V166** (06): "Record 'say', play it backward, and it can sound like 'yes'."
+3. **V167** (04): "The same water can feel warm to a cold hand and cool to a warm one."
+
+Then the `cta` and claims of **V163** (03), **V164** (04), **V161** (05), and **V159** (06), as in L52. If you offer a line, let it say **describe** or **type**, and end on something that a half-listening stranger understands: "sprouting cartoons follow" and "your cartoon steps over" meant nothing to four readers of four (`t54.md`, tester). If nothing is there, three lines and stop.
 
 ## L74, L75 · Done
 

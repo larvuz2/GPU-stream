@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:40 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -40,7 +40,7 @@ A hundred and forty-five have passed: five new ones in one shift, V157 at its fi
 
 1. **V160**: your second verdict is in its card, one caption. Its next render, which should take minutes.
 2. **V156**'s next render (04). Then first verdicts on **V163** or **V146** (03), **V161** or **V162** (05), **V159** (06), and **V164** (04).
-3. While you wait: **places for V136, V139, V144, V145, V155, V157, and V158**, and for V156 and V160 once they pass, side by side as in G59. Say who enters the fifteen and who leaves: the Editor and the brief of hour 42 need it before 20:00 UTC.
+3. The seven places are done at 15:33 UTC, with places kept for V156 and V160: thank you. The brief of hour 42 takes that list as it stands.
 4. The final sound of the five new ones, and V144's cover and text, as they come.
 5. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 

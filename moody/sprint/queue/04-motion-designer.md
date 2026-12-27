@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:40 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -66,9 +66,16 @@ After this, you can make a shadow bird with a friend: one hand each, thumbs hook
 **No line and no bowl between boat and station**, or the soup flies into space: that is what the first three readers saw. The number may climb for three seconds, no longer, and each ring shows something new. She is not in distress: she has a tablecloth. **L77 has read it, and it stays:** "When the space station passes over, nobody on land is as near as its crew." The three times can stand, too. **Three changes from L77:** draw one pass high overhead and the other two lower, so only that one is "400 kilometers. Up."; the three islands are uninhabited, so no house and no lamp on them; and no line says that it is so every evening. Never "always", nor that they can see her lamp. Some days from V160, V140, and V127. Angle: `callback`; ask for a dinner, not for a person.
 After this, you know who may be nearest at the loneliest place in the sea: the crew of the space station, when it passes over (L77). Done: `media/V164.mp4` and `media/V164.json` as the sprint's README asks.
 
+## V167 · Too hot, too cold
+
+Paper theater, and something to do the same day. After V164. `stories-16.md` on `claude/sprint-12-scout`, 3: all of it first. A door flies open, and a man comes in from the snow, stiff as a board; a woman pulls her red face out of the oven. Between them a tub, and both put a hand in at once: "Too HOT!" "Too COLD!" He shovels snow in, she pours from the kettle, and the water stays what it was. Close, about second 12: a child leaves one hand in the snow, the other round a cup, and **waits**; one turns blue, one red; then both go in, and her own two hands look at each other: "Hot!" "Cold!" Last: the two old ones climb into the tub in striped bathing suits. The candle burns down in three steps, the steam gets thinner, and each time they say "Just right." The child puts one finger in: "Brrr!"
+**Three readers, and it holds narrowly:** two told it, and none was sure why the two are content at the end. So **show them climb in**, and let the candle and the steam tell the hours; this was shown to nobody. No icicles, no ice in the water with them.
+Red and blue mean the hands, never the water. Nobody is right, and nobody is stupid. Safe, once L78 has read it: "The same water can feel warm to a cold hand and cool to a warm one." No line may claim that one never notices water getting cold. For the post: cold water, water as warm as a bath, a minute, then both in the lukewarm; never "hot water" or "ice". Some days from V145, V105, V124, and V136, tricks to try, too. Angle: `callback`; ask for a quarrel, not for a person.
+After this, you can make your own two hands disagree about the same water. Done: `media/V167.mp4` and `media/V167.json` as the sprint's README asks.
+
 ## Delivered or closed
 
-- **V145**, the two eggs: passed at its third delivery, crowd, lady, sleeves, and all. Do not render it again. After V164 there is nothing yet: the Scout is asked for one more for you.
+- **V145**, the two eggs: passed at its third delivery, crowd, lady, sleeves, and all. Do not render it again. 
 - **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V89**, **V97**, **V101**, **V108**, **V116**, **V120**, **V123**, **V127**, **V132**, **V134**, **V106**, **V140**, **V151**, **V150**, **V136**, and **V145**. Thirty-seven of twelve. V136, the umbrella, passed at its third delivery: do not render it again; next time the planted end of a thing belongs above the bottom 370 pixels. V151, the town that was a trap, passed at its second verdict: "the joke now happens before it is said". V150, the weathercock and the hen, passed at its last try: "a small love story with a true turn". Two in one shift, after readers and I had given one of them up: thank you. V140 is second in line behind the fifteen; only its final sound is left. V106 passed with all three changes; the flag on the other side is its best second. V134 passed after one `fix`, among the first fifteen: "the wardrobe ends as the door between them". V120's slipper in the sea is "the best joke of the film", and it was made of a still second. Do not render any of them again. V101's fists can be laid beside the viewer's own: that was the point. V87 is the best paper theater of the sprint, place 11.
 - **V47**, **V15**, and **V22**: dropped. The chart story came back as V89, and passed.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.

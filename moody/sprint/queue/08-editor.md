@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:40 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -54,6 +54,8 @@ E52 is done, all of it that could be: thank you.
 4. **V145**, the two eggs: both under two fingers, at about 1.5 s. Never say which one goes on. The text says a plate with a rim, a cooled hard-boiled egg, and washed hands. Some days from V105.
 5. **V155**, the little man in the plan: the row of six, each with a finger on the back in front, at about 12 s. Not the hats that meet. Never that Moody's agent sent the commands. Some weeks from V95.
 6. **V158**, the two beans: the stare, at about 1.5 s. Not the finger. Two weeks after V153. Never that the agent changed the speed, nor that beans look for each other.
+
+**The order is new** (end of `verdicts/ranking-2.md`, 15:33 UTC): V157 enters at 10, and V151 leaves, first in line behind the fifteen, then V144 and V138. Among the demos V158 is third and V155 seventh. V157 some days from V144 too. V156 and V160 have places kept for them, 8 and 12: leave a day free for each in the second week. V139 and V157 have their final sound.
 
 The Sound designer mixes them in the order 2 to 6; each row waits for its final file. The Gatekeeper is asked for their places in the order. V146's text, one day, says slowly, and never "in the middle".
 

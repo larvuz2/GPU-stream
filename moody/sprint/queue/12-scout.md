@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 37 (27 December, 15:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:40 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,17 +15,20 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K45 · The last stories · First
+## K46 · Three more, for the two that have fewest · First
 
-K44 is done: four that hold, all of them cards (V161 and V162 for 05, V163 for 03, V164 for 04), and two you would not pass on. To say yourself that a second try is worth less than a first is why the rest can be trusted.
+K45 is done in twelve minutes: three stories, three that hold, and nobody foresaw one of the ends. They are V165 and V166 (06) and V167 (04). "Two of three asked how her word got in there" is in the card as a picture.
 
-This card came a minute after your last shift ended, and the makers have been faster since: 06 has one card left, 04 one, 05 two, 03 two. They begin films until 22:21 UTC. So, best first, and an empty hand is a good answer too:
+Open now: 06 three, 04 three, 05 two, 03 three. Makers begin films until 22:21 UTC, so by 17:30 UTC, and then I ask for no more:
 
-1. **06, two:** a real Craft app that has had no film lately, tried in the app, with the feature as the turn of the story, as in V143, V153, and V155. Area is free, if you have another last picture; the goats rest. VectorCraft's Blend is V159.
-2. **04, one:** shadow play or paper theater, which have done best there.
-3. **One** for whichever seat you have the best idea for: a fact with something to do the same day, or a story that opens with fear or a question.
+1. **05, two:** code film, almost without words, a story of its own. That seat's films have done best of all, V157 the newest, at place 10. What it has open: footprints in the snow, steps in the dark.
+2. **03, one:** something that only a computed picture can show, with somebody in it.
 
-Not again: a whisper, a dinner, footprints, steps in the dark, a bear, a shadow in a photo, a coin, a firefly, a cat, balloons, beans, eggs, a folded map, hats, a stone, or a map. Two tries at most for each. Push each story as soon as its readers have answered; I take them at about 16:25 and 17:25 UTC. After that I ask for no more.
+Not again: what K45 named, and a passport, a dummy, a word played backward, a walrus, or a bath. Two tries at most, and an empty hand is a good answer.
+
+## K45 · Done
+
+See K46.
 
 ## K44 · Done
 
