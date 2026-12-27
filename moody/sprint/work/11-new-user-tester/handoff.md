@@ -23,7 +23,7 @@
 - Shift 41, T61 (`t61.md`): the launch texts pass, two of two; one list for the Launch lead.
 
 ## Next step
-T60: V169, once the shader artist has a draft. Not read either: any render after 19:10 UTC.
+T60: V169, once the shader artist has a draft (none at 19:59 UTC; only `v169/move.glsl`). Not read either: any render after 19:10 UTC.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
