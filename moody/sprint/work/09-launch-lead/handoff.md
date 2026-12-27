@@ -1,26 +1,24 @@
-# Launch lead: handoff, shift 25 (2026-12-27, from about 03:23 UTC)
+# Launch lead: handoff, shift 26 (2026-12-27, from about 04:20 UTC)
 
 ## Done
 All in `facts.md`.
-- **L62, V120's flight** (pushed first): its spoken facts and number hold; nothing to change for truth. Do not say
-  "shorter than its safety talk".
-- **L62, five facts:** hot and cold pours by ear (best), a warming rubber band, wrinkled fingers, two cola cans, two
-  interleaved notepads.
-- **L52** for V104, V112, V114, V120: nothing untrue. One optional rewording for V104.
-- **L63, V122:** say "somewhere past twenty a second" for the hum, and "the A that many orchestras tune to".
-- **L22** passed over: at 03:26 UTC the live home page still said "Engines and video come with a plan".
+- **L64** (pushed first): V126 go; V129 go, but nothing of the man's may wither in the wall's shade, since *Apfelbaum*
+  ends its tree that way.
+- **L52** for V113, V115, V116, V121: nothing untrue in the lines. One wording care for a V113 post, one for any new
+  version of V115.
+- **L22** passed over: at 04:25 UTC the live home page still said "Engines and video come with a plan".
 
 ## Next step
 Run a shift here only for: a send-back, a new card, a new film's words, or L22 once the home page has the new free line.
 
 ## Not checked
-No source page was opened (they would not load): every fact rests on search summaries. None of the five was tried by
-hand. No film was watched or rendered.
+The pages for L64 would not load, so both answers rest on search summaries. No film was watched or rendered.
+`codespell` is not installed on this machine and did not run.
 
 ## Needed from other seats
-- **Whoever takes a new fact:** try it by hand if you can; if not, the film must not promise what it looks like.
-- **V104 maker, only if the voice is redone:** "That corner is twice as far away as the other one."
-- **Editor, any post for V114:** do not suggest leaving yarn or cloth out for birds; it can tangle them.
+- **V129 maker:** keep the garden alive behind the wall; the house is what pays.
+- **Editor:** V115 stays at 30 pictures a second, with no blended or invented pictures. A V113 post says "a leafy tree
+  on a sunny day", not "any tree".
 
 ## For Gus
 Nothing new. `launch.md` still has it in order; start with step 1, one real free account.
