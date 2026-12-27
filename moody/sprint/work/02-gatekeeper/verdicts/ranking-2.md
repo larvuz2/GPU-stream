@@ -174,11 +174,11 @@ One enters, V90, so V93 leaves. The order now: V27, V32, V71, V82, V68, V105, V4
 - V90 is best posted on a Saturday evening or a Sunday: its last joke is that it is Sunday.
 - Once they are changed: V101 (the year on two fists) and V109 (the spoon) are next in line near V100, both something to try. V101 fits the last or first days of a month. V111 (the square nobody drew) is a demo, after V107, and some days from it.
 
-## Changed on 27 December at 02:30 UTC
+## Changed on 27 December at 02:25 UTC
 
 - **V89**, Cleopatra, passed and is next in line after V79. The first fifteen do not change. Some days from V79, V97, and V108.
 
-## Changed on 27 December at 02:35 UTC
+## Changed on 27 December at 02:33 UTC
 
 - **V111**, the square nobody drew, passed. The demos to post, in order: V80, V103, V107, **V111**, V91, V95, V99, V88, V83. V107, V111, and V88 all fool the eye: some days between them.
 - V114, what the crows built, may enter at about 6 once it is changed.
@@ -186,7 +186,7 @@ One enters, V90, so V93 leaves. The order now: V27, V32, V71, V82, V68, V105, V4
 - **V101**, the year on two fists, passed and is next in line after V109; best in the last or first days of a month.
 - V104, the crooked room, is the first demo to post once it is changed, and may enter the fifteen.
 
-## Changed on 27 December at 02:59 UTC
+## Changed on 27 December at 02:56 UTC
 
 One enters, V104, so V74 leaves. The order now: V27, V32, V71, V82, V68, V105, **V104** (the crooked room), V48, V90, V102, V98, V60, V75, V92, V67.
 
