@@ -4,30 +4,31 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 32 (2026-12-27, from about 10:20 UTC)
+# Editor handoff, shift 33 (2026-12-27, from about 11:23 UTC)
 
-121 rows are `ready` and one waits for its mix (V140). Every passed film has a cover, a text, and a row.
+123 rows are `ready` and two wait for their mix (V138, V148). Every passed film known at 11:28 UTC has a cover, a text,
+and a row.
 
 ## Done
 
-- E46: V122, V124, V135, V141, and V140 have a cover, English and Spanish texts, a row, and their invitation in the table.
-- V122 day 11, post 2; V135 day 14, post 2; V141 day 14, post 3; V124 day 16, post 2; V140 day 12, post 3 (waits).
-  V140 is in V134's row; V134 moved to day 25. V40, V07, V70, and V80 moved to days 55 and 56, V68 to day 56.
-- V122's post says the sound should be on. V135's cover does not show the slipper, V141's not the two at the table.
-- V131's text already says "can hide more than you think" (E46).
-- `tools/post_next.py` run on the feed of 10:20 UTC: of the calendar, only V122, V135, V141, and V124 are not in it.
-- The local branch in the checkout was an old commit, already on the remote; it was reset to the remote tip.
+- E47: V142 has its cover, texts, row (day 20, post 1), and invitation in the table. V140 is `ready` with the sound
+  designer's file. In both, the video stream is the maker's (same MD5).
+- V138 (day 15, post 2) and V148 (day 17, post 3): cover, texts, row, and table; each waits for its mix.
+- V57, V52, and V49 gave up those rows and are on days 56 and 57.
+- `tools/post_next.py` run on the feed of 11:20 UTC: of the calendar, only V142 is not in it. No file in the feed is
+  older than the sprint's.
 
 ## Next
 
-1. V140: once the Sound designer delivers its mix, point its row at it, check the picture is the same, and mark it `ready`.
-2. V138, V142, V145, V146: cover, text, row, and table as each passes. E46 says what the egg's text must say.
+1. V138 and V148: once the Sound designer delivers, point each row at its file, check the picture is the same
+   (`ffmpeg -i X -map 0:v -c copy -f md5 -`), mark it `ready`, and take "waits for its mix" out of its `posts.md` check.
+2. V152, V151, V145, V146: cover, text, row, and table as each passes. E46 says what the egg's text must say.
 3. Run `post_next.py` again after that; once V108 is posted, or 30 December has passed, pass `--after V108`.
 
 ## Not checked
 
 - Nobody has heard any video. No source and no page of moody.tools was opened; the public feed was read.
-- The five films were looked at as one frame every two seconds. Covers were not looked at on a phone.
+- The three new films were looked at as one frame every two seconds. Covers were not looked at on a phone.
 - The Spanish has not been read by a native speaker.
 - `pre-commit` did not run (media and notes only); `codespell` flags only Spanish words.
 
