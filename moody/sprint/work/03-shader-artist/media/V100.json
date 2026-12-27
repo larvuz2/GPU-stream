@@ -1,0 +1,48 @@
+{
+ "card": "V100",
+ "title": "The Moon is as big as a pea",
+ "style": "Shader film: a child hides a huge rising Moon behind a pea, and again when it stands high and looks small",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you can prove that the rising Moon is no bigger.",
+ "cta": {
+  "angle": "dare",
+  "words": "Got a pea? Tell a chat, and get a Moon film.",
+  "at": 24.65
+ },
+ "claims": [
+  {
+   "text": "At the end of an outstretched arm one pea covers the Moon, low or high, with one eye shut.",
+   "source": "L51 in facts.md on claude/sprint-09-launch-lead: https://en.wikipedia.org/wiki/Moon_illusion (about 0.52 degrees wide; a 7 to 8 mm pea covers it at 45 to 70 cm, arithmetic). No page was opened"
+  },
+  {
+   "text": "The Moon is no bigger low down than high up.",
+   "source": "L51: https://science.nasa.gov/earth/moon/the-moon-illusion-why-does-the-moon-look-so-big-sometimes/ and the page above. No page was opened"
+  }
+ ],
+ "credits": [
+  "Painted with 2D distance functions; no code taken.",
+  "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Wind, crickets, and the pop are made in v100/make.py; no recording and no music."
+ ],
+ "seconds": 30.0,
+ "sound": "draft",
+ "events": {
+  "the pea covers the Moon": "1.15",
+  "the pea peeks off and back": "2.7 to 3.8",
+  "cut to the child, the arm comes up": "4.0 to 4.9",
+  "the child blinks": "6.1",
+  "cut to the sky, the pea leaves": "7.6 to 8.4",
+  "the ring is drawn round the low Moon": "8.0 to 9.2",
+  "a bat crosses the Moon": "8.7 to 10.3",
+  "the view tilts up, the Moon climbs and whitens": "10.0 to 14.2",
+  "the ring travels up": "14.9 to 16.9",
+  "the ring fits": "16.9 to 17.8",
+  "the pea covers the high Moon": "18.7 to 19.6",
+  "a last peek": "21.9 to 23.5",
+  "cut to the child": "24.6",
+  "invitation": "24.65 to 27.6; moody.tools on screen from 26.3",
+  "the pea goes into the mouth, a pop": "25.3 to 26.25",
+  "both eyes open, a grin": "27.3 to 27.9"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v100/make.py --scale 0.8"
+}

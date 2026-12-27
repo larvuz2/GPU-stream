@@ -151,6 +151,19 @@ void pea(inout vec3 c, vec2 p, vec2 at, float r, vec3 light) {
     paint(c, k, d);
 }
 
+// A bat that crosses the low Moon while the ring is drawn.
+void bat(inout vec3 c, vec2 p) {
+    if (T < 8.7 || T > 10.3) return;
+    float u = (T - 8.7) / 1.6;
+    vec2 q = p - vec2(mix(1180.0, -100.0, u), 800.0 - 190.0 * u + 26.0 * sin(u * 17.0));
+    float flap = sin(T * 24.0);
+    q.x = abs(q.x);
+    float wing = cap(q, vec2(8, 0), vec2(48, -20.0 * flap), 13.0, 9.0);
+    wing = min(wing, cap(q, vec2(48, -20.0 * flap), vec2(92, 8.0 - 34.0 * flap), 9.0, 1.0));
+    float body = min(oval(q, vec2(0, 4), vec2(13, 22)), cap(q, vec2(6, -14), vec2(11, -28), 5.0, 1.0));
+    paint(c, col(0x0b0d22), min(wing, body));
+}
+
 // The roofs below the child's window and the sill, with the bowl the pea came from.
 void sill(inout vec3 c, vec2 p, float u) {
     p.y -= 260.0 * u;
@@ -242,6 +255,7 @@ vec3 eyeView(vec2 p) {
     village(c, p, u);
     sill(c, p, u);
     ring(c, p);
+    bat(c, p);
     vec2 at = peaAt();
     if (at.y < 1750.0) {
         hand(c, p, at);

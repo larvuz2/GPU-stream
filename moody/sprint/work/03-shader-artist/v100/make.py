@@ -53,14 +53,6 @@ def font(name: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(path, size)
 
 
-CAPTION, ADDRESS, SMALL = font("Archivo Black", 54), font("Archivo Black", 72), font("Archivo Black", 40)
-
-
-def ramp(t: float, on: float, off: float, fade: float = 0.2) -> float:
-    """Opacity of something shown from `on` to `off` seconds."""
-    return max(0.0, min(1.0, (t - on) / fade, (off - t) / fade))
-
-
 CAPTION, ADDRESS = font("Archivo Black", 54), font("Archivo Black", 72)
 
 
