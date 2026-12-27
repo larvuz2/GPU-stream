@@ -388,7 +388,7 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - **Next in line:** V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - V159, V161, V163, and V164 are with their makers. V161, V163, and V164 may enter once they pass; nothing changes before.
 
-## Changed on 27 December at 16:43 UTC
+## Changed on 27 December at 16:41 UTC
 
 **V161 has passed and enters at place 11, so V129 leaves.** The order now:
 
@@ -404,7 +404,7 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 
 **Keep apart:** V161 some days from V148 and from anything else with snow. V159 at least a week from V158: both are about two who do not meet.
 
-## Changed on 27 December at 16:49 UTC
+## Changed on 27 December at 16:44 UTC
 
 **V163 has passed and enters at place 9, so V105 leaves.** The order now:
 

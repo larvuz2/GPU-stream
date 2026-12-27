@@ -6,7 +6,7 @@
 
 # The covers and texts of V156 and V160, and two covers made again
 
-Judged at commit `ae36b6f0` of `claude/sprint-08-editor`, on 2026-12-27, 16:28 UTC: the four covers side by side, and the English texts beside the verdicts. I read the Spanish only for sense, and saw no cover on a phone.
+Judged at commit `ae36b6f0` of `claude/sprint-08-editor`, on 2026-12-27, 16:27 UTC: the four covers side by side, and the English texts beside the verdicts. I read the Spanish only for sense, and saw no cover on a phone.
 
 **All four covers and both texts pass.**
 
