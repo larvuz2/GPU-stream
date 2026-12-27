@@ -23,6 +23,6 @@
   ],
   "seconds": 30.0,
   "sound": "draft",
-  "mix_note": "The celesta from 22 s plays one note a page and rises with the shadow's arm: keep it on those times. Keep it under the voice from 23.9 s.",
+  "mix_note": "From 19.8 s the celesta and the paper play once a page, slow and then eight a second, on the shadow's arm: keep them on those times, and under the voice from 23.9 s.",
   "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v149/make.py --factory <moody/sprint/factory/tools> --reader <read_aloud.py>"
 }

@@ -37,7 +37,8 @@ static int CL = 0, CT = 0, CR = W - 1, CB = H - 1;
 static float T = 0, CX = 540, CY = 960, Z = 1, K = 1, HK = 1;
 static V HA{870, 900}, HD{870, 900};
 static V O{0, 0};
-static V S(V p) { p = O + p * K; if (HK != 1) p = HD + (p - HA) * HK; return {540 + (p.x - CX) * Z, 960 + (p.y - CY) * Z}; }
+static float SX = 1, HINGE = 0;
+static V S(V p) { p = O + p * K; p.x = HINGE + (p.x - HINGE) * SX; if (HK != 1) p = HD + (p - HA) * HK; return {540 + (p.x - CX) * Z, 960 + (p.y - CY) * Z}; }
 static const C INK{.17f, .13f, .2f};
 
 // Fills a polygon given in screen pixels, four scan lines to a pixel.
@@ -285,7 +286,6 @@ static void photo(float x, float y, float k, int kind, int who, int seed, float 
     if (kind == 1) {
         box(-5, 300, 1005, 440, rgb(0x2f93a8), 0);
         for (int i = 0; i < 9; i++) line({i * 130.f - 30, 340.f + 40 * (i % 3)}, {i * 130.f + 40, 340.f + 40 * (i % 3)}, 5, 5, WHITE);
-        oval({850, 130}, 70, 70, rgb(0xfff0b0));
     } else if (kind == 2) {
         box(120, 90, 880, 440, rgb(0xc25c48), 4);
         poly({{90, 100}, {500, -40}, {910, 100}}, rgb(0x7a3a3a), 4);
@@ -305,7 +305,10 @@ static void photo(float x, float y, float k, int kind, int who, int seed, float 
     auto jx = [&](int i) { return seed ? (hash(float(seed), float(i)) - .5f) * 170 : 0.f; };
     auto jy = [&](int i) { return seed ? hash(float(seed), i + 9.f) * 90 : 0.f; };
     if (kind == 3) {
-        relative({500 + jx(0) * .3f, who == 2 ? 725.f : 770}, who == 2 ? 820.f : 700.f, who);
+        relative({500 + jx(0) * .3f, who == 2 ? 725.f : 770}, who == 2 ? 820.f : 620.f, who);
+    } else if (kind == 4) {  // the lawn with nothing between the two
+        relative({190, 660}, 330, 0);
+        relative({815, 660}, 340, 1);
     } else if (kind == 0) {
         relative({210 + jx(0), 660}, 330, 0, jy(0));
         relative({800 + jx(1), 660}, 340, 1, jy(1));
@@ -399,25 +402,35 @@ static void porch(const Sitter &g, const Sitter &c, bool album, bool held, V cam
     box(-200, 1560, 1280, 2120, WOOD, 0);
     for (int i = 0; i < 8; i++) line({i * 210.f - 200, 1560}, {i * 290.f - 500, 2100}, 4, 4, mix(WOOD, INK, .35f));
     for (float y : {1010.f, 1120.f}) box(60, y, 1030, y + 70, mix(WOOD, CREAM, .2f), 4);
-    box(40, 1400, 1050, 1490, mix(WOOD, CREAM, .25f), 4);
-    for (float x : {90.f, 990.f}) line({x, 1480}, {x, 1700}, 24, 24, mix(WOOD, INK, .2f), 4);
+    box(40, 1290, 1050, 1372, mix(WOOD, CREAM, .25f), 4);
+    for (float x : {90.f, 990.f}) line({x, 1372}, {x, 1700}, 24, 24, mix(WOOD, INK, .2f), 4);
     auto body = [&](const Sitter &q, int who) {
         float s = who == 0 ? 1.12f : .92f;
         C cloth = who == 0 ? PLUM : MUST;
-        V h = q.head, neck = h + V{0, 108 * s}, hip{h.x, 1370};
-        for (float k : {-1.f, 1.f}) {
-            V knee{hip.x + k * 85 * s, 1480}, foot{hip.x + k * 95 * s, who == 0 ? 1700.f : 1630.f};
-            line(hip + V{k * 50 * s, 0}, knee, 62 * s, 46 * s, who == 0 ? rgb(0x55405c) : rgb(0x3c4a70), 4);
-            line(knee, foot, 40 * s, 28 * s, who == 0 ? rgb(0x55405c) : SKIN, 4);
-            oval(foot + V{k * 12, 16}, 52 * s, 28 * s, rgb(0x4a2a30), 3.5f);
-        }
+        V h = q.head, neck = h + V{0, 108 * s}, hip{h.x + (who == 0 ? 14.f : -6.f), who == 0 ? 1180.f : 1230.f};
+        C leg = who == 0 ? rgb(0x55405c) : rgb(0x3c4a70);
         line(h + V{0, 70 * s}, neck + V{0, 30}, 34 * s, 40 * s, SKIN, 3);
-        poly({neck + V{-60 * s, 0}, neck + V{60 * s, 0}, neck + V{128 * s, 56 * s}, hip + V{112 * s, 30}, hip + V{-112 * s, 30}, neck + V{-128 * s, 56 * s}}, cloth, 4);
+        poly({neck + V{-60 * s, 0}, neck + V{60 * s, 0}, neck + V{128 * s, 56 * s}, hip + V{104 * s, 0}, hip + V{-104 * s, 0}, neck + V{-128 * s, 56 * s}}, cloth, 4);
         if (who == 0) {
             poly({neck + V{-44, 0}, neck + V{0, 110}, neck + V{44, 0}}, CREAM, 3);
-            for (int i = 0; i < 4; i++) oval(neck + V{0, 140.f + i * 55}, 10, 10, CREAM, 2);
+            for (int i = 0; i < 3; i++) oval(neck + V{0, 140.f + i * 55}, 10, 10, CREAM, 2);
         } else
-            for (int i = 0; i < 4; i++) line(neck + V{-108 * s, 66.f + i * 52}, neck + V{108 * s, 66.f + i * 52}, 7, 7, CREAM);
+            for (int i = 0; i < 3; i++) line(neck + V{-108 * s, 66.f + i * 52}, neck + V{108 * s, 66.f + i * 52}, 7, 7, CREAM);
+        float knee_y = who == 0 ? 1390.f : 1420.f;
+        for (float k : {-1.f, 1.f}) {  // shins and shoes
+            V knee{hip.x + k * 108 * s, knee_y}, foot{hip.x + k * 98 * s, who == 0 ? 1690.f : 1650.f};
+            line(knee, foot, 40 * s, 27 * s, who == 0 ? leg : SKIN, 4);
+            oval(foot + V{k * 12, 16}, 52 * s, 28 * s, rgb(0x4a2a30), 3.5f);
+        }
+        // the lap, seen from above and foreshortened: light on top, dark where it turns under
+        C top = who == 0 ? mix(PLUM, CREAM, .16f) : mix(leg, CREAM, .14f);
+        poly({hip + V{-108 * s, -14}, hip + V{108 * s, -14}, {hip.x + 188 * s, knee_y - 30}, {hip.x + 176 * s, knee_y + 44}, {hip.x + 40 * s, knee_y + 52}, {hip.x, knee_y + 8}, {hip.x - 40 * s, knee_y + 52}, {hip.x - 176 * s, knee_y + 44}, {hip.x - 188 * s, knee_y - 30}}, top, 4);
+        for (float k : {-1.f, 1.f}) {
+            V knee{hip.x + k * 108 * s, knee_y};
+            oval(knee, 72 * s, 52 * s, mix(top, CREAM, .12f), 3.5f);
+            oval(knee + V{0, 30 * s}, 62 * s, 20 * s, mix(top, INK, .3f));
+            bend(hip + V{k * 30 * s, 10}, {hip.x + k * 70 * s, (hip.y + knee_y) / 2}, knee + V{-k * 50 * s, -20}, 3.5f, mix(top, INK, .4f));
+        }
         for (float k : {-1.f, 1.f}) {
             V sh = neck + V{k * 104 * s, 62 * s}, hd = k < 0 ? q.lhand : q.rhand;
             V own = k < 0 ? q.lel : q.rel;
@@ -437,23 +450,58 @@ static void porch(const Sitter &g, const Sitter &c, bool album, bool held, V cam
     camera(cam, 1.05f);
     if (held) hand(cam + V{34, 46}, cam + V{110, 120}, SKIN, 1.4f);
     if (album) {
-        box(130, 1300, 640, 1600, rgb(0x7a3f46), 4);
-        box(150, 1315, 385, 1582, PAGE, 3);
-        box(388, 1315, 620, 1582, PAGE, 3);
+        float x = c.head.x - 225;
+        poly({{x + 22, 1330}, {x + 428, 1330}, {x + 460, 1545}, {x - 10, 1545}}, rgb(0x7a3f46), 4);
+        box(x + 30, 1342, x + 222, 1532, PAGE, 3);
+        box(x + 228, 1342, x + 420, 1532, PAGE, 3);
         float o = T;
         T = 9;
-        photo(170, 1340, .19f, 0, 0, 0, 0, 0);
-        photo(412, 1360, .18f, 1, 0, 0, .2f, -1.2f);
+        photo(x + 48, 1360, .155f, 0, 0, 0, 0, 0);
+        photo(x + 247, 1360, .155f, 1, 0, 0, 0, 0);
         T = o;
     }
 }
 
-// The flip book: a new photo every four frames, the people jumping about, the one shadow waving smoothly.
+// Pages gone since the flip began: slow enough to count at first, then eight a second.
+static float pages() {
+    float u = max(0.f, T - 19.8f);
+    return u < 2.2f ? 1.6f * u + 1.4545f * u * u : 10.56f + 8 * (u - 2.2f);
+}
+
+// The arm on page `k`: it lets go of the camera over the first three pages and then waves, seven pages a stroke.
+static float page_lift(int k) { return clamp01(k / 3.f); }
+static float page_angle(int k) { return -PI / 2 + .55f * std::sin(2 * PI * (k - 3) / 7.f); }
+
+static void leaf(float x, float y, float k, int n) {
+    static const int KINDS[] = {0, 1, 2, 4, 1, 0, 2};
+    photo(x, y, k, KINDS[n % 7], 0, n + 3, page_lift(n), page_angle(n));
+}
+
+// The flip book, its spine at the left: the top page lifts off the stack at the right, narrows toward the spine as it
+// turns over, and uncovers the next, while the stack under the thumb grows thinner.
 static void flip(float x, float y, float k) {
-    int n = int(T * 7.5f);
-    static const int KINDS[] = {0, 1, 2, 1, 0, 2};
-    float ang = wave(n / 7.5f);
-    photo(x, y, k, KINDS[n % 6], 0, n + 3, 1, ang);
+    float n = pages();
+    int page = int(n);
+    float f = n - page, turn = smooth(.45f, 1.f, f);
+    float w = 1000 * k, right = x + w + 22 * k;
+    int left = max(2, int(22 - page * .75f));
+    for (int i = left; i > 0; i--)
+        box(x, y - 14 * k, right + i * 7 * k + 8, y + 1014 * k, mix(PAGE, WOOD, i % 2 ? .28f : .02f), 1.5f);
+    leaf(x, y, k, page + (turn > 0 ? 1 : 0));
+    if (turn <= 0) return;
+    float a = turn * PI / 2, wide = std::cos(a);
+    if (wide > .04f) {
+        HINGE = x - 22 * k, SX = wide;
+        leaf(x, y, k, page);
+        SX = 1;
+    }
+    // the free edge, curling up: the back of the page and the shadow it throws
+    float e = x - 22 * k + (w + 44 * k) * wide, bow = std::sin(a) * 120 * k, top = y - 22 * k, bot = y + 1022 * k;
+    poly({{e + bow, top - 40 * k}, {e + bow + 70 * k, top}, {e + bow + 70 * k, bot}, {e + bow, bot + 40 * k}, {e + 2 * bow, y + 500 * k}}, INK, 0, .2f);
+    std::vector<V> curl;
+    for (int i = 0; i <= 8; i++) curl.push_back({e + bow * std::sin(PI * i / 8), mix(top, bot, i / 8.f) - std::sin(a) * 40 * k * (1 - i / 4.f)});
+    for (int i = 8; i >= 0; i--) curl.push_back({e - 8 * k + bow * .25f * std::sin(PI * i / 8), mix(top, bot, i / 8.f)});
+    poly(curl, mix(PAGE, WHITE, .5f), 3);
 }
 
 static void film() {
@@ -482,11 +530,11 @@ static void film() {
     } else if (T < 6.4f) {
         Z = 1.02f + .08f * at(3.4f, 6.4f), CY = 1010;
         float ask = at(3.7f, 4.1f), back = at(4.6f, 5.0f), lift = at(5.2f, 5.8f);
-        V point = key({{3.4f, {450, 1340}}, {3.7f, {450, 1340}}, {4.1f, {600, 1050}}, {4.6f, {600, 1050}}, {5.0f, {430, 1370}}});
-        V cam = mix(V{780, 1330}, V{900, 900}, lift);
+        V point = key({{3.4f, {560, 1420}}, {3.7f, {560, 1420}}, {4.1f, {620, 1050}}, {4.6f, {620, 1050}}, {5.0f, {560, 1420}}});
+        V cam = mix(V{800, 1300}, V{900, 900}, lift);
         float shrug = std::sin(PI * clamp01((T - 4.9f) / .7f)) * 50;
-        Sitter g{{740, 700 - shrug * .2f}, {640, 1300 - shrug * 3}, mix(V{860, 1330}, cam + V{34, 46}, lift), {-.8f, .5f}, T > 5 ? SMILE : FLAT, -.04f - .08f * back, shrug / 50};
-        Sitter c{{340, 880}, {170, 1330}, point, mix(V{-.2f, .9f}, V{.9f, -.3f}, ask * (1 - back) + lift), ask > .5f && T < 5 ? O_OPEN : FLAT, .1f * ask, ask};
+        Sitter g{{760, 700 - shrug * .2f}, {650, 1270 - shrug * 3}, mix(V{880, 1300}, cam + V{34, 46}, lift), {-.8f, .5f}, T > 5 ? SMILE : FLAT, -.04f - .08f * back, shrug / 50};
+        Sitter c{{340, 880}, {120, 1420}, point, mix(V{-.2f, .9f}, V{.9f, -.3f}, ask * (1 - back) + lift), ask > .5f && T < 5 ? O_OPEN : FLAT, .1f * ask, ask};
         porch(g, c, true, T > 5.2f, cam);
     } else if (T < 12.0f) {  // three spreads, each with its own joke
         int n = T < 8.4f ? 0 : T < 10.2f ? 1 : 2;
@@ -495,13 +543,13 @@ static void film() {
         lap();
         page(30, 440, 1050, 1530);
         float in = (1 - at(t0, t0 + .18f)) * 900;
-        photo(40 + in, 485, 1.0f, n, 0, 0, n == 0 ? 0.f : n == 1 ? .35f : .7f, n == 1 ? -.35f : -1.3f, T - t0);
+        photo(40 + in, 485, 1.0f, n, 0, 0, 0, 0, T - t0);
     } else if (T >= 14.0f && T < 14.8f) {  // from the page up to the hat on her head
         float up = at(14.15f, 14.4f);
         Z = 1.65f + .12f * at(14.0f, 14.8f), CX = 585, CY = 840;
-        Sitter g{{740, 700}, {640, 1290}, {860, 1330}, mix(V{-.3f, .5f}, V{-.9f, .4f}, at(14.5f, 14.7f)), SMILE, -.05f * up, .2f};
-        Sitter c{{390, 880}, {170, 1330}, {450, 1370}, mix(V{.1f, .9f}, V{.95f, -.55f}, up), up > .6f ? O_OPEN : FLAT, .12f * up, up};
-        porch(g, c, true, false, {780, 1330});
+        Sitter g{{760, 700}, {650, 1270}, {880, 1290}, mix(V{-.3f, .5f}, V{-.9f, .4f}, at(14.5f, 14.7f)), SMILE, -.05f * up, .2f};
+        Sitter c{{390, 880}, {170, 1420}, {610, 1420}, mix(V{.1f, .9f}, V{.95f, -.55f}, up), up > .6f ? O_OPEN : FLAT, .12f * up, up};
+        porch(g, c, true, false, {800, 1300});
     } else if (T < 14.0f) {  // the crumb
         float push = at(13.5f, 13.95f);
         Z = 1 + .75f * push, CX = 540, CY = mix(960, 1290, push);
@@ -514,88 +562,77 @@ static void film() {
         for (int i = 0; i < 4; i++) oval(crumb + unit(i * 1.7f + wipe * 9) * 18, 8, 7, rgb(0x4a2618));
         V tip = key({{12.0f, {900, 1900}}, {12.6f, {900, 1800}}, {13.0f, {430, 1280}}, {13.5f, {880, 1330}}, {14.0f, {860, 1500}}, {14.8f, {850, 1500}}});
         pointer(tip, .7f);
-    } else if (T < 17.2f) {  // back a page, and back again: the same hat
-        int n = min(2, int((T - 14.8f) / .8f));
-        float since = T - 14.8f - n * .8f;
+    } else if (T < 16.2f) {  // back a page, and back again: the same hat
+        int n = T < 15.5f ? 0 : 1;
+        float since = T - 14.8f - n * .7f;
         Z = 1.6f, CY = 1270;
         lap();
         page(30, 440, 1050, 1530);
-        photo(40, 485, 1.0f, n == 0 ? 1 : n == 1 ? 0 : 3, 1, 0, 0, 0, 2);
-        float turn = 1 - at(0, .28f);
-        turn = 1 - smooth(0, .28f, since);
+        photo(40, 485, 1.0f, n == 0 ? 1 : 0, 0, 0, 0, 0, 2);
+        float turn = 1 - smooth(0, .28f, since);
         if (turn > 0) {
             float x = 1080 - turn * 1180;
             poly({{x, 400}, {x + 260 * turn + 40, 520}, {x + 200 * turn + 40, 1600}, {x, 1540}}, mix(PAGE, WHITE, .4f), 4);
         }
-        float ring = smooth(.3f, .55f, since);
-        for (int i = 0; i < 26; i++) {
-            V q = unit(2 * PI * i / 26);
-            oval({540 + q.x * 215, 1267 + q.y * 95}, 11 * ring, 11 * ring, RED, 0);
-        }
-    } else if (T < 20.0f) {  // the finger goes round it, and the real hat comes beside it
-        float out = at(18.4f, 19.0f);
-        Z = mix(2.1f, 1.45f, out), CY = mix(1270, 1180, out);
+    } else if (T < 18.2f) {  // the real hat, held right above the shadow's
+        Z = mix(1.6f, 1.5f, at(16.2f, 18.2f)), CY = 1210;
         lap();
         page(30, 440, 1050, 1530);
-        photo(40, 485, 1.0f, 3, 1, 0, 0, 0, 2);
-        static const V PATH[] = {{390, 1287}, {420, 1262}, {466, 1255}, {478, 1215}, {510, 1198}, {548, 1198}, {590, 1215}, {612, 1255}, {660, 1262}, {695, 1285}, {660, 1312}, {600, 1322}, {540, 1326}, {460, 1320}, {410, 1308}, {390, 1287}};
-        float go = clamp01((T - 17.3f) / 1.2f) * 15;
-        V tip = PATH[0];
-        for (int i = 0; i < 15 && i < go; i++) {
-            V q = mix(PATH[i], PATH[i + 1], clamp01(go - i));
-            line(PATH[i], q, 6, 6, RED);
-            tip = q;
-        }
-        if (T < 18.7f) pointer(tip, .5f);
-        if (T > 18.55f) {
-            V p = mix(V{1100, 900}, V{700, 1110}, smooth(18.55f, 19.2f, T));
-            hat(p, 160, -.06f * std::sin(T * 5) * (1 - at(19.2f, 19.8f)));
-            line(p + V{190, 90}, p + V{520, 380}, 60, 90, PLUM, 4);  // her own hand: she owns up
-            hand(p + V{128, 34}, p + V{230, 130}, SKIN, 1.6f);
-        }
-    } else if (T < 22.0f) {  // the child reaches for the camera; she points at the album
+        photo(40, 485, 1.0f, 4, 0, 0, 0, 0, 2);
+        float in = smooth(16.25f, 16.85f, T);
+        V p = mix(V{1300, 800}, V{540, 1085}, in) + V{0, std::sin(T * 5) * 7 * in};
+        line(p + V{200, 60}, p + V{640, 250}, 56, 90, PLUM, 4);
+        hat(p, 160);
+        hand(p + V{134, 26}, p + V{250, 90}, SKIN, 1.6f);
+        float drop = at(17.1f, 17.5f);  // two dotted lines join brim to brim
+        for (float s : {-160.f, 160.f})
+            for (int i = 0; i < 6; i++) oval({540 + s, mix(1125.f, 1285.f, (i + .5f) / 6)}, 7 * drop, 7 * drop, RED);
+    } else if (T < 19.8f) {  // the child reaches for the camera; she points at the album
         Z = 1.1f, CY = 1010;
-        float reach = at(20.0f, 20.5f), no = at(20.6f, 21.0f), point = at(21.0f, 21.4f);
-        float shake = T > 20.55f && T < 21.5f ? std::sin((T - 20.55f) * 13) * .14f : 0;
-        V cam{830 + 40 * no, 1170 - 40 * no};
-        Sitter g{{740 + shake * 90, 700}, mix(V{640, 1290}, V{480, 1330}, point), cam + V{34, 46}, mix(V{-.8f, .4f}, V{-.6f, .8f}, point), SMILE, shake, .2f};
-        Sitter c{{340, 880}, {170, 1330}, mix(V{440, 1340}, V{690, 1160}, reach * (1 - at(21.1f, 21.7f))), mix(V{.9f, .1f}, V{.1f, .9f}, at(21.4f, 21.7f)), T < 21 ? SMILE : FLAT, -.08f * reach, 0};
+        float reach = at(18.2f, 18.6f), no = at(18.7f, 19.0f), point = at(19.0f, 19.35f);
+        float shake = T > 18.65f && T < 19.6f ? std::sin((T - 18.65f) * 13) * .14f : 0;
+        V cam{830 + 40 * no, 1150 - 40 * no};
+        Sitter g{{750 + shake * 90, 700}, mix(V{660, 1270}, V{520, 1280}, point), cam + V{34, 46}, mix(V{-.8f, .4f}, V{-.6f, .8f}, point), SMILE, shake, .2f};
+        Sitter c{{340, 880}, {140, 1400}, mix(V{560, 1400}, V{690, 1130}, reach * (1 - at(19.1f, 19.6f))), mix(V{.9f, .1f}, V{.1f, .9f}, at(19.3f, 19.6f)), T < 19 ? SMILE : FLAT, -.08f * reach, 0};
         porch(g, c, true, true, cam);
-    } else if (T < 23.7f) {  // the pages run under the thumb
-        Z = 1.0f + .05f * at(22, 23.7f);
+    } else if (T < 23.7f) {  // the pages run from under the thumb
         lap();
         page(30, 440, 1050, 1530);
-        flip(40, 485, 1.0f);
-        int n = int(T * 7.5f);
-        float f = T * 7.5f - n;
-        for (int i = 0; i < 4; i++) {
-            float x = 1040 - 26 * i - 80 * (i == 0 ? f : 0);
-            poly({{x, 560.f + 24 * i}, {x + 70, 500.f + 30 * i}, {x + 90, 1500.f - 30 * i}, {x, 1470.f - 20 * i}}, mix(PAGE, WOOD, .06f * i), 3);
+        flip(40, 485, .94f);
+        float f = pages() - int(pages());
+        float give = std::sin(PI * clamp01((f - .3f) / .5f)) * 34;
+        V tip{945 + give, 1330};
+        // the pages still to come, bent back by the thumb and fewer each time one escapes
+        for (int i = max(2, 12 - int(pages() * .42f)); i >= 0; i--) {
+            V a{985.f + i * 7, 480.f + i * 6}, m{1100.f + i * 8 + give * .4f, 920}, b{960.f + i * 9 + give, 1318.f + i * 5};
+            bend(a, m, b, 6, INK);
+            bend(a, m, b, 4, mix(PAGE, WHITE, i % 2 ? .1f : .7f));
         }
-        float bob = std::sin(T * 2 * PI * 7.5f) * 16;
-        line({1300, 1800}, {1090, 1560}, 120, 90, MUST, 4);
-        line({1090, 1560}, {1000 + bob, 1340}, 70, 52, SKIN, 4);
-        oval({1003 + bob, 1348}, 28, 38, mix(SKIN, WHITE, .35f), 2.5f, 1, -.5f);
+        line({1320, 1850}, {1130, 1600}, 120, 90, MUST, 4);
+        line({1130, 1600}, tip + V{40, 60}, 76, 56, SKIN, 4);
+        oval(tip, 46, 78, SKIN, 4, 1, -.65f);
+        oval(tip + V{-20, -38}, 22, 30, mix(SKIN, WHITE, .35f), 2.5f, 1, -.65f);
     } else {  // she waves with it
-        box(-200, -200, 1280, 2120, rgb(0xe9a876), 0);
-        Sitter g{{690, 760}, {600, 1180}, {0, 0}, {-.3f, .6f}, GRIN, .04f * std::sin(T * 2 * PI * 1.1f), .3f};
-        Sitter c{{300, 880}, {180, 1180}, {460, 1180}, T > 24.6f && T < 27.5f ? V{.9f, -.3f} : V{.2f, .9f}, T > 24.6f ? GRIN : O_OPEN, .06f, 1};
-        V sh = g.head + V{104 * 1.12f, 190}, el = sh + V{165, -10};
-        g.rhand = el + unit(wave(int(T * 7.5f) / 7.5f)) * 170;
-        g.rel = el;
+        int k = int(pages());
+        float arm = page_angle(k);
+        Sitter g{{760, 740}, {690, 1270}, {0, 0}, {-.3f, .6f}, GRIN, .04f * std::sin(T * 2 * PI * 1.1f), .3f};
+        Sitter c{{380, 860}, {150, 1340}, {650, 1340}, T > 24.6f && T < 27.5f ? V{.9f, -.3f} : V{.2f, .9f}, T > 24.6f ? GRIN : O_OPEN, .06f, 1};
+        c.lel = {170, 1140}, c.rel = {600, 1140};
+        V sh = g.head + V{104 * 1.12f, 190}, el = sh + V{150, -10};
+        g.rel = el, g.rhand = el + unit(arm) * 170;
         float join = at(27.2f, 27.7f);  // and then the child does it too
         V csh = c.head + V{-104 * .92f, 157}, cel = csh + V{-90, -40};
-        c.lhand = mix(c.lhand, cel + unit(wave(int(T * 7.5f) / 7.5f) - .15f) * 125, join);
-        if (join > 0) c.lel = mix(joint(csh, c.lhand, 150 * .92f, 1), cel, join);
-        porch(g, c, false, false, {620, 1200});
-        box(150, 1060, 930, 1630, rgb(0x7a3f46), 4);
-        box(175, 1080, 905, 1610, PAGE, 3);
-        flip(285, 1095, .5f);
-        for (int i = 0; i < 4; i++) {  // the pages still running
-            float f = std::fmod(T * 7.5f + i * .25f, 1.f), x = 896 - 100 * f;
-            poly({{x, 1096}, {x + 16, 1078 + 30 * f}, {x + 16, 1592 - 20 * f}, {x, 1596}}, mix(PAGE, WOOD, .25f * f), 2.5f);
+        c.lhand = mix(c.lhand, cel + unit(arm - .15f) * 125, join);
+        c.lel = mix(c.lel, cel, join);
+        porch(g, c, false, false, {830, 1300});
+        box(150, 1105, 650, 1575, rgb(0x7a3f46), 4);
+        flip(182, 1125, .43f);
+        if (join < .1f) {
+            line(c.lel, c.lhand, 29, 22, MUST, 4);
+            hand(c.lhand, c.lel, SKIN, 1.5f);
         }
-        for (float x : {190.f, 890.f}) hand({x, 1350}, {x < 500 ? 60.f : 1020.f, 1270}, SKIN, 1.6f);
+        line(c.rel, c.rhand, 29, 22, MUST, 4);
+        hand(c.rhand, c.rel, SKIN, 1.5f);
     }
 }
 

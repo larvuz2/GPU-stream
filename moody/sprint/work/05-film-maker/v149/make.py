@@ -81,6 +81,10 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     import band
 
     b = band.Band(bpm=60, seed=149)  # a beat is a second
+    frames = np.arange(round(19.8 * FPS), round(29.4 * FPS)) / FPS
+    u = frames - 19.8  # pages gone since the flip began, as `pages` in `album.cpp` counts them
+    gone = np.where(u < 2.2, 1.6 * u + 1.4545 * u * u, 10.56 + 8 * (u - 2.2)).astype(int)
+    turns = [float(frames[np.argmax(gone >= k)]) for k in range(1, gone[-1] + 1)]
     parts: dict[str, list] = {}
 
     def note(instrument: str, at: float, seconds: float, what, strength: float) -> None:
@@ -105,22 +109,21 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     note("slow strings", 12.0, 2.6, ["B2", "F#3", "D4"], 0.25)
     run("pizzicato", 12.1, 0.14, "A4 F#4 D4", 0.45)  # the crumb
     note("cello", 13.6, 1.2, "B2", 0.4)
-    for i, what in enumerate(["F#5", "G5", "A5"]):  # the same hat, three times
-        note("celesta", 15.1 + 0.8 * i, 0.7, what, 0.45)
-        note("harp", 15.1 + 0.8 * i, 0.8, ["D3", "A3"], 0.4)
-    run("flute", 17.3, 0.24, "D5 E5 F#5 A5 B5", 0.3)
-    note("slow strings", 17.3, 2.6, ["G3", "B3", "D4"], 0.3)
-    note("celesta", 19.2, 0.9, ["D6", "A5"], 0.5)
-    run("clarinet", 20.0, 0.3, "D4 E4 F#4", 0.35)
-    run("bassoon", 20.65, 0.28, "A2 F#2", 0.45, 0.4)
-    run("harp", 21.6, 0.08, "A3 D4 F#4 A4 D5", 0.35, 0.8)
-    for i in range(int((29.4 - 22.0) * 7.5)):  # the flip book: a note a page, rising and falling with the arm
-        at = 22.0 + i / 7.5
-        height = int(round(3 + 2.9 * np.sin(2 * np.pi * 1.1 * int(at * 7.5) / 7.5)))
-        note("celesta", at, 0.2, ["D5", "E5", "F#5", "A5", "B5", "D6", "E6"][height], 0.34 if at < 23.8 else 0.16)
-    for i in range(12):
-        note("upright bass", 22.0 + i * 0.62, 0.4, ["D2", "A2", "G2", "A2"][i % 4], 0.4)
-    note("slow strings", 22.0, 5.6, ["D3", "F#3", "A3"], 0.25)
+    for i, what in enumerate(["F#5", "G5"]):  # the same hat on two more pages
+        note("celesta", 14.85 + 0.7 * i, 0.6, what, 0.45)
+        note("harp", 14.85 + 0.7 * i, 0.7, ["D3", "A3"], 0.4)
+    run("flute", 16.25, 0.14, "D5 E5 F#5 A5 B5", 0.3)
+    note("slow strings", 16.25, 2.0, ["G3", "B3", "D4"], 0.3)
+    note("celesta", 16.85, 0.9, ["D6", "A5"], 0.5)
+    run("clarinet", 18.2, 0.3, "D4 E4 F#4", 0.35)
+    run("bassoon", 18.75, 0.28, "A2 F#2", 0.45, 0.4)
+    run("harp", 19.45, 0.07, "A3 D4 F#4 A4 D5", 0.35, 0.6)
+    for k, at in enumerate(turns):  # the flip book: a note a page, rising and falling with the arm
+        height = int(round(3 + 2.9 * np.sin(2 * np.pi * (k - 3) / 7)))
+        note("celesta", at, 0.2, ["D5", "E5", "F#5", "A5", "B5", "D6", "E6"][height], 0.36 if at < 23.8 else 0.16)
+    for i in range(15):
+        note("upright bass", 20.0 + i * 0.6, 0.4, ["D2", "A2", "G2", "A2"][i % 4], 0.4)
+    note("slow strings", 21.5, 6.1, ["D3", "F#3", "A3"], 0.25)
     note("strings", 28.9, 1.0, ["D3", "A3", "F#4", "D5"], 0.45)
     for instrument, notes in parts.items():
         b.play(instrument, notes)
@@ -133,11 +136,11 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
         band.place(music, band.hit("perc_snap", 0.7, 0.12), at, -16)
     for name, pitch, long, at, gain in [("perc_swoosh", 1.4, 0.3, 6.4, -18), ("perc_swoosh", 1.4, 0.3, 8.4, -18),
                                         ("perc_swoosh", 1.4, 0.3, 10.2, -18), ("perc_swoosh", 1.0, 0.3, 14.8, -17),
-                                        ("perc_swoosh", 1.0, 0.3, 15.6, -17), ("perc_swoosh", 1.0, 0.3, 16.4, -17),
+                                        ("perc_swoosh", 1.0, 0.3, 15.5, -17), ("perc_swoosh", 0.7, 0.4, 16.3, -19),
                                         ("perc_snap", 0.5, 0.15, 7.5, -14), ("perc_snap", 0.6, 0.12, 12.5, -20)]:
         band.place(music, band.hit(name, pitch, long), at, gain)
-    for i in range(56):  # paper under the thumb
-        band.place(music, band.hit("perc_swoosh", 3.0, 0.07), 22.0 + i / 7.5, -27 if i < 13 else -33)
+    for at in turns:  # paper from under the thumb, countable at first
+        band.place(music, band.hit("perc_swoosh", 2.6, 0.09), at - 0.05, -22 if at < 23.7 else -33)
 
     (work / "script.txt").write_text("\n\n".join(words for _, words in LINES) + "\n", encoding="utf-8")
     subprocess.run([sys.executable, str(reader), "script.txt", "--out", "voice", "--speed", "1.1"], cwd=work, check=True,
@@ -200,7 +203,7 @@ def main() -> None:
             score(track, work, args.factory.resolve(), args.reader.resolve())
             encoder = subprocess.Popen(
                 ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                 "-i", str(track), "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-af", "loudnorm=I=-13.6:TP=-2.5:LRA=11,alimiter=limit=0.68:level=false",
+                 "-i", str(track), "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-af", "loudnorm=I=-14.1:TP=-2.5:LRA=11,alimiter=limit=0.68:level=false",
                  "-ar", str(RATE), "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "2600k", "-bufsize", "5200k",
                  "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                  "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(OUT)],
