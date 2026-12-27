@@ -1,0 +1,30 @@
+{
+  "card": "V166",
+  "title": "The word turned round",
+  "style": "character cartoon in flat color, the real app's own window and bounce",
+  "feature": "SoundCraft, AudioSuite Reverse",
+  "takeaway": "After this, you can make a recorded \"say\" answer \"yes\": play it backward.",
+  "claims": [
+    {
+      "text": "A recorded \"say\", played backward, can sound like \"yes\".",
+      "source": "SoundCraft 0.20.1, audiosuite.process reverse (src/turned/sound.py): every \"yes\" in the film is the app's bounce of the recorded \"say\". A speech recognizer that had to choose among eleven words heard \"yes\" in all three places, cut from the finished mix. No person has listened."
+    },
+    {
+      "text": "SoundCraft's Reverse turns a clip round.",
+      "source": "The same run: the clip, its name (say, then say-reve), and the menu bar are cropped from the app's screenshots and set larger, the waveform stretched in height. The Reverse button, the playhead, and the pointer are drawn. Run through its control port, not clicked and not by Moody's agent. The page on moody.tools was not opened."
+    }
+  ],
+  "cta": {
+    "angle": "swap",
+    "words": "Refused a pet as a child? Describe that pet in a chat; cartoons say yes.",
+    "at": 24.4
+  },
+  "credits": [
+    "Recorded rain, paper, and one button: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6",
+    "Voices: Kokoro (bm_george, bf_emma, af_heart)",
+    "Font: Archivo Black"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "remake": "SPRINT_CLONE=/tmp/sprint /opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v166.py <empty work folder>"
+}
