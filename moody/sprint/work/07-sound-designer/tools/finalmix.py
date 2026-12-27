@@ -66,10 +66,18 @@ def fit(sound: np.ndarray, count: int) -> np.ndarray:
     return out
 
 
-def deliver(work: Path, card: str, voice: np.ndarray, bed: np.ndarray) -> None:
-    """Write `<card>.mp4`, `voice.wav`, and `bed.wav`."""
-    soundfile.write(work / "sum.wav", room(bed, voice) + voice, RATE, subtype="FLOAT")
+def deliver(work: Path, card: str, voice: np.ndarray, bed: np.ndarray, dips: tuple[tuple[float, float], ...] = ()) -> None:
+    """Write `<card>.mp4`, `voice.wav`, and `bed.wav`.
+
+    A sound that starts suddenly can pass `room`'s slow gain, so each `(second, dB)` of `dips` turns the bed down for
+    half a second more, after `room` has held it.
+    """
+    held = room(bed, voice)
+    clock = np.arange(len(held)) / RATE
+    for at, level in dips:
+        held = held * 10 ** (np.interp(clock, (at - 0.1, at, at + 0.5, at + 0.7), (0.0, level, level, 0.0)) / 20)[:, None]
+    soundfile.write(work / "sum.wav", held + voice, RATE, subtype="FLOAT")
     soundfile.write(work / "silent.wav", np.zeros_like(bed), RATE, subtype="FLOAT")
     soundfile.write(work / "voice.wav", voice, RATE, subtype="FLOAT")
-    soundfile.write(work / "bed.wav", room(bed, voice), RATE, subtype="FLOAT")
+    soundfile.write(work / "bed.wav", held, RATE, subtype="FLOAT")
     master(str(work / "film.mp4"), str(work / "silent.wav"), str(work / "sum.wav"), str(work / f"{card}.mp4"))

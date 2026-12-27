@@ -21,7 +21,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import soundfile
 
 from finalmix import RATE, deliver, fit, open_film
 from struck import strike
