@@ -7,7 +7,8 @@
 
 The maker's `speak` and `music` are run as they stand; everything `things` made from noise is a recording here. The
 boots of the porter who is stuck scrape on his side of the picture (`BOOTS`, in the shader's story seconds, as the
-maker's own are) and change sides with the weight. Nose to nose (`NOSE`) there is only the snore. Needs what
+maker's own are), come forward between the words, and change sides with the weight. Nose to nose (`NOSE`) there is
+only the snore. Needs what
 `v160.py` needs, and `band.py`'s instruments.
 """
 
@@ -18,9 +19,11 @@ import os
 import sys
 from pathlib import Path
 
+import makeroom
 import numpy as np
 from finalmix import RATE, deliver, fit, open_film
 from foley import Foley
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from v139 import lay
 
 SEAT = "03-shader-artist"
@@ -29,36 +32,43 @@ SECONDS = 30.0
 NOSE = (16.1, 17.75)
 ADDRESS = 28.72
 # when a porter's boots spin, and where he is: Red on the left, Blue on the right
+# the breaths in turn, each a recording and where its snore starts; snore-1 is all thump, which no phone plays
+SNORES = (("freesound/snore-2", 1.5), ("freesound/snore-2", 0.0), ("freesound/snore-3", 0.75))
 BOOTS = ((4.3, 11.0, -1), (11.6, 14.0, 1), (14.7, 15.8, -1), (16.1, 17.0, 1))
 THUDS = (10.9, 14.0, 15.9)
+# `room` holds every effect under the voice, pauses of a breath too, so the boots are laid over it once more there
+BETWEEN_WORDS = -10.0
 
 
-def things(sounds: Foley, at_film) -> np.ndarray:
-    """Every recorded sound."""
+def things(sounds: Foley, at_film) -> tuple[np.ndarray, np.ndarray]:
+    """`(every recorded sound, the boots alone)`."""
     total = np.zeros((round(SECONDS * RATE), 2))
+    boots = np.zeros_like(total)
 
     def place(name: str, at: float, gain: float, pitch: float = 1.0, seconds: float | None = None,
-              low: float = 0.0, side: float = 0.0) -> None:
-        sound = sounds(name, pitch, seconds, low=low) * np.array([1 - 0.7 * max(side, 0), 1 - 0.7 * max(-side, 0)])
-        lay(total, sound, at, gain)
+              low: float = 0.0, side: float = 0.0, start: float = 0.0, track: np.ndarray = total) -> None:
+        sound = sounds(name, pitch, seconds, start, low) * np.array([1 - 0.7 * max(side, 0), 1 - 0.7 * max(-side, 0)])
+        lay(track, sound, at, gain)
 
     for k in range(1, 11):  # one snore to each breath of the shader's, and the bubble's pop
         breath = (k - 0.35) / 0.42
         if breath < 22.2 and not 19.5 < breath < 21.6:
-            nose = NOSE[0] - 0.6 < at_film(breath) < NOSE[1]
-            place(f"freesound/snore-{1 + k % 3}", at_film(breath), -15 if nose else -23, 0.8, 1.5, low=3000)
+            if not NOSE[0] - 0.6 < at_film(breath) < NOSE[1]:
+                name, start = SNORES[k % 3]
+                place(name, at_film(breath), -23, 0.8, 1.5, low=3000, start=start)
             pop = at_film(breath + 0.86 / 0.42)
             if pop < 19 and not NOSE[0] < pop < NOSE[1]:
                 place("opengameart/pop-2", pop, -25, 0.9, 0.2)
-    place("freesound/snore-1", NOSE[0] + 0.05, -14, 0.8, 1.4, low=3000)  # nose to nose, one breath is sure to be heard
+    name, start = SNORES[0]  # nose to nose, one breath fills the pause
+    place(name, NOSE[0], -9, 0.85, NOSE[1] - NOSE[0], low=3000, start=start)
     for number, (on, off, side) in enumerate(BOOTS):
         for k, story in enumerate(np.arange(on + 0.08, off - 0.05, 1 / 6)):
             at = at_film(story)
             if NOSE[0] <= at < NOSE[1]:
                 continue
-            place(f"impact-sounds/footstep_concrete_00{(k + number) % 4}", at, -17 - 2 * (k % 2), 0.85, 0.12,
-                  low=3500, side=side)
-            place(f"impact-sounds/footstep_grass_00{k % 5}", at + 0.02, -23, 0.8, 0.14, low=5000, side=side)
+            place(f"impact-sounds/footstep_concrete_00{(k + number) % 4}", at, -9 - 2 * (k % 2), 0.85, 0.12,
+                  low=3500, side=side, track=boots)
+            place(f"impact-sounds/footstep_grass_00{k % 5}", at + 0.02, -15, 0.8, 0.14, low=5000, side=side, track=boots)
     for story in THUDS:  # the weight goes over
         place("impact-sounds/impactSoft_heavy_001", at_film(story), -11, 0.75, 0.5, low=2000)
         place("rpg-audio/creak2", at_film(story), -22, 0.9, 0.5, low=3000)  # the plank
@@ -66,7 +76,13 @@ def things(sounds: Foley, at_film) -> np.ndarray:
         place(f"impact-sounds/{name}", at_film(21.2), gain, pitch, 0.9, low=2500)  # the hippo lands
     for story in (22.35, 23.25, 23.75, 24.15):  # the fingers slide in turns
         place("rpg-audio/cloth4", at_film(story), -23, 1.3, 0.3, low=3500)
-    return total
+    return total + boots, boots
+
+
+def between(voice: np.ndarray) -> np.ndarray:
+    """1 where nobody speaks and 0 where somebody does, one value a sample, turning over 60 ms."""
+    said = maximum_filter1d((maximum_filter1d(np.abs(voice).max(1), RATE // 50) > 0.02).astype(float), RATE // 10)
+    return (1 - uniform_filter1d(said, round(0.06 * RATE)))[:, None]
 
 
 def main(work: Path) -> None:
@@ -88,7 +104,9 @@ def main(work: Path) -> None:
     notes *= 0.4 / np.abs(notes).max()
     clock = np.arange(length) / RATE
     notes *= np.interp(clock, (NOSE[0] - 0.15, NOSE[0], NOSE[1] - 0.1, NOSE[1]), (1, 0, 0, 1))[:, None]
-    deliver(work, "V146", voice, notes + things(Foley(work), maker.at_film))
+    effects, boots = things(Foley(work), maker.at_film)
+    makeroom.OVER.append((0.0, boots * between(voice) * 10 ** (BETWEEN_WORDS / 20)))
+    deliver(work, "V146", voice, notes + effects)
 
 
 if __name__ == "__main__":
