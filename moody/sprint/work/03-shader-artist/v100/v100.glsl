@@ -228,6 +228,10 @@ void hand(inout vec3 c, vec2 p, vec2 at) {
     float thumb = smin(cap(h, vec2(10, 440), vec2(-70, 305), 84.0, 62.0), cap(h, vec2(-70, 305), vec2(-28, 228), 62.0, 45.0), 20.0);
     limb(c, p, thumb, vec2(-0.9, -0.5), at + vec2(-20, 300), 0.28);
     paint(c, col(0xe9a98c), oval(h, vec2(-40, 228), vec2(20, 30)) + 2.0);
+    float crease = min(cap(h, vec2(-92, 300), vec2(-52, 318), 3.0, 1.0), cap(h, vec2(-86, 316), vec2(-56, 331), 2.0, 1.0));
+    crease = min(crease, min(cap(h, vec2(196, 168), vec2(206, 208), 3.0, 1.0), cap(h, vec2(182, 166), vec2(190, 200), 2.0, 1.0)));
+    crease = min(crease, cap(h, vec2(40, 370), vec2(130, 340), 3.0, 1.0));
+    paint(c, col(0x5a3038), crease);
 }
 
 vec2 peaAt() {
@@ -289,16 +293,30 @@ void eye(inout vec3 c, vec2 p, vec2 at, float open, vec2 look) {
 
 // The child at the window of an attic, seen from where the Moon is, so the moonlight is on the face.
 vec3 childView(vec2 p) {
-    vec3 c = mix(col(0x0d1234), col(0x2a2f66), smoothstep(0.0, 1500.0, p.y));
-    vec2 s = p / 70.0;
-    float h = hash12(floor(s));
-    if (h > 0.85) c += col(0xdfe8ff) * 0.7 * cover((length(fract(s) - 0.5) * 70.0) - 2.5);
-    // roofs behind the child
-    paint(c, col(0x141838), roof(p, vec2(130, 800), 330.0, 300.0));
-    paint(c, col(0x141838), min(box(p, vec2(130, 1500), vec2(260, 420), 0.0), box(p, vec2(990, 1500), vec2(200, 560), 0.0)));
-    paint(c, col(0x0d1028), roof(p, vec2(990, 760), 280.0, 210.0));
-    paint(c, col(0xffcf7a) * 0.85, box(p, vec2(95, 1240), vec2(30, 40), 4.0));
-    paint(c, col(0xffcf7a) * 0.6, box(p, vec2(1010, 1110), vec2(28, 36), 4.0));
+    // the lamp-lit attic behind the child: boards, a shelf with a jar and books, and a paper moon on a thread
+    vec3 c = mix(col(0x4a2a30), col(0x8a5238), exp(-length(p - vec2(900, 560)) / 420.0));
+    c *= 0.9 + 0.1 * smoothstep(2.0, 8.0, abs(fract(p.x / 130.0) - 0.5) * 130.0);
+    c += col(0xffb060) * 0.22 * exp(-length(p - vec2(930, 560)) / 130.0);
+    paint(c, col(0x2c1822), box(p, vec2(930, 760), vec2(180, 12), 3.0));
+    paint(c, col(0x3f6f6a), box(p, vec2(850, 705), vec2(17, 44), 3.0));
+    paint(c, col(0xb04848), box(p, vec2(888, 712), vec2(16, 37), 3.0));
+    paint(c, col(0xd9a54a), box(p, vec2(920, 701), vec2(13, 48), 3.0));
+    paint(c, col(0x5a3a40), disc(p, vec2(930, 525), 14.0));
+    paint(c, col(0xffd58a), max(disc(p, vec2(930, 562), 46.0), -disc(p, vec2(950, 548), 42.0)) + 100.0 * step(p.y, 500.0));
+    float sway = 16.0 * sin(T * 1.3);
+    vec2 toy = vec2(955.0 + sway, 990.0);
+    paint(c, col(0x2c1822), cap(p, vec2(955, 772), toy, 2.0, 2.0));
+    paint(c, col(0xf2c46a), disc(p, toy, 34.0));
+    paint(c, col(0xc9893f), min(disc(p, toy + vec2(-8, -6), 8.0), disc(p, toy + vec2(12, 10), 6.0)));
+    // the house wall around the window, in the Moon's light
+    float hole = min(box(p, vec2(540, 1150), vec2(495, 570), 20.0), oval(p, vec2(540, 600), vec2(495, 330)));
+    vec2 brick = vec2(p.x / 150.0 + 0.5 * mod(floor(p.y / 66.0), 2.0), p.y / 66.0);
+    vec3 wall = mix(col(0x1b2048), col(0x333a6e), hash12(floor(brick) + 5.0));
+    wall *= 0.75 + 0.25 * step(0.05, fract(brick.x)) * step(0.1, fract(brick.y));
+    wall += col(0xffc063) * 0.07 * smoothstep(1400.0, 200.0, p.y);
+    c = mix(c, wall, cover(-hole));
+    paint(c, col(0x6e4660), abs(hole) - 17.0);
+    c += col(0xffc063) * 0.18 * cover(abs(hole + 12.0) - 3.0) * step(p.x, 540.0);
 
     float breath = 4.0 * sin(T * 2.2);
     float eat = ease(25.3, 26.2);
@@ -390,6 +408,13 @@ vec3 childView(vec2 p) {
     paint(c, col(0x4a3050), box(p, vec2(540, 1640), vec2(600, 50), 6.0));
     paint(c, col(0x6e4660), box(p, vec2(540, 1596), vec2(600, 9), 2.0));
     paint(c, col(0x1a1430), box(p, vec2(540, 1900), vec2(600, 212), 0.0));
+    for (int i = 0; i < 5; i++) {
+        float fi = float(i);
+        pea(c, p, vec2(130.0 + 34.0 * fi, 1578.0 - 14.0 * hash12(vec2(fi, 9.0))), 23.0, col(0xffc063));
+    }
+    float bowl = max(oval(p, vec2(200, 1584), vec2(115, 70)), 1584.0 - p.y);
+    paint(c, mix(col(0x2f5f86), col(0x7fb0d0), smoothstep(300.0, 110.0, p.x)), bowl);
+    paint(c, col(0xbfdcec), box(p, vec2(200, 1586), vec2(117, 6), 5.0));
     return c;
 }
 

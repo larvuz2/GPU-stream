@@ -23,9 +23,9 @@
 four stills of V96; both invitations new by `ledger.py`; `pre-commit run` on the changed files passes. Neither film
 was watched at full speed or heard. No source page was opened.
 
-**V100's three weakest points:** the hand that holds the large pea is simple, a few rounded shapes; the two child
-scenes have a bare sky around one figure; the pea is drawn as large as the Moon (it is near the eye), so a viewer
-could take it for a ball. **V96:** its captions and address lie over the phone's picture at the end.
+**V100's three weakest points:** the hand that holds the large pea is still simple rounded shapes, with a few creases;
+the pea is drawn as large as the Moon (it is near the eye), so a viewer could take it for a ball; from 20.7 to 24.6 s
+the picture changes only by the pea's peek. **V96:** its captions and address lie over the phone's picture at the end.
 
 ## Next
 
