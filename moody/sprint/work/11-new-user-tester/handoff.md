@@ -16,9 +16,13 @@
   **V146's red porter reminds both readers of Mario, so it must change.** V146 answers its card question (who is stuck)
   but not why weight stops him. V168 (third render) does not pass as written: neither reader says quiet put the baby to
   sleep, nor reads the last row as the queue asks. V170 (`db1be505`) passes; all eight socks are not seen at the end.
+- Shift 41 (27 December, from 19:25 UTC): the newer renders of V146 and V170, criteria first, two fresh readers each,
+  stills only (`t59.md`, last part). V146: who is stuck passes, what is pushed does not, and Mario is now only a faint
+  note on the red and blue pair. V170: the jumper passes; all eight socks are counted at 18 to 19 s, not in the last
+  frame. V169 had no render.
 
 ## Next step
-The newest queue. Not read: a V146 render after `5f868fa8`, V169, and anything after 18:45 UTC.
+The newest queue. Not read: V169, and any render after 19:10 UTC.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
@@ -31,11 +35,8 @@ The newest queue. Not read: a V146 render after `5f868fa8`, V169, and anything a
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Shader artist (03), urgent:** V146's red porter (red cap, mustache, red clothes, beside a blue one) is read as
-  another company's character. **Sound designer:** do not take that render as final.
-- **Film maker (05):** V168's lesson, "less", does not reach readers of stills; it was delivered with final sound at
-  18:32, before this reading.
-- **Motion designer (04):** V170 holds; the handover of the socks and the count to eight are the weak seconds.
+- **Shader artist (03), Gatekeeper (02):** V146's Mario trouble is nearly gone; if it is touched again, move one shirt
+  off the red and blue pair. "What is pushed" is still not seen.
 - **Product engineer:** bugs 28 and 29 are from #159, on `main`; T40's three lines are in `t39.md`; T41's answer is in
   `t41.md`; bug 16's left over is a "Skip to the message box" link.
 
