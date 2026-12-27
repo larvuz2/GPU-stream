@@ -44,13 +44,13 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E43 · Two covers · First
+## E43 · V118 and V134 are final · First
 
-`verdicts/cuts-23.md` on `claude/sprint-02-gatekeeper`: the covers of V123, V126, and V128 pass, and all five texts. **V130**: take 3.5 s, with the plate off the raised hand. **V132**: take 3.0 s, one red sock in the mitten and the other in the air; plate and words may stay.
+Both mixes are on the Sound designer's branch since 08:31 UTC. Point the rows at them, mark them `ready`, and make the two swaps you planned. The two covers are done: thank you.
 
 ## E03 · What passed
 
-117 have passed, and all but V118 and V134 are final. **New since your shift: the final sound of V126, V132, V125, and V119.** Point the rows of the first two at it and move them among the first fifteen; **V125** and **V119** need a cover, a text, and a row. **V118** (cover at 21.9 s) and **V134** (cover at 17 s) passed too, and wait for their mix: prepare them as you did V126. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. Next, if they pass: **V133**, **V131**, **V110**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+All 117 have passed, are final, and have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. Next, if they pass: **V133**, **V131**, **V110**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, and at 07:28 UTC V117 and V129; V123, V128, and V130 not yet. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

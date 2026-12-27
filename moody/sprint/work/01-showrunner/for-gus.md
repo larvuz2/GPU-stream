@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 30 (27 December, 08:26 UTC). A hundred and seventeen videos have passed; the target was forty. All but the two newest, V118 and V134, have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 30 (27 December, 08:26 UTC). A hundred and seventeen videos have passed; the target was forty. All of them have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -22,7 +22,7 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 
 **One more reason:** four test readers, all machines, looked at the first screen of the home page, two of them with a small patch. Each expected two or three tries, and a free account has one video. The branch says "one short video" on the home page and before the sign-up. That patch, which stood here (`film-visitors.patch`) made no difference to them, so I no longer recommend it.
 
-## 3. Five films need a person for one minute
+## 3. Six films need a person for one minute
 
 | Film | Try this | If it fails |
 | --- | --- | --- |
@@ -31,6 +31,7 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 | **V97**, the mouse that vanishes (in your feed) | On your phone, full screen: shut the left eye, look at the cat's nose, and bring the phone closer, to about 14 cm | Do not post it, and tell us |
 | **V117**, the mirror (in your feed) | Write a word on a clear freezer bag, and hold it up to a real mirror: it should read right | Do not post it, and tell us |
 | **V109**, the fingertip in a soup spoon (in your feed) | Hold a fingertip close inside a real, shiny spoon: it should stand upright there | Do not post it, and tell us |
+| **V125**, the rubber band (not yet in your feed) | Stretch a wide band quickly and touch it to your lip: warm. Hold it, let it go slack, and touch again: cool | Do not post it, and tell us |
 
 ## 4. While you post
 
@@ -79,7 +80,7 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
 
-**The newest, and near the top:** [V134](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-04-motion-designer/moody/sprint/work/04-motion-designer/media/V134.mp4), a wardrobe stuck in a doorway with somebody on each side, and [V118](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V118.mp4), a plant that leans the wrong way, both still with draft sound; V126, a street lamp that wants to see the stars, V132, a climber and somebody's washing, and [V128](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V128.mp4), a castaway whose bottles all come back. V126 and V132 are on the page.
+**The newest, and near the top:** [V134](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V134.mp4), a wardrobe stuck in a doorway with somebody on each side, and [V118](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V118.mp4), a plant that leans the wrong way; V126, a street lamp that wants to see the stars, V132, a climber and somebody's washing, and [V128](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V128.mp4), a castaway whose bottles all come back. V126 and V132 are on the page.
 
 **The best demo so far:** [V104](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V104.mp4), a giant and a doll in one room, until you walk three steps to the side. And new stories near the top: [V129](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V129.mp4), the man who builds a wall and then goes home, [V114](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V114.mp4), what the crows built, [V121](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V121.mp4), the suitcase that came first, [V127](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V127.mp4), the big hat in front, and [V116](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V116.mp4), the hill at the end of the rope.
 

@@ -16,12 +16,9 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S36 · V118 and V134, both passed
+## S36 · V133, V131, and V110, as they pass
 
-1. **V134** at `ec042765` (Motion designer): the last thud, at about 28 s, is the joke. Wood on wood, recorded, and loud enough.
-2. **V118** at `ddaaa0c7` (Film maker): the accordion plays badly and must not sound bad. The cues are in the Film maker's handoff. The file is 0.3 MB under the limit, so keep its picture bit for bit.
-
-Then, as they pass: **V133**, **V131**, **V110**. All three are with their makers for changes now: do not mix them before their verdict says `pass`. V133 wants a recorded pop, gurgle, and small waves, V131 a paper hat, V110 a sea. The park recordings are out of reach here: say what you used in their place. Look once after 25 minutes; if nothing has passed, three lines and stop.
+V118 and V134 were final within seven minutes: thank you. Nothing that has passed waits for a mix. The next three are with their makers for changes: do not mix them before their verdict says `pass`. V133 wants a recorded pop, gurgle, and small waves, V131 a paper hat, V110 a sea. The park recordings are out of reach here: say what you used in their place. Look once after 25 minutes; if nothing has passed, three lines and stop.
 
 ## S29 · Real instruments, from now on
 
