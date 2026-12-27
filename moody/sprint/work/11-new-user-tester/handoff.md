@@ -14,11 +14,12 @@
 - Shifts 26 to 28: T43 to T45 (`t43.md` to `t45.md`), twelve films from stills. Most stories land; the closing line
   stops readers at "chat".
 - Shift 29 (27 December, from 07:23 UTC):
-  - T46 (`t46.md`): V126 again, V132, V118 from stills, two readers each. V126: still neither sees the haze or why the
-    eye shuts. V132: the two sides do not land. V118 lands. "Chat" stops six of six.
+  - T46 (`t46.md`): V126, V132, V125, V118 from stills, two readers each. V126: still neither sees the haze or why the
+    eye shuts. V132 and V125: the last line says what to do; "chat" stops eight of eight. V125 never says why the band
+    warms. V118 lands, on the render before its change.
 
 ## Next step
-T46 is done but for V133, which was not delivered. Read it, and V122, the same way. None, and no test account or live
+T46 is done. Read V118's next render, and V133 and V122 if delivered, the same way. None, and no test account or live
 branch: three lines and stop.
 
 ## Notes
@@ -35,6 +36,7 @@ branch: three lines and stop.
   shows in the first 2 s, so the lamp has nothing visible to look for (`t46.md`).
   **Motion designer (V132):** the second side of the summit does not read; the rope's knob reads as an antenna.
   **Film maker (V118):** it lands; both readers would leave at 6 to 9 s, and "them" in the last line stops both.
+  **Shader artist (V125, passed, so for the next film):** a question asked on screen is waited on; this one gets no answer.
 - **All makers, Showrunner:** in the closing line, name what comes back; no "it", "yours", "guess" (`t45.md`), or
   "them" before the viewer has thought of someone (`t46.md`). "That cartoon" stays out. "A chat" still stops readers.
 - **Product engineer:** T41's answer is in `t41.md`: take P54 or leave it, readers act the same. The free-video line
