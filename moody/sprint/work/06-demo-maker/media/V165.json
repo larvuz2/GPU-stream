@@ -1,0 +1,30 @@
+{
+ "card": "V165",
+ "title": "The photo that was nobody",
+ "style": "character cartoon in flat color, the real app's own healed pictures",
+ "feature": "PhotoCraft, Spot Healing Brush",
+ "takeaway": "After this, you know what a healing brush does, and why not to use one on a passport photo.",
+ "claims": [
+  {
+   "text": "The Spot Healing Brush fills a spot from what is around it.",
+   "source": "PhotoCraft 0.23.1, paint.spotHealing, run by src/passport/heal.py on the film's own drawing: the pictures of the photo are the app's output, one dab after another. Run from its command line, not by hand in its window and not by Moody's agent; the ring and the name tag are drawn. The page on moody.tools was not opened."
+  },
+  {
+   "text": "Do not retouch a passport photo.",
+   "source": "Advice the Launch lead checked: work/09-launch-lead/facts.md, L78, on claude/sprint-09-launch-lead, which names the US, UK, and Australian passport pages."
+  }
+ ],
+ "cta": {
+  "angle": "callback",
+  "words": "Odd passport photo? Describe it in a chat; a cartoon sends it on holiday.",
+  "at": 23.8
+ },
+ "credits": [
+  "Instruments: FluidR3 GM soundfont",
+  "Voice: Kokoro (bf_emma)",
+  "Font: Archivo Black"
+ ],
+ "seconds": 30.0,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/06-demo-maker/src/passport/render.sh <empty folder>"
+}

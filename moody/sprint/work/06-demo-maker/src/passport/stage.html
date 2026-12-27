@@ -1,0 +1,307 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V165's picture. `head` draws the man's face in the photo's own 900x900 pixels, so the man in the room and the
+  photo of him are one drawing; `photo()` hands it out as the PNG PhotoCraft heals (`heal.py`), and the healed
+  steps `p1.png` onward are shown as the app wrote them.
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const c = document.getElementById('c'), g0 = c.getContext('2d');
+let g = g0, T, P = [];
+const INK = '#2b2038', SKIN = '#efbb95', GINGER = '#c9631f', MUSTARD = '#d9a02b', TEAL = '#1f5c63', RED = '#d8402a', CREAM = '#fff3dc';
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const back = (v) => { v = clamp(v) - 1; return Math.max(0, 1 + v * v * (2.7 * v + 1.7)); };
+const mix = (a, b, k) => a + (b - a) * k;
+const span = (t, a, d) => ease((t - a) / d);
+const bump = (t, a, d) => Math.sin(clamp((t - a) / d) * Math.PI);
+const blink = (t, p) => bump((t + p) % 2.9, 0, .15);
+
+function oval(x, y, rx, ry, fill, turn = 0) { g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), turn, 0, 7); g.fillStyle = fill; g.fill(); }
+function box(x, y, w, h, fill, r = 0) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
+function line(points, width, color) {
+  g.beginPath(); g.moveTo(...points[0]);
+  if (points.length === 3) g.quadraticCurveTo(...points[1], ...points[2]); else for (const p of points.slice(1)) g.lineTo(...p);
+  g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
+}
+function path(d, fill) { g.fillStyle = fill; g.fill(new Path2D(d)); }
+
+const MOLE = [606, 644, 27];
+const FRECKLES = [[300, 520, 11], [338, 548, 9], [278, 562, 10], [322, 585, 11], [368, 565, 8], [556, 510, 10], [628, 512, 11], [540, 558, 9], [660, 548, 9], [640, 600, 10]];
+const SCAR = [[555, 215], [583, 248], [598, 290]];
+
+/* The face in photo pixels. `o`: gaze gx gy, lid, mouth, brow, spots (how many marks are still there), wide. */
+function head(o = {}) {
+  const gx = (o.gx || 0) * 9, gy = (o.gy || 0) * 8, lid = o.lid || 0, big = 1 + (o.wide || 0) * .2;
+  for (const s of [-1, 1]) { oval(450 + s * 292, 470, 52, 74, SKIN, s * .2); line([[450 + s * 282, 440], [450 + s * 312, 462], [450 + s * 292, 505]], 10, '#c98466'); }
+  const skull = 'M450 130 C610 130 718 230 722 400 C726 500 735 560 700 650 C650 770 545 820 450 820 C355 820 250 770 200 650 C165 560 174 500 178 400 C182 230 290 130 450 130 Z';
+  path(skull, SKIN);
+  g.save(); g.clip(new Path2D(skull));
+  const lit = g.createRadialGradient(350, 320, 40, 430, 440, 470);
+  lit.addColorStop(0, 'rgba(255,236,200,.45)'); lit.addColorStop(.6, 'rgba(255,200,160,0)'); lit.addColorStop(1, 'rgba(150,60,90,.30)');
+  g.fillStyle = lit; g.fillRect(150, 100, 600, 750);
+  for (const s of [-1, 1]) { const cheek = g.createRadialGradient(450 + s * 185, 575, 0, 450 + s * 185, 575, 110); cheek.addColorStop(0, 'rgba(236,110,100,.26)'); cheek.addColorStop(1, 'rgba(236,110,100,0)'); oval(450 + s * 185, 575, 110, 110, cheek); }
+  g.restore();
+  // hair: a mass with a tuft that will not lie down
+  path('M176 420 C150 210 300 100 450 112 C620 100 760 220 724 420 C700 330 690 290 650 255 C600 200 560 175 520 180 C470 240 330 270 250 250 C210 300 190 350 176 420 Z', GINGER);
+  path('M400 135 C390 60 440 30 500 45 C470 60 465 80 480 95 C510 55 560 60 580 90 C540 92 520 115 520 140 Z', GINGER);
+  line([[260, 225], [350, 180], [450, 168]], 9, '#e8893a'); line([[560, 150], [640, 190], [680, 260]], 9, '#e8893a');
+  for (const s of [-1, 1]) {
+    const ex = 450 + s * 105;
+    oval(ex, 420, 43 * big, 36 * big * (1 - lid * .9), '#fffaf0');
+    if (lid < .6) { oval(ex + gx, 422 + gy, 19, 21 * (1 - lid), INK); oval(ex + gx - 6, 413 + gy, 7, 7, '#fff'); }
+    line([[ex - 44, 420 - 30 * big * (1 - lid)], [ex, 420 - 54 * big * (1 - lid) + lid * 8], [ex + 44, 420 - 30 * big * (1 - lid)]], 9, '#8a4a30');
+    const b = o.brow || 0;
+    line([[ex - 52, 346 - b * 22 + s * b * 12], [ex, 326 - b * 28], [ex + 52, 346 - b * 22 - s * b * 12]], 19, '#8a3f14');
+  }
+  const spots = o.spots === undefined ? 12 : o.spots;
+  if (spots > 0) {
+    FRECKLES.slice(0, Math.min(10, spots)).forEach(([x, y, r]) => oval(x, y, r, r * .85, '#a9633a'));
+    if (spots > 10) line(SCAR, 10, '#c4675a');
+    if (spots > 11) { oval(MOLE[0], MOLE[1], MOLE[2], MOLE[2] * .92, '#6d3a26'); oval(MOLE[0] - 8, MOLE[1] - 9, 7, 6, '#a86a4a'); }
+  }
+  if (o.nose !== false) {
+    path('M436 438 C432 490 402 510 405 535 C410 568 440 562 450 556 C468 572 505 560 498 530 C492 505 468 488 464 438 Z', '#e8a582');
+    line([[407, 540], [450, 564], [496, 540]], 9, '#b96f55'); oval(440, 505, 9, 20, 'rgba(255,240,220,.6)');
+  }
+  const m = o.mouth || 'smile';
+  if (m === 'smile') { line([[360, 652], [450, 718], [540, 652]], 17, '#a33c38'); line([[352, 640], [366, 660]], 7, '#b96f55'); line([[548, 640], [534, 660]], 7, '#b96f55'); }
+  else if (m === 'open') { path('M352 645 Q450 665 548 645 Q520 745 450 745 Q380 745 352 645 Z', '#7c2a30'); path('M368 650 Q450 668 532 650 L525 672 Q450 690 375 672 Z', '#fffaf0'); oval(450, 722, 48, 19, '#e8697a'); }
+  else if (m === 'o') oval(450, 680, 30, 40, '#7c2a30');
+  else if (m === 'flat') line([[385, 678], [450, 672], [515, 678]], 16, '#a33c38');
+}
+
+/* The man, or his double, from the chest up: the head's chin at `y + s * .5`, `s` the head's width. */
+function bust(x, y, s, o = {}) {
+  const k = s / 560, sway = Math.sin((o.t || 0) * 2) * .006;
+  g.save(); g.translate(x, y); g.rotate((o.lean || 0) + sway);
+  if (o.body !== false) {
+    box(-s * .12, s * .34, s * .24, s * .3, o.dummy ? '#e3ab86' : '#d89c7b', s * .08);
+    path(`M${-s * .66} ${s * 1.5} C${-s * .66} ${s * .82} ${-s * .46} ${s * .6} ${-s * .14} ${s * .55} Q0 ${s * .68} ${s * .14} ${s * .55} C${s * .46} ${s * .6} ${s * .66} ${s * .82} ${s * .66} ${s * 1.5} Z`, o.dummy ? '#6a7fa8' : MUSTARD);
+    line([[-s * .14, s * .56], [0, s * .69], [s * .14, s * .56]], s * .05, o.dummy ? '#556a92' : '#b98018');
+    line([[-s * .34, s * .8], [-s * .4, s * 1.3]], s * .025, 'rgba(60,20,60,.25)');
+  }
+  g.scale(k, k); g.translate(-450, -475);
+  head(o);
+  if (o.hat) {
+    g.save(); g.translate(440, 175); g.rotate(-.12);
+    oval(0, 0, 320, 56, '#b32f1f'); path('M-190 -5 C-180 -200 180 -200 190 -5 Z', RED); box(-188, -45, 376, 42, '#7d1f18', 8); oval(-80, -110, 60, 30, 'rgba(255,200,170,.4)', -.4);
+    g.restore();
+  }
+  g.restore();
+}
+
+/* A mitten with a thumb at the end of a sleeve. */
+function hand(from, to, size, sleeve, flip = 1) {
+  line([from, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + size * .45], to], size * 1.05, sleeve);
+  oval(to[0], to[1], size * .72, size * .62, SKIN); oval(to[0] - flip * size * .38, to[1] - size * .55, size * .24, size * .46, SKIN, flip * .35);
+  for (const i of [-1, 0, 1]) line([[to[0] + flip * size * .3, to[1] + i * size * .24], [to[0] + flip * size * .66, to[1] + i * size * .2]], size * .09, '#c98466');
+}
+
+/* The photo as a print: the app's picture `img`, or the drawing itself, in a white border. */
+function print(img, x, y, w, turn = 0) {
+  g.save(); g.translate(x, y); g.rotate(turn);
+  g.shadowColor = 'rgba(30,10,50,.4)'; g.shadowBlur = 30; g.shadowOffsetY = 16;
+  box(-w / 2 - w * .045, -w / 2 - w * .045, w * 1.09, w * 1.13, '#fbf8f0', w * .02);
+  g.shadowColor = 'transparent';
+  g.drawImage(img, -w / 2, -w / 2, w, w);
+  g.restore();
+}
+
+/* The photo's own content, in 900x900, with its pale backdrop and a little grain. */
+window.photo = () => {
+  const p = document.createElement('canvas'); p.width = p.height = 900; g = p.getContext('2d');
+  box(0, 0, 900, 900, '#c6d6e4');
+  bust(450, 475, 560, {}); // at this place and width the photo's pixels are the face's own
+  const d = g.getImageData(0, 0, 900, 900);
+  let seed = 7;
+  for (let i = 0; i < d.data.length; i += 4) { seed = (seed * 16807) % 2147483647; const n = seed / 2147483647 * 6 - 3; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; }
+  g.putImageData(d, 0, 0); g = g0;
+  return p.toDataURL('image/png');
+};
+
+window.load = async (data) => {
+  T = data.T;
+  for (let i = 0; i <= 14; i++) { const img = new Image(); img.src = `p${i}.png`; await img.decode(); P.push(img); }
+};
+
+function curtain(t, color, dark) {
+  box(0, 0, 1080, 1920, color);
+  for (let x = -40; x < 1120; x += 150) { const s = Math.sin(t * 1.1 + x) * 12; path(`M${x} 0 Q${x + 60 + s} 700 ${x + s} 1500 L${x + 66 + s} 1500 Q${x + 130 + s} 700 ${x + 66} 0 Z`, dark); }
+  const lamp = g.createRadialGradient(230, 420, 30, 400, 800, 1100);
+  lamp.addColorStop(0, 'rgba(255,220,150,.5)'); lamp.addColorStop(1, 'rgba(40,10,60,.45)');
+  box(0, 0, 1080, 1920, lamp);
+}
+
+/* The studio: he sits for it, the dummy stands in the window; then the print is in his hand and a thumb is on it. */
+function studio(t) {
+  curtain(t, '#3f7d74', '#356c66');
+  box(0, 1500, 1080, 420, '#7a4a33'); for (let y = 1500; y < 1920; y += 90) box(0, y, 1080, 5, '#5d3526');
+  // the photographer's window, and who stands in it
+  box(668, 560, 372, 940, '#f4e2b8', 180); box(690, 584, 328, 900, '#9fc3d8', 160); box(668, 1390, 372, 60, '#c99234', 10);
+  bust(852, 1010, 250, { t, dummy: true, nose: false, mouth: 'none', spots: 0, hat: true, gx: -.6 });
+  const out = span(t, T.print, .5);
+  if (out < 1) {
+    const u = 1 - out;
+    bust(365 - out * 60, 960, 500, { t, lid: Math.max(blink(t, .5), bump(t, T.flash, .5)), mouth: t > T.flash && t < T.flash + 1 ? 'o' : 'smile', gx: t > 1.6 ? .8 * u : 0, wide: bump(t, T.flash, .8) });
+    // the camera's flash, from the foreground
+    g.save(); g.translate(180, 1640);
+    box(-130, -80, 270, 180, INK, 24); oval(0, 10, 62, 62, '#4a4560'); oval(0, 10, 38, 38, '#7fa8c8'); oval(-12, -2, 11, 11, '#fff'); box(50, -130, 80, 52, '#d8d4c8', 10);
+    g.restore();
+    const f = t < T.flash ? 0 : Math.max(0, 1 - (t - T.flash) / .35);
+    if (f) { g.globalAlpha = f * .9; box(0, 0, 1080, 1920, '#fffdf2'); g.globalAlpha = 1; }
+  }
+  if (out > 0) {
+    bust(300, mix(960, 880, out), mix(500, 360, out), { t, gy: 1, gx: .5, lid: blink(t, .5), mouth: t > T.thumb + .5 ? 'open' : 'flat', brow: t > T.thumb + .5 ? .8 : -.4 });
+    const x = 470, y = mix(2300, 1250, back(out)), w = 420;
+    line([[450, 1290], [720, 1380], [760, 1560]], 100, MUSTARD); // the right arm, shoulder to elbow, behind the print
+    print(P[0], x, y, w, -.05);
+    const on = span(t, T.thumb, .5), mx = x + (MOLE[0] - 450) / 900 * w, my = y + (MOLE[1] - 450) / 900 * w;
+    hand([140, 1340], [x - w * .52, y + w * .3], 100, MUSTARD);
+    hand([760, 1560], [mix(x + w * .7, mx + 26, on), mix(y + w * .6, my + 48, on)], 88, MUSTARD, 1);
+  }
+}
+
+/* The photo as large as the picture: a ring travels, dabs, and the app's next picture stands there. */
+const DAB = () => [
+  [T.dab, MOLE], ...FRECKLES.map((f, i) => [T.freckles + [0, .55, 1.02, 1.42, 1.76, 2.05, 2.3, 2.52, 2.72, 2.9][i], f]),
+  [T.scar, [580, 252, 32]], [T.nose, [450, 505, 66]], [T.mouth, [450, 690, 112]],
+];
+function retouch(t) {
+  curtain(t, '#2f3550', '#2a2f46');
+  const dabs = DAB(), n = dabs.filter(([at]) => t >= at).length, w = 880, x = 540, y = 960;
+  const z = 1 + .05 * span(t, T.retouch, T.born - T.retouch);
+  g.save(); g.translate(x, y); g.scale(z, z); g.translate(-x, -y);
+  print(P[n], x, y, w);
+  const at = (p) => [x + (p[0] - 450) / 900 * w, y + (p[1] - 450) / 900 * w, p[2] * 1.5 / 900 * w];
+  // the ring goes to the next place before its dab
+  let i = Math.min(n, dabs.length - 1);
+  const prev = i ? at(dabs[i - 1][1]) : [880, 1400, 40], next = at(dabs[i][1]), from = i ? dabs[i - 1][0] : T.retouch;
+  const k = span(t, from + .1, Math.max(.12, Math.min(.6, dabs[i][0] - from - .12)));
+  const ring = n < dabs.length ? [mix(prev[0], next[0], k), mix(prev[1], next[1], k), mix(prev[2], next[2], k)] : null;
+  if (ring) { for (const [wd, col] of [[12, INK], [6, '#fff']]) { g.beginPath(); g.arc(ring[0], ring[1], ring[2], 0, 7); g.lineWidth = wd; g.strokeStyle = col; g.stroke(); } }
+  if (n) {
+    const [when, p] = dabs[n - 1], q = at(p), u = (t - when) / .4;
+    if (u < 1) for (let a = 0; a < 7; a++) { const r = q[2] * (.8 + u); line([[q[0] + Math.cos(a * .9) * r, q[1] + Math.sin(a * .9) * r], [q[0] + Math.cos(a * .9) * (r + 26), q[1] + Math.sin(a * .9) * (r + 26)]], 9 * (1 - u), '#ffd45c'); }
+  }
+  g.restore();
+  // he peers in from below, leans back before the nose, and is delighted
+  const lean = bump(t, T.scar + .3, T.nose - T.scar - .3), happy = t > T.mouth + .3;
+  bust(200, 1700 + lean * 150 - (happy ? Math.abs(Math.sin(t * 9)) * 24 : 0), 330, { t, gx: .8, gy: -1, lid: happy ? blink(t, 1) : lean * .5, mouth: happy ? 'open' : t > T.freckles + 1 ? 'open' : 'smile', brow: happy ? 1 : .3 });
+  // the brush's name, once it has been seen to work
+  const tag = span(t, T.dab + .35, .3);
+  g.globalAlpha = tag; box(400, 1462, 540, 84, INK, 42); g.font = '34px "Archivo Black"'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('Spot Healing Brush', 670, 1516); g.globalAlpha = 1;
+}
+
+/* The officer, from the chest up, behind her counter. */
+function officer(t, o) {
+  const x = 800, y = 850;
+  path(`M${x - 250} 1500 C${x - 250} 1110 ${x - 130} 1040 ${x} 1040 C${x + 130} 1040 ${x + 250} 1110 ${x + 250} 1500 Z`, TEAL);
+  path(`M${x - 62} 1045 L${x} 1140 L${x + 62} 1045 Z`, CREAM); line([[x, 1075], [x, 1180]], 24, INK); box(x + 80, 1180, 70, 34, '#e9b94a', 8);
+  g.save(); g.translate(x, y + Math.sin(t * 2.3) * 3); g.rotate(o.tilt || 0);
+  oval(20, -185, 92, 80, '#35202a'); oval(0, -40, 190, 200, '#35202a');
+  path('M-145 -60 C-150 -200 150 -200 145 -60 C150 110 70 180 0 180 C-70 180 -150 110 -145 -60 Z', '#b9785a');
+  path('M-150 -55 C-150 -200 40 -215 150 -100 C80 -120 20 -125 -20 -160 C-60 -110 -110 -90 -150 -55 Z', '#35202a');
+  for (const s of [-1, 1]) {
+    const ex = s * 62, lid = o.lid || 0;
+    oval(ex, -20, 30, 24 * (1 - lid * .9), '#fffaf0');
+    if (lid < .6) { oval(ex + (o.gx || 0) * 13, -19, 13, 15 * (1 - lid), INK); oval(ex + (o.gx || 0) * 13 - 4, -25, 4, 4, '#fff'); }
+    g.beginPath(); g.arc(ex, -20, 46, 0, 7); g.lineWidth = 9; g.strokeStyle = '#d9a441'; g.stroke();
+    const b = o.brow || 0; line([[ex - 34, -88 - b * 14 - (s < 0 ? o.one || 0 : 0) * 26], [ex + 34, -88 - b * 14 - (s < 0 ? o.one || 0 : 0) * 26]], 13, '#35202a');
+  }
+  line([[-16, -20], [16, -20]], 8, '#d9a441'); line([[0, 0], [-10, 46], [10, 50]], 9, '#94583f');
+  if (o.mouth === 'beam') { path('M-58 80 Q0 98 58 80 Q40 142 0 142 Q-40 142 -58 80 Z', '#7c2a30'); path('M-48 84 Q0 98 48 84 L43 98 Q0 110 -43 98 Z', '#fffaf0'); for (const s of [-1, 1]) oval(s * 100, 50, 30, 18, 'rgba(230,90,90,.4)'); }
+  else if (o.mouth === 'say') oval(0, 100, 24, 12 + Math.abs(Math.sin(t * 17)) * 18, '#7c2a30');
+  else line([[-36, 104], [0, 98], [36, 104]], 10, '#7c2a30');
+  g.restore();
+}
+
+/* The border: photo beside his face; then the dummy next in line, and her whole face changes. */
+function border(t) {
+  box(0, 0, 1080, 1920, '#e9d9b6');
+  for (let x = 0; x < 1080; x += 180) box(x + 20, 140, 140, 420, '#bcd8e4', 16);
+  box(0, 560, 1080, 24, '#8d7a5c');
+  // a plane crawls past the windows
+  g.save(); g.translate(-200 + ((t - T.born) * 90), 420); oval(0, 0, 130, 34, '#fbf8f0'); path('M-20 0 L-80 70 L-40 70 L40 0 Z', '#d5dbe0'); path('M-110 -10 L-145 -75 L-110 -75 L-70 -20 Z', RED); g.restore();
+  const line2 = t >= T.dummy - .5, glad = t >= T.beam;
+  const gx = t < T.not ? (Math.floor((t - T.born) / .42) % 2 ? -.2 : -1) : glad ? -.9 : line2 ? (t < T.dummy + .5 ? -1 : -.6) : -1;
+  officer(t, { gx: t < T.not ? (Math.sin((t - T.born) * 6.5) > 0 ? -1 : .1) : gx, lid: glad && t > T.beam + .6 ? 0 : blink(t, .3), one: t > T.not - .2 && !glad ? 1 : 0, brow: glad ? 1 : 0, tilt: glad ? -.07 : 0, mouth: glad ? 'beam' : (t > T.not && t < T.not + 1.1) ? 'say' : 'flat' });
+  // him on the left of the counter
+  const step = span(t, T.dummy - .5, .7);
+  bust(mix(255, 195, step), 960, mix(350, 300, step), { t, gx: .9, mouth: t > T.not + .4 ? (glad ? 'o' : 'flat') : 'smile', brow: t > T.not ? -.8 : .3, wide: bump(t, T.not + .2, 1), lid: blink(t, 1.4) });
+  // the dummy, set down in the line with the luggage
+  if (line2) {
+    const in_ = back((t - T.dummy + .5) / .6), x = mix(-300, 470, in_);
+    box(x - 190, 1330, 150, 190, '#8a5a32', 18); box(x - 150, 1300, 70, 40, '#5d3526', 10); box(x - 190, 1390, 150, 16, '#e9b94a');
+    bust(x, 1090, 250, { t, dummy: true, nose: false, mouth: 'none', spots: 0, hat: true, gx: .7 });
+  }
+  // the counter in front
+  box(0, 1340 + 0, 1080, 40, '#a8704a'); box(0, 1380, 1080, 540, '#7a4a33'); for (let x = 60; x < 1080; x += 250) box(x, 1430, 180, 330, '#6a3d2a', 14);
+  if (line2) {
+    const x = 420; line([[x - 40, 1350], [x + 10, 1420]], 5, INK);
+    g.save(); g.translate(x + 20, 1450); g.rotate(.14 + Math.sin(t * 3) * .05); box(-132, -38, 270, 76, '#fbf1d4', 10); oval(-112, 0, 8, 8, INK); g.font = '28px "Archivo Black"'; g.textAlign = 'center'; g.fillStyle = INK; g.fillText('SHOP DUMMY', 16, 10); g.restore();
+  }
+  // the photo: beside his face, then laid open on the counter, and held up beside the dummy
+  const lift = span(t, T.born + .1, .5), lay = span(t, T.dummy - .5, .5), up = span(t, T.dummy + .9, .5);
+  let px = mix(600, 525, lift), py = mix(1400, 960, lift), w = mix(200, 270, lift);
+  px = mix(px, 700, lay); py = mix(py, 1430, lay); w = mix(w, 190, lay);
+  px = mix(px, 680, up); py = mix(py, 1180, up); w = mix(w, 230, up);
+  print(P[14], px, py, w, .06 - .1 * up);
+  if (lay < .5 || up > .2) hand([840, 1330], [px + w * .55, py + w * .42], 58, TEAL, 1);
+  if (glad) for (let i = 0; i < 8; i++) { const u = ((t - T.beam) * .7 + i * .13) % 1; oval(620 + Math.cos(i * 2.4) * (130 + u * 190), 850 + Math.sin(i * 2.4) * (110 + u * 160), 10 * (1 - u), 10 * (1 - u), '#f6b221'); }
+}
+
+/* The dummy takes off; behind the fence he draws the freckles back, one by one. */
+function flight(t) {
+  const sky = g.createLinearGradient(0, 0, 0, 1100); sky.addColorStop(0, '#5f8fc4'); sky.addColorStop(1, '#f8d7a4'); box(0, 0, 1080, 1920, sky);
+  for (let i = 0; i < 6; i++) { const x = ((i * 260 - (t - T.fly) * (30 + i * 6)) % 1500 + 1500) % 1500 - 200, y = 300 + (i * 173) % 640; oval(x, y, 110, 34, 'rgba(255,248,235,.75)'); oval(x + 50, y - 24, 70, 40, 'rgba(255,248,235,.75)'); }
+  const u = t - T.fly, rise = ease((u - 2.2) / 5.5);
+  g.save(); g.translate(580 + u * 8 + rise * 130, 800 - rise * 260 + Math.sin(t * 2) * 6); g.rotate(-rise * .14);
+  path('M-640 -40 C-520 -200 260 -210 420 -80 C500 -20 480 80 380 110 L-560 120 C-640 100 -660 30 -640 -40 Z', '#fbf8f0');
+  path('M-560 -100 L-690 -350 L-540 -350 L-380 -150 Z', RED); box(-620, 62, 1040, 26, '#2f6f68', 12);
+  for (const x of [-420, -270]) { oval(x, -40, 48, 62, '#8fb8d4'); }
+  oval(120, -40, 150, 168, '#c3ccd6'); oval(120, -40, 132, 150, '#3a5a7a');
+  g.save(); g.beginPath(); g.ellipse(120, -40, 132, 150, 0, 0, 7); g.clip();
+  bust(120, -10, 190, { t, dummy: true, nose: false, mouth: 'none', spots: 0, hat: true, gx: -.8, gy: .9 });
+  g.restore();
+  path('M-140 80 L-330 290 L-190 290 L110 90 Z', '#d5dbe0');
+  g.restore();
+  // the ground, the fence, and him
+  path('M0 1330 Q540 1270 1080 1340 L1080 1920 L0 1920 Z', '#6f9a58'); for (let i = 0; i < 90; i++) line([[(i * 97) % 1080, 1360 + (i * 53) % 540], [(i * 97) % 1080 + 6, 1340 + (i * 53) % 540]], 6, '#57803f');
+  const done = clamp(Math.floor((u - 1) / .52), 0, 12), drawing = done < 12 && u > 1;
+  const w = 330, x = 640, y = 1340;
+  bust(310, 1230, 330, { t, gx: u < .8 ? .6 : .9, gy: u > 2.6 && u < 3.6 ? -1 : u < .8 ? -1 : 1, lid: blink(t, .8), mouth: done >= 12 ? 'open' : 'smile', brow: .3 });
+  line([[430, 1480], [760, 1540], [900, 1660]], 90, MUSTARD); // his right arm, shoulder to elbow, behind the print
+  print(P[14], x, y, w, .04);
+  // what he has drawn so far, on top of the healed print
+  g.save(); g.translate(x, y); g.rotate(.04); g.scale(w / 900, w / 900); g.translate(-450, -450);
+  FRECKLES.slice(0, done).forEach(([fx, fy, r]) => oval(fx, fy, r * 1.5, r * 1.3, '#8a4526'));
+  if (done > 10) line(SCAR, 16, '#b4483c');
+  if (done > 11) oval(MOLE[0], MOLE[1], 36, 33, '#5a2c1c');
+  g.restore();
+  const spot = [...FRECKLES, [583, 250], MOLE][Math.min(done, 11)];
+  const tip = drawing ? [x + (spot[0] - 450) / 900 * w + Math.sin(t * 30) * 4, y + (spot[1] - 450) / 900 * w] : [x + 150, y + 90];
+  hand([150, 1440], [x - w * .55, y + w * .32], 74, MUSTARD);
+  line([tip, [tip[0] + 130, tip[1] + 120]], 30, '#e9a12c'); line([tip, [tip[0] + 22, tip[1] + 20]], 16, INK);
+  hand([900, 1660], [tip[0] + 105, tip[1] + 105], 68, MUSTARD, 1);
+  // the wire in front of it all
+  for (let k = -1500; k < 1500; k += 190) { line([[k, 1450], [k + 470, 1920]], 5, 'rgba(60,66,80,.55)'); line([[k + 1080, 1450], [k + 610, 1920]], 5, 'rgba(60,66,80,.55)'); }
+  line([[0, 1450], [1080, 1450]], 0, INK);
+  for (const px of [40, 1045]) box(px - 14, 1120, 28, 800, '#6a7182', 12);
+  line([[0, 1150], [540, 1175], [1080, 1150]], 6, '#6a7182');
+}
+
+window.frame = (t) => {
+  g = g0; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+  if (t < T.retouch) studio(t);
+  else if (t < T.born) retouch(t);
+  else if (t < T.fly) border(t);
+  else flight(t);
+};
+</script>
