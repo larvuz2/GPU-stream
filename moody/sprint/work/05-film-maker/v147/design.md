@@ -9,6 +9,6 @@ Takeaway, written first: after this, you know that work that comes to nothing up
 5. Moves when nobody acts: clouds, grass, the ribbon, smoke from the bakery, blinks.
 6. The man, three heads tall: dark curls, short beard, big nose, teal tunic, bare legs, sandals. The baker: white cap, apron, flour nose.
 7. Rounds: cheek to the stone; back to the stone; on his back, pushing with his soles. The stone is whiter every round.
-8. Down: a sack goes flat; a finger is pulled back; the baker runs. All small, nobody says why.
-9. It stays: ribbon tied, he sits; the smoke stops; ting; the empty basin; one finger; the ears burst and flour pours out.
+8. Down: seen small, over his shoulder: a thud, a puff of white, somebody who runs. Nobody says why.
+9. It stays: ribbon tied, he sits; the smoke stops; ting; the empty basin; he chooses and pulls the bow; one finger; the ears burst and flour pours out.
 10. Last: the loaf on the pedestal in the ribbon, the man beside it chewing, the smoke back, the stone turning far below.

@@ -7,7 +7,7 @@
   "cta": {
     "angle": "callback",
     "words": "Dishes back again? In a chat, describe a cartoon where dirty plates feed a village.",
-    "at": 24.5
+    "at": 25.2
   },
   "claims": [
     {
@@ -23,6 +23,6 @@
   ],
   "seconds": 30.0,
   "sound": "draft",
-  "mix_note": "The music stops from 18.8 s (the stone stays) except one bell at 19.2 s; keep that hole. It comes back with the fall onto the grain at 23.0 s.",
+  "mix_note": "Quiet from 16.5 s (the stone stays) but for one bell at 16.9 s; keep it. Soft strings under his choice, 19.0 to 20.3 s, the bow at 19.9 s; the grain at 21.7 s is the loud answer. The two falls at 7.5 and 11.2 s are far away: keep them small.",
   "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v147/make.py --factory <moody/sprint/factory/tools> --reader <read_aloud.py>"
 }

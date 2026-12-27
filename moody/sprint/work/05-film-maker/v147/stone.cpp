@@ -117,7 +117,7 @@ static float val(const std::vector<Key> &k) { return key(k).x; }
 static float at(float a, float b) { return smooth(a, b, T); }
 
 static const C CREAM = rgb(0xfbf0d8), WHITE = rgb(0xffffff), RED = rgb(0xd5302c), TEAL = rgb(0x2f7c86), SKIN = rgb(0xe9a47c),
-               HAIR = rgb(0x3b2630), SAGE = rgb(0x8fae5e), STONE = rgb(0x8f8286), FLOUR = rgb(0xf6efe2), WOOD = rgb(0x8a5636),
+               HAIR = rgb(0x3b2630), STRAW = rgb(0xc99a62), SAGE = rgb(0x8fae5e), STONE = rgb(0x8f8286), FLOUR = rgb(0xf6efe2), WOOD = rgb(0x8a5636),
                WHEAT = rgb(0xe8b64c), BREAD = rgb(0xc9772f), VIOLET = rgb(0x4a3a6a);
 
 // The elbow or knee between `a` and `b` for a limb of two halves `l` long, bowing to the side `s`.
@@ -267,7 +267,7 @@ static void ear(V base, float ang, float s) {
 }
 
 // The baker, feet at `f`: `look` lifts the eyes and face to the hill, `give` holds out a loaf.
-static void baker(V f, float s, float look, float run, float give, bool tray) {
+static void baker(V f, float s, float look, float run, float give, bool tray, float joy = 0) {
     auto P = [&](float x, float y) { return f + V{x, y} * s; };
     float step = std::sin(run * 14) * (run > 0);
     oval(f, 62 * s, 12 * s, INK, 0, .2f);
@@ -280,12 +280,21 @@ static void baker(V f, float s, float look, float run, float give, bool tray) {
     box(c.x - 34 * s, c.y - 54 * s, c.x + 34 * s, c.y - 34 * s, WHITE, 3);
     V eyes{8 * look, -9 * look};
     for (float k : {-1.f, 1.f}) {
+        if (joy > .5f) {  // eyes shut with laughing, brows up
+            bend(c + V{k * 17 - 11, -6} * s, c + V{k * 17, -22} * s, c + V{k * 17 + 11, -6} * s, 3.5f * s, INK);
+            line(c + V{k * 28, -30} * s, c + V{k * 8, -33} * s, 3.5f * s, 3.5f * s, HAIR);
+            oval(c + V{k * 29, 12} * s, 10 * s, 7 * s, RED, 0, .35f);
+            continue;
+        }
         oval(c + (V{k * 17, -8} + eyes * .4f) * s, 10 * s, (10 + 3 * look) * s, WHITE, 2);
         oval(c + (V{k * 17, -8} + eyes) * s, 4.5f * s, 5 * s, INK);
         line(c + V{k * 28, -24 - 12 * look + (k < 0 ? 2.f : 0)} * s, c + V{k * 7, -26 - 18 * look} * s, 3.5f * s, 3.5f * s, HAIR);
     }
     oval(c + V{0, 10} * s, 12 * s, 11 * s, FLOUR, 2.5f);  // the white nose
-    if (look > .5f) oval(c + V{0, 31} * s, 8 * s, 10 * s, rgb(0x5a1c24), 2);
+    if (joy > .5f) {
+        poly({c + V{-24, 22} * s, c + V{24, 22} * s, c + V{15, 39} * s, c + V{0, 44} * s, c + V{-15, 39} * s}, rgb(0x5a1c24), 3);
+        box(c.x - 15 * s, c.y + 22 * s, c.x + 15 * s, c.y + 28 * s, WHITE, 0);
+    } else if (look > .5f) oval(c + V{0, 31} * s, 8 * s, 10 * s, rgb(0x5a1c24), 2);
     else bend(c + V{-16, 27} * s, c + V{0, 36} * s, c + V{16, 27} * s, 3.5f * s, rgb(0x8a3a30));
     V lh = P(tray ? -72 : -66 - step * 24, tray ? -138 : -100), rh = P(tray ? 72 : 66 + step * 24, tray ? -138 : -100);
     if (give > 0) rh = mix(rh, P(120, -150), give), lh = mix(lh, P(70, -120), give);
@@ -387,6 +396,7 @@ static void basinFront() {
 }
 static void shade(float a, float w) { oval(on(a, 4), w, 20, VIOLET, 0, .4f, -.785f); }
 
+static float at_(float a, float b) { return clamp01((T - a) / (b - a)); }
 static float track(const std::vector<std::pair<float, float>> &k) {
     if (T <= k[0].first) return k[0].second;
     for (size_t i = 1; i < k.size(); i++)
@@ -396,11 +406,6 @@ static float track(const std::vector<std::pair<float, float>> &k) {
 // The stone's middle when it is `a` up the slope; below the slope it settles into the basin.
 static V rolled(float a) { return a >= 0 ? on(a, R) : mix(on(0, R), V{165, 1292}, clamp01(-a / 110)); }
 static void cam(V c, float z) { CX = c.x, CY = c.y, Z = z; }
-static void sack(V c, float flat) {
-    float h = mix(1.f, .22f, flat), w = mix(1.f, 1.5f, flat);
-    poly({c + V{-52 * w, 0}, c + V{-44 * w, -84 * h}, c + V{-14, -100 * h}, c + V{-26, -124 * h}, c + V{24, -122 * h}, c + V{14, -100 * h}, c + V{46 * w, -82 * h}, c + V{54 * w, 0}}, rgb(0xc9a26a), 4);
-}
-
 // He sits against the foot of the pedestal; `down` turns his head to the valley.
 static Pose sitting(Face f, float down) {
     Pose p{{760, 836}, {748, 764}, {750 - 12 * down, 702 + 10 * down}, {790, 815}, {724, 846}, {852, 854}, {826, 860}};
@@ -460,14 +465,104 @@ static void flour(float since) {
     line(tub + V{-60, -26}, tub + V{60, -26}, 5, 5, rgb(0x55606a));
 }
 
+// A fall seen from the crest, over his shoulder: the stone shrinks into the valley, a thud, a puff of white, somebody
+// who runs. `u` is how far through the shot; `scratch` is the second time, when he scratches his head.
+static void fromTop(float u, float white, bool scratch) {
+    cam({540, 960}, 1);
+    backdrop();
+    float thud = u - .55f, quake = thud > 0 ? std::sin(thud * 90) * 9 * std::exp(-thud * 9) : 0;
+    CY = 960 + quake;
+    poly({{-20, 940}, {300, 900}, {700, 950}, {1100, 900}, {1100, 1940}, {-20, 1940}}, mix(SAGE, rgb(0xcfd9b0), .35f), 3);
+    poly({{-20, 1080}, {420, 1010}, {640, 1120}, {200, 1240}, {-20, 1200}}, mix(SAGE, rgb(0xe8c86a), .45f), 0);
+    poly({{620, 1000}, {1100, 960}, {1100, 1200}, {760, 1150}}, mix(SAGE, VIOLET, .18f), 0);
+    for (V h : {V{220, 1030}, V{760, 1055}, V{860, 1000}, V{150, 1120}}) {
+        box(h.x - 26, h.y - 30, h.x + 26, h.y, CREAM, 2);
+        poly({{h.x - 36, h.y - 28}, {h.x, h.y - 60}, {h.x + 36, h.y - 28}}, rgb(0xb5604c), 2);
+    }
+    oval({490, 1132}, 74, 26, mix(STONE, CREAM, .2f), 3);
+    oval({490, 1126}, 56, 15, mix(STONE, INK, .4f), 2);
+    float t = clamp01(u / .55f), go = t * t * .45f + t * .55f;
+    V c = mix(V{800, 1500}, V{490, 1100}, go) + V{0, -std::fabs(std::sin(go * 9.4f)) * 90 * (1 - go)};
+    float rad = mix(150.f, 46.f, go);
+    for (int i = 1; i < 5; i++) {
+        V d = mix(V{800, 1500}, V{490, 1100}, clamp01(go - i * .11f));
+        oval(d + V{0, rad * .7f}, rad * .16f, rad * .1f, CREAM, 0, .6f * (1 - go * .5f));
+    }
+    stone(c, go * 9, white, rad);
+    if (thud > 0) {
+        for (int i = 0; i < 8; i++) {
+            float g = smooth(0, .2f, thud);
+            V d = unit(-PI * (i + .5f) / 8);
+            oval(V{490, 1112} + V{d.x * 135, d.y * 130} * g, 34 + 24 * hash(float(i), 51), 28 + 18 * hash(float(i), 52), FLOUR, 0, .95f - thud);
+        }
+        V f{mix(575.f, 790.f, clamp01(thud / .45f)), 1180 - std::fabs(std::sin(thud * 40)) * 10};
+        float k = std::sin(thud * 40) * 14;
+        for (float d : {-1.f, 1.f}) line(f + V{0, -24}, f + V{d * k, 0}, 6, 5, rgb(0x5a4a68), 1.5f);
+        poly({f + V{-17, -62}, f + V{13, -64}, f + V{18, -22}, f + V{-14, -20}}, WHITE, 2);
+        oval(f + V{-6, -76}, 14, 14, SKIN, 2);
+        line(f + V{8, -54}, f + V{34, -74 + k}, 5, 4, SKIN, 1.5f);
+    }
+    CY = 960;
+    // the crest he stands on, and his back
+    poly({{-20, 1560}, {300, 1520}, {560, 1640}, {860, 1760}, {1100, 1790}, {1100, 1940}, {-20, 1940}}, SAGE, 5);
+    float sag = smooth(.55f, .8f, u) * 22;
+    V neck{265, 1330 + sag};
+    C skin = mix(SKIN, FLOUR, white * .75f);
+    for (float k : {-1.f, 1.f}) line(neck + V{k * 62, 330}, V{265 + k * 100, 1880}, 56, 42, mix(SKIN, VIOLET, .25f), 4);
+    poly({neck + V{-150, 40}, neck + V{-60, 6}, neck + V{70, 6}, neck + V{158, 42}, neck + V{112, 370}, neck + V{-108, 370}}, TEAL, 5);
+    line(neck + V{-108, 300}, neck + V{112, 300}, 14, 14, rgb(0xc99a52), 3);
+    bool up = scratch && thud > 0;
+    for (float k : {-1.f, 1.f}) {
+        V sh = neck + V{k * 138, 56};
+        bool head = up && k > 0;
+        V el = head ? neck + V{250, -10} : neck + V{k * 215, 190};
+        V to = head ? neck + V{128 + 14 * std::sin(u * 60), -128} : neck + V{k * 112, 285};
+        line(sh, el, 44, 32, TEAL, 4);
+        line(el, to, 31, 20, skin, 4);
+        hand(to, el, skin, 2);
+    }
+    V head = neck + V{0, -105};
+    for (float k : {-1.f, 1.f}) oval(head + V{k * 112, 6}, 26, 34, SKIN, 4);
+    oval(head, 116, 122, HAIR, 5);
+    for (int i = 0; i < 13; i++) oval(head + unit(PI * .08f + i * PI * .07f) * 108, 36, 36, HAIR, 0);
+    for (int i = 0; i < 7; i++) bend(head + V{-80.f + i * 26, -60}, head + V{-96.f + i * 30, 10}, head + V{-84.f + i * 28, 70}, 4, mix(HAIR, STRAW, .3f));
+    bend(neck + V{-70, 24}, neck + V{0, 62}, neck + V{70, 24}, 9, RED);
+}
+
+// `u` runs 0 to 1 over a second and a half.
+static void decide(float u, float white) {
+    T = 21.45f + u * .6f;  // clouds and blinks go on
+    cam({mix(1055.f, 1025.f, u), 640}, mix(2.55f, 2.75f, smooth(0, 1, u)));
+    backdrop();
+    land(0);
+    stone({940, 594}, LONG / R + 1.4f, white);
+    float pull = smooth(.76f, .96f, u), sigh = smooth(.56f, .7f, u);
+    if (pull < 1) ribbonOn({940 + pull * 70, 640 + pull * 70}, 146 * (1 - pull * .8f), 56 * (1 - pull * .7f));
+    Pose p = standing(1090, -1, CALM);
+    p.chest.y += 14 * sigh, p.head.y += 24 * sigh, p.head.x -= 8;
+    p.tilt = -.22f * sigh;
+    if (u < .24f) p.look = {-.55f, .85f}, p.head.y += 8;  // down at the empty basin
+    else if (u < .56f) p.look = {-1, .15f};               // across to the ribbon
+    else if (u < .76f) p.face = BLISS;                    // the breath out
+    else p.look = {-.9f, .4f};
+    float rest = smooth(.3f, .48f, u), take = smooth(.66f, .76f, u);
+    V bow = V{962, 668} + V{pull * 96, pull * 66};
+    p.lh = mix(mix(p.lh, V{1005, 590}, rest), bow, take), p.el = 1;
+    man(p, white, true);
+    if (pull > 0) bend({962 + 70 * pull, 660 + 60 * pull}, {990 + 60 * pull, 730 + 70 * pull}, p.lh, 7, RED);
+    for (int i = 0; i < 4 && u > .56f && u < .8f; i++) {
+        float f = (u - .56f) / .24f;
+        oval(p.head + V{-60 - 70 * f - i * 14, 30.f + i * 5}, 8 + 9 * f, 6 + 6 * f, WHITE, 0, .7f * (1 - f));
+    }
+}
+
 static void film() {
     backdrop();
     float white = track({{8, 0}, {9.2f, .25f}, {12.6f, .34f}, {13.6f, .62f}, {16.4f, .72f}, {21.5f, .9f}});
     if (T < 2.8f) {  // he buffs his pedestal while the stone runs off down the hill behind him
         cam({mix(730.f, 690.f, at(0, 2.8f)), 830}, mix(1.42f, 1.24f, at(0, 2.2f)));
         land(1);
-        basinBack(5);
-        sack({165, 1430}, 0);
+        basinBack(0);
         basinFront();
         float a = mix(660.f, -40.f, clamp01(T / 2.75f) * clamp01(T / 2.75f) * .7f + T / 2.75f * .3f);
         float hop = std::fabs(std::sin(T * 5.2f)) * 34;
@@ -493,8 +588,7 @@ static void film() {
         land(1);
         float a = track({{2.8f, 120}, {3.15f, -110}});
         float turn = T > 3.15f ? std::sin((T - 3.15f) * 9) * (1 - at(3.9f, 4.4f)) : 0;
-        basinBack(3);
-        sack({210, 1432}, at(3.05f, 3.2f));
+        basinBack(0);
         stone(rolled(a) + V{turn * 26, 0}, a / R + turn * .8f, 0);
         basinFront();
         puff({250, 1420}, T - 3.15f, .75f);
@@ -528,22 +622,8 @@ static void film() {
         if (T > 7.48f) man(p, 0, true);
         stone(on(a + (T < 7.3f ? shake : 0), R + over), a / R, 0);
         if (T <= 7.48f) man(p, 0, true);
-    } else if (T < 9.2f) {  // full of grain now, and a finger is pulled back
-        cam({330, 1360}, mix(1.55f, 1.68f, at(8, 9.2f)));
-        land(1);
-        float a = track({{8, 90}, {8.45f, -110}});
-        float turn = T > 8.45f ? std::sin((T - 8.45f) * 10) * (1 - at(8.9f, 9.2f)) : 0;
-        basinBack(9);
-        stone(rolled(a) + V{turn * 24, 0}, a / R + turn * .8f, 0);
-        basinFront();
-        float back = at(8.25f, 8.42f);
-        V f{452, 1560};
-        baker(f, .82f, 0, 0, 0, false);
-        V tip = mix(V{292, 1388}, V{420, 1350}, back);
-        line({416, 1414}, tip + V{14, 4}, 13, 9, SKIN, 3);
-        hand(tip + V{14, 4}, {416, 1414}, SKIN, .8f);
-        puff({190, 1420}, T - 8.45f, .8f);
-        wheatFly(T < 9.0f ? T - 8.45f : -1);
+    } else if (T < 9.2f) {
+        fromTop(at_(8.0f, 9.2f), white, false);
     } else if (T < 12.6f) {  // round two: the back
         float a = track({{9.2f, 290}, {10.2f, 450}, {10.55f, 425}, {11.7f, 730}, {12.0f, 750}});
         if (T > 12.05f) a = mix(750.f, 230.f, clamp01((T - 12.05f) / .55f) * clamp01((T - 12.05f) / .55f));
@@ -559,20 +639,8 @@ static void film() {
         shade(a, 130);
         stone(on(a + (T < 12 ? shake : 0), R), a / R, white);
         man(p, white, true);
-    } else if (T < 13.6f) {  // somebody runs for more
-        cam({330, 1370}, 1.5f);
-        land(1);
-        float a = track({{12.6f, 120}, {13.0f, -110}});
-        float turn = T > 13.0f ? std::sin((T - 13) * 10) * (1 - at(13.35f, 13.6f)) : 0;
-        basinBack(9);
-        stone(rolled(a) + V{turn * 24, 0}, a / R + turn * .8f, white);
-        basinFront();
-        flour(T - 13.0f);
-        float x = track({{12.6f, 640}, {13.6f, 440}});
-        sack({x + 58, 1466 - std::fabs(std::sin(T * 14)) * 14}, 0);
-        baker({x, 1590 - std::fabs(std::sin(T * 14)) * 14}, .86f, 0, T, 0, false);
-        puff({185, 1420}, T - 13.0f, .9f);
-        wheatFly(T < 13.55f ? T - 13.0f : -1);
+    } else if (T < 13.6f) {
+        fromTop(at_(12.6f, 13.6f), white, true);
     } else if (T < 16.4f) {  // round three: the soles
         float a = track({{13.6f, 500}, {14.35f, 640}, {14.8f, 540}, {15.05f, 535}, {15.5f, 650}, {16.4f, LONG}});
         float body = track({{13.6f, 500}, {14.35f, 640}, {14.8f, 612}, {15.05f, 608}, {15.5f, 650}, {16.4f, LONG}});
@@ -594,7 +662,7 @@ static void film() {
             oval(p.head + V{-20.f - 60 * f - i * 8, -50 - 40 * std::sin(PI * f) + 90 * f * f}, 6, 9, rgb(0x9fd8f0), 2, 1 - f, -.6f);
         }
     } else if (T < 18.8f) {  // it stays
-        cam({mix(720.f, 800.f, at(16.4f, 17.4f)), mix(720.f, 690.f, at(16.4f, 17.4f))}, mix(1.4f, 1.62f, at(17.2f, 18.6f)));
+        cam({mix(700.f, 800.f, at(17.2f, 17.9f)), mix(720.f, 690.f, at(17.2f, 17.9f))}, mix(1.4f, 1.62f, at(17.2f, 18.6f)));
         land(1 - at(18.0f, 18.8f));
         float u = at(16.4f, 17.1f);
         V from = on(LONG, R), rest{940, 594};
@@ -650,27 +718,25 @@ static void film() {
             for (float k : {-1.f, 1.f}) { line(c + V{k * 30, 46}, c + V{k * 26, 14}, 9, 7, SKIN, 2); hand(c + V{k * 26, 14}, c + V{k * 30, 46}, SKIN, .55f); }
         }
     } else if (T < 22.7f) {  // the stone, the ribbon, the baker: one finger
-        cam({955, 670}, mix(1.5f, 1.65f, at(21.4f, 22.7f)));
+        cam({1025, 670}, mix(1.5f, 1.65f, at(21.4f, 22.7f)));
         land(0);
         float go = at(22.3f, 22.7f);
         V c{940 - go * go * 360, 594 + go * go * 190};
         stone(c, LONG / R + 1.4f - go * 1.4f, white);
-        float off = at(21.55f, 21.9f);
-        if (off < 1) ribbonOn({940, 640 + 90 * off}, 146 * (1 - off), 56);
         Pose p = standing(1220, -1, T < 22.0f ? CALM : BLISS);
         if (T < 21.75f) p.look = {-.6f, .7f}, p.head.x -= 26, p.face = AGOG;
         float poke = at(21.95f, 22.3f);
         p.lh = mix(p.lh, {1138, 648}, poke), p.point = poke > .5f;
-        man(p, white, off > .9f);
+        man(p, white, true);
     } else if (T < 24.7f) {  // what it has been doing all along
         float since = T - 23.0f;
         float quake = since > 0 ? std::sin(T * 55) * 7 * std::exp(-since * 2.5f) : 0;
-        cam({238 + quake, 1360 + quake}, mix(2.0f, 2.25f, at(22.7f, 24.7f)));
+        cam({282 + quake, 1360 + quake}, mix(2.0f, 2.25f, at(22.7f, 24.7f)));
         land(at(23.6f, 24.6f));
         float a = track({{22.7f, 160}, {23.0f, -110}});
         float turn = since > 0 ? std::sin(since * 8.5f) : 0;
         basinBack(since > 0 ? 3 : 9);
-        baker({452, 1560 - at(23.5f, 23.8f) * std::fabs(std::sin(T * 11)) * 34}, .82f, 0, 0, at(23.5f, 23.8f) * .8f, false);  // he jumps for joy
+        baker({452, 1560 - at(23.5f, 23.8f) * std::fabs(std::sin(T * 11)) * 34}, .82f, T < 23.3f ? 1 : 0, 0, at(23.5f, 23.8f) * .8f, false, at(23.25f, 23.35f));  // he jumps for joy
         stone(rolled(a) + V{turn * 26, std::fabs(turn) * 8}, a / R + turn * 1.1f, .95f);
         for (int i = 0; i < 4 && since > 0; i++)
             for (float side : {-1.f, 1.f}) {
@@ -687,9 +753,9 @@ static void film() {
         land(1);
         float come = at(24.7f, 25.05f), take = at(25.05f, 25.35f), set = at(25.4f, 25.75f), tie = at(25.75f, 26.05f);
         V f{mix(570.f, 655.f, come), mix(1010.f, 900.f, come)};
-        baker(f, .92f, 0, 0, come * (1 - at(25.45f, 25.8f)), false);
+        baker(f, .92f, 0, 0, come * (1 - at(25.45f, 25.8f)), false, at(25.3f, 25.4f));
         Pose p = standing(mix(808.f, 790.f, set), set > .2f ? 1.f : -1.f, BLISS);
-        V gift = mix(f + V{96, -140}, V{p.chest.x - 62, p.chest.y + 34}, take);
+        V gift = mix(f + V{100, -108}, V{p.chest.x - 62, p.chest.y + 34}, take);
         V c = mix(gift, V{940, 690}, set) + V{0, -90 * std::sin(PI * set)};
         float hold = take * (1 - at(26.05f, 26.2f));
         p.lh = mix(p.lh, c + V{-66, 30}, hold), p.rh = mix(p.rh, c + V{60, 34}, hold);
@@ -699,7 +765,7 @@ static void film() {
         if (hold > .6f) hand(p.lh, p.chest, mix(SKIN, FLOUR, .7f), 1.05f), hand(p.rh, p.chest, mix(SKIN, FLOUR, .7f), 1.05f);
     } else {  // the loaf, and the valley at work
         float out = smooth(27.4f, 28.7f, T);
-        cam(mix(V{mix(850.f, 830.f, at(26.2f, 27.4f)), 720}, V{562, 985}, out), mix(mix(1.9f, 1.75f, at(26.2f, 27.4f)), 1.05f, out));
+        cam(mix(V{mix(850.f, 830.f, at(26.2f, 27.4f)), 720}, V{562, 925}, out), mix(mix(1.9f, 1.75f, at(26.2f, 27.4f)), 1.05f, out));
         land(1);
         float turn = std::sin((T - 23) * 4);
         basinBack(5);
@@ -707,7 +773,7 @@ static void film() {
         basinFront();
         flour(9);
         puff({200, 1426}, std::fmod(T, 1.57f), .7f);
-        baker({455, 1590}, .8f, 1, 0, -1, false);
+        baker({455, 1590 - std::fabs(std::sin(T * 7)) * 14}, .8f, 0, 0, -1, false, 1);
         V hello{548, 1412 + 0 * T}, sh{490, 1450};
         hello.x += std::sin(T * 9) * 26;
         line(sh, mix(sh, hello, .5f) + V{18, 6}, 13, 10, rgb(0xb96a48), 3);
@@ -727,10 +793,23 @@ static void film() {
     }
 }
 
+// (film second, scene second), straight lines between; the scenes are written in their own seconds. The choice has no
+// scene second: it sits between the baker's alarm and the flick.
+static const float CHOICE = 18.8f;
+static const float CLOCK[][2] = {{0, 0}, {2.6f, 2.8f}, {3.8f, 4.4f}, {7.0f, 8.0f}, {7.9f, 9.2f}, {10.9f, 12.6f}, {11.7f, 13.6f},
+    {14.1f, 16.4f}, {16.5f, 18.8f}, {17.4f, 19.8f}, {18.8f, 21.4f}, {20.3f, 21.4f}, {21.4f, 22.7f}, {23.3f, 24.7f},
+    {24.9f, 26.2f}, {30.0f, 31.3f}};
+
 int main(int argc, char **argv) {
-    T = (argc > 1 ? std::atoi(argv[1]) : 0) / 30.f;
+    float t = (argc > 1 ? std::atoi(argv[1]) : 0) / 30.f;
     std::fill(img.begin(), img.end(), INK);
-    film();
+    if (t >= CHOICE && t < CHOICE + 1.5f) decide((t - CHOICE) / 1.5f, .9f);
+    else {
+        int i = 0;
+        while (i + 2 < int(std::size(CLOCK)) && t >= CLOCK[i + 1][0]) i++;
+        T = mix(CLOCK[i][1], CLOCK[i + 1][1], (t - CLOCK[i][0]) / (CLOCK[i + 1][0] - CLOCK[i][0]));
+        film();
+    }
     std::vector<unsigned char> out(W * H * 3);
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) {

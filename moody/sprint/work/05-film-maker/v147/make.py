@@ -5,7 +5,7 @@
 
     /opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v147/make.py --factory <dir> --reader <read_aloud.py>
 
-30 s at 30 fps, 1080x1920, on the plan of V149's script: one process of `stone.cpp` per frame, the invitation spoken by
+30 s at 30 fps, 1080x1920, on the plan of V149's script: one process of `stone.cpp` per frame (scene seconds mapped to film seconds by `CLOCK` there), the invitation spoken by
 the sprint's `read_aloud.py`, recorded instruments from the factory's `band.py`, and V25's `pill` for the captions. The
 story has no words until the invitation, so the score tells it: each push climbs a step higher, each fall runs down the
 harp, the music stops when the stone stays, and it comes back when the stone reaches the grain.
@@ -30,16 +30,20 @@ W, H, FPS, SECONDS, RATE = 1080, 1920, 30, 30.0, 48000
 TOP = 258
 
 # (spoken from, the words)
-LINES = [(24.5, "Dishes back again? In a chat, describe a cartoon where dirty plates feed a village.")]
+LINES = [(25.2, "Dishes back again? In a chat, describe a cartoon where dirty plates feed a village.")]
 
 # (shown from, shown until, rows)
 CARDS = [
-    (24.5, 25.75, ["Dishes back again?"]),
-    (25.75, 27.45, ["In a chat,", "describe a cartoon"]),
-    (27.45, SECONDS, ["where dirty plates", "feed a village."]),
+    (25.2, 26.4, ["Dishes back again?"]),
+    (26.4, 28.1, ["In a chat,", "describe a cartoon"]),
+    (28.1, SECONDS, ["where dirty plates", "feed a village."]),
 ]
-ADDRESS = 28.2
-"""When moody.tools comes on, under the second half of the invitation."""
+ADDRESS = 28.5
+"""When moody.tools comes on, under the end of the invitation, while he chews."""
+
+FILM = [0, 2.6, 3.8, 7.0, 7.9, 10.9, 11.7, 14.1, 16.5, 17.4, 18.8, 20.3, 21.4, 23.3, 24.9, 30.0]
+SCENE = [0, 2.8, 4.4, 8.0, 9.2, 12.6, 13.6, 16.4, 18.8, 19.8, 21.4, 21.4, 22.7, 24.7, 26.2, 31.3]
+"""`CLOCK` of `stone.cpp`: the two knots at scene second 21.4 are the choice, which the score plays in film seconds."""
 
 _spec = importlib.util.spec_from_file_location("v25", HERE.parent / "v25" / "make.py")
 v25 = importlib.util.module_from_spec(_spec)
@@ -71,7 +75,12 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     b = band.Band(bpm=60, seed=147)  # a beat is a second
     parts: dict[str, list] = {}
 
+    def on_film(at: float) -> float:
+        """The film second of a scene second, by the `CLOCK` of `stone.cpp`: the score is written beside the scenes."""
+        return float(np.interp(at, SCENE, FILM))
+
     def note(instrument: str, at: float, seconds: float, what, strength: float) -> None:
+        at = on_film(at)
         parts.setdefault(instrument, []).append((at, seconds, what, strength))
 
     def run(instrument: str, at: float, step: float, notes: str, strength: float, long: float = 0.0) -> None:
@@ -91,14 +100,13 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     run("pizzicato", 4.4, 0.36, "D3 E3 F#3 G3 A3 B3 A3 C#4", 0.5)  # round one climbs
     run("bassoon", 4.4, 0.72, "D2 F#2 A2 B2", 0.45)
     run("harp", 7.3, 0.06, "D6 B5 A5 F#5 D5 B4 A4 F#4 D4 A3", 0.45, 0.5)  # and falls
-    thud(8.45, 0.75)
-    run("clarinet", 8.55, 0.16, "F#4 A4 D5", 0.3)
+    thud(8.66, 0.45)
     run("pizzicato", 9.2, 0.33, "E3 F#3 G3 A3 B3 C#4 B3 D4", 0.52)  # round two, a step higher
     run("cello", 9.2, 0.7, "E2 G2 B2 D3", 0.45)
     note("flute", 11.35, 0.6, "A5", 0.4)  # the hand that reaches
     run("harp", 12.05, 0.06, "E6 C#6 B5 G5 E5 C#5 B4 G4 E4 B3", 0.45, 0.5)
-    thud(13.0, 0.75)
-    run("pizzicato", 12.9, 0.14, "A4 B4 C#5 D5 E5", 0.4)  # somebody runs
+    thud(13.15, 0.45)
+    run("pizzicato", 13.2, 0.09, "A4 B4 C#5 D5", 0.25)  # somebody runs
     run("pizzicato", 13.6, 0.31, "F#3 G3 A3 B3 C#4 D4 C#4 E4 F#4", 0.55)  # round three
     run("cello", 13.6, 0.7, "F#2 A2 C#3 E3", 0.5)
     note("slow strings", 14.6, 1.8, ["A3", "C#4", "E4"], 0.3)
@@ -121,6 +129,9 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
         run("pizzicato", 23.28 + i * 0.56, 0.01, "F#3 A3", 0.3, 0.2)
     run("harp", 25.75, 0.1, "F#4 A4 D5", 0.4, 0.7)
     note("strings", 29.2, 0.8, ["D3", "A3", "F#4", "D5"], 0.5)
+    for at, what, strength in [(19.0, ["D3", "A3"], 0.25), (19.45, ["E3", "B3"], 0.28), (19.85, ["F#3", "C#4"], 0.3)]:
+        parts.setdefault("slow strings", []).append((at, 0.5, what, strength))  # the choice, in film seconds
+    parts.setdefault("harp", []).append((20.05, 0.6, "A4", 0.4))
     for instrument, notes in parts.items():
         b.play(instrument, notes)
     length = int(SECONDS * RATE)
@@ -128,19 +139,20 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     music = np.pad(music, ((0, max(0, length - len(music))), (0, 0)))[:length]
     clock = np.arange(len(music)) / RATE
 
-    hits = [("perc_swoosh", 1.0, 0.3, 3.1, -17), ("perc_swoosh", 0.7, 0.4, 7.35, -17), ("perc_snap", 0.7, 0.12, 8.25, -16),
-            ("perc_swoosh", 1.0, 0.3, 8.45, -16), ("perc_swoosh", 0.7, 0.4, 12.05, -17), ("perc_swoosh", 1.0, 0.3, 13.0, -16),
-            ("perc_swoosh", 0.8, 0.4, 16.5, -18), ("perc_snap", 0.5, 0.15, 17.1, -14), ("perc_snap", 0.9, 0.1, 22.3, -16),
-            ("perc_swoosh", 0.6, 0.8, 23.0, -12), ("perc_swoosh", 0.9, 0.4, 23.55, -18), ("perc_snap", 0.6, 0.12, 25.75, -18)]
+    hits = [("perc_swoosh", 1.0, 0.3, 3.1, -17), ("perc_swoosh", 0.7, 0.4, 7.35, -17), ("perc_swoosh", 1.0, 0.3, 8.66, -23),
+            ("perc_swoosh", 0.7, 0.4, 12.05, -17), ("perc_swoosh", 1.0, 0.3, 13.15, -23), ("perc_swoosh", 0.8, 0.4, 16.5, -18),
+            ("perc_snap", 0.5, 0.15, 17.1, -14), ("perc_snap", 0.9, 0.1, 22.3, -16), ("perc_swoosh", 0.6, 0.8, 23.0, -12),
+            ("perc_swoosh", 0.9, 0.4, 23.55, -18), ("perc_snap", 0.6, 0.12, 25.75, -18)]
     for name, pitch, long, at, gain in hits:
-        band.place(music, band.hit(name, pitch, long), at, gain)
+        band.place(music, band.hit(name, pitch, long), on_film(at), gain)
+    band.place(music, band.hit("perc_swoosh", 1.2, 0.35), 19.92, -20)  # the bow comes undone
     for k in range(34):  # grain cracking under the stone
-        band.place(music, band.hit("perc_snap", 1.6 + 0.7 * ((k * 7) % 5) / 5, 0.05), 23.02 + 0.045 * k, -22 - k * 0.3)
+        band.place(music, band.hit("perc_snap", 1.6 + 0.7 * ((k * 7) % 5) / 5, 0.05), on_film(23.02 + 0.045 * k), -22 - k * 0.3)
     for k in range(5):  # teeth in a crust
-        band.place(music, band.hit("perc_snap", 1.3, 0.06), 26.8 + 0.62 * k, -30)
+        band.place(music, band.hit("perc_snap", 1.3, 0.06), on_film(26.8 + 0.62 * k), -30)
 
     (work / "script.txt").write_text("\n\n".join(words for _, words in LINES) + "\n", encoding="utf-8")
-    subprocess.run([sys.executable, str(reader), "script.txt", "--out", "voice", "--speed", "1.1"], cwd=work, check=True,
+    subprocess.run([sys.executable, str(reader), "script.txt", "--out", "voice", "--speed", "1.12"], cwd=work, check=True,
                    stdout=subprocess.DEVNULL)
     spoken = band.read(work / "voice.wav")
     spoken *= 0.75 / np.abs(spoken).max()
