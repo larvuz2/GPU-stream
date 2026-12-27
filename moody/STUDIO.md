@@ -1950,9 +1950,12 @@ every step re-reads the whole session; the next turn resumes from the summary.
   tasks"),
   and it waits for the person, unless the project's
   permissions say `always` for it. `schedule` (where it asks at all) and `ads` ask every time: an `approval`
-  event carries `always: false`, so the page offers no "always", its
+  event carries `always: false`, so the page offers no "always", its own
   permission is never read, and an "always" answered all the same runs that
-  call alone. The call's `tool_start` is followed by an
+  call alone. The `always` for `social_post` also covers a post at a set time ("Contract: scheduled tasks").
+  A flow is agreed once: a series is one call and one card, a card for each of its runs is refused, and once a
+  tool's card has run out unanswered, its further calls that would ask are refused at once, with the same
+  words, until the person writes. The call's `tool_start` is followed by an
   `approval` event, and the turn goes on once an `approval_result` is
   recorded. `once` and `always` run the call; `deny` and `expired` end it
   with a `tool_end` that is not ok, and the model is told which. "Always" is
@@ -2356,7 +2359,8 @@ approval         {approval_id, tool, title, detail, always?, task?}   the agent 
                                             it; `always: false` where "always" is not offered (an
                                             `ads` change or plan, a scheduled task); `task` is the
                                             scheduled task a `schedule` call asks about
-                                            ("Contract: scheduled tasks")
+                                            (`runs` for a series, `varies` where the minute
+                                            varies; "Contract: scheduled tasks")
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html" | "unreal_templates" | "take", spec?, html?, height?, submit: string | null,
                  waits, instant?, approves?: [tag], media: [{name, kind, url, thumb_url?}], decide_seconds?}
@@ -4758,6 +4762,7 @@ A **task** is what to do and when:
           | {"every": "day", "at": "09:00"}
           | {"every": "week", "days": ["mon", "thu"], "at": "09:00"}
           | {"every": "month", "day": 1..31, "at": "09:00"},      a day the month lacks is its last
+                                                     each may hold "vary_minutes": 1..59
  "repeats_text": null | "Mondays and Thursdays at 09:00",
  "timezone": "America/Sao_Paulo",                    IANA; every "at" is a wall clock time in it
  "next_run_at": iso | null,
@@ -4805,6 +4810,11 @@ waits for it. A slot more than `LATE_HOURS` (6) late is not run but recorded as 
 slept through several slots runs once. A wall clock time a change of clocks skips runs at the next one there is, and
 one it repeats runs once. No task repeats more often than hourly, and an account has at most `ACTIVE_MOST` (20) active.
 
+**A varying minute.** A rhythm with `vary_minutes` starts each run at a random minute within that many after its slot.
+The slots keep their grid (an hourly task's counted from its `run_at`, a day, week, or month rule's at its `at`), so the
+drift never adds up and there is one run a slot; `next_run_at` holds the drawn moment, drawn once. In words it is "Every
+hour, at a different minute each time", or "Every day at 09:00, up to 30 minutes later".
+
 **What the turn is told.** Its opening `user_message` holds the instructions and `scheduled`: `{"task_id", "run_id",
 "title", "due_at", "timezone", "may_post": [social id], "may_make_video"}`. Those are not words the person typed: nothing that
 learns from, counts, or waits on the person's messages takes them for theirs. The turn is told that it runs on its own,
@@ -4812,7 +4822,20 @@ that nobody is there to ask, and to do the work whole or say what stopped it.
 
 **What it may do unasked.** Setting a task up is where the person says yes. A task that may post, may make video,
 or repeats is made, or changed in what it does or when, only by the person on the page or on an approval card, every
-time (it has no "always"); the agent resuming or running now one that posts or makes video asks the same way. A plain task that runs once asks nothing. A run then posts at most once to each social it
+time (`schedule` has no "always" of its own); the agent resuming or running now one that posts or makes video asks the
+same way. A plain task that runs once asks nothing. Nor does a post the person already allowed: where the project's
+permissions say `always` for `social_post`, a task that runs once, makes no video, and only posts is created, updated,
+resumed, and run now without a card, and so is one run now of a repeating task that only posts.
+
+**One yes for a flow.** `create` takes `tasks`, 1 to 20 `{title, instructions, at | in_minutes}`, each a task that runs
+once; `title`, `summary`, `timezone`, `may_post`, and `may_make_video` beside it are the series'. Every item is checked
+before the person is asked (a wrong one is named by its place), and the cap counts them all. One yes saves them in order
+of time, each an ordinary task; where one cannot be saved, the agent is told which were made and which were not. A
+`create` of one run that would show a card is refused before anything is shown where the same reply holds another, or,
+without `tasks`, where such a card was shown in the turn and the person has written nothing since. A task that repeats is a flow of its own and
+has a card of its own.
+
+A run then posts at most once to each social it
 names (`moody_scheduled_post`, claimed before the post is sent, so a turn picked up by a second worker cannot
 repeat one). Anything else that asks (another social, a pull request, a change at a service, an ad) does not wait for
 somebody who is not there: it is refused at once, the run goes on without it, and ends as `needs_you`. A run makes no
@@ -4821,7 +4844,10 @@ task and changes none; it may pause or remove its own.
 **What the card asks.** One plain question ("Activate this automated task?"), what the task does in a sentence or two,
 when it runs, and what it may do unasked, with the instructions folded under them (`schedule/asked.ts`). Its `approval`
 event carries `task`: `{"action": "create" | "update" | "resume" | "run_now", "title", "summary", "repeats_text",
-"next_run_at", "timezone", "may_post": [social], "may_make_video", "instructions"}`. The agent writes `summary`, which is
+"next_run_at", "timezone", "may_post": [social], "may_make_video", "instructions"}`. A `create` with `tasks` adds
+`runs`, `[{"title", "next_run_at", "instructions"}]` in order of time; `title` is then the series' name (it may be `""`),
+`instructions` `""`, `repeats_text` null, and `next_run_at` the first run's. A rhythm with `vary_minutes` adds
+`varies: true`, and its `next_run_at` is the slot, not the drawn minute. The agent writes `summary`, which is
 required and at most `SUMMARY_CHARACTERS` (240); the rest is read from the task as it would be saved (`schedule.asked`),
 so a summary that leaves a post out does not leave it off the card. A title or a summary with words made for a machine
 (a link, a tag, a file's name, a service: `MACHINE_WORDS`) is sent back to the agent once a turn to be said plainly.
@@ -4841,7 +4867,8 @@ the routes above answer 503, nothing is run, and the rest of the API works as be
 
 The agent has one tool, `schedule`, with an `action`: `create`, `update`, `pause`, `resume`, `run_now`, `remove`, and
 `list` (tasks and their last runs). A time is given as `in_minutes`, or as `at`, a local date and time in the person's
-time zone, which every turn's state names with the time it is now and the tasks there are.
+time zone, which every turn's state names with the time it is now and the tasks there are. A series is `create` with
+`tasks`, and `repeats` takes `vary_minutes`.
 
 **What a person sees.** The right column's **Scheduled tasks** panel, right under the Screen in a project that has tasks:
 how many are live beside a green light, a row a task with the same light and its next time in plain words ("in 2 hours",

@@ -55,8 +55,9 @@
  * `?demo=web-live`, `?demo=web-updating`, `?demo=web-publishing`, and `?demo=web-failed` open the
  * Unreal game's Share in each state of its link, `?demo=webhook-only` a server that connects
  * Discord by a pasted webhook alone, `?demo=schedule`, `?demo=schedule-new`,
- * `?demo=schedule-ask`, and `?demo=schedule-empty` the film's scheduled tasks (in full, the form of a new one,
- * the card that asks to activate one, and none), `?demo=sign-in-unfinished` a hosted network's sign-in page that
+ * `?demo=schedule-ask`, `?demo=schedule-series`, and `?demo=schedule-empty` the film's scheduled tasks (in full,
+ * the form of a new one, the card that asks to activate one, the card that asks to activate eight posts at once,
+ * and none), `?demo=sign-in-unfinished` a hosted network's sign-in page that
  * nobody finishes, `?demo=reconnect` an Instagram account its network stopped taking posts from,
  * `?demo=unreal-license` an account that has yet to agree to Epic's license before publishing an Unreal game,
  * `?demo=unreal-templates` a new Unreal game whose agent offers its templates to start from,

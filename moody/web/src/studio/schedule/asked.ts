@@ -13,6 +13,11 @@
  * the rest is read from the task itself, so nothing the agent leaves out of its sentence is left off
  * the card. What each run is told is kept folded, for whoever wants to read it.
  *
+ * A series of tasks that each run once is one card: the question counts them, and its runs are listed
+ * with their times, each by day and clock, since a count of hours would hide the minutes that set them
+ * apart. A rule that varies its minute is said without a next time, which is its slot and not the
+ * moment it runs.
+ *
  * A log also holds approvals with a title and a detail alone ("Scheduling a task: Weekly cut", "Runs
  * Every day at 09:00 (Europe/Lisbon), next tomorrow at 09:00. It is told: …"). They are read into the
  * same card, with the task's name where the sentence would be.
@@ -20,7 +25,7 @@
  */
 import { TASK_ASKS, type TaskAsk, type TaskAsked } from '../../lib/api';
 import { mayWords } from './words';
-import { whenWords, zoneWords } from './when';
+import { datedWords, whenWords, zoneWords } from './when';
 
 /** What one line of the card is about, which picks its mark; a network's is its own. */
 export type AskedMark = 'when' | 'video' | 'nothing' | 'may' | { network: string };
@@ -29,6 +34,16 @@ export type AskedMark = 'when' | 'video' | 'nothing' | 'may' | { network: string
 export interface AskedLine {
   mark: AskedMark;
   text: string;
+}
+
+/** One run of a series, as the card lists it. */
+export interface AskedRun {
+  /** Its name. */
+  title: string;
+  /** When it runs, or `''` once the card is answered. */
+  time: string;
+  /** What it is told. */
+  instructions: string;
 }
 
 /** The card's words. */
@@ -45,7 +60,9 @@ export interface AskedView {
   summary: string;
   /** When it runs, then what it may do without asking. */
   lines: AskedLine[];
-  /** What each run is told, or `''`. */
+  /** The runs of a series, which belong to the line of when; empty for a single task. */
+  runs: AskedRun[];
+  /** What each run is told, or `''`; a series' runs hold their own. */
   instructions: string;
 }
 
@@ -79,9 +96,17 @@ function capital(words: string): string {
  * @param now The moment it is now.
  * @param zone The viewer's time zone.
  * @param waiting Whether the card still waits: once it is answered its next run is left out, since that time passes.
- * @returns The words, such as "Every 4 hours, first today at 14:48".
+ * @returns The words, such as "Every 4 hours, first today at 14:48", or "Runs 8 times, first today at 14:00".
  */
 function whenLine(task: TaskAsked, now: number, zone: string, waiting: boolean): string {
+  const runs = task.runs?.length ?? 0;
+  if (runs > 0) {
+    const count = runs === 1 ? 'Runs once' : `Runs ${String(runs)} times`;
+    if (!waiting || task.next_run_at === null) {
+      return count;
+    }
+    return `${count}, ${runs === 1 ? '' : 'first '}${whenWords(Date.parse(task.next_run_at), now, zone)}`;
+  }
   if (task.action === 'run_now') {
     return task.repeats_text === null ? 'Right away, in place of its set time' : 'Right away, once more than its schedule';
   }
@@ -91,11 +116,21 @@ function whenLine(task: TaskAsked, now: number, zone: string, waiting: boolean):
   if (task.next_run_at === null) {
     return `${rhythm}, when you resume it`;
   }
+  if (task.varies === true) {
+    return rhythm;
+  }
   const next = whenWords(Date.parse(task.next_run_at), now, zone);
   if (task.repeats_text === null) {
     return waiting ? `Once, ${next}` : rhythm;
   }
   return waiting ? `${rhythm}, ${task.action === 'create' ? 'first' : 'next'} ${next}` : rhythm;
+}
+
+/** @returns What the card asks: the action's words, or, for a series, how many tasks it activates. */
+function asks(task: TaskAsked): Pick<AskedView, 'question' | 'yes' | 'done'> {
+  const words = QUESTIONS[task.action];
+  const count = task.runs?.length ?? 0;
+  return count > 1 ? { ...words, question: `Activate these ${String(count)} automated tasks?` } : words;
 }
 
 /** @returns What a task may do without asking, a line for each social it posts to and one for video. */
@@ -132,6 +167,7 @@ function fromWords(title: string, detail: string): AskedView | null {
     name: '',
     summary: title.slice(TITLED[action].length).replace(/^:\s*/, ''),
     lines: lines.filter((line) => line.text !== ''),
+    runs: [],
     instructions: told === -1 ? '' : detail.slice(told + TOLD.length).trim(),
   };
 }
@@ -155,10 +191,15 @@ export function askedView(
   return task === null
     ? fromWords(approval.title, approval.detail)
     : {
-        ...QUESTIONS[task.action],
+        ...asks(task),
         name: task.title,
         summary: task.summary,
         lines: [{ mark: 'when', text: whenLine(task, now, zone, waiting) }, ...mayLines(task)],
+        runs: (task.runs ?? []).map((run) => ({
+          title: run.title,
+          time: waiting ? datedWords(Date.parse(run.next_run_at), now, zone) : '',
+          instructions: run.instructions,
+        })),
         instructions: task.instructions,
       };
 }

@@ -18,6 +18,8 @@ export interface ScheduleLink {
   tasks: readonly Task[];
   /** Opens a task's page. */
   open: (taskId: string) => void;
+  /** Opens the full view of the scheduled tasks. */
+  openList: () => void;
 }
 
 /** The open project's scheduled tasks; `null` outside a workspace and where there are none to show. */

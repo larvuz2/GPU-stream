@@ -12,7 +12,8 @@
  * morning" at 09:00) or a date and time picked, read in the task's zone. A repeat is the rule, and
  * "Weekdays" is a weekly rule of Monday to Friday. A new task sends everything; a change sends only
  * what differs from the task as it was, so changing a title does not ask again for what was
- * approved.
+ * approved. A rule that varies its minute keeps doing so through a change, which the form has no
+ * control for, and no exact next run is said of it.
  * @module
  */
 import { WEEK_DAYS, type Repeats, type Task, type TaskFields, type WeekDay } from '../../lib/api';
@@ -53,6 +54,8 @@ export interface Form {
   days: WeekDay[];
   /** The day of a monthly task. */
   monthDay: number;
+  /** How many minutes after its slot a repeat's run may start, or `null` for one that starts on it. */
+  varyMinutes: number | null;
   /** The socials it may post to. */
   mayPost: string[];
   /** Whether it may make video unasked. */
@@ -91,6 +94,7 @@ export function newForm(zone: string, now: number): Form {
     interval: 2,
     days: ['mon'],
     monthDay: 1,
+    varyMinutes: null,
     mayPost: [],
     mayMakeVideo: false,
     zone,
@@ -121,15 +125,16 @@ export function formOf(task: Task, now: number): Form {
     const wall = wallAt(Date.parse(task.next_run_at), task.timezone);
     return { ...base, when: 'pick', date: dateField(wall), time: timeField(wall) };
   }
+  const ruled: Form = { ...base, varyMinutes: repeats.vary_minutes ?? null };
   switch (repeats.every) {
     case 'hour':
-      return { ...base, often: 'hourly', interval: repeats.interval };
+      return { ...ruled, often: 'hourly', interval: repeats.interval };
     case 'day':
-      return { ...base, often: 'daily', time: repeats.at };
+      return { ...ruled, often: 'daily', time: repeats.at };
     case 'week':
-      return { ...base, often: isWeekdays(repeats.days) ? 'weekdays' : 'weekly', days: repeats.days, time: repeats.at };
+      return { ...ruled, often: isWeekdays(repeats.days) ? 'weekdays' : 'weekly', days: repeats.days, time: repeats.at };
     case 'month':
-      return { ...base, often: 'monthly', monthDay: repeats.day, time: repeats.at };
+      return { ...ruled, often: 'monthly', monthDay: repeats.day, time: repeats.at };
   }
 }
 
@@ -140,19 +145,20 @@ export function formOf(task: Task, now: number): Form {
  * @returns The rule, or `null` for a one-off.
  */
 export function repeatsOf(form: Form): Repeats | null {
+  const vary = form.varyMinutes === null ? {} : { vary_minutes: form.varyMinutes };
   switch (form.often) {
     case 'once':
       return null;
     case 'hourly':
-      return { every: 'hour', interval: form.interval };
+      return { every: 'hour', interval: form.interval, ...vary };
     case 'daily':
-      return { every: 'day', at: form.time };
+      return { every: 'day', at: form.time, ...vary };
     case 'weekdays':
-      return { every: 'week', days: WEEK_DAYS.slice(0, 5), at: form.time };
+      return { every: 'week', days: WEEK_DAYS.slice(0, 5), at: form.time, ...vary };
     case 'weekly':
-      return { every: 'week', days: WEEK_DAYS.filter((day) => form.days.includes(day)), at: form.time };
+      return { every: 'week', days: WEEK_DAYS.filter((day) => form.days.includes(day)), at: form.time, ...vary };
     case 'monthly':
-      return { every: 'month', day: form.monthDay, at: form.time };
+      return { every: 'month', day: form.monthDay, at: form.time, ...vary };
   }
 }
 
@@ -227,7 +233,8 @@ export function blockedBy(form: Form, now: number): string | null {
 
 /**
  * The sentence that says the form back, such as "Runs every Monday at 09:00, São Paulo time. Next:
- * Mon 4 Jan at 09:00."
+ * Mon 4 Jan at 09:00." A rule that varies its minute gets no "Next", since its moment is drawn by
+ * the control plane.
  *
  * @param form The form.
  * @param now The moment it is now.
@@ -246,6 +253,9 @@ export function sentence(form: Form, now: number): string | null {
   const next = nextAfter(repeats, form.zone, now);
   if (next === null) {
     return `Runs ${repeatWords(repeats)}.`;
+  }
+  if (repeats.vary_minutes !== undefined) {
+    return `Runs ${repeatWords(repeats)}, ${zone}.`;
   }
   return `Runs ${repeatWords(repeats)}, ${zone}. Next: ${whenWords(next, now, form.zone)}.`;
 }

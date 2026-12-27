@@ -25,6 +25,16 @@ keeps its minute. No task repeats more often than hourly, an account has at most
 with nothing to spend whose turns would run on Moody's key has its slot recorded
 as failed.
 
+**A varying minute.** A rhythm with `vary_minutes` keeps its slots on the same
+grid (an hourly one counted from `run_at`, a daily, weekly, or monthly one at its
+`at`) and starts each run at a minute drawn within that many after its slot
+(`drawn`). `next_run_at` holds the drawn moment, `slot_of` gives back its slot,
+and since the draw is shorter than the time between two slots there is one run a
+slot and the drift never adds up. The draw is made once, when `next_run_at` is
+written, and a claim moves on from the slot it ran to the first one after it
+whose minutes are not over (`following_slot`), so a slot claimed late in its
+hour does not cost the next one.
+
 **The turn.** Its opening `user_message` holds the instructions and `scheduled`,
 which marks them as words the person did not type: whatever learns from, counts,
 or waits on the person's messages leaves them out. Claiming never counts as the
@@ -47,10 +57,12 @@ from __future__ import annotations
 
 import calendar
 import logging
+import math
+import random
 import re
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
-from typing import TYPE_CHECKING, Any, Iterator
+from typing import TYPE_CHECKING, Any, Callable, Iterator
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
@@ -85,6 +97,8 @@ SAID_CHARACTERS = 200
 REASON_CHARACTERS = 500
 # The most an approval card's words for what a task does hold (`asked`), in characters
 SUMMARY_CHARACTERS = 240
+# The most minutes after its slot a run of a varying rhythm starts
+VARY_MOST = 59
 # The furthest ahead a time may be set, in days
 AHEAD_DAYS = 366
 # The most links a run keeps, the runs a listing and a page of a task's history carry, and the days a done task is listed
@@ -108,6 +122,8 @@ MACHINE_WORDS = re.compile(
 )
 CLOCK = re.compile(r"([01]?\d|2[0-3]):([0-5]\d)")
 NOT_SET_UP = "Scheduled tasks are not set up on this deployment yet."
+# Draws a whole number of minutes between two, both included; a test puts its own here
+pick_minute: Callable[[int, int], int] = random.randint
 
 
 def refusal(status: int, message: str) -> Refused:
@@ -168,13 +184,29 @@ def read_repeats(value: Any) -> dict[str, Any]:
     """A task's `repeats`, validated and in one shape.
 
     `{"every": "hour", "interval": 1..24}`, `{"every": "day", "at"}`,
-    `{"every": "week", "days", "at"}`, or `{"every": "month", "day", "at"}`.
+    `{"every": "week", "days", "at"}`, or `{"every": "month", "day", "at"}`, each
+    with an optional `vary_minutes` of 1 to `VARY_MOST`.
 
     Raises:
         ValueError: With a sentence for the person.
     """
     if not isinstance(value, dict):
         raise ValueError("Say how often it repeats: every hour, day, week, or month.")
+    rule = read_rhythm(value)
+    vary = value.get("vary_minutes")
+    if vary is None:
+        return rule
+    if type(vary) is not int or not 1 <= vary <= VARY_MOST:
+        raise ValueError(f"The minute varies by 1 to {VARY_MOST} minutes after the time.")
+    return {**rule, "vary_minutes": vary}
+
+
+def read_rhythm(value: dict[str, Any]) -> dict[str, Any]:
+    """The rhythm of `repeats` (`read_repeats`), without its varying minute.
+
+    Raises:
+        ValueError: With a sentence for the person.
+    """
     every = value.get("every")
     if every == "hour":
         interval = value.get("interval")
@@ -208,6 +240,17 @@ def ordinal(number: int) -> str:
 
 def repeats_text(repeats: dict[str, Any]) -> str:
     """A task's `repeats` in words, such as `Mondays and Thursdays at 09:00`."""
+    text = rhythm_text(repeats)
+    vary = repeats.get("vary_minutes")
+    if not vary:
+        return text
+    if repeats["every"] == "hour":
+        return f"{text}, at a different minute each time"
+    return f"{text}, up to {vary} {'minute' if vary == 1 else 'minutes'} later"
+
+
+def rhythm_text(repeats: dict[str, Any]) -> str:
+    """The words of the rhythm alone (`repeats_text`)."""
     if repeats["every"] == "hour":
         return "Every hour" if repeats["interval"] == 1 else f"Every {repeats['interval']} hours"
     if repeats["every"] == "day":
@@ -276,6 +319,34 @@ def latest_slot(repeats: dict[str, Any], zone: str, slot: datetime, now: datetim
     while (following := next_time(repeats, zone, slot)) <= now:
         slot = following
     return slot
+
+
+def slot_of(repeats: dict[str, Any], zone: str | ZoneInfo, anchor: datetime, moment: datetime) -> datetime:
+    """The slot a run due at `moment` belongs to, counted for an hourly task from `anchor`, one of its slots.
+
+    `moment` is the slot itself where the minute does not vary.
+    """
+    vary = repeats.get("vary_minutes", 0)
+    if not vary:
+        return moment
+    if repeats["every"] == "hour":
+        step = timedelta(hours=repeats["interval"])
+        return anchor + step * ((moment - anchor) // step)
+    return next_time(repeats, zone, moment - timedelta(minutes=vary + 1))
+
+
+def following_slot(repeats: dict[str, Any], zone: str | ZoneInfo, slot: datetime, now: datetime) -> datetime:
+    """The slot after `slot`, past those whose minutes are over by `now`, so a task that slept runs once."""
+    return upcoming(repeats, zone, slot, max(slot, now - timedelta(minutes=repeats.get("vary_minutes", 0))))
+
+
+def drawn(repeats: dict[str, Any], slot: datetime, now: datetime) -> datetime:
+    """When the run of a slot starts: the slot, or where the minute varies one drawn from those still ahead of it."""
+    vary = repeats.get("vary_minutes", 0)
+    if not vary:
+        return slot
+    passed = max(math.ceil((now - slot) / timedelta(minutes=1)), 0)
+    return slot + timedelta(minutes=pick_minute(min(passed, vary), vary))
 
 
 def when_text(moment: datetime, zone: str | ZoneInfo, now: datetime) -> str:
@@ -380,23 +451,32 @@ def task_view(sessions: Sessions, row: dict[str, Any]) -> dict[str, Any]:
 
 
 def asked(
-    sessions: Sessions, action: str, summary: str, task: dict[str, Any], following: datetime | None
+    sessions: Sessions, action: str, summary: str, task: dict[str, Any], following: datetime | None,
+    runs: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """What an approval card shows of the task it asks about: what it does in the person's words, when, and what it may do unasked.
 
     The agent writes `summary`; everything beside it is read from the task as
     it would be saved, so a summary that leaves a post or a video out does not
     leave it off the card. `following` is the next run, or none for one that
-    runs as soon as the person says yes and for one that stays paused.
+    runs as soon as the person says yes and for one that stays paused. `runs`
+    are the `{title, next_run_at, instructions}` of a series made at once, in
+    order of time, where `task` holds what they share. A rhythm whose minute
+    varies says `varies`, and its `following` is the slot.
     """
     views = {row["id"]: sessions.social_view(row) for row in sessions.social_rows(task["user_id"], task["project_id"])}
-    return {
+    card = {
         "action": action, "title": task.get("title") or "", "summary": summary,
         "repeats_text": repeats_text(task["repeats"]) if task["repeats"] else None,
         "next_run_at": following.isoformat() if following else None, "timezone": task["timezone"],
         "may_post": [{key: views[one][key] for key in SOCIAL_SHOWN} for one in task["may_post"] if one in views],
         "may_make_video": task["may_make_video"], "instructions": task["instructions"],
     }
+    if runs is not None:
+        card["runs"] = runs
+    if task["repeats"] and task["repeats"].get("vary_minutes"):
+        card["varies"] = True
+    return card
 
 
 def owned_task(sessions: Sessions, user: User, task_id: str) -> dict[str, Any]:
@@ -536,14 +616,21 @@ def read_fields(
     return written
 
 
-def room_for_one(sessions: Sessions, user_id: str) -> None:
-    """Hold an account to `ACTIVE_MOST` active tasks.
+def room_for(sessions: Sessions, user_id: str, more: int = 1) -> None:
+    """Hold an account to `ACTIVE_MOST` active tasks, where `more` are about to be added.
 
     Raises:
-        Refused: 409 at the cap.
+        Refused: 409 past the cap.
     """
-    if sessions.store.count("scheduled_tasks", user_id=f"eq.{user_id}", status="eq.active") >= ACTIVE_MOST:
-        raise refusal(409, f"An account has at most {ACTIVE_MOST} active tasks. Pause or delete one first.")
+    active = sessions.store.count("scheduled_tasks", user_id=f"eq.{user_id}", status="eq.active")
+    if active + more > ACTIVE_MOST:
+        over = "" if more == 1 else f" It has {active}, so {more} more do not fit."
+        raise refusal(409, f"An account has at most {ACTIVE_MOST} active tasks.{over} Pause or delete one first.")
+
+
+def first_line(instructions: str) -> str:
+    """The title a task left without one gets: the start of its instructions' first line."""
+    return " ".join(instructions.splitlines()[0].split())[:TITLE_CHARACTERS].strip()
 
 
 def switched_on(sessions: Sessions) -> None:
@@ -579,14 +666,15 @@ def create(sessions: Sessions, user: User, project_id: str, fields: dict[str, An
         raise refusal(400, str(wrong)) from None
     written = read_fields(sessions, user, project["id"], fields, zone, now)
     if "title" not in written:
-        written["title"] = " ".join(written["instructions"].splitlines()[0].split())[:TITLE_CHARACTERS].strip()
+        written["title"] = first_line(written["instructions"])
     if written["repeats"]:
-        first = next_time(written["repeats"], zone, now)
-        written["run_at"] = first.isoformat()
+        slot = next_time(written["repeats"], zone, now)
+        written["run_at"] = slot.isoformat()
+        first = drawn(written["repeats"], slot, now)
     else:
         first = parsed(written["run_at"])
     with stored(sessions):
-        room_for_one(sessions, user.id)
+        room_for(sessions, user.id)
         task = sessions.store.insert("scheduled_tasks", {
             "may_post": [], "may_make_video": False, **written, "user_id": user.id, "project_id": project["id"],
             "status": "active", "timezone": zone.key, "next_run_at": first.isoformat(), "made_by": made_by,
@@ -632,20 +720,20 @@ def change(sessions: Sessions, user: User, task_id: str, fields: dict[str, Any],
         resumed = status == "active" and task["status"] != "active"
         if status == "active" and (retimed or resumed):
             if after["repeats"]:
-                anchor = now if "repeats" in written else parsed(after["run_at"])
-                following = (
+                slot = (
                     next_time(after["repeats"], zone, now) if "repeats" in written
-                    else upcoming(after["repeats"], zone, anchor, now)
+                    else upcoming(after["repeats"], zone, parsed(after["run_at"]), now)
                 )
                 if "repeats" in written:
-                    written["run_at"] = following.isoformat()
+                    written["run_at"] = slot.isoformat()
+                following = drawn(after["repeats"], slot, now)
             else:
                 following = parsed(after["run_at"])
                 if following < now - timedelta(minutes=1):
                     raise refusal(400, "Its time has passed. Set a new time.")
             written["next_run_at"] = following.isoformat()
         if resumed:
-            room_for_one(sessions, user.id)
+            room_for(sessions, user.id)
             written.update(status="active", paused_reason=None, failures=0)
         elif status == "paused" and task["status"] != "paused":
             written.update(status="paused", paused_reason=by, next_run_at=None, asked_at=None)
@@ -882,13 +970,15 @@ def claim_task(sessions: Sessions, task: dict[str, Any], now: datetime) -> bool:
     if repeats and task["status"] == "active" and task["next_run_at"] is not None:
         following = parsed(task["next_run_at"])
         if following <= now:
-            following = upcoming(repeats, zone, following, now)
+            ran = slot_of(repeats, zone, parsed(task["run_at"]), following)
+            following = drawn(repeats, following_slot(repeats, zone, ran, now), now)
     if not task["asked_at"] and now - parsed(due) > timedelta(hours=LATE_HOURS):
         late = True
         if repeats:
-            newest = latest_slot(repeats, zone, parsed(due), now)
-            if newest > parsed(due) and now - newest <= timedelta(hours=LATE_HOURS):
-                following = newest
+            missed = slot_of(repeats, zone, parsed(task["run_at"]), parsed(due))
+            newest = latest_slot(repeats, zone, missed, now)
+            if newest > missed and now - newest <= timedelta(hours=LATE_HOURS):
+                following = drawn(repeats, newest, now)
     if late:
         skip(sessions, task, due, following, "missed", f"Moody could not run it within {LATE_HOURS} hours of its time.")
         return False

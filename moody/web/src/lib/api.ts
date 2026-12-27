@@ -1310,12 +1310,16 @@ export const WEEK_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as co
 export type WeekDay = (typeof WEEK_DAYS)[number];
 
 /** How a scheduled task repeats. Every `at` is a wall clock time, `HH:MM`, in the task's time zone. */
-export type Repeats =
+export type Repeats = (
   | { every: 'hour'; interval: number }
   | { every: 'day'; at: string }
   | { every: 'week'; days: WeekDay[]; at: string }
   /** A day the month lacks is its last. */
-  | { every: 'month'; day: number; at: string };
+  | { every: 'month'; day: number; at: string }
+) & {
+  /** Each run starts at a random minute within this many after its slot, 1 to 59; absent for one that starts on it. */
+  vary_minutes?: number;
+};
 
 /** A social a task may post to without asking. */
 export interface TaskSocial {
@@ -2167,7 +2171,17 @@ export const TASK_ASKS = ['create', 'update', 'resume', 'run_now'] as const;
 /** One thing the agent asks to do with a scheduled task. */
 export type TaskAsk = (typeof TASK_ASKS)[number];
 
-/** The scheduled task an approval asks about, as it would be saved. */
+/** One run of a series of tasks that each run once. */
+export interface SeriesRun {
+  /** Its task's name in the person's list. */
+  title: string;
+  /** When it runs, as an ISO 8601 timestamp. */
+  next_run_at: string;
+  /** What it is told. */
+  instructions: string;
+}
+
+/** The scheduled task an approval asks about, as it would be saved; or a series of them, in `runs`. */
 export interface TaskAsked {
   /** What would be done with it. */
   action: TaskAsk;
@@ -2185,8 +2199,15 @@ export interface TaskAsked {
   may_post: TaskSocial[];
   /** Whether it makes video without showing a take first. */
   may_make_video: boolean;
-  /** What each run is told. */
+  /** What each run is told, or `''` for a series, whose runs each hold their own. */
   instructions: string;
+  /**
+   * The tasks of a series saved by one answer, in order of time, each running once. `title` is then
+   * the series' name, which may be `''`, and `next_run_at` the first run's. Absent for a single task.
+   */
+  runs?: SeriesRun[];
+  /** Whether each run starts at a random minute after its slot, which `next_run_at` then holds. */
+  varies?: boolean;
 }
 
 /** The agent waits for the person before a tool that costs or changes something. */
@@ -4732,7 +4753,7 @@ const isScheduleData: Guard<ScheduleData> = (value): value is ScheduleData =>
 
 /** Checks a value into a {@link Repeats}. */
 const isRepeats: Guard<Repeats> = (value): value is Repeats => {
-  if (!isRecord(value)) {
+  if (!isRecord(value) || !optional(isNumber)(value.vary_minutes)) {
     return false;
   }
   switch (value.every) {
@@ -4897,6 +4918,10 @@ const isAgent: Guard<AgentData> = (value): value is AgentData =>
   optional(isNumber)(value.seconds) &&
   optional(isNumber)(value.tokens);
 
+/** Checks a value into a {@link SeriesRun}. */
+const isSeriesRun: Guard<SeriesRun> = (value): value is SeriesRun =>
+  isRecord(value) && isString(value.title) && isString(value.next_run_at) && isString(value.instructions);
+
 /** Checks a value into a {@link TaskAsked}. */
 const isTaskAsked: Guard<TaskAsked> = (value): value is TaskAsked =>
   isRecord(value) &&
@@ -4908,7 +4933,9 @@ const isTaskAsked: Guard<TaskAsked> = (value): value is TaskAsked =>
   isString(value.timezone) &&
   arrayOf(isTaskSocial)(value.may_post) &&
   isBoolean(value.may_make_video) &&
-  isString(value.instructions);
+  isString(value.instructions) &&
+  optional(arrayOf(isSeriesRun))(value.runs) &&
+  optional(isBoolean)(value.varies);
 
 /** Checks a value into an {@link ApprovalData}. */
 const isApproval: Guard<ApprovalData> = (value): value is ApprovalData =>

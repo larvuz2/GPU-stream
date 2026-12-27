@@ -322,10 +322,14 @@ connector call's do (`treg_uploads`), read whole up to what one post carries
 the others, whose files are checked by name first).
 
 The agent sets work up to run by itself (`tool_schedule`, `schedule.py`), for
-the project it works in; only the agent itself may. A task that posts or makes
-video is set up, or changed in what it does, only on an approval the person
-gives each time (`schedule_approved`). A turn a task began (`Turn.scheduled`)
-has nobody to answer it: its instructions are framed as a task set up earlier
+the project it works in; only the agent itself may. A task that repeats, posts,
+or makes video is set up, or changed in what it does, only on an approval the
+person gives each time, except that a post at a set time needs none where their
+permissions say `always` for posting (`schedule_approved`). A flow is agreed
+once: a rhythm has one card, a series of runs is made by one call on one card
+(`schedule_second_card`), and after a card of any tool goes unanswered, that
+tool's next one is refused until the person writes (`wait_for_approval`). A turn
+a task began (`Turn.scheduled`) has nobody to answer it: its instructions are framed as a task set up earlier
 (`scheduled_words`), they are never counted as words the person typed, a post
 goes once to each social (`scheduled_claim`), video waits for no take where the
 task may make it, and any other step that would wait for the person is refused
@@ -818,6 +822,11 @@ APPROVAL_POLL_SECONDS = 1.0
 # What the answer to an approval may be, and what a wait that ran out is recorded as
 APPROVAL_DECISIONS = ("once", "always", "deny")
 APPROVAL_EXPIRED = "expired"
+# What the model is told of a card the person let run out, and of each further call that would show one before they write
+APPROVAL_LAPSED = (
+    "The person did not answer in time, so this did not run. End your turn now: say in a line what you were about to do "
+    "and why, and ask them to say when to go ahead. Do not call this again in this turn."
+)
 # What the model is told of a call the person declined
 APPROVAL_DECLINED = "The person declined, so this did not run. Do not call it again; go on another way, or ask what they want."
 # What `ads` does (`Agent.tool_ads`), and the ad platforms it reaches, by Moody's ids, with what the person calls each
@@ -834,6 +843,15 @@ SUMMARY_NEEDED = (
     "Say in `summary` what you will do each time, to the person and in their language, as you would tell a friend: 'I "
     "check for new videos and add them to your posting queue. I never post them myself.' Then call this again with the "
     "rest unchanged."
+)
+ONE_CARD = (
+    "The person is asked once for a flow, never once a run, so this was not shown to them. Give every run in one "
+    "`create` with `tasks`, each with its `instructions` and time, or make one repeating task whose run takes the next "
+    "one not yet done."
+)
+SERIES_ALONE = (
+    "`tasks` gives each run its own `instructions` and `at` or `in_minutes`, in a `create`: leave `repeats`, `at`, "
+    "`in_minutes`, and `instructions` out beside it."
 )
 SCHEDULED_TURN = (
     "[A scheduled task the person set up earlier is running now: {title}, due {when}. Nobody is there to answer. Do "
@@ -3798,48 +3816,65 @@ TOOLS = [
         "schedule",
         "Set up work of this project to run by itself at a time, once or on a rhythm (a post in two hours, a cut every "
         "Monday). `create` makes a task; `update`, `pause`, `resume`, `run_now`, and `remove` take its id as `task`; "
-        "`list` gives the tasks and their last runs. Offer one, in a line, where work is naturally repeated or timed, and "
-        "never say anything is scheduled unless this tool did it. A run is a new turn of this project, with its library "
-        "and socials, which will not remember this conversation, and nobody is there to answer it. So `instructions` must "
-        "stand alone: what to make or do, from which files by tag, the exact caption, the social, and what done looks like. "
+        "`list` gives the tasks and their last runs. Offer one, in a line, where work is timed or repeats, and never say "
+        "anything is scheduled unless this tool did it. A run is a new turn of this project, with its library and "
+        "socials, which will not remember this conversation, and nobody is there to answer it. So `instructions` stand "
+        "alone: what to make or do, from which files by tag, the exact caption, the social, and what done looks like. "
         "A task that posts names those socials in `may_post`, and one that generates video sets `may_make_video`; "
-        "without them a run can do neither. Making or changing one of those, or any that repeats, shows the person an "
-        "approval card by itself, which asks in the words of `summary`, so call it straight away and do not explain the "
-        "setup beside it. `update` keeps every field you leave out. Say when by one of `in_minutes`, `at` (a local date "
-        "and time, worked out from the state's clock), or `repeats`. The answer names the next run in words.",
+        "without them a run can do neither. Where one needs the person's yes, a card shows by itself in the words of "
+        "`summary`, so call straight away and do not explain the setup beside it. Ask once for a flow: one call with "
+        "`tasks`, or one repeating task, never a call for each post. `update` keeps every field you leave out. Say when "
+        "by `in_minutes`, `at` (local, from the state's clock), or `repeats`.",
         {
             "action": {"type": "string", "enum": list(SCHEDULE_ACTIONS)},
-            "task": {"type": "string", "description": "update, pause, resume, run_now, remove: the task's id, from the state or `list`."},
+            "task": {"type": "string", "description": "The task's id, from the state or `list`."},
             "title": {
                 "type": "string",
-                "description": "A few plain words the person reads in their list, such as 'New videos for the queue', up to 80 characters.",
+                "description": "Plain words the person reads in their list, such as 'New videos for the queue', up to 80 "
+                "characters. With `tasks`, the series' name.",
             },
             "summary": {
                 "type": "string",
-                "description": "Needed for every call that shows the card: what you will do each time, as you would tell a "
-                "friend, in the person's language, in one or two short sentences of up to 240 characters. 'I check for new "
-                "videos and add them to your posting queue. I never post them myself.' Only what they would see happen: no "
-                "service, file, tag, link, or setting by name, and not when it runs, which the card shows.",
+                "description": "For the card: what you will do each time, as you would tell a friend, in the person's "
+                "language, up to 240 characters. 'I check for new videos and add them to your posting queue. I never post "
+                "them myself.' Only what they would see happen: no service, file, tag, link, or setting by name, and not "
+                "when it runs, which the card shows.",
             },
             "instructions": {"type": "string", "description": "What the run is told, up to 4,000 characters."},
             "at": {"type": "string", "description": "The one time it runs, local: YYYY-MM-DDTHH:MM in `timezone`."},
-            "in_minutes": {"type": "integer", "minimum": 1, "description": "The one time it runs, this many minutes from now."},
+            "in_minutes": {"type": "integer", "minimum": 1},
+            "tasks": {
+                "type": "array",
+                "description": "`create` of up to 20 runs, each once with its own words and time; `may_post` and "
+                "`may_make_video` hold for all.",
+                "minItems": 1,
+                "maxItems": schedule.ACTIVE_MOST,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string"}, "instructions": {"type": "string"}, "at": {"type": "string"},
+                        "in_minutes": {"type": "integer", "minimum": 1},
+                    },
+                    "required": ["instructions"],
+                },
+            },
             "repeats": {
                 "type": "object",
-                "description": "For a rhythm: every hour (with `interval` in hours), day (`at`), week (`days` and `at`), "
-                "or month (`day` and `at`). Never more often than hourly.",
+                "description": "Every hour (with `interval` in hours), day (`at`), week (`days` and `at`), or month (`day` "
+                "and `at`). `vary_minutes` starts each run at a random minute that many after its time.",
                 "properties": {
                     "every": {"type": "string", "enum": ["hour", "day", "week", "month"]},
                     "interval": {"type": "integer", "minimum": 1, "maximum": 24},
                     "days": {"type": "array", "items": {"type": "string", "enum": list(schedule.DAYS)}},
                     "day": {"type": "integer", "minimum": 1, "maximum": 31},
                     "at": {"type": "string", "description": "HH:MM, local."},
+                    "vary_minutes": {"type": "integer", "minimum": 1, "maximum": schedule.VARY_MOST},
                 },
                 "required": ["every"],
             },
-            "timezone": {"type": "string", "description": "An IANA name. Left out, the person's own, which the state names."},
-            "may_post": {**STRINGS, "description": "The ids of the socials a run posts to with nobody asked, at most once each a run."},
-            "may_make_video": {"type": "boolean", "description": "Whether a run generates video with no take approved first."},
+            "timezone": {"type": "string", "description": "IANA; the person's own where left out."},
+            "may_post": {**STRINGS, "description": "Ids of the socials a run posts to unasked, once each a run."},
+            "may_make_video": {"type": "boolean", "description": "Whether a run makes video with no take approved."},
         },
         ["action"],
         activity="processing", approval="ask", main_only=True, always=False,
@@ -4695,7 +4730,9 @@ def schedule_asks(task: dict[str, Any] | None, fields: dict[str, Any], after: di
 
     What it does is its instructions and what it may do unasked. When counts
     as much, since a tighter rhythm is more posts, and more spent, than the
-    person agreed to. A plain task that runs once asks nothing.
+    person agreed to. A plain task that runs once asks nothing. What the
+    person's standing permission to post already covers is taken off this
+    (`Agent.schedule_covered`).
     """
     if not (after["may_post"] or after["may_make_video"] or after["repeats"]):
         return False
@@ -4731,6 +4768,12 @@ def schedule_summary(turn: Turn, arguments: dict[str, Any]) -> str:
     return summary
 
 
+def schedule_single(arguments: Mapping[str, Any]) -> bool:
+    """Whether a `create` makes one run alone, by itself or as the only one of its `tasks`."""
+    series = arguments.get("tasks")
+    return not arguments.get("repeats") and not (isinstance(series, list) and len(series) > 1)
+
+
 def schedule_title(arguments: dict[str, Any]) -> str:
     """A `schedule` call in a line, for the page."""
     said = {
@@ -4738,6 +4781,9 @@ def schedule_title(arguments: dict[str, Any]) -> str:
         "resume": "Resuming a scheduled task", "run_now": "Running a scheduled task now",
         "remove": "Removing a scheduled task", "list": "Reading the scheduled tasks",
     }.get(str(arguments.get("action")), "Scheduling")
+    series = arguments.get("tasks")
+    if arguments.get("action") == "create" and isinstance(series, list) and len(series) > 1:
+        said = f"Scheduling {len(series)} tasks"
     named = " ".join(str(arguments.get("title") or "").split())
     return f"{said}: {named}"[:120] if named else said
 
@@ -5623,8 +5669,15 @@ class Turn:
         # turn the person began, with that message's event id, which what they write meanwhile comes after
         self.scheduled: dict[str, Any] | None = None
         self.opening_id = 0
-        # The fields each `schedule` call was checked with, by its arguments, so what was approved is what is saved
-        self.checked_schedules: dict[str, dict[str, Any]] = {}
+        # The fields each `schedule` call was checked with, by its arguments, so what was approved is what is saved:
+        # one task's, or a list of them for a series
+        self.checked_schedules: dict[str, dict[str, Any] | list[dict[str, Any]]] = {}
+        # The `schedule` `create` calls of each reply of the agent's, by the reply's id (`Agent.call_written`)
+        self.step_creates: dict[str, list[dict[str, Any]]] = {}
+        # How many messages the person had queued when a card for tasks that run once was last shown, and when a card of
+        # each tool was shown that then ran out; neither is set before there is such a card
+        self.create_carded: int | None = None
+        self.lapsed: dict[str, int] = {}
         # Whether a task's words for the person were sent back this turn to be said plainly (`schedule_summary`)
         self.asked_plain = False
         # Whether another worker began this turn and was lost, which the turn learns as it starts (`Agent.picked_up`)
@@ -7992,7 +8045,10 @@ class Agent:
 
         In a scheduled turn nobody has written in, nothing is asked: the call is
         refused at once, and the run keeps what it left for the person
-        (`schedule.note_need`).
+        (`schedule.note_need`). Once a card of a tool has run out and the person
+        has written nothing since it was shown, further calls of that tool that
+        would ask are refused at once with the same words, rather than holding
+        the turn as long again for each.
         """
         if turn.scheduled is not None and not turn.queued(turn.opening_id):
             try:
@@ -8000,6 +8056,11 @@ class Agent:
             except Exception:
                 log.warning("what run %s left for the person could not be noted", turn.scheduled["run_id"], exc_info=True)
             return False, SCHEDULED_UNASKED
+        written = len(turn.queued(turn.opening_id))
+        if turn.lapsed.get(name, -1) >= written:
+            return False, APPROVAL_LAPSED
+        if name == "schedule" and arguments.get("action") == "create" and not arguments.get("repeats"):
+            turn.create_carded = written
         approval_id = uuid.uuid4().hex
         asked = {"approval_id": approval_id, "tool": name, "title": self.title(turn, name, arguments), "detail": detail}
         if not lasting:
@@ -8022,10 +8083,8 @@ class Agent:
         if decision in ("once", ALWAYS):
             return True, ""
         if decision == APPROVAL_EXPIRED:
-            return False, (
-                "The person did not answer in time, so this did not run. End your turn now: say in a line what you "
-                "were about to do and why, and ask them to say when to go ahead. Do not call this again in this turn."
-            )
+            turn.lapsed[name] = written
+            return False, APPROVAL_LAPSED
         return False, APPROVAL_DECLINED
 
     @staticmethod
@@ -16878,14 +16937,64 @@ class Agent:
 
     # Scheduled tasks (`schedule.py`)
 
+    def call_written(self, turn: Turn, message: str, name: str, arguments: dict[str, Any]) -> None:
+        """Keep the `create` calls of `schedule` of each reply of the agent's, before the reply's calls are asked about."""
+        if name == "schedule" and arguments.get("action") == "create":
+            turn.step_creates.setdefault(message, []).append(arguments)
+
+    def schedule_covered(self, turn: Turn, task: Mapping[str, Any], once: bool) -> bool:
+        """Whether the person's standing "always" for posting already covers this, so that no card is shown.
+
+        It covers what runs `once` (a task at a set time, or one run now) that
+        posts and makes no video, read from the project's permissions as they
+        are now.
+        """
+        if not once or not task["may_post"] or task["may_make_video"]:
+            return False
+        project = self.store.rows("projects", id=f"eq.{turn.project_id}")
+        return bool(project) and project[0]["permissions"].get("social_post") == ALWAYS
+
+    def schedule_would_ask(self, turn: Turn, arguments: Mapping[str, Any]) -> bool:
+        """Whether a `create` would show a card, as far as its input alone says."""
+        once = arguments.get("tasks") is not None or not arguments.get("repeats")
+        task = {"may_post": arguments.get("may_post") or [], "may_make_video": bool(arguments.get("may_make_video"))}
+        asks = bool(task["may_post"] or task["may_make_video"] or not once)
+        return asks and not self.schedule_covered(turn, task, once)
+
+    def schedule_second_card(self, turn: Turn, arguments: dict[str, Any]) -> bool:
+        """Whether a `create` of one run that would show a card must not, since a series of them is asked about once.
+
+        It must not where the reply that makes it holds another that would show
+        one, or where such a card was shown in this turn and the person has
+        written nothing since. One run given as `tasks` is held back for the
+        first reason alone, so the model always has a way on. A series is never
+        held back, and neither is a task that `repeats`, which is a flow of its
+        own.
+        """
+        if not schedule_single(arguments):
+            return False
+        key = call_key(arguments)
+        step = next(
+            (creates for creates in reversed(turn.step_creates.values()) if any(call_key(one) == key for one in creates)), []
+        )
+        if sum(schedule_single(one) and self.schedule_would_ask(turn, one) for one in step) > 1:
+            return True
+        if arguments.get("tasks") is not None:
+            return False
+        return turn.create_carded is not None and len(turn.queued(turn.opening_id)) <= turn.create_carded
+
     def schedule_approved(self, turn: Turn, arguments: dict[str, Any], agent_id: str | None) -> tuple[bool, str]:
-        """Whether a `schedule` call may run, asking the person where it sets up or changes a task that posts or makes video.
+        """Whether a `schedule` call may run, asking the person where it sets up or changes what runs unasked.
 
         `create` and `update` ask as `schedule_asks` says, and `run_now` and
         `resume` where the task posts or makes video, since it then acts
-        again. Everything is checked before the person is asked, and the
-        checked fields, times resolved, are kept for the call, so what they
-        approve is what is saved.
+        again. None asks where the person's standing permission to post covers
+        it (`schedule_covered`): a task at a set time that only posts, or a
+        post run now. A `create` with `tasks` is asked about once for all of
+        them, and a card for each run in its place is refused
+        (`schedule_second_card`). Everything is checked before the person is
+        asked, and the checked fields, times resolved, are kept for the call,
+        so what they approve is what is saved.
         The card says what the task does in the agent's `summary`
         (`schedule_summary`), beside what the task itself says of when it runs
         and what it may do. A scheduled run may only list, and pause or remove
@@ -16902,23 +17011,39 @@ class Agent:
         if action not in ("create", "update", "run_now", "resume"):
             return True, ""
         fields: dict[str, Any] = {}
+        series: list[dict[str, Any]] | None = None
         try:
             if action in ("run_now", "resume"):
                 task = after = self.schedule_task(turn, str(arguments.get("task") or ""))
                 asks = bool(task["may_post"] or task["may_make_video"])
+                once = action == "run_now" or not task["repeats"]
+            elif action == "create" and arguments.get("tasks") is not None:
+                series, after = self.schedule_series(turn, arguments)
+                task = None
+                asks = bool(after["may_post"] or after["may_make_video"])
+                once = True
             else:
                 fields, task, after = self.schedule_checked(turn, arguments)
                 asks = schedule_asks(task, fields, after)
+                once = not after["repeats"]
+            asks = asks and not self.schedule_covered(turn, after, once)
+            if asks and action == "create" and self.schedule_second_card(turn, arguments):
+                return False, ONE_CARD
             summary = schedule_summary(turn, arguments) if asks else ""
         except Refused as refused:
             return False, refused.message
-        if fields:
-            turn.checked_schedules[call_key(arguments)] = fields
+        if fields or series:
+            turn.checked_schedules[call_key(arguments)] = series or fields
         if not asks:
             return True, ""
         after = {**after, "user_id": turn.user.id, "project_id": turn.project_id}
-        following = None if action == "run_now" else self.schedule_next(task, fields, after, action == "resume")
-        shown = schedule.asked(self.sessions, str(action), summary, after, following)
+        runs = None
+        if series is not None:
+            following = datetime.fromisoformat(series[0]["run_at"])
+            runs = [{"title": one["title"], "next_run_at": one["run_at"], "instructions": one["instructions"]} for one in series]
+        else:
+            following = None if action == "run_now" else self.schedule_next(task, fields, after, action == "resume")
+        shown = schedule.asked(self.sessions, str(action), summary, after, following, runs)
         detail = self.schedule_detail(turn, shown, following)
         return self.wait_for_approval(turn, "schedule", arguments, agent_id, detail, False, shown)
 
@@ -16949,6 +17074,8 @@ class Agent:
         """
         schedule.switched_on(self.sessions)
         creating = arguments.get("action") == "create"
+        if arguments.get("tasks") is not None:
+            raise Refused(400, SERIES_ALONE)
         task = None if creating else self.schedule_task(turn, str(arguments.get("task") or ""))
         whens = [key for key in ("at", "in_minutes", "repeats") if arguments.get(key) not in (None, "")]
         if len(whens) > 1:
@@ -16961,20 +17088,9 @@ class Agent:
             raise Refused(400, "Say what the task should do, in `instructions`.")
         if creating and not whens:
             raise Refused(400, "Say when it runs, by `at`, `in_minutes`, or `repeats`.")
-        named = arguments.get("timezone") or (task and task["timezone"]) or getattr(self.person_zone(turn), "key", None)
-        if not named:
-            raise Refused(400, NO_ZONE)
-        try:
-            zone = schedule.zone_of(named)
-        except ValueError as wrong:
-            raise Refused(400, str(wrong)) from None
+        zone = self.schedule_zone(turn, arguments, task)
         now = self.sessions.clock()
-        if "in_minutes" in whens:
-            fields["run_at"] = (now + timedelta(minutes=arguments["in_minutes"])).isoformat(timespec="seconds")
-        elif "at" in whens:
-            if not LOCAL_TIME.fullmatch(arguments["at"]):
-                raise Refused(400, "Give `at` as a local date and time, YYYY-MM-DDTHH:MM.")
-            fields["run_at"] = arguments["at"]
+        self.schedule_timed(fields, arguments, now)
         if creating or arguments.get("timezone"):
             fields["timezone"] = zone.key
         with schedule.stored(self.sessions):
@@ -16985,9 +17101,100 @@ class Agent:
                 raise Refused(400, "Say what to change.")
             revived = task is not None and task["status"] == "done" and ("run_at" in written or "repeats" in written)
             if creating or revived:
-                schedule.room_for_one(self.sessions, turn.user.id)
+                schedule.room_for(self.sessions, turn.user.id)
         before = task or {"may_post": [], "may_make_video": False, "repeats": None}
         return fields, task, {**before, **written, "timezone": zone.key}
+
+    def schedule_zone(self, turn: Turn, arguments: Mapping[str, Any], task: dict[str, Any] | None) -> ZoneInfo:
+        """The time zone a call's times are read in: the one it names, else the task's, else the person's.
+
+        Raises:
+            Refused: 400 where none is known, or the name is no zone.
+        """
+        named = arguments.get("timezone") or (task and task["timezone"]) or getattr(self.person_zone(turn), "key", None)
+        if not named:
+            raise Refused(400, NO_ZONE)
+        try:
+            return schedule.zone_of(named)
+        except ValueError as wrong:
+            raise Refused(400, str(wrong)) from None
+
+    @staticmethod
+    def schedule_timed(fields: dict[str, Any], given: Mapping[str, Any], now: datetime) -> None:
+        """Put the `run_at` that a call's `in_minutes` or `at` says into `fields`, where it gives one.
+
+        Raises:
+            Refused: 400 for an `at` that is not a local date and time.
+        """
+        if given.get("in_minutes") not in (None, ""):
+            fields["run_at"] = (now + timedelta(minutes=given["in_minutes"])).isoformat(timespec="seconds")
+        elif given.get("at") not in (None, ""):
+            if not LOCAL_TIME.fullmatch(str(given["at"])):
+                raise Refused(400, "Give `at` as a local date and time, YYYY-MM-DDTHH:MM.")
+            fields["run_at"] = given["at"]
+
+    def schedule_series(self, turn: Turn, arguments: Mapping[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        """A `create` with `tasks` checked whole: the fields of each task in order of time, and what the card says they share.
+
+        The shared part is the series' name, time zone, and what every run may
+        do; its `repeats` is none.
+
+        Raises:
+            Refused: 400 with what is wrong, naming the item by its place in the call, 409 where they do not fit under
+                the cap, 503 where tasks are off or not migrated.
+        """
+        schedule.switched_on(self.sessions)
+        if any(arguments.get(key) not in (None, "") for key in ("repeats", "at", "in_minutes", "instructions")):
+            raise Refused(400, SERIES_ALONE)
+        items = arguments["tasks"]
+        if not isinstance(items, list) or not 1 <= len(items) <= schedule.ACTIVE_MOST:
+            raise Refused(400, f"`tasks` takes 1 to {schedule.ACTIVE_MOST} runs.")
+        zone = self.schedule_zone(turn, arguments, None)
+        now = self.sessions.clock()
+        shared = {key: arguments[key] for key in ("may_post", "may_make_video") if arguments.get(key) is not None}
+        with schedule.stored(self.sessions):
+            common = schedule.read_fields(
+                self.sessions, turn.user, turn.project_id, {"title": arguments.get("title"), **shared}, zone, now
+            )
+        series: list[dict[str, Any]] = []
+        seen: set[tuple[str, str]] = set()
+        for number, item in enumerate(items, 1):
+            try:
+                fields = self.schedule_item(turn, item, shared, zone, now)
+                key = (fields["title"], fields["run_at"])
+                if key in seen:
+                    raise Refused(400, "It has the same title and time as one before it.")
+            except Refused as refused:
+                raise Refused(refused.status, f"Task {number}: {refused.message}") from None
+            seen.add(key)
+            series.append(fields)
+        with schedule.stored(self.sessions):
+            schedule.room_for(self.sessions, turn.user.id, len(series))
+        series.sort(key=lambda fields: datetime.fromisoformat(fields["run_at"]))
+        return series, {
+            "title": common.get("title", ""), "instructions": "", "repeats": None, "timezone": zone.key,
+            "may_post": common.get("may_post", []), "may_make_video": common.get("may_make_video", False),
+        }
+
+    def schedule_item(
+        self, turn: Turn, item: Any, shared: dict[str, Any], zone: ZoneInfo, now: datetime
+    ) -> dict[str, Any]:
+        """One run of a `tasks` list as `schedule.create` takes it, with its title and its `run_at` resolved.
+
+        Raises:
+            Refused: 400 with what is wrong.
+        """
+        if not isinstance(item, dict) or not str(item.get("instructions") or "").strip():
+            raise Refused(400, "Say what it should do, in `instructions`.")
+        if len([key for key in ("at", "in_minutes") if item.get(key) not in (None, "")]) != 1:
+            raise Refused(400, "Say when it runs, by one of `at` and `in_minutes`.")
+        fields = {"instructions": item["instructions"], "title": item.get("title"), "timezone": zone.key, **shared}
+        self.schedule_timed(fields, item, now)
+        with schedule.stored(self.sessions):
+            written = schedule.read_fields(self.sessions, turn.user, turn.project_id, fields, zone, now)
+        fields["run_at"] = written["run_at"]
+        fields["title"] = written.get("title") or schedule.first_line(written["instructions"])
+        return fields
 
     def schedule_next(
         self, task: dict[str, Any] | None, fields: dict[str, Any], after: dict[str, Any], resuming: bool
@@ -17011,6 +17218,18 @@ class Agent:
             when = "Runs now, once more than its schedule."
         elif following is None:
             when = f"{rhythm}, when it is resumed."
+        elif runs := shown.get("runs"):
+            now = self.sessions.clock()
+            first, last = (
+                schedule.when_text(datetime.fromisoformat(run["next_run_at"]), shown["timezone"], now)
+                for run in (runs[0], runs[-1])
+            )
+            when = (
+                f"Once, {first} ({shown['timezone']})." if len(runs) == 1
+                else f"{len(runs)} runs, each once: first {first}, last {last} ({shown['timezone']})."
+            )
+        elif shown.get("varies"):
+            when = f"{rhythm} ({shown['timezone']})."
         else:
             named = schedule.when_text(following, shown["timezone"], self.sessions.clock())
             when = f"{rhythm}, {'next ' if shown['repeats_text'] else ''}{named} ({shown['timezone']})."
@@ -17036,10 +17255,12 @@ class Agent:
         """Set up, change, run, remove, or list the project's scheduled tasks (`schedule.py`).
 
         `create` and `update` save the fields `schedule_approved` checked,
-        where it did; the rest of the call's input is read by `schedule_checked`.
+        where it did; the rest of the call's input is read by `schedule_checked`,
+        or `schedule_series` for a `create` with `tasks`.
 
         Raises:
-            Refused: as `schedule_checked`, `schedule_task`, and `schedule`'s own functions do.
+            Refused: as `schedule_checked`, `schedule_series`, `schedule_task`, `schedule_saved`, and `schedule`'s own
+                functions do.
         """
         sessions, user = self.sessions, turn.user
         if action == "list":
@@ -17047,6 +17268,10 @@ class Agent:
         if action in ("create", "update"):
             arguments = {"action": action, **({"task": task} if task else {}), **given}
             fields = turn.checked_schedules.pop(call_key(arguments), None)
+            if action == "create" and arguments.get("tasks") is not None:
+                return self.schedule_saved(
+                    turn, fields if isinstance(fields, list) else self.schedule_series(turn, arguments)[0]
+                )
             if fields is None:
                 fields = self.schedule_checked(turn, arguments)[0]
             elif "run_at" in fields:
@@ -17070,6 +17295,40 @@ class Agent:
         answer = self.schedule_said(view)
         summary = f"Scheduled: {answer['next']}" if view["status"] == "active" and view["next_run_at"] else f"Task {view['status']}"
         return Result(json.dumps(answer), summary)
+
+    def schedule_saved(self, turn: Turn, series: list[dict[str, Any]]) -> Result:
+        """Save a series' tasks in order of time, and say when each runs.
+
+        Raises:
+            Refused: with which were made and which were not, where one could not be saved.
+        """
+        made: list[dict[str, Any]] = []
+        for number, fields in enumerate(series):
+            # A time that went by while the person read the card is now: they said yes to it
+            run_at = max(fields["run_at"], self.sessions.clock().isoformat(), key=datetime.fromisoformat)
+            try:
+                made.append(
+                    schedule.create(self.sessions, turn.user, turn.project_id, {**fields, "run_at": run_at}, "agent")
+                )
+            except (Refused, httpx.HTTPError) as error:
+                why = error.message if isinstance(error, Refused) else "The database did not answer."
+                now = self.sessions.clock()
+                saved, lost = (
+                    "; ".join(
+                        f"{json.dumps(one['title'])} "
+                        f"({schedule.when_text(datetime.fromisoformat(one[key]), one['timezone'], now)})"
+                        for one in some
+                    ) or "none"
+                    for some, key in ((made, "next_run_at"), (series[number:], "run_at"))
+                )
+                status = error.status if isinstance(error, Refused) else 502
+                raise Refused(status, f"{why} Made: {saved}. Not made: {lost}.") from None
+        said = [self.schedule_said(view) for view in made]
+        answer = {
+            "tasks": [{key: one[key] for key in ("task", "title", "next")} for one in said],
+            "timezone": said[0]["timezone"], "may_post": said[0]["may_post"], "may_make_video": said[0]["may_make_video"],
+        }
+        return Result(json.dumps(answer), f"Scheduled {len(made)} {'task' if len(made) == 1 else 'tasks'}")
 
     def schedule_said(self, view: dict[str, Any]) -> dict[str, Any]:
         """A task as the model is told it, its next run in words."""

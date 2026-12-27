@@ -184,17 +184,19 @@ export function dayWords(at: number, now: number, zone: string): string {
 }
 
 /**
- * When something happened, such as a run in a history: "today 09:00", "yesterday 09:00", "Mon 4 Jan 09:00".
+ * A moment by its day and clock, however near it is, such as a run in a history or in a series'
+ * list: "today 09:00", "yesterday 09:00", "Mon 4 Jan 09:00", and in a sentence "today at 09:00".
  *
  * @param at The moment, in milliseconds.
  * @param now The moment it is now.
  * @param zone The viewer's time zone.
+ * @param sentence Whether to say "at" before the clock, as a sentence does.
  * @returns The words.
  */
-export function pastWords(at: number, now: number, zone: string): string {
+export function datedWords(at: number, now: number, zone: string, sentence = false): string {
   const day = dayWords(at, now, zone);
   const said = day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : day;
-  return `${said} ${clock(wallAt(at, zone))}`;
+  return `${said}${sentence ? ' at' : ''} ${clock(wallAt(at, zone))}`;
 }
 
 /**
@@ -317,12 +319,12 @@ export function isWeekdays(days: readonly WeekDay[]): boolean {
 }
 
 /**
- * A rule in words, such as "every Monday and Thursday at 09:00".
+ * A rule's slots in words.
  *
  * @param repeats The rule.
- * @returns The words, after "Runs".
+ * @returns The words.
  */
-export function repeatWords(repeats: Repeats): string {
+function slotWords(repeats: Repeats): string {
   switch (repeats.every) {
     case 'hour':
       return repeats.interval === 1 ? 'every hour' : `every ${String(repeats.interval)} hours`;
@@ -340,12 +342,31 @@ export function repeatWords(repeats: Repeats): string {
 }
 
 /**
+ * A rule in words, such as "every Monday and Thursday at 09:00", with how far its runs stray from
+ * their slots where they do: "every hour, at a different minute each time", "every day at 09:00, up
+ * to 30 minutes later".
+ *
+ * @param repeats The rule.
+ * @returns The words, after "Runs".
+ */
+export function repeatWords(repeats: Repeats): string {
+  const slots = slotWords(repeats);
+  const vary = repeats.vary_minutes;
+  if (vary === undefined) {
+    return slots;
+  }
+  return repeats.every === 'hour'
+    ? `${slots}, at a different minute each time`
+    : `${slots}, up to ${String(vary)} ${vary === 1 ? 'minute' : 'minutes'} later`;
+}
+
+/**
  * The next moment a rule runs after now, for a rule with a wall clock time.
  *
  * @param repeats The rule; an hourly one has no time the page can know, so it gives `null`.
  * @param zone The rule's time zone.
  * @param now The moment it is now.
- * @returns The moment in milliseconds, or `null`.
+ * @returns The moment in milliseconds, or `null`. For a rule that varies its minute it is the slot.
  */
 export function nextAfter(repeats: Repeats, zone: string, now: number): number | null {
   if (repeats.every === 'hour') {
