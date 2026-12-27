@@ -83,6 +83,8 @@ TITLE_CHARACTERS = 80
 INSTRUCTIONS_CHARACTERS = 4000
 SAID_CHARACTERS = 200
 REASON_CHARACTERS = 500
+# The most an approval card's words for what a task does hold (`asked`), in characters
+SUMMARY_CHARACTERS = 240
 # The furthest ahead a time may be set, in days
 AHEAD_DAYS = 366
 # The most links a run keeps, the runs a listing and a page of a task's history carry, and the days a done task is listed
@@ -94,6 +96,15 @@ DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 MONTH_NAMES = (
     "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
     "December",
+)
+# What the page is given of a social a task posts to
+SOCIAL_SHOWN = ("id", "network", "name", "handle", "url", "needs_reconnect")
+# What gives words away as written for whoever runs a task, not for the person who allows it: a link, a library tag, code,
+# a file's name, an identifier, and the parts a machine is made of
+MACHINE_WORDS = re.compile(
+    r"https?://\S+|(?<!\w)@[\w-]+|`[^`]*`|\b[\w/-]+\.(?:json|csv|txt|md|py|js|ts|sh|sql|html|xml|ya?ml)\b"
+    r"|\b[a-z0-9]+(?:_[a-z0-9]+)+\b|\b(?:supabase|github|json|api|url|sha-?\d+|hash(?:es)?|cron|webhook|metadata|database|endpoint|uuid)\b",
+    re.IGNORECASE,
 )
 CLOCK = re.compile(r"([01]?\d|2[0-3]):([0-5]\d)")
 NOT_SET_UP = "Scheduled tasks are not set up on this deployment yet."
@@ -354,8 +365,7 @@ def viewed(sessions: Sessions, user_id: str, rows: list[dict[str, Any]]) -> list
             "repeats": row["repeats"], "repeats_text": repeats_text(row["repeats"]) if row["repeats"] else None,
             "timezone": row["timezone"], "next_run_at": row["next_run_at"],
             "may_post": [
-                {key: socials[one][key] for key in ("id", "network", "name", "handle", "url", "needs_reconnect")}
-                for one in row["may_post"] if one in socials
+                {key: socials[one][key] for key in SOCIAL_SHOWN} for one in row["may_post"] if one in socials
             ],
             "may_make_video": row["may_make_video"], "made_by": row["made_by"], "created_at": row["created_at"],
             "running": bool(run and run["status"] == "running"),
@@ -367,6 +377,26 @@ def viewed(sessions: Sessions, user_id: str, rows: list[dict[str, Any]]) -> list
 def task_view(sessions: Sessions, row: dict[str, Any]) -> dict[str, Any]:
     """A task as the API shows it."""
     return viewed(sessions, row["user_id"], [row])[0]
+
+
+def asked(
+    sessions: Sessions, action: str, summary: str, task: dict[str, Any], following: datetime | None
+) -> dict[str, Any]:
+    """What an approval card shows of the task it asks about: what it does in the person's words, when, and what it may do unasked.
+
+    The agent writes `summary`; everything beside it is read from the task as
+    it would be saved, so a summary that leaves a post or a video out does not
+    leave it off the card. `following` is the next run, or none for one that
+    runs as soon as the person says yes and for one that stays paused.
+    """
+    views = {row["id"]: sessions.social_view(row) for row in sessions.social_rows(task["user_id"], task["project_id"])}
+    return {
+        "action": action, "title": task.get("title") or "", "summary": summary,
+        "repeats_text": repeats_text(task["repeats"]) if task["repeats"] else None,
+        "next_run_at": following.isoformat() if following else None, "timezone": task["timezone"],
+        "may_post": [{key: views[one][key] for key in SOCIAL_SHOWN} for one in task["may_post"] if one in views],
+        "may_make_video": task["may_make_video"], "instructions": task["instructions"],
+    }
 
 
 def owned_task(sessions: Sessions, user: User, task_id: str) -> dict[str, Any]:

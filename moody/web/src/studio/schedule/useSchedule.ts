@@ -79,6 +79,19 @@ function withTask(schedule: Schedule | null, task: Task): Schedule | null {
 }
 
 /**
+ * Whether a project has tasks to show: one that is live or paused, or the results of one that is done.
+ *
+ * @param scheduled The project's tasks.
+ * @returns Whether it does, or `null` until they are read.
+ */
+export function hasTasks({ schedule, error }: Scheduled): boolean | null {
+  if (schedule === null) {
+    return error === null ? null : false;
+  }
+  return schedule.runs.length > 0 || schedule.tasks.some((task) => task.status !== 'done');
+}
+
+/**
  * Reads scheduled tasks while `on`.
  *
  * @param client The control plane, or `null` when none is connected.

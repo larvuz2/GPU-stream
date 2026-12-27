@@ -488,6 +488,11 @@
     --dot: var(--color-lavender);
   }
 
+  /* Something is on and does its work by itself, such as a scheduled task. */
+  .dot-on {
+    --dot: var(--color-ok);
+  }
+
   .dot-warn {
     --dot: var(--color-muted);
   }

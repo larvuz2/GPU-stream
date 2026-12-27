@@ -176,7 +176,7 @@
  *
  * Scheduled tasks are on: the film has three, four runs, and their lines in the conversation
  * (`schedule/demoSchedule.ts`). `?demo=schedule` opens them in full, `?demo=schedule-new` the form of
- * a new one, and `?demo=schedule-empty` has none.
+ * a new one, `?demo=schedule-ask` the card that asks to activate one, and `?demo=schedule-empty` has none.
  *
  * Ad accounts are off, as on a server without the ads service, in every scene but those whose name
  * starts with `ads`, where the server connects Meta Ads and Google Ads through Pipeboard and ads are
@@ -3810,6 +3810,9 @@ export function createDemoControlPlane(
   }
   if (ownVoice) {
     play(OWN_VOICE_PROJECT, ownVoiceOpening(opened));
+  }
+  if (scheduleDesk.asking !== null) {
+    play('demo-film', scheduleDesk.asking);
   }
   if (sketching) {
     play(SKETCH_PROJECT, sketchScript(opened, scene === 'sketch-gone'));

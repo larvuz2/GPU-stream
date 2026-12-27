@@ -110,6 +110,7 @@ import type {
   AwayData,
   LibraryData,
   ScheduleData,
+  TaskAsked,
   Media,
   MovieTimeline,
   PlanItem,
@@ -254,6 +255,8 @@ export type TranscriptItem =
       detail: string;
       /** Whether a lasting answer is offered: not for a tool that asks every time. */
       lasting: boolean;
+      /** The scheduled task it asks about, or `null`. */
+      task: TaskAsked | null;
       /** How it ended, or `null` while the agent still waits. */
       outcome: ApprovalOutcome | null;
       first: boolean;
@@ -802,6 +805,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           title: event.data.title,
           detail: event.data.detail,
           lasting: event.data.always !== false,
+          task: event.data.task ?? null,
           outcome: null,
           first: false,
         });

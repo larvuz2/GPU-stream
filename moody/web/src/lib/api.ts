@@ -2161,6 +2161,34 @@ export interface AgentData {
   tokens?: number;
 }
 
+/** What the agent asks to do with a scheduled task. */
+export const TASK_ASKS = ['create', 'update', 'resume', 'run_now'] as const;
+
+/** One thing the agent asks to do with a scheduled task. */
+export type TaskAsk = (typeof TASK_ASKS)[number];
+
+/** The scheduled task an approval asks about, as it would be saved. */
+export interface TaskAsked {
+  /** What would be done with it. */
+  action: TaskAsk;
+  /** Its name in the person's list. */
+  title: string;
+  /** What it does, in a sentence or two the agent wrote for the person. */
+  summary: string;
+  /** Its rhythm in words, or `null` for one that runs once. */
+  repeats_text: string | null;
+  /** When it runs next, as an ISO 8601 timestamp, or `null` for a run right away and for one that stays paused. */
+  next_run_at: string | null;
+  /** The IANA time zone its rhythm is in. */
+  timezone: string;
+  /** The socials it posts to without asking. */
+  may_post: TaskSocial[];
+  /** Whether it makes video without showing a take first. */
+  may_make_video: boolean;
+  /** What each run is told. */
+  instructions: string;
+}
+
 /** The agent waits for the person before a tool that costs or changes something. */
 export interface ApprovalData {
   /** The approval's identifier, which the answer and its result name. */
@@ -2173,6 +2201,8 @@ export interface ApprovalData {
   detail: string;
   /** False for a tool that asks every time, whose card offers no lasting answer; absent for every other. */
   always?: boolean;
+  /** The task, where the tool is `schedule`; absent for every other, and in logs that hold none. */
+  task?: TaskAsked;
 }
 
 /** What a person answers an approval with: this once, for good in this project, or not now. */
@@ -4867,6 +4897,19 @@ const isAgent: Guard<AgentData> = (value): value is AgentData =>
   optional(isNumber)(value.seconds) &&
   optional(isNumber)(value.tokens);
 
+/** Checks a value into a {@link TaskAsked}. */
+const isTaskAsked: Guard<TaskAsked> = (value): value is TaskAsked =>
+  isRecord(value) &&
+  oneOf(TASK_ASKS)(value.action) &&
+  isString(value.title) &&
+  isString(value.summary) &&
+  isNullableString(value.repeats_text) &&
+  isNullableString(value.next_run_at) &&
+  isString(value.timezone) &&
+  arrayOf(isTaskSocial)(value.may_post) &&
+  isBoolean(value.may_make_video) &&
+  isString(value.instructions);
+
 /** Checks a value into an {@link ApprovalData}. */
 const isApproval: Guard<ApprovalData> = (value): value is ApprovalData =>
   isRecord(value) &&
@@ -4874,7 +4917,8 @@ const isApproval: Guard<ApprovalData> = (value): value is ApprovalData =>
   isString(value.tool) &&
   isString(value.title) &&
   isString(value.detail) &&
-  optional(isBoolean)(value.always);
+  optional(isBoolean)(value.always) &&
+  optional(isTaskAsked)(value.task);
 
 /** Checks a value into an {@link ApprovalResultData}. */
 const isApprovalResult: Guard<ApprovalResultData> = (value): value is ApprovalResultData =>

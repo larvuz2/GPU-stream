@@ -8,11 +8,35 @@
  * The marks and links a scheduled task and its runs are drawn with.
  * @module
  */
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { ArrowUpRight, Clock, FileText } from 'lucide-react';
 import type { Run, RunLink, Task } from '../../lib/api';
 import { SocialMark } from '../SocialMarks';
+import { cx } from '../../lib/cx';
 import { networkName } from './words';
+
+/** Props of {@link LiveMark}. */
+interface LiveMarkProps {
+  /** Whether the light beats, as it does while the task is running. */
+  beats?: boolean;
+  /** The words beside the light. */
+  children: ReactNode;
+}
+
+/**
+ * Renders the green light of a task that is live, with its words.
+ *
+ * @param props The component's props.
+ * @returns The light and the words.
+ */
+export function LiveMark({ beats = false, children }: LiveMarkProps) {
+  return (
+    <span className="sched-live">
+      <span className={cx('dot dot-on', beats && 'dot-live')} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
 
 /** Props of {@link TaskMark}. */
 interface TaskMarkProps {

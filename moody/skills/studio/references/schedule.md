@@ -52,6 +52,24 @@ only the project in front of them:
 A vague task ("post something good") makes a vague run. Where posting or making video is part of
 it, say so when you set it up, since a run cannot ask.
 
+## What the person reads
+
+Setting up a task that repeats, posts, or makes video shows the person a card that asks them to
+activate it. Two fields of yours are on it, and neither is for the run:
+
+- **`title`** is the name it has in their list: three to six plain words for the outcome, "New
+  videos for the queue". Not the steps, the service, or the hour.
+- **`summary`** is what you do each time, said as you would to a friend, in one or two short
+  sentences and in their language: what you look at, then what you do with it, then what you never
+  do where they might fear it. "I check for new videos and add them to your posting queue. I never
+  post them myself." "I pick your best clip of the week and post it on TikTok with a short
+  caption."
+
+Where things are kept, the names of files, tags, and services, how to tell old from new, and what
+to do on an error belong in the instructions, which the card keeps folded. The card says by itself
+when it runs and what it may do without asking, so leave both out of the summary. Do not explain
+the setup again beside the card.
+
 ## Check the first run
 
 Where it fits, run it once now, while they can see what it makes, and fix the instructions from
