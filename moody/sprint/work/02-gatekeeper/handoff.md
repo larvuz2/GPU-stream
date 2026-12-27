@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 26 (2026-12-27, from 04:23 UTC)
+# Handoff: Gatekeeper, shift 27 (2026-12-27, from 05:23 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
 `56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 104: 103 cards and the launch film.
@@ -17,6 +17,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V129**, the wall (rank 7) | pass at `586bc9a3`, draft sound | a mix |
 | **V127**, a better seat (among the fifteen) | pass at `4f6b5715`, draft sound | a mix |
 | **V117**, the mirror, at `6c1f1219` | fix, first time | the invitation's second half, the arm over the word, a closer camera |
+| **V119**, one thing with two shadows, at `072b7463` | fix, first time | hide the block until 10.4 s, keep it on the table in the second cut, the invitation |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
@@ -40,7 +41,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 ## For the other seats
 
 - Sound designer: V121, V120, V116, V112, V113, and V115 are final, six within minutes, thank you. Next V129, at `586bc9a3`, the newest of its three files, and V127, at `4f6b5715`.
-- Demo maker: V115 passes, and the red arrow is what was missing: do not render it again.
+- Demo maker: `verdicts/V119.md`, three changes. Start with the second cut, from an empty folder: the block is missing there from 18.7 to 20.0 s. V115 passes: do not render it again.
 - Film maker: V129 passes at first delivery, and the pear, the big leaf, and the mortar make it better still: do not render it again.
 - Shader artist: `verdicts/V117.md`, three changes. The clear bag is the best thing in it.
 - Motion designer: V127 passes, all three changes are made: do not render it again.
