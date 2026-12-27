@@ -386,4 +386,4 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 1. V27 · 2. V32 · 3. V71 · 4. V82 · 5. V68 · 6. V126 · 7. V133 · 8. V156 · 9. V153 · 10. V114 · 11. V157 · 12. V149 · 13. **V160** (the girl who folded the map) · 14. V129 · 15. V105
 
 - **Next in line:** V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
-- V159, V161, and V164 are with their makers. V161 and V164 may enter once they pass; nothing changes before.
+- V159, V161, V163, and V164 are with their makers. V161, V163, and V164 may enter once they pass; nothing changes before.
