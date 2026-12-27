@@ -5,10 +5,13 @@
  */
 
 /**
- * The Scheduled panel of the right column, right under Socials, and the dialog it opens.
+ * The Scheduled tasks panel of the right column, and the dialog it opens. It stands right under the
+ * Screen in a project that has tasks, since they are work going on, and under Socials in one that has
+ * none (`hasTasks` in `useSchedule.ts`).
  *
- * A row is a task: the network's mark where it posts, else a clock, its title, and at the end when it
- * runs next in plain words, "paused", or "running" with the live dot. Under the pointer or the
+ * Its header says with a green light how many tasks are live, and, folded, when the next one runs.
+ * A row is a task: the network's mark where it posts, else a clock, its title, and at the end a green
+ * light with when it runs next in plain words, "paused", or "working now" with the light beating. Under the pointer or the
  * keyboard the time gives way to run now and pause (or resume). A press opens the task's page. Under
  * the tasks, faint, are the last two results with their links. With no task the panel is one quiet
  * row, "Schedule a task". It is not shown where the control plane runs no scheduled tasks.
@@ -20,7 +23,7 @@ import type { Run, Task } from '../../lib/api';
 import { useNow } from '../hooks';
 import { ErrorNotice } from '../Notice';
 import { Panel } from '../Panel';
-import { RunLinks, TaskMark, type OpenFile, RunConfirm } from './parts';
+import { LiveMark, RunLinks, TaskMark, type OpenFile, RunConfirm } from './parts';
 import { STATUS_WORDS, postQuestion } from './words';
 import { type Scheduled } from './useSchedule';
 import { ownZone, soonWords, whenWords } from './when';
@@ -61,14 +64,19 @@ export function SchedulePanel({ scheduled, open, onToggle, onOpen, onFile }: Sch
   const shown = tasks.slice(0, TASKS_SHOWN);
   const results = (schedule?.runs ?? []).filter((run) => run.status !== 'running').slice(0, RESULTS_SHOWN);
   const nexts = tasks.flatMap((task) => (task.status === 'active' && task.next_run_at !== null ? [Date.parse(task.next_run_at)] : []));
-  const badge = tasks.some((task) => task.running)
-    ? 'running'
-    : nexts.length > 0
-      ? soonWords(Math.min(...nexts), now, zone)
-      : undefined;
+  const working = tasks.some((task) => task.running);
+  const badge = working ? (
+    <LiveMark beats>working now</LiveMark>
+  ) : nexts.length > 0 ? (
+    <LiveMark>
+      {nexts.length} live{open ? '' : `, next ${soonWords(Math.min(...nexts), now, zone)}`}
+    </LiveMark>
+  ) : tasks.length > 0 ? (
+    'paused'
+  ) : undefined;
   return (
     <Panel
-      title="Scheduled"
+      title="Scheduled tasks"
       open={open}
       onToggle={onToggle}
       badge={badge}
@@ -225,12 +233,11 @@ function TaskLine({ task, now, zone, scheduled, onOpen }: TaskLineProps) {
         <span className="env-end">
           {task.running ? (
             <span className="sched-running">
-              <span className="dot dot-busy dot-live" aria-hidden="true" />
-              running
+              <LiveMark beats>working now</LiveMark>
             </span>
           ) : (
             <>
-              <span className="env-value">{when}</span>
+              <span className="env-value">{paused || when === '' ? when : <LiveMark>{when}</LiveMark>}</span>
               <span className="env-actions">
                 <button
                   type="button"

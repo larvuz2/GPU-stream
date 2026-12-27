@@ -9,7 +9,10 @@
  * the Screen, then Environment (engines, repositories, and what the agent works with) right under
  * it, then Socials (where this project's agent posts, each connected in this project alone:
  * `SocialsPanel.tsx`, `useSocials.ts`, with the ad accounts its agent manages under them: `useAds.ts`),
- * then Scheduled, the tasks Moody runs at their times (`schedule/SchedulePanel.tsx`), then Ads, the plan and the figures of those accounts, which opens a dashboard over the window (`ads/AdsPanel.tsx`),
+ * then Scheduled tasks, those Moody runs at their times (`schedule/SchedulePanel.tsx`), which stand
+ * right under the Screen instead in a project that has any, since they are work going on, then Ads,
+ * the plan and the figures of those accounts, which opens a dashboard over the window
+ * (`ads/AdsPanel.tsx`),
  * then the Subagents while one works, then the Latest (the newest version of
  * the piece, once the session has shown one and while the Screen shows something else) and the
  * Library, which starts folded.
@@ -153,7 +156,7 @@ import { useProject } from './useProject';
 import { ScheduleContext } from './schedule/context';
 import { ScheduleDialog } from './schedule/ScheduleDialog';
 import { SchedulePanel, type ScheduleView } from './schedule/SchedulePanel';
-import { useSchedule } from './schedule/useSchedule';
+import { hasTasks, useSchedule } from './schedule/useSchedule';
 import { useSocials } from './useSocials';
 import { openViewer } from './viewer/context';
 import { viewerItem } from './viewer/items';
@@ -215,7 +218,7 @@ interface WorkspaceProps {
   openRun: string | null;
   /** Opens another project, on a scheduled run of it where one is named. */
   onOpenRun: (projectId: string, runId: string | null) => void;
-  /** What the Scheduled dialog opens on as the project does, which only the demo asks for. */
+  /** What the scheduled tasks' dialog opens on as the project does, which only the demo asks for. */
   scheduleStart?: ScheduleView | null;
   /** Whether focus mode is on. */
   focus: boolean;
@@ -345,9 +348,10 @@ export function Workspace(props: WorkspaceProps) {
     },
     [onRunning],
   );
-  const scheduling = account.health?.schedule === true;
   // The newest `schedule` event, by which the list is read again.
   const scheduleMark = String(data.events.findLast((event) => event.kind === 'schedule')?.id ?? '');
+  // The health is read once, as the studio opens; a task in the log says as much to a page open since before.
+  const scheduling = account.health?.schedule === true || scheduleMark !== '';
   const scheduled = useSchedule(client, project.id, scheduling, scheduleMark, data.readNow);
   const schedules = scheduling && !scheduled.missing;
   const [scheduleView, setScheduleView] = useState<ScheduleView | null>(props.scheduleStart ?? null);
@@ -788,6 +792,20 @@ export function Workspace(props: WorkspaceProps) {
     folds.toggle(name);
   };
 
+  // Its place waits for the first reading, so that the panel does not jump from one to the other.
+  const atWork = schedules ? hasTasks(scheduled) : null;
+  const schedulePanel = (
+    <SchedulePanel
+      scheduled={scheduled}
+      open={unfolded('schedule')}
+      onToggle={toggle('schedule')}
+      onOpen={setScheduleView}
+      onFile={(projectId, assetId) => {
+        void openRunFile(projectId, assetId);
+      }}
+    />
+  );
+
   return (
     <FoldsContext value={folds}>
       <ScheduleContext value={scheduleLink}>
@@ -1050,6 +1068,7 @@ export function Workspace(props: WorkspaceProps) {
           />
 
           <aside className="studio-pane thin-scroll" aria-label="Project panels" inert={covered}>
+            {atWork === true ? schedulePanel : null}
             <div ref={environmentRef}>
               <Panel
                 title="Environment"
@@ -1131,17 +1150,7 @@ export function Workspace(props: WorkspaceProps) {
                 }}
               />
             </div>
-            {schedules ? (
-              <SchedulePanel
-                scheduled={scheduled}
-                open={unfolded('schedule')}
-                onToggle={toggle('schedule')}
-                onOpen={setScheduleView}
-                onFile={(projectId, assetId) => {
-                  void openRunFile(projectId, assetId);
-                }}
-              />
-            ) : null}
+            {atWork === false ? schedulePanel : null}
             <AdsPanel
               department={department}
               ads={ads}

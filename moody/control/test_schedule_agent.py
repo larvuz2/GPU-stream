@@ -107,25 +107,78 @@ def test_with_no_time_zone_known_the_agent_is_asked_for_one(there):
     assert not given.get("is_error"), given
 
 
-def posting(there: SimpleNamespace) -> dict[str, Any]:
-    return use(
-        "schedule", action="create", title="Post the teaser", instructions="Post @teaser with the caption Out now.",
-        repeats={"every": "week", "days": ["mon", "thu"], "at": "09:00"}, may_post=[there.social_id], may_make_video=True,
-    )
+# What an approval card says a task does, as the agent writes it for the person
+PLAINLY = "I post your teaser, with a short caption."
 
 
-def test_a_task_that_posts_waits_for_an_approval_that_names_when_where_and_what(there):
+def posting(there: SimpleNamespace, **fields: Any) -> dict[str, Any]:
+    return use("schedule", **{
+        "action": "create", "title": "Post the teaser", "summary": PLAINLY,
+        "instructions": "Post @teaser with the caption Out now.",
+        "repeats": {"every": "week", "days": ["mon", "thu"], "at": "09:00"}, "may_post": [there.social_id],
+        "may_make_video": True, **fields,
+    })
+
+
+def test_a_task_that_posts_waits_for_an_approval_that_says_plainly_what_it_does_when_and_where(there):
     answer = answering(there, there.project, "once")
     result = turn_of(there, posting(there))
     answer.join()
     assert not result.get("is_error"), result
     (card,) = of_kind(there, "approval")
     assert card["always"] is False and card["title"] == "Scheduling a task: Post the teaser"
-    for words in ("Mondays and Thursdays at 09:00", ZONE, "#renders", "without asking", "Makes video", "Post @teaser with the caption Out now."):
+    for words in (PLAINLY, "Mondays and Thursdays at 09:00", ZONE, "#renders", "without asking", "Makes video"):
         assert words in card["detail"], words
     (task,) = tasks(there)
+    shown = card["task"]
+    assert {key: shown[key] for key in ("action", "title", "summary", "repeats_text", "timezone", "may_make_video")} == {
+        "action": "create", "title": "Post the teaser", "summary": PLAINLY,
+        "repeats_text": "Mondays and Thursdays at 09:00", "timezone": ZONE, "may_make_video": True,
+    }
+    assert datetime.fromisoformat(shown["next_run_at"]) == datetime.fromisoformat(task["next_run_at"])
+    assert [(one["id"], one["network"], one["name"]) for one in shown["may_post"]] == [(there.social_id, "discord", "#renders")]
+    assert shown["instructions"] == task["instructions"]
     assert task["may_post"] == [there.social_id] and task["may_make_video"] is True
     assert task["instructions"] == "Post @teaser with the caption Out now."
+
+
+def test_the_cards_facts_are_the_tasks_own_whatever_its_summary_leaves_out(there):
+    answer = answering(there, there.project, "deny")
+    turn_of(there, posting(there, summary="I tidy up your library."))
+    answer.join()
+    (card,) = of_kind(there, "approval")
+    assert card["task"]["may_post"][0]["name"] == "#renders" and card["task"]["may_make_video"] is True
+    assert "Posts to #renders" in card["detail"] and "Makes video" in card["detail"]
+
+
+@pytest.mark.parametrize("summary", [None, "  ", "I post. " * 40], ids=["none", "blank", "too long"])
+def test_nobody_is_asked_about_a_task_without_a_short_summary(there, summary):
+    refused = turn_of(there, posting(there, **{"summary": summary}))
+    assert refused["is_error"] and "as you would tell a friend" in refused["content"]
+    assert of_kind(there, "approval") == [] and tasks(there) == []
+
+
+def test_words_made_for_a_machine_are_sent_back_once_to_be_said_plainly(there):
+    technical = posting(there, title="Check Supabase", summary="I read work/release-queue.json and @rules and update last_checked_at.")
+    again = use("schedule", **technical["input"])
+    there.model.script(reply(technical), reply(again), reply(say("Done.")))
+    answer = answering(there, there.project, "deny")
+    assert message(there.client, there.project, "Please.").status_code == 202
+    answer.join()
+    refused = tool_results(there.model.requests[1])[technical["id"]]
+    assert refused["is_error"]
+    for words in ("Supabase", "work/release-queue.json", "@rules", "last_checked_at"):
+        assert words in refused["content"], words
+    assert len(of_kind(there, "approval")) == 1
+
+
+def test_a_plain_summary_in_any_language_is_not_sent_back():
+    for words in (
+        PLAINLY, "I check for new videos and add them to your posting queue. I never post them myself.",
+        "Busco videos nuevos y los publico en tu Instagram.", "Eu corto três clipes às 9:30 e/ou guardo na biblioteca.",
+        "I write next week's script, then e-mail you 3.5 pages.",
+    ):
+        assert schedule.MACHINE_WORDS.findall(words) == [], words
 
 
 def test_a_time_that_goes_by_while_the_person_reads_the_card_runs_once_they_say_yes(there, monkeypatch):
@@ -139,7 +192,9 @@ def test_a_time_that_goes_by_while_the_person_reads_the_card_runs_once_they_say_
 
     monkeypatch.setattr(there.agent, "wait_for_approval", slowly)
     answer = answering(there, there.project, "once")
-    call = use("schedule", action="create", instructions="Post @teaser.", in_minutes=5, may_post=[there.social_id])
+    call = use(
+        "schedule", action="create", summary=PLAINLY, instructions="Post @teaser.", in_minutes=5, may_post=[there.social_id],
+    )
     result = turn_of(there, call)
     answer.join()
     assert not result.get("is_error"), result
@@ -175,12 +230,25 @@ def test_nothing_that_makes_a_posting_task_act_otherwise_happens_without_the_per
     task = make(there, may_post=[there.social_id])
     before = tasks(there)[0].copy()
     answer = answering(there, there.project, "deny")
-    refused = turn_of(there, use("schedule", task=task["id"], **call))
+    refused = turn_of(there, use("schedule", task=task["id"], summary=PLAINLY, **call))
     answer.join()
     assert refused["is_error"] and "declined" in refused["content"], refused
     assert tasks(there)[0] == before and runs(there) == []
     (card,) = of_kind(there, "approval")
-    assert card["always"] is False and "#renders" in card["detail"]
+    assert card["always"] is False and "#renders" in card["detail"] and card["task"]["action"] == call["action"]
+    assert (card["task"]["next_run_at"] is None) == (call["action"] == "run_now")
+
+
+def test_a_change_of_a_paused_task_names_no_next_run(there):
+    task = make(there, may_post=[there.social_id], run_at=None, repeats={"every": "hour", "interval": 4})
+    assert not turn_of(there, use("schedule", action="pause", task=task["id"])).get("is_error")
+    answer = answering(there, there.project, "once")
+    changed = turn_of(there, use("schedule", action="update", task=task["id"], summary=PLAINLY, instructions="Post @other."))
+    answer.join()
+    assert not changed.get("is_error"), changed
+    (card,) = of_kind(there, "approval")
+    assert card["task"]["next_run_at"] is None and "Every 4 hours, when it is resumed." in card["detail"]
+    assert tasks(there)[0]["status"] == "paused"
 
 
 def test_renaming_a_posting_task_and_pausing_it_ask_nothing(there):
@@ -192,7 +260,10 @@ def test_renaming_a_posting_task_and_pausing_it_ask_nothing(there):
 
 def test_a_plain_task_that_repeats_asks_since_it_spends_for_as_long_as_it_runs(there):
     answer = answering(there, there.project, "deny")
-    call = use("schedule", action="create", instructions="Cut the clips.", repeats={"every": "day", "at": "09:00"})
+    call = use(
+        "schedule", action="create", summary="I cut the day's clips.", instructions="Cut the clips.",
+        repeats={"every": "day", "at": "09:00"},
+    )
     refused = turn_of(there, call)
     answer.join()
     assert refused["is_error"] and tasks(there) == []

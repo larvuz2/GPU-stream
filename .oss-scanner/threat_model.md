@@ -210,7 +210,9 @@
   row-level security is on with no policy, and the functions are executable by the service role alone. What a run may
   do unasked, posting to named socials of its own project and generating video, is granted by the owner alone: on the
   page, or on an approval card each time the agent makes such a task, changes what it does or when, resumes it, or
-  runs it now (`Agent.schedule_approved`). A run posts at most once to each named social, claimed in the database
+  runs it now (`Agent.schedule_approved`). When it runs, the socials, and the video on that card are read from the task as
+  it would be saved (`schedule.asked`), and its instructions can be opened there; only the sentence on what it does is
+  the agent's, and it grants nothing. A run posts at most once to each named social, claimed in the database
   before the post is sent (`moody_scheduled_post`), makes no task and widens none, and is refused at once whatever
   else needs the owner. The instructions are the owner's or the agent's words, not consent to anything beyond that
   grant, and what a run reads on the way stays untrusted. What it can cost is bounded by the account's credits, an

@@ -136,7 +136,7 @@ interface StudioProps {
   epicReturned: EpicReturn;
   /** The outcome of a return from Discord's page or a hosted sign-in page, shown once by the Socials panel of the project open then. */
   socialReturned: SocialReturn;
-  /** What the Scheduled dialog opens on with the first project, which only the demo asks for. */
+  /** What the scheduled tasks' dialog opens on with the first project, which only the demo asks for. */
   scheduleStart?: ScheduleView | null;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;

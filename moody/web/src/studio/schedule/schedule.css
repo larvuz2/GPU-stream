@@ -15,12 +15,104 @@
 
 @layer components {
   .sched-running {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
     padding-right: 0.25rem;
     color: var(--color-soft);
     font-size: 0.75rem;
+  }
+
+  .sched-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
+
+  .sched-ask-question {
+    margin-top: 0.6rem;
+    color: var(--color-fg);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+  }
+
+  .sched-ask-name {
+    margin-top: 0.7rem;
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .sched-ask-summary {
+    margin-top: 0.7rem;
+    color: var(--color-soft);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .sched-ask-name + .sched-ask-summary {
+    margin-top: 0.15rem;
+  }
+
+  .sched-ask-lines {
+    display: grid;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .sched-ask-lines > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+  }
+
+  .sched-ask-lines svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    flex: none;
+    margin-top: 0.15rem;
+    color: var(--color-faint);
+  }
+
+  .sched-ask-fold {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.8rem;
+    border-radius: 0.3rem;
+    color: var(--color-faint);
+    font-size: 0.8125rem;
+  }
+
+  .sched-ask-fold:hover {
+    color: var(--color-fg);
+  }
+
+  .sched-ask-fold svg {
+    width: 0.85rem;
+    height: 0.85rem;
+    transition: transform 0.15s ease;
+  }
+
+  .sched-ask-fold[aria-expanded='true'] svg {
+    transform: rotate(90deg);
+  }
+
+  .sched-ask-told {
+    max-height: 14rem;
+    margin-top: 0.5rem;
+    padding: 0.1rem 0.75rem 0.1rem 1.2rem;
+    overflow-y: auto;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
   }
 
   .sched-more {
@@ -693,6 +785,13 @@
     flex: none;
     margin-top: 0.2rem;
     color: var(--color-muted);
+  }
+
+  .sched-card-live {
+    flex: none;
+    margin-top: 0.1rem;
+    color: var(--color-soft);
+    font-size: 0.75rem;
   }
 
   .sched-card-title {

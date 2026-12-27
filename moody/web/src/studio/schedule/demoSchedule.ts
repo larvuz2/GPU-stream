@@ -9,7 +9,8 @@
  * and a paused weekly reading, with four runs behind them (posted, made a file, needs you, missed).
  * Every action works on this fixture: run now writes the run's turn into the project's log, which
  * finishes a few seconds later, and each change writes a `schedule` event, as the control plane does.
- * `?demo=schedule-empty` has none. The times are kept in the browser's time zone, so what is said of
+ * `?demo=schedule-empty` has none, and `?demo=schedule-ask` has none until the person says yes to the
+ * card its last turn waits on. The times are kept in the browser's time zone, so what is said of
  * them reads naturally wherever the demo is looked at.
  * @module
  */
@@ -27,7 +28,7 @@ import {
   type TaskSocial,
   type WeekDay,
 } from '../../lib/api';
-import { DAY, HOUR, MINUTE, SECOND, type Scheduled } from '../demoKit';
+import { DAY, HOUR, MINUTE, SECOND, type Scheduled, type Script } from '../demoKit';
 import { isWeekdays, nextAfter, ownZone, repeatWords } from './when';
 
 /** How long a run takes in the demo, in milliseconds. */
@@ -60,6 +61,8 @@ export interface DemoSchedule {
   update: (taskId: string, changes: TaskFields) => Task;
   run: (taskId: string) => Task;
   remove: (taskId: string) => void;
+  /** The turn that asks to activate a task, in the scene that shows its card, or `null`. */
+  asking: Script | null;
 }
 
 /** @returns The rule in the control plane's words. */
@@ -305,6 +308,59 @@ export function demoSchedule(scene: string | null, opened: number, around: DemoS
     ]);
   }
 
+  /** @returns The turn that waits on the card of a task, which is made once the person says yes. */
+  const askingTurn = (): Script => {
+    const turnId = 'demo-ask-clips';
+    const often: Repeats = { every: 'hour', interval: 4 };
+    const clips = task(
+      'demo-task-queue',
+      'New clips for the queue',
+      'Read notes/queue.json and list every finished clip in the library that is not in it yet. ' +
+        'Skip drafts and anything tagged @wip. Add each new one at the end with its name and length, and write the file back.\n\n' +
+        'Post nothing. End with one line that says how many were added, or that there was nothing new.',
+      { repeats: often, repeats_text: repeatsText(often), next_run_at: stamp(nextOf(often, opened)), created_at: stamp(opened) },
+    );
+    const says = (at: number, text: string): Scheduled => ({ at, event: { turn_id: turnId, kind: 'text', data: { text } } });
+    return {
+      events: [
+        {
+          at: opened,
+          event: { turn_id: turnId, kind: 'user_message', data: { text: 'Keep my posting queue full. Look for new clips a few times a day.' } },
+        },
+      ],
+      pause: {
+        turn: turnId,
+        at: opened + SECOND,
+        approval: {
+          approval_id: 'demo-ask-clips-approval',
+          tool: 'schedule',
+          title: `Scheduling a task: ${clips.title}`,
+          detail: 'I look for new clips in your library and add them to your posting queue. I never post them myself.',
+          always: false,
+          task: {
+            action: 'create',
+            title: clips.title,
+            summary: 'I look for new clips in your library and add them to your posting queue. I never post them myself.',
+            repeats_text: clips.repeats_text,
+            next_run_at: clips.next_run_at,
+            timezone: clips.timezone,
+            may_post: [],
+            may_make_video: false,
+            instructions: clips.instructions,
+          },
+        },
+        resume: (decision, start) => {
+          const end: Scheduled = { at: start + 2 * SECOND, event: { turn_id: turnId, kind: 'turn_end', data: {} } };
+          if (decision === 'deny') {
+            return { events: [says(start + SECOND, 'Nothing was set up. Tell me if you want it another way.'), end] };
+          }
+          tasks = [...tasks, clips];
+          return { events: [event(start, 'created', clips), says(start + SECOND, 'It is on. I will tell you here when I add something.'), end] };
+        },
+      },
+    };
+  };
+
   /** Ends the runs whose time has come. */
   const settle = (): void => {
     const now = Date.now();
@@ -375,6 +431,7 @@ export function demoSchedule(scene: string | null, opened: number, around: DemoS
   const activeCount = (): number => tasks.filter((one) => one.status === 'active').length;
 
   return {
+    asking: scene === 'schedule-ask' ? askingTurn() : null,
     list: (projectId) => {
       settle();
       const mine = tasks.filter((one) => projectId === null || one.project_id === projectId);
