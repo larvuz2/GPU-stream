@@ -723,3 +723,86 @@ Read from each `.json` and the voice lines, as on the branches at 02:25 UTC. No 
   four times. **If the voice is made again, say:** "Your sight reads four bites as one square lying on top, and draws
   its edges for you."
 - **V89:** words unchanged since shift 23. Holds.
+
+# L62 · V120, the shortest flight
+
+Search summaries only, about 03:30 UTC on 27 December: the pages themselves would not open from this machine.
+
+| What | Say | Kind of time |
+| --- | --- | --- |
+| Distance | "About one point seven miles" (2.7 km) | |
+| Usual hop | "About a minute in the air" | in the air |
+| Timetable | "The timetable allows about a minute and a half" | booked time |
+| Record | "The quickest reported: fifty-three seconds" | in the air, by most accounts |
+
+- **Distance:** https://en.wikipedia.org/wiki/Westray_to_Papa_Westray_flight and Guinness,
+  https://www.guinnessworldrecords.com/world-records/63191-shortest-domestic-scheduled-flight
+- **The timetable figures disagree.** Wikipedia: 90 seconds scheduled, nearer a minute flying. Guinness's summary: two
+  minutes **with taxiing**. Never set 53 seconds beside a timetable figure as if they measured the same thing.
+- **53 seconds** is widely reported (Guinness, citing Loganair). I could not confirm from Guinness's own page that it is
+  measured from take-off to landing. **Name no pilot and no date:** the accounts differ. Some pages quote 47 or 48
+  seconds, so **do not say** "never beaten".
+- **"Shorter than its safety talk": do not say it.** One travel guide says taxiing and the talk *can* take longer
+  (https://www.bradtguides.com/papa-westray-worlds-shortest-flight/). Nobody gives the talk's length.
+- **If the line is "the shortest flight"**, say "the shortest scheduled passenger flight".
+- **One safe sentence:** "From Westray to Papa Westray is about one point seven miles, and the plane is in the air for
+  about a minute."
+
+**V120's own words** (`script.txt` and its `.json`, read 03:35 UTC; the film was not watched): **nothing to change for
+truth.** "One point seven miles", "about a minute in the air", and "the shortest scheduled flight there is" hold as
+above. "Luckily, there is a way back" holds: Loganair books both directions, though maybe not every day
+(https://www.loganair.co.uk/en-gb/flights-to-papa-westray). **For the drawing:** the plane is a Britten-Norman
+Islander, a small high-winged one with **two** propellers; the pillow, slippers, and sandwich are a joke, and no post
+should tell them as service on board.
+
+# L62 · Five facts for the last films
+
+Same limit: search summaries, no page opened, **and none tried by hand**. Checked against `ledger.py titles` and
+`reserve.json`: none is a film or a premise there. Best first.
+
+## 1. You can hear whether water is hot
+
+- **See:** shut your eyes while someone pours a glass from the cold tap, then one from the hot.
+- **Why:** the two pours sound different; hot sounds lower. **Why it does is still argued about.**
+- **Do:** hot tap water only, never a kettle. Guess, then swap the order.
+- **Most believe:** "Temperature is something you can only feel."
+- **Say:** "Most people can hear whether a pour is hot or cold."
+- Velasco and others, 2013 (https://www.psy.ox.ac.uk/publications/436731) and https://arxiv.org/abs/2403.14740
+
+## 2. A stretched rubber band gets warm
+
+- **Do:** touch a thick band to your upper lip, stretch it fast, touch again. Hold, let it go slack, touch again.
+- **See:** warm, then cool. **Keep it clear of the eyes.**
+- **Most believe:** "Stretching a thing does nothing to its temperature."
+- **Say:** "Stretch a rubber band fast and it warms; let it go and it cools."
+- https://chem.washington.edu/lecture-demos/entropy-rubber-band and
+  https://edu.rsc.org/resources/classic-chemistry-experiments-rubber-band/460.article
+- A second wonder, **not from the kitchen:** a loaded band heated by a heat gun shortens (same pages). Draw it only.
+
+## 3. Wrinkled fingers are your nerves at work
+
+- **Do:** rest one hand in a bowl of warm water, keep the other dry, compare.
+- **Most believe:** "The skin soaks up water and swells."
+- **Say:** "Your nerves narrow the blood vessels in your fingertips, and the skin folds."
+- https://www.nature.com/articles/nature.2013.12175 and
+  https://www.npr.org/sections/thetwo-way/2011/06/29/137506950/why-do-fingers-wrinkle-when-they-get-wet
+- **Do not say** what they are for (grip is disputed), and never offer it as a test of health.
+
+## 4. One cola sinks and its diet twin floats
+
+- **Do:** lower two unopened cans of the same size into a deep pot; tilt each so no bubble sits under it.
+- **Most believe:** "Two cans the same size weigh the same."
+- **Say:** "The sugar makes the full one a little heavier than the water it pushes aside."
+- https://physics.upenn.edu/demolab/manumech/ms9.html and
+  https://www.sfu.ca/physics/demos/demos-experiments/coke-diet-coke-burnaby.html
+- **Not every can:** less sugar, or another size, may not split this way. Say "often", and show no brand. A well
+  known trick: the weakest of the five for wonder.
+
+## 5. Two notepads that will not come apart
+
+- **Do:** shuffle the pages of two thick notepads into each other, a few at a time, then pull them by their spines.
+- **Most believe:** "Paper is slippery; a good tug will do it."
+- **Say:** "Your pull presses the pages together, and every page adds friction."
+- https://physicstoday.aip.org/quick-study/why-cant-you-separate-interleaved-books and
+  https://arxiv.org/abs/1508.03290
+- **Slow to set up,** and the hold grows steeply with the number of pages: thin pads come apart. **Promise no weight.**
