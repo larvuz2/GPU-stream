@@ -427,7 +427,7 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - **Keep apart:** V164 some days from V160, and from V138, V133, V128, V139, and V141, which have the sea.
 - V161 and V163 have their final sound on the page, so V129 and V105 have left the fifteen for good.
 
-## Changed on 27 December at 17:36 UTC
+## Changed on 27 December at 17:34 UTC
 
 **V165 has passed (the photo that was nobody) and is the third demo.** The fifteen stay as they are.
 
