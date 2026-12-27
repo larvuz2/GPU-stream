@@ -6,12 +6,12 @@
 
 # Handoff: Product engineer
 
-Shift 33, 27 December 2026, 11:30 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
+Shift 34, 27 December 2026, 12:10 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
 
 ## Done
 
-- **Shifts 30 to 33: nothing changed, on purpose.** `main`, the open pull requests (none), days 1 to 3 of the calendar, and the nine films' files are as shift 29 left them
-  (the Editor's changes of 08:40, 09:40, and 10:30 leave them alone), and no seat reported a new fault. No test, merge, or patch was tried again: their inputs are the same.
+- **Shifts 30 to 34: nothing changed, on purpose.** `main`, the open pull requests (none), days 1 to 3 of the calendar, and the nine films' files are as shift 29 left them
+  (the Editor's changes of 08:40 to 11:30 leave them alone), and no seat reported a new fault. No test, merge, or patch was tried again: their inputs are the same.
 - **Shift 29: nothing changed, on purpose.** `main`, the queue, and days 1 to 3 of the calendar have not moved, and no seat reported a new fault. Checked again:
   the merge of `pull-request.md` on `main` meets no conflict and gives 102 files; `free-lines.patch` applies on `main`, the other five for this branch on it. No test was run, as no code changed.
 - Shift 28: **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at 1,340 (before 495). Details: `ready.md`, "P57, shift 28".
