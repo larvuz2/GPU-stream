@@ -21,4 +21,4 @@ this table.
   the chat.
 - `2-studio.png` is the studio's scripted demo, not a run. A capture of a real run would be better and needs an account.
   The Demo maker's `filmcraft.png` is the real editor, without the agent; it is not used.
-- The first comment names what a free account gets (`free-account.md`). Slides 5 and 6 still need a plan.
+- The first comment names what a free account gets (`free-account.md`): of video, one glimpse of up to 5 seconds. Slides 5 and 6 still need a plan.

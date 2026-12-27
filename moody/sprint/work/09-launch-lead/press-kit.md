@@ -11,8 +11,8 @@ such as Blender and a video editor, on cloud machines or inside the browser tab.
 - Video, pictures, music, voices, and effects come from other companies' models, listed at moody.tools/models/.
 - On a plan the agent uses Claude Opus 5.6 by default, and you can choose other models (moody.tools/models/). On
   free credits it runs Claude Sonnet (`catalog.json`).
-- 300 free credits for a new account, no card; 1 credit is $0.01. They include one short video with sound (up to 10
-  seconds at 480p) and 15 minutes in a live Blender window. More needs a plan, from $20 a month (moody.tools/pricing/).
+- 300 free credits for a new account, no card; 1 credit is $0.01. They include one short glimpse of the idea in motion (a
+  video with sound of up to 5 seconds at 480p) and 15 minutes in a live Blender window. More needs a plan, from $20 a month (moody.tools/pricing/).
 - Moody does not train its own AI models on your projects (moody.tools/privacy/).
 
 **Name.** Moody, also "Moody AI". The mascots are the Moodys.

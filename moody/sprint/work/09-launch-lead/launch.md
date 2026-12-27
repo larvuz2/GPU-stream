@@ -9,6 +9,9 @@
 Read together on 26 December, about 13:30 UTC, against `main` at `42d2f06` and the live home and pricing pages.
 **No free account has been walked**, so nothing about what a visitor gets after sign-up is tested.
 
+**27 December, about 19:30 UTC:** what is free changed on `main` (9212e77). It is now one glimpse of up to 5 seconds at
+480p, with sound, made from a picture after a yes. Every text in this folder that says what is free now says that.
+
 ## In the order to do it
 
 | # | Who | Do | Then this is ready |

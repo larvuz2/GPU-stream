@@ -107,7 +107,7 @@ Not on the page.
   file and pictures. The prompts take the shape of the catalog's own start "Make a low-poly car I can edit in Blender".
   `PageFilm` needs a way to show the line under those three prompts, and `updated` moves.
 - The other six prompts are unchanged. Nobody has seen what a free account gets from them; two ask for 20 and 25
-  seconds, and only the *generated* free video is held to 10.
+  seconds, and only the *generated* free video, a glimpse, is held to 5.
 - Not seen working: no prompt above was sent to Moody, so none is shown to give a video like the one above it. Before
   the page ships, someone with an account should send the nine and drop the ones that lead nowhere near.
 - A free account has not been seen making a code film or a shader film, so the page says nothing about their cost.

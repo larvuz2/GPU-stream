@@ -1,6 +1,6 @@
 # L01 · One true page about Moody
 
-Checked 2026-12-26 against the live pages, `moody/catalog.json`, and the control plane's code. Every other launch
+What is free: read again on 27 December against `main` at f6434bf (`free-account.md`). The rest: checked 2026-12-26 against the live pages, `moody/catalog.json`, and the control plane's code. Every other launch
 text is written from this page. `site/` below means https://moody.tools.
 
 ## Since the first version
@@ -23,7 +23,7 @@ makers, designers, Blender users without a strong GPU, hobby game makers. (This 
 | Other apps run on cloud machines (no-GPU, NVIDIA T4, L4, A10) streamed to the tab | site/about/, catalog.json `tiers` |
 | Video: Kling 4.5 by default, 3–43 s per clip, 480p draft first, then 1080p; other models in Settings | site/models/ |
 | Images: Nano Banana 2 by default; others in Settings. Music: MiniMax Music 3. Effects: ElevenLabs. Speech: Gemini TTS | site/models/ |
-| A video waits on a card with its price; nothing is made until you press Generate, unless you turn that off | site/ai-video-generator/ |
+| A video waits on a card with its price; nothing is made until you press Generate, unless you turn that off. The free glimpse has no card: a yes in the chat makes it (`free.py`) | site/ai-video-generator/ |
 | Agent model: Claude Opus 5.6 by default, other Claude models and other labs' models selectable | site/models/ |
 | You can take over any app and edit by hand | site/about/ |
 | Files and results are kept in a project library | site/ |
@@ -40,8 +40,9 @@ makers, designers, Blender users without a strong GPU, hobby game makers. (This 
 - Machines are billed by the minute and stop after 10 idle minutes. (site/pricing/)
 
 ## What does not work, or not for free. Say this plainly
-- **The free credits make conversation, pictures, sound, one video with sound (up to 10 s, 480p), and 15 minutes of
-  live Blender. More video and machine time need a plan.** In-tab apps and the in-browser game need no machine. Free
+- **The free credits make conversation, pictures, sound, one short glimpse of the idea in motion (a video with sound
+  of up to 5 s at 480p, made from a picture once the person says yes), and 15 minutes of live Blender. More video and
+  machine time need a plan.** In-tab apps and the in-browser game need no machine. Free
   accounts run Claude Sonnet. The whole table is `free-account.md`. (`control/free.py`, `catalog.json` `free`)
 - Video is made shot by shot; one clip is under a minute, a film is many clips cut together. (site/models/)
 - Nuke is team-only. EffectCraft, AniCraft, and the other `soon` apps are not available: never mention them.

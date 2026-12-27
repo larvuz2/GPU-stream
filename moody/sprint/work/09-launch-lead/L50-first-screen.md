@@ -15,9 +15,11 @@ costs.
 - **Your branch**, read from source and not built: the lede is the same, and this page has no `boxFirst`.
   `START_FREE` says the cost, but under the box, so further down still.
 
-**The missing sentence** is `FREE_VIDEO` from `free.ts`, as it stands on your branch:
+**The missing sentence** is `FREE_VIDEO` from `free.ts`, as it stands on your branch (words brought up to date on
+27 December; the pixel figures below were measured with the older, shorter sentence, so measure again):
 
-> A free account makes one short video with sound, up to 10 seconds at 480p; more video comes with a plan.
+> A free account gets one short glimpse of your idea in motion, a video with sound of up to 5 seconds at 480p; more
+> video comes with a plan.
 
 **Where:** a paragraph of its own between the heading and the lede. Put into the live page there, it ended at 405 of
 664 pixels and 473 of 568: whole on both. At the end of the lede it would not be. Outside the lede, it also stays up if

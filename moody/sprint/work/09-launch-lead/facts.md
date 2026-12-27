@@ -328,7 +328,7 @@ Read from each film's `.json` on 26 December, 19:20 UTC. `ledger.py check` says 
   agent recommends the route that fits, and asks before it makes a video." So chatting toward a video is true. It does
   not promise that one line gives a finished film like these, and nor should a film.
 - **Not in the free account:** a motion-graphics film such as V87 costs machine minutes; the free video is one short
-  clip, up to 10 seconds. No line says "free", which is right.
+  glimpse, up to 5 seconds (up to 10 when this was first written). No line says "free", which is right.
 - **Sameness:** V75, V87, and V88 all say "chat ... into". In one feed that reads as a slogan. The next films could ask
   in another shape.
 

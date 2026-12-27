@@ -8,9 +8,10 @@
 
 ## What Gus has to agree to
 
-1. **Price:** give the credits a 10-second 480p draft cost on a real account, or publish the answer without a figure.
+1. **Price:** give the credits a 10-second 480p draft cost, seen on an account with a plan (a free account cannot make
+   one), or publish the answer without a figure.
 2. **Phone:** try the site on a real phone first. Nobody here has.
-3. **Watermark:** look at one free video first.
+3. **Watermark:** look at one free glimpse first.
 4. **Refunds and ownership:** whether to say the terms' own words beside the plans.
 5. **Yearly billing and files after canceling:** confirm the two facts in the second table.
 
@@ -32,6 +33,6 @@ checked in a signed-in account. The "Open" column is not for the page.
 
 | Question | Answer | Proof | Open |
 |---|---|---|---|
-| Is the free account enough for a video? | It covers one short video with sound, up to 10 seconds at 480p. More video comes with a plan or added credits. | `site/content/free.ts`, `FREE_VIDEO` (use the constant) | Needs #155's database step. The home line "Engines and video come with a plan" must change with it (`free-lines.patch`). |
+| Is the free account enough for a video? | It covers one short glimpse of your idea in motion, a video with sound of up to 5 seconds at 480p, made from a picture once you say yes. More video comes with a plan. | `site/content/free.ts`, `FREE_VIDEO`; the constant still ends "or added credits", which a free account cannot buy | Needs #155's database step. The home line "Engines and video come with a plan" must change with it (`free-lines.patch`). |
 | Can I pay yearly? | No. Plans are billed monthly. | The home cards say "billed each month" and show no yearly switch (New-user tester, bug 6) | **Do not publish yet.** The live pricing page says "billed monthly or once a year for less" (26 December, 13:26 UTC). True only if no yearly price is active in Stripe. |
 | What happens to my files if I cancel my plan? | Your account and your work are kept for as long as the account is open. Canceling a plan does not close the account. | `site/content/legal.ts`, the privacy policy's retention paragraph | Confirm that nothing removes a canceled account's storage. |

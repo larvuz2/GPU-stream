@@ -1,13 +1,13 @@
 # L09 · Answers for the first day's mail
 
-Paste, fill `[name]`, send. Read from `main` at `d0bf100`, and 1, 2, 5, 16, and 18 again at `42d2f06`, on 2026-12-26. Nothing here was tried on a live account.
+Paste, fill `[name]`, send. Read from `main` at `d0bf100`, and 1, 2, 5, 16, and 18 again at `42d2f06`, on 2026-12-26. 1, 2b, and 3 again at f6434bf on 27 December. Nothing here was tried on a live account.
 Answers 16 to 18 are the ones a stranger is likely to need on a launch day.
 **Do not promise a refund, credits back, or a date** unless you have decided to. Lines marked CHOOSE are yours.
 "Terms" and "Privacy" are moody.tools/terms/ and /privacy/ (`moody/web/src/site/content/legal.ts`).
 
 ### 1. I have 300 free credits. Why can't I make another video?
-> The free credits include one short video with sound, up to 10 seconds at 480p, along with talking with the agent,
-> pictures, and sound. More video needs a plan (from $20 a month). Pricing: https://moody.tools/pricing/
+> The free credits include one short glimpse of your idea in motion, a video with sound of up to 5 seconds at 480p,
+> along with talking with the agent, pictures, and sound. More video needs a plan (from $20 a month). Pricing: https://moody.tools/pricing/
 
 If they never got the one: they may have spent the credits on other work first, or signed up with a throwaway address.
 Ask for the project's name. Source: `moody/control/free.py`; `moody/catalog.json` `free`.
@@ -18,9 +18,9 @@ Ask for the project's name. Source: `moody/control/free.py`; `moody/catalog.json
 
 Source: `free.engine_left`, `Sessions.startable`.
 
-### 2b. Why is my video shorter than ten seconds?
-> The free video is paid out of your 300 credits, so it is as long as what was left could pay for, up to 10 seconds.
-> Pictures, sound, and longer chats made before it leave less for the video.
+### 2b. Why is my free video so short?
+> The free video is a glimpse of your idea in motion, to see it move before the longer work: 5 seconds at most. It is
+> paid out of your 300 credits, so if pictures, sound, and long chats used much of them first, it can be shorter.
 
 Source: `free.opened`, `free.hold` (credits are held back only inside a video project).
 
@@ -34,7 +34,8 @@ has run out closes it too.
 
 ### 3. What do credits pay for?
 > The agent's work, what it generates, and the machines apps run on, charged by the minute. A video shows its price
-> on a card first, and nothing is made until you press Generate, unless you turned that question off in Settings.
+> on a card first, and nothing is made until you press Generate, unless you turned that question off in Settings. The
+> one free glimpse has no card: it is made once you say yes in the chat.
 
 Source: the home page's "How is it billed?" (`landing/Faq.tsx`); the video card and billing by the minute (moody.tools/pricing/).
 

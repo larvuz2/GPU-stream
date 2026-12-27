@@ -1,6 +1,6 @@
 # L21 · The first comments under a post
 
-For Gus to paste or change. Each answer is true of the sprint's videos and of `main` at `42d2f06`; nothing was tried on a
+For Gus to paste or change. Each answer is true of the sprint's videos and of `main` at `42d2f06`, answer 11 at f6434bf; nothing was tried on a
 live account. Answer in your own voice. A copied paragraph under five videos reads like a bot.
 
 ## Who and how
@@ -49,8 +49,8 @@ Answer this one quickly. Several videos rest on sources nobody here could open (
 > New accounts get 300 credits, no card needed. Plans start at $20 a month: moody.tools/pricing/
 
 **11. Is it free?**
-> You start with 300 free credits. They cover your first pictures and one short video with sound; more video comes with a
-> plan.
+> You start with 300 free credits. They cover your first pictures and a short glimpse of your idea in motion, up to
+> 5 seconds with sound; more video comes with a plan.
 
 Only after #155's database step has run.
 

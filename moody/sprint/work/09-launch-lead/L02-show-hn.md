@@ -4,7 +4,7 @@
 friends to vote or comment, and posting a sign-up page (secondary sources; this session could not open
 news.ycombinator.com). So treat what follows as notes: **Gus writes the post and every reply in their own words.**
 A Show HN must be something people can try: confirm that a reader can try something meaningful without paying
-(`free-account.md`: pictures, sound, one short video, 15 Blender minutes, and the in-tab apps need no plan).
+(`free-account.md`: pictures, sound, one glimpse of up to 5 seconds, 15 Blender minutes, and the in-tab apps need no plan).
 
 **Title** (under 80): Show HN: Moody – an agent that works inside Blender and a video editor, in a tab
 **URL:** https://moody.tools
@@ -19,8 +19,8 @@ A Show HN must be something people can try: confirm that a reader can try someth
   Machines are billed by the minute and stop after 10 idle minutes. (`moody/README.md`)
 - There is an MCP endpoint: Claude or another client can open a session, run Python in its Blender, and take
   screenshots, with a key from the studio.
-- Honest limits: the free 300 credits cover one video of up to 10 seconds at 480p and 15 minutes of live Blender, and
-  no other cloud app; an MCP client with an API key needs a plan or added credits to open a machine; a video clip is under a minute, and models
+- Honest limits: the free 300 credits cover one glimpse in motion (up to 5 seconds at 480p, with sound) and 15 minutes
+  of live Blender, and no other cloud app; an MCP client with an API key needs a plan or added credits to open a machine; a video clip is under a minute, and models
   drift between shots, which reference sheets reduce but do not remove; streamed apps feel the distance to the machine,
   and we publish no latency number; the models are other companies'.
 - Ask for: where the agent fails in an app you know well.
