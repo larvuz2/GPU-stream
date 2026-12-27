@@ -92,8 +92,8 @@ function hillsAndLake(t) {
     const y = BASE + 12 + rnd(i + 40) ** 1.5 * 600, x = (rnd(i) * 1200 + t * (10 + rnd(i + 3) * 25)) % 1200 - 60;
     g.fillStyle = `rgba(244,236,216,${.05 + .1 * rnd(i + 5) * (1 + Math.sin(t * 2 + i))})`; g.fillRect(x, y, 30 + rnd(i + 2) * 70, 2);
   }
-  g.fillStyle = 'rgba(244,236,216,.75)'; g.font = '34px "Archivo Black"';
-  g.textAlign = 'left'; g.fillText('low', 96, 1262); g.textAlign = 'right'; g.fillText('high', 944, 1262);
+  g.fillStyle = `rgba(244,236,216,${.75 * (1 - ease((t - data.T.cta) / .2))})`; g.font = '34px "Archivo Black"';  // the invitation takes their place
+  g.textAlign = 'left'; g.fillText('low', 96, 1262); g.textAlign = 'right'; g.fillText('high', 872, 1262);
   for (let i = 0; i < 26; i++) {
     const left = i % 2 === 0, x = left ? rnd(i + 70) * 210 - 40 : 920 + rnd(i + 70) * 200, h = 170 + rnd(i + 80) * 330;
     const sway = Math.sin(t * 1.3 + i) * (8 + h * .03);
@@ -308,6 +308,10 @@ window.frame = (t) => {
       g.restore();
     }
   }
+  const settle = ease((t - T.url) / 1);
+  const weight = ease((t - T.url - .85) / .3);
+  const bend = weight + Math.sin(Math.max(0, t - T.url - 1) * 14) * .22 * Math.exp(-Math.max(0, t - T.url - 1) * 2.5) * weight;
+  cattail(t, bend);
   // SoundCraft's own EQ window
   const show = back((t - T.window) / .6) * (1 - ease((t - T.cta + .25) / .45));
   if (show > .002) {
@@ -360,14 +364,10 @@ window.frame = (t) => {
     size = mix(.8, 1.2, k); o.air = k; o.flap = .5; o.wet = 1 - .6 * ease((t - T.cta) / 3);
     o.look = Math.cos(t * 2.2) * .3; o.brow = 0; o.blink = blink;
   }
-  const settle = ease((t - T.url) / 1);
-  const weight = ease((t - T.url - .85) / .3);
-  const bend = weight + Math.sin(Math.max(0, t - T.url - 1) * 14) * .22 * Math.exp(-Math.max(0, t - T.url - 1) * 2.5) * weight;
   if (settle > 0) {
     mx = mix(mx, PERCH[0] - bend * 24 + Math.sin(t * 1.3) * 8, settle); my = mix(my, PERCH[1] + bend * 46 + 6, settle);
     size = mix(size, .9, settle); o.air = 1 - settle; o.flap = mix(.5, .08, settle); o.look = mix(o.look, -.1, settle);
   }
-  cattail(t, bend);
   frog(330, clamp((t - 6.7) / .4) * (1 - clamp((t - 8.5) / .35)), mx, my - 140, t);
   // the same frog comes to see what fell, hoping, and ducks as dinner bursts out
   frog(mix(330, 420, ease((cut - 1.75) / .8)), clamp((cut - 1.75) / .35) * (1 - clamp((out - .35) / .3)), out > 0 ? mx : x - 40, out > 0 ? my - 140 : SURFACE - 40, t);

@@ -34,6 +34,8 @@ LINES = [
     (23.2, "moody dot tools.", "*moody.tools*"),
 ]
 """Each line's second, what is said, and what is shown."""
+PLACES = {18.8: {"y": 1225, "until": T["end"]}, 23.2: {"y": 1472, "until": T["end"]}}
+"""The invitation stands to the last frame, and `moody.tools` comes on close under it."""
 
 
 def hills(sound: np.ndarray) -> list[list[float]]:
@@ -91,8 +93,7 @@ def main(folder: Path) -> None:
     (folder / "film.json").write_text(json.dumps({
         "picture": "picture.mp4", "music": "song.wav", "effects": "effects.wav", "voice": "af_heart", "speed": 1.05,
         "music_under": 11, "cover_at": 0.7, "caption": {"font": "Archivo Black", "size": 58, "y": 1390},
-        "lines": [{"at": at, "say": say, "show": show, **({"y": 1310} if show.count("|") > 1 else {})}
-                  for at, say, show in LINES],
+        "lines": [{"at": at, "say": say, "show": show, **PLACES.get(at, {})} for at, say, show in LINES],
     }, indent=1))
 
 

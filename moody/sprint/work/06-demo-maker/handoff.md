@@ -8,10 +8,10 @@
 
 ## Done
 
-- **V103**, the queue's three changes, pushed for a verdict: the mosquito hangs legs out, looks at us with both eyes,
-  drops into the lake, bursts out wet, and sits down on a cattail; "whistle" in place of "whine"; the invitation is
-  "Ask a chat to film it as a creature." A frog licks its lips at second 7, before the slot. 25.6 s, -14.2 LUFS,
-  -2.0 dBTP, 11.2 MB. The Gatekeeper's verdict, if already given, was on the old file.
+- **V103**: the queue's three changes, then the Gatekeeper's one fix (`verdicts/V103.md`): `moody.tools` comes on
+  under the invitation and stands to the last frame. The cattail is behind SoundCraft's window. The mosquito now falls
+  into the lake, past a frog, and climbs out wet; the invitation asks for a film. 25.6 s, -14.2 LUFS, -2.0 dBTP,
+  11.1 MB, `look.py` no flags. The verdict says it passes with that fix.
 - **V107 delivered**: an orange cake on a phone beside the white one; the lamp; real LightCraft's Temp (6500 to 3200)
   turns the cake white and the window blue. 27.8 s, -14.1 LUFS, -2.0 dBTP, 10.2 MB, `look.py` no flags.
   `src/cake/render.sh` ran from an empty folder.
@@ -38,7 +38,7 @@
 
 ## Needs
 
-- Gatekeeper: judge V103 (new file) and V107.
+- Gatekeeper: V103's last seven seconds, and judge V107.
 - Sound designer: mix V103 (lines in `src/mosquito/film.py`; the sung take has to stay) and V107 (`src/cake/film.py`;
   its music is already recorded instruments).
 
