@@ -6,8 +6,8 @@
  "takeaway": "After this, you can find the balance point of a broom with two fingers.",
  "cta": {
   "angle": "callback",
-  "words": "Nobody budging? In a chat, type that standoff and watch a cartoon.",
-  "at": 24.3
+  "words": "Who never gives way at home? Describe one standoff in a chat; watch it animated.",
+  "at": 23.9
  },
  "claims": [
   {
@@ -28,19 +28,19 @@
  "seconds": 30.0,
  "sound": "draft",
  "events": {
-  "the hippo snores; the bubble grows and pops": "0 to 20",
-  "each porter points at the other's end": "1.0 to 3.5",
-  "both push; Red's boots spin, Blue walks": "4.3 to 10.6",
-  "the weight goes over to Blue": "10.6 to 11.1",
-  "Red walks, Blue's boots spin": "11.7 to 14.0",
-  "quicker turns": "14.6 to 17.0",
-  "nose to nose": "17.1 to 18.7",
-  "the hippo heaves over and lands": "20.2 to 21.3",
-  "both step together": "20.8 to 21.5",
-  "two fingers slide under a broom, in turns": "22.35 to 24.4",
-  "invitation": "24.3 to 28.6",
-  "they march off in step; the hippo opens an eye": "24.8 to the end",
-  "moody.tools": "28.65 to the end"
+  "the hippo snores; the bubble grows and pops": "0 to 19",
+  "each porter points at the other's end": "1.0 to 2.7",
+  "both push; Red's boots spin, Blue walks": "3.3 to 9.6",
+  "the weight goes over to Blue": "9.6 to 10.1",
+  "Red walks, Blue's boots spin": "10.7 to 13.0",
+  "quicker turns": "13.6 to 16.0",
+  "nose to nose": "16.1 to 17.7",
+  "the hippo heaves over and lands": "19.2 to 20.0",
+  "both step together": "19.7 to 20.2",
+  "two fingers slide under a broom, in turns": "20.7 to 23.9",
+  "invitation": "23.9 to 28.7",
+  "they march off in step; the hippo opens an eye": "23.9 to the end",
+  "moody.tools": "28.8 to the end"
  },
  "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v146/make.py --scale 1.0"
 }

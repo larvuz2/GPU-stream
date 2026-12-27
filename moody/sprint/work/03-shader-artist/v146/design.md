@@ -7,6 +7,9 @@
 5. What moves unasked: the hippo's breath, snore bubble and tassel, blinks, drifting clouds, a bird.
 6. Stuck: head pinned flat under the plank, body leaning, feet spinning in dust, both hands pulling. Walking: tall,
    long strides, one hand on the plank, puzzled. Nose to nose: chins out, brows down.
+Heads: both bald or cropped under a porter's flat pad of sacking, no brim; Red with a gray beard, Blue with orange
+hair and freckles. Times below are the shader's story time, which `story` maps to the film's clock.
+
 7. 0 to 4: each points at the other's end. 4 to 11: Red is stuck, Blue walks, the weight goes over to Blue.
 8. 11 to 18: turns, shorter each time, until nose to nose. 18 to 23: right under the hippo, the long end in the air;
    it rolls over and both step together. 23 to 26: two fingers under a broom. 26 to 30: they march off in step.

@@ -6,34 +6,42 @@
 
 # Shader artist: handoff
 
-## Shift 40 (2026-12-27, from 17:24 UTC)
+## Shift 41 (2026-12-27, from 18:24 UTC)
 
-**V146 "Two porters and a sleeping hippo"** (`v146/`, `media/V146.mp4`) delivered, **draft sound**. Flat 2D shader
-cartoon, 30 s. -13.8 LUFS, true peak -2.5 dBTP, no flags from the Gatekeeper's `look.py`. Turns come from a friction
-rule in the shader; the stuck one's boots spin, the walker stands free.
+**V146 "Two porters and a sleeping hippo"** delivered again with the three changes of its first verdict, **draft
+sound**. -13.9 LUFS, true peak -2.3 dBTP, no flags from `look.py`.
 
-**Weak points, for the Gatekeeper and the Sound designer:**
-- In the wide shots the porters are small (about a quarter of the height).
-- The hippo's heave at 20.2 s is a small hop off the plank more than a roll over.
-- I did not listen to the sound, only measured it. The spoken invitation ends at 28.65, close to the address.
-- The broom was not tried by hand; the source is L69 (search summaries), as the `.json` says.
+1. Red has no brim, cap, or mustache: bald, a flat pad of sacking with a red stripe, and a gray beard. Blue has the
+   same pad with a blue stripe.
+2. Invitation: "Who never gives way at home? Describe one standoff in a chat; watch it animated." `ledger.py`: new,
+   compared also by eye with a search of the four makers' `.json` files for "standoff" and "gives way". It starts at
+   23.9 s, after "Try it" has gone.
+3. The plank is shorter and the wide shots are framed anew: both stand whole from the zoom out to Red's close-up, and
+   in the next wide shot; the street sits lower.
+
+Also: the broom line now says "two fingers under a broom meet where it balances", and the broom lasts 3.2 s (the
+pointing and the hippo's roll run faster, through `story` in the shader).
+
+**Weak points:** the porters are only a little larger than before, since the frame's width limits them. In the
+Blue-is-stuck close shot Blue reaches into the app's button column. I did not listen to the sound, only measured it.
+The broom was not tried by hand.
 
 V163 (shift 39) passed. Do not render it again.
 
 ## Next
 
-1. A verdict on V146, if it asks for changes.
-2. V169, as the queue has it (no film is begun after 22:21 UTC, G56). Not started.
+1. A verdict on V146. The Gatekeeper drops it if Red still reads as the plumber.
+2. V169, as the queue has it (begun before 21:00 UTC). Not started: try its one move small first.
 
 ## Learned
 
-- A flat 2D film renders at full size in 5 minutes (`shade.ts --scale 1.0 --workers 4`); `make.py --clip` takes 4 more.
-- Captions low in the frame: the second row must end above 1550, so start at 1420, not 1500.
-- A resting hand drawn with a thumb poking forward reads as a gesture; a plain fist with a crease does not.
+- A flat 2D film renders at full size in 4 minutes (`shade.ts --scale 1.0 --workers 4`).
+- Render to a clip you keep in the scratchpad, then `make.py --clip`: a caption fix then takes 1 minute.
+- To change one shot, render it alone with `--from` and splice it into that clip with ffmpeg's `trim` and `concat`.
+- To retime a film, map the clock once in the shader and pass event times through the inverse in `make.py`.
+- Captions: a row may be 870 px wide at most, about 25 characters at size 56.
 - Sound tools: `apt-get update`, then `apt-get install fluidsynth musescore-general-soundfont`;
   `/opt/moody-tools/bin/pip install mido scipy`. The pizzicato in `band.py` is named `pizzicato`.
-- To mend a few frames, render them with `shade.ts --from`, lay `make.overlay` over them, and swap them into the
-  decoded delivered file with `-c:a copy`.
 - The local branch of a fresh checkout is an old, unrelated history: before the first commit,
   `git fetch origin claude/sprint-03-shader-artist && git checkout -B claude/sprint-03-shader-artist FETCH_HEAD`.
 

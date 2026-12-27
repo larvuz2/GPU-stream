@@ -30,23 +30,31 @@ SHADE = ROOT / "moody/marketing/ads/split-chat/shade.ts"
 READER = "origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py"
 BAND = "origin/claude/epic-wozniak-o4tvfa:moody/sprint/factory/tools/band.py"
 FPS, SECONDS, RATE = 30, 30.0, 48000
+# The film seconds and story seconds at which the shader's `story` changes its pace.
+FILM = (0.0, 2.2, 3.0, 19.2, 20.7, 23.9, SECONDS)
+STORY = (0.0, 2.2, 4.0, 20.2, 22.2, 24.8, 30.9)
 WHITE, LIME = (255, 255, 255), (198, 255, 61)
 # When each line starts, what is said, the caption with `|` between its rows, the voice, when the caption
 # leaves, and its center `(x, y of its first row)`.
 LINES = (
-    (0.3, "Two porters. Each wants the other end.", "Two porters. Each|wants the other end.", "af_heart", 3.6, (515, 330)),
-    (4.0, "Both push, but only one can walk.", "Both push, but|only one can walk.", "af_heart", 6.2, (515, 330)),
-    (6.3, "Red carries more weight, so Red is stuck.", "Red carries more weight,|so Red is stuck.", "af_heart", 8.6, (515, 1420)),
-    (8.75, "As Blue comes closer, the weight moves onto Blue.", "As Blue comes closer,|the weight moves onto Blue.", "af_heart", 11.75, (515, 330)),
-    (12.0, "Now Red walks, and Blue is stuck.", "Now Red walks,|and Blue is stuck.", "af_heart", 14.1, (515, 330)),
-    (14.8, "Each thinks the other is being stubborn.", "Each thinks the other|is being stubborn.", "af_heart", 17.0, (515, 1420)),
-    (18.8, "They end up under the hippo, at the balance point.", "They end up under the hippo,|at the balance point.", "af_heart", 21.7, (515, 330)),
-    (21.9, "Try it: slide two fingers under a broom.", "Try it: slide two fingers|under a broom.", "af_heart", 24.35, (515, 330)),
-    (24.3, "Nobody budging? In a chat, type that standoff and watch a cartoon.", "Nobody budging?|In a chat, type that standoff|and watch a cartoon.", "af_heart", 28.6, (515, 300)),
-    (28.65, "Moody dot tools.", "", "af_heart", 99.0, (515, 0)),
+    (0.3, "Two porters. Each wants the other end.", "Two porters. Each|wants the other end.", "af_heart", 2.8, (515, 330)),
+    (3.0, "Both push, but only one can walk.", "Both push, but|only one can walk.", "af_heart", 5.2, (515, 330)),
+    (5.3, "Red carries more weight, so Red is stuck.", "Red carries more weight,|so Red is stuck.", "af_heart", 7.6, (515, 300)),
+    (7.75, "As Blue comes closer, the weight moves onto Blue.", "As Blue comes closer,|the weight moves onto Blue.", "af_heart", 10.75, (515, 330)),
+    (11.0, "Now Red walks, and Blue is stuck.", "Now Red walks,|and Blue is stuck.", "af_heart", 13.1, (515, 330)),
+    (13.8, "Each thinks the other is being stubborn.", "Each thinks the other|is being stubborn.", "af_heart", 16.0, (515, 300)),
+    (17.8, "They end up under the hippo, at the balance point.", "They end up under the hippo,|at the balance point.", "af_heart", 20.65, (515, 330)),
+    (20.7, "Try it: two fingers under a broom meet where it balances.", "Try it: two fingers|under a broom meet|where it balances.", "af_heart", 23.85, (515, 330)),
+    (23.9, "Who never gives way at home? Describe one standoff in a chat; watch it animated.", "Who never gives way|at home? Describe one|standoff in a chat;|watch it animated.", "af_heart", 28.8, (515, 300)),
+    (28.85, "Moody dot tools.", "", "af_heart", 99.0, (515, 0)),
 )
 # Captions that follow their line's first one: when, until when, where, and what.
 MORE: tuple[tuple[float, float, tuple[int, int], str], ...] = ()
+
+
+def at_film(second: float) -> float:
+    """The film second at which the shader shows story second `second`."""
+    return float(np.interp(second, STORY, FILM))
 
 
 def font(size: int) -> ImageFont.FreeTypeFont:
@@ -82,7 +90,7 @@ def overlay(t: float) -> Image.Image:
             words(center, caption, CAPTION, WHITE, ramp(t, start - 0.1, off, 0.15))
     for start, off, center, caption in MORE:
         words(center, caption, CAPTION, WHITE, ramp(t, start, off, 0.08))
-    words((515, 1500), "moody.tools", ADDRESS, LIME, ramp(t, 28.6, 99.0))
+    words((515, 1500), "moody.tools", ADDRESS, LIME, ramp(t, 28.8, 99.0))
     return picture
 
 
@@ -116,27 +124,32 @@ def music(work: Path) -> np.ndarray:
     from band import Band
 
     band = Band(bpm=60, seed=146, loose=0.6, room=0.7)
-    walking = ((0.0, 3.8), (4.4, 10.6), (11.7, 13.9), (14.8, 17.0), (24.8, 29.6))
+    play = band.play
+
+    def story(instrument: str, notes: list, **how: float) -> None:
+        play(instrument, [(at_film(at), *rest) for at, *rest in notes], **how)
+
+    walking = ((0.0, 3.8), (4.4, 10.6), (11.7, 13.9), (14.8, 17.0), (24.8, 30.3))
     for on, off in walking:
         for i, at in enumerate(np.arange(on, off - 0.3, 0.5)):
-            band.play("tuba", [(float(at), 0.35, ("C2", "G1")[i % 2], 0.45)])
-            band.play("pizzicato", [(float(at) + 0.25, 0.2, ["E4", "G4"], 0.25)], pan=0.3)
-    band.play("clarinet", [(0.4, 0.5, "E4", 0.4), (1.0, 0.5, "G4", 0.4), (1.6, 0.9, "C4", 0.4), (4.5, 1.2, "A3", 0.35), (6.4, 1.4, "G#3", 0.35), (12.1, 0.3, "C4", 0.4), (12.5, 0.6, "E4", 0.4), (15.0, 0.3, "F4", 0.4), (15.4, 0.3, "F#4", 0.4), (15.8, 0.6, "G4", 0.45)], pan=-0.2)
-    band.play("bassoon", [(10.9, 0.3, "C3", 0.5), (11.2, 0.6, "G2", 0.5), (17.2, 1.4, "C#3", 0.45)], pan=0.2)
-    band.play("slow strings", [(18.7, 3.4, ["C3", "G3", "E4"], 0.3)], swell=0.5)
+            story("tuba", [(float(at), 0.35, ("C2", "G1")[i % 2], 0.45)])
+            story("pizzicato", [(float(at) + 0.25, 0.2, ["E4", "G4"], 0.25)], pan=0.3)
+    story("clarinet", [(0.4, 0.5, "E4", 0.4), (1.0, 0.5, "G4", 0.4), (1.6, 0.9, "C4", 0.4), (4.5, 1.2, "A3", 0.35), (6.4, 1.4, "G#3", 0.35), (12.1, 0.3, "C4", 0.4), (12.5, 0.6, "E4", 0.4), (15.0, 0.3, "F4", 0.4), (15.4, 0.3, "F#4", 0.4), (15.8, 0.6, "G4", 0.45)], pan=-0.2)
+    story("bassoon", [(10.9, 0.3, "C3", 0.5), (11.2, 0.6, "G2", 0.5), (17.2, 1.4, "C#3", 0.45)], pan=0.2)
+    story("slow strings", [(18.7, 3.4, ["C3", "G3", "E4"], 0.3)], swell=0.5)
     for i, note in enumerate(("C5", "E5", "G5", "C6")):
-        band.play("music box", [(19.0 + 0.3 * i, 0.9, note, 0.35)])
+        story("music box", [(19.0 + 0.3 * i, 0.9, note, 0.35)])
     for i, at in enumerate((22.35, 23.25, 23.75, 24.15)):
-        band.play("harp", [(at + 0.15 * j, 0.4, ("C4", "E4", "G4", "A4")[(i + j) % 4], 0.4) for j in range(3)])
-    band.play("music box", [(24.45, 0.9, "C6", 0.45)])
-    band.play("music box", [(28.65, 0.3, "G5", 0.35), (29.0, 0.7, "C6", 0.35)])
+        story("harp", [(at + 0.15 * j, 0.4, ("C4", "E4", "G4", "A4")[(i + j) % 4], 0.4) for j in range(3)])
+    story("music box", [(24.45, 0.9, "C6", 0.45)])
+    play("music box", [(28.85, 0.3, "G5", 0.35), (29.2, 0.6, "C6", 0.35)])
     return band.render(SECONDS)
 
 
 def things() -> np.ndarray:
     """The snore, the boots that spin, the weight going over, and the hippo's thump."""
     n = int(SECONDS * RATE)
-    t = np.arange(n) / RATE
+    t = np.interp(np.arange(n) / RATE, FILM, STORY)
     noise = np.random.default_rng(146).standard_normal(n)
 
     def low(samples: int) -> np.ndarray:

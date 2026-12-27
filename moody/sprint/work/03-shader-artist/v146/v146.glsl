@@ -3,7 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // V146: Two porters and a sleeping hippo. Flat cut-outs from distance functions, in world units: the ground is
-// `y = 0`, the plank's underside `TOP`, and the plank runs from 0 to 8.4. The turns come from Coulomb friction:
+// `y = 0`, the plank's underside `TOP`, and the plank runs from about 0 to 5.5. `story` maps the film's clock to
+// the times everything below is written in.
+// The turns come from Coulomb friction:
 // the porter farther from the balance point `C` carries less and slides until its distance from `C` is 0.65 of
 // the other's, then the other one slides (`KEYS`). A porter's squash is the share of the load on their head.
 
@@ -43,6 +45,16 @@ vec2 joint(vec2 a, vec2 b, float len, float s) {
 
 // ---------------------------------------------------------------- who is where
 
+/** The story time shown at film second `t`: the pointing and the hippo's roll run faster, the broom slower. */
+float story(float t) {
+    if (t < 2.2) return t;
+    if (t < 3.0) return 2.2 + (t - 2.2) * 2.25;
+    if (t < 19.2) return t + 1.0;
+    if (t < 20.7) return 20.2 + (t - 19.2) * 1.33333;
+    if (t < 23.9) return 22.2 + (t - 20.7) * 0.8125;
+    return t + 0.9;
+}
+
 /** One slide: when, until when, from where, to where. */
 float slide(float x, float t, float a, float b, float to) { return mix(x, to, ease(a, b, t)); }
 /** How far both step when the hippo rolls, and how far they march off at the end. */
@@ -56,7 +68,7 @@ float redX(float t) {
 }
 /** Blue starts at the far, light end. */
 float blueX(float t) {
-    float x = 8.2;
+    float x = 5.3;
     x = slide(x, t, 4.5, 10.6, C + 1.35);
     x = slide(x, t, 14.8, 15.8, C + 0.64);
     return x + together(t);
@@ -132,13 +144,15 @@ void porter(vec2 p, Porter g, float t) {
     float flush_ = st * 0.55 + g.angry * 0.25;
     vec3 skin = mix(SKIN, vec3(0.93, 0.33, 0.26), flush_);
     inked(skin, sdEll(h, vec2(rx, ry)));
-    vec3 hair = g.who < 0.5 ? vec3(0.25, 0.13, 0.10) : vec3(0.93, 0.55, 0.16);
-    inked(hair, max(sdEll(h - vec2(-0.06, 0.02), vec2(rx * 1.04, ry * 1.02)), max(h.x + 0.14 + 0.25 * h.y, -h.y - 0.12)));
+    vec3 hair = g.who < 0.5 ? vec3(0.66, 0.64, 0.66) : vec3(0.93, 0.55, 0.16);
+    if (g.who > 0.5) inked(hair, max(sdEll(h - vec2(-0.06, 0.02), vec2(rx * 1.04, ry * 1.02)), max(h.x + 0.14 + 0.25 * h.y, -h.y - 0.12)));
+    else paint(vec3(1.0, 0.86, 0.72), sdEll(h - vec2(-0.20, 0.22), vec2(0.11, 0.06)));
     inked(skin * 0.94, sdEll(h - vec2(-0.14, -0.06), vec2(0.09, 0.12)));
-    // the cap, pressed flat by the load
-    float cy = ry * 0.72;
-    inked(g.coat * 0.9, max(sdEll(h - vec2(-0.03, cy), vec2(rx * 1.02 + 0.10 * s, capH + ry * 0.28)), cy - h.y - 0.02));
-    inked(g.coat * 0.6, sdBox(h - vec2(rx * 0.70, cy), vec2(0.28, 0.055), 0.05));
+    // the porter's pad, a flat round cushion of sacking between head and plank
+    float cy = ry * 0.85 + capH * 0.5;
+    float pad = sdBox(h - vec2(-0.02, cy), vec2(rx * 0.86 + 0.08 * s, capH * 0.55 + 0.02), capH * 0.5);
+    inked(CREAM * vec3(0.98, 0.94, 0.82), pad);
+    paint(g.coat, max(pad, abs(h.y - cy) - 0.028));
     float blink = step(0.035, fract(t * 0.31 + g.who * 0.43 + 0.2));
     float open = mix(1.0, 0.0, step(0.5, st) * step(0.55, fract(t * 1.3))) * blink;
     vec2 look = vec2(0.8, -0.1);
@@ -147,15 +161,16 @@ void porter(vec2 p, Porter g, float t) {
     float frown = max(st, g.angry);
     paint(hair * 0.7, limb(h, vec2(0.00, 0.19 + 0.02 * frown), vec2(0.18, 0.19 - 0.07 * frown), 0.028, 0.024));
     paint(hair * 0.7, limb(h, vec2(0.27, 0.18 - 0.07 * frown), vec2(0.42, 0.18 + 0.02 * frown), 0.022, 0.026));
-    inked(mix(skin, vec3(0.9, 0.4, 0.3), 0.3), sdEll(h - vec2(rx * 0.98, -0.09), vec2(0.155, 0.11)));
+    inked(mix(skin, vec3(0.9, 0.4, 0.3), 0.3), sdEll(h - vec2(rx * 0.96, -0.09), vec2(0.13, 0.10)));
+    // Red's gray beard
+    if (g.who < 0.5) inked(hair, max(sdEll(h - vec2(0.07, -0.25), vec2(rx * 0.86, ry * 0.68)), h.y + 0.17 - 0.12 * h.x));
     vec2 m = h - vec2(0.24, -0.27 + 0.04 * s);
     if (st > 0.5) {
         inked(CREAM, sdBox(m, vec2(0.15, 0.07), 0.05));
         paint(LINE, max(sdBox(m, vec2(0.14, 0.06), 0.04), min(abs(m.y) - 0.008, abs(mod(m.x, 0.08) - 0.04) - 0.006)));
     } else if (g.angry > 0.5) inked(vec3(0.45, 0.08, 0.10), sdEll(m, vec2(0.10, 0.04 + 0.05 * abs(sin(t * 11.0 + g.who * 2.0)))));
     else paint(LINE, max(abs(length(m - vec2(0.0, -0.10)) - 0.11) - 0.016, max(0.05 - m.y, abs(m.x) - 0.11)));
-    if (g.who < 0.5) inked(hair, min(limb(h, vec2(0.33, -0.19), vec2(0.10, -0.24), 0.065, 0.02), limb(h, vec2(0.33, -0.19), vec2(0.50, -0.23), 0.055, 0.015)));
-    else for (int i = 0; i < 3; i++) paint(skin * 0.6, length(h - vec2(0.03 + 0.07 * float(i), -0.13 - 0.035 * float(i % 2))) - 0.017);
+    if (g.who > 0.5) for (int i = 0; i < 3; i++) paint(skin * 0.6, length(h - vec2(0.03 + 0.07 * float(i), -0.13 - 0.035 * float(i % 2))) - 0.017);
     // sweat
     if (st > 0.1) for (int i = 0; i < 2; i++) {
         float a = fract(t * 1.7 + float(i) * 0.5);
@@ -180,13 +195,13 @@ void porter(vec2 p, Porter g, float t) {
 // ---------------------------------------------------------------- the plank and the hippo
 
 void plank(vec2 p, float x0, float bob) {
-    vec2 q = p - vec2(x0 + 4.2, TOP + 0.19 + bob);
-    float d = sdBox(q, vec2(4.35, 0.19), 0.06);
+    vec2 q = p - vec2(x0 + 2.75, TOP + 0.19 + bob);
+    float d = sdBox(q, vec2(2.9, 0.19), 0.06);
     vec3 wood = vec3(0.80, 0.55, 0.30) * (0.92 + 0.14 * noise(vec2(q.x * 0.7, q.y * 22.0)));
     inked(wood, d);
     paint(vec3(0.93, 0.72, 0.45), max(d, abs(q.y - 0.13) - 0.035));
-    paint(wood * 0.6, max(d, min(length(q - vec2(-1.3, -0.02)) - 0.06, length(q - vec2(2.3, 0.01)) - 0.045)));
-    paint(LINE, min(length(q - vec2(-4.15, 0.0)) - 0.035, length(q - vec2(4.15, 0.0)) - 0.035));
+    paint(wood * 0.6, max(d, min(length(q - vec2(-0.8, -0.02)) - 0.06, length(q - vec2(1.6, 0.01)) - 0.045)));
+    paint(LINE, min(length(q - vec2(-2.72, 0.0)) - 0.035, length(q - vec2(2.72, 0.0)) - 0.035));
 }
 
 void hippoBody(vec2 q, float roll, float peek, float t);
@@ -299,7 +314,7 @@ void street(vec2 p, vec2 cam, float t) {
     }
     paint(mix(vec3(0.42, 0.25, 0.20), haze, 0.25), sdBox(h - vec2(0.0, 0.85), vec2(0.45, 0.85), 0.3));
     // the lamp post: the one thing that never moves or changes
-    vec2 l = p - vec2(6.1, 0.0);
+    vec2 l = p - vec2(6.75, 0.0);
     inked(vec3(0.24, 0.30, 0.36), min(limb(l, vec2(0), vec2(0, 7.0), 0.11, 0.08), sdBox(l - vec2(0.0, 0.25), vec2(0.24, 0.25), 0.06)));
     inked(vec3(1.0, 0.88, 0.50), sdBox(l - vec2(0.0, 7.4), vec2(0.30, 0.40), 0.1));
     inked(vec3(0.24, 0.30, 0.36), sdBox(l - vec2(0.0, 7.88), vec2(0.45, 0.09), 0.05));
@@ -364,20 +379,21 @@ void broomScene(vec2 p, float t) {
 
 /** `(center x, center y, width seen)`; cuts are hard, and each shot drifts. */
 vec3 camera(float t) {
-    if (t < 3.9) return mix(vec3(1.45, 3.9, 4.7 + 0.3 * t), vec3(4.2, 4.1, 9.55 - 0.08 * t), ease(0.7, 1.7, t));
-    if (t < 5.3) return vec3(4.2, 4.1, 9.25);
-    if (t < 8.0) return mix(vec3(0.6, 2.7, 5.0), vec3(0.5, 2.7, 4.4), (t - 5.3) / 2.7);
-    if (t < 9.6) return vec3(4.2, 4.0, 9.3);
-    if (t < 11.6) return vec3(mix(vec2(2.5, 3.5), vec2(2.3, 3.5), (t - 9.6) / 2.0), 6.4);
+    vec3 wide = vec3(2.9, 4.6, 8.4);
+    if (t < 3.9) return mix(vec3(1.45, 3.9, 4.7 + 0.3 * t), wide, ease(0.7, 1.7, t));
+    if (t < 6.2) return wide;
+    if (t < 8.4) return mix(vec3(0.6, 2.7, 5.0), vec3(0.5, 2.7, 4.4), (t - 6.2) / 2.2);
+    if (t < 10.6) return wide;
+    if (t < 11.6) return vec3(mix(vec2(2.2, 3.5), vec2(2.15, 3.5), t - 10.6), 7.0);
     if (t < 14.6) return mix(vec3(2.4, 3.4, 6.6), vec3(2.4, 3.4, 6.0), (t - 11.6) / 3.0);
     if (t < 17.1) return mix(vec3(2.4, 3.1, 5.4), vec3(2.35, 3.0, 4.6), (t - 14.6) / 2.5);
     if (t < 18.7) return vec3(2.3, 2.75, mix(3.5, 3.2, (t - 17.1) / 1.6));
-    if (t < 24.8) return mix(vec3(4.2, 4.0, 9.6), vec3(4.0, 4.0, 9.2), ease(18.7, 21.8, t));
-    return vec3(3.6 + together(t) - together(24.8), 4.1, mix(9.0, 10.4, (t - 24.8) / 5.2));
+    if (t < 24.8) return mix(wide, vec3(2.7, 4.55, 8.4), ease(18.7, 21.8, t));
+    return vec3(2.7 + together(t) - together(24.8), 4.5, mix(8.6, 10.0, (t - 24.8) / 5.2));
 }
 
 void mainImage(out vec4 color, in vec2 frag) {
-    float t = iTime;
+    float t = story(iTime);
     vec2 uv = (frag - 0.5 * iResolution.xy) / iResolution.x;
     if (t >= 22.2 && t < 24.8) {
         float w = mix(10.4, 8.6, ease(22.2, 24.8, t));
@@ -402,7 +418,8 @@ void mainImage(out vec4 color, in vec2 frag) {
         float point = ease(1.0, 1.35, t) * (1.0 - ease(3.5, 3.9, t));
         float angry = ease(13.0, 13.3, t) * (1.0 - ease(19.0, 19.3, t));
         float peek = ease(26.0, 26.2, t) * (1.0 - ease(27.6, 27.9, t));
-        float lr = mix(loadRed, 0.55, ease(17.0, 17.4, t));
+        // the share of the load, overdrawn so that the heavier head is seen to be flatter
+        float lr = mix(sat(0.5 + 2.0 * (loadRed - 0.5)), 0.55, ease(17.0, 17.4, t));
         porter(p, Porter(xr, 1.0, lr, redStuck(t), sat(redWalks(t)), angry, point, RED, 0.0), t);
         porter(p, Porter(xb, -1.0, 1.0 - lr, blueStuck(t), sat(blueWalks(t)), angry, point, BLUE, 1.0), t);
         hippo(p, hx, roll, peek, bob, t);
