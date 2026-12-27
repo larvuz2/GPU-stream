@@ -2685,7 +2685,7 @@ Headline: Can half a bird fly?
 > ¿Quién te salvó un trabajo a medias? Cuenta ese día en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover do not say that she comes back, and leave out her other hand. Nobody has made the bird by hand: two people try it before posting. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. The text and cover do not say that she comes back, and leave out her other hand. Nobody has made the bird by hand: two people try it before posting. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
 
 ## V160 · The girl who folded the map
 
@@ -2704,4 +2704,61 @@ Headline: Can she pull Grandma closer?
 > ¿Hay un pastel que te queda demasiado lejos? Describe el camino en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out where the camel and the penguin end up. The map and the story are invented. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. The text and cover leave out where the camel and the penguin end up. The map and the story are invented. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V159 · The round one and the square one
+
+Headline: His flower can't reach
+
+**English** (Shorts title: The round one and the square one)
+
+> He is all round. She is all corners. And his flower can't reach.  
+> So somebody clicks Blend, and it draws the steps between two shapes.  
+> Two mismatched chairs at home? Describe both in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: El redondo y la cuadrada)
+
+> Él es todo redondo. Ella es pura esquina. Y la flor no alcanza.  
+> Así que alguien le da clic a Blend, que dibuja los pasos entre dos figuras.  
+> ¿Tienes en casa dos sillas que no combinan? Descríbelas en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is final. Blend is VectorCraft's, run by script: never say Moody's agent did it. The text and cover leave out the small one. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V161 · The footprints that got smaller
+
+Headline: Whose foot is this?
+
+**English** (Shorts title: The footprints that got smaller)
+
+> Four men follow a footprint big enough to lie down in.  
+> The next one is smaller. And the next. Wait for the new snow.  
+> Ever found odd tracks? Describe them in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: Las huellas que se fueron haciendo chicas)
+
+> Cuatro hombres siguen una huella tan grande que uno cabe acostado.  
+> La siguiente es más chica. Y la que sigue. Espera a que vuelva a nevar.  
+> ¿Alguna vez hallaste huellas raras? Descríbelas en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is final. The text and cover leave out who made the prints, and the mitten. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V163 · The wall that kept the secret
+
+Headline: Can she shush a wall?
+
+**English** (Shorts title: The wall that kept the secret)
+
+> Aunt Rosa allows no noise. Ben has news that cannot wait.  
+> So he whispers along the wall. In a round hall with a smooth wall and some quiet, try it: some carry a whisper.  
+> Got a hello you never sent? Type it in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: La pared que guardó el secreto)
+
+> La tía Rosa no permite ruidos. Ben trae una noticia que no puede esperar.  
+> Así que susurra pegado a la pared. En un salón redondo, de pared lisa y en silencio, pruébalo: algunos llevan el susurro.  
+> ¿Te quedaste con un saludo sin mandar? Escríbelo en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is final. It is silent for about a second and a half before the answer, on purpose: hear it once. The text and cover do not say who answers. Open a source on whispering galleries first: none was opened. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
