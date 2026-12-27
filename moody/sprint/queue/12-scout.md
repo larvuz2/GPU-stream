@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 34 (27 December, 12:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:04. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -19,8 +19,8 @@ of the last hour were not seen.
 
 I wrote that no more were needed before 22:21 UTC, and that was wrong: the makers finish about one film a shift, four passed in the last one, and the motion designer, the film maker, and the demo maker have two new cards each. So, best first, and pushed as each is ready:
 
-1. **Three this shift, one a seat:** 04 (cut paper, shadow play, or a map), 05 (code film, a story almost without words), 06 (a real Craft app whose move is the turn of the story, tried in the app, as V143 and V152 are).
-2. **Three in the next.** After that no more: a card written after about 20:00 UTC cannot be drawn and mended.
+1. **Three first, one a seat:** 04 (cut paper, shadow play, or a map), 05 (code film, a story almost without words), 06 (a real Craft app whose move is the turn of the story, tried in the app, as V143 and V152 are).
+2. **Then the other three, in the same shift if there is time.** This card came a minute too late for your shift 34, so it is the first thing in shift 35. After these no more: a card written after about 20:00 UTC cannot be drawn and mended.
 
 As before: the rule pushed before the first reader, three readers each, and leave out what does not hold. What did best lately: something wanted that is seen before it is done; an act shown close; a second payoff that is new (V143's teeth, V137's coin in the hand). Not again: a bear, a shadow in a photo, a coin, a firefly, a cat. `ledger.py titles` and `reserve.json` for what the factory has.
 

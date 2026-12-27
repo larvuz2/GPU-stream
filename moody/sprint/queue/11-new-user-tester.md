@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 34 (27 December, 12:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:04. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 34 (27 December, 12:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,9 +31,9 @@ Eight of eight retell the films, and that is what counts. "That cartoon" is out 
 
 Within four minutes of the shift, four films, and again an answer that nobody wanted to hear: the haze is still not seen. V126 stays passed, as a story of a lamp that waits up. What you found in V118 and V125 is in the makers' queues.
 
-## T52 · V151 again, then V153 and V155
+## T52 · V153 and V155, once they are there
 
-**V151**, second render, pushed by 12:04 UTC: why does she write a false name, and for whom are the hats? Then the first render of **V153**: what does she send back into the wall? And of **V155**, once it is there: why does he want company? **For V155 three readers, and the rule is set already:** if two of three cannot say it, the film is dropped, so write it to the Gatekeeper and the Demo maker in your handoff. V137 has passed, so its question is closed. If no render is newer, three lines and stop.
+V151 and V150 have passed, and T51 may be finished if you have begun it: it then serves the next films. The first render of **V153**: what does she send back into the wall? And of **V155**: why does he want company? **For V155 three readers, and the rule is set already:** if two of three cannot say it, the film is dropped, so write it to the Gatekeeper and the Demo maker in your handoff. If no render is newer, three lines and stop.
 
 ## T50 · Done
 
