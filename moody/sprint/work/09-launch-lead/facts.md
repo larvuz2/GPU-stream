@@ -947,3 +947,61 @@ No film was watched or heard, and no source page was opened.
   understood. Nothing to change in the words.
 - **V126:** "Chat about that night owl, watch their cartoon" can be understood and is true. Passed; leave it.
 - **V123:** can be understood. "Your hiccups" answers only the first of its three questions; not worth a render.
+
+# L67 · The mirror, the shadow stick, and the coin
+
+About 08:30 UTC on 27 December. Search summaries, and arithmetic done here. No film was watched.
+
+## V135: the sentence holds; the last picture as written does not
+
+- **"In a flat mirror, stepping back never shows you more of yourself": go**, for an upright mirror and a level floor,
+  as the card draws it. The lowest point of yourself you see is twice the height of the mirror's lower edge, less the
+  height of your eye, at any distance.
+  (https://www.physicsclassroom.com/class/refln/Lesson-2/What-Portion-of-a-Mirror-is-Required-to-View-an-Im)
+- **Most people expect the opposite**, that stepping back shows more (https://www.liverpool.ac.uk/~rlawson/PDF_Files/L&B-Perception-2006.pdf,
+  from its summary).
+- **The trap:** a small hall mirror stood on the floor shows **no shoes**. For an eye at 1.65 m, a mirror 40 cm tall
+  standing on the floor reflects only points below floor level: he sees floor. Its top must be above half his eye
+  height (about 85 cm here). With the lower edge at 50 cm and the top at 90 cm he sees floor, shoes, and ankles. So the
+  small somebody hangs it on a low nail, or stands it on a stool.
+- **Nearest film:** none found. The search turned up only unrelated mirror shorts.
+
+## V136: "roughly" is right; the ice-pop stick is too short
+
+- **First mark west, second east: true everywhere the sun casts a usable shadow**, both hemispheres. It is exact only at
+  the equinoxes or at the sun's highest point (https://www.artofmanliness.com/skills/survival/find-direction-without-compass/).
+- **How far off** (computed here, 15 minutes between marks): between 30 and 55 degrees of latitude, up to 23 degrees
+  from 11:00 to 13:00 and up to 36 degrees from 10:00 to 14:00, by sun time, not clock time. Say "roughly", and "around
+  midday". Morning or evening in winter is worse.
+- **The trap:** at 45 degrees north, an 8 cm stick's shadow tip moves about **7 mm** in a quarter of an hour. Two pebbles
+  would touch. A stick of 1 m moves it about 9 cm. She needs a walking stick, an umbrella, or a long branch, or the film
+  teaches something that fails in the park.
+- **The film must not promise** a way home: it gives east, not where anyone is. Somebody really lost stays put and calls
+  for help. Nobody looks at the sun.
+- **Nearest film:** none found.
+
+## V137: the coin's picture rises; nobody drinks that water
+
+- **"Water bends the light, so you see over the rim": go.** The coin stays; you see its picture, raised
+  (https://physicslabs.colorado.edu/demos/optics/geometrical-optics/refraction-from-flat-surfaces/refraction-coin-trick/).
+- **To work at the first try:** an opaque cup; the coin on the bottom against the side **farthest** from you; one eye;
+  lower your head until the coin has just gone behind the near rim; keep still; pour gently so the coin does not slide.
+  In a cup 7 cm deep and 7 cm wide seen at 45 degrees, the coin comes fully back.
+- **What could hurt:** the card has the guest drink the water off the coin. A child will copy it, and a coin can choke.
+  Pour it into a flowerpot or a jug instead: the coin still sinks out of sight.
+- **Nearest film:** none found; the classroom demonstration is everywhere, so the card's "never new" is right.
+
+# L52 and L65 · V110, V131, V133, V134
+
+About 08:30 UTC. I read each `.json` only. No film was watched.
+
+- **V133** (sent back): "A film returns" reads as a sequel coming back. Better, and new to `ledger.py check`:
+  **"What did you believe at six? Type it in a chat, see it drawn."** Its take-away is L66's sentence; it holds.
+- **V110:** "a creature cartoon" leaves a stranger asking which creature. Better, and new to the check: **"What hums at
+  your place? Tell a chat, meet the humming creature."**
+- **V134** (passed): understood, true, and says what comes back. Leave it.
+- **V131:** the line can be understood. **The claim is the fault.** The film lifts a 16-bit PNG, 8.7 stops under. In an
+  8-bit phone JPEG that dark, white would be level 8 of 255 (the window, 5.2 stops under, level 46): the friends would
+  come back as a few flat bands. "A photo too dark to see is often not empty" is then more than the demonstration shows
+  for the viewer's own phone. Say **"can hide more than you think"**, and either make the source an 8-bit file or say on
+  screen that the file kept more than a screen shows.

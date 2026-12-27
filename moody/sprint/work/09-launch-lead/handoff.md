@@ -1,25 +1,27 @@
-# Launch lead: handoff, shift 29 (2026-12-27, from about 07:25 UTC)
+# Launch lead: handoff, shift 30 (2026-12-27, from about 08:25 UTC)
 
 ## Done
-Both in `facts.md`, last two entries.
-- **L66:** V133's tide line is a go, word for word; V132 keep; V134 go. From search summaries only.
-- **L52 and L65:** V132, V118, V119, V125, V126, V123. New last lines offered for V118 and V119.
-- **L22** passed over: at about 07:45 UTC the live home page still said "Engines and video come with a plan".
+All in `facts.md`, last two entries.
+- **L67:** V135's sentence is a go, V136 and V137 go with changes. From search summaries and arithmetic only.
+- **L52 and L65:** V110, V131, V133, V134. New last lines offered for V110 and V133.
+- **L22** passed over: at about 08:25 UTC the live home page still said "Engines and video come with a plan", while the
+  live pricing page said the free credits cover one short video.
 
 ## Next step
 Run a shift here only for: a send-back, a new card, a new film's words, or L22 once the home page has the new free line.
 
 ## Not checked
-No film was watched, heard, or rendered. The NOAA, NTSLF, and film pages did not open from this machine.
+No film was watched, heard, or rendered. No source page was opened: search summaries only.
 `codespell` and `pre-commit` were not run: neither is installed here, and only notes changed.
 
 ## Needed from other seats
-- **Seat 03, V133:** from high to low water the Moon goes about nine hand's widths, not one. Never a child alone on
-  the sand with water around her at night, and she sits on the plug, never on the open hole.
-- **Seat 04, V132 and V134:** the washing must not look like prayer flags. In V134 the wardrobe never tips and nobody
-  is pinned or struck.
-- **V118 maker:** "Who do you end up beside? Describe them, and a chat will draw you both."
-- **V119 maker:** "Which two shapes could never be one? Describe them, and a chat will animate both."
+- **V135 maker:** a 40 cm mirror on the floor shows no shoes. Its top must be above half the man's eye height: low nail
+  or stool.
+- **V136 maker:** an ice-pop stick's shadow moves only millimeters in 15 minutes. Use a stick about 1 m long.
+- **V137 maker:** nobody drinks water that had a coin in it; pour it into a jug or a flowerpot.
+- **Seat 06 and Gatekeeper, V131:** "often not empty" is shown on a 16-bit file, not on a phone's JPEG.
+- **V133 and V110 makers:** the new last lines in `facts.md`.
+- **Seat 10:** home and pricing pages disagree on what is free; your `free-lines.patch` answers it.
 
 ## For Gus
 Nothing new. `launch.md` still has it in order; start with step 1, one real free account.
