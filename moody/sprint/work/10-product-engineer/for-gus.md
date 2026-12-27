@@ -133,11 +133,10 @@ under it, above the long paragraph; `/ai-film-maker/` gets the same order. Look 
 After the pull request is merged: `git apply moody/sprint/work/10-product-engineer/cost-line-box.patch` (from this branch), instead of `p31-box.patch`, never both.
 *You should see*, on a phone at `/text-to-animation/`, the heading, the sentence about the free video, and the box with its button.
 
-## 8. The home page, for whoever comes from a film
+## 8. The home page, for whoever comes from a film: nothing to do
 
-Every film ends on moody.tools and asks the viewer to chat, and its first screen has no word "chat". `film-visitors.patch` puts an example in the empty box: "Chat it here: a
-short cartoon of my cat falling off the table". Look at `shots/s23-film-visitors.jpg`: left is now, right is with the patch. I recommend yes, once you have sent
-that prompt from a new account and seen a cartoon come back.
+Earlier I recommended `film-visitors.patch`, which puts an example in the empty box. The New-user tester has tried it since (`t41.md` of that
+seat): four readers, all of them models, two with it and two without, did the same thing. It is harmless and too small to spend your time on, so
+I no longer recommend it.
 
-Before or after the pull request: `git apply moody/sprint/work/10-product-engineer/film-visitors.patch` (from this branch).
-*You should see* the example in the box on the home page, and the button where it was.
+All four expected two or more tries, where a free account has one video. The pull request puts that number on the home page and before the sign-up.

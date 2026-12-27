@@ -6,13 +6,15 @@
 
 # Handoff: Product engineer
 
-Shift 24, 27 December 2026, from 02:20 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
+Shift 25, 27 December 2026, from 03:22 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
 
-## Done, in shift 24
+## Done, in shift 25
 
-- **P48: nothing moved, so nothing was built.** No new answer from Gus, no new bug, no new request from another seat.
-- The commands of `pull-request.md` were run again up to the push: no conflict, 102 files, none outside `moody/` and `addons/modal/cutroom/`. All six
-  patches still apply where they should. No test was run again, since no product code changed.
+- **P48: nothing moved, so nothing was built.** No new answer from Gus, no new bug, no new request.
+- `for-gus.md`, 8, still recommended `film-visitors.patch`. T41 found no difference, so it now says there is nothing to do; `ready.md` says so too.
+- Checked again: `main` is an ancestor of this branch, so the squash cannot conflict; 102 files, none outside `moody/` and
+  `addons/modal/cutroom/`. `free-lines.patch` applies to `main`, and `terms`, `cost-line-box`, `p31-box`, `film-visitors`, and `videos-page` to this
+  branch, each alone. No test was run, since no product code changed.
 - Shift 23: P52 (`main` merged), P54 (`film-visitors.patch`, not in the branch), and P55 (28 and 29 left, with the reasons in `ready.md`).
 - Before: P01 to P51. `ready.md` lists the pull requests, A to AV. **The pull request stays frozen.**
 
@@ -23,7 +25,6 @@ Shift 24, 27 December 2026, from 02:20 UTC. `main` is still 8c523b82 (#160), and
 3. If days 1 to 3 of the calendar change: the list in `videos-media.sh`, and `films` in the patch's `film.ts`. The Launch lead keeps a spare row for V08.
 4. If Gus says yes to P31 for every page: apply `cost-line-box.patch` (it holds P31), make it the layout of all pages, take `boxFirst` out again, make `videos-page.patch` again (the two clash), and look at P39's still again.
 5. After a commit in `site/content/free.ts`: make `free-lines.patch` again (`git apply --3way` on `main` does most of it).
-6. If the home page's hero changes: try `film-visitors.patch` again.
 
 If none of these has moved, a shift here is not worth running.
 
@@ -51,6 +52,5 @@ If none of these has moved, a shift here is not worth running.
 - Yes or no to the videos page (`ready.md`, P35; it adds 36 MB of media), after its nine prompts were sent from a real account.
 - Yes or no to `terms.patch` (`for-gus.md`, 6), to the free video's sentence with the prompt box under it on phones (`for-gus.md`, 7; I recommend yes), and to the price on
   the closed video card (`ready.md`, 16).
-- Yes or no to `film-visitors.patch` (`for-gus.md`, 8; I recommend yes, after one new account has sent that prompt), and to how the sign-in sheet
-  treats the sketch (`ready.md`, P55).
+- Yes or no to how the sign-in sheet treats the sketch (`ready.md`, P55).
 - Still open: yearly billing (`ready.md`, 7), and `for-gus.md`, lists 1 to 4.

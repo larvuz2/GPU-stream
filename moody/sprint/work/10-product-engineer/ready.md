@@ -83,6 +83,8 @@ It is an example, gone as soon as someone types, and one the free video can make
    and the web tests pass on both (42 and 44).
 4. **Stripped?** Yes: one constant and the line that uses it.
 
+**Not recommended any more.** T41 (`t41.md` of the tester's seat) found no difference in whether four model readers type, or what. It stays out.
+
 **Not known:** nobody sent this prompt to Moody, so what a free account gets for it was not seen.
 
 **Left out: an example for each film.** The feed's post texts hold no address with `utm_campaign`, so there is nothing to match, and a list in the code would need
