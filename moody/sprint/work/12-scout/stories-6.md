@@ -7,11 +7,19 @@
 # Six more, the film maker first (K37)
 
 Three for the film maker (05), two for the motion designer (04), one demo (06). All by day or on a stage; no crowd that joins in, no neighbors with a wall, no sea, no cat.
+**My order:** 6, 2, 5, 3, 1, and 4 last. 1 and 4 were shown to readers, neither held as first written, and each has a new version at its head. 6 was tried in its app. 2, 3, and 5 were tried on nobody.
 In each, the lack is seen before anything helps, and the cause stands in every wide picture without being named. Whatever was tried is said at the story; what is not marked as tried was not.
 
 ## 1. The man and the stone (05, code film)
 
 **He only wants it to stay up there.** A man pushes a round stone up a hill, and at the top it always rolls down again. The day it stays, the village below looks up in alarm: it has been grinding their flour.
+
+**Tried on three readers, and changed since** (`trials/stories-6/`). All understood it, and two of three foresaw him letting it roll. What nobody foresaw: that it **stays**, and that the baker is the one who is upset. So, **not tried again**:
+
+- **Do not explain the mill early.** Until it stays, show the basin only small and in passing: a puff of white, a person who runs. The close shot of grain and flour comes **after** the turn, when he looks down for the first time: that is the answer, not the preparation.
+- **Another last picture:** the stone is gone, and on the pedestal it was meant for stands **a loaf of bread, with the ribbon round it**. He sits beside it, chewing. Below, the chimney smokes. This replaces the last picture further down.
+- **Pedestal and ribbon belong to him, seen in the first four seconds:** he wipes the pedestal with his sleeve and has the ribbon round his neck. All three asked whose they are.
+- Whole ears of wheat in the basin, or it is taken for dough.
 
 - **First second:** a stone taller than he is, his cheek squashed against it, both trembling an inch below the top. It tips back over him, and he drops flat: it passes over the hollow he lies in. He has done this before.
 - **The lack, by second 4:** on the flat top stands a small pedestal, swept, with a ribbon on it, and empty.
@@ -57,6 +65,15 @@ In each, the lack is seen before anything helps, and the cause stands in every w
 ## 4. The weathercock and the hen (04, paper theater)
 
 **He holds still so as not to lose her, and that is how he loses her.** The rooster on the roof is made of tin. From up there he sees the hen, and each time the wind turns, it turns him away from her.
+
+**Tried on three readers, and it failed** (`trials/stories-6/`): none saw that he wants to see the hen, or that he jams himself. **Take story 5 first.** If this one is drawn, then in this order, which is **not tried**, and a sheet of six pictures shown to a stranger before the film:
+
+- **First the good days.** The wind turns him three times, and **each time she is there**, right before his beak. He takes it for luck and glows. So she is never lost before the twig, and the viewer knows what he fears.
+- **Then the fear, and the act in two pictures:** a storm cloud; he looks at her, at the cloud, at her. He bends down and **takes the twig in his own beak**; he drives it into the axle himself.
+- **Only then she is gone:** the wind turns, he does not, and before his beak the meadow is empty. The rest stays, up to the ring.
+- See it once through his eyes: over the beak, hen; over the beak, no hen.
+
+Where the points below say otherwise, these win.
 
 - **First second:** a gust, and a red tin rooster spins round so fast that his comb trails; he stops with a jerk, beak forward, and is looking at **nothing**: an empty meadow. Behind his tail, small and white, a hen.
 - **The lack, by second 4:** he rolls his eyes back as far as they go, and cannot see her. The wind turns; there she is, and he stands straighter. It turns again. Gone.

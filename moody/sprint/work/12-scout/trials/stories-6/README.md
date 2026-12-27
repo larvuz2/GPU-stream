@@ -17,3 +17,14 @@
 - Told and not foreseen: holds. **One round only.** What fails is changed on the page and marked as not tried again.
 
 **Known beforehand.** My drawings are crude, stills hide movement, one model reads them, and three are few.
+
+# The result
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| 1, the man and the stone | 3 of 3 | 2 | **told, but foreseen** |
+| 4, the weathercock and the hen | 0 of 3 | 0 | **not told** |
+
+- **1.** All three see that the lost labor feeds the baker, though two take my grain for dough and the third for either. Reader 1 describes the last picture outright. Reader 3 has him eat bread and watch the stone roll down; whether he pushes it, that reader does not say, and I count it against the story. What surprised all three was that the stone **stays**, and the baker's distress. All three ask who tied the ribbon and what the purple block is.
+- **4.** Nobody saw that the rooster wants to see the hen, or that he jammed himself: the twig "lodges", or the hen put it there. My drawing shows the twig in place and never his beak that takes it. Nobody foresaw the ring either, but an end that nobody understands proves nothing.
+- The new versions on the page come from these answers and were **not tried on anybody**. Six readers of one model are few, and the rule and the judging were mine.
