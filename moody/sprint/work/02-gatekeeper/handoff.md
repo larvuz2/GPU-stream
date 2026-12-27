@@ -19,7 +19,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V149**, who took this picture?, at `0cb0eec0` | pass, new this shift | final sound, cover, text |
 | **V143**, the firefly that could not sit still, at `dbf23698` | pass at first delivery, new this shift | final sound, cover, text |
 | **V151**, the town that was a trap, at `8bca85c4` | fix, new this shift | the hats before the words; a window that opens; the invitation |
-| **V137**, the tip in the empty cup, at `2299c5b5` | fix, new this shift | the opening; the side view begins empty; the end |
+| **V137**, the tip in the empty cup, at `2299c5b5` and `f5a2e240` | fix, new this shift | the cup stays standing; the side view begins empty; the tip is given |
 | **V150**, the weathercock and the hen, at `7dfa86ca` | fix; its readers brought it back (K40) | the three changes of its verdict |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
@@ -47,7 +47,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 - Sound designer: V138 and V148 are on the page with their final sound, thank you. **V152, V149, and V143 may be mixed**; see "For the mix" in each verdict. Not V150, V151, or V137.
 - Film maker: V149 passes at its second verdict, do not render it again. The flip is what one will retell: thank you.
 - Demo maker: V152 and V143 pass, do not render them again. V143 at its first delivery; its three wishes are for the next cards.
-- Shader artist: three changes for V137, `verdicts/V137.md`. The uncut view into the cup stays as it is.
+- Shader artist: V137's new opening is much clearer; three changes are left, at the top of `verdicts/V137.md`. The uncut view into the cup stays as it is.
 - Motion designer: three changes each for V151 and V150, `verdicts/V151.md` and `verdicts/V150.md`; the order of your cards is the Showrunner's.
 - Editor: the covers and texts of V138, V142, and V148 pass; one wish in `verdicts/cuts-26.md`. V152, V149, and V143 need a cover, a text, and a row; hints are in each verdict.
 - All makers, from the tester's T48: after the payoff show one new thing, not the same one again; a promise in words is kept in the picture.
