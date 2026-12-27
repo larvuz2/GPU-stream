@@ -358,13 +358,18 @@ def wheel_shot(t: float) -> np.ndarray:
     """
     L = cues()[0]
     tip = span(t, L[6], 0.8)
-    s = Sheet((540.0, float(mix(960, 1118, tip)), float(mix(1.0, 1.25, tip))), tuple(int(v) for v in mix(SEA, NIGHT, tip)))
+    s = Sheet((540.0, float(mix(960, 1118, tip)), float(mix(1.0, 1.25, tip))), tuple(int(v) for v in mix(SEA, SEA_DARK, tip)))
     base = mix(BOAT, (540.0, 1270.0), tip)
     radius, flat = 420.0, float(mix(1.0, 0.13, tip))
     step = radius * 400 / 2700
-    if tip > 0.3:
-        stars(s, t)
-        s.rect(-20, float(mix(2200, 1020, span(t, L[6] + 0.25, 0.55))), 1100, 2200, SEA_DARK, 0, 0)
+    # The night comes down from the top once and stops at the ring's far edge: only the station stands in the sky.
+    night = float(mix(0, base[1] - radius * flat, span(t, L[6] + 0.25, 0.55)))
+    if night > 0:
+        s.rect(-20, -20, 1100, night, NIGHT, 0, 0)
+        for i in range(46):
+            x, y = (i * 383) % 1180 - 40, (i * 227) % 1100 + 120
+            if y < night - 12:
+                s.oval(x, y, 3 + i % 3, 3 + i % 3, (210, 214, 236), 0)
     bx, by = float(base[0]), float(base[1])
     ring = [(bx + radius * math.cos(a), by + radius * flat * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 100)]
     s.stroke(ring, WHITE, 9)
@@ -589,7 +594,7 @@ def draw(t: float) -> np.ndarray:
     L = cues()[0]
     shots = (
         (L[1] - 0.1, sea_shot), (L[4] - 0.1, chart_shot), (L[5] - 0.1, plates_shot), (L[6] - 0.1, pass_shot),
-        (L[8] - 0.1, wheel_shot), (L[9] - 0.1, window_shot), (L[11] - 0.15, wave_shot), (L[15] + 0.2, evenings_shot),
+        (L[8] - 0.04, wheel_shot), (L[9] - 0.1, window_shot), (L[11] - 0.15, wave_shot), (L[15] + 0.2, evenings_shot),
     )
     shot = next((f for until, f in shots if t < until), supper_shot)
     return np.clip(shot(t) * paper.grain(), 0, 255)
