@@ -149,10 +149,12 @@ def head(stage: Stage, x: float, y: float, s: float, t: float, look=(0.0, 0.0), 
     dx, dy = look[0] * 14, look[1] * 14
     for side in (-1, 1):
         ex, ey = side * 36 + dx, -18 + dy
-        stage.flat(at(oval(ex, ey, 23, 20 * lid + 1)), (255, 253, 244))
         if lid > 0.2:
+            stage.flat(at(oval(ex, ey, 23, 20 * lid + 1)), (255, 253, 244))
             stage.flat(at(oval(ex + look[0] * 8, ey + look[1] * 7, 11, min(12, 20 * lid))), INK)
             stage.flat(at(oval(ex + look[0] * 8 - 4, ey + look[1] * 7 - 4, 4, 4)), (255, 255, 255))
+        else:
+            stage.line(at(oval(ex, ey - 4, 22, 13, 0, 25, 155)), INK, 7 * s)
         stage.line(at([(ex - 25, ey - 30 + side * brow * 10 - brow * 12), (ex + 25, ey - 30 - side * brow * 10 - brow * 12)]), BEARD, 13 * s)
     beard = spline([(-96, 12), (-108, 74), (-62, 138), (0, 168), (62, 138), (108, 74), (96, 12), (48, 46), (0, 34), (-48, 46)])
     stage.sheet(at(beard + (dx * 0.6, dy * 0.6)), BEARD, 0.3, 8, 0.2)
@@ -523,10 +525,15 @@ def garden(stage: Stage, t: float) -> None:
     # She pegs the flag, then pours him a cup; he holds the basket of pegs, then takes the cup.
     pour = span(t, TEA, 0.5)
     cup = (500.0, 1600.0)
-    peg = (822.0, rope_y(822) - 14)
-    pot = (mix(peg[0], 586.0, pour), mix(peg[1], 1530.0, pour))
-    gx, gy = 800.0, 1545.0
-    right = (mix(905.0, 880.0, pour), mix(rope_y(895) - 10, 1625.0, pour))
+    peg = (798.0, rope_y(798) + 4)
+    down = span(t, TEA - 0.45, 0.45)
+    pot = (mix(peg[0], 586.0, down), mix(peg[1], 1530.0, down))
+    # She pegs from a stool and steps off it to pour.
+    gx, gy = mix(900.0, 800.0, down), mix(1345.0, 1545.0, down) - 40 * bump(t, TEA - 0.45, 0.45)
+    stage.sheet([(830, 1686), (1010, 1686), (1000, 1716), (840, 1716)], WOOD, 0.35, 10)
+    for px in (856, 984):
+        stage.line([(px, 1710), (px + (px - 920) * 0.25, 1895)], WOOD, 18)
+    right = (mix(1002.0, 880.0, down), mix(rope_y(1002) + 4, 1625.0, down))
     granny(stage, gx, gy, 1.12, t, pot, right, look=(-0.7, mix(-0.8, 0.2, pour)))
     stage.sheet([(930, 1750), (1060, 1750), (1050, 1770), (940, 1770)], WOOD, 0.35, 10)
     for px in (945, 1045):
@@ -550,6 +557,8 @@ def garden(stage: Stage, t: float) -> None:
             if t < TEA + 2.2:
                 stage.line(spline(stream, closed=False), (168, 96, 50), 9)
     if take > 0.02:
+        # The cup rides in his mitten from the moment it shows.
+        cup = (hand_r[0] + 34, hand_r[1] - 10)
         stage.sheet([(cup[0] - 36, cup[1] - 30), (cup[0] + 36, cup[1] - 30), (cup[0] + 24, cup[1] + 30), (cup[0] - 24, cup[1] + 30)], CREAM, 0.35, 7)
         stage.line(oval(cup[0] + 40, cup[1] - 4, 16, 17, 0, -90, 90), CREAM, 8)
         stage.line([(cup[0] - 32, cup[1] - 14), (cup[0] + 32, cup[1] - 14)], (112, 140, 204), 8)

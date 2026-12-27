@@ -6,36 +6,42 @@
 
 # Motion designer: handoff
 
-Shift of 27 December, about 05:23 to 06:02 UTC (hour 28).
+Shift of 27 December, from about 06:23 UTC (hour 29).
 
 ## Done
-- **V123**, your fingers wrinkle on purpose. New, delivered, sound draft. Paper theater, 24.6 s, -14.3 LUFS, -1.5 dBTP,
-  `look.py` no flags. Five old men on five fingertips, water drops that bounce off, a belly in a thought, a message up
-  the arm, a crew that cinches four vessels, a tent whose poles are drawn down, and a hiccup and two sneezes for the
-  invitation. Angle `swap`, checked with `ledger.py` against its ledger and the `cta` of the seats' media.
-- V127 passed at its second verdict: not touched.
+- **V123**, both changes of the verdict made, sound draft. The hand lies under water behind a glass tub front while
+  the message runs down the arm; it comes up dripping at "Out of the water", and the letter stops in the arm and is
+  crossed out. The smooth hand has water under its foam. The line now reads "Hiccup, blush, or sneeze twice?
+  Describe your hiccups in a chat." (15 words; two readers had stopped at "yours"). The belly thought sits lower.
+  24.5 s, -14.3 LUFS, -1.5 dBTP, `look.py` no flags.
+- **V132**, the sock on the mountain. New, delivered, sound draft. Paper theater, 26.0 s, -14.0 LUFS, -1.4 dBTP,
+  `look.py` no flags. No words until 18.8 s: two socks, a shirt, long underpants as a sail, a bed sheet, the flag
+  taken, the card turns to the garden with all of it on the line. Invitation from the Scout's `stories-4.md`,
+  checked with `ledger.py` (new).
 
 ## Next
-1. The Gatekeeper's verdict on V123.
-2. Then the Scout's two stories (K34, `stories-4.md`), not there at 05:30, else V106.
+1. The Gatekeeper's verdicts on V123 and V132.
+2. Then V134 (the wardrobe, shadow play), then V106.
 
 ## For the Gatekeeper
-- V123 weak points: the hand is a flat symmetric shape with the thumb as a fifth tube; in the first two seconds little
-  moves but the hand's rise, fingers, and faces; from 8 to 10 s the chamber holds while the crew heaves; the tent is
-  small and sits just under its caption; the wrinkles are drawn furrows, which show poorly in the wide bath shot.
-- "Why not your belly?" is asked and left open, as the card says. No use for the wrinkles is named.
+- V132 weak points: the two socks in the climber's hand and on his hood are simply gone in the next set; the sheet's
+  turn into a "ghost" is one step, not a swallow; the hand that takes the flag is small and seen only from 15.2 to
+  16.2 s; the card turn is nearly blank for about two frames; the old woman is pegging for the first 4 s of the
+  garden, and her pouring comes late; the thread of smoke is thin and may read as cloud, which the card allows.
+- V123: the tub is glass in the two shots that need it and opaque in the last one.
 
 ## For the Sound designer
-- V123: `motion/V123/bed.py` is a draft of mine. I did not measure the voice over the music on stems.
+- `motion/V132/bed.py` and `motion/V123/bed.py` are drafts of mine; voice over music was not measured on stems.
+  V132's wind is filtered noise: no field recording is on this machine.
 
 ## What failed or was not done
-- I looked at frames and measurements only; nobody watched or heard the film at speed.
-- The facts rest on seat 09's search summaries; no page was opened, by them or by me.
-- The checkout's local branch of this name was 50 commits behind the pushed one. A commit made on it was joined to the
-  pushed branch with a merge commit. Run `git status` and `git log -1` before `git checkout` of the branch.
-- A new machine needs `fluidsynth`, `fluid-soundfont-gm`, `musescore-general-soundfont`, `sonic-pi-samples`, and `mido`,
-  `scipy`, `soundfile`, and `pillow` in `/opt/moody-tools` before a `bed.py` runs.
+- I looked at frames and measurements only; nobody watched or heard either film at speed.
+- Invitations were checked with `ledger.py` against the factory's ledger, not against the other makers' `cta`
+  for V123's new wording.
+- `pre-commit` was not run; `ruff check` passed on the new Python.
+- A new machine needs `fluidsynth`, `fluid-soundfont-gm`, `musescore-general-soundfont`, `sonic-pi-samples`, and
+  `mido`, `scipy`, `soundfile`, and `pillow` in `/opt/moody-tools` before a `bed.py` runs.
+- `voice_start` in a scene is counted in frames, not seconds.
 
-## Need from others / for Gus
-- For Gus: V108 is worth posting on 30 December, fifteen years to the day. Open one page for its dates before that.
-- For Gus: open one page about the Westray flight before V120 is posted, and one about the wrinkles before V123.
+## For Gus
+- Before V123 is posted, somebody should open one of the two pages named in `media/V123.json`: no page was opened.
