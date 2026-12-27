@@ -837,3 +837,17 @@ Search summaries only, about 03:30 UTC on 27 December: no page was opened.
 - **Say:** "Four hundred and forty a second is the A that many orchestras tune to."
 - **For the maker:** the repeats must be exactly 440 a second at the end, and a count on screen must be the true rate.
   Nobody here has listened to it.
+
+# L64 · V126 and V129: go, and go
+
+About 04:30 UTC on 27 December. Search summaries only: the four pages tried did not load from here. No film was watched.
+
+- **V126, the lamp: go.** The only listing found for *The Last Streetlamp* is a Korean short of 4 min 25 s, after *The
+  Little Match Girl*: a stray cat under street lamps remembers warmth. Its summary has no lamp that wants the stars or
+  puts itself out (https://filmfreeway.com/TheLastStreetlamp).
+- **V129, the wall: go, with one care.** In *Apfelbaum* (Filmakademie Baden-Württemberg) a man walls in his apple tree so
+  that no fruit reaches the neighbor; the tree stands in the shade and dies, and the neighbor later plants one of his
+  own. **No house is lost.** But the lesson is close to ours, so **nothing of his may wither in the wall's shade**, and
+  keep the house the thing that pays (https://www.crew-united.com/de/Apfelbaum__146950.html,
+  https://leon.tsn.at/100009 and https://www.eduflat.de/Apfelbaum/stream/unterrichtsfilm-lehrfilm-schulfilm/95568; the
+  summary did not say which of these gave the ending).
