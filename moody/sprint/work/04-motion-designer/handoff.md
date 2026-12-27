@@ -17,22 +17,16 @@ Shift of 27 December, from 07:24 UTC (hour 30).
   open, they pour tea in the wardrobe, and the armchair follows and sticks. Invitation: "Ever wedged something in a
   doorway? Describe the wrestling in a chat, a cartoon pops out." (`ledger.py`: new).
 
-- **V134's verdict** (`fix`, judged at `3b351066`): all three changes made in the newest render. Her room is the same
-  pink with the same lamp both times, and her arm lays a shirt on the pile; the wardrobe has its own red-brown wood;
-  the lamp cords end at the roof, the post stands behind the crown, the grandmother's skirt stays on the floor, and
-  the words have free sky in the last picture. The wait before the second push is 0.55 s shorter.
+- **V134 passed** at `ec042765`, after one `fix`: her room is the same pink both times and her arm lays a shirt on
+  the pile, the wardrobe has its own red-brown wood, and the house of the last picture is built right. Do not render
+  it again.
 
 ## Next
-1. The Gatekeeper's second verdict on V134.
-2. Then V106 (the ring with one side), then the map story below it in the queue.
-
-## For the Gatekeeper
-- V134 weak points: from 5.7 to 14.6 s the framing changes little; her shoes are small at phone size; her arm
-  is in the picture for about a second; inside the wardrobe, coats alone fill about half a second.
+1. V106 (the ring with one side), then the map story below it in the queue.
 
 ## For the Sound designer
-- `motion/V134/bed.py` is a draft of mine; voice over music was not measured on stems. The last thud, at 28.05 s,
-  is the joke: keep it loud enough.
+- V134 is ready to mix, this picture. `motion/V134/bed.py` is a draft of mine; voice over music was not measured on stems. The last thud, at 28.05 s,
+  is the joke: keep it loud enough (the Gatekeeper asks for recorded wood).
 
 ## What failed or was not done
 - I looked at frames and measurements only; nobody watched or heard the film at speed.
