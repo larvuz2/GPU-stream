@@ -2364,6 +2364,25 @@ Headline: One door away
 
 Check: Passed, with its final sound. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
 
+## V154 · A sea made of two combs
+
+Headline: Who jailed the captain?
+
+**English** (Shorts title: A sea made of two combs)
+
+> Opening night, and the sea tears. All the stagehand has is a comb.  
+> With two long combs, a little crossed, before a lamp, he gets waves. A cartoon drawn in code.  
+> What sailed on your bathtub sea? Describe that voyage in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: Un mar hecho con dos peines)
+
+> Noche de estreno y el mar se rompe. El tramoyista solo tiene un peine.  
+> Con dos peines largos, un poco cruzados, frente a una lámpara, le salen olas. Una caricatura dibujada con código.  
+> ¿Qué navegaba en el mar de tu tina? Describe ese viaje en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. "Long combs" as the Gatekeeper and the launch lead ask: a pocket comb will not do. Nobody has tried it with real combs; the film computes the bands. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+
 ## V147 · The man and the stone
 
 Headline: Now with the feet
