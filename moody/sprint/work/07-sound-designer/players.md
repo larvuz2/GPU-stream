@@ -177,3 +177,22 @@ koto, oboe, viola, flute.
 | --- | --- | --- | --- |
 | V138 | slow strings, harp, clarinet, music box, tuba; recorded surf, toms, woodblock, clap | 13 dB, 1 of 17 (25.0 s, 6 dB) | final |
 | V148 | the maker's: strings, horn, timpani, bassoon, pizzicato, harp, clarinet, bass, flute, trombone, violin, tremolo strings, brass, celesta, cello; hand claps and cabasa added | 14 dB, 0 of 8 | final |
+
+## Added in shifts 35 and 36
+
+Players are the maker's, read from their scripts and credits, with what was added here.
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V149 | the maker's: flute, clarinet, bassoon, celesta, harp, pizzicato, cello, upright bass, strings, slow strings; recorded pages and a book | not noted | final |
+| V137 | the maker's: clarinet, pizzicato, celesta, harp, music box; recorded water, china, pot, coin | not noted | final |
+| V143 | celesta and harp; recorded shutter and crickets | not noted | final |
+| V152 | the maker's: clarinet, pizzicato, tuba, strings; a bassoon and cello hum, recorded wood, paper, cloth | not noted | final |
+| V150 | the maker's: accordion, bassoon, clarinet, celesta, harp, pizzicato, slow strings, timpani; recorded creaks, wind, rain | not noted | final |
+| V151 | the maker's: accordion, bassoon, clarinet, celesta, harp, marimba, pizzicato, slow strings, trombone; recorded cup and cloth | not noted | final |
+| V147 | the maker's: flute, clarinet, bassoon, cello, harp, pizzicato, upright bass, strings, slow strings, xylophone, timpani, tubular bells; recorded grass, stone, cloth, grain | 14 dB, 0 of 7 | final |
+| V154 | the maker's: clarinet, pizzicato, celesta, harp, music box, silent from the tear to the new sea; recorded tear, sea, wood | 14 dB, 2 of 31 (4 dB at 16.0 s; 6 dB, rounded down, at 27.0 s) | final |
+| V153 | SoundCraft's bounces of a soundfont choir, bare, with their own overtones; a celesta under the invitation | 0 of 21; no bounce shares a half second with a line | final |
+
+Pizzicato, clarinet, celesta, and harp are in nearly all of these: **for the next films** take none of them. Free:
+english horn, recorder, koto, oboe, viola, kalimba.
