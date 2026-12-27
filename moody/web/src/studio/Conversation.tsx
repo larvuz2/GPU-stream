@@ -1377,6 +1377,7 @@ function Entry({
             detail={item.detail}
             tool={item.tool}
             lasting={item.lasting}
+            task={item.task}
             outcome={item.outcome}
             live={canSend && data.running}
             onDecide={(decision) => onApprove(item.approvalId, decision)}

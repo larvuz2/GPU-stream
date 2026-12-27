@@ -2350,10 +2350,12 @@ agent            {agent_id, group, name, title, task, state: "working" | "comple
                                             `activity` is `thinking` until it runs a tool, then that
                                             tool's, `confused` after a call that failed or when it
                                             ends any way but completed, `satisfied` once completed
-approval         {approval_id, tool, title, detail, always?}   the agent waits for the person;
+approval         {approval_id, tool, title, detail, always?, task?}   the agent waits for the person;
                                             `detail` is what the call does and where others will see
                                             it; `always: false` where "always" is not offered (an
-                                            `ads` change or plan)
+                                            `ads` change or plan, a scheduled task); `task` is the
+                                            scheduled task a `schedule` call asks about
+                                            ("Contract: scheduled tasks")
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html" | "unreal_templates" | "take", spec?, html?, height?, submit: string | null,
                  waits, instant?, approves?: [tag], media: [{name, kind, url, thumb_url?}], decide_seconds?}
@@ -4804,13 +4806,20 @@ learns from, counts, or waits on the person's messages takes them for theirs. Th
 that nobody is there to ask, and to do the work whole or say what stopped it.
 
 **What it may do unasked.** Setting a task up is where the person says yes. A task that may post, may make video,
-or repeats is made, or changed in what it does or when, only by the person on the page or on an approval card that names
-the time, the socials, and the instructions, every time (it has no "always"); the agent resuming or running now one that
-posts or makes video asks the same way. A plain task that runs once asks nothing. A run then posts at most once to each social it
+or repeats is made, or changed in what it does or when, only by the person on the page or on an approval card, every
+time (it has no "always"); the agent resuming or running now one that posts or makes video asks the same way. A plain task that runs once asks nothing. A run then posts at most once to each social it
 names (`moody_scheduled_post`, claimed before the post is sent, so a turn picked up by a second worker cannot
 repeat one). Anything else that asks (another social, a pull request, a change at a service, an ad) does not wait for
 somebody who is not there: it is refused at once, the run goes on without it, and ends as `needs_you`. A run makes no
 task and changes none; it may pause or remove its own.
+
+**What the card asks.** One plain question ("Activate this automated task?"), what the task does in a sentence or two,
+when it runs, and what it may do unasked, with the instructions folded under them (`schedule/asked.ts`). Its `approval`
+event carries `task`: `{"action": "create" | "update" | "resume" | "run_now", "title", "summary", "repeats_text",
+"next_run_at", "timezone", "may_post": [social], "may_make_video", "instructions"}`. The agent writes `summary`, which is
+required and at most `SUMMARY_CHARACTERS` (240); the rest is read from the task as it would be saved (`schedule.asked`),
+so a summary that leaves a post out does not leave it off the card. A title or a summary with words made for a machine
+(a link, a tag, a file's name, a service: `MACHINE_WORDS`) is sent back to the agent once a turn to be said plainly.
 
 **What it came to.** `done` is a run whose turn finished with nothing left for the person. A turn that ended on a
 question, a card that waits, or a refused step is `needs_you`; one that ended in an error, out of credits, or stopped
@@ -4829,9 +4838,10 @@ The agent has one tool, `schedule`, with an `action`: `create`, `update`, `pause
 `list` (tasks and their last runs). A time is given as `in_minutes`, or as `at`, a local date and time in the person's
 time zone, which every turn's state names with the time it is now and the tasks there are.
 
-**What a person sees.** The right column's **Scheduled** panel: a row a task, its next time in plain words ("in 2
-hours", "tomorrow at 09:00"), the last results under them with their links, and one quiet "Schedule a task" where
-there are none. It opens in full (`web/src/studio/schedule/`): what is next, what is paused, the recent runs, every
+**What a person sees.** The right column's **Scheduled tasks** panel, right under the Screen in a project that has tasks:
+how many are live beside a green light, a row a task with the same light and its next time in plain words ("in 2 hours",
+"tomorrow at 09:00") or "working now", and the last results under them with their links. In a project with none it is one
+quiet "Schedule a task" under Socials. It opens in full (`web/src/studio/schedule/`): what is next, what is paused, the recent runs, every
 project's or this one's, and a task's own page with its instructions, what it may do, its history, and run now, pause,
 edit, and delete.
 

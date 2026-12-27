@@ -11,7 +11,7 @@
  * A run's opening message is the task's instructions, not words the person typed, so it is one quiet
  * line with a clock, "Scheduled · Post the teaser · 09:00", whose title opens the task and whose
  * arrow unfolds the instructions. A `schedule` event of a task made is a small card: its title, when
- * it runs, and what it may do, which a press opens.
+ * it runs, and what it may do, which a press opens, with a green light while the task is live.
  * @module
  */
 import { useContext, useId, useState } from 'react';
@@ -19,6 +19,7 @@ import { ChevronRight, Clock } from 'lucide-react';
 import type { ScheduleData } from '../../lib/api';
 import { useNow } from '../hooks';
 import { ScheduleContext } from './context';
+import { LiveMark } from './parts';
 import { mayWords } from './words';
 import { clock, dayWords, ownZone, wallAt, whenWords } from './when';
 import './schedule.css';
@@ -129,12 +130,17 @@ export function ScheduledCard({ task }: ScheduledCardProps) {
         }}
       >
         <Clock aria-hidden="true" />
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1">
           <span className="sched-card-title">{task.title}</span>
           <span className="sched-card-line">
             {[when, ...(known === undefined ? [] : mayWords(known))].filter((part) => part !== null).join(' · ')}
           </span>
         </span>
+        {known?.status === 'active' ? (
+          <span className="sched-card-live">
+            <LiveMark>Live</LiveMark>
+          </span>
+        ) : null}
       </button>
     </li>
   );

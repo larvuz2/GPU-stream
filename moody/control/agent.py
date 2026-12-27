@@ -829,6 +829,11 @@ NO_ZONE = (
     "No time zone is known for the person. Give `timezone` as an IANA name such as Europe/Lisbon: infer it from what "
     "they told you (a city, a country), or ask."
 )
+SUMMARY_NEEDED = (
+    "Say in `summary` what you will do each time, to the person and in their language, as you would tell a friend: 'I "
+    "check for new videos and add them to your posting queue. I never post them myself.' Then call this again with the "
+    "rest unchanged."
+)
 SCHEDULED_TURN = (
     "[A scheduled task the person set up earlier is running now: {title}, due {when}. Nobody is there to answer. Do "
     "all of what its instructions say, deciding as a professional would; do not ask, and do not wait on a card or a "
@@ -3791,13 +3796,23 @@ TOOLS = [
         "stand alone: what to make or do, from which files by tag, the exact caption, the social, and what done looks like. "
         "A task that posts names those socials in `may_post`, and one that generates video sets `may_make_video`; "
         "without them a run can do neither. Making or changing one of those, or any that repeats, shows the person an "
-        "approval card by itself, so call it straight away and say in a line what it will do. `update` keeps every "
-        "field you leave out. Say when by one of `in_minutes`, `at` (a local date and time, worked out from the state's "
-        "clock), or `repeats`. The answer names the next run in words.",
+        "approval card by itself, which asks in the words of `summary`, so call it straight away and do not explain the "
+        "setup beside it. `update` keeps every field you leave out. Say when by one of `in_minutes`, `at` (a local date "
+        "and time, worked out from the state's clock), or `repeats`. The answer names the next run in words.",
         {
             "action": {"type": "string", "enum": list(SCHEDULE_ACTIONS)},
             "task": {"type": "string", "description": "update, pause, resume, run_now, remove: the task's id, from the state or `list`."},
-            "title": {"type": "string", "description": "A few words the person reads in their list, up to 80 characters."},
+            "title": {
+                "type": "string",
+                "description": "A few plain words the person reads in their list, such as 'New videos for the queue', up to 80 characters.",
+            },
+            "summary": {
+                "type": "string",
+                "description": "Needed for every call that shows the card: what you will do each time, as you would tell a "
+                "friend, in the person's language, in one or two short sentences of up to 240 characters. 'I check for new "
+                "videos and add them to your posting queue. I never post them myself.' Only what they would see happen: no "
+                "service, file, tag, link, or setting by name, and not when it runs, which the card shows.",
+            },
             "instructions": {"type": "string", "description": "What the run is told, up to 4,000 characters."},
             "at": {"type": "string", "description": "The one time it runs, local: YYYY-MM-DDTHH:MM in `timezone`."},
             "in_minutes": {"type": "integer", "minimum": 1, "description": "The one time it runs, this many minutes from now."},
@@ -4683,6 +4698,29 @@ def schedule_asks(task: dict[str, Any] | None, fields: dict[str, Any], after: di
         or set(after["may_post"]) != set(task["may_post"])
         or after["may_make_video"] != task["may_make_video"]
     )
+
+
+def schedule_summary(turn: Turn, arguments: dict[str, Any]) -> str:
+    """What an approval card says a task does, as the agent wrote it for the person.
+
+    Words made for a machine (`schedule.MACHINE_WORDS`), in it or in the
+    title, are sent back once a turn to be said plainly. The second time they
+    stand, since a person whose work is with such things may be told of them
+    by name.
+
+    Raises:
+        Refused: 400 without a summary, for one that is too long, and once for one that is not plain.
+    """
+    summary = " ".join(str(arguments.get("summary") or "").split())
+    if not summary:
+        raise Refused(400, SUMMARY_NEEDED)
+    if len(summary) > schedule.SUMMARY_CHARACTERS:
+        raise Refused(400, f"`summary` is at most {schedule.SUMMARY_CHARACTERS} characters. {SUMMARY_NEEDED}")
+    technical = list(dict.fromkeys(schedule.MACHINE_WORDS.findall(f"{arguments.get('title') or ''} {summary}")))
+    if technical and not turn.asked_plain:
+        turn.asked_plain = True
+        raise Refused(400, f"Leave out {', '.join(technical[:5])} from `title` and `summary`. {SUMMARY_NEEDED}")
+    return summary
 
 
 def schedule_title(arguments: dict[str, Any]) -> str:
@@ -5574,6 +5612,8 @@ class Turn:
         self.opening_id = 0
         # The fields each `schedule` call was checked with, by its arguments, so what was approved is what is saved
         self.checked_schedules: dict[str, dict[str, Any]] = {}
+        # Whether a task's words for the person were sent back this turn to be said plainly (`schedule_summary`)
+        self.asked_plain = False
         # Whether another worker began this turn and was lost, which the turn learns as it starts (`Agent.picked_up`)
         self.resumed = False
         self.sessions = sessions
@@ -7930,8 +7970,12 @@ class Agent:
 
     def wait_for_approval(
         self, turn: Turn, name: str, arguments: dict[str, Any], agent_id: str | None, detail: str, lasting: bool,
+        task: dict[str, Any] | None = None,
     ) -> tuple[bool, str]:
         """Record an approval request and wait for the person's answer or expiry.
+
+        `task` is the scheduled task a `schedule` call asks about, as its card
+        shows it (`schedule.asked`).
 
         In a scheduled turn nobody has written in, nothing is asked: the call is
         refused at once, and the run keeps what it left for the person
@@ -7947,6 +7991,8 @@ class Agent:
         asked = {"approval_id": approval_id, "tool": name, "title": self.title(turn, name, arguments), "detail": detail}
         if not lasting:
             asked["always"] = False
+        if task is not None:
+            asked["task"] = task
         with turn.acting(agent_id):
             turn.event("approval", asked)
         deadline = time.monotonic() + self.sessions.config.approval_seconds
@@ -16779,10 +16825,13 @@ class Agent:
 
         `create` and `update` ask as `schedule_asks` says, and `run_now` and
         `resume` where the task posts or makes video, since it then acts
-        again. Everything
-        is checked before the person is asked, and the checked fields, times
-        resolved, are kept for the call, so what they approve is what is saved.
-        A scheduled run may only list, and pause or remove its own task.
+        again. Everything is checked before the person is asked, and the
+        checked fields, times resolved, are kept for the call, so what they
+        approve is what is saved.
+        The card says what the task does in the agent's `summary`
+        (`schedule_summary`), beside what the task itself says of when it runs
+        and what it may do. A scheduled run may only list, and pause or remove
+        its own task.
         """
         if self.held(turn, "schedule", agent_id):
             return False, HELD_CALL.format(name="schedule")
@@ -16792,26 +16841,28 @@ class Agent:
             if action == "list" or (action in ("pause", "remove") and own):
                 return True, ""
             return False, SCHEDULED_ONLY
-        if action in ("run_now", "resume"):
-            try:
-                task = self.schedule_task(turn, str(arguments.get("task") or ""))
-            except Refused as refused:
-                return False, refused.message
-            if not (task["may_post"] or task["may_make_video"]):
-                return True, ""
-            said = "Runs now, once more than its schedule." if action == "run_now" else "Starts again on its schedule."
-            detail = f"{said} {self.schedule_grants(turn, task)}\n\nIt is told:\n{task['instructions']}"
-            return self.wait_for_approval(turn, "schedule", arguments, agent_id, detail, False)
-        if action not in ("create", "update"):
+        if action not in ("create", "update", "run_now", "resume"):
             return True, ""
+        fields: dict[str, Any] = {}
         try:
-            fields, task, after = self.schedule_checked(turn, arguments)
+            if action in ("run_now", "resume"):
+                task = after = self.schedule_task(turn, str(arguments.get("task") or ""))
+                asks = bool(task["may_post"] or task["may_make_video"])
+            else:
+                fields, task, after = self.schedule_checked(turn, arguments)
+                asks = schedule_asks(task, fields, after)
+            summary = schedule_summary(turn, arguments) if asks else ""
         except Refused as refused:
             return False, refused.message
-        turn.checked_schedules[call_key(arguments)] = fields
-        if not schedule_asks(task, fields, after):
+        if fields:
+            turn.checked_schedules[call_key(arguments)] = fields
+        if not asks:
             return True, ""
-        return self.wait_for_approval(turn, "schedule", arguments, agent_id, self.schedule_detail(turn, task, fields, after), False)
+        after = {**after, "user_id": turn.user.id, "project_id": turn.project_id}
+        following = None if action == "run_now" else self.schedule_next(task, fields, after, action == "resume")
+        shown = schedule.asked(self.sessions, str(action), summary, after, following)
+        detail = self.schedule_detail(turn, shown, following)
+        return self.wait_for_approval(turn, "schedule", arguments, agent_id, detail, False, shown)
 
     def schedule_task(self, turn: Turn, task_id: str) -> dict[str, Any]:
         """The task of this id in the turn's project.
@@ -16880,31 +16931,38 @@ class Agent:
         before = task or {"may_post": [], "may_make_video": False, "repeats": None}
         return fields, task, {**before, **written, "timezone": zone.key}
 
-    def schedule_when(self, task: dict[str, Any] | None, fields: dict[str, Any], after: dict[str, Any]) -> str:
-        """When a checked task runs, in words: its rhythm and next run, or its one time."""
+    def schedule_next(
+        self, task: dict[str, Any] | None, fields: dict[str, Any], after: dict[str, Any], resuming: bool
+    ) -> datetime | None:
+        """When a checked task runs next once it is saved, or none for a change of one that stays paused."""
+        if task is not None and task["status"] == "paused" and not resuming:
+            return None
+        if not after["repeats"]:
+            return datetime.fromisoformat(after["run_at"])
         now = self.sessions.clock()
-        zone = schedule.zone_of(after["timezone"])
-        if after["repeats"]:
-            if task and "repeats" not in fields and task["next_run_at"]:
-                moment = datetime.fromisoformat(task["next_run_at"])
-            else:
-                moment = schedule.next_time(after["repeats"], zone, now)
-            return f"{schedule.repeats_text(after['repeats'])} ({zone.key}), next {schedule.when_text(moment, zone, now)}"
-        moment = datetime.fromisoformat(after["run_at"])
-        return f"once, {schedule.when_text(moment, zone, now)} ({zone.key})"
+        if task is None or "repeats" in fields:
+            return schedule.next_time(after["repeats"], after["timezone"], now)
+        if task["next_run_at"] and "timezone" not in fields:
+            return datetime.fromisoformat(task["next_run_at"])
+        return schedule.upcoming(after["repeats"], after["timezone"], datetime.fromisoformat(after["run_at"]), now)
 
-    def schedule_detail(
-        self, turn: Turn, task: dict[str, Any] | None, fields: dict[str, Any], after: dict[str, Any]
-    ) -> str:
-        """What the person reads before approving a task: when it runs, what it may do with nobody asked, and its instructions."""
-        when = f"Runs {self.schedule_when(task, fields, after)}."
-        return f"{when} {self.schedule_grants(turn, after)}".strip() + f"\n\nIt is told:\n{after.get('instructions', '')}"
+    def schedule_detail(self, turn: Turn, shown: dict[str, Any], following: datetime | None) -> str:
+        """An approval's `detail` for a task (`schedule.asked`): what it does, when it runs, and what it may do with nobody asked."""
+        rhythm = shown["repeats_text"] or "Once"
+        if shown["action"] == "run_now":
+            when = "Runs now, once more than its schedule."
+        elif following is None:
+            when = f"{rhythm}, when it is resumed."
+        else:
+            named = schedule.when_text(following, shown["timezone"], self.sessions.clock())
+            when = f"{rhythm}, {'next ' if shown['repeats_text'] else ''}{named} ({shown['timezone']})."
+        return f"{shown['summary']} {when} {self.schedule_grants(turn, shown)}".strip()
 
     def schedule_grants(self, turn: Turn, task: dict[str, Any]) -> str:
-        """What a task may do with nobody asked, in sentences for the person."""
+        """What a task (`schedule.asked`) may do with nobody asked, in sentences for the person."""
         said = []
         if task["may_post"]:
-            posted = ", ".join(self.social_title(turn, one) for one in task["may_post"])
+            posted = ", ".join(self.social_title(turn, one["id"]) for one in task["may_post"])
             said.append(f"Posts to {posted} without asking, at most once a run.")
         if task["may_make_video"]:
             said.append("Makes video without showing you a take first.")
