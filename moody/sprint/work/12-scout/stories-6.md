@@ -7,14 +7,14 @@
 # Six more, the film maker first (K37)
 
 Three for the film maker (05), two for the motion designer (04), one demo (06). All by day or on a stage; no crowd that joins in, no neighbors with a wall, no sea, no cat.
-**My order:** 2 (V148), 6 (V152), 5 (V151), 3 (V149), 1 (V147), and 4 (V150) last. Four were shown to readers, three each: 2 holds, 5 holds narrowly, 1 and 4 did not and have a new version at their head. 6 was tried in its app, 3 on nobody.
+**My order:** 2 (V148), 6 (V152), 3 (V149), 5 (V151), 1 (V147). **4 (V150) is dropped.** Five were shown to readers: 2 and 3 hold, 5 holds narrowly, 1 is understood but foreseen in both its versions, and 4 was understood by none of six. 6 was tried in its app.
 In each, the lack is seen before anything helps, and the cause stands in every wide picture without being named. Whatever was tried is said at the story; what is not marked as tried was not.
 
 ## 1. The man and the stone (05, code film)
 
 **He only wants it to stay up there.** A man pushes a round stone up a hill, and at the top it always rolls down again. The day it stays, the village below looks up in alarm: it has been grinding their flour.
 
-**Tried on three readers, and changed since** (`trials/stories-6/`). All understood it, and two of three foresaw him letting it roll. What nobody foresaw: that it **stays**, and that the baker is the one who is upset. So, **not tried again**:
+**Tried on three readers, and changed since** (`trials/stories-6/`). All understood it, and two of three foresaw him letting it roll. What nobody foresaw: that it **stays**, and that the baker is the one who is upset. The new version below was shown to three more (`trials/stories-7/`): all understand it, **two of three again foresee that the stone goes back down**, and the loaf on the pedestal surprises all three. So the way down is no secret: make it short, and let the loaf be the end. Nobody knew why he wants the stone up there: his pride in the pedestal has to be seen before the first push.
 
 - **Do not explain the mill early.** Until it stays, show the basin only small and in passing: a puff of white, a person who runs. The close shot of grain and flour comes **after** the turn, when he looks down for the first time: that is the answer, not the preparation.
 - **Another last picture:** the stone is gone, and on the pedestal it was meant for stands **a loaf of bread, with the ribbon round it**. He sits beside it, chewing. Below, the chimney smokes. This replaces the last picture further down.
@@ -57,6 +57,13 @@ In each, the lack is seen before anything helps, and the cause stands in every w
 
 **Grandma is in none of the photos. Until somebody looks at the ground.** A child goes through the family album, and one person is missing on every page: the one who held the camera.
 
+**Tried on three readers, and it holds** (`trials/stories-7/`): all three understood it, and none foresaw the wave. What to take from them:
+
+- **The shadow is no secret.** All three saw it by the third photo and knew whose it is. So do not play the hat as a discovery for the viewer: we are ahead of the child, and that is the fun. Keep it short.
+- **All three expect that the child now takes the camera and photographs her.** Use it: the child reaches for the camera, she shakes her head and points at the album. Then the flip. (That step is mine, and not tried.)
+- **The wave was doubted:** "waving, magic, or the child seeing them differently?" So she waves first or at the same time, with the same arm, in the same rhythm, and the pages are seen running under the thumb.
+- The hat hangs beside her, or is on her head, from the first picture she is in: all three asked about it or about whose hand holds it. She lifts the camera with one hand; two arms up read as cheering.
+
 - **First second:** photo corners pop and a small finger lands on a face, then the next, quick as a drum: "Mom. Uncle. Dog. Mom." The faces are drawn, each with one large thing (mustache, ears, plaits).
 - **The lack, by second 4:** the finger stops in the air. It points out of the page at the old woman beside the child, and then at the page again. Where are you? She shrugs and lifts, with two fingers, an old camera on its strap.
 - **The cause, in every photo from the first:** at the lower edge, on the grass or the sand, lies **a shadow with a large hat and two elbows out**. The sun stood behind her, so her own shadow reaches into the picture. Nobody mentions it, and the first photo must not hide it either: a viewer who goes back finds it.
@@ -72,7 +79,7 @@ In each, the lack is seen before anything helps, and the cause stands in every w
 
 **He holds still so as not to lose her, and that is how he loses her.** The rooster on the roof is made of tin. From up there he sees the hen, and each time the wind turns, it turns him away from her.
 
-**Tried on three readers, and it failed** (`trials/stories-6/`): none saw that he wants to see the hen, or that he jams himself. **Take story 5 first.** If this one is drawn, then in this order, which is **not tried**, and a sheet of six pictures shown to a stranger before the film:
+**Dropped.** Tried on three readers, it failed (`trials/stories-6/`); told anew as below and tried on three others, it failed again (`trials/stories-7/`). All three took the twig for something the storm blew in, though it is in his beak, and none saw that he jams himself. A weathercock is a thing the wind moves, and nobody expects a will in it. What was tried the second time:
 
 - **First the good days.** The wind turns him three times, and **each time she is there**, right before his beak. He takes it for luck and glows. So she is never lost before the twig, and the viewer knows what he fears.
 - **Then the fear, and the act in two pictures:** a storm cloud; he looks at her, at the cloud, at her. He bends down and **takes the twig in his own beak**; he drives it into the axle himself.

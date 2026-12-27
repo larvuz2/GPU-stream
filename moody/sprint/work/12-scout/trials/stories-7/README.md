@@ -19,3 +19,16 @@
 - Told and not foreseen: holds.
 
 **Known beforehand.** Crude drawings, stills that hide movement, one model, three readers. The flip in 3 is only movement, so its last picture shows less than the film would.
+
+# The result
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| 4, the weathercock (V150) | 0 of 3 | 0 | **not told, for the second time: drop it** |
+| 1, the stone (V147) | 3 of 3 | 2 | **told, but foreseen again** |
+| 3, the album (V149) | 3 of 3 | 0 | **holds** |
+
+- **4.** All three say that a storm blew the twig in, though picture 3 shows it in his beak. All three expect that it comes loose again. All three wonder in C, after the view from above, whether he turns after the hen; nobody says that he fears to lose her, or that he jams himself. Six readers in two rounds, and not one has told the story.
+- **1.** All three name the millstone, the flour, and why the baker is upset. Reader 1 expects the person to roll it back down. Reader 3 has it go back because the cook needs it, "perhaps with the ribbon on the food"; whether he lets it go on purpose, that reader does not say, and I count it against the story, as I did last time. Reader 2 has it roll off by itself, which does not count; that reader's note says B was left loose before the second file. **The loaf on the pedestal** was a surprise to all three. Nobody knows why he wants the stone up there.
+- **3.** All three see the shadow after four pictures, and know that it is hers. All three then expect the same wrong end: the child takes the camera and photographs her. None foresaw the wave, and all three are unsure of it: "waving, magic, or the child seeing them differently?" A still cannot show that it moves, so this is open until there is a film. My drawing of her lifting the camera was read as cheering.
+- The judging was mine, and so were the drawings and the rule.
