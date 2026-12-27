@@ -28,7 +28,7 @@ const CAMS = [
   [0, 250, 1200, .66], [2.8, 250, 1300, .62], [3.6, 200, 1150, .66], [6.6, 200, 1150, .66], [7.6, 20, 1350, 1.15],
   [8.5, 20, 1350, 1.15], [9.5, 1300, 1000, .345], [11.9, 1300, 1000, .345], [12.6, 2330, 1220, .8],
   [13.9, 2330, 1220, .8], [14.7, 1300, 1270, 1.0], [18.7, 1300, 1270, 1.0], [19.3, 1300, 1000, .345],
-  [20.5, 1300, 1000, .345], [21.3, 230, 1200, .66], [23.2, 100, 1200, .72], [25.2, -175, 1330, 1.05], [30, -185, 1340, 1.12]];
+  [20.5, 1300, 1000, .345], [21.3, 230, 1200, .66], [23.2, 100, 1200, .72], [25.2, -150, 1500, .85], [30, -150, 1500, .9]];
 function camera(t) {
   let i = 0;
   while (i < CAMS.length - 2 && t > CAMS[i + 1][0]) i++;
@@ -85,7 +85,6 @@ function house(part, lit, t, open) {
     for (const s of [-1, 1]) {
       const sway = Math.sin(t * 4.4) * 30, x = -420 + s * 105 * Math.cos(t * 2.2) + sway, y = 1330 + Math.abs(Math.sin(t * 4.4 + s)) * 75;
       g.fillStyle = INK; g.beginPath(); g.arc(sx(x), sy(y), 70 * cam.z, 0, 7); g.fill();
-      line([[x - 80, y + 55], [x + 80, y + 55]], INK, 26); line([[x - 40, y + 60], [x - 34, y + 140], [x + 34, y + 140], [x + 40, y + 60]], INK, 10, 1, INK, true);
       line([[x, y - 60], [x - s * 10, 960]], INK, 130); line([[x - s * 20, y - 150], [-420 + sway, 1240], [x - s * 20, y - 150]], INK, 30);
       line([[x - s * 72, y + 5], [x - s * 120, y - 8]], INK, 22);
     }
@@ -108,14 +107,14 @@ function house(part, lit, t, open) {
  * at the viewer, `lift` of his hat, `shut` eyes, `mouth`, `sag` of his shoulders, `jump`, `wave`.
  */
 function man(x, face, t, p = {}) {
-  const { lean = 0, reach = 0, us = 0, lift = 0, shut = false, mouth = 'flat', sag = 0, jump = 0, wave = 0, size = 1 } = p;
+  const { outer = 0, lean = 0, reach = 0, us = 0, lift = 0, shut = false, mouth = 'flat', sag = 0, jump = 0, wave = 0, size = 1 } = p;
   g.save(); g.translate(sx(x), sy(jump)); g.scale(face * cam.z * size, -cam.z * size);
   const W = Math.max(5 / cam.z, 26), breathe = Math.sin(t * 2.6 + x) * 7 - sag;
   const path = (d, fill, stroke = INK, w = W) => { const q = new Path2D(d); if (fill) { g.fillStyle = fill; g.fill(q); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(q); } };
   const hand = (hx, hy) => { g.beginPath(); g.arc(hx, hy, 46, 0, 7); g.fillStyle = SKIN; g.fill(); g.strokeStyle = INK; g.lineWidth = W * .8; g.stroke(); path(`M${hx - 5} ${hy + 30} q10 50 45 35`, null, INK, W * .8); };
   path('M-60 760 L-62 0 L30 0 M60 760 L60 0 L150 0', null, INK, W * 1.5);
   g.translate(0, 760); g.rotate(-lean); g.translate(0, -760 + breathe * .5);
-  path(`M-70 1330 Q-200 ${1150} -155 ${900 - sag}`, null, INK, W * 2.6); hand(-155, 880 - sag);
+  if (!outer) { path(`M-70 1330 Q-200 ${1150} -155 ${900 - sag}`, null, INK, W * 2.6); hand(-155, 880 - sag); }
   path('M-90 1410 L90 1410 L150 740 L-150 740 Z', '#dfe6f2');
   path('M0 1400 L0 760', null, INK, W * .5); for (const y of [1230, 1090, 950]) path(`M40 ${y} l1 0`, null, INK, W * 1.3);
   /* head, nose, and hat: CADCraft's shapes, drawn larger */
@@ -131,12 +130,17 @@ function man(x, face, t, p = {}) {
   const mx = us > .5 ? 0 : 42;
   if (mouth === 'o') { g.beginPath(); g.ellipse(mx, 1458, 20, 25, 0, 0, 7); g.fillStyle = INK; g.fill(); }
   else path(mouth === 'smile' ? `M${mx - 36} 1472 Q${mx} 1425 ${mx + 36} 1472` : mouth === 'sad' ? `M${mx - 30} 1448 Q${mx} 1478 ${mx + 30} 1448` : `M${mx - 26} 1462 L${mx + 26} 1462`, null, INK, W * .6);
-  g.translate(0, lift / 1.45);
+  g.translate(outer ? 50 * clamp(lift / 200) : 0, lift / 1.45);
   path('M-130 1602 L130 1602 L70 1612 L60 1712 L-60 1712 L-70 1612 Z', INK);
   path('M-62 1638 L62 1638', null, RED, W * .8);
   g.restore();
+  if (outer) {
+    /* the arm away from the other man, its hand on the brim from the head and back to it */
+    const ox = mix(-155, -130 + 72 * clamp(lift / 200), outer), oy = mix(880 - sag, 1684 + lift, outer);
+    path(`M-70 1330 Q${mix(-200, -390, outer)} ${mix(1150, 1420, outer)} ${ox} ${oy}`, null, INK, W * 2.6); hand(ox, oy);
+  }
   /* the front arm: down, ahead, or up to wave */
-  const doff = clamp(lift / 150);
+  const doff = outer ? 0 : clamp(lift / 150);
   const hx = mix(mix(mix(185, 345, reach), 230, wave), 200, doff), hy = mix(mix(mix(890 - sag, 1270, reach), 1560 + Math.sin(t * 13) * 45, wave), 1690 + lift - sag, doff);
   path(`M60 ${1340 - sag * .5} Q${mix(mix(200, 250, reach), 330, doff)} ${mix(mix(1130, 1200, reach) - sag + wave * 80, 1340, doff)} ${hx} ${hy}`, null, INK, W * 2.6); hand(hx, hy);
   g.restore();
@@ -190,7 +194,8 @@ function scene(t) {
   else if (t < 8.95) { house(1, 0, t, 0); height(860, 2500, '2.50 m'); }
   if (t < 3.6) {
     const at = line(DOOR, 'rgba(0,0,0,0)', 1, .28 + .72 * ease(t / 2.3)), up = ease((t - .4) / 1.8);
-    man(0, 1, t, { lean: -.16 * up, lift: 40 * bump(t, 1.7, .9), mouth: up > .5 ? 'o' : 'flat' });
+    const out = t > .45 && t < 1.45;
+    man(0, 1, t, { us: out ? 1 : 0, lean: out ? 0 : -.16 * up, lift: 40 * bump(t, 1.7, .9), mouth: !out && up > .5 ? 'o' : 'flat' });
     pencil(at[0], at[1], 1 - ease((t - 2.7) / .5));
   } else if (alone) {
     /* he looks round for somebody in every plan, then at us, and sighs */
@@ -202,22 +207,48 @@ function scene(t) {
     /* all six go in through the door of the house */
     for (let i = 5; i >= 0; i--) {
       const u = clamp((t - 20.7 - (5 - i) * .12) / .8), x = mix(i < 2 ? 150 + i * 260 : 900 + i * 260, 690, u);
-      if (u < 1) man(x, i < 3 ? 1 : -1, t, { size: 1 - .45 * ease((u - .6) / .4), jump: Math.abs(Math.sin(t * 12 + i)) * 60, mouth: 'smile' });
+      if (u >= 1) continue;
+      g.save();
+      if (u > .72) { g.beginPath(); g.rect(sx(345), sy(2485), 690 * cam.z, sy(-20) - sy(2485)); g.clip(); g.globalAlpha = 1 - ease((u - .78) / .22); }
+      man(x, i < 3 ? 1 : -1, t, { jump: Math.abs(Math.sin(t * 12 + i)) * 60, mouth: 'smile' });
+      g.restore();
     }
   }
   if (t >= 22.3) {
-    /* morning: nobody beside the door, only its height and two hats on a hook */
-    line([[20, 1520], [250, 1520]], INK, 22);
-    for (const x of [75, 200]) { line([[x, 1520], [x, 1470]], INK, 16); const y = 1350 + (x > 100 ? -14 : 0); line([[x - 85, y], [x + 85, y], [x + 46, y + 8], [x + 40, y + 100], [x - 40, y + 100], [x - 46, y + 8]], INK, 14, 1, INK, true); line([[x - 40, y + 28], [x + 40, y + 28]], RED, 18); }
+    /* morning: nobody beside the door, only its height and their hats on the wall; he takes one along */
+    const hats = [[-10, 1650], [125, 1650], [260, 1650], [-10, 1440], [125, 1440], [260, 1440]];
+    for (const [i, [x, y]] of hats.slice(0, t < 23.8 ? 6 : 5).entries()) hat(x, y + (i % 2) * 14);
+    tenant(t);
     pencil(700, 2250, ease((t - 22.4) / .5) - ease((t - 23.5) / .5));
   }
   chip('Array', t, 8.55); chip('Mirror', t, 14.35);
 }
+/* One of their hats, on a nail at the plan point (x, y + 150). */
+function hat(x, y) {
+  line([[x, y + 150], [x, y + 100]], INK, 14);
+  line([[x - 66, y], [x + 66, y], [x + 36, y + 7], [x + 31, y + 80], [x - 31, y + 80], [x - 36, y + 7]], INK, 12, 1, INK, true);
+  line([[x - 31, y + 24], [x + 31, y + 24]], RED, 15);
+}
+/* He opens the yellow window, comes up behind the sill with his hat on, and tips it to whoever looks. */
+function tenant(t) {
+  if (t < 23.8) return;
+  const open = back((t - 23.8) / .45);
+  for (const [hinge, s] of [[-640, -1], [-200, 1]]) {
+    const out = hinge + s * 110 * open;
+    line([[hinge, 1020], [out, 960], [out, 1810], [hinge, 1750]], INK, 18, 1, 'rgba(244,239,225,.92)', true);
+    line([[hinge, 1385], [out, 1385]], INK, 10);
+  }
+  const up = back((t - 24.1) / .55), tipping = bump(t, 26.3, 1.1) + bump(t, 28.5, 1);
+  g.save(); g.beginPath(); g.rect(0, 0, 1080, sy(1000)); g.clip();
+  man(-420, 1, t, { us: 1, jump: mix(-850, 40, up), lift: 330 * tipping, mouth: 'smile' });
+  g.restore();
+  line([[-670, 1000], [-170, 1000]], INK, 34);
+}
 /* Six of him, from the array on: the same gesture at the same moment, until some are mirrored. */
 function crowd(t) {
   const flips = [[1, 14.9, 3], [2, 19.3, 1], [3, 19.65, 5]];
-  const tap = ease((t - 11.3) / .3) - ease((t - 13) / .25), knock = bump(t, 11.65, .25) + bump(t, 12.05, .25) + bump(t, 12.45, .25);
-  const bow = ease((t - 17.15) / .35) - ease((t - 17.9) / .3), jump = bump(t, 15.6, .4) * 130;
+  const tap = ease((t - 10.3) / .3) - ease((t - 13) / .25), knock = [10.65, 11.15, 11.65, 12.05, 12.45].reduce((v, at) => v + bump(t, at, .25), 0);
+  const jump = bump(t, 15.6, .4) * 130;
   for (let i = 0; i < 6; i++) {
     const born = back((t - 8.95 - (i ? i * .17 : 0)) / .25);
     if (i && t < 8.95 + i * .17) continue;
@@ -234,16 +265,19 @@ function crowd(t) {
     p.lift = 260 * bump(t, 13.15, .75);
     if (t >= 14) p.sag = 35;
     if (turned) { p.sag = 0; p.mouth = t < 16.1 ? 'o' : 'smile'; p.jump = jump; }
-    if (pair) { p.lean = .15 * bow; p.lift = 420 * bump(t, 17.55, .9); }
+    if (pair) { p.lift = 340 * bump(t, 17.55, .9); p.outer = ease((t - 17.25) / .28) - ease((t - 18.42) / .25); }
     if (happy) { p.sag = 0; p.mouth = 'smile'; p.wave = ease((t - (pair ? 18.2 : 19.95)) / .3); p.lean = 0; }
     man(x, face, t, p);
   }
   if (t >= 14.6 && t < 16) for (let y = 0; y < 2100; y += 190) line([[1560, y], [1560, y + 100]], RED, 14);
   bubble('hello!', 1010, 1980, t, 16.15); bubble('hello!', 1590, 1980, t, 16.3);
-  star(1300, 1860, 170 * bump(t, 17.5, .5));
+  star(1300, 2030, 130 * bump(t, 17.62, .7));
 }
 window.frame = (t) => {
   g.save(); scene(t); g.restore();
-  if (t >= 28.2) { g.save(); g.globalAlpha = ease((t - 28.2) / .35); g.fillStyle = INK; g.beginPath(); g.roundRect(270, 540, 540, 112, 56); g.fill(); g.font = '62px "Archivo Black"'; g.fillStyle = YELLOW; g.textAlign = 'center'; g.fillText('moody.tools', 540, 619); g.restore(); }
+  if (t >= 26.8) {
+    g.save(); g.globalAlpha = ease((t - 26.8) / .35); g.fillStyle = INK; g.beginPath(); g.roundRect(530, 1262, 420, 96, 48); g.fill();
+    g.font = '48px "Archivo Black"'; g.fillStyle = YELLOW; g.textAlign = 'center'; g.fillText('moody.tools', 740, 1328); g.restore();
+  }
 };
 </script>

@@ -33,7 +33,7 @@ LINES = [
      "describe your dream house|in a chat; a cartoon tenant|tips his hat and *moves in*", {"size": 46}),
 ]
 """Each line's second, what is said, what is shown, and what differs in its caption."""
-KNOCKS = [(8.95 + i * 0.17, 76, 80 + i * 6) for i in range(6)] + [(8.62, 37, 70), (14.42, 37, 70), (11.68, 77, 90), (12.08, 77, 90),
+KNOCKS = [(8.95 + i * 0.17, 76, 80 + i * 6) for i in range(6)] + [(8.62, 37, 70), (14.42, 37, 70), (10.68, 77, 90), (11.18, 77, 90), (11.68, 77, 90), (12.08, 77, 90),
                                                                  (12.48, 77, 90), (15.6, 77, 80), (17.55, 76, 127), (17.55, 56, 100),
                                                                  (19.3, 76, 90), (19.65, 76, 100)]
 """Each knock's second, percussion key, and force."""

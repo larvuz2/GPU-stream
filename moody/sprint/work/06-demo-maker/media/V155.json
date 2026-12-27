@@ -10,7 +10,7 @@
   {"text": "The figure's poses, its line width and larger head, the house, the chips that name the tools, and the dance are the film's own drawing, not CADCraft's screen.", "source": "src/littleman/stage.html"}
  ],
  "cta": {"angle": "callback", "words": "Describe your dream house in a chat; a cartoon tenant tips his hat and moves in.", "at": 23.7},
- "cues": {"pencil draws the door": 0.0, "other plans": 3.6, "he sighs": 7.7, "Array": 8.95, "all six tap": 11.65, "hats lift": 13.15, "Mirror": 14.9, "hats collide": 17.55, "two more pairs": 19.3, "they go in": 20.7, "the window lights": 22.6},
+ "cues": {"pencil draws the door": 0.0, "other plans": 3.6, "he sighs": 7.7, "Array": 8.95, "all six tap": 10.65, "hats lift": 13.15, "Mirror": 14.9, "hats collide": 17.55, "two more pairs": 19.3, "they go in": 20.7, "the window lights": 22.6, "he opens it and leans out": 23.8, "he tips his hat": 26.3},
  "credits": ["Instruments and knocks: FluidR3 GM (MIT)", "Voice: Kokoro (Apache-2.0)", "CADCraft 0.20.1"],
  "seconds": 30.0,
  "sound": "draft",
