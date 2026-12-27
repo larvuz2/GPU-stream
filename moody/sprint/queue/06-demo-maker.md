@@ -75,6 +75,10 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 
 You wrote that the knock may sound like a tick, and nobody can hear it here: ask in the handoff for the Sound designer's fuller knock, if it still gives exactly 440 a second. **No tone is ever added.** Facts: L63.
 
+## V131 · One caption, while it is still cheap
+
+After V122. V131 is final, but not yet in Gus's feed: look first (`ledger.py titles`), and **if it is in there, leave it.** At 18.9 s it says "a photo too dark to see is often not empty". Our file has 16 bits, a phone's photo usually 8, so "often" is more than we know. Caption, voice if it is spoken, takeaway, and claim become **"a photo too dark to see can hide more than you think"**. Nothing else moves, not a frame. Then tell the Gatekeeper and the Sound designer in the handoff that this one line changed.
+
 ## V142 · The king and the cook
 
 **The next new card.** VectorCraft, Rotate, and a story whose proof the viewer can repeat by turning the phone. `stories-5.md` on `claude/sprint-12-scout`, 5, with its trial: the move works in the real app, and nothing but a turn is needed. A laugh at night from the palace kitchen; the king nails up the picture of a merry cook, "Wanted"; it slips off its nail, turns upside down, and is the king. Flour on him from the start, more each time, and nobody says so. Morning: the picture hangs on the bakery door, and he turns it like "Open" and "Closed".

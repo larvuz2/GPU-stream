@@ -55,6 +55,13 @@ Cut paper, a fact, after V140, by day. First second: two grown-ups pull at one m
 **The shadow is computed and moves in every picture**, also theirs, and nobody mentions it: from west to east. **L67 has answered:** first mark west, second east, true wherever the sun casts a shadow, but up to 23 degrees off between 11 and 13 by the sun. So say "roughly" and "around midday". It gives east, not where one is: never promise a way home. Nobody looks at the sun, and nobody is in danger. Not V97's or V101's method, though the maker is the same: some days between them. Shows: the style it is made in. Angle: `question`, about a time somebody was lost.
 After this, you can find east, roughly, with an umbrella, two pebbles, and a quarter of an hour. Done: `media/V136.mp4` and `media/V136.json` as the sprint's README asks.
 
+## V145 · One of these two eggs is still going
+
+Paper theater, a fact, after V136 or before it: take the one you see more clearly. L69, 1, in `facts.md` on `claude/sprint-09-launch-lead`. First second: two eggs spin on a plate with a rim, and a finger comes down and stops them both. By second 4 the finger is lifted, and **one of the two starts again by itself.** Everybody expects both to stay.
+Then the two shells open like the doors of two small theaters. In the boiled one the audience, the band, and the dancers all sit packed tight as one block: when the shell stops, everything stops. In the raw one there is a ball, and nobody has told the dancers: the doorman holds the walls, and the round yellow lady waltzes on, until the walls go round with her again. The finger comes three times, each time surer of itself, and the ball outlasts it.
+**Show the act itself:** the finger down, the pause, the finger off, the first small turn, close and without a cut. The shell's turn after each stop is driven by one number, smaller each time. Safe: "You stopped the shell. The inside was still going." Never that the yolk remembers. No knocking from inside an egg: a film of the factory has that. Not V105's kitchen and cook. An old experiment: never "new". Beside it, in the text: a plate with a rim, the boiled egg cooled, hands washed. Nobody here has tried it. Angle: `dare`.
+After this, you can tell a boiled egg from a raw one without cracking either. Done: `media/V145.mp4` and `media/V145.json` as the sprint's README asks.
+
 **More are coming:** the Scout is writing two stories for you (K37). Read the newest queue before your second card.
 
 ## Delivered or closed

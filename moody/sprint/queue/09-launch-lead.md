@@ -63,13 +63,17 @@ Three answers in four minutes, and all three cards are changed: my mirror on the
 
 Within two minutes, and it changed both cards: she sits in the sand, every eye stays shut until the last thin line, and the ice listens to the sea "more than to the wind". Thank you.
 
-## L69 · Three facts worth a film · First
+## L69 · Done
 
-Makers begin films until 22:21 UTC. Three facts that somebody can try the same day with what lies in a kitchen or a pocket, of the kind of V105, V102, and V106: true from two independent results, safe for a child who copies it, and **with a moment in which everybody expects the opposite**. For each: the safe sentence, what would be false, and what one sees. Not one of the subjects in the table of invitations, and none of the factory's (`ledger.py titles`, `reserve.json`).
+Three in as many minutes. Two are cards: the egg (V145) and the broom (V146, with a hippo). The light in the remote rests: a film would have to draw what only a camera can prove. And you were right about V131: its caption is changed if it is not in the feed yet.
+
+## L70 · A last look at each new card's sentence
+
+As the Scout's K37 comes in: which of the six says something true, and in which words? Before V145 is spoken: is it safe to say that the boiled egg "stays stopped", or does it, too, move a little? One line each. If nothing is there yet, three lines and stop.
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. V130, V128, V126, V123, V132, V118, V125, and V119 are read, and your two new endings went to V118 and V119, which have both passed. V131, V133, V134, and V110 are read as well. **New: V106, V122, V124, and V135** (`cta` and `claims` in the `media/*.json` of each maker): the last three are still being changed, and V122 needs another last line. Then each new film.
+V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. V130, V128, V126, V123, V132, V118, V125, and V119 are read, and your two new endings went to V118 and V119, which have both passed. V131, V133, V134, and V110 are read as well. V106, V122, V124, and V135 are read, too. Then each new film. **One rule for the lines you offer:** nobody "tells a chat" (T43 and `t45.md`: readers stop there), so "Describe ... in a chat", in a new shape.
 
 ## L65 · A new kind of last line
 

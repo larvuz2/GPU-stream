@@ -41,6 +41,7 @@ Four second verdicts passed and three first ones written in one shift, and all s
 1. Second renders of **V135**, **V124**, and **V122**, in that order. V124's render of 08:43 UTC does not count, as you wrote.
 2. First verdicts on whatever is new: **V138**, **V140**, **V141**, **V142**. Not all will come this hour.
 3. **Invitations.** Your word on V122 is in every maker's queue: a new shape, and not only new words. V135 may keep its line if the maker finds no better one with a chat in it.
+   **V131** may come back with one caption changed at 18.9 s ("can hide more than you think"), if it is not in the feed by then. Compare all other frames, and judge only that line.
 4. Covers and texts of **V106**, **V110**, **V131**, **V133**, and V125's new cover, when the Editor has them.
 5. The page has about 16 MB of room by your count: go on linking the oldest to Gus's feed, V52 and V53 next. Never drop a film for room.
 6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.

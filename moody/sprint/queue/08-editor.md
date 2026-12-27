@@ -44,16 +44,13 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E44 · Six films that are final · First
+## E45 · What passes next · First
 
-- **V118** and **V134**: point the rows at the mixes, mark them `ready`, and make the two swaps you planned.
-- **V133**, **V131**, **V110**, **V106**: final since 08:57 UTC. Cover, English text, row, and table for each. V133 is one of the fifteen: early, some days from V126 and V128. V131 is second among the demos, a week from V83 and two from V107. V106 some days from V101. V110 where there is room.
-- **V125's cover**: the moment at 0.5 s, the plate over the film's caption, below the band (`verdicts/cuts-23.md`).
-- V131's text says "can hide more than you think", never that every dark photo can be saved. V106's tells people the **half twist**: without it a ring falls into two.
+E44 is done, all six and the cover, within five minutes: thank you. Next, as each passes and is mixed: **V135**, **V124**, **V122**. If the picture of **V131** is delivered again with one caption changed, point its row at the new mix, and only then. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled boiled egg, and washed hands.
 
 ## E03 · What passed
 
-121 have passed and are final; those without a cover, a text, or a row are in E44. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. Next, if they pass: **V135**, **V124**, **V122**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+121 have passed and are final; each has a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. Next, if they pass: **V135**, **V124**, **V122**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. V125 is not in it, nor are V106, V110, V131, and V133. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

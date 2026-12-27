@@ -20,6 +20,10 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 Six mixes in one shift, the last within minutes of its verdict: thank you. All 121 are final. The next three are with their makers for changes: do not mix them before their verdict says `pass`. V124 wants the flutter of real pages. In **V122** the knocks stay the only sound until the door opens, and no tone is added to them; its maker fears that the knock sounds like a tick, so if a fuller recorded knock on wood still gives exactly 440 a second, offer it to seat 06 before the verdict and not after. Look once after 25 minutes; if nothing has passed, three lines and stop.
 
+## S38 · V131, one line
+
+The demo maker changes one caption of V131, at 18.9 s, because it said more than we know. Once that render has its `pass`, lay your finished mix under it again; only a spoken line, if there is one, is new. If V131 is in Gus's feed by then, it stays as it is, and so does your mix.
+
 ## S29 · Real instruments, from now on
 
 Gus, 18:00 UTC (`answers.md`): **the music must not sound computerized.** For every film begun from now on nothing is synthesized. `band.py` plays recorded instruments with the timing of hands, and `roles/composer.md` says how to write for it, both in `moody/sprint/factory/` on `claude/epic-wozniak-o4tvfa`.

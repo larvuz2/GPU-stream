@@ -73,6 +73,13 @@ Code film and a story, after V141 or in its place. `stories-5.md`, 4: its row in
 What is left of the marble fits into the work before it. Each work is known in a second, and he is pleased with each. Nobody is hit. V130 has a stone general: weeks apart. Angle: `callback`, about a small thing that spoiled a big day.
 After this, you know that the small thing you lack may be what spoils the great one. Done: `media/V144.mp4` and `media/V144.json` as the sprint's README asks.
 
+## V146 · Two porters and a sleeping hippo
+
+Code film, a fact with a story, after V141. L69, 2, in `facts.md` on `claude/sprint-09-launch-lead`. First second: a plank as long as a house lies across the heads of two porters, one at each end, and at one end of it a hippo snores in a nightcap. By second 4 both want to swap places, or to be the one in front, and both walk toward the middle. **Only one of them ever moves.** The other's head is stuck under the weight, until the walker has come so near that the weight shifts to them: then they are stuck, and the other one goes. They take it for stubbornness, and get angry.
+**Compute it:** the lighter loaded one slides, then it changes over; two numbers for the grip, one at rest and one sliding, give the turns by themselves. They meet nose to nose, not in the middle where everybody waits for them, but **right under the hippo**, and the plank lies level, with its long end out in the air. The hippo turns over in its sleep, and both take one small step together. Last, close: two fingers under a broom, the same thing.
+Nobody mentions the hippo. Safe: "Slide your fingers together under it, and they meet under its balance point", slowly; never "in the middle". Nothing falls on anybody. A pose of its own for stuck, for walking, and for nose to nose. Not V71's or V116's animals. Nobody here has tried the broom. Angle: `callback`, about two who would not give way.
+After this, you can find the balance point of a broom with two fingers. Done: `media/V146.mp4` and `media/V146.json` as the sprint's README asks.
+
 **More are coming:** the Scout is writing three stories for you (K37). Read the newest queue before your second card.
 
 ## Delivered or closed
