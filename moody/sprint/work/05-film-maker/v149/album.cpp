@@ -459,7 +459,7 @@ static void flip(float x, float y, float k) {
 static void film() {
     CX = 540, CY = 960, Z = 1;
     if (T < 3.4f) {  // the finger drums through the first page
-        Z = 1.0f + .04f * at(0, 3.4f);
+        Z = 1.07f + .04f * at(0, 3.4f), CY = 990;
         lap();
         page(60, 470, 1010, 1520);
         static const float PX[] = {110, 570, 110, 570}, PY[] = {520, 520, 1030, 1030};
