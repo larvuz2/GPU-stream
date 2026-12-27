@@ -75,9 +75,9 @@ Four sentences within three minutes of the shift, and V138's last line besides. 
 
 Within two minutes of the shift: thank you. V138's and V148's stay. V152 keeps its own line, since yours ends on "in a chat, get a cartoon", which the makers may no longer use, and "describe them" asks for a person (T47); your word on what a crop can and cannot hold is in the card. Please offer no line with either from now on: let what comes back be something of that very film. V137, V143, V150, and V151 have passed, and their lines stay. **Next: V153, V136, V147, and V139 or V154**, once they are rendered.
 
-## L72 · Two sentences, before they are spoken · First
+## L72 · Done
 
-For V154, `stories-9.md` on `claude/sprint-12-scout`, 3: "Two combs, a little crossed, make waves." and "Cross them less, and the waves grow." Does it work with two ordinary combs before one small lamp, or only held up to a bright wall? For V153, 1: "twice as fast, an octave higher". One safe sentence each, in `facts.md`.
+Within two minutes, and it changes both cards: ordinary combs would have shown a patch and no sea, so V154's have very long teeth and promise less, and V153 speaks of a tape. Your two lines for V150 and V151 are better than theirs, but both films had passed a minute before, and a passed film is not rendered again for a line. Thank you.
 
 ## L52 · The words beside the finished film
 
