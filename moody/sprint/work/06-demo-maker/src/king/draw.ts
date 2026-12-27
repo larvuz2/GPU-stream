@@ -6,9 +6,9 @@
 
 /**
  * Has the real VectorCraft draw one head that is a king one way up and a cook the other, export it, turn it with
- * `object.rotate`, and picture its window at each quarter of the half turn:
+ * `object.rotate`, and picture its window at every fifth degree of the half turn:
  * `node draw.ts <output folder> <address of \`npm run dev\` in moody/web>`. Writes `head.png` (800x1000,
- * transparent) and `ui0.png`, `ui45.png`, ... `ui180.png`.
+ * transparent) and `ui0.png`, `ui5.png`, ... `ui180.png`.
  *
  * Every feature has a second job half a turn round, about the page's middle (400, 500): the eyes stay eyes, the
  * brows become cheek lines, the forehead fold becomes a grin, and each nose is lined on its own lower side only.
@@ -80,9 +80,11 @@ writeFileSync(`${dir}/head.png`, Buffer.from(out.dataBase64, 'base64'));
 await run('object.group', { ids });
 await run('view.fitAll');
 await page.waitForTimeout(2500);
-for (let angle = 0; angle <= 180; angle += 45) {
-  if (angle) await run('object.rotate', { ids, angle: -45, origin: [400, 500] });
-  await page.waitForTimeout(900);
+// The task bar lies over the page's lower edge and the handles over the face.
+for (const toggle of ['window.taskBar', 'view.boundingBox', 'view.edges']) await run(toggle);
+for (let angle = 0; angle <= 180; angle += 5) {
+  if (angle) await run('object.rotate', { ids, angle: -5, origin: [400, 500] });
+  await page.waitForTimeout(angle ? 250 : 900);
   await page.screenshot({ path: `${dir}/ui${angle}.png` });
 }
 await browser.close();

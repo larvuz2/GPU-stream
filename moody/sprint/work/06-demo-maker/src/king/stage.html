@@ -16,13 +16,15 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
 const mix = (a, b, k) => a + (b - a) * k;
 const rnd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
-const INK = '#2a1c28', SKIN = '#f0b48c';
+/* When the sign turns: cook to king, and back, twice. */
+const SIGN = [22.45, 24.65, 26.4, 28.1];
+const INK = '#2a1c28', SKIN = '#f0b48c', LIGHT_OUT = 2.2;
 let D, head; const ui = {};
 window.load = async (d) => {
   D = d;
   const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = '/' + n; });
   head = await get('head.png');
-  for (const a of [0, 45, 90, 135, 180]) ui[a] = await get(`ui${a}.png`);
+  for (let a = 0; a <= 180; a += 5) ui[a] = await get(`ui${a}.png`);
 };
 function round(x, y, w, h, r, fill, line = 0) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } }
 function oval(x, y, rx, ry, fill, turn = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 7); g.fillStyle = fill; g.fill(); }
@@ -50,7 +52,7 @@ function flour(n) {
   }
 }
 /* The king, feet at (x, y): the drawing is his head, and `arm` lifts his right hand toward (hx, hy) in his own space. */
-function king(x, y, s, t, { hand = [170, 170], lean = 0, hop = 0, floured = 1 } = {}) {
+function king(x, y, s, t, { hand = [170, 170], lean = 0, hop = 0, floured = 1, turn = 0 } = {}) {
   g.save(); g.translate(x, y - hop); g.scale(s, s); g.rotate(lean); g.translate(0, -420);
   for (const k of [-1, 1]) { path(`M${k * 55} 320 L${k * 62} 400`, null, '#3a3f6b', 50); oval(k * 75, 408, 56, 24, INK); }
   path('M-105 30 Q-190 200 -190 330 Q0 375 190 330 Q190 200 105 30Z', '#c3303c', INK, 9);
@@ -59,7 +61,9 @@ function king(x, y, s, t, { hand = [170, 170], lean = 0, hop = 0, floured = 1 } 
   path('M0 90 V355', null, '#8f1f2c', 9);
   path('M-110 90 Q-190 170 -175 240', null, '#c3303c', 56); oval(-175, 250, 30, 30, SKIN);
   path(`M110 90 Q${(110 + hand[0]) / 2 + 60} ${(90 + hand[1]) / 2 + 40} ${hand[0]} ${hand[1]}`, null, '#c3303c', 56); oval(hand[0], hand[1], 32, 32, SKIN);
-  g.save(); g.translate(0, 60 - Math.max(0, Math.sin(t * 5)) * 3); face(0, -130, 330); g.restore();
+  const cook = (1 - Math.cos(turn)) / 2;
+  if (cook > .01) { g.globalAlpha = cook; path('M-80 120 Q0 160 80 120 L112 340 Q0 360 -112 340Z', '#fffdf6', INK, 7); path('M-108 215 Q0 235 108 215', null, INK, 7); g.globalAlpha = 1; }
+  g.save(); g.translate(0, 60 - Math.max(0, Math.sin(t * 5)) * 3); face(0, -130, 330, turn); g.restore();
   g.translate(0, 40); flour(floured);
   g.restore();
 }
@@ -80,16 +84,25 @@ function night(t) {
   path('M40 1550 V900 H180 V760 L260 640 L340 760 V900 H700 V720 L790 590 L880 720 V900 H1040 V1550Z', '#474a86', INK, 9);
   const lit = [[150, 980], [260, 800], [420, 980], [560, 980], [790, 760], [900, 980], [150, 1180], [900, 1180], [790, 990]];
   lit.forEach(([x, y], i) => round(x - 40, y - 55, 80, 120, 40, t > .7 + i * .13 ? '#ffd76a' : '#252954', 7));
-  // the kitchen window the laugh comes out of
-  const beat = 1 + .05 * Math.sin(t * 22);
-  round(370, 1160, 340, 300, 24, '#171430', 12);
-  path('M540 1165 V1455 M375 1310 H705', null, INK, 10);
-  for (const k of [-1, 1]) { oval(540 + k * 46, 1250 + Math.abs(Math.sin(t * 11)) * -12, 24, 24, '#fff'); oval(540 + k * 46, 1250 + Math.abs(Math.sin(t * 11)) * -12, 10, 10, INK); }
-  path(`M460 1340 Q540 ${1420 * beat - 20} 620 1340Z`, '#fffdf6');
-  [[470, 1090, -.3, -.2], [650, 1010, .2, .16], [420, 900, .6, -.1]].forEach(([x, y, at, turn], i) => {
-    const u = ease((t - at) / .25); if (u) text('HA!', x, y - 30 * ease((t - at) / 2), mix(50, 120 - i * 14, u), '#ffd166', 16, turn + Math.sin(t * 14 + i) * .06);
+  // the kitchen window the laugh comes out of: only a shadow, and then no light at all
+  const on = t < LIGHT_OUT;
+  g.save(); g.translate(540, 1460); g.scale(1.3, 1.3); g.translate(-540, -1460);
+  g.beginPath(); g.roundRect(370, 1150, 340, 310, 24); g.clip();
+  g.fillStyle = on ? '#ffc65c' : '#171430'; g.fillRect(370, 1150, 340, 310);
+  if (on) {
+    // shoulders, ears, head, and toque shake with each laugh
+    const shake = t < 2 ? Math.abs(Math.sin(t * 19)) * 16 : 0, dark = '#4a2a3c';
+    g.translate(540 + Math.sin(t * 13) * shake * .5, 1460 - shake); g.rotate(Math.sin(t * 9.5) * shake * .004);
+    path('M-145 40 Q-130 -75 0 -80 Q130 -75 145 40Z', dark);
+    oval(0, -112, 62, 58, dark); for (const k of [-1, 1]) oval(k * 64, -110, 15, 21, dark);
+    round(-50, -225, 100, 70, 8, dark);
+    oval(-44, -228, 44, 40, dark); oval(44, -228, 44, 40, dark); oval(0, -252, 52, 48, dark);
+  }
+  g.restore();
+  g.lineWidth = 14; g.strokeStyle = INK; g.beginPath(); g.roundRect(319, 1057, 442, 403, 30); g.stroke();
+  [[240, 1040, -.3, -.2], [830, 1000, .2, .16], [540, 830, .6, -.05]].forEach(([x, y, at, turn], i) => {
+    const u = ease((t - at) / .25) * (on ? 1 : 0); if (u) text('HA!', x, y - 30 * ease((t - at) / 2), mix(50, 120 - i * 14, u), '#ffd166', 16, turn + Math.sin(t * 14 + i) * .06);
   });
-  if (t > 1.5) { const u = ease((t - 1.5) / .3); g.save(); g.translate(790, 1010 + 100 * (1 - u)); face(0, 0, 190 * u); g.restore(); }
 }
 function kitchenWall(warm = '#5b4a7a') {
   g.fillStyle = warm; g.fillRect(-200, -200, 1500, 2300);
@@ -99,8 +112,17 @@ function kitchenWall(warm = '#5b4a7a') {
 }
 function alarm(t) {
   kitchenWall();
-  const u = ease((t - 2.8) / .3), stamp = Math.abs(Math.sin(t * 9)) * 26 * (t < 4.6);
-  king(540, 1500, mix(1.5, 1.7, ease((t - 2.8) / 3)) * mix(.9, 1, u), t, { hop: stamp, hand: [210, -30 + Math.sin(t * 9) * 30], floured: 2 });
+  const u = ease((t - 2.8) / .3), stamp = Math.abs(Math.sin(t * 9)) * 26 * (t < 4.1);
+  // one white hand on his coat already; then the spilled flour, a glare to the left, and one to the right
+  const look = ease((t - 4.1) / .3), side = t < 4.9 ? -look : mix(-1, 1, ease((t - 4.9) / .3));
+  king(540 + side * 50, 1470, mix(1.45, 1.6, ease((t - 2.8) / 3)) * mix(.9, 1, u), t,
+    { hop: stamp, lean: side * .1, hand: look ? [mix(210, 40, look), mix(-30, 130, look)] : [210, -30 + Math.sin(t * 9) * 30], floured: 1 });
+  round(100, 1455, 880, 46, 16, '#8a5a36', 9); for (const x of [150, 890]) round(x, 1500, 40, 250, 8, '#8a5a36', 8);
+  path('M150 1455 Q260 1395 340 1432 Q400 1410 460 1455Z', '#fffdf6', INK, 6);
+  for (let i = 0; i < 26; i++) oval(470 + rnd(i) * 420, 1450 + rnd(i + 9) * 14, 5 + rnd(i + 3) * 9, 4, '#fffdf6');
+  g.save(); g.translate(760, 1478); g.scale(.8, .5); oval(0, 0, 22, 26, '#fff'); for (let k = -2; k <= 2; k++) oval(k * 12, -36 + Math.abs(k) * 6, 6, 16, '#fff', k * .22); g.restore();
+  round(150, 1290, 130, 150, 34, '#e9d9b4', 8); text('FLOUR', 215, 1378, 27, INK, 0);
+  if (t > 4.2) text('?', 540 + side * 330, 700, 130 * ease((t - 4.2) / .25), '#ffd166', 18, side * .2);
 }
 function hammering(t) {
   kitchenWall();
@@ -137,13 +159,14 @@ function turning(t) {
 }
 function app(t) {
   g.fillStyle = '#17131f'; g.fillRect(0, 0, 1080, 1920);
-  const p = clamp((t - 16.3) / 3.3), a = Math.min(180, Math.floor(p * 5) * 45), img = ui[a];
-  // from VectorCraft's own window: its menu bar, the page large, and the panel with the angle
+  const p = clamp((t - 16.35) / 3.2), img = ui[Math.round(p * 36) * 5];
+  // from VectorCraft's own window: its menu bar, the whole page large, and the panel with the angle
   const k = img.width / 1500;
-  g.drawImage(img, 0, 0, 930 * k, 66 * k, 65, 460, 880, 880 * 66 / 930);
-  const z = 1 + .03 * (t - 16);
-  g.drawImage(img, 205 * k, 527 * k, 400 * k, 496 * k, 505 - 280 * z, 910 - 347 * z, 560 * z, 694 * z);
-  g.drawImage(img, 785 * k, 262 * k, 650 * k, 250 * k, 130, 1300, 750, 750 * 250 / 650);
+  g.drawImage(img, 16 * k, 16 * k, 964 * k, 62 * k, 65, 425, 880, 880 * 62 / 964);
+  const z = 1 + .028 * (t - 16);
+  // wider than the page: at a quarter turn the drawing is longer than the page is wide
+  g.drawImage(img, 174 * k, 520 * k, 454 * k, 505 * k, 505 - 302 * z, 870 - 336 * z, 604 * z, 672 * z);
+  g.drawImage(img, 785 * k, 262 * k, 650 * k, 250 * k, 130, 1250, 750, 750 * 250 / 650);
 }
 function bakery(t) {
   sky('#ffd3a0', '#ffeecb');
@@ -151,16 +174,20 @@ function bakery(t) {
   round(330, 620, 700, 900, 20, '#d98b5f', 10); round(330, 620, 700, 130, 20, '#a8432f', 10); text('BAKERY', 680, 718, 84, '#fff3d0', 0);
   round(460, 790, 440, 730, 16, '#7d4a32', 10);
   g.fillStyle = '#6b4632'; g.fillRect(-200, 1500, 1500, 600); path('M-100 1500 H1200', null, INK, 10);
-  // he goes on turning it, like Open and Closed, and the queue's hats go with it
-  const flips = [21.6, 24.7, 26.3], turns = flips.reduce((n, at) => n + ease((t - at) / .45), 0), a = Math.PI * turns;
-  const u = turns % 1;
+  // he goes on turning it, like Open and Closed, and his own head goes round with it
+  const turns = SIGN.reduce((n, at) => n + ease((t - at) / .45), 0), a = Math.PI * turns;
+  const u = turns % 1, cook = (1 + Math.cos(a)) / 2;
   path('M680 800 L580 880 M680 800 L780 880', null, INK, 7); nail(680, 800);
   poster(680, 1085, .7, a, 'OPEN');
-  king(260, 1520, .82, t, { hand: [mix(230, 290, Math.sin(Math.PI * u)), mix(-60, 30, Math.sin(Math.PI * u))], floured: 9, hop: 12 * Math.abs(Math.sin(t * 3.1)) });
+  // the cook beams and holds a loaf out; the king drops it and glares
+  const reach = [mix(215, 262 + 18 * Math.sin(t * 5), cook), mix(230, 10, cook)];
+  king(250, 1520, .82, t, { hand: reach, turn: Math.PI + a, floured: 6, hop: 22 * cook * Math.abs(Math.sin(t * 5)), lean: .07 * cook * Math.sin(Math.PI * clamp(1 - u)) });
+  if (cook > .5) { g.save(); g.translate(250 + reach[0] * .82, 1520 - (420 - reach[1]) * .82 - 22); g.rotate(-.15); oval(0, 0, 74, 40, '#d9984a'); for (const x of [-30, 4, 38]) path(`M${x} -24 l-14 26`, null, '#8a5a36', 9); g.restore(); }
+  else { g.save(); g.translate(440, 1490); g.rotate(.35); oval(0, 0, 66, 34, '#d9984a'); g.restore(); }
   // the queue takes its hats off when the sign turns into him, one after the other
   for (let i = 0; i < 3; i++) {
     const off = (at) => ease((t - at - i * .18) / .3);
-    const x = 500 + i * 180, coat = ['#3d7d6e', '#56599a', '#b9584f'][i], down = off(22.3) - off(25.1) + off(26.7);
+    const x = 500 + i * 180, coat = ['#3d7d6e', '#56599a', '#b9584f'][i], down = SIGN.reduce((n, at, j) => n + (j % 2 ? -1 : 1) * off(at + .25), 0);
     g.save(); g.translate(x, 1550 - 9 * Math.abs(Math.sin(t * 4 + i * 1.7))); g.scale(.7, .7);
     path(`M-80 0 Q-70 -250 0 -260 Q70 -250 80 0Z`, coat, INK, 9);
     g.save(); g.translate(0, -300 + 26 * down); oval(0, 0, 62, 66, SKIN); for (const e of [-22, 22]) oval(e, -5, 8, 10 - 7 * down, INK); path('M-20 28 q20 14 40 0', null, INK, 8); g.restore();

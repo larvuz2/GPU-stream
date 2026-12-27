@@ -12,7 +12,7 @@
 4. The cook: the same head turned, round nose, wide grin; on the poster in a brown wooden frame, "WANTED".
 5. Each nose is outlined on its own lower side only, so the other one reads as a knot in a brow.
 6. The palace at night is deep blue with windows that light one by one; the bakery morning is peach and warm.
-7. First second: a laugh out of a dark window, and the windows light.
+7. First second: a laugh out of a lit kitchen window, where only a shadow under a tall hat shakes; then the light goes out.
 8. Seen first: the laugh, then the king, then the poster. Flour grows on the king and nobody says so.
 9. VectorCraft's own window once, with the drawing turning.
-10. One gag: the baker's customers take their crowns off to the sign.
+10. One gag: at the bakery his own head turns with the sign, and the customers take their hats off to the king.

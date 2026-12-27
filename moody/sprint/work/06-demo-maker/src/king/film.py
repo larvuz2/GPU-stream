@@ -61,20 +61,21 @@ def played(folder: Path, name: str, program: int, notes: list[tuple[float, float
 
 def main(folder: Path) -> None:
     """Write the clock, the sound, and the film's description."""
-    laugh = [(a, 0.13, k, 110) for a, k in ((0.03, 67), (0.2, 65), (0.37, 64), (0.54, 62), (0.71, 60), (2.3, 67),
-                                            (2.45, 64))]
+    laugh = [(a, 0.13, k, 110) for a, k in ((0.03, 67), (0.2, 65), (0.37, 64), (0.54, 62), (0.71, 60), (1.45, 67),
+                                            (1.6, 64), (1.75, 62))]
     effects = played(folder, "laugh", 59, laugh, level=0.45)
     effects += played(folder, "windows", 8, [(0.7 + i * 0.13, 0.2, 72 + i, 60) for i in range(9)], level=0.16)
     blows = [(at, 0.2, 76, 127) for at in (6.9, 7.5, 8.1)] + [(3.0 + i * 0.35, 0.1, 41, 100) for i in range(5)]
     effects += played(folder, "blows", 0, blows, drums=True, level=0.5)
     slide = [(9.7 + i * 0.07, 0.1, 84 - i * 2, 90) for i in range(12)] + [(10.7, 0.4, 40, 115)]
     effects += played(folder, "slide", 75, slide, level=0.35)
-    turns = [(at + i * 0.06, 0.6, key + i * 4, 85) for at, key in ((12.3, 60), (13.7, 55), (14.8, 62), (21.6, 67))
+    turns = [(at + i * 0.06, 0.6, key + i * 4, 85) for at, key in ((12.3, 60), (13.7, 55), (14.8, 62), (22.45, 67), (24.65, 60), (26.4, 67), (28.1, 60))
              for i in range(6)]
     effects += played(folder, "harp", 46, turns, level=0.35)
     effects += played(folder, "clicks", 0, [(16.3 + i * 0.52, 0.1, 75, 100) for i in range(5)], drums=True, level=0.25)
-    hats = [(22.3 + i * 0.18, 0.3, 55 + i * 5, 100) for i in range(3)]
+    hats = [(at + 0.25 + i * 0.18, 0.3, 55 + i * 5, 100) for at in (22.45, 26.4) for i in range(3)]
     effects += played(folder, "hats", 45, hats, level=0.35)
+    effects += played(folder, "out", 0, [(2.2, 0.1, 37, 120)], drums=True, level=0.4)
     soundfile.write(folder / "effects.wav", effects, RATE, subtype="FLOAT")
     steps = [45, 52, 48, 52, 43, 50, 47, 50]
     plucked = [(2.8 + i * 0.42, 0.3, steps[i % 8], 66) for i in range(int((29.5 - 2.8) / 0.42))]

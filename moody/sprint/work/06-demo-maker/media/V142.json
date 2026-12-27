@@ -10,7 +10,7 @@
    "source": "src/king/draw.ts and src/king/stage.html"
   },
   {
-   "text": "One drawing, turned in VectorCraft. VectorCraft 0.24.1 drew it, turned it with object.rotate in four steps of 45 degrees, and the window's pictures are its own screenshots, cut to the menu bar, the page, and the transform panel. A sprint script drove it, not Moody's agent. Such reversible heads are an old art.",
+   "text": "One drawing, turned in VectorCraft. VectorCraft 0.24.1 drew it, turned it with object.rotate in 36 steps of 5 degrees, and the window's pictures are its own screenshots after each step, cut to the menu bar, the page with what reaches past it, and the transform panel, with the task bar, the selection box, and the edges hidden by the app's own commands. A sprint script drove it, not Moody's agent. Such reversible heads are an old art.",
    "source": "src/king/draw.ts"
   },
   {
