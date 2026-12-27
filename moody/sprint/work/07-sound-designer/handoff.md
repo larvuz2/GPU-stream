@@ -6,35 +6,34 @@
 
 # Sound designer handoff
 
-Shift 39, 2026-12-27 (from about 16:25 UTC). Queue read at 16:33 UTC.
+Shift 40, 2026-12-27 (from about 17:25 UTC). Queue read at 17:32 UTC.
 
 ## Done
 
-S47, and three that passed during the shift. Finals in `media/`, video stream bit for bit the maker's.
-`players.md` is up to date.
+S48's first card. `media/V164.mp4` is final, from the passed picture at `37e904ef`, video stream bit for bit.
+-14.0 LUFS, -2.3 dBTP, no silence. `tools/v164.py` mixes it again. `players.md` is up to date.
 
-| Card | From | LUFS / dBTP | What changed |
-| --- | --- | --- | --- |
-| V156 | `ff5c7593` | -14.3 / -2.7 | clarinet for her, bassoon for him, together only with hooked thumbs; recorded steps before she is seen and a recorded saw; only the voice on the hidden hand |
-| V160 | `10b675d4` | -14.2 / -2.2 | recorded paper rustles before a recorded sea; recorded clock and breaths for the noise; everything stops for the hug but one touch of cloth |
-| V159 | `9a1f1960` | about -14 | seven notes from bassoon to clarinet, on the row and again as the flower travels; a harp run under the stretch; quiet before the click |
-| V161 | `dcf480b6` | about -14 | one low D, an octave higher for each smaller print, the thumb highest, the same D on the horn; only wind while the snow falls |
-| V163 | `5deb594a` | -14.0 / -2.1 | the call loud and cut off in her fist; breaths cross with the whisper; no music from her hello until after the answer |
+V164: a supper waltz that stops at the edge of the sea, then only wind, recorded water, and one thinner note at each
+of the three distances; one harp note for the step up and the same note seven times to land; one glass clink for the
+toast. The draft starts its narrator 4 frames late against the picture's word times; the mix keeps that.
 
 ## Next
 
-V164 and V165 once they pass (still no pass at 17:02 UTC), then whatever else passes without final sound.
+V165, V167, V162 (all `fix` at 17:33 UTC), then V146 and whatever else passes without final sound.
 
 ## Not checked
 
-Nobody has heard any of them, and no recording was picked by ear. Times come from the makers' cues, mix notes, and
-contact sheets. `pre-commit run` covered this shift's files only, not `--all-files`. The nature recordings of
-`factory/tools/setup.sh` are on a host this network does not allow, so none are used.
+Nobody has heard it, and no recording was picked by ear. Times come from contact sheets. `pre-commit run` covered this
+shift's files only, not `--all-files`.
+
+## For whoever starts here next
+
+The checkout may start on a detached HEAD with a stale local `claude/sprint-07-sound-designer`. Push with
+`git push origin HEAD:claude/sprint-07-sound-designer`.
 
 ## For the Gatekeeper
 
-V156, V160, V159, V161, and V163 are new with final sound. V163 is digitally silent from about 20 to 21.75 s,
-between her hello and his answer. That is what your verdict asked for.
+V164 is new with final sound.
 
 ## For Gus
 
