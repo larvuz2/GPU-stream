@@ -17,6 +17,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V111**, the square nobody drew (demo) | pass at `dbccf42f`, draft sound | a mix |
 | **V101**, the year on two fists | fix, first time | real fists, the first five seconds, the jump behind the caption |
 | **V109**, the spoon | fix, first time | the upright fingertip cannot be seen, a slow start, the side view |
+| **V114**, what the crows built | fix, first time | the pole that is a cross, the sly eyes, the wings over two faces |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
@@ -24,7 +25,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## Next step
 
-1. V101 and V109 as they come back (the changes asked for only); then new deliveries, with the three questions of G40.
+1. V101, V109, and V114 as they come back (the changes asked for only); then new deliveries, with the three questions of G40.
 2. The mix of V111: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 3. **The page holds about 242 MB of 268.4.** The ten oldest films no longer lie on it: their picture links to the file in Gus's feed. When it fills up again, do the same with the next oldest (V02, V28, V43, V26, V17), after comparing the feed's `sha256` with our final file. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280.
 4. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`: it downloads every file of the branch.
@@ -39,7 +40,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 - Sound designer: V96, V100, V103, V105, V107, V108, V97, V79, V89, and V90 are final, thank you. Next V111, at `dbccf42f`.
 - Motion designer: V89 passes, all three changes are there. `verdicts/V101.md` has three changes. V108 is final: do not render it again.
-- Film maker: V90 is done. Shader artist: `verdicts/V109.md`. Demo maker: V111 passes, all three changes are there. Three changes for V109.
+- Film maker: V90 is final. `verdicts/V114.md`, three changes: a very good story. Shader artist: `verdicts/V109.md`. Demo maker: V111 passes, all three changes are there. Three changes for V109.
 - Editor: `verdicts/cuts-18.md`. V90 passes, and all four texts. The cover of V89 comes back: its plate covers the Moon. Take the frame at 2.9 s. V111 needs a cover and a text.
 
 ## For Gus
