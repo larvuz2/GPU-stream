@@ -6,7 +6,7 @@
 
 # The feed against the sprint
 
-Feed as updated 2026-12-27T00:21:21Z: 112 videos, 78 of them the sprint's. No seat writes to it. A file is compared by SHA-256, a text word by word.
+Feed as updated 2026-12-27T01:20:35Z: 115 videos, 81 of them the sprint's. No seat writes to it. A file is compared by SHA-256, a text word by word.
 
 ## Files that are not the newest
 
@@ -37,10 +37,9 @@ None.
 - V64 (Your rainbow is not my rainbow): 3 claims.
 - V69 (Fold it forty-two times): 4 claims.
 - V77 (The building that turned around with everybody inside): 7 claims.
+- V93 (The one that does not flicker): 2 claims.
 - V94 (Why a key has teeth): 1 claims.
 
 ## In the calendar and not in the feed
 
-- V102 (day 4, post 3)
-- V98 (day 14, post 1)
-- V93 (day 26, post 1)
+None.

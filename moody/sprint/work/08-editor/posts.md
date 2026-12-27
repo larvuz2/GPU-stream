@@ -1544,9 +1544,21 @@ Headline: the video's own words; no plate
 > Mira cuánto alcanza a girar y conoce la mesa del desayuno de una jirafa. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
 
-## Written ahead, for films still with the Gatekeeper
+## V105 · Try to break it in two
 
-Read each against the file that passes before its row is added.
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Why does spaghetti break into three?)
+
+> Bend a stick of dry spaghetti until it breaks. How many pieces?  
+> Almost never two. Watch the bend that cracks it again, then try it at dinner. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué el espagueti se rompe en tres?)
+
+> Dobla un espagueti crudo hasta que se rompa. ¿Cuántos pedazos salen?  
+> Casi nunca dos. Mira la curva que lo vuelve a quebrar y pruébalo en la cena. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
 
 ## V96 · The thunder is still on its way
 
@@ -1602,13 +1614,13 @@ Headline: the video's own words; no plate
 
 **English** (Shorts title: Make a mouse vanish with one eye)
 
-> Shut your left eye and look at the cat. The mouse can vanish.  
+> Shut your left eye and look at the cat's nose. The mouse can vanish.  
 > Then see where it goes, inside your own eye. Drawn in code.  
 > moody.tools  
 
 **Español** (título de Shorts: Desaparece un ratón con un solo ojo)
 
-> Cierra el ojo izquierdo y mira al gato. El ratón puede desaparecer.  
+> Cierra el ojo izquierdo y mira la nariz del gato. El ratón puede desaparecer.  
 > Luego mira dónde se mete, dentro de tu propio ojo. Dibujado con código.  
 > (El video está en inglés.) moody.tools  
 
@@ -1628,4 +1640,4 @@ Headline: the video's own words; no plate
 > En Samoa, después del jueves 29 de diciembre de 2011 llegó el sábado.  
 > ¿Y si tu cumpleaños era ese viernes? (El video está en inglés.) moody.tools  
 
-Check: For 30 December. Written before the film existed: cut any line it does not show.
+Check: For 30 December. Open a source for the two dates first: nobody has opened one.
