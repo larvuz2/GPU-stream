@@ -11,4 +11,4 @@ Takeaway, written first: after this, you know a way down from your high places: 
 7. Four balloons. Each gift is a hand that lets go and a hand that takes; then one step down, then stillness.
 8. The mender on the spire takes by the string; the girl reaches from her attic with both hands; the baker pays with a pretzel.
 9. A hand's width above the stones he holds out the red one; he lands; her chair is empty; he catches her by one shoe.
-10. Last: evening, he walks home; she floats at the end of his arm, drinking her coffee; the other balloons hang at three windows.
+10. Last: evening, he walks home with her at the end of his arm, drinking her coffee; the neighbors hold their balloons; the stork of the first picture steals the pretzel.

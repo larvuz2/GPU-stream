@@ -100,6 +100,7 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
         for beat in (1, 2):
             run("pizzicato", at + beat * 0.3, 0.01, "B3 D4", 0.26, 0.2)
     run("music box", 23.0, 0.45, "D5 G5 B5 A5 F#5 A5 G5 E5 G5 F#5 A5 D6 G5", 0.36, 0.7)
+    run("clarinet", 27.4, 0.14, "D5 E5 F#5 G5 D5", 0.4)  # the stork has the pretzel
     note("slow strings", 27.2, 1.8, ["G2", "D3", "B3", "G4"], 0.4)
     for instrument, notes in parts.items():
         b.play(instrument, notes)
@@ -110,7 +111,8 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
 
     hits = [("perc_swoosh", 0.55, 2.0, 0.0, -18), ("perc_swoosh", 0.8, 1.0, 1.0, -20), ("perc_swoosh", 0.6, 0.7, 8.0, -15),
             ("perc_swoosh", 0.55, 0.7, 11.7, -15), ("perc_swoosh", 0.5, 0.7, 15.1, -15), ("perc_snap", 0.5, 0.2, 19.05, -13),
-            ("perc_swoosh", 0.75, 1.4, 20.0, -18), ("perc_snap", 0.9, 0.15, 21.95, -9)]
+            ("perc_swoosh", 0.75, 1.4, 20.0, -18), ("perc_snap", 0.9, 0.15, 21.95, -9),
+            ("perc_swoosh", 0.8, 1.2, 26.3, -20), ("perc_snap", 1.1, 0.12, 27.35, -14)]
     for name, pitch, long, at, gain in hits:
         band.place(music, band.hit(name, pitch, long), at, gain)
 
@@ -158,7 +160,7 @@ def main() -> None:
             score(track, work, args.factory.resolve(), args.reader.resolve())
             encoder = subprocess.Popen(
                 ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                 "-i", str(track), "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-af", "loudnorm=I=-12.6:TP=-3.0:LRA=11,alimiter=limit=0.66:level=false",
+                 "-i", str(track), "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-af", "loudnorm=I=-13.4:TP=-3.0:LRA=11,alimiter=limit=0.66:level=false",
                  "-ar", str(RATE), "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "2600k", "-bufsize", "5200k",
                  "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                  "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(OUT)],

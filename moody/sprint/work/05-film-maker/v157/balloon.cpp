@@ -122,6 +122,7 @@ static void woman(V hip, V foot, V a, V b, const Face &fc, bool sitting, float l
     }
     arm(chest + V{-22, -10}, a, 1, RED, 58, .72f);
     arm(chest + V{22, -10}, b, -1, RED, 58, .72f);
+    for (V h : {a, b}) oval(h, 10, 9, SKIN, 2.5f);
     line(chest + V{0, -28}, hd + V{0, 30}, 11, 11, SKIN, 2.5f);
     oval(hd + V{8, -42}, 27, 24, HAIR, 3);
     oval(hd + V{0, -8}, 45, 46, HAIR, 3);
@@ -132,7 +133,13 @@ static void woman(V hip, V foot, V a, V b, const Face &fc, bool sitting, float l
     for (float k : {-1.f, 1.f}) oval(hd + V{k * 39, 16}, 5, 8, YELLOW, 2);
     V s = chest + V{0, -30};
     line(s + V{-22, 0}, s + V{22, 2}, 10, 10, TEAL, 3);
-    bend(s + V{18, 0}, s + V{78, -24 + 14 * std::sin(T * 5)}, s + V{132, 2 + 22 * std::sin(T * 5 + 1.6f)}, 11, TEAL);
+    V p = s + V{18, 0};
+    for (int i = 1; i <= 10; i++) {
+        float u = i / 10.f;
+        V q = s + V{18 + 116 * u, 24 * u * std::sin(T * 6 - u * 7) - 12 * u};
+        line(p, q, 10 - 6 * u, 9.4f - 6 * u, TEAL);
+        p = q;
+    }
 }
 static void cup(V c) {
     bend(c + V{14, -20}, c + V{30, -14}, c + V{12, -6}, 4, WHITE);
@@ -188,6 +195,10 @@ static void house(float x0, float x1, float top, C wall, C roof, float glow, boo
 }
 
 // The town under an open sky; `E` is how far the evening has come.
+static void pocketed(V f) {
+    pretzel(f + V{-27, -128}, .58f);
+    poly({f + V{-46, -122}, f + V{-8, -122}, f + V{-11, -96}, f + V{-43, -96}}, mix(MUSTARD, INK, .12f), 2.5f);
+}
 static void town(float E) {
     for (int y = 0; y < H; y++) {
         float wy = (y - 960) / Z + CY, k = smooth(200, 3200, wy);
@@ -232,7 +243,7 @@ static void landmarks(float E) {
         for (float x : {50.f, 210.f}) window({x, y}, 70, 100, E);
     window({190, 1500}, 156, 170, E);
     // the spire
-    box(850, 900, 1050, 1900, mix(rgb(0xd9c6a4), VIOLET, .2f * E), 4);
+    box(850, 900, 1050, GROUND, mix(rgb(0xd9c6a4), VIOLET, .2f * E), 4);
     poly({{826, 910}, {950, 520}, {1074, 910}}, SLATE, 4);
     oval({950, 1080}, 52, 52, CREAM, 4);
     line({950, 1080}, {950, 1046}, 4, 4, INK), line({950, 1080}, {976, 1092}, 4, 4, INK);
@@ -259,6 +270,10 @@ static void stand() {  // where the balloons came from: a pole with its strings 
     for (int i = 0; i < 6; i++)
         bend({190, 3216}, {230.f + i * 11, 3180 - i * 16 + 12 * std::sin(T * 5 + i)}, {268.f + i * 14, 3206 - i * 24 + 26 * std::sin(T * 4 + i * 2)}, 2.5f, INK);
     box(150, 3384, 232, 3400, WOOD, 3);
+    box(128, 3250, 252, 3346, CREAM, 4);
+    line({190, 3304}, {200, 3338}, 2.5f, 2.5f, INK);
+    oval({190, 3286}, 21, 26, RED, 3);
+    oval({182, 3277}, 5, 9, WHITE, 0, .6f, .5f);
 }
 static void chair(V seat, float dir) {
     oval({seat.x, GROUND + 4}, 66, 11, VIOLET, 0, .3f);
@@ -313,8 +328,10 @@ static void speed(V f, float since) {  // streaks above him as he drops
 /* Him and his balloons while he still holds some. Balloon `i` leaves at `GIVE[i]`: first his free hand draws its string
    out of the bunch toward the taker's hand, then the taker's hand closes on it and his falls open. */
 static const float GIVE[4] = {7.45f, 11.05f, 14.45f, 18.55f};
-static const V TAKER[4] = {{694, 800}, {332, 1470}, {708, 2302}, {610, 3148}};
-static float manX() { return 520 - 100 * smooth(15.1f, 15.8f, T); }
+static const V TAKER[4] = {{694, 810}, {332, 1486}, {704, 2320}, {652, 3184}};
+// The giver grips the string this far above the taker.
+static const V ABOVE{0, -60};
+static float manX() { return 520 - 40 * smooth(15.1f, 15.8f, T); }
 static void aloft(float kick, const Face &fc) {
     float x = manX();
     V f{x, feetY()};
@@ -324,7 +341,7 @@ static void aloft(float kick, const Face &fc) {
     float reach = 0;
     for (int i = 0; i < 4; i++) {
         float g = GIVE[i];
-        float k = ease(g - 1.1f, g - .25f) * (1 - ease(g + .1f, g + .45f));
+        float k = ease(g - 1.1f, g - .3f) * (1 - ease(g + .3f, g + .6f));
         if (k > 0) holding = i, reach = k;
     }
     // the hand above his head keeps the bunch; the other one gives
@@ -332,7 +349,7 @@ static void aloft(float kick, const Face &fc) {
     bool right = holding >= 0 && TAKER[holding].x > x;
     V give{0, 0};
     if (holding >= 0) {
-        give = mix(right ? b : a, TAKER[holding] + V{right ? -30.f : 30.f, 8}, reach);
+        give = mix(right ? b : a, TAKER[holding] + ABOVE, reach);
         (right ? b : a) = give;
     }
     V &up = bunch.x > x ? b : a;
@@ -349,11 +366,12 @@ static void aloft(float kick, const Face &fc) {
         else if (i < 3 || T < g + .2f) {
             V knot = mix(bunch, hand_at, out);
             if (T > g + .2f) knot = TAKER[i];
-            balloon(mix(mine, knot + V{side * 46, -250}, out), knot, COLS[i]);
+            if (T > g - .3f) knot = TAKER[i];
+            balloon(mix(mine, knot + V{0, -270}, out), knot, COLS[i]);
         }
     }
     if (any) fist_at(bunch);
-    if (holding >= 0 && T < GIVE[holding] + .1f) fist_at(give);
+    if (holding >= 0 && T < GIVE[holding] + .3f) fist_at(give);
 }
 
 static void film() {
@@ -361,14 +379,14 @@ static void film() {
     Face grump{1, -.55f, .8f, {0, .3f}}, happy{1, 1, -.4f, {0, 0}}, kind{1, .45f, -.2f, {0, 0}};
     V F{520, feetY()};
     if (T < 3.0f) {  // two shoes over a town; a stork looks him up and down
-        float out = ease(.8f, 2.6f);
-        cam(mix(V{525, F.y + 45}, V{520, F.y - 330}, out), mix(2.7f, 1.12f, out));
+        float out = ease(.25f, 1.5f);
+        cam(mix(V{505, F.y - 90}, V{520, F.y - 330}, out), mix(1.9f, 1.12f, out));
         town(0), landmarks(0);
         Face f = grump;
         f.look = {T < 2.2f ? -1.f : 1.f, T < 1.8f ? .6f : -.2f};
         aloft(.25f + .5f * ease(.0f, .2f) * (1 - ease(1.0f, 1.4f)), f);
         float s = T;
-        V c{190 + 170 * s - 16 * s * s, F.y + 105 - 70 * smooth(.9f, 1.9f, s)};
+        V c{250 + 140 * s + 95 * s * s, F.y + 150 - 90 * smooth(.9f, 1.9f, s)};
         stork(c, {.8f, -std::sin(PI * clamp01((s - .7f) / 1.4f))});
     } else if (T < 5.9f) {  // how far down his coffee is, and who waits with it
         if (T < 4.6f) cam({540, mix(1900.f, 1940.f, ease(3, 4.6f))}, mix(.5f, .515f, ease(3, 4.6f)));
@@ -422,53 +440,58 @@ static void film() {
         V bh{822, 2262};
         Face b = T < 14.5f ? Face{1, .5f, -.2f, {-1, 0}} : Face{.1f, 1, -.3f, {0, 0}};
         neighbor(bh, WHITE, rgb(0x6a4a3a), b, 2);
-        float pay = ease(13.5f, 14.2f);
-        V belly = mix(V{830, 2390}, TAKER[2], ease(14.0f, 14.4f));
-        arm(bh + V{-36, 62}, belly, 1, WHITE, 62);
+        V belly = mix(V{800, 2390}, TAKER[2], ease(14.0f, 14.4f));
+        arm(bh + V{-36, 62}, belly, 1, WHITE, 58);
         railing(690, 960, 2400);
         aloft(0, T < 14.5f ? Face{1, .2f, 0, {1, -.2f}} : Face{1, 1, -.5f, {.6f, .4f}});
         fist_at(belly);
-        // the pretzel goes from the baker's other hand to his
-        V pz = mix(V{874, 2350}, V{630, 2200}, pay);
-        if (T > 14.75f) pz = V{600, F.y - 150 - 30 * std::sin(PI * clamp01((T - 14.75f) / .4f))};
-        arm(bh + V{36, 62}, T < 14.75f ? pz + V{26, 18} : V{880, 2390}, -1, WHITE, 66);
-        if (T > 14.75f) arm(F + V{40, -200}, pz + V{-14, 24}, -1, MUSTARD);
-        pretzel(pz, 1);
-        fist_at(T < 14.75f ? pz + V{26, 18} : pz + V{-14, 24});
+        float toss = ease(14.6f, 15.05f);
+        V rest{884, 2330};
+        V pz = mix(rest, F + V{-27, -122}, toss) + V{0, -120 * std::sin(PI * toss)};
+        V hb = T < 14.6f ? rest + V{6, 24} : mix(V{820, 2250}, V{890, 2395}, ease(14.75f, 15.0f));
+        arm(bh + V{36, 62}, hb, -1, WHITE, 58);
+        pretzel(pz, 1 - .42f * toss);
+        fist_at(hb);
         speed(F, T - 15.1f);
     } else if (T < 19.6f) {  // a hand's width above the stones, one left, and only her
         cam({560, mix(3160.f, 3180.f, ease(16.5f, 19.6f))}, mix(1.6f, 1.72f, ease(16.5f, 19.6f)));
-        town(0), landmarks(0), stand();
+        town(0), landmarks(0);
         float want = ease(17.9f, 18.5f);
         V reach = mix(SEAT + V{-50, -60}, TAKER[3], want);
         Face her = T < 17.6f ? Face{1, .3f, 0, {-1, 0}} : Face{1.15f, .9f, -.4f, {-1, -.4f}};
-        cafe(true, reach, SEAT + V{-20, -50}, her, -.35f * want, true);
+        cafe(true, reach, SEAT + V{-20, -50}, her, -.55f * want, true);
         Face f = T < 17.0f ? Face{1, -.5f, .8f, {0, 1}} : T < 17.7f ? Face{1, -.2f, -.6f, {-.2f, -1}} : Face{1, .5f, -.2f, {1, .1f}};
         aloft(0, f);
-        pretzel(F + V{-92, -130}, .7f);
-        fist_at(F + V{-78, -140});
-        if (T > 18.75f) balloon(TAKER[3] + V{70, -250}, TAKER[3], RED), fist_at(TAKER[3]);
-        dust({420, GROUND}, T - 19.02f, 1);
+        pocketed(F);
+        if (T > 18.75f) balloon(TAKER[3] + V{20, -270}, TAKER[3], RED), fist_at(TAKER[3]);
+        dust({480, GROUND}, T - 19.02f, 1);
     } else if (T < 21.1f) {  // down at last; and her chair is empty
-        float pan = ease(20.0f, 20.5f);
-        cam(mix(V{450, 3200}, V{640, 3150}, pan), mix(1.75f, 1.55f, pan));
-        town(0), landmarks(0), stand();
-        cafe(false, {}, {}, {}, 0, false);
+        float pan = ease(19.85f, 20.2f);
+        cam(mix(V{450, 3200}, V{670, 3110}, pan), mix(1.75f, 1.45f, pan));
+        town(0), landmarks(0);
+        bool seated = T < 19.85f;
+        cafe(seated, SEAT + V{-50, -90}, SEAT + V{-20, -50}, Face{1.15f, .9f, -.4f, {-1, 0}}, 0, seated);
         Face f = T < 20.05f ? Face{1, 1, -.5f, {0, 1}} : T < 20.65f ? Face{1.2f, .9f, -.5f, {1, 0}} : Face{1.3f, -.1f, -.9f, {.7f, -1}};
         man(F, F + V{-92, -130}, F + V{84 + 20 * ease(20.6f, 20.9f), -140 - 60 * ease(20.6f, 20.9f)}, f, 0);
-        pretzel(F + V{-106, -120}, .7f);
+        pocketed(F);
         fist_at(F + V{-92, -130});
-        V shoes{690, mix(3240.f, 2790.f, ease(19.9f, 20.9f))};
-        if (T > 19.9f) woman(shoes + V{14, -150}, shoes, shoes + V{-40, -240}, shoes + V{92, -340}, Face{1, .6f, -.4f, {0, 0}}, false, .1f);
+        if (!seated) {
+            V foot{mix(790.f, 690.f, ease(19.95f, 21.1f)), 3380 - 300 * (T - 19.85f)};
+            V hip = foot + V{14, -150}, sip = hip + V{-54, -92}, hold = hip + V{78, -190};
+            balloon(hold + V{40, -240}, hold, RED);
+            woman(hip, foot, sip, hold, Face{1.2f, .6f, -.6f, {-.5f, -.6f}}, false, .1f);
+            cup(sip + V{-6, 8});
+            fist_at(hold);
+        }
     } else if (T < 23.0f) {  // he catches her by one shoe
         float c = ease(21.55f, 21.95f), jerk = T > 21.95f ? std::sin((T - 21.95f) * 16) * std::exp(-(T - 21.95f) * 5) : 0;
         float z = mix(1.25f, 1.55f, ease(21.9f, 22.3f));
         cam(mix(V{600, 2990}, V{610, 3000}, ease(21.9f, 22.3f)), z);
-        town(0), landmarks(0), stand();
+        town(0), landmarks(0);
         cafe(false, {}, {}, {}, 0, false);
-        V mf{420 + 130 * c, GROUND - 175 * std::sin(PI * clamp01((T - 21.55f) / .8f))};
+        V mf{480 + 130 * c, GROUND - 195 * std::sin(PI * clamp01((T - 21.55f) / .8f))};
         float held = ease(22.1f, 22.7f);
-        V foot = mix(V{690, 3010 - 130 * (min(T, 21.95f) - 21.1f) + 16 * jerk}, V{640, 3062}, held);
+        V foot = mix(V{690, 3010 - 130 * (min(T, 21.95f) - 21.1f) + 16 * jerk}, V{668, 3112}, held);
         V hip = foot + V{14, -150 - 10 * jerk};
         V hold = hip + V{78, -190};
         balloon(hold + V{40, -240}, hold, RED);
@@ -476,7 +499,7 @@ static void film() {
         woman(hip, foot, sip, hold, Face{1.2f, T < 21.95f ? .6f : 1.f, -.6f, {-.5f, T < 21.95f ? -.6f : 1.f}}, false, .1f);
         cup(sip + V{-6, 8});
         fist_at(hold);
-        V grip = mix(mf + V{90, -160}, foot + V{-6, -8}, c);
+        V grip = mix(mf + V{90, -160}, foot + V{-4, -22}, c);
         man(mf, mf + V{-90, -140 - 40 * c}, grip, Face{1.2f, T < 21.95f ? -.1f : 1.f, -.7f, {.6f, -1}}, T < 22.2f ? .2f : 0);
         fist_at(grip);
         if (T > 21.95f && T < 22.2f)
@@ -484,18 +507,24 @@ static void film() {
     } else {  // evening: home, with her at the end of his arm
         float go = (T - 23) / 6;
         V mf{760 - 330 * go, GROUND};
-        cam({mf.x + mix(130.f, 90.f, go), mix(2905.f, 2885.f, go)}, mix(1.48f, 1.56f, go));
+        cam({mf.x + mix(95.f, 60.f, go), mix(2945.f, 2925.f, go)}, mix(1.48f, 1.56f, go));
         town(1), landmarks(1);
         // the other balloons, each at somebody's window
-        const V at_[3] = {{230, 2850}, {870, 2800}, {460, 2790}};
+        const V at_[3] = {{262, 2752}, {824, 2806}, {600, 2900}};
         for (int i = 0; i < 3; i++) {
             V b = at_[i] + V{12 * std::sin(T * 1.6f + i), 8 * std::sin(T * 2.1f + i)};
-            window(at_[i] + V{-20, 180}, 80, 100, 1);
-            balloon(b + V{0, -20}, at_[i] + V{-20, 150}, COLS[i], 1);
+            balloon(b + V{-46, -200}, at_[i], COLS[i], 1);
         }
+        window({210, 2710}, 150, 180, 1);
+        neighbor({210, 2696}, BLUE, rgb(0x6a5a50), Face{1, 1, -.4f, {1, .5f}}, 0);
+        window({880, 2760}, 150, 180, 1);
+        neighbor({880, 2746}, rgb(0xd96f9a), rgb(0x8a3a22), Face{1, 1, -.4f, {-1, .5f}}, 1);
+        fist_at(at_[0]), fist_at(at_[1]);
+        line({600, GROUND}, {600, 2890}, 9, 6, IRON, 3);  // the lamp the third one is tied to
+        oval({600, 2874}, 18, 22, rgb(0xffd56a), 3);
         float step = std::sin(T * 7), bob = 6 * std::sin(T * 7 * 2);
-        V grip = mf + V{70, -350 + bob};
-        V foot = grip + V{2, 12};
+        V grip = mf + V{66, -322 + bob};
+        V foot = grip + V{2, 24};
         V hip = foot + V{26 + 10 * std::sin(T * 2.2f), -158};
         V hold = hip + V{84, -170};
         balloon(hold + V{46, -210}, hold, RED);
@@ -504,8 +533,14 @@ static void film() {
         woman(hip, foot, cp, hold, Face{sip > .6f ? .1f : 1.f, .7f, -.3f, {-.6f, .8f}}, false, .18f);
         cup(cp + V{-4, 8});
         fist_at(hold);
-        man(mf, mf + V{-70 - 14 * step, -130}, grip, Face{1, .9f, -.3f, {T > 26 && T < 27.6f ? .5f : -1.f, T > 26 && T < 27.6f ? -1.f : 0.f}}, 0, step, -1);
+        V pocket = mf + V{-27, -122};
+        man(mf, mf + V{-70 - 14 * step, -130}, grip, T > 27.4f && T < 28.3f ? Face{1.3f, -.2f, -.9f, {-1, -.7f}} : Face{1, .9f, -.3f, {-1, 0}}, 0, step, -1);
         fist_at(grip);
+        float come = ease(26.0f, 27.3f), away = ease(27.45f, 28.9f);
+        V beak = mix(mix(pocket + V{-560, -90}, pocket, come), pocket + V{-190, -370}, away);
+        stork(beak - V{92 + 74, -88 + 2}, {0, come < 1 ? .5f : -.3f});
+        if (T < 27.35f) pocketed(mf);
+        else pretzel(beak + V{4, 6}, .58f);
     }
 }
 
