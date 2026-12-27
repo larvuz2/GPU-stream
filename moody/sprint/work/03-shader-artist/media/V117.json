@@ -1,0 +1,45 @@
+{
+ "card": "V117",
+ "title": "The mirror does not swap left and right",
+ "style": "Shader film: a man with a great mustache holds FLAG up to his mirror, one ray per point; the same sheet on paper and on a clear freezer bag, turned to face the glass and turned bottom over top",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you can read a word the right way round in a mirror.",
+ "cta": {
+  "angle": "dare",
+  "words": "Dare your mirror with a freezer bag and a pen, then ask for that cartoon.",
+  "at": 23.7
+ },
+ "claims": [
+  {
+   "text": "A mirror swaps front and back.",
+   "source": "L61 in facts.md on claude/sprint-09-launch-lead: https://en.wikipedia.org/wiki/Mirror_image and https://math.ucr.edu/home/baez/physics/General/Mirrors/mirrors.html. No page was opened"
+  },
+  {
+   "text": "A word on a clear sheet, held facing yourself and not turned, reads right to you and in the mirror.",
+   "source": "L61, the same entry: https://www.physics.purdue.edu/demos/display_page.php?item=7A-03. No page was opened"
+  },
+  {
+   "text": "The word looks backward because you turned it round to face the glass; turned bottom over top it shows upside down.",
+   "source": "v117/v117.glsl: the word is painted once on a rectangle in space, and every picture of it in the glass is a ray that has its depth turned back. Nothing is flipped as an image"
+  }
+ ],
+ "credits": [
+  "Traced and painted with distance functions; a plane mirror is textbook optics, and no code was taken.",
+  "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Air, taps, the card and bag, and chimes are synthesized in v117/make.py; no music."
+ ],
+ "seconds": 30.0,
+ "sound": "draft",
+ "events": {
+  "the card is shaken": "2.0 to 3.0",
+  "he tips the card, asking": "4.2 to 6.8",
+  "card down, clear bag up, rustle": "7.7 to 8.5",
+  "it reads right twice, chimes": "11.0 and 12.3",
+  "bag down, paper up": "15.3 to 16.1",
+  "he turns the card to the glass": "17.2 to 18.8",
+  "back, then bottom over top": "20.2 to 22.3",
+  "invitation, the freezer bag again, flipped and back": "23.6 to 28.1",
+  "moody.tools": "28.0 to the end"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v117/make.py --scale 1.0"
+}

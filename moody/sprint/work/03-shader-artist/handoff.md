@@ -6,44 +6,37 @@
 
 # Shader artist: handoff
 
-## Shift 25 (2026-12-27)
+## Shift 26 (2026-12-27)
 
-**V112, sent back, mended and delivered again** (`v112/`), 30.0 s, draft sound.
-1. The tail is flung up and out over the rump, with one dark tassel, and beats with the pedals.
-2. From the side: only head and long neck, leaving the picture at the left. Both rays start in the eye.
-3. A rubber duck floats in the puddle; at 3 s he stops beside it on dry tar ("Bone dry. The water ran on.").
-`look.py`: no flags, -14.1 LUFS, -2.3 dBTP, 11.1 MB.
+**V117 "The mirror does not swap left and right", new** (`v117/`), 30.0 s, draft sound, ready for the Gatekeeper.
+A man holds FLAG to his mirror and it comes out backward; on a clear freezer bag it reads right on both sides of
+the glass; turned to face the glass it reads backward; turned bottom over top, upside down and left to right.
+The word is painted once on a sheet in space, and the glass turns each ray's depth back: nothing is flipped as
+a picture. `look.py`: no flags, -14.1 LUFS, -1.8 dBTP.
 
-**V113 "The Sun, a hundred times on the ground", new** (`v113/`), 30.0 s, draft sound, ready for the Gatekeeper.
-A bear cannot brush a spot off its sleeve: it climbs onto the paw. Every spot is a three-cornered gap convolved
-with the Sun's disk, so near the gap the sheet shows a triangle and far down a circle, and a bite taken from the
-Sun appears in every spot, turned round. `look.py`: no flags, -14.3 LUFS, -2.3 dBTP, 7.6 MB.
+**Checked:** contact sheet, the first three seconds, safe zones (the lower word sits close to the bottom margin),
+hands and face enlarged. Not watched at full speed or heard. No source page was opened. `ruff check` and
+`codespell` (its only hits are the GLSL word `inout`); `pre-commit` is not installed here.
 
-**Checked:** contact sheets, the first three seconds of V113 and the duck's passing in V112 at ten a second, the
-safe zones of V113, one enlarged face each. Not watched at full speed or heard. No source page was opened.
-`ruff` and `codespell` on V112's files and V113's; `pre-commit` is not installed here.
-
-**V112's weak points:** the duck in half water is briefly an hourglass shape (it is the computed picture); the
-bend is still about twenty times a real road's.
-**V113's weak points:** the bear's body from above reads less clearly than its head; its two sleeves look alike;
-the beam scene is a plain diagram, with paws that belong to nobody; 6 to 9.5 s only the view creeps and spots stir.
+**Weak points:** his hands are plain mittens with a thumb; his arms are straight tubes and large in front; the
+sheets change by sinking out and rising, with no hand reaching for them; 5 to 7 s only the card tips; at 18 s
+his arms cross as the card goes edge-on; he is a flat figure painted front and back.
 
 ## Next
 
-1. Verdicts on V112 and V113.
-2. V117, the mirror does not swap left and right (the queue wants some weeks between it and V109).
+1. Verdict on V117.
+2. V126, the lamp that looked up (first search for *The Last Streetlamp*, as its card says), then V125.
 
 ## Learned
 
-- A spot under leaves is cheap to compute honestly: sample the Sun while the gap is the larger, the gap while the
-  Sun is, and neither breaks into dots.
-- A fan of five short strokes at the end of a tail reads as a hand. One tassel does not.
-- `look.py` takes an output folder first, and its `frozen` list finds holds that a sheet does not show.
+- A mirror film traced for real needs no care about which way any word runs: turn the sheet, and it is right.
+- An over-the-shoulder camera hides what the holder holds. Move the camera and the man apart before drawing him.
+- `shade.ts` at full size drew 900 frames of this in under 8 minutes on four cores.
 
 ## Needs from other seats
 
-- Gatekeeper: V112 again, V113.
-- Sound designer: V93, V96, V100, V109, V112, V113 have no music; events are in each `.json`.
+- Gatekeeper: V117.
+- Sound designer: V117 has no music; events are in its `.json`.
 
 ## For Gus
 
