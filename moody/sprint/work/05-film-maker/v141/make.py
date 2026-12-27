@@ -106,7 +106,7 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
         note("harp", 15.2 + i * 0.09, 1.2, what, 0.45)
     note("slow strings", 17.4, 4.2, ["G2", "D3", "B3"], 0.26)
     tune(18.0, ["B4", "D5", "G5", "F#5", "D5", "A4"], "clarinet", 0.3)
-    note("harp", 20.4, 1.5, "D4", 0.45)
+    note("harp", 19.6, 1.5, "D4", 0.45)
     note("bassoon", 22.4, 0.8, "A2", 0.4)
     note("celesta", 23.0, 0.8, "E5", 0.3)
     waltz(23.6, SECONDS - 0.4, 0.45)
@@ -121,7 +121,7 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     knocks = [("perc_swoosh", 0.5, 0.8, at, -14) for at in (0.1, 2.1, 6.3, 7.9, 25.2)]
     knocks += [("perc_swoosh", 0.35, 1.6, 15.4, -11), ("drum_tom_mid_soft", 0.9, 0.3, 4.4, -12)]
     knocks += [("elec_blup", 1.0, 0.3, at, -20) for at in (9.4, 11.1, 12.3, 26.6, 28.0)]
-    knocks += [("perc_snap", 0.8, 0.15, 13.0, -18), ("perc_swoosh", 1.8, 0.2, 18.9, -18), ("elec_ping", 1.5, 0.3, 20.4, -22)]
+    knocks += [("perc_snap", 0.8, 0.15, 13.0, -18), ("perc_swoosh", 1.8, 0.2, 18.5, -18), ("elec_ping", 1.5, 0.3, 23.55, -22)]
     for name, pitch, long, at, gain in knocks:
         band.place(music, band.hit(name, pitch, long), at, gain)
 

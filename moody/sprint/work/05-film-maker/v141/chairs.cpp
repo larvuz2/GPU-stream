@@ -32,9 +32,10 @@ static C rgb(int h) { return {((h >> 16) & 255) / 255.f, ((h >> 8) & 255) / 255.
 static C mix(C a, C b, float t) { return {mix(a.r, b.r, t), mix(a.g, b.g, t), mix(a.b, b.b, t)}; }
 static std::vector<C> img(W * H);
 
-static float T = 0, CX = 540, CY = 960, Z = 1, K = 1;
+static float T = 0, CX = 540, CY = 960, Z = 1, K = 1, HK = 1;
+static V HA{870, 900}, HD{870, 900};
 static V O{0, 0};
-static V S(V p) { p = O + p * K; return {540 + (p.x - CX) * Z, 960 + (p.y - CY) * Z}; }
+static V S(V p) { p = O + p * K; if (HK != 1) p = HD + (p - HA) * HK; return {540 + (p.x - CX) * Z, 960 + (p.y - CY) * Z}; }
 static const C INK{.17f, .13f, .2f};
 
 // Fills a polygon given in screen pixels, four scan lines to a pixel.
@@ -138,8 +139,11 @@ enum Mood { GLAD, OPEN, SHUT };
 struct Pose {
     V hip, neck, lhand, rhand, lfoot, rfoot;
     float tilt = 0;
+    float rbow = 1;  // -1 drops the near elbow, so a hand comes to the mouth from below
     V look{0, 0};
     Mood mood = GLAD;
+    bool sat = false;  // knees and elbows are then as given, not reached for
+    V lknee{}, rknee{}, lel{}, rel{};
 };
 
 static void hand(V p, V from, C skin) {
@@ -197,14 +201,14 @@ static void person(const Pose &q, Who who) {
     float tall = len(q.neck - q.hip);
     for (int s : {-1, 1}) {  // legs
         V top = B(0, s * 26.f), foot = s < 0 ? q.lfoot : q.rfoot;
-        V knee = joint(top, foot, 100, s * -1.f);
+        V knee = q.sat ? (s < 0 ? q.lknee : q.rknee) : joint(top, foot, 100, s * -1.f);
         line(top, knee, 27, 21, who == HER ? skin : rgb(0x39405c), 3.5f);
         line(knee, foot, 21, 15, who == HER ? skin : rgb(0x39405c), 3.5f);
         oval(foot + V{s * 14.f, 6}, 32, 15, who == HER ? skin : rgb(0x3a2a30), 3);
     }
     auto arm = [&](int s) {
         V sh = B(tall - 26, s * 50.f), h = s < 0 ? q.lhand : q.rhand;
-        V el = joint(sh, h, 100, s * 1.f);
+        V el = q.sat ? (s < 0 ? q.lel : q.rel) : joint(sh, h, 100, s > 0 ? q.rbow : -1.f);
         line(sh, el, 24, 18, cloth, 3.5f);
         line(el, h, 17, 12, skin, 3.5f);
         hand(h, el, skin);
@@ -225,13 +229,13 @@ static void person(const Pose &q, Who who) {
 }
 
 // A kitchen chair whose seat's middle is at `p`, turned by `rot`; `face` mirrors the back.
-static void chair(V p, C c, float rot, float face = 1) {
+static void chair(V p, C c, float rot, float face = 1, float legs = 1) {
     V u = unit(rot), w{-u.y, u.x};
     auto P = [&](float x, float y) { return p + u * (x * face) + w * y; };
     C dark = mix(c, INK, .32f);
-    for (float x : {-74.f, 100.f}) line(P(x + 14, -4), P(x + 24, 180), 12, 10, dark, 3.5f);
-    for (float x : {-105.f, 68.f}) line(P(x, 16), P(x - 8, 205), 14, 11, c, 3.5f);
-    line(P(-112, 110), P(64, 110), 7, 7, dark, 3);
+    for (float x : {-74.f, 100.f}) line(P(x + 14, -4), P(x + 24, 180 * legs), 12, 10, dark, 3.5f);
+    for (float x : {-105.f, 68.f}) line(P(x, 16), P(x - 8, 205 * legs), 14, 11, c, 3.5f);
+    line(P(-112, 110 * legs), P(64, 110 * legs), 7, 7, dark, 3);
     for (float x : {-105.f, -12.f}) line(P(x, 6), P(x - 16, -214), 13, 11, c, 3.5f);
     line(P(-124, -205), P(-26, -205), 17, 17, c, 3.5f);
     line(P(-118, -130), P(-20, -130), 9, 9, c, 3);
@@ -287,11 +291,12 @@ static void diner(float wx, float wy, Who who, float drop, int seat, bool seated
     Pose q;
     q.hip = {0, 170}, q.neck = {-drop * 60, -40 + drop * 40};
     q.lhand = drop > .5f && !seated ? V{-190, -150} : V{-70, 70};
-    q.rhand = drop > .5f && !seated ? V{170, -170} : V{46 + chew, -6 + chew};
+    q.rhand = drop > .5f && !seated ? V{170, -170} : V{44, -12 + chew};
     q.lfoot = drop > .5f && !seated ? V{60, -110} : V{-60, 380};
     q.rfoot = drop > .5f && !seated ? V{190, -40} : V{60, 380};
     q.mood = drop > .5f && !seated ? OPEN : seated ? SHUT : GLAD;
     q.tilt = -drop * .3f + std::sin(T * 2) * .03f;
+    q.rbow = drop > .5f && !seated ? 1 : -1;
     person(q, who);
     if (drop > .5f && !seated) {  // the lunch goes up as he goes down
         oval({-40, -250}, 62, 16, CREAM, 3.5f, 1, -.5f);
@@ -382,6 +387,8 @@ static Pose standing(V f, float lean, float low) {
 // The street with his window, small, and her crossing toward it.
 static void crossing() {
     sky();
+    HK = T < 8.6f ? 1 : T < 12.2f ? 1.3f : T < 15.2f ? 1.55f : 1.8f;
+    HD = T < 8.6f ? V{855, 900} : T < 12.2f ? V{845, 900} : T < 15.2f ? V{830, 880} : V{790, 910};
     house(690, 1180, 640, PEACH, 870, 900);
     float drop = 0;
     int seat = 0;
@@ -390,6 +397,7 @@ static void crossing() {
     else if (T < 15.2f) seat = 3, drop = .35f + .1f * std::sin(T * 11);
     diner(870, 900, HIM, drop, seat, seat != 0);
     sill(870, 900, PEACH);
+    HK = 1;
 }
 
 static void leapfrog() {
@@ -525,46 +533,94 @@ static void table(V p, float s = 1) {
     box(p.x - 150 * s, p.y - 22 * s, p.x + 150 * s, p.y + 14 * s, rgb(0xb8794a), 4);
 }
 
-// Inside and close: his room, seen through the wide window, with the water below.
-static void arrive() {
-    // 17.4 to 21.5: she turns the chairs round, wipes one with her sleeve, and only then he sits
+// The room behind the wide window: wall, window, shelf, and floor.
+static void room() {
     box(-600, -600, 2600, 2600, ROOM, 0);
     for (int i = -3; i < 16; i++) box(i * 130.f, 200, i * 130.f + 44, 1600, rgb(0x744552), 0);
-    box(150, 430, 520, 800, SKY, 7);
-    box(322, 430, 346, 800, CREAM, 3), box(150, 600, 520, 624, CREAM, 3);
-    for (int i = 0; i < 3; i++) box(660 + i * 90.f, 560 - i * 16.f, 730 + i * 90.f, 640, i == 1 ? GREEN : OCHRE, 4);
-    box(630, 640, 960, 664, WOOD, 4);
+    box(150, 700, 520, 1070, SKY, 7);
+    box(322, 700, 346, 1070, CREAM, 3), box(150, 870, 520, 894, CREAM, 3);
+    for (int i = 0; i < 3; i++) box(660 + i * 90.f, 830 - i * 16.f, 730 + i * 90.f, 910, i == 1 ? GREEN : OCHRE, 4);
+    box(630, 910, 960, 934, WOOD, 4);
     box(-600, 1560, 2600, 2600, WOOD, 5);
     for (int i = 0; i < 9; i++) line({i * 260.f - 600, 1560}, {i * 330.f - 900, 2100}, 4, 4, INK, 0, .4f);
-    float turn = at(17.6f, 18.5f), wipe = at(18.5f, 18.7f) * (1 - at(19.4f, 19.6f)), sit = at(19.8f, 20.4f), hers = at(20.5f, 21.0f);
-    V lc{250, 1360}, rc{820, 1360};
+}
+
+// Somebody going from standing at `from` to sitting on the chair at `seat`, facing `way` (1 is rightward). `sit` runs
+// 0 to 1: hips onto the seat, back to the back, thighs level, shins down, feet on the floor, forearms toward the table.
+static Pose sitter(float from, V seat, float way, float sit) {
+    Pose q = standing({from, 1570}, 0, 0);
+    V hip = seat + V{-way * 40, -34}, knee = seat + V{way * 80, -28}, foot{seat.x + way * 92, 1556};
+    float sink = 14 * smooth(.75f, 1, sit);
+    q.hip = mix(q.hip, hip + V{0, sink}, sit);
+    q.neck = q.hip + V{-way * 12 * sit, -172};
+    q.lknee = mix(joint(q.hip, q.lfoot, 100, 1), knee + V{-way * 10, -6}, sit);
+    q.rknee = mix(joint(q.hip, q.rfoot, 100, -1), knee, sit);
+    q.lfoot = mix(q.lfoot, foot + V{-way * 26, -4}, sit), q.rfoot = mix(q.rfoot, foot, sit);
+    q.lel = q.neck + V{-way * 30, 108}, q.rel = q.neck + V{way * 24, 116};
+    q.lhand = mix(q.neck + V{-90, 150}, q.lel + V{way * 88, 8}, sit);
+    q.rhand = mix(q.neck + V{90, 150}, q.rel + V{way * 90, 14}, sit);
+    q.sat = true;
+    return q;
+}
+
+// Inside and close: she turns the chairs round, wipes one with her sleeve, and only then he sits.
+static void arrive() {
+    room();
+    float turn = at(17.5f, 18.2f), wipe = at(18.2f, 18.4f) * (1 - at(18.8f, 19.0f)), sit = at(19.0f, 19.6f), hers = at(19.3f, 19.9f);
+    float bite = at(20.9f, 21.3f);
+    V lc{250, 1426}, rc{830, 1426};
     V tb{540, 1350};
     table(tb);
-    chair(lc + V{0, -150 * std::sin(PI * turn)}, RED, turn * 2 * PI);
-    chair(rc + V{0, -110 * std::sin(PI * turn)}, BLUE, -turn * 2 * PI, -1);
-    // him
-    Pose h = standing({mix(920, 840, sit), 1570}, 0, 0);
-    h.hip = mix(h.hip, rc + V{0, -40}, sit), h.neck = h.hip + V{-30 * sit, -176};
-    h.lfoot = mix(V{920, 1556}, V{700, 1556}, sit), h.rfoot = mix(V{1000, 1556}, V{770, 1556}, sit);
-    h.lhand = h.neck + V{-90, 120}, h.rhand = h.neck + V{60, 120};
-    h.look = {-1, T < 19.8f ? .6f : 0}, h.mood = sit >= 1 ? SHUT : wipe > 0 ? OPEN : GLAD;
-    // her
-    float rub = std::sin(T * 18) * 55;
-    Pose g = standing({mix(470, 250, hers), 1570}, 90 * wipe, 40 * wipe);
-    g.hip = mix(g.hip, lc + V{0, -40}, hers), g.neck = g.hip + V{90 * wipe + 30 * hers, -176 + 60 * wipe};
-    g.lfoot = mix(V{420, 1556}, V{330, 1556}, hers), g.rfoot = mix(V{520, 1556}, V{410, 1556}, hers);
-    g.rhand = mix(g.neck + V{100, 120}, V{rc.x - 30 + rub, rc.y - 26}, wipe);
-    if (turn < 1) g.lhand = lc + V{60, -150 - 150 * std::sin(PI * turn)}, g.rhand = g.neck + V{150, -20};
-    else g.lhand = g.neck + V{-80, 130};
-    g.look = {1, wipe}, g.mood = hers >= 1 ? SHUT : GLAD;
+    for (float s : {-1.f, 1.f}) oval(tb + V{s * 84, -30}, 58, 14, CREAM, 3.5f);
+    bun(tb + V{-84, -52});
+    if (bite <= 0) bun(tb + V{84, -52});
+    chair(lc + V{0, -150 * std::sin(PI * turn)}, RED, turn * 2 * PI, 1, .63f);
+    chair(rc + V{0, -110 * std::sin(PI * turn)}, BLUE, -turn * 2 * PI, -1, .63f);
+    Pose h = sitter(930, rc, -1, sit);
+    h.look = {-1, T < 19.0f ? .6f : 0}, h.mood = bite >= 1 ? SHUT : wipe > 0 ? OPEN : GLAD;
+    if (bite > 0) {  // the first bite, the hand coming up from below
+        h.rhand = mix(h.rhand, h.neck + V{-44, -52 + std::sin(T * 14) * 5}, bite);
+        h.rel = mix(h.rel, h.neck + V{-90, 50}, bite);
+    }
+    Pose g = sitter(mix(470, 250, at(19.0f, 19.3f)), lc, 1, hers);
+    if (hers <= 0) {  // still on her feet: carrying, then wiping his seat
+        g = standing({mix(470, 640, wipe), 1570}, 70 * wipe, 40 * wipe);
+        g.rhand = mix(g.neck + V{100, 120}, V{rc.x - 30 + std::sin(T * 18) * 55, rc.y - 26}, wipe);
+        if (turn < 1) g.lhand = lc + V{60, -150 - 150 * std::sin(PI * turn)}, g.rhand = g.neck + V{150, -20};
+        else g.lhand = g.neck + V{-80, 130};
+    }
+    g.look = {1, wipe}, g.mood = bite >= 1 ? SHUT : GLAD;
     person(h, HIM);
     person(g, HER);
-    if (hers >= 1) for (float s : {-1.f, 1.f}) { oval(tb + V{s * 84, -30}, 58, 14, CREAM, 3.5f); bun(tb + V{s * 84, -52}); }
-    for (int i = 0; i < 9; i++) {  // drops off the wet chairs
+    if (bite > 0) bun(h.rhand + V{-22, -4});
+    for (int i = 0; i < 9 && T < 19.3f; i++) {  // drops off the wet chairs
         float p = std::fmod(T * 1.4f + hash(float(i)), 1.f);
         V from = i % 2 ? lc : rc;
-        oval(from + V{-90 + hash(float(i), 2) * 180, 40 + p * 160}, 5, 9, rgb(0xbfeee8), 0, 1 - p);
+        oval(from + V{-90 + hash(float(i), 2) * 180, 30 + p * 100}, 5, 9, rgb(0xbfeee8), 0, 1 - p);
     }
+}
+
+// The idea, seen being had: a look out at the neighbor, a look at each other, a look down at the table, and up it goes.
+static void idea() {
+    room();
+    float lift = at(23.65f, 23.9f);
+    V lc{250, 1426}, rc{830, 1426};
+    chair(lc, RED, 0, 1, .63f);
+    chair(rc, BLUE, 0, -1, .63f);
+    Pose g = standing({300, 1570}, 24 * lift, 20 * (1 - lift)), h = standing({780, 1570}, -24 * lift, 20 * (1 - lift));
+    V tb{540, 1350 - 90 * lift};
+    float grab = at(23.55f, 23.68f);
+    g.lhand = mix(g.neck + V{-100, 130}, tb + V{-170, 10}, grab), g.rhand = mix(g.neck + V{100, 130}, tb + V{-130, 24}, grab);
+    h.lhand = mix(h.neck + V{-100, 130}, tb + V{130, 24}, grab), h.rhand = mix(h.neck + V{100, 130}, tb + V{170, 10}, grab);
+    V gl = T < 23.25f ? V{1.3f, -.4f} : T < 23.5f ? V{1.2f, 0} : V{.8f, 1.2f};
+    V hl = T < 23.25f ? V{1.3f, -.4f} : T < 23.5f ? V{-1.2f, 0} : V{-.8f, 1.2f};
+    g.look = gl, h.look = hl;
+    g.tilt = T < 23.5f ? 0 : .12f, h.tilt = T < 23.5f ? 0 : -.12f;
+    g.mood = h.mood = T >= 23.65f ? OPEN : GLAD;
+    person(h, HIM);
+    person(g, HER);
+    table(tb);
+    if (lift < .5f) for (float s : {-1.f, 1.f}) oval(tb + V{s * 84, -30}, 58, 14, CREAM, 3.5f);
 }
 
 static void next_door() {
@@ -628,9 +684,10 @@ static void frame() {
     else if (T < 12.2f) cam = {600, 1080}, zoom = val({{8.6f, {1.06f, 0}}, {12.2f, {1.16f, 0}}});
     else if (T < 15.2f) cam = key({{12.2f, {570, 1070}}, {13.6f, {560, 1010}}}), zoom = val({{12.2f, {1.04f, 0}}, {15.2f, {1.12f, 0}}});
     else if (T < 17.4f) cam = {540, 1090}, zoom = 1.06f;
-    else if (T < 21.5f) cam = {540, 1210}, zoom = val({{17.4f, {1.05f, 0}}, {19.8f, {1.08f, 0}}, {21.5f, {1.14f, 0}}});
-    else if (T < 23.6f) cam = key({{21.5f, {330, 1050}}, {22.0f, {350, 1050}}, {22.9f, {740, 1000}}, {23.6f, {770, 990}}}), zoom = val({{21.5f, {1.2f, 0}}, {23.6f, {1.4f, 0}}});
-    else cam = key({{23.6f, {530, 1040}}, {27, {600, 1040}}, {30, {640, 1040}}}), zoom = val({{23.6f, {1.0f, 0}}, {30, {1.06f, 0}}});
+    else if (T < 21.8f) cam = {540, 1270}, zoom = val({{17.4f, {1.08f, 0}}, {19.6f, {1.14f, 0}}, {21.8f, {1.22f, 0}}});
+    else if (T < 23.0f) cam = key({{21.8f, {330, 1050}}, {22.05f, {350, 1050}}, {22.6f, {750, 1000}}, {23.0f, {770, 990}}}), zoom = val({{21.8f, {1.2f, 0}}, {23.0f, {1.4f, 0}}});
+    else if (T < 23.9f) cam = {540, 1240}, zoom = 1.12f;
+    else cam = key({{23.9f, {530, 1040}}, {27, {600, 1040}}, {30, {640, 1040}}}), zoom = val({{23.9f, {1.0f, 0}}, {30, {1.06f, 0}}});
     CX = cam.x, CY = cam.y, Z = zoom;
     if (T < 3.4f) first();
     else if (T < 5.4f) his_window();
@@ -638,8 +695,9 @@ static void frame() {
     else if (T < 12.2f) the_goose();
     else if (T < 15.2f) deep();
     else if (T < 17.4f) the_wave();
-    else if (T < 21.5f) arrive();
-    else if (T < 23.6f) next_door();
+    else if (T < 21.8f) arrive();
+    else if (T < 23.0f) next_door();
+    else if (T < 23.9f) idea();
     else set_out();
 }
 

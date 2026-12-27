@@ -20,16 +20,18 @@
   corner, pads on a stool. The locked pads are flat white ruled paper with a cover at each end; the side view is thin
   white sheets. Words, times, and length unchanged. -14.1 LUFS, -3.0 dBTP, 10.8 MB.
 - **V141**, new, 29.5 s: `v141/chairs.cpp`, `v141/make.py`, `v141/design.md`; renders in about a minute on 4 cores.
-  A girl crosses a flooded square on a red and a blue chair to a man who has none (he sits on air, then tries a bucket,
-  books, a melon): a goose paid with a bun, chair on chair, a wave; she turns and wipes the chairs, he sits; next door
-  somebody eats standing up, and the two set out with two chairs and his table. No boat. No words until the invitation.
-  Draft sound, -13.5 LUFS, -3.3 dBTP, 11.5 MB. Invitation (`callback`): "Ever hauled something silly across town?
-  Describe that trek in a chat; watch it animated." (`ledger.py check`: new).
+  A girl crosses a flooded square on a red and a blue chair to a man who has none; a goose, chair on chair, a wave; she
+  wipes a chair, he sits; next door somebody eats standing up, and the two set out with two chairs and his table. No
+  words until the invitation. Draft sound, -13.5 LUFS, -3.3 dBTP, 11.5 MB. Invitation (`callback`): "Ever hauled
+  something silly across town? Describe that trek in a chat; watch it animated." (`ledger.py check`: new).
+  The first verdict (`d6c165f6`) was `fix`, three changes, all made in this shift's last push: both sit side on, hold
+  it, then bite; the house is a step nearer and larger after each trouble; before the table leaves they look out, at
+  each other, and down, and lift it.
 
 ## Weakest parts of V141
 
-- The bucket, books, and melon in the far window are tiny on a phone.
-- 0.8 to 1.9 s she holds one pose with the blue chair up.
+- The idea of the table is 0.9 s long, and the two look seated while they have it.
+- The house comes nearer in jumps at 8.6, 12.2, and 15.2 s, not as one walk.
 - The chairs make a full spin when she "turns them round"; she never visibly fishes one out of the water.
 - His room is a plain wall above the two of them.
 
@@ -46,8 +48,9 @@
 - Sound designer, V124 once it passes: whoosh 4.9 and 12.2; a page lands every 0.25 s from 5.2 to 7.3; contacts light
   10.0 to 12.0; they stare 15.8; drop 17.1; pages lift every 0.31 s from 18.05 to 21.2; leap 22.1.
 - Sound designer, V141 once it passes: splash 0.0; blue chair down 2.1; he hits the floor 4.4; steps 6.3 and 7.9;
-  goose lands 9.3; bun 10.8; goose off 11.2 to 12.0; stack 12.3 to 13.0; wave 15.4 to 17.2; chairs spin 17.6 to 18.5;
-  wipe 18.6 to 19.5; he sits 20.3; table passed 24.2 to 25.2; step 26.3; red chair over 27.0 to 28.0.
+  goose lands 9.3; bun 10.8; goose off 11.2 to 12.0; stack 12.3 to 13.0; wave 15.4 to 17.2; chairs spin 17.5 to 18.2;
+  wipe 18.3 to 18.9; he sits 19.6 and she 19.9 (a chair creak, the first quiet sound); bite 21.2; neighbor 22.6; the
+  look 23.0 to 23.6; lift 23.7; table passed 24.2 to 25.2; step 26.3; red chair over 27.0 to 28.0.
 
 ## For Gus
 
