@@ -11,7 +11,7 @@ HERE = Path(__file__).parent
 CUES = {
     "soaked": ("soaked", 0), "then": ("then", 0), "message": ("message", 0), "nerves": ("nerves", 0),
     "narrow": ("narrow", 0), "like": ("like", 0), "and": ("and", 0), "poles": ("poles", 0), "out": ("out", 0), "message2": ("message", 1), "stops": ("stops", 0),
-    "smooth": ("smooth", 0), "do": ("do", 0), "hiccup": ("hiccup", 0), "blush": ("blush", 0), "sneeze": ("sneeze", 0),
+    "smooth": ("smooth", 0), "hiccup": ("hiccup", 0), "blush": ("blush", 0), "sneeze": ("sneeze", 0),
     "twice": ("twice", 0), "describe": ("describe", 0), "comes": ("comes", 0),
 }
 LINES = [
@@ -24,8 +24,8 @@ LINES = [
     (("like", 0), "like a tent with its poles pulled in."),
     (("out", 0), "Out of the water, the message stops."),
     (("the", 4), "The skin lies smooth again."),
-    (("do", 0), "Do you hiccup, blush, or sneeze twice?"),
-    (("describe", 0), "Describe yours in a chat."),
+    (("hiccup", 0), "Hiccup, blush, or sneeze twice?"),
+    (("describe", 0), "Describe your hiccups in a chat."),
     (("out", 1), "Out comes a cartoon."),
     (("open", 0), "Open moody.tools"),
 ]

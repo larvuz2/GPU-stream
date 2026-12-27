@@ -97,11 +97,6 @@
      "nth": 0,
      "off": 0
     },
-    "do": {
-     "word": "do",
-     "nth": 0,
-     "off": 0
-    },
     "hiccup": {
      "word": "hiccup",
      "nth": 0,
@@ -259,7 +254,7 @@
     "off": -2
    },
    "until": {
-    "word": "do",
+    "word": "hiccup",
     "nth": 0,
     "off": -5
    },
@@ -269,7 +264,7 @@
    "id": "c9",
    "kind": "caption",
    "at": {
-    "word": "do",
+    "word": "hiccup",
     "nth": 0,
     "off": -2
    },
@@ -278,7 +273,7 @@
     "nth": 0,
     "off": -5
    },
-   "text": "Do you hiccup, blush, or sneeze twice?"
+   "text": "Hiccup, blush, or sneeze twice?"
   },
   {
    "id": "c10",
@@ -293,7 +288,7 @@
     "nth": 1,
     "off": -5
    },
-   "text": "Describe yours in a chat."
+   "text": "Describe your hiccups in a chat."
   },
   {
    "id": "c11",

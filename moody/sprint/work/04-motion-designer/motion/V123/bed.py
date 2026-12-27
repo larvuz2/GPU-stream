@@ -31,7 +31,7 @@ def said(word: str, nth: int = 0) -> float:
 
 
 length = json.loads((HERE / "timing.json").read_text()).get("duration", words[-1]["e"]) + 1.6
-crew, out, smooth, ask = said("nerves") - 0.3, said("out") - 0.1, said("smooth") - 0.75, said("do") - 0.15
+crew, out, smooth, ask = said("nerves") - 0.3, said("out") - 0.1, said("smooth") - 0.75, said("hiccup") - 0.15
 TUNE = ("E4", "G4", "C5", "B4", "A4", "G4", "F4", "A4", "D5", "C5", "B4", "G4")
 band = Band(bpm=60, seed=123, room=0.3, loose=0.5)
 

@@ -674,7 +674,7 @@ def draw(t: float, at: dict) -> np.ndarray:
         (at["out"] - 0.1, draining, (540, 960)),
         (at["stops"] - 0.2, let_go, (540, 960)),
         (at["smooth"] - 0.75, smooth_hand, (540, 960)),
-        (at["do"] - 0.15, closing, (540, 1000)),
+        (at["hiccup"] - 0.15, closing, (540, 1000)),
     )
     i = max(k for k, (start, _, _) in enumerate(sets) if t >= start - 1e-9)
     start, scene, centre = sets[i]
