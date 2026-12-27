@@ -6,7 +6,7 @@
 
 # Calendar: two weeks, three posts a day
 
-88 videos are ready for Gus to watch and post (checked 2026-12-27, about 01:50 UTC): every card that has passed and has final
+88 videos are ready for Gus to watch and post (checked 2026-12-27, about 02:30 UTC; two more wait for their mix): every card that has passed and has final
 sound, but V37, V38, V39, and V41, which left the Gatekeeper's page. V82 is repaired and passed again;
 post only the file its row names, never an earlier copy. Nobody in the sprint can hear, so listen before posting.
 
@@ -29,6 +29,9 @@ post only the file its row names, never an earlier copy. Nobody in the sprint ca
 
 **30 December** (whatever day number it is): V108, the country that skipped a Friday, has the last row of the table. It
 goes first that day, and the third post of the day moves to the next open slot. It has passed and its sound is final.
+
+**3 January 2027**, a Sunday: V90, the alarm clock, whose last joke is that it is Sunday, goes first that day in the
+same way. Any later Saturday evening or Sunday does as well. It waits for its mix.
 
 | Day | Slot | Style | Card | Opening | File | Text | Networks | State | Leads to |
 |---|---|---|---|---|---|---|---|---|---|
@@ -109,6 +112,7 @@ goes first that day, and the third post of the day moves to the next open slot. 
 | 26 | 1 | shader | V93 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V93.mp4` | V93 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 26 | 2 | film or 3D | V66 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V66.mp4` | V66 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 27 | 1 | shader | V96 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V96.mp4` | V96 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 27 | 2 | motion | V89 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V89.mp4` | V89 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-animation/` |
 | 28 | 1 | shader | V81 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V81.mp4` | V81 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 29 | 1 | demo | V73 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V73.mp4` | V73 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 29 | 2 | film or 3D | V55 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V55.mp4` | V55 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -120,6 +124,7 @@ goes first that day, and the third post of the day moves to the next open slot. 
 | 49 | 1 | shader | V100 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V100.mp4` | V100 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 49 | 2 | demo | V72 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V72.mp4` | V72 | TikTok, Reels, Shorts, X | ready | `/ai-floor-plan-generator/` |
 | 30 Dec | 1 | motion | V108 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V108.mp4` | V108 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 3 Jan | 1 | film or 3D | V90 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V90.mp4` | V90 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-animation/` |
 
 V75 has day 6, post 3, early enough to say something about its invitation; V14 moved from there to day 19, and V20
 to day 23. V85, V87, and V88 reached the public feed, and so did V20, V86, and V91 (read at 22:25 UTC).
@@ -135,6 +140,8 @@ two within a week). The demos V103 and V91 are on days 7 and 8; V103 took V73's 
 those went to day 29. V96, which has rain, is on day 27, far from V82, V68, and V78. V79 is on day 35, two weeks from
 V53 and V77, which also move a building. V93 is on day 26, and V100, the other film of the Moon, on day 49, three weeks
 from V93 and V81. V107, the third or fourth demo, is on day 10 in V72's row, and V72 moved to day 49.
+
+V89, of the same cut paper as V79, V97, and V108, is on day 27, eight days before V79.
 
 **Before V99 is posted**, somebody should try what its invitation promises: a photo sent to a chat, and a video back.
 **Before V98 is posted**, somebody should try its office chair for a minute. V102's figure for the giraffe's table is a
@@ -174,7 +181,8 @@ is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
 Films begun since 26 December, 18:00 UTC end on a line of their own that invites the viewer to make a video by chatting.
 Once people have watched them, this table is where the angles are compared. V75 is on day 6, V92 on day 6, V85 on day 5, V82 and V91 on day 8, V86 and V87 on day 12, V99 on day 16,
 V102 on day 4, V98 on day 14, V93 on day 26, V88 and V95 on day 30, V94 on day 38,
-V103 on day 7, V105 on day 11, V96 on day 27, V79 on day 35, V97 on day 46, V108 on 30 December, V100 on day 49, and V107 on day 10.
+V103 on day 7, V105 on day 11, V96 on day 27, V79 on day 35, V97 on day 46, V108 on 30 December, V100 on day 49, V107 on day 10,
+V89 on day 27, and V90 on 3 January.
 
 | Film | Angle | Words |
 |---|---|---|
@@ -200,6 +208,8 @@ V103 on day 7, V105 on day 11, V96 on day 27, V79 on day 35, V97 on day 46, V108
 | V108 | question | "Which day would you skip? Tell a chat, and get it as a cartoon." |
 | V100 | dare | "What would you hide the Moon with? Ask a chat for that cartoon." |
 | V107 | callback | "Got an orange birthday photo? Ask a chat to film why." |
+| V89 | question | "Know two dates that feel wrong? Chat, and race them in a cartoon." |
+| V90 | dare | "Is your alarm meaner? Chat its worst morning into a cartoon." |
 
 ## The linked pages
 

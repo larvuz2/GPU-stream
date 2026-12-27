@@ -4,39 +4,41 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 23 (2026-12-27, from about 01:23 UTC)
+# Editor handoff, shift 24 (2026-12-27, from about 02:25 UTC)
 
-The calendar has a row for every passed video known at 01:45 UTC: 88, all ready.
+The calendar has a row for every passed video known at 02:30 UTC. All are ready but V89 and V90, which wait for
+their mixes.
 
 ## Done
 
-- **E03**: V108, V105, V96, V103, V79, V97, V100, and V107 have covers, texts (English and Spanish), and rows. All have
-  the Sound designer's final file. V108, V105, V96, V103, V79, and V97 were compared by MD5 with the maker's video
-  stream, as were V100 and V107: the same.
-- **V96**'s cover was sent back (middle of the flash) and is now the frame at 0.6 s. Its Spanish says "métete bajo
-  techo".
-- **E41**: V108 has the table's last row, "30 Dec".
-- Places: V103 day 7, V105 day 11, V107 day 10, V96 day 27, V79 day 35, V97 day 46, V100 and V72 day 49. V73 and V55
-  moved to day 29. Days 1 to 3 did not move.
-- **E36**: eight invitations added. `feed-check.md` and `post-next.md` rewritten from the feed.
+- **E03**: V89 and V90 have covers, texts (English and Spanish), and rows with the state "waits for its mix". V89 is
+  on day 27. V90 is on 3 January, a Sunday, listed by its date as V108 is. V90's cover plate hides the calendar, so it
+  does not give the ending away.
+- **Feed compared** (updated 02:21 UTC, by SHA-256): every film of ours there is the newest file, and every ready row
+  is in it, V79, V96, V97, V100, V103, V105, V107, and V108 among them.
+- **E37**: `post-next.md` links the feed. Its tool now lists a dated row above the nine, so V108's 30 December cannot
+  be missed; before, a dated row never reached that page. V72's cover already has its sentence.
+- **E36**: V89 and V90 added to the table of invitations.
 
 ## Next
 
-1. V89 and V90 when they pass: text, cover, row.
-2. V108 goes on 30 December. Its text's check says the two dates have no opened source.
-3. A cover is one frame of the delivered file: `ffmpeg -ss <at> -i <file> -frames:v 1 -q:v 2 media/<card>-cover.jpg`,
-   with the time in `specs/<card>.json`.
+1. When seat 07 delivers V89 and V90: set their rows to `ready`, take "its sound is still a draft" out of the two
+   checks in `posts.md`, and run `tools/post_next.py`.
+2. V101, V109, and V111 when they pass: text, cover, row. V101 in the first or last days of a month; V111 two weeks
+   from V88.
+3. Once V108 is posted, or 30 December has passed, pass `--after V108` to `post_next.py`.
 
 ## Not checked
 
 - Nobody has heard any video. No outside source and no live page of moody.tools was opened; the public feed was read.
-- Each new film was looked at as one frame every two seconds.
-- The covers of V100 and V107, and the texts of V100 and V107, have not been judged by the Gatekeeper.
-- `codespell` and `pre-commit` are not installed here and were not run. Only notes, specs, and covers changed.
-- The Spanish has not been read by a native speaker.
+- V89 and V90 were looked at as one frame every two seconds; their covers and texts have not been judged.
+- `pre-commit` ran on the changed files (ruff, codespell pass), not with `--all-files`: no code outside this folder
+  changed. The Spanish has not been read by a native speaker.
+- The feed's text differs from `posts.md` for V69 (Spanish), V72 (Spanish), and V77 (both): it is the feed's own
+  wording, which is what was cleared, and reads correctly. Nothing to do.
 
 ## For Gus
 
+- **30 December, three days from now: V108.** Open a source for its two dates first.
 - V97: try the trick on a phone before posting. V98: try the chair. V99: try what its last line promises.
-- V108 is for 30 December: open a source for its dates first.
 - Open the sources `feed-check.md` lists under "Sources nobody opened" before posting those films.

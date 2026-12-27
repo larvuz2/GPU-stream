@@ -6,7 +6,8 @@
     python3 moody/sprint/work/08-editor/tools/post_next.py [--after CARD,CARD,...]
 
 The feed is read and never written. `post-next.md` is read on a phone: the next nine posts of `calendar.md`, each a
-link to the feed's video and poster, its length, and what has to be checked first. `--after` names the cards Gus has
+link to the feed's video and poster, its length, and what has to be checked first. A row whose "Day" cell is a date, such as
+`30 Dec`, has no place in that count and is listed above the nine, so that its day is not missed. `--after` names the cards Gus has
 posted, which leave the page. `feed-check.md` compares every feed entry of the sprint with the files the sprint's
 branches hold, with `posts.md`, and with the sources its claims name.
 
@@ -56,15 +57,20 @@ NOTES: dict[str, tuple[str, str]] = {
     "V13": ("Facts", UNOPENED),
     "V32": ("Story", ""),
     "V05": ("Facts (math)", "Its sound is new: listen once before posting."),
+    "V108": (
+        "Facts and a story",
+        "Post it on 30 December. Nobody has opened a source for its two dates: open one first.",
+    ),
+    "V90": ("Story", "A Saturday evening or a Sunday: its last joke is that it is Sunday."),
 }
 
 
 def rows() -> list[dict[str, str]]:
-    """The calendar's rows that have a video, in posting order."""
+    """The calendar's rows that have a video, the numbered days in posting order, the dated ones where they stand."""
     found = []
     for line in (HERE / "calendar.md").read_text().splitlines():
         cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) == 10 and cells[0].isdigit() and cells[8] == "ready":
+        if len(cells) == 10 and cells[0][:1].isdigit() and cells[8] == "ready":
             keys = ("day", "slot", "style", "card", "opening", "file")
             found.append(dict(zip(keys, cells)))
     return found
@@ -118,14 +124,14 @@ def cards(videos: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return found
 
 
-def entry(number: int, row: dict[str, str], video: dict[str, Any]) -> list[str]:
-    """One post of the page: its links, its length, and its check."""
+def entry(heading: str, row: dict[str, str], video: dict[str, Any]) -> list[str]:
+    """One post of the page under its heading's prefix: its links, its length, and its check."""
     card = row["card"]
     kind, check = NOTES[card]
     lines = [
-        f"## {number}. {video['title']}",
+        f"## {heading}{video['title']}",
         "",
-        f"Day {row['day']}, post {row['slot']} · {card} · {video['seconds']:.0f} s · {kind}",
+        f"{when(row)}, post {row['slot']} · {card} · {video['seconds']:.0f} s · {kind}",
         "",
         f"**[Video]({video['url']})** · **[Poster]({video['poster']})**",
         "",
@@ -138,6 +144,11 @@ def entry(number: int, row: dict[str, str], video: dict[str, Any]) -> list[str]:
         )
         lines += [f"**Check first:** {check}{listed}", ""]
     return lines
+
+
+def when(row: dict[str, str]) -> str:
+    """A row's day as the pages name it: its number in the calendar, or its date."""
+    return f"Day {row['day']}" if row["day"].isdigit() else row["day"]
 
 
 def newest(card: str, row: dict[str, str] | None) -> dict[str, str]:
@@ -197,7 +208,7 @@ def check_feed(feed: dict[str, Any], calendar: list[dict[str, str]]) -> str:
         if count and not video.get("note") and not video.get("hold"):
             silent.append(f"- {card} ({video['title']}): {count} claims.")
     missing = [
-        f"- {card} (day {row['day']}, post {row['slot']})"
+        f"- {card} ({when(row)}, post {row['slot']})"
         for card, row in by_card.items()
         if card not in held
     ]
@@ -229,9 +240,11 @@ def main() -> None:
         feed = json.load(answer)
     held = cards(feed["videos"])
     calendar = rows()
-    coming = [
+    open_rows = [
         row for row in calendar if row["card"] not in posted and row["card"] in held
-    ][:HOW_MANY]
+    ]
+    dated = [row for row in open_rows if not row["day"].isdigit()]
+    coming = [row for row in open_rows if row["day"].isdigit()][:HOW_MANY]
     lines = [
         HEADER,
         "# Post next",
@@ -243,8 +256,10 @@ def main() -> None:
         "- Once posted, pin V53 and V27.",
         "",
     ]
+    for row in dated:
+        lines += entry(f"On {row['day']}: ", row, held[row["card"]])
     for number, row in enumerate(coming, 1):
-        lines += entry(number, row, held[row["card"]])
+        lines += entry(f"{number}. ", row, held[row["card"]])
     (HERE / "post-next.md").write_text("\n".join(lines).rstrip() + "\n")
     (HERE / "feed-check.md").write_text(check_feed(feed, calendar))
 

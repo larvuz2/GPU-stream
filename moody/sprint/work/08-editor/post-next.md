@@ -11,6 +11,14 @@ The next nine posts, in order, three a day. The order is a proposal: yours wins.
 - Listen before you post: nobody who made these can hear them.
 - Once posted, pin V53 and V27.
 
+## On 30 Dec: The country that skipped a Friday
+
+30 Dec, post 1 · V108 · 30 s · Facts and a story
+
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v108-the-country-that-skipped-a-friday.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v108-the-country-that-skipped-a-friday.jpg)**
+
+**Check first:** Post it on 30 December. Nobody has opened a source for its two dates: open one first.
+
 ## 1. The church that drove across town
 
 Day 1, post 1 · V53 · 28 s · Facts

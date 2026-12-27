@@ -1525,7 +1525,7 @@ Headline: the video's own words; no plate
 **Español** (título de Shorts: Cómo se voltea un gato en el aire)
 
 > Este gato está de cabeza y sin nada en qué apoyarse. Mira cómo cae.  
-> Luego te toca a ti, en una silla de oficina. Una caricatura dibujada con código.  
+> Luego te toca a ti, en una silla de oficina. Una caricatura dibujada con código. <!-- codespell:ignore te -->  
 > (El video está en inglés.) moody.tools  
 
 ## V102 · Butter side down
@@ -1673,3 +1673,40 @@ Headline: the video's own words; no plate
 > El pastel es blanco. ¿Por qué en el celular se ve naranja?  
 > Tu ojo descuenta la luz de la lámpara y la foto la guarda. Mira lo que hace un solo ajuste, el balance de blancos, en LightCraft. Una caricatura dibujada con código.  
 > (El video está en inglés.) moody.tools  
+
+## V89 · Cleopatra, on one rope of years
+
+Headline: Nearer the pyramid, or the Moon? / ¿Más cerca de la pirámide o de la Luna?
+
+**English** (Shorts title: Was Cleopatra nearer the Moon than the pyramid?)
+
+> The Great Pyramid, Cleopatra, the Moon landing. Which two are closer in time?  
+> Count the knots as two beetles race along one rope of years. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Cleopatra estaba más cerca de la Luna que de la pirámide?)
+
+> La Gran Pirámide, Cleopatra, la llegada a la Luna. ¿Cuáles dos están más cerca en el tiempo?  
+> Cuenta los nudos mientras dos escarabajos corren por una cuerda de años. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed; its sound is still a draft. Read against the `.json` and a frame every two seconds. Open a source for the three dates first: nobody has opened one. The film speaks its own invitation, so the post does not repeat it.
+
+## V90 · One minute to seven
+
+Headline: His job is to ring. He would rather not. / Su trabajo es sonar. Él preferiría no hacerlo.
+
+**English** (Shorts title: The alarm clock that did not want to ring)
+
+> At seven this alarm clock has to ring. Look how hard he tries not to.  
+> She looks so comfortable. Stay for the calendar. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: El despertador que no quería sonar)
+
+> A las siete este despertador tiene que sonar. Mira cuánto se resiste.  
+> Ella está tan a gusto. Quédate hasta el calendario. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Passed; its sound is still a draft. Read against the `.json` and a frame every two seconds. It is made to go out on a Saturday evening or a Sunday: the last joke is that it is Sunday. The cover hides the calendar. The film speaks its own invitation, so the post does not repeat it.
+
