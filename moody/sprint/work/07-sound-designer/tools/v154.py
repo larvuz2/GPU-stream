@@ -30,6 +30,8 @@ SECONDS = 28.0
 STOPPED = (0.76, 9.5)
 BARE = (21.95, 22.85)
 TOE = 22.3
+# the end of "apart" and of "moody dot tools" are soft, and the sea and music box would stand too close to them
+SOFT = ((16.0, -5.0), (27.0, -2.0))
 
 
 def silence(music: np.ndarray) -> np.ndarray:
@@ -87,7 +89,7 @@ def main(work: Path) -> None:
     music = silence(fit(maker.music(work), count))
     sounds = Foley(work)
     makeroom.OVER.append((TOE, sounds("impact-sounds/impactWood_medium_000", 1.1, 0.35) * 0.45))
-    deliver(work, "V154", voice, music + things(band, sounds))
+    deliver(work, "V154", voice, music + things(band, sounds), SOFT)
 
 
 if __name__ == "__main__":
