@@ -25,7 +25,7 @@ from foley import Foley
 from v139 import lay, stretch
 
 SEAT = "04-motion-designer"
-COMMIT = "db1be505"
+COMMIT = "fd5735a1"
 SECONDS = 27.43
 LEAD = 4 / 30
 # when each number comes up in the picture
