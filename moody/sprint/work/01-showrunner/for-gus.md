@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 30 (27 December, 08:26 UTC). A hundred and seventeen videos have passed; the target was forty. All of them have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 31 (27 December, 09:28 UTC). A hundred and twenty-one videos have passed; the target was forty. All of them have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,7 +16,7 @@ The [pricing page](https://moody.tools/pricing/) promises every new account one 
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 08:24 UTC.
+Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 09:24 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
@@ -39,6 +39,7 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 - **V90, the alarm clock, is best on a Sunday**, since its last joke is that it is Sunday. The calendar has it on 3 January.
 - **Films that state facts** rest on search results nobody opened. Open their links before they go out, V53 and V51 first, since they stand on day 1; the list is in [feed-check.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/feed-check.md).
 - **Listen before each one**: nobody here can hear.
+- **V123, the wrinkled fingers: post it under its text's title**, "It is your nerves that wrinkle your fingers". Its name in the feed still says "on purpose", and why fingers wrinkle is disputed.
 - [The next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) are a proposal, and yours wins; every row is in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md).
 - **Write the invitation beside the film in plain words, and say what moody.tools is.** None of the last eight test readers could; three guessed a mood tracker. In an earlier test, four readers, all machines, called the last lines of four new films unclear or gibberish: "Chat its wait into a cartoon". **Recommendation:** in your own post say "describe it in a chat", and pin one post that says in a sentence what Moody is. The films stay as they are, and new ones get a plainer line.
 - **One question.** The branch of the session that posts for you says: English only, one cut of each story, and a changed file needs a new yes from you. **Recommendation:** if that holds, write it into `answers.md`. We work that way already.
@@ -49,7 +50,7 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 
 The Product engineer has nothing to do until the pull request is open or `main` moves. Its shifts end within minutes, so this saves little.
 
-**Recommendation:** take `10-product-engineer` out of `seats` in `launch.json`, and put it back when you open the pull request. An hour ago I named the Scout here too. Leave it running: the makers can still draw a film an hour until 22:21 UTC, and need its stories. If you would rather use it for posts: five to ten X accounts in `x_handles`. Keep the New-user tester: this morning its readers found that nobody understood the haze in V126, which all of us had missed. A test account, one free and one with a plan, would give that seat a real day's work.
+**Recommendation:** take `10-product-engineer` out of `seats` in `launch.json`, and put it back when you open the pull request. Leave the Scout running: the makers begin films until 22:21 UTC, and need its stories. If you would rather use it for posts: five to ten X accounts in `x_handles`. Keep the New-user tester: this morning its readers found that nobody understood the haze in V126, which all of us had missed. A test account, one free and one with a plan, would give that seat a real day's work.
 
 ## 6. Yes or no to four additions to Moody's skills
 
@@ -80,7 +81,7 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
 
-**The newest, and near the top:** [V134](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V134.mp4), a wardrobe stuck in a doorway with somebody on each side, and [V118](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V118.mp4), a plant that leans the wrong way; V126, a street lamp that wants to see the stars, V132, a climber and somebody's washing, and [V128](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V128.mp4), a castaway whose bottles all come back. V126 and V132 are on the page.
+**The newest, and near the top:** [V133](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V133.mp4), a girl who pulls the plug out of the sea, at place 7; [V131](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V131.mp4), the friends in a photo too dark to see, our second-best demo; and [V106](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V106.mp4), a ring with one side that you can make at the kitchen table. From the hour before: [V134](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V134.mp4), a wardrobe stuck in a doorway with somebody on each side, and [V118](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V118.mp4), a plant that leans the wrong way; V126, a street lamp that wants to see the stars, V132, a climber and somebody's washing, and [V128](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V128.mp4), a castaway whose bottles all come back. V126 and V132 are on the page.
 
 **The best demo so far:** [V104](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V104.mp4), a giant and a doll in one room, until you walk three steps to the side. And new stories near the top: [V129](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V129.mp4), the man who builds a wall and then goes home, [V114](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V114.mp4), what the crows built, [V121](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V121.mp4), the suitcase that came first, [V127](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V127.mp4), the big hat in front, and [V116](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V116.mp4), the hill at the end of the rope.
 
