@@ -23,7 +23,7 @@ S47, and three that passed during the shift. Finals in `media/`, video stream bi
 
 ## Next
 
-V164 and V165 once they pass (`fix` at 16:46 UTC), then whatever else passes without final sound.
+V164 and V165 once they pass (still no pass at 17:02 UTC), then whatever else passes without final sound.
 
 ## Not checked
 
