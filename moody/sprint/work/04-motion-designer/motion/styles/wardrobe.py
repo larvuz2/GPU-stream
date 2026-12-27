@@ -321,7 +321,7 @@ def room(stage: Stage, t: float, shake: float, boots: float = 0.0, strain: float
 def offset(t: float) -> float:
     """How far the wardrobe stands from where it jammed."""
     x = 10 * bump(t, 0.55, 0.5)
-    x += keys(t, (6.7, 0), (7.1, 52), (8.3, 52), (8.55, -34), (8.9, 0))
+    x += keys(t, (6.7, 0), (7.1, 84), (8.3, 84), (8.55, -30), (8.9, 0))
     if TWO + 1.0 < t < THREE:
         x += 46 * math.sin((t - TWO - 1.0) * 3.6) * min(1.0, (t - TWO - 1.0))
     x += keys(t, (THREE + 1.4, 0), (THREE + 2.0, 30), (THREE + 2.5, -30), (THREE + 3.0, 8), (THREE + 3.4, 0))
@@ -484,9 +484,11 @@ def house_shot(stage: Stage, t: float) -> None:
         if sy < 330 - 0.42 * (610 - abs(sx - 610)) - 20:
             stage.flat(oval(sx, sy, 4, 4, n=8), (255, 236, 190), 0.5 + 0.5 * math.sin(t * 3 + k))
     cut(stage, [(-120, 330), (610, 30), (1200, 330), (1200, 385), (610, 95), (-120, 385)])
-    lamp(stage, 150, t, 3)
+    # The last joke: the grandmother sends the new armchair after them, and it will not go through.
+    chair = keys(u, (4.5, -20), (6.35, 268), (6.5, 236), (6.75, 262))
+    jolt = bump(u, 6.35, 0.6)
+    lamp(stage, 150, t, 3 + 26 * jolt)
     lamp(stage, 930, t + 1, 3, ROSE)
-    armchair(stage, -20)
     wx = 330
     # Seen open: the same wardrobe, its middle now lit from both rooms.
     wardrobe(stage, wx, t)
@@ -503,8 +505,6 @@ def house_shot(stage: Stage, t: float) -> None:
     cut(stage, rect(548, 576, 672, 614))
     floor(stage)
     # The grandmother in his new chair, the big grandfather on her side.
-    person(stage, -55, "gran", 1, -10, [(80, 110), (110, 70 + 20 * bump(u, 2.6, 1.2))], [(170, 0), (140, 0)], 100, shut=1.5 < u < 1.65, smile=1)
-    cup(stage, (30, FLOOR - 250 - 14 * bump(u, 2.6, 1.2)), t)
     person(stage, 1010, "gramp", -1, 2, [(30, 150), (100, 80 - 40 * bump(u, 4.4, 1.4))], [(40, 0), (-30, 0)], smile=1, rim=ROSE)
     cup(stage, (890, FLOOR - 340 - 40 * bump(u, 4.4, 1.4)), t + 2)
     # They walk in from both sides and meet in the middle, where she holds the cups and he pours.
@@ -512,17 +512,33 @@ def house_shot(stage: Stage, t: float) -> None:
     she = keys(u, (0.3, 930), (2.4, 660))
     lift = span(u, 2.3, 0.5)
     sip = span(u, 4.6, 0.6)
-    person(stage, he, "he", 1, 5, [(20, 150), (mix(90, 112, lift), mix(90, 74, lift))], walking(t, 0.8) if 0.3 < u < 2.2 else [(30, 0), (-40, 0)], 10, smile=1, rim=AMBER)
+    turned = u > 6.55
+    face = -1 if turned else 1
+    he += 46 * span(u, 6.35, 0.2)
+    person(stage, he, "he", face, -8 if turned else 5, [(20, 150), (mix(90, 112, lift), mix(90, 74, lift))], walking(t, 0.8) if 0.3 < u < 2.2 else [(30, 0), (-40, 0)], 10, smile=1, rim=AMBER)
     person(stage, she, "she", -1, mix(4, -4, sip), [(20, 150), (mix(96, 44, sip), mix(84, 10, sip))], walking(t + 0.4, 0.75) if 0.3 < u < 2.4 else [(30, 0), (-40, 0)], smile=1, rim=ROSE, shut=sip > 0.8)
-    px, py = he + mix(96, 114, lift), FLOOR - 250 - 180 + mix(96, 70, lift)
+    px, py = he + face * mix(96, 114, lift), FLOOR - 250 - 180 + mix(96, 70, lift)
     tip = 24 * bump(u, 2.9, 1.5)
-    cut(stage, place(oval(0, 0, 40, 32), (px, py), tip), AMBER, (236, 214, 186))
-    stage.line(place([(28, 0), (66, -28)], (px, py), tip), (236, 214, 186), 13)
+    cut(stage, place(oval(0, 0, 40, 32), (px, py), tip, face), AMBER, (236, 214, 186))
+    stage.line(place([(28, 0), (66, -28)], (px, py), tip, face), (236, 214, 186), 13)
     hand = (she - mix(96, 44, sip) * 0.93, FLOOR - 250 * 0.93 - 168 + mix(84, 10, sip) * 0.93)
     if 3.05 < u < 4.25:
         spout = place([(66, -28)], (px, py), tip)[0]
         stage.line(spline([spout, (spout[0] + 16, spout[1] + 6), (hand[0], hand[1] - 24)], closed=False), (255, 244, 214), 7)
-    cup(stage, (hand[0], hand[1] - 12), t)
+    cup(stage, (hand[0], hand[1] - 12 - 40 * jolt), t)
+    armchair(stage, chair)
+    if u < 4.2:
+        person(stage, -55, "gran", 1, -10, [(80, 110), (110, 70 + 20 * bump(u, 2.6, 1.2))], [(170, 0), (140, 0)], 100, shut=1.5 < u < 1.65, smile=1)
+        cup(stage, (30, FLOOR - 250 - 14 * bump(u, 2.6, 1.2)), t)
+    else:
+        push = span(u, 4.2, 0.4)
+        person(stage, chair - 142, "gran", 1, mix(0, 34, push), [(mix(30, 130, push), mix(150, 40, push)), (mix(40, 140, push), mix(150, 70, push))],
+               walking(t, 0.8) if u < 6.35 else [(-30, 0), (-90, 0)], smile=0 if turned else 1, shut=u > 6.6)
+    if jolt > 0:
+        for k in range(5):
+            a = math.radians(-160 + 35 * k)
+            p0 = (wx - 20 + 60 * math.cos(a), FLOOR - 390 + 60 * math.sin(a))
+            stage.line([p0, (p0[0] + 50 * jolt * math.cos(a), p0[1] + 50 * jolt * math.sin(a))], (255, 250, 230), 10, jolt)
 
 
 # ---- the cut ------------------------------------------------------------------------------------------------------
@@ -552,6 +568,9 @@ def draw(t: float) -> np.ndarray:
             cam = (keys(t, (TWO, 440), (TWO + 1.4, 462)), keys(t, (TWO, 950), (TWO + 1.4, 1010)), keys(t, (TWO, 1.05), (THREE, 1.07)))
         else:
             cam = (keys(t, (THREE, 430), (THREE + 1.6, 440)), 970, 0.97 + 0.008 * (t - THREE))
+        if THREE + 1.7 <= t < THREE + 3.2:
+            # One close look: two faces straining, and the crown grinding under the lintel.
+            cam = (390, 940, 1.75 + 0.06 * (t - THREE - 1.7))
         stage = Stage(*cam)
         his_shot(stage, t)
         shake = 14 * (bump(t, 0.55, 0.3) + bump(t, 8.5, 0.25))

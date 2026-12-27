@@ -57,7 +57,8 @@ for i in range(int((length - 21.7) / 0.4) - 1):
 band.play("nylon guitar", waltz, pan=-0.2, gain=-4)
 SONG = ("G4", "C5", "E5", "D5", "A4", "D5", "F5", "E5", "C5")
 band.play("accordion", [(21.75 + 0.8 * i, 0.74, SONG[i % 9], 0.35) for i in range(int((length - 22.9) / 0.8))], pan=0.2, gain=-8)
-band.play("music box", [(length - 1.5, 1.4, ["C5", "E5", "G5"], 0.4)], gain=-5)
+# The armchair sticks: the first push's bassoon once more.
+band.play("bassoon", [(28.05, 0.3, "G2", 0.6), (28.4, 0.7, "C2", 0.55)], gain=-3)
 music = band.render(length)
 
 talking = np.zeros(len(music))
@@ -82,6 +83,8 @@ total = mix(
     (hit("perc_snap2", 0.6, 0.6), 18.85, -13),
     (hit("perc_swoosh", 0.9, 0.6), 20.0, -13),
     (hit("perc_bell", 1.4, 0.8), 25.2, -21),
+    (hit("drum_tom_lo_soft", 1.1, 0.5), 28.05, -6),
+    (hit("drum_bass_soft", 1.0, 0.5), 28.07, -7),
 )
 soundfile.write(HERE / "bed.wav", total * (1 - 0.6 * talking)[:, None], RATE, subtype="FLOAT")
 # The renderer's ducking ends the music where the voice file ends, so the voice is padded to the film's length.

@@ -17,4 +17,4 @@ After this, you know where to look when something will not move: on the other si
 7. Three pushes: shoulder, back and heels, grandmother. Her shoes come with the second, boots with the third.
 8. Neither light nor frame points at the shoes; they stand in the strip of light past the wardrobe.
 9. He opens its door to sit; inside, the coats part on two faces.
-10. The house cut open: the wardrobe is the door, tea is poured in it, and the invitation is said.
+10. The house cut open: the wardrobe is the door, tea is poured in it, and the invitation is said. Then the armchair follows, and sticks.
