@@ -1,0 +1,36 @@
+{
+  "card": "V102",
+  "title": "Butter side down",
+  "style": "Film drawn in code, our own C++ painter: one world in centimeters with two tables to one scale, a slice as a slab turned in three dimensions, a scruffy dog, a giraffe at breakfast, and a dial that counts the turn",
+  "feature": "Films drawn in code",
+  "takeaway": "After this, you know that it is the table, not your luck.",
+  "claims": [
+    {
+      "text": "From your table, it usually has time for half a turn, so it usually lands butter down (a slow slide off the edge, not a knock or a toss).",
+      "source": "R. Matthews, European Journal of Physics 16 (1995) 172, and https://en.wikipedia.org/wiki/Buttered_toast_phenomenon, as L51 in the Launch lead's facts.md records them from search summaries; this seat opened neither."
+    },
+    {
+      "text": "From a table about three meters high, it comes all the way round.",
+      "source": "https://en.wikipedia.org/wiki/Buttered_toast_phenomenon, as L51 records it: a model and arithmetic; nobody has dropped one. The slice in the picture is drawn larger than life."
+    },
+    {
+      "text": "Tell a chat, get their cartoon.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat."
+    },
+    {
+      "text": "Open moody.tools",
+      "source": "The sprint's one line at the end."
+    }
+  ],
+  "cta": {
+    "angle": "swap",
+    "words": "Whose breakfast goes wrong at your house? Tell a chat, get their cartoon.",
+    "at": 20.75
+  },
+  "credits": [
+    "MuseScore General soundfont (MIT, parts CC0 and public domain); Sonic Pi samples (CC0); Kokoro voice (Apache-2.0); Archivo Black (OFL)."
+  ],
+  "seconds": 26.8,
+  "sound": "final",
+  "remake": "cd moody/sprint/work/07-sound-designer/tools && /opt/moody-tools/bin/python apart.py V102 <dir> && git -C /tmp/sprint show origin/claude/sprint-05-film-maker:moody/sprint/work/05-film-maker/media/V102.mp4 > <dir>/maker.mp4 && /opt/moody-tools/bin/python makeroom.py <dir>/maker.mp4 <dir>/bed.wav <dir>/voice.wav ../media/V102.mp4 7.9:-2"
+}

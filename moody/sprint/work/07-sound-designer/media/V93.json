@@ -1,0 +1,54 @@
+{
+  "card": "V93",
+  "title": "The one that does not flicker",
+  "style": "Shader film: a child on a roof, and a cutaway of two lights coming down through the air",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you can tell a planet from a star.",
+  "cta": {
+    "angle": "first-line",
+    "words": "Tell a chat: make me a film about the light over my roof.",
+    "at": 24.3
+  },
+  "claims": [
+    {
+      "text": "A star is so far that it is a point, and the moving air throws its light about. A planet is a small disk; the flickers of its parts even out.",
+      "source": "L45 in facts.md on claude/sprint-09-launch-lead: https://math.ucr.edu/home/baez/physics/General/twinkle.html and https://earthsky.org/astronomy-essentials/why-dont-planets-twinkle-as-stars-do/ (search summaries; no page was opened)"
+    },
+    {
+      "text": "Low stars flicker most: more air in the way.",
+      "source": "L45: https://en.wikipedia.org/wiki/Twinkling and https://record.umich.edu/articles/mystery-of-twinkling-stars-explained (search summaries)"
+    },
+    {
+      "text": "Find the one high up that does not flicker. It is probably a planet.",
+      "source": "L45. A planet can flicker too, low down in very unsteady air, so the line says high up and probably"
+    },
+    {
+      "text": "The threads, the eyes, and the two traces.",
+      "source": "v93/v93.glsl: an illustration, not to scale. The planet's 17 threads and the star's one are thrown by noise, and each eye is lit by the share of threads that land on it, so the steadiness is computed by that rule, not measured"
+    }
+  ],
+  "credits": [
+    "Painted with 2D distance functions; no code taken.",
+    "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+    "Music: vibraphone and viola. Sounds: MuseScore General soundfont (MIT, parts CC0 and public domain) and sonic-pi-samples (CC0), played by the factory's band.py; the breeze is filtered noise"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "events": {
+    "child points": "1.4 to 2.1",
+    "arm swings to the planet and back": "2.9 to 4.4",
+    "view tilts up into the air": "4.9 to 6.0",
+    "ring around the point": "6.3 to 9.0",
+    "star thread comes down": "7.4 to 9.0",
+    "planet and its threads arrive": "11.0 to 13.0",
+    "one thread lit": "14.0 to 16.1",
+    "view slides to the two paths": "16.1 to 16.7",
+    "paths drawn": "16.6 to 18.1",
+    "back to the roof": "19.3 to 20.2",
+    "ring around the planet": "21.0 to 25.6",
+    "invitation": "24.3 to 27.8",
+    "phone comes out and three lines are typed": "24.3 to 26.2",
+    "the phone shows the film": "26.4 to 26.9"
+  },
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/drawnbeds.py V93 <empty work folder>"
+}
