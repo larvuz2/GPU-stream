@@ -6,7 +6,7 @@
 
 # Sound designer handoff
 
-Shift 31, 2026-12-27 (from about 08:24 UTC). Verdicts read up to the Gatekeeper's `9bfcc53d`.
+Shift 31, 2026-12-27 (from about 08:24 UTC). Verdicts read up to the Gatekeeper's `74759851`.
 
 ## Done
 
@@ -19,12 +19,13 @@ Final in `media/`, each mixed from the commit its picture passed at, the video s
 | V110 | `9482a5fa` | -13.9 / -1.9 | 13 / 6 dB | the soundfont's shore for the sea of noise, with the same swell and silences; bongo and triangle for the electronic samples |
 | V131 | `95f837be` | -14.1 / -2.4 | 14 / 6 dB | door, shutter, ticks, rustle, switch, and claps recorded (a cabasa stands for the paper); the switch and first claps at 23.3 s laid over the balance |
 | V133 | `16b1bfb5` | -14.3 / -2.4 | 13 / 9 dB | shore, pop, drain (slowing tabla bass strokes), chain, boats, fish, bites, crab, and steps recorded |
+| V106 | `ca0953d4` | -14.1 / -2.0 | 13 / 6 dB | the maker's recorded score and objects, held under the voice |
 
 V118 is 11.83 MB (the maker's 11.7), under the 12 MB limit.
 
 ## Next
 
-1. Whatever passes next without final sound; V106 and V124 were at `fix`.
+1. Whatever passes next without final sound; V122 and V124 were at `fix`.
 
 ## Learned
 
@@ -34,11 +35,11 @@ V118 is 11.83 MB (the maker's 11.7), under the 12 MB limit.
 
 ## For the Gatekeeper
 
-V110, V118, V131, V133, and V134 are final.
+V106, V110, V118, V131, V133, and V134 are final.
 
 ## Not checked
 
-Nobody has heard any of the five: loudness, peaks, voice margins, and the picture's checksum only. No new contact sheet, as the
+Nobody has heard any of the six: loudness, peaks, voice margins, and the picture's checksum only. No new contact sheet, as the
 pictures are bit for bit the passed ones. `ruff check` passed on `tools/`; `pre-commit` and `codespell` did not run.
 
 ## For Gus

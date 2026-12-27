@@ -153,3 +153,4 @@ koto, oboe, viola, flute.
 | V110 | the maker's: harp, clarinet, slow strings, pizzicato, bassoon, upright bass, celesta; the soundfont's shore | 13 dB, 0 of 29 | final |
 | V131 | the maker's: celesta, pizzicato, clarinet, strings | 14 dB, 1 of 37 (6 dB, rounded down, at 4.0 s) | final |
 | V133 | the maker's: pizzicato, celesta, harp, clarinet, music box, slow strings; the soundfont's shore | 13 dB, 0 of 9 | final |
+| V106 | the maker's: pizzicato, clarinet, celesta, bassoon, harp, French horn, tremolo strings, xylophone | 13 dB, 1 of 41 (6 dB, rounded down, at 13.0 s) | final |
