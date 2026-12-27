@@ -1,0 +1,48 @@
+{
+  "card": "V137",
+  "title": "The tip in the empty cup",
+  "style": "Shader film: a painted café gag, and a traced view from the waiter's eye, with Snell's law at the water",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you can make a coin appear in an empty cup, with nothing but water.",
+  "cta": {
+    "angle": "dare",
+    "words": "Where do your coins vanish? Describe that spot in a chat, it gets a film.",
+    "at": 21.7
+  },
+  "claims": [
+    {
+      "text": "With the head kept still, a coin hidden behind the rim of a cup comes into sight when water is poured in, because the water bends the light; take the water away and it is hidden again.",
+      "source": "Snell's law, computed for every pixel in v137.glsl (cup 7 cm deep and wide, eye 44 degrees above the near rim, index 1.333); a classic classroom demonstration; L67 of the sprint checked the wording. No page was opened in this shift."
+    }
+  ],
+  "credits": [
+    "Drawn with distance functions and analytic ray tracing; no shader code was taken.",
+    "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+    "Instruments: the factory's band.py with the MuseScore General soundfont (MIT).",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 29.0,
+  "sound": "final",
+  "events": {
+    "he leans to the empty cup on the table, his open hand bouncing": "0 to 1.6",
+    "he straightens and frowns at her, hand still out": "1.6 to 2.0",
+    "she winks": "28.2",
+    "her jug comes in, water pours, the harp climbs": "3.5 to 10.0",
+    "the coin comes into sight": "about 5 to 8",
+    "she winks again": "10.3",
+    "the baster draws the water, the coin sinks out of sight": "17.7 to 20.0",
+    "the water goes to the flowerpot, the flower lifts": "20.6 to 21.7",
+    "invitation": "21.7 to 26.7",
+    "moody.tools": "26.9 to the end",
+    "cut from the side, the cup empty: the straight line, the cross": "12.0 to 13.1",
+    "water rises in the cut": "13.1 to 14.3",
+    "the bent ray, then where the coin seems to be": "14.3 to 16.4",
+    "he pours into two cups and peers": "23.2 to 24.6",
+    "the soup pot": "25.0 to 25.6",
+    "he hangs over the pot (a bong)": "25.9 to 26.4",
+    "he holds a hand out behind him": "26.6 to 27.0",
+    "she comes with the coin and lays it in his hand (a chime)": "26.7 to 27.8",
+    "he looks up at us": "27.85"
+  },
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v137.py <empty work folder>"
+}
