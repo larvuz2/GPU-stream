@@ -368,3 +368,13 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 **Keep apart:** V157 some days from V144, whose town and yard are painted alike. V139 some days from V138, V133, V128, and V141, which have the sea. V160 some days from V140 and V151, which have maps. V156 some days from V48, V61, V126, and V149. V136 some days from V105, V124, and V137, and V145 too: all are tricks to try. V158 two weeks after V153.
 
 **The brief of hour 42** can take the list above as it stands. If V156 or V160 is not through by 20:00 UTC, nothing changes.
+
+## Changed on 27 December at 15:43 UTC
+
+**V156 has passed and enters at place 8, so V116 leaves.** The order now:
+
+1. V27 · 2. V32 · 3. V71 · 4. V82 · 5. V68 · 6. V126 · 7. V133 · 8. **V156** (a bird with two owners) · 9. V153 · 10. V114 · 11. V157 · 12. V149 · 13. V129 · 14. V128 · 15. V105
+
+- When V160 passes, it enters at place 13, after V149, and V128 leaves.
+- **Next in line:** V116, V151, V144, V138, V139, V104, V148, and on as before.
+- V126 and V156 both have shadows on a wall: some days between them, whatever their places say.
