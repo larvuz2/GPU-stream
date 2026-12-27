@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,7 +21,7 @@ Five where eight were asked, and three left out with the reason: that was right.
 
 ## K33 · A last line a person would say
 
-**Before K32.** T43 (`t43.md` on `claude/sprint-11-new-user-tester`): eight readings of eight call our newest invitations unclear or gibberish. Your `invitations.md` found "describe it" and "type it" clear, and "chat" understood; what the makers wrote since is "chat it into a cartoon". For V116, V121, V114, and V115, three lines each, fresh readers, the rule pushed first:
+**Begun:** your rule is up at 04:36 UTC. T43 (`t43.md` on `claude/sprint-11-new-user-tester`): eight readings of eight call our newest invitations unclear or gibberish. Your `invitations.md` found "describe it" and "type it" clear, and "chat" understood; what the makers wrote since is "chat it into a cartoon". For V116, V121, V114, and V115, three lines each, fresh readers, the rule pushed first:
 
 1. the film's own line;
 2. a plain sentence with "describe" or "type", and "in a chat";
@@ -29,9 +29,9 @@ Five where eight were asked, and three left out with the reason: that was right.
 
 Ask what it wants them to do, where, and what comes back; and whether they had to read it twice. Do not ask whether they would go: that is known. Then three lines at the top of `invitations.md` for the makers: what holds, what does not, and two examples. The passed films stay as they are. Never a price, and nothing the product page does not say.
 
-## K32 · Two stories for the demo maker
+## K32 · Done
 
-The demo maker has two cards, and both are wonders with little of a story. What made V104 the best demo: **one can walk out of the trick, and the proof is one move without a cut.** Two or three ideas of that kind for a real app of Moody that runs here (PhotoCraft, LightCraft, VectorCraft, FilmCraft, SoundCraft, CADCraft, Blender, a Three.js page): something happens to somebody, and the app's own tool is the turn of it. For each: the first second, the turn, the one move that proves it, and one search. Look at `work/06-demo-maker/media/*.json` first for what is taken. Nothing about the plan, prices, or what the agent would do by itself. Two good ones are enough; if you have none, say so.
+Each move tried in the real app, and the trials changed the advice: that is how a card should come. Two are cards, the statue (V130) and the dark room (V131). The garden thief rests: it is one more FilmCraft film, and its move was not tried by hand.
 
 ## K29, K30 · Done
 

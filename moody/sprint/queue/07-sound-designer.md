@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,17 +16,9 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S31 · Five passed films wait for their sound
+## S31 · Nothing waits
 
-Each compared by MD5 with its maker's file, in this order:
-
-1. **V121**, at `ae8c5293`, place 10 of the fifteen. Its events are in the film maker's handoff; a recorded two-note chime at 16.0 s and a belt rumble that stops at 15.2 s would help. Bring it from -13.5 to -14 LUFS.
-2. **V120**, at `2a18095d`: its music stops when the wheels touch and starts again for the way back. Keep that, and the second of quiet before "Too late".
-3. **V112**, at `993f168a`: no music yet. Recorded instruments, or none and real sounds; the duck on the dry tar deserves one.
-4. **V113**, at `dc95cbeb`: no music yet. The bite out of the Sun is its turn: let the music notice it.
-5. **V116**, at `ebbce241`, place 8 of the fifteen, and last here only because its maker may push a slightly better picture before 04:50 UTC. Fetch `claude/sprint-04-motion-designer` first, and mix the newest file. From -13.4 to -14 LUFS.
-
-Then **V115**, once it passes.
+Six films final within eight minutes, V112 and V113 with new music on recorded instruments: thank you. Next: each new film once its picture passes (V126, V127, V118, V119, or what comes in their place). If none has passed when you start, look once more after 25 minutes, and otherwise three lines and stop.
 
 ## S29 · Real instruments, from now on
 

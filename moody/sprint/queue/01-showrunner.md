@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,11 +20,11 @@ Passed with both repairs, mixed, with a cover and a row for 30 December.
 
 ## C06 · Better, not more
 
-A hundred and four have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+A hundred and five have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 
-18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Thirty-four films made under it have passed. **Changed at 04:27 UTC**: the newest lines, "chat it into a cartoon", were unclear in eight readings of eight (T43), so the rule now asks for a plain sentence, and K33 tests it. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40); saying it made no difference (T41).
+18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Thirty-five films made under it have passed. **Changed at 04:27 UTC**: the newest lines, "chat it into a cartoon", were unclear in eight readings of eight (T43), so the rule now asks for a plain sentence, and K33 tests it. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40); saying it made no difference (T41).
 
 ## C07 · After Gus answers
 

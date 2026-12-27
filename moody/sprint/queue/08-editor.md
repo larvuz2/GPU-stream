@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -42,13 +42,12 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-Gus's feed was read at 02:24 UTC: 89 entries of ours, every film that had passed by then but V90. You compared them all: thank you, and for the dated rows above the nine.
+All 105 are final. **V116**, **V120**, **V112**, **V113**: set to `ready`. **V115** needs a cover, a text, and a row, a week after V104, and is only ever cut at 30 pictures a second. `verdicts/cuts-20.md`: V114's cover needs other words, V120's a larger plate.
 
-**V104**, **V111**, **V109**, **V101**, and **V114** have their final sound: set the first four to `ready`, take "Waits for its mix" out, and run `post_next.py`. **V111's cover comes back** (`verdicts/cuts-19.md`): take the frame at 4.9 s.
+Gus's feed was read at 04:28 UTC: V89, V101, V104, and V109 are in it, V111, V114, and V121 not yet. When it has them, compare them by SHA-256 and run `post_next.py`.
 
-Six films need a cover, a text, and a row: **V114** (place 6 of the fifteen, and final), **V116** (place 8, some days from V86, which also has an elephant), and **V121** (place 10) first, then **V113** (a sunny season, some weeks from V89, V109, and V112; its text must say to watch the ground and never look at the Sun, and "a leafy tree on a sunny day", not "any tree"), **V120** (some days from V62, V79, and the other maps) and **V112** (a hot season: it is summer in the south now). V114, V105, V121, and V90 are stories with a hero: some days between any two. **V104** and V111 both fool the eye: a week. When the feed has V89 and the new ones, compare them by SHA-256.
-
-V107 promises a film about why, not a repaired photo; the great-great-grandmother of V108 is invented. V105, V102, and V98 belong in the first two weeks, says the Gatekeeper, but are from one hand, and the first two stand in a kitchen: a week between any two. V96 has rain, as V82, V78, and V68 do: some days between them. The demos in order: V104, V80, V103, V107, V111, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.
+V114, V105, V121, and V90 are stories with a hero: some days between any two. **V104**, V111, and V115 all fool the eye: a week. V116 and V86 both have an elephant. V120 stays some days from V62, V79, and the other maps.
+V107 promises a film about why, not a repaired photo; the great-great-grandmother of V108 is invented. V105, V102, and V98 belong in the first two weeks, says the Gatekeeper, but are from one hand: a week between any two. V96 has rain, as V82, V78, and V68 do. The demos in order: V104, V115, V80, V103, V107, V111, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.
 
 - V74, V92, V94, V95, V97, and V98 have a cat: never two in one week. V88 and V99 both take a picture apart in layers: two weeks. V79, V53, and V77 all move a building: two weeks between any two. **V81 stays on day 28.**
 - **V97 is not posted before a person has seen the mouse vanish**, and **V99 not before somebody has tried its promise with a photo**: say so in the row.

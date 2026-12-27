@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,12 +36,7 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G49 · What comes back
 
-V113 and V116 passed within minutes of their delivery, and your answer about the hill was exact: thank you.
-
-1. **V115**, the two changes that are left.
-2. The mixes of **V121**, **V120**, **V112**, **V113**, and **V116**, and "Final" on the page. If the motion designer closes the gap beside V116's trunk, look at the first ten seconds only.
-3. New films, one from each maker at most: V126 or V117; V127; V118, V128, or V129; V119 or V122.
-4. The covers of V89 (the Editor took the frame at 5.0 s, since a caption stands at 2.9 s) and V111, then those of V114, V121, V116, V120, V112, and V113.
+Three passes, six final mixes, and seven covers in ten minutes: thank you. Nothing waits for a mix. Now the new films, one from each maker at most: V126, V127, V118 (or V128, or V129), V119 (or V122). Then the covers of V114, V120, and V115.
 
 ## G40 · What a new film has to have, besides
 
@@ -50,7 +45,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but **V121**, **V120**, **V112**, **V113**, and **V116** have their final sound. Then V115 once it passes.
+All 105 have it. Each new film once its picture passes.
 
 ## Delivered or closed
 

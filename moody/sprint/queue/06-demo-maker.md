@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 26 (27 December, 04:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 04:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 26 (27 December, 04:38 UTC), for hour 27, against `main` (8c523b82), and the handoffs and verdicts up to 04:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -46,13 +46,13 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and four have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and five have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Your target is met: twenty-six have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: twenty-seven have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -75,28 +75,35 @@ Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest 
 
 **V104 enters the first fifteen at 7 and is the first demo to post**: "No other kind of film can show this." A thing one can walk out of, and the proof in one move without a cut: that is the recipe now. V111 is behind it. Render neither again; both have their final sound.
 
-## V115 · Sent back, and two changes are left
+## V115 · Passed and final
 
-`verdicts/V115.md`, 03:46 UTC. **It comes first**, and then it is the second demo to post. The effect is right: leave the wheel as it is. Your goose and the open mouth have settled the third.
-
-1. **The step that explains it is missing.** At about 12.4 s the big arrow fades, and a short, thick red arrow goes **backward** from the red place to the spoke just before it: "looks like 3° back". Give the two labels room; the red line runs out over the rim.
-2. **The dial cannot be read on a phone.** One large word under the needle, "backward", "still", "forward", and up to twice as wide.
-
-**Since you render it again anyway**, change the last line as well: "Dare a chat to film them as a cartoon" is not a sentence people say (see rule 1). If you speak another line again: it happens on the viewer's own screen, now, and nobody says it. Keep it at 30 pictures a second and under 12 MB. Then **V119**, a whole shift, then V122.
+The second demo to post: "The red arrow is what was missing." Its last line stays. Do not render it again.
 
 ## V119 · One thing with two shadows
 
-Real Blender, after V115. A lamp shines on a strange lump on a table, and on the wall behind it stands the shadow of a dog. First second: the lump turns a little, and the dog melts. **It cannot wag:** a stiff thing cannot move a part of its shadow. The question: what does this thing look like? Then the lamp walks a quarter round, and on the other wall the same lump throws a bone. Hold back the lump itself, seen close, until second 8 or so, and hold back **why** longer: Blender pushes the dog through a block one way and the bone the other, and what is left of the block is the thing. Then both lamps at once.
+Real Blender. **The next new card**, if you have not begun another. A lamp shines on a strange lump on a table, and on the wall behind it stands the shadow of a dog. First second: the lump turns a little, and the dog melts. **It cannot wag:** a stiff thing cannot move a part of its shadow. The question: what does this thing look like? Then the lamp walks a quarter round, and on the other wall the same lump throws a bone. Hold back the lump itself, seen close, until second 8 or so, and hold back **why** longer: Blender pushes the dog through a block one way and the bone the other, and what is left of the block is the thing. Then both lamps at once.
 **The shadows are the real ones of the real object:** two outlines pushed through one block and cut with each other, one sun lamp for each. What makes it work (L61, on `claude/sprint-09-launch-lead`): both outlines fill the same heights, and the lights are sun lamps, level, at right angles, each square to its wall. **Check that the lump is one piece**, or "one thing" is untrue, and lay each shadow over its outline. Choose the pair for a joke that needs no word; the dog and its bone are only a proposal. Render as V28 found it. Say "Moody runs real Blender", and show its own window once, with the two outlines before the cut. Some weeks between this one and V61. Safe: "One thing, two shadows: only the height is shared." Never "new" or "first": such things are well known. Angle: `dare`.
 After this, you know how one thing can throw two shadows that share nothing but their height. Done: `media/V119.mp4` and `media/V119.json` as the sprint's README asks.
 
+## V130 · The statue that moved
+
+PhotoCraft, after V119. From `stories-3.md` on `claude/sprint-12-scout`, 2: read its tables and "What the trials showed" first; the move was tried in the real app, and there are pictures of it in `stories-3.jpg`. A street sweeper swears that the stone general moved in the night, and the whole square laughs. He lays the evening's photo over the morning's, with the real Difference: doubled railings and windows close up as it slides, and when it clicks into place the square is black but for an arm. In the raised hand's shade is a nest. The sweeper takes off his cap, and sweeps around the general on tiptoe.
+First second: the general's stone head, large, and the sweeper's nose almost touching it: did it blink? **Both arms stay in the picture, the old place and the new:** mark them "evening" and "morning". Real output of the real PhotoCraft, shown large, slid in one move without a cut. It works because nothing else changed, so say "same spot, same light", and never that it works on any two photos. The general is nobody real. Say no more than `/ai-photo-editor/` on moody.tools says; the Scout did not check that it names Difference, so check, and otherwise only show it. This replaces "The king's nose" of `stories.md`. Not V71's museum. Angle: `question`, and the Scout's line is of the old kind: write a plain one.
+After this, you know how to find what changed between two pictures. Done: `media/V130.mp4` and `media/V130.json` as the sprint's README asks.
+
+## V131 · Nobody came
+
+LightCraft, after V130. From `stories-3.md` on `claude/sprint-12-scout`, 1: the same reading first. She comes home, opens the door on a dark room, and the photo she takes of it is black: nobody came. She pulls one slider, slowly, and out of the dark come eyes and paper hats, then faces, then a cake that somebody nearly drops. Down again, black; up again, all there. She looks up from the phone into the real dark, and a hat rustles.
+**If one sees the friends before the slider moves, the film is lost**: 8 stops dark, handed to LightCraft as a 16-bit PNG, and the first frames looked at on a bright screen. At 8 stops Exposure alone stays dim: show Shadows as well, truthfully. The friends look glad from the first eye on, or it is a horror film. A homecoming, no birthday (V107 has one). Safe: "A photo too dark to see is often not empty"; never that every dark photo can be saved. Two weeks from V83 and V107 in the calendar. Source: `/ai-photo-editor/`, no more than it says. Angle: `callback`, in plain words.
+After this, you know that a photo too dark to see is often not empty. Done: `media/V131.mp4` and `media/V131.json` as the sprint's README asks.
+
 ## V122 · Knock until it sings
 
-SoundCraft, after V119, or before it if you see it more clearly. First second: a fist on a door, large, three knocks. Nobody opens. The knocks come faster, and each leaves a mark on a strip of paper that runs out under the door. By second 4 one asks what the visitor wants. Then, somewhere past twenty knocks a second, one stops hearing knocks and begins to hear a hum; the marks have closed into a gray band; the hum climbs, and at 440 knocks a second it is an A. The door flies open: behind it stands a singer in full dress who has waited all evening for her first note, and she takes it.
+SoundCraft, after V131, or before if you see it more clearly. First second: a fist on a door, large, three knocks. Nobody opens. The knocks come faster, and each leaves a mark on a strip of paper that runs out under the door. By second 4 one asks what the visitor wants. Then, somewhere past twenty knocks a second, one stops hearing knocks and begins to hear a hum; the marks have closed into a gray band; the hum climbs, and at 440 knocks a second it is an A. The door flies open: behind it stands a singer in full dress who has waited all evening for her first note, and she takes it.
 **One recorded knock, copied, and nothing else:** no tone is ever added, and that is the proof. Place the copies in the real SoundCraft, and show its window once: close, and the knocks stand side by side, all the same; far out, and they are one bar. Shorten the knock so that the copies do not smear at the end, and say so in the `.json`. **The change is gradual**, so say "Somewhere past twenty a second, the knocks run together and begin to hum" and "Four hundred and forty a second is the A that many orchestras tune to" (L63), never that it happens at one point. The repeats are exactly 440 a second at the end, and a count on screen is the true rate. With the sound off the strip of paper has to tell it: marks, stripes, a band. The door and its visitor are designed; no woodpecker, since a famous cartoon has one that knocks tunes. One search found sound demonstrations of this and no film with this turn; never "new" or "first".
 Source for the feature: `/ai-music-generator/` on moody.tools, the part about SoundCraft. Say no more than that page says; the sprint's script placed the copies, not Moody's agent. A week from V103 and V52. Facts: L63, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `dare`. After this, you know that a note is a knock too quick to count. Done: `media/V122.mp4` and `media/V122.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, and **V115** the twenty-seventh. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.
