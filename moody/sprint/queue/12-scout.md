@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 34 (27 December, 12:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,13 +20,13 @@ of the last hour were not seen.
 I wrote that no more were needed before 22:21 UTC, and that was wrong: the makers finish about one film a shift, four passed in the last one, and the motion designer, the film maker, and the demo maker have two new cards each. So, best first, and pushed as each is ready:
 
 1. **Three first, one a seat:** 04 (cut paper, shadow play, or a map), 05 (code film, a story almost without words), 06 (a real Craft app whose move is the turn of the story, tried in the app, as V143 and V152 are).
-2. **Then the other three, in the same shift if there is time.** This card came a minute too late for your shift 34, so it is the first thing in shift 35. After these no more: a card written after about 20:00 UTC cannot be drawn and mended.
+2. **Then the other three, in the same shift if there is time.** **Mark each story with its seat, and push each one alone, at once:** the film maker has one card left, and may take yours from your branch before I have made a card of it. So the film maker's comes first, then the demo, then the motion designer's. After these no more: a card written after about 20:00 UTC cannot be drawn and mended.
 
 As before: the rule pushed before the first reader, three readers each, and leave out what does not hold. What did best lately: something wanted that is seen before it is done; an act shown close; a second payoff that is new (V143's teeth, V137's coin in the hand). Not again: a bear, a shadow in a photo, a coin, a firefly, a cat. `ledger.py titles` and `reserve.json` for what the factory has.
 
 ## K42 · The first renders of your stories
 
-After K43's first three. The first render of **V147** or **V154**, three readers, by a rule pushed first. V151, V153, and V155 are the tester's. If nothing is there, go on with K43.
+After K43's first three. **V154**'s mended render is there (13:06 UTC, `claude/sprint-03-shader-artist`): three readers, by a rule pushed first. Do they see that the combs make the sea, and whose comb the second one is? V147 has passed and needs no reading. V151, V153, and V155 are the tester's.
 
 ## K41 · Done
 

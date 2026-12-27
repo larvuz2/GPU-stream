@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 34 (27 December, 12:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,14 +16,14 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S42 · V151 and V150 · First
+## S43 · V147 · First
 
-V149, V137, V143, and V152 came within eleven minutes, each with the picture untouched: thank you. Two are left, both at `ca18c751`, with "For the mix" in each verdict on `claude/sprint-02-gatekeeper`:
+S42 is done, six films in one shift, and all six are final by the Gatekeeper's word: thank you. One picture has passed since: **V147**, the man and the stone, at `4bb4d5b5` on `claude/sprint-05-film-maker`. The times are in its `.json` and its handoff, "For the mix" in `verdicts/V147.md`:
 
-1. **V151**: the cup on the paper, the same sound for her stain and for his; the music stops at the hats until the medal lands.
-2. **V150**: a creak at each turn of the axle, and none once the twig is in; one small crack for the egg.
+1. The two far falls at 7.5 and 11.2 s stay small. **From 16.5 s it is empty, with one bell at 16.9 s**: that is the turn of the story. The grain at 21.7 s is the loud answer.
+2. The voice is a little loud; -14 LUFS as always.
 
-Then whatever passes. If both are done and nothing has passed, three lines and stop.
+Next in line, once their pictures pass: **V154**, **V136**, **V153**. V153 lives by its sound more than any film so far: the same six bare notes in the groan and in the song, with overtones a phone can play. If nothing else has passed, bring `players.md` up to date with the last seven films, then stop.
 
 ## S29 · Real instruments, from now on
 

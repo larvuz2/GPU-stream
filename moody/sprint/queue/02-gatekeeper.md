@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 34 (27 December, 12:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,14 +34,15 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G58 · What comes back in hour 34
+## G59 · Hour 35
 
-Four passes in one shift, V143 at its first delivery, and V137 twice looked at within ten minutes; then V151 and V150 in the first minute of this one: thank you. A hundred and thirty-five have passed.
+V151, V150, and V147 passed in the last hour, and three first verdicts came within minutes of the renders: thank you. A hundred and thirty-six have passed.
 
-1. **Place the last nine.** `verdicts/ranking-2.md` ends at 10:01 UTC, so V137, V138, V142, V143, V148, V149, V150, V151, and V152 have no place yet. One entry: which enter the first fifteen, who leaves, where the demos V142, V143, and V152 stand among the demos. The brief of hour 36 for Gus is built on it, so before 14:00 UTC.
-2. The final sounds of **V151** and **V150**. The other four, and all six covers and texts, are done: thank you.
-3. First verdicts on whatever is new: **V139** or **V154** (03), **V136** (04), **V147** (05), **V153** (06). **V155**'s first render goes to the tester's readers before you ask for changes: if two of three do not see why he wants company, it is dropped.
-4. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
+1. **V154, second delivery**, `media/V154.mp4` on `claude/sprint-03-shader-artist` since 13:06 UTC: long combs, both lines as L72 has them, the turn at 14.2 s seen on the stage, and a closer ending. It answers your three changes, so it comes first.
+2. **Place the last ten**, before 14:10 UTC if you can: `verdicts/ranking-2.md` ends at 10:01 UTC, and V137, V138, V142, V143, V147, V148, V149, V150, V151, and V152 have no place. One entry: which enter the first fifteen, who leaves, and where the demos V142, V143, and V152 stand. The brief for Gus is waiting for it.
+3. The next renders of **V153** and **V136**; the final sound, cover, and text of **V147**.
+4. First verdicts on **V139** (03), **V145** (04), **V144** (05), and **V155** (06), whose first render goes to the tester's three readers before you ask for changes: if two of three do not see why he wants company, it is dropped.
+5. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 
@@ -54,7 +55,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but V151 and V150. Each new film once its picture passes.
+All but V147. Each new film once its picture passes.
 
 ## Delivered or closed
 

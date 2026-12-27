@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 34 (27 December, 12:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 12:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,15 +44,18 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E50 · Six rows want their final file · First
+## E51 · Six final files, one new film, and one cover · First
 
-E49 is done within five minutes, six covers, texts, and rows with it, and the Gatekeeper has read them: thank you. The final sound of **V149**, **V137**, **V143**, and **V152** is on the Sound designer's branch since 12:35 UTC, and **V151** and **V150** come next: point each row at that file, check that the picture is the same, and mark it `ready`. Then whatever passes. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled hard-boiled egg, and washed hands; the broom's says slowly, and never "in the middle". V154's says **long** combs, and never that a pocket comb will do (L72).
+1. **V137**, **V143**, **V149**, **V150**, **V151**, and **V152** are final on the Sound designer's branch since 12:47 UTC, by the Gatekeeper's word: point each row at that file, check that the picture is the same, and mark it `ready`. All but V150 are in Gus's feed since 13:20 UTC (its own time).
+2. **V150's cover**: the lower edge of its plate 12 pixels further down, since a thin edge of the film's caption shows. Gus has not got this film yet, so do it first.
+3. **V147**, the man and the stone, has passed: cover, text, row, and table. Cover: him upside down with his soles on the stone, 12.7 s. **Neither the loaf nor the mill** on the cover or in the text: they are the surprise. Never the name of the old tale. Its sound comes in this hour (S43).
+4. Then whatever passes. V154's text says **long** combs, and never that a pocket comb will do (L72). V136's says roughly, and around midday. V145's says a plate with a rim, a cooled hard-boiled egg, and washed hands; V146's says slowly, and never "in the middle".
 
 ## E03 · What passed
 
-135 have passed; all have a cover, a text, and a row, and six rows want their final file (E50). V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+136 have passed; all but V147 have a cover, a text, and a row, and six rows want their final file (E51). V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
-Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. At 11:20 UTC V122, V124, V135, V140, and V141 came: 123. At 12:20 UTC V138, V142, and V148: 126. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
+Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. At 11:20 UTC V122, V124, V135, V140, and V141 came: 123. At 12:20 UTC V138, V142, and V148: 126. At 13:20 UTC V137, V143, V149, V151, and V152: 131. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 
 V114, V105, V121, and V90 are stories with a hero: some days between any two. **V104**, V111, and V115 all fool the eye: a week. V116 and V86 both have an elephant. V120 stays some days from V62, V79, and the other maps.
 V107 promises a film about why, not a repaired photo; the great-great-grandmother of V108 is invented. V105, V102, and V98 belong in the first two weeks, says the Gatekeeper, but are from one hand: a week between any two. V96 has rain, as V82, V78, and V68 do. The demos in order: V104, V130, V115, V80, V103, V107, V111, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.
