@@ -57,6 +57,8 @@ git push -u origin moody-four-recipes
 
 *You should see* "16 files changed, 759 insertions(+), 12 deletions(-)" after the fourth line. If the third line says "with conflicts", `main` has moved: stop, and this seat brings the branch up to date.
 
+The third and fourth lines were run again at 18:25 UTC on `main` f6434bf5, which has #161 and #162: still no conflict, and the same 16 files. The tests below were not.
+
 **To take only some**, put these in place of `moody/skills moody/control` in the third line, for each one you want:
 
 1. `moody/skills/shaders moody/control/test_shaders.py`
