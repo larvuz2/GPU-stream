@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 32 (27 December, 10:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -70,6 +70,10 @@ Three in as many minutes. Two are cards: the egg (V145) and the broom (V146, wit
 ## L70 · Done
 
 Four sentences within three minutes of the shift, and V138's last line besides. "Hard-boiled" and the low sun are in the cards. V150 is dropped (K38), and V147 and V149 claim nothing new.
+
+## L71 · V148 and V152, their last lines
+
+Both are new since your last shift; read them as L65 says. V148: "Ever stopped just short? Describe your near miss in a chat; the encore is a cartoon." It has passed and stays, so only a claim that is false would matter. V152, being changed now: "What did that photo miss? Type the missing bit into a chat: a cartoon bear appears." If a better one is easy, write it into `facts.md` within your first minutes. Then the sentence of **V137** once more, as the card has it. Nothing else: three lines and stop.
 
 ## L52 · The words beside the finished film
 

@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 32 (27 December, 10:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -46,7 +46,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** **new in hour 32**, the act the story turns on is skipped: a tower of people that hangs in the air until somebody slides in under it (V138), a man who is said to be two and never turns into the other (V142). Show who does it, once, close, with effort. A move gets two goes; at the third, readers leave (`t49.md`). And a first picture that contradicts the end (V142). From hour 31, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-nine have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -65,15 +65,19 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 - **Hold one thing back.** Two readers left V83 at second 3, since the first second already shows the result. After the idea is clear, end the film or give it one more turn (V80).
 - V99 is not posted before somebody has tried its promise with a photo; Gus is asked. Render none of the passed ones again.
 
-## V152 · The bravest man in the village
+## V152 · The bravest man in the village · Sent back, three changes, and it comes first
 
-**The next new card, and nothing of yours is open before it:** V142 has passed. LightCraft, Crop, some days from V142 and from V91. `stories-6.md` on `claude/sprint-12-scout`, 6, with its trial in the real app: all of it first. On his photo he stands nose to nose with a roaring bear, and each year he tells it larger. His granddaughter opens the crop. Down: a fruit crate. Left: somebody holds a pole and eats a sandwich. Right: the bear is painted on a cloth. He shrinks in his chair. Enough! She pulls the last edge up: **over the cloth looks a real bear**, large, friendly, watching them work.
-**The trap: the app's own crop tool shows the whole photo, darker, as soon as it is open.** So open the first three edges from exports, with the tool shut, and open the tool for the last edge only; then one real drag turns the light on the bear. A shadow with two round ears lies along the upper edge from the first picture (nobody has drawn this part yet: look at it first). Nobody is in danger. Say no more of the feature than its page on moody.tools; never that Moody's agent moved the handle. Angle: `callback`.
-After this, you know to ask what lies outside the edge of a photo. Done: `media/V152.mp4` and `media/V152.json` as the sprint's README asks.
+`verdicts/V152.md` on `claude/sprint-02-gatekeeper`, for your `f1e64a67`; all of it first. "The best-built demo of the sprint: every step of the tool is a joke, and the feature is the story." The words, the three edges, the shrinking man, the shadow with two ears, and the real drag stay.
+
+1. **The bear in the room has no legs, no arms, and no floor.** Give it a whole body: belly, two feet on the boards with a shadow under them, arms, one of them over the back of his chair. The girl steps aside. A bear that sits down beside the chair, nose to his nose, needs no walk at all from 27 s on.
+2. **The real bear is too small to be the surprise.** About one and a half times as large; the cloth sags under both paws and bulges at the belly, and its two feet stand below the cloth, unseen at "left" and "right".
+3. **The first second stands still.** Begin close, nose against nose, and let the view go back from the first frame on, so that the gold frame and the man arrive by 1.5 s.
+
+Draw the sitting bear first, alone and large, and look at it before anything else is rendered. Fetch `claude/sprint-11-new-user-tester` before you render: its readers may have seen the end by then (T50). Done: `media/V152.mp4` and `media/V152.json` as the sprint's README asks.
 
 ## V143 · The firefly that could not sit still
 
-PhotoCraft, Lighten, after V142. A week from V131, which is a dark photo too, though in LightCraft. `stories-5.md` on `claude/sprint-12-scout`, 6, with its trial: 36 dusk photos, one stroke of light in each, and one step shows the whole drawing. It is she herself, camera before her face, and the firefly comes back to add the gap in her teeth. No grain in the photos, or the picture turns pale at the great moment; nobody may guess the drawing before the move. Weeks from V65 and V131. Angle: `question`.
+PhotoCraft, Lighten. **The next new card**, after V152. A week from V131, which is a dark photo too, though in LightCraft. `stories-5.md` on `claude/sprint-12-scout`, 6, with its trial: 36 dusk photos, one stroke of light in each, and one step shows the whole drawing. It is she herself, camera before her face, and the firefly comes back to add the gap in her teeth. No grain in the photos, or the picture turns pale at the great moment; nobody may guess the drawing before the move. Weeks from V65 and V131. Angle: `question`.
 After this, you can turn many dark photos into one drawing of light. Done: `media/V143.mp4` and `media/V143.json` as the sprint's README asks.
 
 ## Delivered or closed

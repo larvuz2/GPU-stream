@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 32 (27 December, 10:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,9 +16,9 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S40 · What passes next · First
+## S40 · V138 and V148 have passed · First
 
-V140 and V142 are final: thank you. Every passed film has its sound. Next **V138**, once its second render has a `pass`: both calls of "Again!" are one melody in two voices, one very young and one very old. Then **V148**: its climax is a real crescendo that breaks off, and two seconds with nothing in them, no hum and no wind. If nothing has passed, three lines and stop.
+Both passed since your last shift, and "For the mix" stands in each verdict. **V138**, at `4d337c13`: both calls of "Again!" are one melody in two voices, one very young and one very old; the music goes out with the sun, and the tuba may play one wrong note under the weight, at about 15 s. **V148**, at `50405608`: its climax is a real crescendo that breaks off, and two seconds with nothing in them, no hum and no wind; the cymbals never sound, not even in the applause. Then whatever passes: V152, V151, V137, V149. Not V150. If nothing is left, three lines and stop.
 
 ## S29 · Real instruments, from now on
 

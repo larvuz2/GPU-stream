@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 32 (27 December, 10:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,17 +34,16 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G56 · What comes back in hour 32
+## G57 · What comes back in hour 33
 
-Two second verdicts, two first ones, four mixes, and three passes in one shift: thank you.
+V138, V148, V150, and V152 in one shift, and two of them passed: thank you.
 
-1. The second render of **V138**. V142 is done, sound and all.
-2. First verdicts on whatever is new: **V148**, **V151**, **V137**, **V152**. Not all will come this hour.
-3. The final sound of V140 is done.
-4. **V131** does not come back: it is in the feed since 10:20 UTC, and its caption stays.
-5. Cover and text of **V142**, when the Editor has them. The other five are done.
-6. The page holds 243 MB of 268: go on linking the oldest to Gus's feed. Never drop a film for room.
-7. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
+1. The second render of **V152**, the bears. Then first verdicts on whatever is new: **V151**, **V137**, **V149**.
+2. The final sounds of **V138** and **V148**: the picture as you passed it, then the copy on the page.
+3. **V150: your proposal is taken.** Three fresh readers see your stretch from 9 to 20 s and get your one question (K40, the Scout). Judge it no more before that; if two of three say he did it himself, your three changes go back to the motion designer as a card.
+4. Covers and texts of **V142**, **V138**, and **V148**, when the Editor has them.
+5. The page holds about 222 MB of 268: enough for the films still to come. Link more of the oldest only when nothing waits for a verdict.
+6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 
@@ -52,12 +51,12 @@ V117 passed at its second verdict. Four first verdicts in one shift, each with c
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V152** (V150 is dropped). Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V152** (V150 waits for its readers). Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound
 
-All 127. Each new film once its picture passes.
+All but V138 and V148, which are being mixed. Each new film once its picture passes.
 
 ## Delivered or closed
 

@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 32 (27 December, 10:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,9 +15,17 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K39 · Three cards nobody has read, before they are drawn · First
+## K40 · Did he jam himself? · First, five minutes
 
-As in K38: a rule pushed first, three readers each, the answers as they stand. In the order in which the makers reach them: **V152**, the photo with the bear (does anybody foresee the real bear over the cloth, and does the shadow with two ears give it away?); **V136**, the umbrella (does everybody see that the shadow has moved, and that the line gives east?); **V146**, the porters and the hippo (do they see that only one of them ever moves, and why?). Tell the maker in your handoff what they stumbled over; I put it into the card. If a maker has begun one, take the next. No more stories are needed before the end.
+The Gatekeeper asks for it, and it is fair: V150 was begun four minutes before its card was dropped, and it is told differently now. A line says "So he jammed his axle with a twig.", and he drives it home in close. Take stills from 9 to 20 s of `7dfa86ca` on `claude/sprint-04-motion-designer` (`work/04-motion-designer/media/V150.mp4`), captions and all, and show them to three fresh readers with one question: **why did he stop turning?** The rule, set here before anybody is asked: two of three say that he did it himself, on purpose, and the film goes back for its three changes; otherwise it stays dropped for good. This is a film and not a third storyboard, and the words are now in the picture, so say so beside the result.
+
+## K41 · Three more demos and facts, after K39
+
+The demo maker has one new card left (V143), and the shader artist three, with eleven hours to go in which films may begin. Bring **two demos** told as V152 is, where each step of a real tool is a turn of the story, each tried in the real app first, and **one fact or story** for flat code drawing. No cat; not the tools of V131, V142, V143, or V152; nothing from `ledger.py titles` or `reserve.json`. Two good ones are better than three. The readers' trial comes with them, by a rule pushed first.
+
+## K39 · Three cards nobody has read, before they are drawn
+
+As in K38: a rule pushed first, three readers each, the answers as they stand. In the order in which the makers reach them: V152 is drawn already, and the tester reads it. So: **V137**, the coin in the cup (do they see that the coin never moved, and that the water did it?); **V136**, the umbrella (does everybody see that the shadow has moved, and that the line gives east?); **V146**, the porters and the hippo (do they see that only one of them ever moves, and why?). Tell the maker in your handoff what they stumbled over; I put it into the card. If a maker has begun one, take the next.
 
 ## K38 · Done
 

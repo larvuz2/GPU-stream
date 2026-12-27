@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 32 (27 December, 10:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,7 +34,7 @@ reads.
 
 **What sends a film back most often:** **new in hour 32**, the act the story turns on is skipped: a tower of people that hangs in the air until somebody slides in under it (V138), a man who is said to be two and never turns into the other (V142). Show who does it, once, close, with effort. A move gets two goes; at the third, readers leave (`t49.md`). And a first picture that contradicts the end (V142). From hour 31, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and twenty-nine have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -44,23 +44,9 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V138 · Again! · Sent back, three changes, and it comes first
-
-`verdicts/V138.md` on `claude/sprint-02-gatekeeper`, for your `0b7b7445`; all of it first. "The idea is one of the best of the sprint, and the end is right." The evening colors, the one number, the locked door, the grandmother's fist, and the line about standing higher stay.
-
-1. **The tower flies.** Each must be lifted by somebody: the new row comes running, crouches under the feet that are there, takes them on its shoulders, and stands up, and the sun comes back *because* they stand up. Once close, at 10 s, about two seconds, faces and shaking knees; the later rows quick and small. The grandmother is passed up from hand to hand on the outside, stool and all.
-2. **What she wants is hidden.** The sun in the gap between the two heads, a sliver one can see, out by 0.6 s, and the fist at once.
-3. **The words are too small.** "Again!" at least twice as large, near the fist that calls it, both times; the other lines about a third larger and clear of the lamp; "moody.tools" under the invitation in the free sky, not across the father's legs.
-
-**From the tester (`t49.md`), if your render is not done yet:** both readers of the old one think at the end that she wants to climb the lighthouse. The last two fists go up toward the place where the sun went, not toward the lamp.
-
-The Launch lead offers a plainer last line, new to `ledger.py`: "Ever begged for one more go? Describe that evening in a chat; watch a cartoon." Take it, or keep yours: the Gatekeeper lets it stay.
-
-The film gets no longer: take the two seconds from 14 to 20 s, where the sun sets three times alike. It is flat 2D, so a draft of one row being lifted costs a minute: look at that alone before the whole render. Done: `media/V138.mp4` and `media/V138.json` as the sprint's README asks.
-
 ## V137 · The tip in the empty cup
 
-**The next new card**, once V138 is delivered again. Shader film, a fact. First second: a waiter tips an empty cup toward himself, sees nothing, and looks at his guest: no tip. The guest smiles, does not touch the cup, and pours water into it, slowly. And over the rim, without a cut, **a coin rises into sight.** It never moved.
+**The next new card, and nothing of yours is open before it:** V138 has passed. Shader film, a fact. First second: a waiter tips an empty cup toward himself, sees nothing, and looks at his guest: no tip. The guest smiles, does not touch the cup, and pours water into it, slowly. And over the rim, without a cut, **a coin rises into sight.** It never moved.
 **Compute the light through the water**, and let the camera stand still at the waiter's eye from before the pouring to after it: one shot, no cut, or it is a trick film. Then once cut open from the side: the coin lies still, and the line from it bends at the surface and now clears the rim. The guest pours the water into a flowerpot, and the coin sinks out of sight again (**nobody drinks it**: a child would copy that, and a coin can choke); that is the joke, and the last picture is the waiter who tries every cup in the café. **L67 has answered: go**, "Water bends the light, so you see over the rim." The coin stays, and its picture rises. It lies on the bottom against the side farthest from the waiter; a cup 7 cm deep and 7 cm wide seen at 45 degrees works; pour gently. An old classroom trick: never "new". Angle: `dare`.
 After this, you can make a coin appear in an empty cup, with nothing but water. Done: `media/V137.mp4` and `media/V137.json` as the sprint's README asks.
 
@@ -69,13 +55,21 @@ After this, you can make a coin appear in an empty cup, with nothing but water. 
 Shader film, by bright day, after V137: V138 and this one both end on a crowd that joins in. `stories-5.md` on `claude/sprint-12-scout`, 2. A ship with every sail full is blown backward; a lump of ice with an embarrassed penguin on it glides past against the wind. Under water the blue goes down and down. By second 10 a sunken boot is seen, close, to turn round deep below and leave the way the penguin goes: the film depends on it. (Tried on three readers: all understood the boot, and named the deep current before the end. So it is no secret to save up; what nobody foresaw is the fleet, and that needs the time.) The last picture is a whole fleet on one rope. **L68 has answered:** possible, and not the rule, so no line says "always" or "straight against", none explains the boot, and none is needed. "Deep ice goes where the deep water goes" was too sure. Some days from V128, V132, and V133. In the invitation ask for a thing or an event, not "that person".
 After this, you know that a big iceberg listens to the sea more than to the wind. Done: `media/V139.mp4` and `media/V139.json` as the sprint's README asks.
 
+## V146 · Two porters and a sleeping hippo
+
+Moved to you from the film maker at 11:26 UTC. Flat and drawn in code, as V138 was; a fact with a story, after V137 and V139. L69, 2, in `facts.md` on `claude/sprint-09-launch-lead`. First second: a plank as long as a house lies across the heads of two porters, one at each end, and at one end of it a hippo snores in a nightcap. By second 4 both want to swap places, or to be the one in front, and both walk toward the middle. **Only one of them ever moves.** The other's head is stuck under the weight, until the walker has come so near that the weight shifts to them: then they are stuck, and the other one goes. They take it for stubbornness, and get angry.
+**Compute it:** the lighter loaded one slides, then it changes over; two numbers for the grip, one at rest and one sliding, give the turns by themselves. They meet nose to nose, not in the middle where everybody waits for them, but **right under the hippo**, and the plank lies level, with its long end out in the air. The hippo turns over in its sleep, and both take one small step together. Last, close: two fingers under a broom, the same thing.
+Nobody mentions the hippo. Safe: "Slide your fingers together under it, and they meet under its balance point", slowly; never "in the middle". Nothing falls on anybody. A pose of its own for stuck, for walking, and for nose to nose. Not V71's or V116's animals. Nobody here has tried the broom. Angle: `callback`, about two who would not give way.
+After this, you can find the balance point of a broom with two fingers. Done: `media/V146.mp4` and `media/V146.json` as the sprint's README asks.
+
 ## Delivered or closed
 
+- **V138**, Again!: passed at its second verdict, with all three changes: three people run in, lift the father, and "the sun comes back *because* they stand". Do not render it again.
 - **For the next film, from the last ones:** let nothing wait under a question (V113, second 7); a stranger must see what somebody wants before seeing what they do (V126: no star shows before the lid falls); a painted 2D film renders in 5 minutes, so there is time for a third render.
 - **V135**: passed at its second verdict, first in line behind the fifteen. Do not render it again.
 - **V133**: passed, and entered the fifteen at place 7: "all three changes and the wish". Do not render it again.
 - **V112**: passed. "The duck is better than what I asked for." It says without a word, by second 4, what a mirage is. Do not render it again.
 - **V109**: passed. The paper face did what the bare finger could not. Do not render it again.
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, **V100**, **V109**, **V112**, **V113**, **V117**, **V125**, **V126**, **V133**, and **V135** thirty-one of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, **V100**, **V109**, **V112**, **V113**, **V117**, **V125**, **V126**, **V133**, **V135**, and **V138** thirty-two of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

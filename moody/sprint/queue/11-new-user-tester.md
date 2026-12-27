@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 32 (27 December, 10:25 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 10:01. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 33 (27 December, 11:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 11:03. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ Within four minutes of the shift, four films, and again an answer that nobody wa
 
 ## T50 · The first sheets of the new stories
 
-No render came in time for T49; its films have passed since, but for **V138** and **V142**, which are both being changed now. A reading is worth most **before** the next render: take the first new render of **V138**, **V148**, **V151**, or **V152** that you find. V142 has passed. One question each. V138: what does she want, from the first second alone? V148: is the moth a bow tie? V151: why does she write a false name? V152: does anybody foresee the real bear?
+No render came in time for T49; its films have all passed since. A reading is worth most **before** the next render: begin with **V152** at `f1e64a67`, whose picture is being changed now: does anybody foresee the real bear, and is the last picture understood? Push that answer at once, since the maker is drawing. Then **V148** at `50405608`, which has passed: is the moth seen to become a bow tie, and was his note played? Then the first render of **V151** or **V137** that you find: why does she write a false name; what made the coin appear? One question each. Leave V150 to the Scout.
 V140 and V141 are done, and so is the old V138: that its end reads as wanting the lamp is in the shader artist's card now, and "two goes" in every maker's rules. If no render is there, three lines and stop.
 
 ## T45 · Done
