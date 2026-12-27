@@ -9,28 +9,8 @@
 ## Done
 - Shifts 1 to 17: T01 to T30 (`bugs.md`, `first-visit.md`, `promises.md`, `t13.md` to `t30.md`).
   - Bugs 17 to 25 are repaired on the fix branch or in `videos-page.patch`.
-- Shift 18 (26 December, from 19:23 UTC):
-  - T31 (`t31.md`): all four new closing lines are understood as an offer to make something by chatting; only V87's
-    ("Chat their party into a film") might be followed, by both readers. The others: "which chat, and what do I get?"
-    V88's fox: both say it did not change. V85's red: two meanings, no label. V81's light arrives red. A machine reading
-    stills.
-  - T32 (`t32.md`): scheduled tasks in demo mode. Creating, pausing, deleting, and finding a run's result work. New
-    bugs 26 (no cost said anywhere) and 27 (the new-task form drops what was typed, without asking).
-- Shift 19 (26 December, from 20:23 UTC):
-  - T33 (`bugs.md`): on the fix branch (25a007a9), bugs 15, 26, and 27 are fixed, and 16 as written. Left over in 16:
-    on a project with history the message box is still 105 Tab presses away with the skip link. Creating, pausing, and
-    deleting a task work on a phone.
-  - T34 (`t34.md`): all three videos retold by both readers. V86's 141 m is on screen for about 0.3 s.
-
-- Shift 20 (26 December, from 21:23 UTC):
-  - T36 (`t36.md`): V92, V94, V95 retold by both readers, and all three card questions answered right. No reader would
-    follow any of the three last lines. From V95's both expect a film.
-  - T35 (`t35.md`): V97's layout can work, by arithmetic: 610 pixels apart, about 15 cm. No machine can try it.
-
-- Shift 21 (26 December, from 22:23 UTC):
-  - T37 (`t37.md`): the five new last lines. No reader would follow any; V87 still leads. The offer is heard, but
-    neither reader knows what "a chat" is or that moody.tools is where to do it.
-
+- Shifts 18 to 21: T31 to T37 (`t31.md` to `t37.md`). The offer to chat is heard and not taken; V87's line leads.
+  Bugs 15, 26, 27, and 16 as written are fixed on the fix branch.
 - Shift 22 (27 December, from 00:23 UTC):
   - T38 (`t38.md`): V93's opening: both readers guess the planet (from knowing stars twinkle), and want it only mildly.
     V97 (7b299a52): the mouse now stays; the film never says to open the other eye, so that question was not asked.
