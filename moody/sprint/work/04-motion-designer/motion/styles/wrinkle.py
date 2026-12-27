@@ -458,7 +458,7 @@ def tent(stage: Stage, t: float, u: float, fallen: float) -> None:
     s = spring(u / 0.5)
     if s <= 0.02:
         return
-    c = np.array((547.0, 455.0))
+    c = np.array((547.0, 482.0))
     s *= 0.85
 
     def at(pairs):
