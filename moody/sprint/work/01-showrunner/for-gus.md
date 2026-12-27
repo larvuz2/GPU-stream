@@ -18,7 +18,7 @@ The [pricing page](https://moody.tools/pricing/) promises every new account one 
 
 Nothing known holds it: 102 files, tried on `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 17:26 UTC.
 
-**#161 was merged at 17:27 UTC.** It changes nine files that ours changes too. I merged the two as a trial, and git met no conflict; the tests run on the result in this hour. `free-lines.patch` still applies as it is.
+**#161 was merged at 17:27 UTC.** It changes nine files that ours changes too. I merged the two as a trial, and git met no conflict; no test has been run on the result yet, and the Product engineer is asked to. `free-lines.patch` still applies as it is.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
