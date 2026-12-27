@@ -14,5 +14,5 @@
 6. Moving when nobody acts: breathing, blinks, the light patch, the flower's sway.
 7. He: a curl, rosy cheeks. She: a straight fringe and lashes. The five between: each a hat.
 8. The bodies are the real VectorCraft's own paths after Object, Blend, Make and 5 steps.
-9. Beats: meet, too far, the click, five arrive, the flower travels, four leave, a portrait.
+9. Beats: meet, too far, the click, five step into one line, a walk rightward with the flower, four leave.
 10. The portrait hangs on a striped wall; the small one steps out of it with the flower.

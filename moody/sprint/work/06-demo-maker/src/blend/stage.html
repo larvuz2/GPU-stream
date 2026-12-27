@@ -146,56 +146,58 @@ const blink = (t, p) => bump((t + p) % 3.1, 0, .16);
 /* He rolls up too fast, she jumps; then he holds the flower out, and it falls short. */
 function meet(t) {
   paper(t);
-  const X = 215, Y = 1190, S = 310, U = t < .85 ? back(t / .85) : 1, hx = mix(-260, X, U);
+  const X = 185, Y = 1190, S = 290, U = t < .85 ? back(t / .85) : 1, hx = mix(-260, X, U);
   const reach = span(t, T.reach, .7), strain = reach * (1 + Math.sin(t * 16) * .012 * span(t, T.reach + 1, .3));
   const jump = bump(t, .55, .55), scared = span(t, .5, .2) * (1 - span(t, 2.1, .5));
   const tip = [mix(.62, .92, strain), mix(.05, -.02, strain)];
   being({ t, i: 0, x: hx, y: Y, s: S, lean: t < .85 ? (1 - U) * -6.28 : .13 * strain, squash: bump(t, .8, .35) * .12,
     gx: 1, mouth: t < .9 ? 'open' : reach > .5 ? 'flat' : 'smile', brow: reach * .9, lid: blink(t, .4),
-    right: tip, left: reach > .1 ? [-.75, -.1 + .1 * Math.sin(t * 6)] : undefined });
+    right: tip, left: reach > .1 ? [-.66, -.1 + .1 * Math.sin(t * 6)] : undefined });
   const fx = hx + tip[0] * S + .13 * strain * 20, fy = Y - S * .24 - S / 2 + tip[1] * S + 40 * strain;
   flower(fx, fy, 1.15, .2 + Math.sin(t * 5) * .08 + (t < .85 ? (1 - U) * -3 : 0));
-  being({ t, i: 6, x: 868 + scared * 26, y: Y - jump * 110, s: S, lean: scared * .14, gx: -1, wide: scared, brow: -scared,
+  being({ t, i: 6, x: 790 + scared * 26, y: Y - jump * 110, s: S, lean: scared * .14, gx: -1, wide: scared, brow: -scared,
     mouth: scared > .4 ? 'o' : reach > .5 ? 'flat' : 'smile', lid: blink(t, 1.7),
     left: scared > .2 ? [-.55, -.45] : [-.62, .24], right: scared > .2 ? [.62, -.42] : [.62, .24] });
   if (scared > .05) {
-    g.save(); g.translate(860, 620); g.scale(back(scared), back(scared)); g.rotate(.12);
+    g.save(); g.translate(790, 620); g.scale(back(scared), back(scared)); g.rotate(.12);
     g.font = '130px "Archivo Black"'; g.textAlign = 'center'; g.fillStyle = '#d8402a'; g.fillText('?!', 0, 0); g.restore();
   }
   // the gap, marked: from the flower to her
   if (reach > .8) {
-    const a = fx + 62, b = 868 - S / 2 - 16, y = 690;
+    const a = fx + 62, b = 790 - S / 2 - 16, y = 690;
     g.setLineDash([16, 14]); line([[a, y], [b, y]], 8, '#d8402a'); g.setLineDash([]);
     for (const x of [a, b]) line([[x, y - 34], [x, y + 34]], 8, '#d8402a');
   }
 }
 
-/* The real app: the page as it stands, Blend under Object, the click, and the steps. */
+/* A piece of one of the app's screenshots, in its pixels, laid on the paper as a card. */
+function card(img, sx, sy, sw, sh, x, y, k) {
+  g.save(); g.shadowColor = 'rgba(60,35,90,.35)'; g.shadowBlur = 34; g.shadowOffsetY = 16;
+  g.fillStyle = '#242a36'; g.beginPath(); g.roundRect(x - 10, y - 10, sw * k + 20, sh * k + 20, 24); g.fill(); g.restore();
+  g.save(); g.beginPath(); g.roundRect(x, y, sw * k, sh * k, 16); g.clip(); g.drawImage(img, sx, sy, sw, sh, x, y, sw * k, sh * k); g.restore();
+}
+
+/* The real app: its artboard, Blend and Make under Object, the click, and the steps, with the two beside it. */
 function app(t) {
-  g.fillStyle = '#171b23'; g.fillRect(0, 0, 1080, 1920);
+  paper(t);
   const page = t < T.click ? ui.two : t < T.five ? ui.made : ui.five;
   const pop = 1 + bump(t, T.click, .3) * .03 + bump(t, T.five, .3) * .03;
-  g.save(); g.translate(540, 660); g.scale(pop, pop);
-  g.drawImage(page, 338, 734, 508, 176, -520, -180, 1040, 360);
+  const menu = t < T.click + .25, k = span(t, T.click + .25, .35);
+  g.save(); g.translate(540, mix(630, 760, k)); g.scale(pop, pop);
+  card(page, 520, 610, 2124, 440, -520, -108, 1040 / 2124);
   g.restore();
-  if (t < T.click + .25) {
-    const x = 60, y = 920, k = 1.04;
-    g.save(); g.beginPath(); g.roundRect(x, y, 930 * k, 560 * k, 26); g.clip();
-    g.drawImage(ui.menu, 515, 750, 930, 560, x, y, 930 * k, 560 * k);
-    g.restore();
+  if (menu) {
+    const x = 130, y = 905, m = .92;
+    card(ui.menu, 520, 679, 470, 90, x, 796, m);
+    card(ui.menu, 1499, 652, 883, 420, x, y, m);
     const u = span(t, T.app + .15, T.click - T.app - .35);
-    const px = mix(880, x + (640 - 515) * k, u), py = mix(1560, y + (997 - 750) * k + 8, u), press = 1 - bump(t, T.click - .08, .2) * .18;
-    if (t > T.click - .15) { g.fillStyle = 'rgba(246,178,33,.34)'; g.beginPath(); g.roundRect(x + (568 - 515) * k, y + (963 - 750) * k, 800 * k, 70 * k, 12); g.fill(); }
+    const px = mix(900, x + (1600 - 1499) * m, u), py = mix(1500, y + (723 - 652) * m + 8, u), press = 1 - bump(t, T.click - .08, .2) * .18;
+    if (t > T.click - .15) { g.fillStyle = 'rgba(246,178,33,.34)'; g.beginPath(); g.roundRect(x + 10, y + (723 - 652 - 55) * m, 863 * m, 110 * m, 12); g.fill(); }
     cursor(px, py, 2.7 * press);
-  } else {
-    // below the page, its own two ends, large: the circle and the square it was drawn between
-    const k = span(t, T.click + .25, .3);
-    g.globalAlpha = k;
-    g.fillStyle = PAPER; g.beginPath(); g.roundRect(20, 1050, 1040, 440, 26); g.fill();
-    being({ t, i: 0, x: 250, y: 1400, s: 250, gx: 1, gy: -1, mouth: 'o', wide: span(t, T.five, .2), lid: blink(t, .4) });
-    being({ t, i: 6, x: 810, y: 1400, s: 250, gx: -1, gy: -1, mouth: 'o', wide: span(t, T.five, .2), lid: blink(t, 1.7) });
-    g.globalAlpha = 1;
   }
+  const feet = mix(1550, 1450, k), s = mix(180, 290, k);
+  being({ t, i: 0, x: 265, y: feet, s, gx: 1, gy: -1, mouth: 'o', wide: span(t, T.five, .2), lid: blink(t, .4) });
+  being({ t, i: 6, x: 745, y: feet, s, gx: -1, gy: -1, mouth: 'o', wide: span(t, T.five, .2), lid: blink(t, 1.7) });
 }
 
 function cursor(x, y, k) {
@@ -204,10 +206,12 @@ function cursor(x, y, k) {
   g.fillStyle = '#fff'; g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.restore();
 }
 
-/* The row: seven places across the page. */
-const RX = (i) => 126 + i * 138, RS = 196, RY = (i) => (i % 2 ? 1300 : 990);
+/* The row: seven places on one ground line, round to square, left to right. */
+const RX = (i) => 540 + (i - 3) * 230, RS = 196, RY = 1190;
 /* When the flower reaches each place in the row. */
 const at = (i) => T.pass + (i === 0 ? 0 : .55 + (i - 1) * .9);
+/* When each of the five steps into the row. */
+const birth = (i) => T.page + .1 + (i - 1) * .2;
 
 /* Where the flower is: in the hand of `i`, or on its way to the next. */
 function carrier(t) {
@@ -217,27 +221,36 @@ function carrier(t) {
   return { i, x: mix(RX(i), RX(i + 1), k), k };
 }
 
+/* The whole row, then close beside the flower, moving only rightward, then wide again for the farewell. */
+function camera(t) {
+  if (t < T.leave) {
+    const near = span(t, T.pass - .65, .65), along = clamp((t - T.pass) / 5.2);
+    return { z: mix(.6, 1.9, near), x: mix(575, mix(RX(0) + 170, RX(6) - 130, along), near), y: mix(1040, 1050, near) };
+  }
+  const out = span(t, T.leave, .6), in_ = span(t, T.leave + 2.25, 1.05);
+  return { z: mix(mix(1.9, .66, out), 1.1, in_), x: mix(RX(6) - 130, 540, out), y: mix(1050, 1040, out) };
+}
+
 function row(t) {
-  const passing = t >= T.pass && t < T.leave, f = carrier(t);
+  const passing = t >= T.pass && t < T.leave, f = carrier(t), eye = camera(t), u = t - T.leave;
   g.save();
-  // close on the flower while it travels
-  const near = passing ? span(t, T.pass, .7) * (1 - span(t, T.leave - .7, .7)) : 0, z = mix(1, 1.75, near);
-  const focus = mix(540, f.x + 30, near), level = mix(1040, mix(RY(f.i), RY(Math.min(6, f.i + 1)), f.k) - 275, near);
-  g.translate(540, 1040); g.scale(z, z); g.translate(-focus, -level);
+  g.translate(540, 1040); g.scale(eye.z, eye.z); g.translate(-eye.x, -eye.y);
   paper(t);
-  for (let i = 0; i < 7; i++) {
-    const born = T.five + (i - 1) * .24, end = i === 0 || i === 6;
+  line([[-900, RY + 6], [2000, RY + 6]], 6, '#7f9fc0');
+  // the four who leave are drawn first, so they go off behind the others
+  for (const i of [1, 2, 4, 5, 3, 0, 6]) {
+    const born = birth(i), end = i === 0 || i === 6;
     if (!end && t < born) continue;
-    const up = end ? 1 : back((t - born) / .4);
+    const up = end ? 1 : Math.max(.001, back((t - born) / .4));
     // startled by the neighbor on the left, then not so much
-    const startle = end ? 0 : bump(t, born + .3, .9), waving = !end && t > born + 1.4 && t < T.pass;
-    const o = { t, i, x: RX(i), y: RY(i) - (end ? 0 : bump(t, born, .35) * 70), s: RS * up, gx: end ? (i ? -1 : 1) : -startle + Math.sin(t * 1.3 + i) * .4,
+    const startle = end ? 0 : bump(t, born + .3, .9), waving = !end && t > born + .9 && t < T.pass - .3;
+    const o = { t, i, x: RX(i), y: RY - (end ? 0 : bump(t, born, .35) * 70), s: RS * up, gx: end ? (i ? -1 : 1) : -startle + Math.sin(t * 1.3 + i) * .4,
       wide: startle, brow: -startle, mouth: startle > .35 ? 'o' : 'smile', lid: blink(t, i * .9), squash: end ? 0 : bump(t, born + .3, .3) * .1 };
-    if (waving && i % 2) o.right = [.62, -.3 + .1 * Math.sin(t * 12)];
+    if (waving) o.right = [.62, -.3 + .1 * Math.sin(t * 12 + i)];
     if (passing) {
-      const held = f.i === i, got = t - at(i), near = Math.abs(f.i - i) <= 1;
+      const held = f.i === i, got = t - at(i), close = Math.abs(f.i - i) <= 1;
       o.gx = f.x > RX(i) + 20 ? 1 : f.x < RX(i) - 20 ? -1 : 0;
-      o.mouth = held ? 'open' : near ? 'o' : 'smile';
+      o.mouth = held ? 'open' : close ? 'o' : 'smile';
       if (held && got > -.05) {
         const q = bump(got, 0, .7);
         o.right = [.56, -.12];
@@ -246,34 +259,31 @@ function row(t) {
         if (i === 3) { o.lean = .42 * q; o.left = [-.72, -.22]; o.lid = q > .5 ? 1 : 0; }
         if (i === 4) { o.y -= q * 46; o.left = [-.62, -.5]; o.lean = -.16 * q; }
         if (i === 5) { o.squash = .09 * q; o.left = [-.55, -.02]; o.right = [.55, -.02]; o.mouth = 'open'; }
-        if (i === 6) { o.lid = got > .4 ? 1 : 0; o.right = [.12, .2]; o.left = [-.12, .2]; o.mouth = 'smile'; o.y -= bump(got, .5, .5) * 30; }
-      } else if (f.i === i && f.k > 0) o.right = [.8, -.05];
+        if (i === 6) { o.lid = got > .4 ? 1 : 0; o.right = [.12, .2]; o.left = [-.56, -.12]; o.mouth = 'smile'; o.y -= bump(got, .5, .5) * 30; }
+      } else if (held && f.k > 0) o.right = [.66, -.05];
     }
     if (t >= T.leave) {
-      // hats off, then the four outer ones walk away; the two come to the one in the middle
-      const u = t - T.leave;
+      // hats off, then the four walk off behind; the two come to the one in the middle
       if (i === 1 || i === 2 || i === 4 || i === 5) {
-        const side = i < 3 ? -1 : 1, lift = bump(u, .15 + Math.abs(i - 3) * .12, .9);
+        const side = i < 3 ? -1 : 1, lift = bump(u, .2 + Math.abs(i - 3) * .12, .9);
         o.hat = lift; o.right = lift > .1 ? [.34, -.62 - lift * .24] : undefined; o.lid = lift > .6 ? 1 : o.lid;
-        const go = Math.max(0, u - 1.05);
-        o.x = RX(i) + side * go * 560; if (go > 0) { o.walk = t + i; o.face = side; o.gx = side; o.right = [.55, .1]; o.left = [-.55, .1]; }
+        const go = Math.max(0, u - 1.15);
+        o.x += side * go * 520; o.y -= go * 720;
+        if (go > 0) { o.walk = t + i; o.face = side; o.gx = side; o.right = [.55, .1]; o.left = [-.55, .1]; }
       } else {
-        const come = span(u, 1.5, 1.5);
-        if (i === 0) { o.x = mix(RX(0), RX(3) - 290, come); o.s = mix(RS, 280, come); o.gx = 1; }
-        else if (i === 6) { o.x = mix(RX(6), RX(3) + 290, come); o.s = mix(RS, 280, come); o.gx = -1; }
-        else { o.gx = Math.sin(u * 3); o.right = [.3, -.05]; o.left = [-.3, .2]; }
+        const come = span(u, 1.7, 1.4);
+        if (i === 0) { o.x = mix(RX(0), 285, come); o.s = mix(RS, 270, come); o.gx = 1; o.mouth = 'smile'; }
+        else if (i === 6) { o.x = mix(RX(6), 795, come); o.s = mix(RS, 270, come); o.gx = -1; o.left = [-.56, -.12]; }
+        else { o.gx = Math.sin(u * 3); o.right = [.62, -.3 * bump(u, .4, 1.2)]; }
         if (come > 0 && come < 1 && i !== 3) o.walk = t + i;
-        o.y = mix(RY(i), 1230, come);
       }
     }
     being(o);
-    if (passing && f.i === i && f.k === 0 && t >= at(i)) flower(RX(i) + .56 * RS, o.y - RS * .24 - RS / 2 - 8, .72, .15 + Math.sin(t * 6) * .1);
+    if (i === 6 && t >= T.leave) flower(o.x - .56 * o.s, o.y - o.s * .24 - o.s / 2 - .12 * o.s + 16, .72 * o.s / RS, -.15);
+    else if (passing && f.i === i && f.k === 0 && t >= at(i)) flower(RX(i) + (i === 6 ? -.56 : .56) * RS, o.y - RS * .24 - RS / 2 - 8, .72, .15 + Math.sin(t * 6) * .1);
   }
-  if (passing && f.k > 0) flower(mix(RX(f.i), RX(f.i + 1), f.k) + 110, mix(RY(f.i), RY(f.i + 1), f.k) - 153 - bump(f.k, 0, 1) * 90, .72, .5 * f.k);
-  
-  const home = span(t - T.leave, 1.5, 1.5);
-  if (t >= T.leave) flower(mix(RX(6) + 110, RX(3) + 40, home), mix(RY(6) - 153, 1120, home), .8, .2);
-  if (t >= T.five - .1 && t < T.pass) flower(RX(0) + 110, RY(0) - 153, .72, .2);
+  if (passing && f.k > 0) flower(mix(RX(f.i) + 110, RX(f.i + 1) + (f.i === 5 ? -110 : 110), f.k), RY - 153 - bump(f.k, 0, 1) * 90, .72, .5 * f.k);
+  if (t >= T.page && t < T.pass) flower(RX(0) + 110, RY - 153, .72, .2);
   g.restore();
 }
 
@@ -293,13 +303,26 @@ function portrait(t) {
   g.fillStyle = '#a8742a'; g.fillRect(142, 572, 796, 666); g.fillStyle = PAPER; g.fillRect(156, 586, 768, 638);
   for (const [x, y] of [[121, 551], [959, 551], [121, 1259], [959, 1259]]) oval(x, y, 24, 24, '#fbe09a');
   const point = span(u, .45, .3) * (1 - span(t, T.cta, .4)), cheer = span(t, T.cta + .8, .4), say = u > .7 && u < 1.9 ? Math.floor(u * 9) % 2 : 0, out = span(t, T.cta, .9);
-  const talk = say ? 'open' : u > .7 && u < 1.9 ? 'o' : 'smile';
+  const proud = point > .5;
+  const talk = proud && !say ? 'open' : say ? 'open' : u > .7 && u < 1.9 ? 'o' : 'smile';
   const jig = Math.sin(t * 7) * .018 * point;
-  being({ t, i: 0, x: 320, y: 1180, s: 250, gx: out > .3 ? out : 1, gy: out * 1.5, mouth: talk, lid: blink(t, .4), lean: .06,
-    right: [mix(.66, .8, point), mix(.2, .16, point) + jig], left: [-.66, .2 - cheer * (.62 + .08 * Math.sin(t * 8))] });
-  being({ t, i: 6, x: 760, y: 1180, s: 250, gx: out > .3 ? -out : -1, gy: out * 1.5, mouth: talk, lid: blink(t, 1.7), lean: -.06,
-    left: [mix(-.66, -.8, point), mix(.2, .16, point) - jig], right: [.66, .2 - cheer * (.62 + .08 * Math.sin(t * 8 + 2))] });
-  if (out <= 0) being({ t, i: 3, x: 540, y: 1186, s: 148, gy: -1, mouth: 'open', lid: blink(t, 2.2) });
+  const hands = (side) => [side * mix(.66, .56, point), mix(.2, .3, point) + jig];
+  being({ t, i: 0, x: 290, y: 1180, s: 250, gx: out > .3 ? out : 1, gy: out * 1.5, mouth: talk, brow: .15 * point, lid: blink(t, .4), lean: mix(.04, -.07, point),
+    right: hands(1), left: [-.66, .2 - cheer * (.62 + .08 * Math.sin(t * 8)) - point * .3] });
+  being({ t, i: 6, x: 790, y: 1180, s: 250, gx: out > .3 ? -out : -1, gy: out * 1.5, mouth: talk, brow: .15 * point, lid: blink(t, 1.7), lean: mix(-.04, .07, point),
+    left: hands(-1), right: [.66, .2 - cheer * (.62 + .08 * Math.sin(t * 8 + 2)) - point * .3] });
+  if (out <= 0) {
+    being({ t, i: 3, x: 540, y: 1186, s: 140, gy: -1, mouth: 'open', lid: blink(t, 2.2), left: [-.5, .34], right: [.2, .34] });
+    flower(540 + .2 * 140, 1186 - 34 - 70 + .34 * 140 + 10, .45, .25);
+  }
+  if (point > .05) {
+    // one long finger each, stopping just short of the little one
+    for (const side of [1, -1]) {
+      const from = [540 - side * 112, 1074 + jig * 250], to = [from[0] + side * 46 * point, from[1]];
+      line([from, to], 24, INK); line([from, to], 15, '#fff3dc');
+      for (const d of [-30, 0, 30]) line([[to[0] - side * 6, to[1] - 40 + d * .2], [to[0] + side * 8, to[1] - 62 + d * .5]], 6 * point, GOLD);
+    }
+  }
   g.restore();
   if (out > 0) {
     // over the frame's edge, down to the floor, and the flower held out to us

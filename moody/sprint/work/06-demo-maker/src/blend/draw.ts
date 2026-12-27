@@ -9,6 +9,8 @@
  * `node draw.ts <folder> <address of \`npm run dev\` in moody/web>`. Writes `two.png` (before), `menu.png` (Object, Blend, Make open),
  * `made.png` (after the click), `five.png` (after 5 steps), and `art.svg`, the app's export of all seven shapes.
  *
+ * The window is wide so that the fitted artboard is large and the selection's handles are small beside the shapes.
+ *
  * The circle's four points lie where the square has its corners; at its top, bottom, and sides the steps come out
  * crooked. The app's canvas reads the pointer at twice the page's coordinates, hence the halved ones here.
  * @module
@@ -20,7 +22,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const [folder = '', site = ''] = process.argv.slice(2);
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1100, height: 800 }, deviceScaleFactor: 2 });
+const page = await browser.newPage({ viewport: { width: 2200, height: 800 }, deviceScaleFactor: 2 });
 await page.route('**/__host', (r: any) => r.fulfill({ contentType: 'text/html', body: '<body style="margin:0"><iframe src="/engines/vectorcraft/index.html?host=parent" style="width:100%;height:100vh;border:0"></iframe>' }));
 await page.goto(`${site}/__host`);
 await page.waitForFunction(() => (globalThis as any).frames[0].vectorcraft, null, { timeout: 90000 });
@@ -57,14 +59,13 @@ await click(148, 16);
 await page.mouse.move(250, 200);
 await page.mouse.wheel(0, 1350);
 await wait(1500);
-await page.mouse.move(133, 333);
-await wait(1500);
-await page.mouse.move(133, 246);
-await wait(1500);
+await page.mouse.move(153, 181);
+await wait(2000);
 await shot('menu');
-await click(159, 249);
+await click(400, 181);
 await shot('made');
 await run('object.blend.options', { spacing: 'steps', steps: 5 });
+await page.mouse.move(250, 350);
 await wait(1500);
 await shot('five');
 const out = await run('document.export', { format: 'svg', artboard: 0 });

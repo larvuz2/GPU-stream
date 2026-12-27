@@ -68,11 +68,13 @@ def main(folder: Path) -> None:
     steps = [(T["pass"] + 0.55 + i * 0.9 + k * 0.3, (65, 67, 69, 70, 72, 74)[i] + (0, 4, 7)[k], 66, 0.28) for i in range(6) for k in range(3)]
     away = [(T["leave"] + 1.1 + i * 0.3, 77 - i * 2, 62, 0.25) for i in range(8)]
     home = [(T["portrait"] + i * 0.48, (70, 74, 77, 82, 81, 77, 79, 74, 75, 79, 82, 81, 77, 72, 70, 74)[i], 58, 0.6) for i in range(16)]
+    born = [(T["page"] + 0.1 + i * 0.2, (77, 79, 81, 82, 86)[i], 70, 0.3) for i in range(5)]
+    born += [(T["page"] + 1.3 + i * 0.3, (70, 74, 77, 74)[i], 52, 0.25) for i in range(4)]
     bass = [(T["pass"] + i * 0.9, (46, 51, 53, 46)[i % 4], 56, 0.5) for i in range(11)]
-    music = (play(folder, "bassoon", 70, low) + play(folder, "clarinet", 71, high + away) + play(folder, "marimba", 12, climb + steps)
+    music = (play(folder, "bassoon", 70, low) + play(folder, "clarinet", 71, high + away) + play(folder, "marimba", 12, climb + born + steps)
              + play(folder, "pizz", 45, bass) + play(folder, "celesta", 8, home))
     taps = [(0.55, 76, 100, 0.1), (T["click"], 77, 110, 0.1), (T["click"] + 0.06, 76, 80, 0.1), (T["cta"] + 0.9, 61, 90, 0.1)]
-    taps += [(T["five"] + i * 0.24, 64, 80, 0.1) for i in range(5)] + [(T["portrait"] + 0.45, 81, 70, 0.6), (28.6, 81, 70, 0.6)]
+    taps += [(T["page"] + 0.1 + i * 0.2, 64, 80, 0.1) for i in range(5)] + [(T["portrait"] + 0.45, 81, 70, 0.6), (28.6, 81, 70, 0.6)]
     taps += [(T["leave"] + 1.1 + i * 0.22, 77, 40, 0.05) for i in range(9)]
     effects = play(folder, "taps", 0, taps, channel=9)
     for name, part, peak in (("music", music, 0.3), ("effects", effects, 0.4)):
