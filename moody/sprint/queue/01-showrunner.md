@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,7 +20,7 @@ Passed with both repairs, mixed, with a cover and a row for 30 December.
 
 ## C06 · Better, not more
 
-Ninety-two have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+Ninety-three have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 

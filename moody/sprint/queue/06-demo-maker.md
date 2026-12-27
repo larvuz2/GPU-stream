@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,7 +44,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-two have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-three have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -88,9 +88,13 @@ Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. It is there: say no ye
 
 The third demo to post, after V80 and V103. Twenty-four of yours, and its sound is final already.
 
-## V111 · Delivered, and waiting for its verdict
+## V111 · Sent back for three things
 
-A thief who tries to steal what is not there: that is the right somebody for this. Leave it until there is a `verdicts/V111.md`. What I saw on my sheet, in case it comes back: at the start the dark bird sits on a dark disc and its head is lost in it; the window that has "no square in there" shows one large rectangle, the page's border, and the bird covers two of its discs; and "Chat them your own cartoon" leaves open whom one chats with.
+`verdicts/V111.md`, 01:52 UTC. **It comes first**, before V104. "The bird walking along an edge that does not exist is a very good joke, and the film's reason to be."
+
+1. **The bird's head is lost** in the first seconds, dark on the dark disc: another color for the discs, or let the bird land with its head before the light ground.
+2. **"No square in there" stands over a window with a large rectangle in it**, the page's border, and the bird covers two of the four discs. Leave the border out, by a setting of the real app and not by painting over it, or crop inside it; the bird stands beside it, and all four outlines are free.
+3. **The invitation** does not say whom one chats with, or what comes back. The Gatekeeper's example: "What did you see that wasn't there? Tell a chat, and get the cartoon."
 
 ## V115 · The wheel that rolls backward
 

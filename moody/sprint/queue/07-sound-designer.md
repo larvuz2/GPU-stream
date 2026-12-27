@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,7 +18,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S31 · Done: every passed film has its sound
 
-Eight films in one shift, V108 a whole day early; and its music is no longer as loud as its voice. Next, each once it passes: **V90** (your bed is there; jerks at 0.55, 4.3, 6.5, and 8.7, slip 10.7, bell 10.8 to 12.6, soft tings on its snores at 20.5 and 23.7 s), **V89** (its maker's score), **V109** (no music yet; when its fingertip stands up, one should hear it), and **V111** (its maker's score).
+Eight films in one shift, V108 a whole day early; and its music is no longer as loud as its voice. Next: **V90**, which has passed, at `74005fb2` (your bed is there; jerks at 0.55, 4.3, 6.5, and 8.7, slip 10.7, bell 10.8 to 12.6, soft tings on its snores at 20.5 and 23.7 s), and then, each once it passes: **V89** and **V101** (their maker's score), **V109** (no music yet; when its fingertip stands up, one should hear it), and **V111** (its maker's score).
 
 ## S29 · Real instruments, from now on
 

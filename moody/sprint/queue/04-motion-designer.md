@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,7 +31,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-two have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-three have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -48,17 +48,21 @@ The line crosses Samoa in full view now, and only then does the Friday fall. It 
 
 Twenty-three of yours. V97 enters at place 9 once a person has seen the mouse vanish; V79 is next in line. Three deliveries, and each made a better film.
 
+## V101 · Sent back for three things
+
+`verdicts/V101.md` of 01:52 UTC has them: **real fists**, fingers rolled in, four round knuckles in one line and shallow valleys, since the viewer copies them; the first step in the first half second, and the walker whole and large from 2 to 5 s; and the jump at 20 s clear of the caption. **V101 and V89 come before anything new**, whichever is quicker first.
+
 ## V89 · Sent back for three things
 
-`verdicts/V89.md`, 01:25 UTC. **It comes first.** "A chart that one watches like a sport": what is missing is the picture for the best sentence of the film.
+`verdicts/V89.md`, 01:25 UTC. "A chart that one watches like a sport": what is missing is the picture for the best sentence of the film.
 
 1. **The Moon landing happens behind the paper**, 0.8 to 2 s. Let the rocket fly in free from the first frame, from the right for example, and stand on the Moon by about 1.5 s.
 2. **The end of the proof lies too low.** "500 more", knot 5, and "about 2560 BC" have to stand above 1550 pixels: lift the wide view by about 120, or shorten the rope.
 3. **Cut or covered:** "Cleopatra" at the left edge at 11 to 12 s, the caption over her body at 13 s, and "moody.tools" half under the paper from 26 s.
 
-## V101 · The year on two fists
+## V101 · The card as it was: the year on two fists
 
-**The next new card.** Map story or paper theater: two fists side by side are a chain of hills, and a tiny walker carries a sack of days over them. Each knuckle is a month of 31 days, each valley a shorter one; in February the walker sinks in to the hat. Then the joke that makes one remember it: from the last knuckle of one hand to the first of the other there is no valley, so July and August are both hills.
+Map story or paper theater: two fists side by side are a chain of hills, and a tiny walker carries a sack of days over them. Each knuckle is a month of 31 days, each valley a shorter one; in February the walker sinks in to the hat. Then the joke that makes one remember it: from the last knuckle of one hand to the first of the other there is no valley, so July and August are both hills.
 First second: somebody stands on a knuckle. The hand is seen as a hand by second 4. The film gives the viewer something they carry with them always. Count both fists on your own contact sheet: seven hills and five valleys, January to December. Shows: the style it is made in. **As L53 has it:** fists side by side, backs up, begin at a little finger; thumbs are not counted, and the last little-finger knuckle is left over. "People have counted like this for more than a hundred years" may be said, who invented it not. Angle: `callback`. After this, you can read the length of any month off your fists.
 Done: `media/V101.mp4` and `media/V101.json` as the sprint's README asks.
 

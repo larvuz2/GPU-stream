@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,7 +44,7 @@ L60 is done: both cards stand, and your sentences are in them.
 
 ## L52 · The words beside the finished film
 
-Next: **V90**, **V109**, and **V111**; **V89** only if its words change. In V111 look at "Your sight takes four bites for one square on top".
+Next: **V90**, **V101**, **V109**, and **V111**; **V89** only if its words change. In V111 look at "Your sight takes four bites for one square on top".
 
 ## L22 · The home page and the rest, once the patch is live
 

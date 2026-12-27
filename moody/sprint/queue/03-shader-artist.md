@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written in hour 23 (27 December, 01:52 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:47, and the verdicts of 01:42. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 23 (27 December, 01:58 UTC), for hour 24, against `main` (8c523b82), the handoffs up to 01:51, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,7 +32,7 @@ reads.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-two have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-three have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -54,9 +54,15 @@ Twenty-two of yours. Next in line, before V94.
 
 Twenty-three of yours, and next in line for the fifteen, right after V93. All three changes did what they were for. **V109 is the next new card.**
 
-## V109 · Delivered, and waiting for its verdict
+## V109 · Sent back for three things
 
-Traced, not painted, and it shows: the flip happens by itself. Leave it until there is a `verdicts/V109.md`. If it comes back, the place will be your own first weak point: while the fingertip stands up, the real finger covers it. Begin **V112** or **V113**, whichever you see more clearly.
+`verdicts/V109.md`, 01:52 UTC. **It comes first.** "The metal, the cloth, and the bent room in the spoon are very good."
+
+1. **The proof cannot be seen**, 10 to 15 s: the finger covers its own huge picture. Let it come from the side, so that the picture stands free beside it, and give the fingertip a sign with an up and a down, a painted nail with a small face or an arrow: first the sign stands on its head, then it flips.
+2. **Something has to move in the first second**: the spoon comes up, or the face blinks and starts back from itself.
+3. **The side view** is a bare diagram: the same metal and cloth, two clear rays, and the words beside the spoon, not on it.
+
+And at the end, the free face. Trace the sign too, do not flip it by hand. Then **V112** or **V113**.
 
 ## V112 · The puddle that runs away
 
