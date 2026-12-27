@@ -13,7 +13,7 @@ Not `moody/sprint/` alone has to stay out, as this page said before; that page n
 home page, its answers, the video page, and the guest sign-in say that video needs a plan. The patch corrects only those lines, on
 `main` alone (24). Then the whole branch.
 
-The branch has `main` up to #161 in it, merges with the patch (made again on #159, 27 December) cleanly, and every text now agrees with #155. Pull requests that
+The branch has `main` up to 1f6af12 in it, merges with the patch (made again on #159, 27 December) cleanly, and every text now agrees with #155. Pull requests that
 change pages (A, B, C, E, H, K, P, Q, and R) can no longer be opened one by one: W corrects all of them together. **The simplest choice is
 the one in `pull-request.md`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, AA, AB, AC, and AE.
 Below them are write-ups that change no file. Pictures are in `shots/`.
@@ -1103,3 +1103,25 @@ On the branch with 48a9e9ee in it. No conflict, no code of ours changed, and `pu
 - **Looked at** in Chromium, `/app/?demo=schedule-ask` at 1440x900 and 390x664: the card, "Activate", then the task live in the conversation, and on the wide screen
   under the Screen. On the phone our "1 machine on" stands in the header beside it, with nothing cut off sideways and no page error.
 - **Not run:** `addons/modal` and the Cut Room, which #161 does not touch, and the Rust hooks. `ruff` and `codespell` pass.
+
+## Checks after a free account's glimpse (9212e77), shift 39
+
+`main` moved a second time in this shift, straight on `main` with no pull request. A free account no longer gets a video of up to 10 seconds, but a glimpse of up to 5,
+made after a picture. It clashed with this branch in `test_free.py`, `free.ts`, and `GuestStudio.tsx`. Billing said it the old way with no clash.
+
+- **What our lines say now:** "pictures and a few seconds of video". The long sentence keeps the words of `main`: "one short glimpse of your idea in motion, a video with
+  sound of up to 5 seconds at 480p". "Added credits" stays out, as in 38. The guest sheet of `main` said "New accounts get free credits for their first pictures and a
+  short glimpse of the idea in motion"; ours says "Free credits cover first pictures and a few seconds of video", so that both sheets and the pages read one text.
+- **Why not "glimpse" everywhere:** it made the sign-up form one row taller, and "Create account" slipped out of view again on a small phone (bug 20).
+
+| Sign-up form: the button's end, of the dialog's | Before | With "glimpse" | Now |
+| --- | --- | --- | --- |
+| 320x568 | 553 of 556 | 553 of 556 | 553 of 556 |
+| 375x548 | 529 of 536 | 553 of 536: hidden | 529 of 536 |
+| 390x664 | 529 of 652 | 553 of 652 | 529 of 652 |
+
+  Built page, a stand-in for the sign-up service. The home page, `/text-to-animation/`, and the guest sheet have not moved by a pixel at 320x568, 390x664, and 1366x768.
+- **Tests:** build, types, lint, and all 45 web test files; all of `moody/control` and `moody/catalog`: 3,826 passed, 196 skipped.
+- **`free-lines.patch` was made again** on 1f6af12, where build, types, lint, and tests pass. The old one no longer applies. The new one merges with the branch.
+- **Other patches:** all but `p01-docs.patch` (part of the branch already) apply. They were not tested again on 9212e77. The recipe gives 102 files.
+- **Not checked:** a real glimpse, and what the agent says around it.

@@ -50,15 +50,16 @@ index f0693b5..8cbb433 100644
  
          <div className="mt-12">
 diff --git a/moody/web/src/site/content/free.ts b/moody/web/src/site/content/free.ts
-index 785e3c5..1698170 100644
+index a626c58..ed6a8c0 100644
 --- a/moody/web/src/site/content/free.ts
 +++ b/moody/web/src/site/content/free.ts
-@@ -29,6 +29,18 @@ const PARTS = [CLIPS, WINDOW].filter((part) => part !== '').join(', and ');
+@@ -29,6 +29,19 @@ const PARTS = [CLIPS, WINDOW].filter((part) => part !== '').join(', and ');
  /** That the free credits also cover the free video and Blender minutes; `''` with neither. */
  export const FREE_COVER = PARTS === '' ? '' : `The free credits also cover ${PARTS}.`;
  
 +/** What the free credits make, as a phrase. */
-+export const FREE_MAKES = clips <= 0 ? 'pictures' : `pictures and ${clips === 1 ? 'one short video' : `${clips} short videos`}`;
++export const FREE_MAKES =
++  clips <= 0 ? 'pictures' : `pictures and ${clips === 1 ? 'a few seconds of video' : `${clips} videos of a few seconds`}`;
 +
 +/** What the free credits make first, as a phrase. */
 +export const FREE_FIRST = `first ${FREE_MAKES}`;
@@ -67,19 +68,19 @@ index 785e3c5..1698170 100644
 +export const FREE_START =
 +  clips <= 0
 +    ? `They cover your ${FREE_FIRST}; video comes with a plan.`
-+    : `They cover your ${FREE_FIRST} with sound; more video comes with a plan.`;
++    : `They cover your ${FREE_FIRST}, with sound; more video comes with a plan.`;
 +
  /** How Blender work is made without a machine, which any account has. */
  export const AGENT_BLENDER =
    'The agent has Blender on its own computer: it makes and renders 3D work there and gives you the .blend file and pictures, with no machine for you to start.';
-@@ -36,14 +48,14 @@ export const AGENT_BLENDER =
+@@ -36,14 +49,14 @@ export const AGENT_BLENDER =
  /** What a free account gets of video. */
  export const FREE_VIDEO =
    CLIPS === ''
 -    ? 'Video comes with a plan or added credits.'
--    : `A free account makes ${CLIPS}; more video comes with a plan or added credits.`;
+-    : `A free account gets ${CLIPS}; more video comes with a plan or added credits.`;
 +    ? 'Video comes with a plan.'
-+    : `A free account makes ${CLIPS}; more video comes with a plan.`;
++    : `A free account gets ${CLIPS}; more video comes with a plan.`;
  
  /** What a free account gets of a live Blender machine. */
  export const FREE_MACHINE =
@@ -94,23 +95,34 @@ index 785e3c5..1698170 100644
 +/** What needs a plan, for a page that names apps besides Blender. */
 +export const BEYOND_FREE = `More video, and machine time${WINDOW === '' ? '' : ` beyond the free Blender minutes`}, come with a plan.`;
 diff --git a/moody/web/src/studio/GuestStudio.tsx b/moody/web/src/studio/GuestStudio.tsx
-index 3f4a8d6..0971241 100644
+index 984b223..175bb12 100644
 --- a/moody/web/src/studio/GuestStudio.tsx
 +++ b/moody/web/src/studio/GuestStudio.tsx
-@@ -53,6 +53,7 @@ import { ApiError, type GuestReplyKey, type Project } from '../lib/api';
- import { brand } from '../lib/catalog';
+@@ -52,6 +52,7 @@ import { MoodyLogo } from '../components/Moody';
+ import { ApiError, type GuestReplyKey, type Project } from '../lib/api';
+ import { brand, catalog } from '../lib/catalog';
  import type { GuestService } from '../lib/guest';
- import type { Sketch, SketchState } from '../lib/sketch';
 +import { FREE_FIRST } from '../site/content/free';
+ import type { Sketch, SketchState } from '../lib/sketch';
  import { ActivityLine, AgentRow, UserMessage } from './Conversation';
  import { keepDraft, returnAddress, SEND_FIRST, type GuestStart, type ProjectDraft } from './deeplink';
- import { useMediaQuery } from './hooks';
-@@ -629,8 +630,8 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
+@@ -87,10 +88,6 @@ const NARROW = '(max-width: 1023.98px)';
+ /** What signing in goes on with beside a whole reply: the free glimpse of the idea in motion, where the catalog gives one. */
+ const GLIMPSE = catalog.free.clips > 0 ? 'see your idea move' : 'keep going';
+ 
+-/** What the free credits of a new account start with. */
+-const FREE_START =
+-  catalog.free.clips > 0 ? 'their first pictures and a short glimpse of the idea in motion' : 'their first pictures';
+-
+ /** What the agent's thinking looks like while nothing is written yet. */
+ const THINKING = { activity: 'thinking', detail: null } as const;
+ 
+@@ -636,8 +633,8 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
          guest={{
            title: written ? 'Sign in to see the rest' : 'Sign in to start your project',
            lede: written
--            ? 'Your project is waiting. New accounts get free credits for their first pictures.'
--            : `${brand} is ready to start on this. New accounts get free credits for their first pictures.`,
+-            ? `Your project is waiting. New accounts get free credits for ${FREE_START}.`
+-            : `${brand} is ready to start on this. New accounts get free credits for ${FREE_START}.`,
 +            ? `Your project is waiting. Free credits cover ${FREE_FIRST}.`
 +            : `${brand} is ready to start on this. Free credits cover ${FREE_FIRST}.`,
            returnTo: demo ? window.location.href : returnAddress(carried),
