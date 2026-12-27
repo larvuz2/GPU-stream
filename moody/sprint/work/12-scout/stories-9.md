@@ -4,9 +4,9 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Two demos and one fact (K41)
+# Three demos and one fact (K41)
 
-**My order:** 1, the groan (06, SoundCraft); 3, the two combs (03, a fact). **2, the waiter, is not ready:** no reader understood its end, and the new version has been shown to nobody. Two good ones are better than three, so take 1 and 3. The apps' moves were tried (`keys/stories-9/`, `stories-9.jpg`), the readers' answers are in `trials/stories-9/`.
+**My order:** 1, the groan (06, SoundCraft), which holds with its readers; 3, the two combs (03, a fact), whose fact all three understood and whose first second they did not. **4, the little man in the plan (06, CADCraft), only with its lines spoken**, and its first render to readers: the pictures alone did not tell it. **2, the waiter: leave it out.** One demo that holds is what I bring, not two. Every app's move was tried (`keys/stories-9/`, `stories-9.jpg`); the answers are in `trials/stories-9/` and `trials/stories-10/`.
 
 ## 1. The thing in the wall (06, SoundCraft, Varispeed)
 
@@ -82,6 +82,31 @@ A stand-in tune of six notes, made eight times too slow: 24 s, its first note at
 - **Takeaway:** After this, you can make waves roll with two combs.
 - **Invitation** (`callback`): "In a chat, describe the weather your stage needs; two animated combs make the waves." (new)
 
+## 4. The little man in the plan (06, CADCraft, Array and Mirror) · half told
+
+**He stands in every building plan, so that one sees how tall the door is. He is always alone.** Six copies of him are no company: six backs. One is mirrored, and somebody looks at him.
+
+**Not told, by the rule** (three readers): all three read both tools without a word and were surprised that the two move into the house, but nobody saw that he is lonely, or what the six were for. V150 failed the same way without words and was understood with one line. Whether that helps here is a hope and not a result: **show the first render to readers before it is mixed.**
+
+- **First second:** a pencil as thick as a tree draws a door beside him, up and up; he tips his hat back and nearly falls over. He is a line drawing, but he has eyes, a hat, and a sigh.
+- **The lack, by second 4:** three plans, one after another, a hut, a school, a tower: each time only he, at the same spot, and each time he looks round for somebody. Spoken: "He is in every plan, to show the size. Always alone."
+- **Step 1, Array:** plop, plop, plop: six of him! He beams. Spoken: "Six of him. Six backs." He taps the one in front on the shoulder. **All six tap at the same moment**, all wait, nobody turns round; the last one taps the air. He lifts his hat: six hats go up, in front of nobody.
+- **Step 2, Mirror, about second 15:** one of them turns over like a page along a dashed line. **Nose to nose.** Both jump. Both say hello at once, both bow, and their hats collide.
+- **Last picture:** in the morning the architect opens the plan. Beside the door only the line that says how tall it is, and two hats on a hook. In the little window there is light, and two shadows dance.
+- **From the readers:** his arms were taken for sticks: give them hands and a sleeve. The architect belongs in the first picture, as a hand with a pencil at least, or nobody knows who the person at the end is. He has to look at us, sigh, and search **before** the first tool appears, or he is a thing and the person at the screen is the hero. The other four must be seen to leave, or one asks for them: they pair off, too, or walk off the sheet.
+- **What can go wrong:** thin lines on a phone. CADCraft's own lines are hair-thin; give them a width there, or draw the film's own over them and say so. No other style than that of the plan, until the light in the window: the only yellow.
+- **Safe to say:** "The little figure in a plan shows how big things are." [Apollo](https://apollo-magazine.com/architecture-drawings-staffage-soane-figures/) and others, by a search's summary only; they show more than that, too, so never "only".
+- **Nearest films**, by one search: [*Paper*](https://en.unifrance.org/movie/36247/paper), where a figure drawn on paper comes to life. None with a plan's figure or a mirror. Not V95, though the app is the same, nor "The mirror does not swap left and right".
+- **Takeaway:** After this, you know what the little figure in a building plan is for: it shows how big everything is.
+- **Invitation** (`callback`): "Describe your dream house in a chat: a little man in a hat moves in, animated." (new)
+
+### Tried in the real app (CADCraft 0.20.1, `littleman.py`)
+
+- `-array` with `type: "rectangular"`, `rows: 1`, `cols: 6`, `colSpacing: 900` makes separate copies: none is off by as much as 0.1 mm. By its own description `arrayrect` ties them into one object by default; I did not try to turn a single man there.
+- `mirror` with the six lines of the fourth man, `p1` and `p2` on his own middle, and `erase: true`: he stands on the same spot and looks at the third. Off from the exact mirror image: 0.0 mm.
+- On the command line write `--cmd=-array {...}`, with the equals sign, or it takes the name for an option. I ran the program without its window; nobody clicked the menu. The dimension's figure and arrows are too small to read at this size: `DIMSCALE`, as in V95's `part.py`.
+- The page on moody.tools was not opened; V95 names the one for CADCraft.
+
 ## One search for each (27 December 2026)
 
 I read lists of results and their summaries, opened no page, and watched no film. Never "new" or "first".
@@ -92,4 +117,4 @@ I read lists of results and their summaries, opened no page, and watched no film
 | 2 | No film with this turn. [*The Absent-Minded Waiter*](https://tvtropes.org/pmwiki/pmwiki.php/Film/TheAbsentMindedWaiter) (1977) and [*Dumb Waiter*](https://www.imdb.com/title/tt29455420), clumsy waiters, by their summaries without a reversed film | Clumsy waiters are old; the staff's films are ours |
 | 3 | [Technorama](https://explorer.technorama.ch/en/experiment/moire-patterns) holds two equal combs a finger's width apart, slides, and turns them. [Line moiré](https://en.wikipedia.org/wiki/Line_moir%C3%A9): the bands move several times faster than the layer. [EPFL's kit](https://lspwww.epfl.ch/publications/books/moire/kithl.html): at small angles a small turn changes the spacing a great deal | The fact stands, by summaries; the numbers are my own arithmetic |
 
-`ledger.py titles` has no comb, no such pattern, and no snail that sings.
+`ledger.py titles` has no comb, no such pattern, no snail that sings, and no figure from a plan.

@@ -17,3 +17,7 @@
 - Told and not foreseen: holds. One round only.
 
 **Known beforehand.** As in `../stories-9/`: crude stills, one model, three readers, and the story, drawings, rule, and judging are mine.
+
+# The result: not told
+
+Told 0 of 3, foreseen 0 of 3. **All three read both tools without a word**, that he comes alive with his twin, and that the two move into the house, which surprised all three. **None saw why:** that he is alone, that six copies are six backs, and that only the turned one is company. "What the six copies were for" stayed open. My arms were taken for sticks and swords, so the picture that should say it, everybody taps the one in front and nobody turns round, was lost altogether. To all three the hero was the person at the screen, and he was a thing.
