@@ -3,10 +3,11 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Recorded paper, water, china, coins, and the like, all CC0, from the npm package `game-sound-effects`.
 
-The soundfonts and Sonic Pi's samples have no paper, water, china, or coin. The package gathers Kenney's packs and
-CC0 clips of OpenGameArt and Freesound (FSD50K), and its `more-sounds.json` names the source of each file that is
-not Kenney's. It is fetched from the package registry at a pinned version with `npm pack`, which runs none of its
-code, and only its MP3 files are read. Nothing of it is committed.
+The soundfonts and Sonic Pi's samples have no paper, water, china, or coin. The package's README says its sounds
+are CC0: Kenney's packs, and clips of OpenGameArt and Freesound (FSD50K). The file-by-file source list it names,
+`more-sounds.json`, is not in the package, so the license of a clip rests on that statement. It is fetched from the
+package registry at a pinned version with `npm pack`, which runs none of its code, and only its MP3 files are read.
+Nothing of it is committed.
 """
 
 from __future__ import annotations
