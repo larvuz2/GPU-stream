@@ -189,11 +189,12 @@ def bucket(st: Stage, x: float, y: float) -> None:
     st.flat(oval(x - 28, y - 3, 5, 5), INK)
 
 
-def rod(st: Stage, grip, tip, end) -> None:
+def rod(st: Stage, grip, tip, end, hook: bool = True) -> None:
     """The rod from his hands to its tip, and the line down to `end`."""
     st.line([(grip[0] - 40, grip[1] + 22), grip, tip], WOOD_DARK, 18)
     st.line([tip, end], WHITE, 5)
-    st.line(oval(end[0] + 16, end[1] + 4, 16, 18, 0, 0, 180), INK, 7)
+    if hook:
+        st.line(oval(end[0] + 16, end[1] + 4, 16, 18, 0, 0, 180), INK, 7)
 
 
 def first_shot(st: Stage, t: float) -> None:
@@ -401,15 +402,24 @@ def ask_shot(st: Stage, t: float) -> None:
     up = spring((t - L[14] - 0.2) / 0.7)
     owner = spring((t - L[15]) / 0.7)
     end = (700 + 30 * math.sin(t * 4), mix(1500, 830, up))
-    man(st, 300, 950, t, "shock" if up > 0.3 else "happy", (380, 1180), (470, 1100), 1.0, 0.9, 1385)
-    rod(st, (470, 1100), (640, 650), end)
+    # At the address the owner takes its boot back off the line.
+    reach, away = span(t, L[16] + 0.15, 0.45), span(t, L[16] + 0.75, 0.6)
+    boot = mix(end, (850.0, 1090.0), away)
+    man(st, 300, 950, t, "shock" if up > 0.3 and (t < L[15] or reach > 0.5) else "happy", (380, 1180), (470, 1100), 1.0, 0.9, 1385)
+    rod(st, (470, 1100), (640, 650), end if away <= 0 else (end[0], end[1] + 40 * math.sin(t * 14) * (1 - away)), hook=reach <= 0)
+    if owner > 0.02:
+        y = mix(1900, 1240, owner)
+        arms = None
+        if reach > 0:
+            arms = [spread(850, y + 38, i, 182, t) for i in range(8)]
+            arms[0] = [(810, y + 20), mix((720.0, y + 60), (boot[0] + 120, boot[1] + 190), reach), mix((650.0, y + 40), (boot[0] + 20, boot[1] + 90), reach)]
     if up > 0.05:
         # A lone boot: what somebody else is missing.
-        x, y = end
-        st.sheet(spline([(x - 50, y), (x + 40, y), (x + 40, y + 90), (x + 110, y + 130), (x + 100, y + 170), (x - 50, y + 170)], steps=4), (92, 120, 74), 0.35, 10)
-        st.line([(x - 52, y + 166), (x + 100, y + 166)], INK, 14)
+        x, by = boot
+        st.sheet(spline([(x - 50, by), (x + 40, by), (x + 40, by + 90), (x + 110, by + 130), (x + 100, by + 170), (x - 50, by + 170)], steps=4), (92, 120, 74), 0.35, 10)
+        st.line([(x - 52, by + 166), (x + 100, by + 166)], INK, 14)
     if owner > 0.02:
-        octopus(st, 850, mix(1900, 1240, owner), 0.55, t, "angry", -0.9)
+        octopus(st, 850, y, 0.55, t, "happy" if away > 0.8 else "angry", -0.9, arms=arms)
         night = 1.0 - span(t, L[13], 0.8)
         st.sheet(box(660, 1420, 1380, 2200), tuple(int(v) for v in mix(SEA, DEEP, night)), 0.0, 1, 0.0)
 
