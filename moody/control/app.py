@@ -105,7 +105,6 @@ from __future__ import annotations
 
 import os
 import sys
-import threading
 from pathlib import Path
 from typing import Any, Callable, TypeVar
 
@@ -467,10 +466,6 @@ class ModalJobs:
 
     def name(self, project_id: str, text: str) -> None:
         name_job.spawn(project_id, text)
-
-    def sketch(self, draw: Callable[[], None]) -> None:
-        """Draw on a thread of this container, which is up: a function of its own would cost a cold start first."""
-        threading.Thread(target=draw, name="sketch", daemon=True).start()
 
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         publish_job.spawn(project_id, if_changed, claimed)

@@ -121,7 +121,6 @@ import httpx
 import free
 import offers
 import signup_source
-import sketching
 from models import ANTHROPIC, ROLES, Models
 from service import FUNDED, Catalog, Refused, Sessions, Store, is_id
 from turn import STOPPED
@@ -583,18 +582,6 @@ class Period:
             return []
 
     @cached_property
-    def sketches(self) -> list[dict[str, Any]]:
-        """What the sketches of the period cost, by account (`sketching.py`); none where the table is not migrated."""
-        try:
-            return self.store.every(
-                sketching.TABLE, created_at=f"gte.{self.since.isoformat()}", select="id,user_id,cost_usd", order="id.asc"
-            )
-        except httpx.HTTPStatusError as error:
-            if not Sessions.unmigrated(error):
-                raise
-            return []
-
-    @cached_property
     def invited(self) -> set[str]:
         """The addresses the invite list names, in lowercase as it keeps them."""
         return {str(row["email"]).lower() for row in self.store.every("invites", select="email", order="email.asc")}
@@ -795,7 +782,7 @@ class Reports:
         many began a turn in the last 1, 7, and 30 days. Projects, all of them
         and by discipline, and how many were made in the period. Turns, and how
         they ended. What the model cost (each turn's `usage.cost_usd`), by loop
-        and by model; what generations cost where their results say, the sketches' included; the tokens
+        and by model; what generations cost where their results say; the tokens
         read and written; and what a turn cost on average and at the median,
         model and generations together, over the turns that reported their
         usage. Engines, by app and by tier, the browser's included, their
@@ -868,9 +855,7 @@ class Reports:
             },
             "spend": {
                 "model_usd": money(sum(turn.model_usd for turn in turns)),
-                "generation_usd": money(
-                    sum(turn.generation_usd for turn in turns) + sum(float(row["cost_usd"]) for row in period.sketches)
-                ),
+                "generation_usd": money(sum(turn.generation_usd for turn in turns)),
                 "generations": sum(turn.generations for turn in turns),
                 "turn_average_usd": money(statistics.fmean(costs)) if costs else 0.0,
                 "turn_median_usd": money(statistics.median(costs)) if costs else 0.0,
@@ -977,9 +962,6 @@ class Reports:
                 row["model_usd"] += turn.model_usd
                 row["generation_usd"] += turn.generation_usd
                 row["tool_calls"] += sum(turn.tools.values())
-        for sketch in period.sketches:
-            if sketch["user_id"] in rows:
-                rows[sketch["user_id"]]["generation_usd"] += float(sketch["cost_usd"])
         for run in period.engines:
             if run["user_id"] in rows:
                 rows[run["user_id"]]["engine_sessions"] += 1

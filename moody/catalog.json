@@ -17,16 +17,11 @@
   "sketch": {
     "on": true,
     "endpoint": "fal-ai/z-image/turbo",
-    "picture_endpoint": "fal-ai/z-image/turbo/image-to-image",
     "medium": "Loose hand-drawn concept sketch in pencil and ink on off-white paper, quick gestural lines, visible construction lines, a little marker color, unfinished edges fading into blank paper",
     "shapes": {"wide": [1024, 576], "square": [768, 768], "tall": [576, 1024], "page": [768, 1024]},
-    "picture_side": 992,
     "steps": 6,
-    "strength": 0.85,
     "acceleration": "high",
     "seconds": 15,
-    "project_day": 30,
-    "account_day": 80,
     "usd_per_megapixel": 0.005
   },
   "signup_sources": [

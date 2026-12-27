@@ -5,17 +5,16 @@
  */
 
 /**
- * The demo's sketches: the whole life of one, watched in a project with nothing made yet.
+ * The demo's sketches: a project that a visitor's first reply has just become, with nothing made yet.
  *
- * `?demo=sketch` opens on an earlier request whose sketch is finished and small, then sends
- * another as the page opens: its sketch is drawn, revealed, and left standing.
- * `?demo=sketch-gone` draws one that ends without a picture. The picture is a stand-in drawn here
- * in SVG, so the demo downloads nothing and generates nothing.
+ * `?demo=sketch` opens as the sketch they were drawn is being kept in it, then shows it: it is
+ * drawn, revealed, and left standing. `?demo=sketch-gone` ends without a picture. The picture is a
+ * stand-in drawn here in SVG, so the demo downloads nothing and generates nothing.
  * @module
  */
 import type { Project } from '../lib/api';
 import type { Sketch } from '../lib/sketch';
-import { MINUTE, SECOND, type Scheduled, type Script } from './demoKit';
+import { SECOND, type Script } from './demoKit';
 
 /** The project the sketch scenes open on. */
 export const SKETCH_PROJECT = 'demo-sketch';
@@ -96,46 +95,21 @@ export function sketchProject(now: number): Project {
 }
 
 /**
- * What a sketch scene's log holds and will hold.
+ * What a sketch scene's log holds and will hold: the visitor's words, their sketch, and the reply,
+ * none of a turn.
  *
  * @param now The time the demo opens at.
  * @param gone Whether the scene's sketch ends without a picture.
- * @returns The turns, timed around the opening.
+ * @returns The events, timed from the opening.
  */
 export function sketchScript(now: number, gone: boolean): Script {
-  const past = now - 5 * MINUTE;
-  const earlier: Scheduled[] = gone
-    ? []
-    : [
-        { at: past, event: { turn_id: 'sketch-1', kind: 'user_message', data: { text: 'Draw me a lake at dawn.' } } },
-        { at: past + SECOND, event: { turn_id: 'sketch-1', kind: 'sketch', data: demoSketch('earlier', 'ready') } },
-        {
-          at: past + 2 * SECOND,
-          event: { turn_id: 'sketch-1', kind: 'text', data: { text: 'A still lake, first light. Tell me who is on it.' } },
-        },
-        { at: past + 3 * SECOND, event: { turn_id: 'sketch-1', kind: 'turn_end', data: {} } },
-      ];
-  const turn = 'sketch-2';
-  const events: Scheduled[] = [
-    {
-      at: now,
-      event: {
-        turn_id: turn,
-        kind: 'user_message',
-        data: { text: 'A fishing game on that lake, like https://huggingface.co/some/long-model-name' },
-      },
-    },
-    { at: now + 1.2 * SECOND, event: { turn_id: turn, kind: 'sketch', data: demoSketch('live', 'drawing') } },
-    {
-      at: now + 4 * SECOND,
-      event: {
-        turn_id: turn,
-        kind: 'text',
-        data: { text: 'A rowboat, a rod, and fish that take their time. I am setting up the water first.' },
-      },
-    },
-    { at: now + 8 * SECOND, event: { turn_id: turn, kind: 'sketch', data: demoSketch('live', gone ? 'gone' : 'ready') } },
-    { at: now + 30 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
-  ];
-  return { events: [...earlier, ...events] };
+  const reply = 'A rowboat, a rod, and fish that take their time. Is it a calm film, or a race against the sunrise?';
+  return {
+    events: [
+      { at: now, event: { turn_id: null, kind: 'user_message', data: { text: 'A short film about fishing on a lake at dawn' } } },
+      { at: now, event: { turn_id: null, kind: 'sketch', data: demoSketch('carried', 'drawing') } },
+      { at: now, event: { turn_id: null, kind: 'text', data: { text: reply } } },
+      { at: now + 5 * SECOND, event: { turn_id: null, kind: 'sketch', data: demoSketch('carried', gone ? 'gone' : 'ready') } },
+    ],
+  };
 }

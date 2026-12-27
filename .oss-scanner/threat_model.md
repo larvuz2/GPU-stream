@@ -673,20 +673,16 @@
   is still the placeholder, a discipline and format only from the catalog and only while still unset, each write a
   compare-and-set on the project's own row, so a person's rename or card pick always wins and a message steering the
   namer can at worst give its own project a wrong name or kind.
-- Moody's instant sketch (`moody/control/sketching.py`, `Sessions.sketch_soon`, a thread of the API's container):
-  each message of a signed-in person on the site (not a card's answer, and not a request made with an API key), and a
-  signed-out visitor's prompt inside its reply's admission, leaves the control plane twice, on the deployment's keys
-  and never the person's: the words (their first 2000 characters), a line of the project's kind, name, summary, and
-  last sketch, and the first attached picture made small (`thumbs.make`, ffmpeg as an unprivileged child) go to the
-  deployment's cheapest model, and what that model wrote, with the picture made small, goes to fal
-  (`https://fal.run`, `sync_mode`, so fal keeps no history of it, safety checker on). No tool, no other project, and
-  no secret is in reach; the person's words are data to the model, and at worst steer their own drawing. The account
-  must have something left to spend; caps per project and per account a day are taken in one transaction
-  (`moody_sketch_admit`), a visitor's is bounded by the reply's captcha, network caps, and daily dollar cap with its
-  worst cost added to the reserve, and the operator's dial switches it off. The picture is kept under the project's
-  own folder of the `library` bucket, signed only for a reading of that project's log, and deleted with it; a
-  visitor's waits in their reply's row for its hour and is read only with the reply's secret. The table `sketches`
-  holds what each cost and is reached by the control plane alone.
+- Moody's instant sketch (`moody/control/sketching.py`, a thread of the API's container beside a guest reply's): a
+  signed-out visitor's prompt, inside its reply's admission, leaves the control plane twice, on the deployment's
+  keys: the words (their first 2000 characters) and the kind of work they picked go to the deployment's cheapest
+  model, and what that model wrote goes to fal (`https://fal.run`, `sync_mode`, so fal keeps no history of it, safety
+  checker on). Nothing of a signed-in person's messages, files, or projects is sent for one. No tool, no project, and
+  no secret is in reach; the visitor's words are data to the model, and at worst steer their own drawing. It is
+  bounded by the reply's captcha, network caps, and daily dollar cap with its worst cost added to the reserve, and the
+  operator's dial switches it off. The picture waits in the reply's row for its hour and is read only with the reply's
+  secret; the account that claims the reply has it under its project's own folder of the `library` bucket, signed only
+  for a reading of that project's log, and deleted with it.
 - Moody's reading of a posted picture (`moody/control/seeing.py`, `Agent.read_pictures`, the `seeing` skill): a
   picture a person attaches to a message (`POST /v1/projects/{pid}/attachments`) or adds to the library
   (`POST /v1/projects/{pid}/library/{asset_id}/media`, marked `unread`) is read once before the turn's first step by
