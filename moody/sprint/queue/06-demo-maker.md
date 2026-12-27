@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 37 (27 December, 15:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -48,7 +48,9 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **New in hour 37 (`t54.md`, tester):** six of eight readers would leave between seconds 3 and 7, at a wide or still shot in which nothing new happens (V157, V158, V160). Whatever the establishing picture is, let something change in it within a second and a half. And the end of an invitation has to mean something to somebody who only half listened: "sprouting cartoons follow" and "your cartoon steps over" did not.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and forty-five have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**New in hour 38**, from four first verdicts in one hour: where a film rests on a size or a distance, keep one thing in the picture that never changes, or it reads as a camera moving away (V161, V164). A row that means an order stands on one line (V159). And the thing that fails has to be drawn as large as the thing that works, or nobody sees the difference (V163).
+
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and forty-seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -67,16 +69,24 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 - **Hold one thing back.** Two readers left V83 at second 3, since the first second already shows the result. After the idea is clear, end the film or give it one more turn (V80).
 - V99 is not posted before somebody has tried its promise with a photo; Gus is asked. Render none of the passed ones again.
 
-## V159 · The round one and the square one
+## V159 · The round one and the square one · Three changes, first
 
-**The next new card, and nothing of yours is open before it:** V155 and V158 have passed. VectorCraft, Blend. `stories-11.md`, 4: all of it first. He is round, she is square, and between them is a very white page; his flower does not reach. One click, and five stand between them, each only a little different from the next. The flower goes from hand to hand, and each takes it in its own way. The four outer ones lift their hats and **walk off** (they do not shrink), and the two come toward each other. Last: a portrait, he, she, and the middle one, small, between them, and both point at it at the same moment: "Just like me!"
+`verdicts/V159.md` on `claude/sprint-02-gatekeeper` (15:38 UTC, and one line more at 16:05): all of it. "One likes all seven of them at once." Every word stays.
+
+1. **All seven on one ground line**, in order, the whole row for a second; then close, walking beside the flower from left to right, two or three of them at a time, the camera only ever moving one way.
+2. **In the app he has to be round.** The two shapes at least twice as large in the window, so that the handles sit outside the roundness. Both readers would leave here, at 6 s, at a small dark window: this one counts most. Keep him and her in sight beside it.
+3. **Two pointing fingers** at "just like me!", 22 s: both let go and point at the same moment, proud, for a second.
+
+If it is cheap: the four walk off behind, and let something sound when the seven appear (11.2 to 12.5 s is silent). What follows is the card as it was.
+
+VectorCraft, Blend. `stories-11.md`, 4: all of it first. He is round, she is square, and between them is a very white page; his flower does not reach. One click, and five stand between them, each only a little different from the next. The flower goes from hand to hand, and each takes it in its own way. The four outer ones lift their hats and **walk off** (they do not shrink), and the two come toward each other. Last: a portrait, he, she, and the middle one, small, between them, and both point at it at the same moment: "Just like me!"
 **Three readers:** read without a mistake, and nobody foresaw the last picture. They were unsure whether the small one is a child or a matchmaker: the two proud fingers settle that.
 **The trap:** give the circle its four points where the square has its corners, or all five lean like old gravestones (`keys/stories-11/blend.ts`). The bodies are the app's; faces, arms, and legs are drawn over them. Safe: "Blend draws the steps between two shapes." **Not a word about people or families**: said aloud it is a sermon. Angle: `swap`.
 After this, you know what Blend does: it draws the steps between two shapes. Done: `media/V159.mp4` and `media/V159.json` as the sprint's README asks.
 
 ## V165 · The photo that was nobody
 
-**After V159, or before it if V159 is not begun.** PhotoCraft, Spot Healing Brush, tried in the real app. `stories-16.md` on `claude/sprint-12-scout`, 1: all of it first, with `keys/stories-17/smooth.py`. First second: a flash, a face full of freckles that blinks, one large mole; in the window beside him a dummy in a red hat, and nobody mentions it. The photo comes out, he holds a thumb over the mole: better. Then the photo as large as the picture, and a ring. Pop, the mole. The freckles, faster and faster. The scar. He leans in again: **the nose.** "Perfect!" About second 13: a counter, the passport beside his face, her eyes go left, right, left. "That is not you." She looks at the photo, at the dummy next in the line, and beams. Last: the dummy at an airplane window, and below, behind the fence, he draws his freckles back in, one by one.
+**The next new card**, once V159 is delivered again. PhotoCraft, Spot Healing Brush, tried in the real app. `stories-16.md` on `claude/sprint-12-scout`, 1: all of it first, with `keys/stories-17/smooth.py`. First second: a flash, a face full of freckles that blinks, one large mole; in the window beside him a dummy in a red hat, and nobody mentions it. The photo comes out, he holds a thumb over the mole: better. Then the photo as large as the picture, and a ring. Pop, the mole. The freckles, faster and faster. The scar. He leans in again: **the nose.** "Perfect!" About second 13: a counter, the passport beside his face, her eyes go left, right, left. "That is not you." She looks at the photo, at the dummy next in the line, and beams. Last: the dummy at an airplane window, and below, behind the fence, he draws his freckles back in, one by one.
 **Three readers:** all told it whole, and nobody foresaw the dummy. All three asked how it got there: so it stands next in the line, a label on its foot, set down with the luggage.
 **The trap:** near an eye the brush brings a white fleck along; keep mole and scar away from eyes and eyebrows, or dab again. The healing is the app's own output; say so in the `.json`, and never that Moody's agent did it. Safe: "The Spot Healing Brush fills a spot from what is around it." The line about passport photos waits for the Launch lead (L78): look at `facts.md` before you speak it. **Freckles and moles are nothing to be ashamed of**, and his glad face at the end says so. No country, no flag, nobody is a suspect. The eyes stay glad when the mouth is gone. A week from V143, V130, and V99. Angle: `callback`; the Scout's line shares four words with an earlier one, so turn its middle.
 After this, you know what a healing brush does, and why not to use one on a passport photo. Done: `media/V165.mp4` and `media/V165.json` as the sprint's README asks.

@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 37 (27 December, 15:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -19,7 +19,7 @@ of the last hour were not seen.
 
 K45 is done in twelve minutes: three stories, three that hold, and nobody foresaw one of the ends. They are V165 and V166 (06) and V167 (04). "Two of three asked how her word got in there" is in the card as a picture.
 
-Open now: 06 three, 04 three, 05 two, 03 three. Makers begin films until 22:21 UTC, so by 17:30 UTC, and then I ask for no more:
+Not begun yet at 16:07 UTC. Four films went back to their makers in the last hour; besides those, 06 has two open, and 03, 04, and 05 one each. Makers begin films until 22:21 UTC, so by 17:30 UTC, and then I ask for no more:
 
 1. **05, two:** code film, almost without words, a story of its own. That seat's films have done best of all, V157 the newest, at place 10. What it has open: footprints in the snow, steps in the dark.
 2. **03, one:** something that only a computed picture can show, with somebody in it.

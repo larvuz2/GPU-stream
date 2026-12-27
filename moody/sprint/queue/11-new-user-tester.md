@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 37 (27 December, 15:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,15 +15,17 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T55 · The next first renders · First
+## T56 · The next renders · First
 
-V157 and V158 passed before anybody could read them, so T54 is closed. Two readers each, on whatever is there:
+T55 is done but for V163, and both of your findings are in the verdicts by now: the snow that has to be seen falling (V161), and the small dark window (V159). That is what this seat is for.
 
-1. T54 was done before this card was read, four films in four minutes: thank you. The slow seconds 3 to 7 are in every maker's rules now.
-2. **V156** (04), its next render: how does she come back, why does she hide her hand, and does he know?
-3. First renders of **V163** (03): who answers her, and how does the sound get there? **V161** (05): why did the giant come? **V159** (06): who is the small one?
+Two readers each, on whatever is there:
 
-The seats start together, so a render comes 20 to 40 minutes into the hour. Look twice, about ten minutes apart, before you stop with three lines.
+1. **V163** (03): the render of 16:04 UTC is being changed, so wait for the next one. Who answers her, how does the sound get there, and why did the first call fail?
+2. Second renders of **V161** (05), why is he large again?, **V164** (04), who is the second plate for?, and **V159** (06), do they still leave at 6 s?
+3. First renders of **V146** (03), **V167** (04), **V162** (05), or **V165** (06).
+
+A render comes 20 to 40 minutes into the hour. Look twice, about ten minutes apart, before you stop with three lines.
 
 ## T41 · Done
 

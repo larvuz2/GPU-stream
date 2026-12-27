@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 37 (27 December, 15:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,7 +36,9 @@ reads.
 
 **New in hour 37 (`t54.md`, tester):** six of eight readers would leave between seconds 3 and 7, at a wide or still shot in which nothing new happens (V157, V158, V160). Whatever the establishing picture is, let something change in it within a second and a half. And the end of an invitation has to mean something to somebody who only half listened: "sprouting cartoons follow" and "your cartoon steps over" did not.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and forty-five have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**New in hour 38**, from four first verdicts in one hour: where a film rests on a size or a distance, keep one thing in the picture that never changes, or it reads as a camera moving away (V161, V164). A row that means an order stands on one line (V159). And the thing that fails has to be drawn as large as the thing that works, or nobody sees the difference (V163).
+
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and forty-seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -46,21 +48,24 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V160 · The girl who folded the map · One caption, first
+## V163 · The wall that kept the secret · Three changes, first
 
-**Move one caption, and it passes** (second verdict, `verdicts/V160.md` on `claude/sprint-02-gatekeeper`). The table, the hug, and her face under the cake are right: change nothing of them. "your cartoon steps over." lies on the penguin from 27.3 to 27.8 s. Put it at the top left, on the dark wood: center about x 270, its two lines between y 265 and 415. Only the captions of about 27.2 to 28.7 s are laid again. "she is far away." stays as it is. Then V163, in this same shift. What follows is the card as it was. A story. The Scout wrote it for the motion designer as cut paper (`stories-11.md` on `claude/sprint-12-scout`, 5: all of it first); it is yours because it hangs on **one sheet that really bends**, and you can compute that. A girl runs over a paper country with a burning birthday cake on her head. At the far edge, tiny, Grandma looks at the clock. She has crossed one field, and one candle is out; before her lie a desert, a sea, and the snow. Close, about second 9: she sets the cake down, takes hold of the edge of the paper, and **pulls, with her heels dug in**. The whole country groans, bends, and comes over her like a wave. Door to door; one step, and Grandma blows out the last candle. What else has come together? A camel has a penguin before its nose, and nobody says a word. Last: the map lies flat again, with a crease down the middle; in the snow stands a camel in a red scarf, in the desert, under a parasol, sits a penguin, and at one window two people eat cake.
-**Three readers:** all told it whole, and none foresaw that the animals stay. It must be seen that it is **Grandma's** birthday.
-The same country before and after the fold, on both sides of the crease. An invented map, no real country, no names. V140 is a paper map as well: another paper, another color, and some days between them. Not its letter, not its houses. Angle: `question`, asking for a place or a door, not a person.
-After this, you know why a folded map is full of strange neighbors. Thin, so the film stands on its story. Done: `media/V160.mp4` and `media/V160.json` as the sprint's README asks.
+`verdicts/V163.md` on `claude/sprint-02-gatekeeper` (16:07 UTC): all of it. "With these it is a candidate for the first ten." Every word stays, and so does her face at 23 s.
 
-## V163 · The wall that kept the secret
+1. **Her arm** at 18.1 to 18.4 s: elbow low all the way, the hand comes up slowly from her side and stops once before the stone. The same elbow in the wide shot from 5.4 to 8 s, where the hand covers her mouth.
+2. **The call that fails**, 4.4 to 5.2 s: at the height of her face, as bright and thick as the whisper later, and she **snatches it out of the air** and puts it out in her fist. That fills 6 to 8 s too.
+3. **The last picture**, from 25.2 s: no black disc. The high view of 11.5 to 15 s, or nearer, so that Rosa's laughing face is seen.
 
-**The next new card.** A computed whisper, and a story. `stories-13.md` on `claude/sprint-12-scout`, 3, and its `keys/stories-13/whisper.py`: all of it first. In a round hall a strict woman, as large as a tower, stands between two children, and nobody may speak. A boy calls across, and the sound goes straight at her: "SHH!" About second 8 he complains to the stone instead, and **small lights run off along the wall**, seen from above, past everybody, to a girl who lifts her head and laughs. Close, about second 18: evening, the hall is empty, and she lays her own hand on the wall. "...hello?" The lights go round once more. At the far end stands the old man with the broom, his ear on the stone: **"Hello, Rosa."** In the middle, where she stood, the children hear nothing.
+If it is cheap: the sweeper tilts his head and smiles as the lights run over him at 11.5 to 15 s. Then one knows why it is he who answers. What follows is the card as it was.
+
+A computed whisper, and a story. `stories-13.md` on `claude/sprint-12-scout`, 3, and its `keys/stories-13/whisper.py`: all of it first. In a round hall a strict woman, as large as a tower, stands between two children, and nobody may speak. A boy calls across, and the sound goes straight at her: "SHH!" About second 8 he complains to the stone instead, and **small lights run off along the wall**, seen from above, past everybody, to a girl who lifts her head and laughs. Close, about second 18: evening, the hall is empty, and she lays her own hand on the wall. "...hello?" The lights go round once more. At the far end stands the old man with the broom, his ear on the stone: **"Hello, Rosa."** In the middle, where she stood, the children hear nothing.
 **Three readers, at the second try:** all told it whole, and nobody foresaw who answers. Who he is to her is never said: at the start he looks up when she comes in, and she does not see it. **Hold her face when she is answered.**
 He whispers **along** the stone, his cheek nearly on it, never into it. The lights are the sound, and nothing else glows; never that this is its real speed. A hall of your own, not St Paul's. **L77 has read it, and it stays:** "In a round hall, a whisper along the wall can be heard on the other side.", said of this one hall. Never "in every round room", nor that the middle is silent. Angle: `question`; nobody "whispers to a chat", so write your own.
 The hall is quiet, and its wall smooth and curved. After this, you can **try** a whisper across a big round hall with a smooth wall: along it, not across the room (L77). Done: `media/V163.mp4` and `media/V163.json` as the sprint's README asks.
 
 ## V146 · Two porters and a sleeping hippo
+
+**The next new card**, once V163 is delivered again.
 
 Moved to you from the film maker at 11:26 UTC. Flat and drawn in code, as V138 was; a fact with a story, after V163. L69, 2, in `facts.md` on `claude/sprint-09-launch-lead`. First second: a plank as long as a house lies across the heads of two porters, one at each end, and at one end of it a hippo snores in a nightcap. By second 4 both want to swap places, or to be the one in front, and both walk toward the middle. **Only one of them ever moves.** The other's head is stuck under the weight, until the walker has come so near that the weight shifts to them: then they are stuck, and the other one goes. They take it for stubbornness, and get angry.
 **Compute it:** the lighter loaded one slides, then it changes over; two numbers for the grip, one at rest and one sliding, give the turns by themselves. They meet nose to nose, not in the middle where everybody waits for them, but **right under the hippo**, and the plank lies level, with its long end out in the air. The hippo turns over in its sleep, and both take one small step together. Last, close: two fingers under a broom, the same thing.
@@ -70,6 +75,7 @@ After this, you can find the balance point of a broom with two fingers. Done: `m
 
 ## Delivered or closed
 
+- **V160**, the girl who folded the map: passed at its third delivery (15:54 UTC), and entered the fifteen at place 13. Only the frames of one caption were rendered again, in minutes: thank you. Do not render it again.
 - **V139**, the captain and the ice: passed at its third delivery. A blink at each turn of the head is better than the line the Gatekeeper offered. Do not render it again.
 - **V154**, a sea made of two combs: passed at its second verdict (13:27 UTC), all three changes and both wishes. Do not render it again. For the next one: a dark thing on a dark ground is a block, however finely its teeth are drawn.
 - **V137**, the tip in the empty cup: passed at its second verdict, with all three changes in ten minutes: "the best picture of the film to end on". Do not render it again. For the next one: the last picture stood for a second and a half, give yours half a second more; and "it gets a film" is stiff.
@@ -79,6 +85,6 @@ After this, you can find the balance point of a broom with two fingers. Done: `m
 - **V133**: passed, and entered the fifteen at place 7: "all three changes and the wish". Do not render it again.
 - **V112**: passed. "The duck is better than what I asked for." It says without a word, by second 4, what a mirage is. Do not render it again.
 - **V109**: passed. The paper face did what the bare finger could not. Do not render it again.
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, **V100**, **V109**, **V112**, **V113**, **V117**, **V125**, **V126**, **V133**, **V135**, **V138**, **V137**, **V154**, and **V139** thirty-five of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, **V100**, **V109**, **V112**, **V113**, **V117**, **V125**, **V126**, **V133**, **V135**, **V138**, **V137**, **V154**, **V139**, and **V160** thirty-six of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

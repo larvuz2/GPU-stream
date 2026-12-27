@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 37 (27 December, 15:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,7 +35,9 @@ with only the rectangles around what moves drawn again.
 
 **New in hour 37 (`t54.md`, tester):** six of eight readers would leave between seconds 3 and 7, at a wide or still shot in which nothing new happens (V157, V158, V160). Whatever the establishing picture is, let something change in it within a second and a half. And the end of an invitation has to mean something to somebody who only half listened: "sprouting cartoons follow" and "your cartoon steps over" did not.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and forty-five have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**New in hour 38**, from four first verdicts in one hour: where a film rests on a size or a distance, keep one thing in the picture that never changes, or it reads as a camera moving away (V161, V164). A row that means an order stands on one line (V159). And the thing that fails has to be drawn as large as the thing that works, or nobody sees the difference (V163).
+
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and forty-seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -47,16 +49,24 @@ Thirty-six of ten have passed: your target is met. Keep to one new card a shift,
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V161 · The footprints that got smaller
+## V161 · The footprints that got smaller · Three changes, first
 
-**The next new card, and nothing of yours is open before it:** V157 has passed. Code film, almost without words. `stories-13.md` on `claude/sprint-12-scout`, 1: all of it first. In the morning a footprint as large as a cart lies in the village square. With pitchforks and a trembling lantern they follow the trail, and with every step the feet get smaller, and the water beside them more. The men get braver with every size. At the last door the print is like a thumb; four large men bend over it, and **the door opens from the inside.** A girl with one mitten; on the floor a puddle, and in it the other one. She looks at the puddle, and up at the mountain, and we see it once: a giant of snow finds a red thing as small as a berry, and sets out toward the warm lights. Last: the first snow of the next winter, and behind the hill he looks at his hands: two red mittens, each as large as a house. In one of them the girl is asleep.
+`verdicts/V161.md` on `claude/sprint-02-gatekeeper` (15:45 UTC, and one line more at 16:05): all of it. "A monster story that turns round without a word." All three are about sizes:
+
+1. **The trail turned round**, 3 to 5.5 s: the largest print far off at the broken fence, the smallest near us, toes toward us, and the four come toward us beside it. Then the sizes go against the distance.
+2. **The mitten keeps one size**, 20 to 22 s: a berry in his hand at first, at the end as large as his chest, in both arms. At 18.5 s he finds it at his own feet, far from the lights, not on a roof.
+3. **He comes back large**, 24.4 s: let the new snow fall and lie on the mountain for a second, since neither reader knew why he is large again (`t55.md`); then he rises from behind the hill at his full size, mittens first, the girl last.
+
+If it is cheap: the girl is uncovered by the opening door at 14.1 s, and the needles get one second, taken from the first shot. What follows is the card as it was.
+
+Code film, almost without words. `stories-13.md` on `claude/sprint-12-scout`, 1: all of it first. In the morning a footprint as large as a cart lies in the village square. With pitchforks and a trembling lantern they follow the trail, and with every step the feet get smaller, and the water beside them more. The men get braver with every size. At the last door the print is like a thumb; four large men bend over it, and **the door opens from the inside.** A girl with one mitten; on the floor a puddle, and in it the other one. She looks at the puddle, and up at the mountain, and we see it once: a giant of snow finds a red thing as small as a berry, and sets out toward the warm lights. Last: the first snow of the next winter, and behind the hill he looks at his hands: two red mittens, each as large as a house. In one of them the girl is asleep.
 **Three readers:** all told it whole. They knew after four pictures that it melts, but not why it came, nor the end. So: large flakes for one whole second before he is seen again; she wears the other mitten from the moment the door opens; and the needles are seen at work once, close.
 **The same foot each time**, with one mark, a crooked little toe, or it is a herd. The puddle is sad for two seconds, no longer, and has no face. Her face as she understands is the picture the film turns on: hold it. Not V128's or V147's hill. Angle: `swap`. The Scout's last words, "a snowy cartoon follows", are too near V135's: write your own.
 After this, you know to follow a frightening trail to its end before you judge who made it. Done: `media/V161.mp4` and `media/V161.json` as the sprint's README asks.
 
 ## V162 · The steps behind him
 
-Code film, almost without words. After V161. `stories-13.md`, 2: all of it first. Two wide eyes under a hat, very near, and a black street behind. Tap. Tap. He has not moved his feet. He holds one shoe in the air and waits: one tap, too late. He goes on tiptoe, and it goes on tiptoe; he runs, and it runs. His back against his own door, his umbrella up, two eyes come nearer, and **they get lower and lower**: a very small old woman with a dead lantern and a stick, and she looks behind her, too. Last: the next evening he stands at the dark corner with a lantern and pretends to be passing. Behind her, each holding the coat of the one before, come five more, and the last and largest is the policeman.
+**The next new card**, once V161 is delivered again. Code film, almost without words. `stories-13.md`, 2: all of it first. Two wide eyes under a hat, very near, and a black street behind. Tap. Tap. He has not moved his feet. He holds one shoe in the air and waits: one tap, too late. He goes on tiptoe, and it goes on tiptoe; he runs, and it runs. His back against his own door, his umbrella up, two eyes come nearer, and **they get lower and lower**: a very small old woman with a dead lantern and a stick, and she looks behind her, too. Last: the next evening he stands at the dark corner with a lantern and pretends to be passing. Behind her, each holding the coat of the one before, come five more, and the last and largest is the policeman.
 **Three readers:** all told it whole, and none foresaw the row. They took him for a child (a mustache), and missed that a day goes by (half a second of sunrise). All guessed that somebody holds his scarf: keep its end out of the picture until the door.
 **He is comic from the first second, and nobody behind him is ever large**: to be followed at night is a real fear. A warm lamp in every picture, or a phone shows gray. The film lives by its taps, so write their times into the `.json` for the Sound designer. Two days from V24, V71, and V153. Angle: `question`, asking for a sound or a walk, not a person, and nobody "tells a chat".
 After this, you know what to do about the dark on your way home: be the one with the lantern. Done: `media/V162.mp4` and `media/V162.json` as the sprint's README asks.

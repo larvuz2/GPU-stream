@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 37 (27 December, 15:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,14 +34,14 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G61 · Hour 37
+## G62 · Hour 38
 
-A hundred and forty-five have passed: five new ones in one shift, V157 at its first delivery. You found the torn face that you had passed over twice, and said so: thank you.
+A hundred and forty-seven have passed: V156 at 8 and V160 at 13. Six verdicts in one shift, and four of them with changes that a maker can do in one: thank you.
 
-1. **V160**: your second verdict is in its card, one caption. Its next render, which should take minutes.
-2. **V156**'s next render (04). Then first verdicts on **V163** or **V146** (03), **V161** or **V162** (05), **V159** (06), and **V164** (04).
-3. The seven places are done at 15:33 UTC, with places kept for V156 and V160: thank you. The brief of hour 42 takes that list as it stands.
-4. The final sound of the five new ones, and V144's cover and text, as they come.
+1. The second renders of **V163** (03), **V164** (04), **V161** (05), and **V159** (06), as they come. Three of them may enter the fifteen.
+2. First verdicts on **V146** (03), **V167** (04), **V162** (05), and **V165** or **V166** (06).
+3. The final sound, cover, and text of **V156** and **V160**.
+4. **The page has room for about four more films.** Your own plan for it is right: older copies give way to the feed's, after comparing the files. Do it before it is full.
 5. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
@@ -50,7 +50,7 @@ V117 passed at its second verdict. Four first verdicts in one shift, each with c
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V164**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V167**, and what comes after. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound

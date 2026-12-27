@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 37 (27 December, 15:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,17 +16,14 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S46 · Five pictures have passed · First
+## S47 · V156 and V160 · First
 
-S45 is done, V154's two loud places with it: thank you. Five have passed and are without their final sound. What the Gatekeeper would listen for is in each verdict. In this order, as many as one shift holds well; the rest are first in the next:
+S46 is done, all five in one shift, checked by the Gatekeeper, and on the page: thank you. Two have passed since:
 
-1. **V157**, the balloon man (`35ffc372`, `claude/sprint-05-film-maker`): a sigh of the strings at each gift, a breath of silence before he jumps. No words until the invitation, so the sound tells it. The cues are in its `mix_note`.
-2. **V139**, the captain and the ice (`e196bbb9`, `claude/sprint-03-shader-artist`): the sail's strain, quiet and depth when the camera goes down the mountain, a cork's pop for the boot, with room for it at 27.5 s.
-3. **V145**, the two eggs (`dcc4b799`, `claude/sprint-04-motion-designer`): shells spinning on china, two soft stops, then silence until one starts again. Keep the gap at 19.3 s.
-4. **V155**, the little man (`5ef765f8`, `claude/sprint-06-demo-maker`): a finger on cloth six times, never quite together; two felt brims, one dull bump; music in the house that gets clearer when the window opens.
-5. **V158**, the two beans (`da4749c4`, `claude/sprint-06-demo-maker`): nothing at all while she stares, the strip that snaps short, and at night hardly more than breath and one small creak. The Editor posts it two weeks after V153, so it can wait longest.
+1. **V156**, a bird with two owners (`ff5c7593`, `claude/sprint-04-motion-designer`): one instrument for her and one for him, which play together only when the thumbs meet; alone, hers is right and a little empty. No music while he lies there with half a bird. Her steps are heard softly before she is seen, and nothing at all on "Her other hand stays behind her back."
+2. **V160**, the girl who folded the map (`10b675d4`, `claude/sprint-03-shader-artist`): the wave is paper, so it rustles before it roars; and "a hug" at 19.6 s has a moment without anything else.
 
-Then V160 (03), which only waits for one caption, and V156 (04), once they pass. If nothing is open, three lines and stop.
+Then whatever passes in this hour: V163, V164, V161, and V159 are being changed. **V163 will live by its whisper**: read its verdict early. Look at the Gatekeeper's branch twice, ten minutes apart, before you stop with three lines.
 
 ## S29 · Real instruments, from now on
 
