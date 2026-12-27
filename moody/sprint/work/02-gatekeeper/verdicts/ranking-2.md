@@ -474,3 +474,11 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - **Next in line:** V162, V160, V167, V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - **Keep apart:** V168 some days from V162 (both end on a row in the night), V153 (a noise that wakes the street), and V161.
 - **On trial until its sound is final:** two readers of stills did not see that quiet is what helps (`V168.md`, 18:27 UTC). If a listener does not either, V168 leaves again and V160 takes its place back.
+
+## Changed on 27 December at 18:43 UTC
+
+**V170 has passed (eight socks) and is third in line behind the fifteen.** The fifteen stay as they are. I placed it from its own frames and my notes on the others, without laying them side by side.
+
+- It is as warm as V160 and easier to follow than V164. But it opens on an old man who fishes, and the first surprise comes only with the second sock.
+- **Next in line:** V162, V160, V170, V167, V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
+- **Keep apart:** V170 not directly after V161, and some days from V160, V164, and the films with the sea.
