@@ -2,7 +2,7 @@
 
 Shifts 1 to 18, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 17, 2, 3, 4, 25, 24, 1, 8, 15, 12, 10, 7, 5, 6, 26, 27, 16, 9, 23, 11, 19, 18, 21. Bug 20 is fixed; 22 is fixed on the fix branch.
+the ranking: 13, 14, 17, 28, 2, 3, 4, 25, 24, 1, 8, 15, 12, 10, 7, 5, 6, 26, 27, 16, 9, 23, 11, 19, 29, 18, 21. Bug 20 is fixed; 22 is fixed on the fix branch.
 24 and 25 are on a page that is only a patch.
 
 Shift 19 (26 December, from 20:23 UTC): bugs 15, 16, 26, and 27 tried in the demo of `claude/sprint-10-product-engineer`
@@ -24,6 +24,32 @@ not run. Bugs 1 and 5 were not looked at again in shift 5; they were seen fixed 
 
 Shift 6 (about 07:35 UTC) looked again at the branch at afd0ed3: bugs 5, 8, and 10 are fixed there (notes under each).
 Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
+
+## 28. The sign-in sheet covers the sketch of the visitor's own idea, four seconds after it is drawn
+
+**On `main` (8c523b82, with #159); demo only, not known to be live.** `t39.md`.
+
+- Did: `/app/?demo=guest` at 390x664 and 1366x768, and waited.
+- Happens: the sketch starts at 1.7 s, is finished at 5.2 s, and at 9.1 s the sheet rises over it. On the phone it
+  covers the whole sketch and the whole reply; only the prompt is left above it. On the laptop the dialog covers about
+  three quarters of the sketch.
+- Expected: what `GuestStudio.tsx` says it does, "the prompt and the reply's first lines stay readable above it", and
+  the sketch with them, since it is the thing to sign in for.
+- Who: every signed-out visitor who sends a prompt and gets a sketch, most of all on a phone. Closing the sheet shows
+  it all again; nothing says so.
+- Code: `dialogDelay` and `DIALOG_AFTER_SKETCH_MS` in `web/src/studio/GuestStudio.tsx`; the sketch stands between the
+  prompt and the reply in `GuestConversation`, which pushes the reply under the sheet.
+- Shots: `shots/28-sheet-covers-sketch.jpg` (closed, then open), `shots/28-sheet-covers-sketch-laptop.jpg`.
+
+## 29. A link differs from the text around it by hue alone
+
+**On `main` (8c523b82).** Minor.
+
+- Did: read the computed colors of inline links at 390x664.
+- Happens: no underline. "Offer terms" on the home page is #7cb7ff in #bbbbbb text, 1.1 to 1 in brightness; "Terms of
+  Service" and "Privacy Policy" in the sign-in dialog are #7cb7ff in #868686, 1.8 to 1.
+- Expected: 3 to 1, or an underline (WCAG 1.4.1). Most people see the blue; someone who sees color poorly may not.
+- Code: the link rule in `web/src/styles.css`, changed by #159.
 
 ## 25. Three "Start with this prompt" buttons lead to work that needs a plan
 
