@@ -11,7 +11,7 @@ HERE = Path(__file__).parent
 CUES = {
     "but": ("but", 0), "in": ("in", 0), "woke": ("woke", 0), "it": ("it", 0), "changed": ("changed", 0), "to": ("to", 1),
     "australia": ("australia", 0), "new": ("new", 0), "in2": ("in", 1), "lived": ("lived", 0), "twice": ("twice", 0),
-    "so": ("so", 0), "her": ("her", 1), "which": ("which", 0), "open": ("open", 0),
+    "so": ("so", 0), "her": ("twenty", 1), "which": ("which", 0), "open": ("open", 0),
 }
 LINES = [
     (None, "Her birthday is Friday. But Friday is gone."),
@@ -22,7 +22,7 @@ LINES = [
     (("in", 1), "In 1892, it had crossed the other way,"),
     (("and", 2), "and lived Monday, the fourth of July, twice."),
     (("so", 0), "So one great-great-grandmother got two birthdays."),
-    (("her", 1), "Her Friday was only the one that was lent."),
+    (("twenty", 1), "2011 only gave that day back."),
     (("which", 0), "Which day would you skip? Tell a chat, and get it as a cartoon."),
 ]
 

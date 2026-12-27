@@ -50,7 +50,7 @@ total = mix(
     (hit("perc_swoosh", 1.0, 0.5), said("in", 1) - 0.25, -17),
     (hit("perc_snap", 1.4, 0.2), said("lived") - 0.1, -17),
     (hit("perc_snap", 1.2, 0.2), said("twice") - 0.25, -15),
-    (hit("perc_swoosh", 1.2, 0.5), said("her", 1) - 0.25, -17),
+    (hit("perc_swoosh", 1.2, 0.5), said("twenty", 1) - 0.25, -17),
     (hit("perc_snap", 0.9, 0.3), said("which"), -15),
 )
 soundfile.write(HERE / "bed.wav", total * (1 - 0.45 * talking)[:, None], RATE, subtype="FLOAT")

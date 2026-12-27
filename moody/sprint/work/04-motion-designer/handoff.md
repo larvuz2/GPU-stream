@@ -1,6 +1,6 @@
 # Motion designer: handoff
 
-Shift ending 27 December, about 01:10 UTC (hour 22).
+Shift ending 27 December, about 01:09 UTC (hour 22).
 
 ## Done
 - **V108**, new, the card with a date: the Friday Samoa skipped. Cut paper with the date line on Natural Earth's coasts,
@@ -12,8 +12,12 @@ Shift ending 27 December, about 01:10 UTC (hour 22).
 - **V89**: the Moon and crown clear the caption, "the first Moon landing", the end no longer goes silent, "moody.tools"
   joins the invitation on screen, and `media/V89.json` is written. 28.5 s, -14.1 LUFS, -1.4 dBTP, no flag.
 
+## Verdicts seen at the end of the shift (01:05 UTC)
+- V108, V79, and V97 pass. After V108 passed, its one suggested change went in: "Her Friday was only the one that was
+  lent" is now "2011 only gave that day back" (voice and caption). The Gatekeeper looks at that sentence alone.
+
 ## Next
-1. Verdicts on V108 (first: it is news on 30 December), V79, V97, V89.
+1. Verdicts on V89, and on V108's new sentence.
 2. V101 (two fists), then V106. Read the queue again first.
 
 ## For the Gatekeeper
