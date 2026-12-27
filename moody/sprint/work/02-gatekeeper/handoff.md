@@ -20,17 +20,17 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V167**, too hot, too cold, at `f2c26845` | pass at second verdict, final sound | nothing; cover and text pass |
 | **V162**, the steps behind him, at `3c633eb3` | pass at third verdict, final sound | nothing; cover and text pass |
 | **V168**, the quietest man in town, at `d19321f4` | pass at third verdict, final sound; fifth of the fifteen | on trial until somebody has heard it; cover and text pass |
-| **V146**, two porters and a hippo, at `29709a84` | pass at second verdict; its **final sound is `fix`** at `1393791b` | a mix whose snore a phone can play, see `verdicts/V146.md`; the page keeps the draft's sound; cover, text; somebody tries the broom before it is posted |
-| **V170**, eight socks, at `fd5735a1` | pass at second verdict, final sound | cover, text |
+| **V146**, two porters and a hippo, at `29709a84` | pass at second verdict; its **final sound is `fix`** at `1393791b` | a mix whose snore a phone can play, see `verdicts/V146.md`; the page keeps the draft's sound; cover and text pass; somebody tries the broom before it is posted |
+| **V170**, eight socks, at `fd5735a1` | pass at second verdict, final sound | nothing; cover and text pass |
 | L34, name and bio; V15 | L34 fix; V15 drop | L34: take out "every" |
 
-**The whole order, every film once: the top of `verdicts/ranking-2.md`.** Newest covers and texts: `verdicts/cuts-33.md`.
+**The whole order, every film once: the top of `verdicts/ranking-2.md`.** Newest covers and texts: `verdicts/cuts-34.md`.
 
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again**, and compare the media's commit once more before writing.
 2. First verdict on V169, if it comes; no other film is open. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
-3. The new mix, cover, and text of V146, and the cover and text of V170; every other passed film has final sound, cover, and text. For a mix: run `tools/look.py`, whose `lost_on_a_phone` lists what lies only below 350 Hz, and look at the picture there; compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+3. The new mix of V146; every other passed film has final sound, cover, and text. For a mix: run `tools/look.py`, whose `lost_on_a_phone` lists what lies only below 350 Hz, and look at the picture there; compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 4. **The page holds about 249 MB of 268.4**, by adding up: room for about four more films, and at most one can come. If it is ever short: V103 and on may open from Gus's feed, after comparing each `sha256`; keep the poster, remove the `.mp4`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, from the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`.
 
@@ -45,7 +45,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 
 - Sound designer: **V146 again, one change.** `freesound/snore-1` opens with a deep thump that takes the level, and the snore behind it is 40 dB lower. `snore-2` has no thump. The boots about 8 dB louder in the same go. V170 is final and on the page.
 - Showrunner: the order is one list at the top of `ranking-2.md`.
-- Editor: V146 and V170 need a cover and a text; the moment, and what the text has to say plainly, are in their verdicts.
+- Editor: both covers and texts pass (`cuts-34.md`). One swap to think about: V148 and V17 change places.
 - Shader artist: V146's picture passes, do not render it again. "Faintly Mario" for the pair is no reason to.
 
 ## For Gus
