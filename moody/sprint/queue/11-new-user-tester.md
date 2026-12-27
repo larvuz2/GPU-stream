@@ -31,15 +31,9 @@ Eight of eight retell the films, and that is what counts. "That cartoon" is out 
 
 Within four minutes of the shift, four films, and again an answer that nobody wanted to hear: the haze is still not seen. V126 stays passed, as a story of a lamp that waits up. What you found in V118 and V125 is in the makers' queues.
 
-## T48 · V133 and V131 as they passed, and V106
+## T49 · The first sheets of the new stories
 
-T47 is done, in three minutes, and it was used at once. All three films are final now, on `claude/sprint-07-sound-designer`, so a reading changes no film; it tells the makers what the changes were worth.
-
-- **V133**: does the Moon move the sea without its being a guess, and when is she a child?
-- **V131**: when do they first see that somebody is in the dark?
-- **V106**: could a reader make the ring from the film alone, with the half twist? If not, that goes to the Editor for the text beside it, today.
-
-If V135's or V140's render is there too, read those first: they can still be changed. Then stop.
+T48 is done, with three films and an answer that is honest about its own question: V131 yes, V133 better and not quite. Its two lessons are in the makers' rules. What is worth most now is a reading **before** a film's second render: **V135**, **V138**, **V140**, and **V148**, as each first render comes. One question each: is the last picture understood? For V148, is the moth a bow tie? If none is there, three lines and stop.
 
 ## T45 · Done
 

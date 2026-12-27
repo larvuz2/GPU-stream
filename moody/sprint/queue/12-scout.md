@@ -22,7 +22,8 @@ I wrote that there were enough stories for the hours left, and that was wrong: m
 - What the last ones taught: **the lack is seen before the help** (V141), **the act itself is seen** (V124, V128), each turn has a pose of its own (V110, V131, V133), and the reader does not foresee the last picture.
 - Not again: a crowd that joins in (V138, V139), two neighbors and a wall (V134, V140), a sea (V128, V133, V138, V139), night and lamps.
 - An invitation for each, in a shape of its own: not "Describe X in a chat: cartoon", with or without a word between. Five of your last six had it.
-- Then, if there is time, three readers for the two you trust least.
+- **The first two are cards since 09:32 UTC**, V148 (the one note) and V147 (the stone), ahead of the chairs: the best pair yet. V146 has a hippo and two porters, V145 two eggs: not beside those.
+- Then, if there is time, three readers: **V148 first**, for the moth has to be a bow tie at once, and then the one you trust least.
 
 ## K36 · Done
 

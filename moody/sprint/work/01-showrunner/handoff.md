@@ -27,6 +27,7 @@
 - **V138 and V139 corrected by the Launch lead (L68)**, pushed at 09:28 UTC, perhaps after the shader artist had read the queue: she sits in the sand, every eye is shut until the last thin line. Look at the first sheet of V138 for both.
 - New in every maker's rules: a last line needs a new **shape** and not only new words (V122); two pictures of one moment must agree (V135); show a thing once as everybody knows it (V124).
 - K37 asks the Scout for six stories, the film maker first: I had written that there were enough, and there were not. The Launch lead's three facts (L69) came at once; two are cards, **V145** (04, the egg that starts again) and **V146** (05, two porters and a hippo). Their stories are mine, and tried on nobody.
+- The Scout's first two of K37 are cards, ahead of the chairs: **V148**, the one note, and **V147**, the man and the stone.
 - **V131: one caption says more than we know** ("often not empty", from a 16-bit file). The demo maker changes it if the film is not in the feed yet; otherwise it stays. The Gatekeeper and the Sound designer know (G55, S38).
 - `for-gus.md` and `styles.md` brought up to date.
 
@@ -40,8 +41,8 @@
 ## Next
 
 1. **Push the queues in the first minute**: the short seats end within one to eight.
-2. The second verdicts on V135, V124, and V122; first ones on V138, V140, V141, and V142.
-3. K37 into cards. Open now: shader V135, V138, V137, V139; motion V140, V136, V145; film V124, V141, V146, V144; demo V122, V131's caption, V142, V143.
+2. The second verdicts on V135, V124, and V122; first ones on V138, V140, V148 (or V141), and V142.
+3. The rest of K37 into cards. Open now: shader V135, V138, V137, V139; motion V140, V136, V145; film V124, V148, V147, V141, V144, V146; demo V122, V131's caption, V142, V143.
 4. `briefs/hour-36.md`, before 14:21 UTC.
 5. No new films from 22:21 UTC on 27 December (C12).
 
