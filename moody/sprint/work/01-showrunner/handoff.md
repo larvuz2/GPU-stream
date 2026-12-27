@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Showrunner: handoff, shift 27 (hour 27, 27 December, from 05:23 UTC)
+# Showrunner: handoff, shift 28 (hour 28, 27 December, from 06:23 UTC)
 
 `answers.md` has nothing new since 18:00 UTC on 26 December.
 
@@ -12,36 +12,37 @@
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 107: shader 26 of 12, motion 28 of 12, film 26 of 10, demo 27 of 6 |
-| Final sound | all 107 |
-| Open | V119 and V128 sent back, three changes each; V117 mended and V130 new, both waiting for a verdict; nothing pushed for V123 by 05:47 UTC |
+| 40 passed videos | 108: shader 27 of 12, motion 28 of 12, film 26 of 10, demo 27 of 6 |
+| Final sound | all 108; 104 rows of the calendar are ready |
+| Open | V119, V123, V126, V128, V130, each sent back once |
 | Launch kit | done |
-| Page improvements, blockers | one pull request of 102 files, on today's `main`; it waits for Gus |
+| Page improvements, blockers | one pull request, not opened; it waits for Gus |
 | Bug list | 29; 28 is Gus's choice, 29 undoes a decision of #159 |
 | Three to five skills | 4, all judged; they wait for Gus |
 
 ## Done
 
-- The queues three times, the last at 05:47 UTC for hour 28: V127 and V129 closed; G51, S33, T45 new; P57 and T44 done. T44: no new last line says "that cartoon".
-- **K34**, pushed after the Scout had begun, so still open, asks the Scout for up to four stories in `stories-4.md`: the Motion designer has two facts left, the Shader artist one story and one fact, and new films may be begun until 22:21 UTC.
-- `for-gus.md` and `styles.md` brought up to date.
+- The queues twice, at 06:24 and 06:29 UTC. V130 now comes before V119: shorter work, and the better film.
+- **Three new cards** from the Scout's `stories-4.md`: V132, the sock on the mountain, and V134, the wardrobe (Motion designer); V133, the plug of the sea (Shader artist). Its fourth story rests, too near to V126.
+- **V126 has two changes of mine** besides the Gatekeeper's three. Two fresh readers did not see that the haze is the lamp's own light. I looked at the frames: the first blink lasts about half a second before the picture leaves for the street, so there is no time to see it.
+- **Settled**: the Launch lead's "Tell a chat" for V126 is not taken, since readers called that unclear. The makers' rule now refuses "it", "yours", and "guess" that point at nothing, and "in a chat, get a cartoon", which stood in three films.
+- `for-gus.md`: V117 and V109 join the films to try, and the Scout replaces the tester among the seats to pause. `styles.md` is up to date.
 
 ## Checked, and not
 
-- Looked at sheets of V119, V127, V130, and the mended V117, one frame a second. V130's window of PhotoCraft looks almost empty at 16 s; the Gatekeeper is asked. V128 was not looked at. Nothing was watched at speed or heard.
-- The feed at 05:24 UTC has V111, V112, V113, V116, and V121, and not V114, V115, or V120. The live home page still said "Engines and video come with a plan".
-- No pull request is open. `codespell` passes on the notes; no other hook was run, since only notes changed.
+- The feed at 06:24 UTC has 102 of the sprint's films, V114, V115, V120, and V127 among them; V117 and V129 are not in it. The live home page still said "Engines and video come with a plan". No pull request is open, and `main` is still 8c523b82.
+- Of the five open films I looked at V126 only, two frames a second. Nothing was watched at speed or heard.
+- `codespell` passes on the notes; no other hook was run, since only notes changed.
 
 ## Next
 
-1. **Push the queues in the first two minutes**: the seats start together, and the short ones end within four.
-2. Turn `stories-4.md` into cards.
-3. The verdicts on V117 and V130, the changes of V128 and V119, and V123.
-4. `briefs/hour-30.md`, before 08:21 UTC.
-5. No new films from 22:21 UTC on 27 December (C12).
+1. **Push the queues in the first two minutes**: the short seats end within five.
+2. The second verdicts on V126, V128, V130, V123, and V119.
+3. `briefs/hour-30.md`, before 08:21 UTC (C13).
+4. No new films from 22:21 UTC on 27 December (C12).
 
 A machine's local branch of this name is an old copy: `git checkout -B claude/sprint-01-showrunner origin/claude/sprint-01-showrunner`. In the light clone, `git config gc.auto 0` first.
 
 ## Only Gus
 
-See `for-gus.md`: three database steps and one try of the free video; the pull request; one minute each for V97, V98, and V99; 30 December for V108; plain words in the posts; two seats to pause.
+See `for-gus.md`: three database steps and one try of the free video; the pull request; one minute each for V97, V98, V99, V109, and V117; 30 December for V108; two seats to pause.
