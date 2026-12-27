@@ -194,6 +194,7 @@ Players are the maker's, read from their scripts and credits, with what was adde
 | V154 | the maker's: clarinet, pizzicato, celesta, harp, music box, silent from the tear to the new sea; recorded tear, sea, wood | 14 dB, 0 of 31 (bed lowered at 16 and 27 s) | final |
 | V153 | SoundCraft's bounces of a soundfont choir, bare, with their own overtones; a celesta under the invitation | 0 of 21; no bounce shares a half second with a line | final |
 | V136 | the maker's: accordion, pizzicato, celesta, clarinet, bassoon, harp, marimba, slow strings; recorded tear, stones, cloth, goat, clock, steps | 13 dB, 0 of 37 | final |
+| V144 | the maker's: french horn, bassoon, clarinet, trumpet, pizzicato, flute, celesta, xylophone, music box, harp, strings, upright bass, timpani, tubular bells; recorded wind, chisel, stone, thread, wing | 14 dB, 0 of 8 | final |
 
 Pizzicato, clarinet, celesta, and harp are in nearly all of these: **for the next films** take none of them. Free:
 english horn, recorder, koto, oboe, viola, kalimba.

@@ -1,0 +1,27 @@
+{
+  "card": "V144",
+  "title": "The sculptor who wanted a giant",
+  "style": "flat gouache painter in C++, a sculptor's yard on a windy evening",
+  "feature": "making a short animated film by describing it in a chat",
+  "takeaway": "After this, you know that the small thing you lack may be what spoils the great one.",
+  "cta": {
+    "angle": "callback",
+    "words": "Tiny snag, ruined day? In a chat, describe that mess. Your mishap becomes a cartoon.",
+    "at": 23.4
+  },
+  "claims": [
+    {
+      "text": "A cartoon described in a chat can be made.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "credits": [
+    "Drawn by our own C++ painter",
+    "Voice: Kokoro",
+    "Instruments: MuseScore General and FluidR3 (MIT, parts public domain), played by band.py",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 29.0,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v144.py <empty work folder>"
+}

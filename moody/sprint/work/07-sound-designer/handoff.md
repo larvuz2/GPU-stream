@@ -6,42 +6,35 @@
 
 # Sound designer handoff
 
-Shift 36, 2026-12-27 (from about 13:20 UTC). Queue and verdicts read at about 13:39 UTC.
+Shift 37, 2026-12-27 (from about 14:24 UTC). Queue and verdicts read at about 14:37 UTC.
 
 ## Done
 
-S43 and S44. Final in `media/`, each on the passed picture, video stream bit for bit the maker's. `players.md` is up
-to date.
+S45 (V136), V144, and the queue's one flag on V154. Finals in `media/`, video stream bit for bit the maker's.
+`players.md` is up to date.
 
-| Card | From | LUFS / dBTP | What changed from the draft |
+| Card | From | LUFS / dBTP | What changed |
 | --- | --- | --- | --- |
-| V147 | `4bb4d5b5` | -14.0 / -2.0 | recorded grass, stone, cloth, grain; nothing but the bell from 16.5 to 18.8 s; the grain at 21.7 s is the loudest of the story |
-| V154 | `26422e26` | -14.1 / -2.2 | recorded tear, sea, wood; the band stops at the tear until 9.5 s; a zipper for the comb teeth; the toe bare |
-| V153 | `86313e12` | -13.8 / -4.1 | the six bounces cut from the passed film's sound and given harmonics for phone speakers; the snail's song from 20.6 s, cut at 23.55 s; MuseScore celesta at the end |
+| V136 | `912dc525` | -14.1 / -2.3 | recorded tear, pebbles, cloth, goat, clock, steps; the band stops around the goat's bite; 7 dB of voice margin or more |
+| V144 | `c1757358` | -14.2 / -1.5 | recorded wind, chisel, stone, thread, wing; the wordless story raised 5 dB; the bell at 20.1 s has no new sound over it |
+| V154 | `26422e26` | -14.2 / -2.2 | the bed lower at 16.0 s (the end of "apart") and 27.0 s: the least voice margin went from 4 dB to 8 dB |
 
 ## Next
 
-1. V136, once its picture passes (it had a `fix`, and nothing new at 13:39).
-2. Whatever else passes without final sound.
-
-## Learned
-
-- A film with no lines until the end: `makeroom.BETWEEN` holds the story lower, and `makeroom.OVER` keeps one strike
-  above it (`tools/v147.py`).
-- Sounds that must never be turned down, on seconds with no voice, go in `makeroom.OVER` (`tools/v153.py`). The bed
-  then lacks them, so `scorecheck.py`'s voice margin says nothing about them.
-
-## For the Gatekeeper
-
-V147, V154, and V153 are final. V153: the harmonics are new sound on the maker's six notes, no new note. The snail's
-song under the answer is `groan3` again, so that the stop at 23.55 s can be heard.
+1. V139, once it passes (one line of the shader was open at 14:37).
+2. V145, V155, and whatever else passes without final sound.
 
 ## Not checked
 
-Nobody has heard any of them, and no recording was picked by ear. That matters most for V153: whether the song is heard
-in the groan, and the snail heard to stop, needs a person. `scorecheck.py` gave V154 4 dB of voice margin at 16.0 s.
+Nobody has heard any of them, and no recording was picked by ear. V144's effect times come from the maker's score and
+a half-second contact sheet, V136's from tenth-second frames at the tear, the pebbles, the hats, and the bite.
+`pre-commit run` covered this shift's files only, not `--all-files`; `scorecheck.py` ran on all three.
+
+## For the Gatekeeper
+
+V136 and V144 are final. V154's new file is already checked (`2342e422` or before): nothing to do there.
 
 ## For Gus
 
-V153 wants your ear before it is posted. The recorded effects are still CC0 only by the word of their npm package
+V153 still wants your ear before it is posted. The recorded effects are CC0 only by the word of their npm package
 (see `tools/foley.py`).
