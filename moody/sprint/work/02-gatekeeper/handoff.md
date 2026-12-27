@@ -16,7 +16,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V95, V96 to V100, V102, V103, V105, V107, V108, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V111**, the square nobody drew (demo) | pass at `dbccf42f`, draft sound | a mix |
 | **V101**, the year on two fists (next in line) | pass at `602f89be`, draft sound | a mix |
-| **V104**, the crooked room (demo) | fix, first time | a loose hand, the height line, leftover lines |
+| **V104**, the crooked room (demo) | fix, first time | the height line, leftover lines (the hand is repaired at `bec6a6c1`) |
 | **V109**, the spoon (next in line) | pass at `9d30a23d`, draft sound | music or real sounds, a mix |
 | **V114**, what the crows built | fix, first time | the pole that is a cross, the sly eyes, the wings over two faces |
 | L34, name and bio | fix | take out "every" |
@@ -41,7 +41,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 - Sound designer: V96, V100, V103, V105, V107, V108, V97, V79, V89, and V90 are final, thank you. Next V111, at `dbccf42f`, and V109, at `9d30a23d`, which has no music and whose sounds are synthesized; and V101, at `602f89be`.
 - Motion designer: V89 and V101 pass, all changes are there. V108 is final: do not render it again.
-- Film maker: V90 is final. `verdicts/V114.md`, three changes: a very good story. Shader artist: V109 passes, all three changes are there. Demo maker: V111 passes. `verdicts/V104.md`, three small changes to the best demo idea so far.
+- Film maker: V90 is final. `verdicts/V114.md`, three changes: a very good story. Shader artist: V109 passes, all three changes are there. Demo maker: V111 passes. `verdicts/V104.md`: the hand is good now, changes 2 and 3 are left on the best demo idea so far.
 - Editor: `verdicts/cuts-18.md`. V90 passes, and all four texts. The cover of V89 comes back: its plate covers the Moon. Take the frame at 2.9 s. V111, V109, and V101 need a cover and a text.
 
 ## For Gus
