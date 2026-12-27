@@ -2364,6 +2364,25 @@ Headline: One door away
 
 Check: Passed, with its final sound. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
 
+## V147 · The man and the stone
+
+Headline: Now with the feet
+
+**English** (Shorts title: The man and the stone)
+
+> His stone rolls down every time. So he tries it with his feet.  
+> Then one day it stays up. Watch who is not happy about that.  
+> Dishes back again? Describe a cartoon in a chat at moody.tools, where dirty plates feed a village.  
+
+**Español** (título de Shorts: El hombre y la piedra)
+
+> Su piedra rueda cuesta abajo cada vez. Así que lo intenta con los pies.  
+> Un día se queda arriba. Mira a quién no le gusta nada.  
+> ¿Otra vez los trastes sucios? Describe en un chat de moody.tools una caricatura donde los platos sucios den de comer a un pueblo.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. Neither the text nor the cover shows what the stone turns out to be for, as the Gatekeeper asked. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+
 ## V152 · The bravest man in the village
 
 Headline: Nose to nose?
@@ -2381,7 +2400,7 @@ Headline: Nose to nose?
 > Cuenta en un chat de moody.tools lo que tu foto no alcanzó a ver, y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The photo is the sprint's own drawing, and a sprint script dragged the crop, not Moody's agent. The text says nothing of what is above the cloth. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+Check: Passed, and its sound is final. The photo is the sprint's own drawing, and a sprint script dragged the crop, not Moody's agent. The text says nothing of what is above the cloth. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
 
 ## V137 · The tip in the empty cup
 
@@ -2400,7 +2419,7 @@ Headline: Where is my tip?
 > ¿Dónde desaparecen tus monedas? Describe ese lugar en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text does not say why it works, as the Gatekeeper asked. No page was opened. Read against the `.json` and a frame every two seconds.
+Check: Passed, and its sound is final. The text does not say why it works, as the Gatekeeper asked. No page was opened. Read against the `.json` and a frame every two seconds.
 
 ## V149 · Who took this picture?
 
@@ -2419,7 +2438,7 @@ Headline: Who took these?
 > ¿Se te fue una gran foto? Cuenta ese momento en un chat de moody.tools: una caricatura todavía puede atraparlo.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. It makes no claim of fact about the world. No page was opened. Some days from V48, V61, and V119. Read against the `.json` and a frame every two seconds.
+Check: Passed, and its sound is final. It makes no claim of fact about the world. No page was opened. Some days from V48, V61, and V119. Read against the `.json` and a frame every two seconds.
 
 ## V143 · The firefly that could not sit still
 
@@ -2438,7 +2457,7 @@ Headline: What did it draw?
 > ¿Qué dibujaría tu luciérnaga? Describe esa forma en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The layers were set to Lighten by a sprint script, not by Moody's agent. The text does not say what was drawn. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+Check: Passed, and its sound is final. The layers were set to Lighten by a sprint script, not by Moody's agent. The text does not say what was drawn. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
 
 ## V151 · The town that was a trap
 
@@ -2457,7 +2476,7 @@ Headline: Why draw a town that is not there?
 > ¿Tu mascota podría ser alcalde? Cuenta su gran día en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The one line of fact (some mapmakers hid invented places) rests on the maker's search results; no page was opened: open one of the two in its `.json` before posting. Read against the `.json` and a frame every two seconds.
+Check: Passed, and its sound is final. The one line of fact (some mapmakers hid invented places) rests on the maker's search results; no page was opened: open one of the two in its `.json` before posting. Read against the `.json` and a frame every two seconds.
 
 ## V150 · The weathercock and the hen
 
@@ -2476,4 +2495,4 @@ Headline: What is he doing?
 > ¿Siempre se te escapa alguien por poquito? Cuenta ese día en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text says nothing of the ring, as the Gatekeeper asked. A weathercock facing the wind rests on the maker's search results; no page was opened. Read against the `.json` and a frame every two seconds.
+Check: Passed, and its sound is final. The text says nothing of the ring, as the Gatekeeper asked. A weathercock facing the wind rests on the maker's search results; no page was opened. Read against the `.json` and a frame every two seconds.
