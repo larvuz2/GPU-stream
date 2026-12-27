@@ -80,9 +80,10 @@ function pot(x, y, s = 1) {
   g.restore();
 }
 /* One tall climbing bean in a pot at (x, y): its shoot's tip circles with angle `th`, reaching `reach` to the side.
-   The circle is seen from the front, so near tips are lower and larger. Returns the tip. */
+   The circle is seen from the front, so near tips are lower and larger; the near side of a turn runs from left to
+   right, the same for every shoot, as a bean's does. Returns the tip. */
 function bean(x, y, th, reach = 190, height = 470) {
-  const depth = Math.sin(th), tx = x + Math.cos(th) * reach, ty = y - height + depth * 34;
+  const depth = -Math.sin(th), tx = x + Math.cos(th) * reach, ty = y - height + depth * 34;
   const pts = [[x, y], [x - 26, y - height * .45], [x + Math.cos(th) * reach * .12 + 24, y - height * .92], [tx, ty]];
   const at = stem(pts, 19, 9);
   for (const [u, side, k] of [[.22, -1, 1.05], [.34, 1, .95], [.52, -1, .8], [.66, 1, .68], [.82, -1, .45]]) {
@@ -94,7 +95,7 @@ function bean(x, y, th, reach = 190, height = 470) {
 }
 /* The small third bean, which nobody looks at; `wind` (0 to 1) takes its tip to (wx, wy) and round a finger. */
 function third(x, y, t, wind = 0, wx = 0, wy = 0) {
-  const th = t * 1.16 + 2, hx = x + Math.cos(th) * 46, hy = y - 170 + Math.sin(th) * 12;
+  const th = t * 1.16 + 2, hx = x + Math.cos(th) * 46, hy = y - 170 - Math.sin(th) * 12;
   const k = ease(wind * 1.6), ex = mix(hx, wx, k), ey = mix(hy, wy, k);
   stem([[x, y], [x - 14, y - 90], [mix(x, ex, .4), mix(y - 190, ey - 70, k)], [ex, ey]], 12, 6);
   leaf(x - 4, y - 60, Math.PI + .2, .48, '#4aa85a'); leaf(x, y - 104, -.45, .4);
@@ -318,7 +319,7 @@ const angle = (s) => -Math.PI / 2 + 2 * Math.PI * s / ROUND;
 function plate(s) {
   g.fillStyle = '#f6dca4'; g.fillRect(0, 0, 1080, 840); box(90, -40, 900, 700, 20, '#a9dcea'); path('M540 -40 V660 M90 330 H990', null, '#fbf1dc', 24);
   g.fillStyle = '#a96b46'; g.fillRect(0, 710, 1080, 130);
-  bean(300, 640, angle(s), 190, 470); bean(780, 640, Math.PI - angle(s) + .0, 190, 470);
+  bean(300, 640, angle(s), 190, 470); bean(780, 640, angle(s) + Math.PI, 190, 470);
   pot(300, 640, .78); pot(780, 640, .78);
 }
 window.source = (s) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1080, 1920); plate(s); };
@@ -331,7 +332,7 @@ function swing(t, meet) { return 2 * Math.PI * (t - meet) / 5.4; }
 function pair(t, meet, push = 0) {
   const th = swing(t, meet);
   const a = bean(LX, 1150, th, REACH, 500);
-  const b = bean(RX - push * GAP, 1150, Math.PI - th, REACH, 500);
+  const b = bean(RX - push * GAP, 1150, th + Math.PI, REACH, 500);
   return [a, b];
 }
 function potsFront(push = 0) { pot(LX, 1150); pot(RX - push * GAP, 1150); }
@@ -392,7 +393,7 @@ function meetBeans(t) {
   third(985, 1190, t);
   sill(1300);
   const rx = RX - GAP;
-  if (u < touch) { bean(LX, 1150, swing(u, touch), REACH, 500); bean(rx, 1150, Math.PI - swing(u, touch), REACH, 500); }
+  if (u < touch) { bean(LX, 1150, swing(u, touch), REACH, 500); bean(rx, 1150, swing(u, touch) + Math.PI, REACH, 500); }
   else {
     const start = Math.sin(clamp((u - touch) / .35) * Math.PI) * 26, k = ease((u - touch - .35) / 1.7);
     const mid = (LX + rx) / 2, top = 650;
