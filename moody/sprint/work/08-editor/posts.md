@@ -2269,6 +2269,63 @@ Headline: Can he see his shoes?
 
 Check: Passed, with its final sound. The post makes no claim of its own; the film's rule about flat mirrors is geometry, and no page was opened for it. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
 
+## V142 · The king and the cook
+
+Headline: Wanted: one cook
+
+**English** (Shorts title: The king and the cook)
+
+> Somebody laughed in the royal kitchen, and the king wants that cook found.  
+> Watch it, then turn your phone upside down and look again. A cartoon drawn in code; its one head was drawn in VectorCraft, the vector app in Moody.  
+> Describe who raids your fridge at night, in a chat at moody.tools: the video is evidence.
+
+**Español** (título de Shorts: El rey y el cocinero)
+
+> Alguien se rio en la cocina real, y el rey quiere que atrapen a ese cocinero.  
+> Míralo, luego pon el teléfono de cabeza y vuelve a mirar. Una caricatura dibujada con código; su única cabeza se dibujó en VectorCraft, la app de vectores de Moody.  
+> Cuenta en un chat de moody.tools quién asalta tu refri por la noche: el video es la prueba.  
+> (El video está en inglés.)
+
+Check: Passed, with its final sound. Its claims are those of its `.json`: one drawing, turned in VectorCraft by a sprint script, not by Moody's agent. No page was opened. Read against a frame every two seconds.
+
+## V148 · The one note
+
+Headline: One clap. Just one.
+
+**English** (Shorts title: The one note)
+
+> He has one note to play all night, and he is a little too happy to play it.  
+> Wait for the quiet. A cartoon drawn in code.  
+> Describe your own near miss, when you stopped just short, in a chat at moody.tools: the encore is a cartoon.
+
+**Español** (título de Shorts: La única nota)
+
+> Tiene una sola nota que tocar en toda la noche, y le emociona demasiado tocarla.  
+> Espera el silencio. Una caricatura dibujada con código.  
+> Cuenta en un chat de moody.tools esa vez que te detuviste justo a tiempo: el bis es una caricatura.  
+> (El video está en inglés.)
+
+Check: Passed; its sound is still a draft, so it waits for its mix. It makes no claim of fact about the world. No page was opened. Read against a frame every two seconds.
+
+## V138 · Again!
+
+Headline: One more sunset
+
+**English** (Shorts title: Again!)
+
+> The sun goes down, and she wants it again.  
+> Whoever stands higher has it a little longer. A cartoon drawn in code, on a beach full of people.  
+> Describe the evening you begged for one more go, in a chat at moody.tools, and watch it as a cartoon.
+
+**Español** (título de Shorts: ¡Otra vez!)
+
+> El sol se mete, y ella lo quiere otra vez.  
+> Quien está más alto lo tiene un poco más. Una caricatura dibujada con código, en una playa llena de gente.  
+> Cuenta en un chat de moody.tools aquella tarde en que pediste una vez más, y mírala en caricatura.  
+> (El video está en inglés.)
+
+Check: Passed; its sound is still a draft, so it waits for its mix. Its one claim is geometry: the higher eye sees the sun set later. No page was opened. Read against a frame every two seconds.
+
 ## V141 · Two chairs
 
 Headline: How will she cross?
@@ -2305,4 +2362,4 @@ Headline: One door away
 > Cuenta en un chat de moody.tools qué escándalo cruza tu pared, y mira una caricatura ruidosa.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+Check: Passed, with its final sound. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
