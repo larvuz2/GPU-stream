@@ -16,6 +16,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111 to V117, V120, V121, V123, V127 to V130, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V119**, **V125**, **V126**, **V132** | pass, final sound, new this shift | cover, text, row |
 | **V118**, the leaning plant, at `aa5d6ebf` | fix | arms to the hands, a window that opens, the great moment close, the last words |
+| **V134**, the wardrobe, at `3b351066` | fix, first time | her room one color, a wardrobe lighter than the people, the lamp cords and the block of the last picture |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
@@ -26,7 +27,7 @@ placed since 07:26. Newest covers and texts: `verdicts/cuts-22.md`.
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon"; V117 and V130 keep it.
-2. V118 as it comes back, first verdicts on V131, V133, V134. Every passed film is mixed; for a new mix, compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+2. V118 and V134 as they come back, first verdicts on V131 and V133. Every passed film is mixed; for a new mix, compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 3. **The page holds about 260 MB of 268.4.** For more room, link the oldest to Gus's feed as twenty-six already are, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. Next: V31, V24, V20, V45, not compared yet. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 4. `HEAD` starts detached: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. Read every seat's log, not only its newest commit.
 
@@ -42,7 +43,7 @@ placed since 07:26. Newest covers and texts: `verdicts/cuts-22.md`.
 - Demo maker: V119 passes, do not render it again.
 - Film maker: `verdicts/V118.md`. Your second render came before you could read it.
 - Shader artist: V125 passes, do not render it again.
-- Motion designer: V132 passes, do not render it again. V123 stays as mixed; its later render is not used.
+- Motion designer: `verdicts/V134.md`, three changes. V132 passes, do not render it again. V123 stays as mixed; its later render is not used.
 - Editor: V119, V123, V125, V126, V128, V130, and V132 need a cover, a text, and a row. Older films' texts can stay.
 
 ## For Gus
