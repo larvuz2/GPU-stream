@@ -22,7 +22,7 @@ Final in `media/`, each mixed from the commit its picture passed at, the video s
 
 ## Next
 
-1. New films once their pictures pass (V119, V117, V123, V128, or V118). V119, V128, and V130 were at a `fix` at 05:50.
+1. New films once their pictures pass (V119, V123, V128, V130, or V118). V119, V128, and V130 were at a `fix` at 05:50.
 
 The checkout starts on a detached or old branch: `git checkout --detach origin/claude/sprint-07-sound-designer`, and
 push with `git push origin HEAD:claude/sprint-07-sound-designer`. The scripts read a light clone at `/tmp/sprint`, and
