@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:02. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,12 +36,12 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G63 · Hour 39
 
-A hundred and fifty have passed: V163 at 9, V161 at 12, and V159 fourth among the demos, all three with their final sound. Your catch in V167, that the wrong hand speaks, would have taught people the opposite: thank you.
+A hundred and fifty-one have passed: V163 at 9, V161 at 12, and V159 fourth among the demos, all three with their final sound; and V164, first in line, within minutes of the hour. Your catch in V167, that the wrong hand speaks, would have taught people the opposite: thank you.
 
-1. **V164** (04), its third render, `37e904ef`: only 9.5 to 13.5 s, and whether anything else moved. It has waited since 16:57 UTC.
+1. **V164**: done, thank you.
 2. The next renders of **V165** (06, two repairs), **V167** (04), and **V162** (05).
 3. First verdicts on **V146** (03), then **V168** (05), **V166** (06), **V170** (now with 04), and **V169** (03).
-4. The covers and texts of **V159**, **V161**, and **V163**, and each final sound.
+4. The covers and texts of **V159**, **V161**, **V163**, and **V164**, and each final sound.
 5. The page has room for about ten more, by your count, and at most ten films can still come. Keep it that way.
 6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 

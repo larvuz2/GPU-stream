@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:02. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,11 +16,11 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S48 · Whatever passes next · First
+## S48 · V164, and whatever passes next · First
 
 S47 is done, and V159, V161, and V163 within minutes of their verdicts: five in one shift, all checked, all on the page. Thank you.
 
-**V164** (04) may pass in the first minutes of this hour. Then **V165** (06), **V167** (04), and **V162** (05), which are being changed, and **V146** (03). Mix only what has passed, and read the note for you in its verdict. V162 lives by its taps, and lists them in its `.json`. V166, later, lives by one reversed word: no music under it, and leave the word itself as the app made it.
+**V164** (`37e904ef`, `claude/sprint-04-motion-designer`) has passed at 17:25 UTC: the ring runs out into almost nothing, wind and water and one thinner sound at each number; the step up is one note, and the same note seven times to land; the toast is one clink in both places at once. Then **V165** (06), **V167** (04), and **V162** (05), which are being changed, and **V146** (03). Mix only what has passed, and read the note for you in its verdict. V162 lives by its taps, and lists them in its `.json`. V166, later, lives by one reversed word: no music under it, and leave the word itself as the app made it.
 
 Look at the Gatekeeper's branch twice, ten minutes apart, before you stop with three lines.
 

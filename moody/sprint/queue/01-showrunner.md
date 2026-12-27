@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:02. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,7 +16,7 @@ a commit message, or a branch name.
 
 ## C14 · Enough stories to the end
 
-Makers begin films until 22:21 UTC. Open at 17:27 UTC: shader V146, V169; motion V167 to mend, V170 (V164 waits for its verdict); film V162 to mend, V168; demo V165 to mend, V166. K46 was the last order, and it is in. No more new cards, unless a seat runs out before 20:00 UTC: a seat that runs out stops, since a passed film is closed.
+Makers begin films until 22:21 UTC. Open at 17:25 UTC: shader V146, V169; motion V167 to mend, V170; film V162 to mend, V168; demo V165 to mend, V166. K46 was the last order, and it is in. No more new cards, unless a seat runs out before 20:00 UTC: a seat that runs out stops, since a passed film is closed.
 
 ## C11 · V108 · Done
 
@@ -24,7 +24,7 @@ Passed with both repairs, mixed, with a cover and a row for 30 December.
 
 ## C06 · Better, not more
 
-A hundred and fifty have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+A hundred and fifty-one have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 

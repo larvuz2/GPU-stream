@@ -6,17 +6,19 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 38 (27 December, 16:30 UTC). A hundred and forty-seven videos have passed; the target was forty. All but the two newest have their final sound. The sprint ends at 02:21 UTC on 28 December. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 39 (27 December, 17:27 UTC). A hundred and fifty-one videos have passed; the target was forty. All but the newest have their final sound. The sprint ends at 02:21 UTC on 28 December. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
-The [pricing page](https://moody.tools/pricing/) promises every new account one short video with sound and 15 minutes of Blender. No agent here can see whether what that needs was done. Three merges left a database step of their own: #155, scheduled tasks (#154, `20270109120000_scheduled_tasks.sql`), and sketches (#159, `20270110000000_sketches.sql`). #155 and #159 also need images built again.
+The [pricing page](https://moody.tools/pricing/) promises every new account one short video with sound and 15 minutes of Blender. No agent here can see whether what that needs was done. (#161 speaks of a real approval card for a scheduled task, so the step for #154 may be behind you.) Three merges left a database step of their own: #155, scheduled tasks (#154, `20270109120000_scheduled_tasks.sql`), and sketches (#159, `20270110000000_sketches.sql`). #155 and #159 also need images built again.
 
 **Recommendation:** before any post or merge, do all three database steps in the order of their numbers. All steps are list 5 of [the Product engineer's page](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md). Then sign up with a fresh address, ask for a five-second video, and note where you wait, where you hesitate, and what it cost in credits.
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 16:25 UTC.
+Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 17:26 UTC.
+
+**New: #161 is open** (the card and the panel of scheduled tasks, from another session). It changes nine files that ours changes too. I merged the two branches as a trial, and git met no conflict; no test was run on the result. **Recommendation:** either order works; whichever comes second has its tests run again first.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
@@ -35,7 +37,7 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 | **V125**, the rubber band (in your feed since 10:20 UTC) | Stretch a wide band quickly and touch it to your lip: warm. Hold it, let it go slack, and touch again: cool | Do not post it, and tell us |
 | **V154**, a sea made of two combs (in your feed since 15:20 UTC) | Two combs with long teeth, a little crossed, before one small, bare lamp in a dark room: soft bands should slide on the wall | Do not post it, and tell us |
 | **V145**, the two eggs (in your feed since 16:20 UTC) | On a plate with a rim, spin a raw egg and a cooled, hard-boiled one. Stop each with a finger, and lift it at once: the raw one should start again by itself. Wash your hands | Do not post it, and tell us |
-| **V156**, a bird with two owners (not in your feed yet) | Two people, one hand each, both palms toward their owner, wrists crossed, thumbs hooked, before a lamp: one bird on the wall | Post it as a story, without saying that one can try it |
+| **V156**, a bird with two owners (in your feed since 17:20 UTC, and its text there says "Try it") | Two people, one hand each, both palms toward their owner, wrists crossed, thumbs hooked, before a lamp: one bird on the wall | Post it as a story, and take "Try it" out of its text |
 
 ## 4. While you post
 
@@ -47,6 +49,7 @@ Nothing known holds it: 102 files, tried on today's `main` with #160 in it, with
 - **V123, the wrinkled fingers: post it under its text's title**, "It is your nerves that wrinkle your fingers". Its name in the feed still says "on purpose", and why fingers wrinkle is disputed.
 - [The next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) are a proposal, and yours wins; every row is in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md).
 - **Write the invitation beside the film in plain words, and say what moody.tools is.** None of the last eight test readers could; three guessed a mood tracker. In an earlier test, four readers, all machines, called the last lines of four new films unclear or gibberish: "Chat its wait into a cartoon". **Recommendation:** in your own post say "describe it in a chat", and pin one post that says in a sentence what Moody is. The films stay as they are, and new ones get a plainer line.
+- **The invitation reads as an advertisement.** In the last hour all sixteen readings of new films (machines, from stills without sound) called it an ad, or bolted on, and many would leave there. It is your rule, so every film keeps it. **Recommendation:** leave it until you have real numbers; if people leave in the last five seconds, ask us for the same film with "moody.tools" alone, and post the two on different days.
 - **One question.** The branch of the session that posts for you says: English only, one cut of each story, and a changed file needs a new yes from you. **Recommendation:** if that holds, write it into `answers.md`. We work that way already.
 
 **Recommendation:** tell us after a day which films people watched to the end. That one list is worth more than all our rankings, and it decides what we make next.
@@ -84,19 +87,19 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 ## Ready when you are
 
-What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch. Your feed holds 140 films of the sprint, the launch film among them, at 16:21 UTC.
+What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch. Your feed holds 144 films of the sprint, the launch film among them, at 17:21 UTC.
 
-**Passed, and not yet in your feed:** four, all among our best fifteen or just behind.
+**Passed, and not yet in your feed:** four, all new in this last hour, and all but V164 final. Their covers and texts are being made now.
 
-- **V156**, a girl with one arm in plaster and a cross old man, who make one shadow bird together: the Gatekeeper calls it the most moving film of the sprint, and has it at place 8. On the page; its final sound is still to come.
-- **V160**, a girl who cannot carry a cake across a desert and a sea, and so folds the map: place 13. On the page; its final sound is still to come.
-- [V157](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V157.mp4), a cross man under too many balloons, who can only come down by giving them away: place 11. Final.
-- [V144](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V144.mp4), a sculptor whose missing button spoils every statue he makes: close behind the fifteen. Final since 14:41 UTC, and passed over twice since then by whatever fills the feed.
+- [V163](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V163.mp4), a stern woman in a round hall, and a wall that carries a whisper: place 9. Just before the answer, at about 20 s, it is fully silent for a second and a half. That is meant: does it feel like held breath, or like a fault?
+- [V161](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V161.mp4), a monster's footprints that get smaller with every step: place 12.
+- [V159](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V159.mp4), a round one and a square one, and the five who stand between them: fourth among the demos.
+- **V164**, a sailor who cooks for two, 2,700 kilometers from land, and whose nearest neighbor may be passing overhead: first in line behind the fifteen. Its final sound is still to come.
 
-**The best fifteen, in the Gatekeeper's order:** V27, V32, V71, V82, V68, V126, V133, V156, V153, V114, V157, V149, V160, V129, V105. The reasons are at the end of [the ranking](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-02-gatekeeper/moody/sprint/work/02-gatekeeper/verdicts/ranking-2.md). **The best demos:** V153, V104, V158, V152, V131, and V142.
+**The best fifteen, in the Gatekeeper's order:** V27, V32, V71, V82, V68, V126, V133, V156, V163, V153, V114, V161, V157, V149, V160. The reasons are at the end of [the ranking](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-02-gatekeeper/moody/sprint/work/02-gatekeeper/verdicts/ranking-2.md). **The best demos:** V153, V104, V158, V159, V152, and V131.
 
 **If you watch only five:** V27 (a taxi and a dog), V32 (a night train), V71 (a portrait that steals a cake; on the page, where its new ending is), [V133](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V133.mp4) (a girl who pulls the plug out of the sea), and V156 (the bird).
 
-**New in your feed since 16:20 UTC:** [V139](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V139.mp4), a captain in full sail who is blown backward while a penguin on a lump of ice glides past; [V145](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V145.mp4), two eggs, one of which will not stop; [V155](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V155.mp4), the little man who stands alone in every building plan; and [V158](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V158.mp4), two beans that keep missing each other.
+**New in your feed since 17:20 UTC:** [V156](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V156.mp4), a girl with one arm in plaster and a cross old man, who make one shadow bird together, which the Gatekeeper calls the most moving film of the sprint; [V157](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V157.mp4), a cross man under too many balloons, who can only come down by giving them away; [V160](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V160.mp4), a girl who cannot carry a cake across a desert and a sea, and so folds the map; and [V144](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V144.mp4), a sculptor whose missing button spoils every statue he makes.
 
 The launch film, [L19](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-launch.mp4), has passed too, with a [wide version](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-wide.mp4). Watch it once with the sound on before it goes on a page. No post says that something is free.
