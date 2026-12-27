@@ -1,0 +1,34 @@
+{
+  "card": "V103",
+  "title": "The mosquito in the recording",
+  "style": "a night lake: a sung line as moving hills, a whistle as a needle with a mosquito on it, and a frog waiting below",
+  "feature": "SoundCraft: a one-band EQ's notch takes a steady whistle out of a take",
+  "claims": [
+    {
+      "text": "These hills are a voice; the needle is a whistle and never moves. The hills are the level of the take at each pitch, 0 to 5000 Hz, A-weighted and smoothed, each sinking by at most 2 dB a frame; the needle's place and height are the whistle's, drawn alone. The drawing is the sprint's code, not a picture SoundCraft makes. The voice is synthetic (Kokoro, resung with the WORLD vocoder) and the tune is ours.",
+      "source": "src/mosquito/sing.py, src/mosquito/film.py, src/mosquito/stage.html"
+    },
+    {
+      "text": "It sits in one place, so cut just there; same voice, no whistle. One notch at 3150 Hz, Q 10, took the whistle from -25 to -118 dB. Outside 2900 to 3400 Hz the voice's energy changed by less than 0.4 dB; inside that band it lost 1.5 dB. This holds for a steady tone as made here; a real whine may have overtones or drift.",
+      "source": "measured this shift on voice_only.wav and SoundCraft's bounce (src/mosquito/cut.py)"
+    },
+    {
+      "text": "That cut was made in SoundCraft: the window shown is SoundCraft 0.20.1's own EQ 1-Band, set by a script of the sprint. The pitch was given to it; neither SoundCraft nor Moody's agent was asked to find the whistle.",
+      "source": "src/mosquito/cut.py; moody/catalog.json: soundcraft is available; https://moody.tools/ai-sound-effects-generator/ (moody/web/src/site/content/generate.ts on main: in SoundCraft the agent imports the take and works on it with EQ)"
+    },
+    {
+      "text": "Ask a chat to film it as a creature: what the sprint did with the whistle. Not tried with a real account or a real recording.",
+      "source": "https://moody.tools/ai-video-maker/"
+    }
+  ],
+  "cta": {
+    "angle": "question",
+    "words": "Which noise spoils your recording? Ask a chat to film it as a creature.",
+    "at": 18.8
+  },
+  "takeaway": "After this, you know that a whine sits in one place and can be taken out there.",
+  "credits": [],
+  "seconds": 25.6,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/mosquito/render.sh <empty work folder>"
+}
