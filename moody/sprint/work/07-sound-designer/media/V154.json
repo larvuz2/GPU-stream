@@ -1,0 +1,46 @@
+{
+  "card": "V154",
+  "title": "A sea made of two combs",
+  "style": "Flat drawing in a shader: a theater, and a sea computed as the light through two combs",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you can make shadow bands slide with two combs.",
+  "cta": {
+    "angle": "callback",
+    "words": "What sailed on your bathtub sea? Type that voyage in a chat; see it on film.",
+    "at": 21.0
+  },
+  "claims": [
+    {
+      "text": "Two equal long-toothed combs, a little crossed, show wave-like bands; crossed less, the bands lie farther apart.",
+      "source": "Line moiré, computed in v154.glsl as the product of two rows of teeth (spacing = pitch / angle). The Scout's stories-9.md gives https://en.wikipedia.org/wiki/Line_moir%C3%A9 and Technorama by search summaries; no page was opened and nobody tried it by hand. Both spoken lines are the wording of L72 in the launch lead's facts.md: long teeth are needed, a pocket comb shows one broad patch."
+    }
+  ],
+  "credits": [
+    "Drawn with distance functions; no shader code was taken. Story: the Scout's stories-9.md, 3.",
+    "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+    "Instruments: the factory's band.py with the MuseScore General soundfont (MIT).",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 28.0,
+  "sound": "final",
+  "events": {
+    "the stagehand cranks the cloth sea": "0 to 0.75",
+    "the sea rips from side to side": "0.75 to 1.45",
+    "the cloth falls": "1.5 to 2.7",
+    "he pulls a comb from his hair": "2.2 to 2.9",
+    "the lamp lights, bars on the backcloth and captain": "3.55 to 3.85",
+    "the bald director gives up his comb": "6.4 to 8.1",
+    "comb slides over comb, the bands appear": "8.75 to 9.9",
+    "both open their mouths": "10.1 to 11.2",
+    "the new sea rolls": "11.6 to 17.6",
+    "he crosses the combs less, the waves spread apart, the captain turns green": "14.2 to 16.8",
+    "feet go up one by one": "17.85 to 19.0",
+    "lights up, dry boards": "20.8",
+    "toe touches the boards (knock)": "22.3",
+    "close: the director combs his one hair": "23.3 to 26.1",
+    "invitation": "21.0 to 25.9",
+    "moody.tools": "26.1 to the end",
+    "the hat lady's shoe falls and knocks on dry boards": "26.2 to 26.7"
+  },
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v154.py <empty work folder>"
+}
