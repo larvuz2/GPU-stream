@@ -18,3 +18,17 @@
 - **Foreseen**, from B. a: somebody other than the children answers the woman. That she tries the wall is noted and does not count. b: the station comes back. c: a round field, or the goats change the fence. d: the child yawns herself, or the grandmother gets the jar.
 
 **Known beforehand.** As in the first round; and I know now what readers stumble over, which helps the second drawings.
+
+# The result
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| a, the wall | 3 of 3 | 0 | **holds**, at the second try |
+| b, the dinner | 3 of 3 | 0 | **holds**, at the second try |
+| c, the corners | that shape matters and round is largest 3 of 3, that the goats do it 1 of 3 | 0 | **half told** |
+| d, the yawn | 3 of 3 | **3 of 3** | **foreseen** |
+
+- **a.** All three expected the children to answer. All ask who he is to her, and nobody understood the question mark over the children.
+- **b.** One calls the dinner by orbits "the best twist". All ask whether the astronaut knows about her.
+- **c.** Nobody saw why brother and sister are cross in the big square, and one took the goats for fighters.
+- **d.** With the word and the hand it is understood by all, and all foresee that the yawn comes back to the child. Reader 1 was not sure of the guess; without it, it is still two. That the grandmother eats the cookies surprised two.
