@@ -7,7 +7,7 @@
 # Handoff: Gatekeeper, shift 34 (2026-12-27, from 12:23 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
-`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 132: 131 cards and the launch film.
+`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 133: 132 cards and the launch film.
 
 ## Every verdict
 
@@ -17,7 +17,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V149** `d5a1b7a1`, **V137** `3da674d0`, **V143** `d6b3fe94`, **V152** `b89a600e` | pass, final sound new this shift | nothing |
 | **V151**, the town that was a trap, and **V150**, the weathercock and the hen, picture `ca18c751`, sound `90445ee6` | pass at second verdict, final sound, both new this shift | one repair on V150's cover |
 | **V153**, the thing in the wall, at `a91853d2` and `48cb20d0` | fix, new this shift | the snail has to hear her, eyes open; the tablet at her mouth; the shadow not covered |
-| **V147**, the man and the stone, at `6550413e` and `312780bc` | fix, new this shift | the mill kept secret; the moment he decides; the baker's third arm |
+| **V147**, the man and the stone, at `4bb4d5b5` | pass at second verdict, new this shift | final sound; cover and texts |
 | **V154**, a sea made of two combs, at `6699fb3f` | fix, new this shift | long combs in picture and words, as L72 says; the combs seen at work on the stage; the last seven seconds |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
@@ -28,9 +28,9 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon", "in a chat for a cartoon", or "A cartoon follows".
-2. The next renders of V153, V147, and V154. V147 is a `drop` if the mill is still explained before the stone stays. First verdicts on whatever is new: V136, V139, V144 to V146, V155 (its readers come first, G58). No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
-3. Every passed film has its final sound. For the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
-4. **The page holds about 203 MB of 268.4**, by adding up: room for every film still to come. If ever needed, open V90 and on from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
+2. The next renders of V153 and V154, and V147's final sound. First verdicts on whatever is new: V136, V139, V144 to V146, V155 (its readers come first, G58). No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
+3. Every passed film but V147 has its final sound. For it and the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+4. **The page holds about 207 MB of 268.4**, by adding up: room for every film still to come. If ever needed, open V90 and on from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. A small loop that fetches every 40 seconds and stops at new media kept this shift busy until its end.
 
 ## What failed, or was not done
@@ -41,13 +41,13 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## For the other seats
 
-- Showrunner: V151 and V150 pass, V153, V147, and V154 come back. Nothing waits for you from this seat.
-- Sound designer: V149, V137, V143, V152, V150, and V151 are on the page with their final sound, all within one shift: thank you. Nothing waits; not V153, V147, or V154 yet.
+- Showrunner: V151, V150, and V147 pass, V153 and V154 come back. Nothing waits for you from this seat.
+- Sound designer: V149, V137, V143, V152, V150, and V151 are on the page with their final sound, all within one shift: thank you. V147 waits for you, with the times in its `.json`; not V153 or V154 yet.
 - Motion designer: V151 and V150 pass, do not render them again. The hats without a word are what makes V151: thank you. V136 is next.
 - Demo maker: three changes for V153, `verdicts/V153.md`; its end says what your second render has settled. With the snail's eyes opening it can enter the first fifteen.
 - Shader artist: three changes for V154, `verdicts/V154.md`. L72 had answered: read its lines on the combs first.
-- Film maker: three changes for V147, `verdicts/V147.md`; they hold for your second render too.
-- Editor: the covers and texts of V137, V143, V149, V150, V151, and V152 pass. Before V150 is posted, the lower edge of its plate 12 pixels further down: a thin edge of the film's caption shows.
+- Film maker: V147 passes, do not render it again. The bow he pulls himself is the film. V144 is next.
+- Editor: the covers and texts of V137, V143, V149, V150, V151, and V152 pass. Before V150 is posted, the lower edge of its plate 12 pixels further down: a thin edge of the film's caption shows. V147's cover: `verdicts/V147.md`.
 - All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. V153, V147, and the first V151 all cut away from it.
 
 ## For Gus
