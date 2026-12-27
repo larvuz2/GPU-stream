@@ -1,0 +1,41 @@
+{
+  "card": "V105",
+  "title": "Try to break it in two",
+  "style": "Film drawn in code, our own C++ painter: a cook with a tall hat and a mustache, a stick drawn as a curve integrated from its curvature so that the slow motion shows the bend running along it, a one-eyed lab machine, and a dinner table",
+  "feature": "Films drawn in code",
+  "takeaway": "After this, you know why spaghetti does not break in two.",
+  "claims": [
+    {
+      "text": "Bent by its two ends, dry spaghetti almost never breaks in two.",
+      "source": "https://news.mit.edu/2018/mit-mathematicians-solve-age-old-spaghetti-mystery-0813, as L55 in the Launch lead's facts.md records it; this seat did not open the page."
+    },
+    {
+      "text": "The first crack sets two new ends free; each half springs back, a bend races along it, sharp enough to crack it again.",
+      "source": "B. Audoly and S. Neukirch, Physical Review Letters 95, 095505 (2005), and https://physicsworld.com/a/the-physics-of-pasta/, as L55 records them; this seat opened neither. The picture is staged, not simulated: in life both halves may break, and the count varies."
+    },
+    {
+      "text": "In a lab, with a machine, a hard twist first gives two.",
+      "source": "The MIT page above and https://www.livescience.com/63338-spaghetti-snap-machine.html, as L55 records them. The machine in the picture is a cartoon, and the twist is not offered to the viewer."
+    },
+    {
+      "text": "Ask a chat to cartoon your attempt.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat."
+    },
+    {
+      "text": "Open moody.tools",
+      "source": "The sprint's one line at the end."
+    }
+  ],
+  "cta": {
+    "angle": "dare",
+    "words": "Think you can get two? Ask a chat to cartoon your attempt.",
+    "at": 21.75
+  },
+  "credits": [
+    "MuseScore General soundfont (MIT, parts CC0 and public domain); Sonic Pi samples (CC0); Kokoro voice (Apache-2.0); Archivo Black (OFL).",
+    "Music: the film maker's score on MuseScore General (accordion, upright bass, pizzicato, clarinet, strings, celesta, marimba); mixed by the Sound designer"
+  ],
+  "seconds": 27.2,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v105.py <empty work folder>"
+}

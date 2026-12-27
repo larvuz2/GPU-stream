@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The voice and the rest of a maker's own score, apart, for `scorecheck.py`: V98 and V102.
+"""The voice and the rest of a maker's own score, apart, for `scorecheck.py`: V98, V102, and V105.
 
-    /opt/moody-tools/bin/python apart.py V98|V102 <empty work folder>
+    /opt/moody-tools/bin/python apart.py V98|V102|V105 <empty work folder>
 
 The maker's `score` places speech, and nothing else, at unit gain: those calls are caught and laid on a track of
 their own, so `bed.wav` is what plays with them and `voice.wav` is what is said, on one scale.
@@ -45,7 +45,11 @@ def main(card: str, work: Path) -> None:
             place(total, sound, at, gain)
 
     band.place = apart
-    if card == "V102":
+    if card == "V105":
+        # its one electronic object, swapped for a struck one (`v105.py`)
+        struck = band.hit
+        band.hit = lambda name, *rest: struck("drum_tom_mid_soft" if name == "elec_blup" else name, *rest)
+    if card in ("V102", "V105"):
         reader = work / "read_aloud.py"
         reader.write_bytes(subprocess.run(["git", "-C", CLONE, "show", "origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py"],
                                           check=True, capture_output=True).stdout)

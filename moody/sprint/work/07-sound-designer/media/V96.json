@@ -1,0 +1,54 @@
+{
+  "card": "V96",
+  "title": "The thunder is still on its way",
+  "style": "Shader film: a lighthouse keeper counts, and the view flies out to follow the sound home over the sea",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you can tell how far away a storm is.",
+  "cta": {
+    "angle": "dare",
+    "words": "Tell a chat about your closest one, and get a film.",
+    "at": 24.75
+  },
+  "claims": [
+    {
+      "text": "Thunder is slow: three seconds for every kilometer; for miles, divide by five. Nine seconds is three kilometers.",
+      "source": "L48 in facts.md on claude/sprint-09-launch-lead: https://www.weather.gov/shv/awarenessweek_severe_lightning (divide by 5 for miles); dividing by 3 is arithmetic from about 340 m/s. No page was opened this shift"
+    },
+    {
+      "text": "Hear thunder? Lightning can reach you. Go indoors.",
+      "source": "L48: https://www.noaa.gov/jetstream/lightning-safety and https://www.weather.gov/safety/lightning-sports"
+    },
+    {
+      "text": "The ring of sound, the buoy at 1 km, the boat at 2 km, and the lighthouse at 3 km.",
+      "source": "v96/v96.glsl: an illustration. The ring covers 3000 m in the 9 s between flash and thunder; sizes of the things on the water are not to scale. The second clap comes 3 s after its flash"
+    }
+  ],
+  "credits": [
+    "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+    "Picture: painted with 2D distance functions; no code taken.",
+    "Thunder, bell, and snaps: Sonic Pi samples (CC0), built by the Sound designer",
+    "Sea: the seashore of the MuseScore General soundfont (MIT, parts CC0 and public domain)",
+    "Rain: filtered noise, as no recording of rain is at hand",
+    "No music"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "events": {
+    "flash, silent": "0.15",
+    "count, one number a second": "1.15 to 9.15",
+    "view flies out to the strike": "1.45 to 2.2",
+    "sound passes the buoy, its bell swings": "3.15",
+    "sound passes the boat": "6.15",
+    "sound wakes the gull, it hops": "8.16",
+    "view flies home": "8.55 to 9.0",
+    "first thunder, the room shakes, the mug jumps": "9.15",
+    "the gull flies to the window": "16.2 to 17.5",
+    "the gull taps the glass": "18.0 and 18.5",
+    "second flash, silent": "19.1",
+    "second thunder": "22.1",
+    "invitation": "24.75 to 27.8; moody.tools on screen from 26.6",
+    "phone comes up, three lines are typed": "24.7 to 26.9",
+    "the phone shows the film": "27.0 to 27.4"
+  },
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v96.py <empty work folder>"
+}
