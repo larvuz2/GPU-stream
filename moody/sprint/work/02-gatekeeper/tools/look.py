@@ -8,8 +8,8 @@
 For each video it writes `<name>-sheet.jpg` (one frame a second), `<name>-hook.jpg` (the first three
 seconds, every third frame, read left to right), and `<name>-safe.jpg` (six moments with the unsafe
 top 250, right 130, and bottom 370 pixels of a 1080x1920 frame tinted red), and prints one JSON line:
-size, rate, length, file size, loudness, true peak, silences, and what breaks the sprint's rules
-(`flags`). Flags are measurements, never a verdict: the pictures still have to be looked at.
+size, rate, length, file size, loudness, true peak, silences, the silences on a phone's speaker (all below
+`PHONE` Hz taken away) that the full mix does not have, and what breaks the sprint's rules (`flags`). Flags are measurements, never a verdict: the pictures still have to be looked at.
 """
 
 from __future__ import annotations
@@ -20,6 +20,16 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+
+PHONE = 350
+
+
+def silences(log: str, end: float) -> list[tuple[float, float]]:
+    """Every silence `silencedetect` reports in `log`, as its start and end; one that runs out ends at `end`."""
+    starts = [max(0.0, float(value)) for value in re.findall(r"silence_start: (-?[\d.]+)", log)]
+    ends = [float(value) for value in re.findall(r"silence_end: ([\d.]+)", log)]
+    return list(zip(starts, [*ends, end], strict=False))
 
 
 def ffmpeg(video: Path, *arguments: str) -> str:
@@ -72,13 +82,15 @@ def look(out: Path, video: Path) -> dict[str, object]:
         return {**result, "flags": [*flags, "no sound"]}
     heard = ffmpeg(video, "-vn", "-af", "silencedetect=n=-45dB:d=0.4,ebur128=peak=true:framelog=quiet", "-f", "null", "-")
     loudness, peak = number(r"I:\s+(-?[\d.]+) LUFS", heard), number(r"Peak:\s+(-?[\d.]+) dBFS", heard)
-    silences = [round(max(0.0, float(value)), 2) for value in re.findall(r"silence_start: (-?[\d.]+)", heard)]
-    result |= {"lufs": loudness, "true_peak": peak, "silences_from": silences}
+    quiet = silences(heard, seconds)
+    phone = ffmpeg(video, "-vn", "-af", f"highpass=f={PHONE},highpass=f={PHONE},silencedetect=n=-40dB:d=0.8", "-f", "null", "-")
+    lost = [[round(start, 2), round(end, 2)] for start, end in silences(phone, seconds) if not any(a < end and b > start for a, b in quiet)]
+    result |= {"lufs": loudness, "true_peak": peak, "silences_from": [round(start, 2) for start, _ in quiet], "lost_on_a_phone": lost}
     if loudness is None or abs(loudness + 14) > 1:
         flags.append("loudness off -14 LUFS by more than 1")
     if peak is None or peak > -1:
         flags.append("true peak over -1 dBTP")
-    if silences and silences[0] < 0.1:
+    if quiet and quiet[0][0] < 0.1:
         flags.append("silent start")
     return {**result, "flags": flags}
 

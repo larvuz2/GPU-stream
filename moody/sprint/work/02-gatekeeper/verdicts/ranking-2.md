@@ -6,6 +6,81 @@
 
 # The first fifteen, for a stranger who scrolls (G24)
 
+## The whole order, on 27 December at 19:30 UTC
+
+This is the list to read; everything under it is how it came about. It names each of the 154 films on the page once, and
+puts together the lists below, which only say "and on as before". Nothing was judged again for it, except as said here.
+"Keep apart" and the conditions in the notes below still hold.
+
+**The best fifteen, in order**
+
+1. V27, Neon rain, a taxi waits
+2. V32, The night train
+3. V71, The portrait that wanted the cake
+4. V82, The cloud that ran after a man
+5. V168, The quietest man in town
+6. V68, The paper boat and the drain
+7. V126, The lamp that looked up
+8. V133, The plug of the sea
+9. V156, A bird with two owners
+10. V163, The wall that kept the secret
+11. V153, The thing in the wall
+12. V114, What the crows built
+13. V161, The footprints that got smaller
+14. V157, The balloon man who could not land
+15. V149, Who took this picture?
+
+**The demos, in order.** V153 is the first of them, and stands among the fifteen. V166 waits until a person has heard its "yes".
+
+1. V104, The room you can walk out of
+2. V165, The photo that was nobody
+3. V166, The word turned round
+4. V158, The two beans that kept missing each other
+5. V159, The round one and the square one
+6. V152, The bravest man in the village
+7. V131, Nobody came
+8. V142, The king and the cook
+9. V155, The little man in the plan
+10. V143, The firefly that could not sit still
+11. V130, The statue that moved
+12. V122, Knock until it sings
+13. V115, The wheel that rolls backward
+14. V119, One thing with two shadows
+15. V80, This film is a web page
+16. V103, The mosquito in the recording
+17. V107, Why the kitchen came out orange
+18. V111, The square nobody drew
+19. V91, Three pictures and one face
+20. V95, One number, and everything moves
+21. V99, The word behind the mountain
+22. V88, One gray, two skies
+23. V83, This came out flat
+
+**Next in line behind the fifteen, in order.** V146 waits for its new sound.
+
+V162, V160, V170, V167, V164, V146, V105, V129, V128, V116, V151, V144, V138, V139, V148, V136, V135, V140, V141,
+V147, V118, V132, V134, V150, V124, V145, V106, V137, V154, V121, V48, V90, V127, V102, V98, V60, V75, V113, V117,
+V92, V67, V74, V93, V100, V109, V110, V125, V101, V120, V112, V87, V85, V86, V66, V70, V55, V30, V01, V53, V62, V96,
+V94, V69, V20, V79, V89, V81, V65, V29, V64, V51, V78, V77, V49, V23, V24, V61, V08, V13, V52, V63, V57, V05, V28,
+V25, V35.
+
+From V61 on, the places come from the first evening's lists, before most of these films existed: read them as "good, and late".
+
+**With a condition:** V108 is made for 30 December, and is posted then or not at all this year. V97 enters at about the
+place of V98 once a person has seen the mouse vanish.
+
+**Passed, and never given a place:** use them to put another style, a fact, or a feature between two stories. In the
+order of their numbers, not of their quality.
+
+V02, V03, V06, V12, V14, V16, V18, V19, V21, V26, V31, V33, V36, V40, V42, V43, V45, V46, V54, V56, V58, V59, V72,
+V73, V123.
+
+**Last:** V17, V07, V04, for the reasons in `ranking.md`.
+
+**Not on the page:** V37, V38, V39, and V41 passed, and left it later. V15 was dropped.
+
+## How it began
+
 Judged on 2026-12-26 from eight frames of each of the forty-two passed films side by side, and from their verdicts. No sound was heard. This replaces the five strongest of `ranking.md`; its five weakest stand.
 
 | | Card | Opening | Why a stranger stays |
