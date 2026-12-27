@@ -61,7 +61,15 @@ const R = 170, INK = '#221d35', PAPER = '#efe6d2';
   await page.setViewportSize({ width: 1100, height: 1100 });
   await page.waitForTimeout(3000);
   await page.screenshot({ path: `${dir}/ui.png` });
+  // The proof shows the four discs alone: the paper is taken out, and the app's own view setting hides the page's edge.
+  await run('select.set', { ids: [back] });
+  await run('edit.clear');
+  await run('select.none');
   await run('view.outline');
+  await run('view.artboards');
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.waitForTimeout(1000);
+  await run('view.setZoom', { zoom: 31, center: [540, 900] });
   await page.waitForTimeout(3000);
   await page.screenshot({ path: `${dir}/outline.png` });
   await browser.close();

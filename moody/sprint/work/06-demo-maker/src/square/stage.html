@@ -5,7 +5,8 @@
 
   V111's picture. The paper is one flat color and no square is ever drawn on it. Each disc is VectorCraft's own
   export of one bitten disc (`art.png`, `draw.ts`), turned here about its center; `outline.png` is the app's window
-  in outline view. The magpie is drawn by this page, its beak's tip at the origin, facing left.
+  in outline view, with
+  the page's edge hidden. The magpie is drawn by this page, its beak's tip at the origin, facing left.
 -->
 <!doctype html>
 <meta charset="utf-8">
@@ -45,9 +46,10 @@ function disc(t, i) {
   g.restore();
 }
 
-/* The magpie. `o`: the beak tip's place, size, lean, wingbeat, gape, pupil offset, lid, and whether the legs tuck. */
+/* The magpie. `o`: the beak tip's place, size, lean, facing (-1 turns it to the right), wingbeat, gape, pupil
+   offset, lid, and whether the legs tuck. */
 function magpie(o) {
-  g.save(); g.translate(o.x, o.y); g.scale(o.s, o.s); g.rotate(o.rot);
+  g.save(); g.translate(o.x, o.y); g.rotate(o.rot); g.scale(o.s * o.face, o.s);
   // tail: two long feathers
   g.save(); g.translate(230, 100); g.rotate(.28 + o.tail);
   path('M0 -30 C90 -34 190 -20 280 10 C200 40 90 40 0 26Z', '#1f6f78');
@@ -83,15 +85,15 @@ function magpie(o) {
 /* Where the magpie is and what it does at `t`. */
 function bird(t) {
   const blink = Math.max(0, 1 - Math.abs((t % 2.7) - 1.3) / .09);
-  const o = { x: 0, y: 0, s: 1, rot: 0, wing: -.2 + Math.sin(t * 2.2) * .07, gape: 0, gx: -4, gy: 0, lid: blink, tail: Math.sin(t * 3) * .05, tuck: false };
+  const o = { x: 0, y: 0, s: 1, rot: 0, face: 1, wing: -.2 + Math.sin(t * 2.2) * .07, gape: 0, gx: -4, gy: 0, lid: blink, tail: Math.sin(t * 3) * .05, tuck: false };
   const floor = { x: 370, y: 1420 };
   if (t < T.yank) {
-    // tugging at the lower right corner, body swinging under the beak
+    // tugging at the lower right corner from inside the square, where its whole head stands against bare paper
     const pull = Math.abs(Math.sin(t * 5.2));
-    Object.assign(o, { x: 822 + pull * 16, y: 1180 + pull * 22, s: 1.05, rot: .82 + pull * .14, wing: -.5 + Math.sin(t * 26) * .85, gx: -6, gy: -5, lid: .25, tuck: true });
+    Object.assign(o, { x: 814 - pull * 18, y: 1176 - pull * 22, s: 1.16, face: -1, rot: .92 + pull * .12, wing: -.5 + Math.sin(t * 26) * .85, gx: -6, gy: -5, lid: .25, tuck: true });
   } else if (t < T.yank + .8) {
-    const u = ease((t - T.yank) / .8);
-    Object.assign(o, { x: mix(838, floor.x, u), y: mix(1202, floor.y, u) - Math.sin(u * Math.PI) * 60, s: 1.05 + .15 * u, rot: (1 - u) * (.6 + u * 6.28), wing: Math.sin(t * 40), gape: 1, lid: 0, tuck: u < .7 });
+    const u = ease((t - T.yank) / .8), turned = u < .5;
+    Object.assign(o, { x: mix(796, floor.x, u), y: mix(1154, floor.y, u) - Math.sin(u * Math.PI) * 60, s: mix(1.16, 1.2, u), face: turned ? -1 : 1, rot: turned ? 1.04 - u * 12.6 : (u - 1) * 6.28, wing: Math.sin(t * 40), gape: 1, lid: 0, tuck: u < .7 });
   } else if (t < T.hop) {
     const look = ease((t - T.yank - 1.2) / .3);
     Object.assign(o, floor, { s: 1.2, rot: -.08 * look, gx: mix(-6, 1, look), gy: mix(-7, 1, look), gape: t > 5.15 && t < 6.2 ? Math.abs(Math.sin(t * 14)) * .5 : 0 });
@@ -107,9 +109,9 @@ function bird(t) {
     Object.assign(o, floor, { s: 1.2, y: floor.y - hop * 90, gy: -8, wing: -.2 - hop, gape: hop > .5 ? .8 : 0 });
   } else {
     // up onto the edge that is not there, and along it
-    const up = ease((t - T.walk) / .8), along = clamp((t - T.walk - .8) / 3.6), s = mix(1.2, .72, up);
+    const up = ease((t - T.walk) / .8), along = clamp((t - T.walk - .8) / 3.6), s = mix(1.2, .78, up);
     const step = up >= 1 && along < 1 ? Math.abs(Math.sin(along * Math.PI * 9)) : 0;
-    const fx = mix(mix(floor.x + 165, 690, up), 470, along), fy = mix(floor.y + 224, 622, up) - Math.sin(up * Math.PI) * 90 - step * 16;
+    const fx = mix(mix(floor.x + 165, 700, up), 540, along), fy = mix(floor.y + 224, 622, up) - Math.sin(up * Math.PI) * 90 - step * 16;
     const look = ease((t - 24.2) / .4);
     // standing at the end, it looks at us, cocks its head, and flicks its tail
     const flick = along >= 1 ? Math.abs(Math.sin(t * 7)) : 0;
@@ -122,13 +124,13 @@ window.frame = (t) => {
   g.fillStyle = PAPER; g.fillRect(0, 0, 1080, 1920);
   for (let i = 0; i < 4; i++) disc(t, i);
   // strain marks while it pulls
-  if (t < T.yank && Math.sin(t * 10.4) < 0) path('M1012 1200 l34 -16 M1022 1262 l38 2 M1008 1322 l32 18', null, INK, 9);
+  if (t < T.yank && Math.sin(t * 10.4) < 0) path('M712 1022 l-20 -28 M760 1008 l-6 -36 M802 1022 l14 -30', null, INK, 9);
   // the app's own window in outline view: its tools, title, and canvas
   const show = ease((t - T.window) / .45) * (1 - ease((t - T.back + .45) / .45));
   if (show > 0) {
     g.fillStyle = `rgba(20,16,34,${.75 * show})`; g.fillRect(0, 0, 1080, 1920);
-    const w = 780 + 14 * (t - T.window), h = w * 1112 / 735, y = 400 + (1 - show) * 1700;
-    g.drawImage(outline, 135, 80, 735, 1112, 540 - w / 2, y, w, h);
+    const w = 800 + 10 * (t - T.window), h = w * 916 / 824, y = 400 + (1 - show) * 1700;
+    g.drawImage(outline, 15, 86, 824, 916, 540 - w / 2, y, w, h);
   }
   magpie(bird(t));
 };

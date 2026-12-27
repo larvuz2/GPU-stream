@@ -18,7 +18,7 @@ import soundfile
 
 RATE = 48000
 T = {"yank": 4.1, "hop": 6.7, "away": 9.9, "window": 12.5, "back": 15.9, "walk": 20.6, "end": 26.2}
-CTA = "Dare a friend to grab it. Chat them your own cartoon."
+CTA = "Seen something that isn't there? Message a chat, make it a cartoon."
 LINES = [
     (0.10, "This magpie found a very shiny square.", "this magpie found|a very *shiny* square", {}),
     (2.75, "Got it by the corner!", "got it by the|*corner!*", {}),
@@ -28,7 +28,7 @@ LINES = [
     (12.60, "VectorCraft's outlines: no square in there.", "VectorCraft's outlines:|*no square* in there", {"size": 50}),
     (15.60, "Your sight takes four bites for one square on top, and draws its edges for you.",
      "your sight takes four bites|for one square on top,|and *draws its edges* for you", {"size": 46}),
-    (20.85, CTA, "dare a friend to grab it.|chat them your own *cartoon*", {"size": 50, "until": T["end"]}),
+    (20.85, CTA, "seen something that isn't there?|message a chat, make it a *cartoon*", {"size": 44, "until": T["end"]}),
     (24.45, "moody dot tools.", "*moody.tools*", {"y": 1470, "until": T["end"]}),
 ]
 """Each line's second, what is said, what is shown, and what differs in its caption."""
