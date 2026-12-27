@@ -37,16 +37,16 @@ LINES = (
     (0.3, "Aunt Rosa allows no noise.", "Aunt Rosa|allows no noise.", "af_heart", 3.85, (515, 320)),
     (4.1, "Ben has news that cannot wait.", "Ben has news|that cannot wait.", "af_heart", 7.7, (515, 320)),
     (8.2, "So he whispers along the wall.", "So he whispers|along the wall.", "af_heart", 11.7, (515, 420)),
-    (12.0, "In a round hall, a whisper along the wall can be heard on the other side.", "In a round hall,|a whisper along the wall", "af_heart", 14.75, (515, 1400)),
-    (17.15, "That evening, Rosa tries it, too.", "That evening,|Rosa tries it, too.", "af_heart", 19.15, (515, 330)),
+    (12.0, "In this round hall, a whisper along the wall is heard on the other side.", "In this round hall,|a whisper along the wall", "af_heart", 14.75, (515, 1400)),
+    (17.05, "That evening, Rosa tries it, too.", "That evening,|Rosa tries it, too.", "af_heart", 19.15, (515, 330)),
     (19.3, "Hello?", "\u2026hello?", "bf_emma", 21.1, (515, 330)),
     (21.75, "Hello, Rosa.", "Hello, Rosa.", "bm_george", 23.4, (515, 420)),
     (23.9, "Got a hello you never sent? Type that hello in a chat; a cartoon delivers.", "Got a hello|you never sent?", "af_heart", 25.6, (515, 330)),
-    (28.7, "Moody dot tools.", "", "af_heart", 99.0, (515, 0)),
+    (28.65, "Moody dot tools.", "", "af_heart", 99.0, (515, 0)),
 )
 # Captions that follow their line's first one: when, until when, where, and what.
 MORE = (
-    (14.85, 16.7, (515, 320), "can be heard|on the other side."),
+    (14.85, 16.7, (515, 320), "is heard|on the other side."),
     (25.65, 27.2, (515, 330), "Type that hello|in a chat;"),
     (27.25, 28.65, (515, 330), "a cartoon|delivers."),
 )
@@ -85,8 +85,8 @@ def overlay(t: float) -> Image.Image:
             words(center, caption, CAPTION, WHITE, ramp(t, start - 0.1, off, 0.15))
     for start, off, center, caption in MORE:
         words(center, caption, CAPTION, WHITE, ramp(t, start, off, 0.08))
-    words((790, 640), "SHH!", HUSH, WHITE, ramp(t, 1.25, 2.4, 0.08))
-    words((640, 640), "SHH!", HUSH, WHITE, ramp(t, 5.3, 6.5, 0.08))
+    words((760, 500), "SHH!", HUSH, WHITE, ramp(t, 1.25, 2.4, 0.08))
+    words((540, 540), "SHH!", HUSH, WHITE, ramp(t, 5.3, 6.5, 0.08))
     words((515, 1500), "moody.tools", ADDRESS, LIME, ramp(t, 28.7, 99.0))
     return picture
 

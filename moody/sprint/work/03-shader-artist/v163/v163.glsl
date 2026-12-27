@@ -338,6 +338,9 @@ void palm(inout vec3 col, vec2 P, vec2 at, float s, float side, vec3 skin) {
     paint(col, d, skin, 1.0 / s, 1.6 / s);
 }
 
+/** Where a hand given in a leaning body's own terms stands, the body turned about its hip at height `hip`. */
+vec2 leaned(vec2 hand, float lean, float hip) { return vec2(0.0, hip) + rot(-lean) * (hand - vec2(0.0, hip)); }
+
 float blink(float t, float at) { return 1.0 - (1.0 - ease(0.02, 0.09, abs(t - at))); }
 
 // ---------------------------------------------------------------- the shots
@@ -384,7 +387,7 @@ vec3 scene(vec2 P, float t) {
     } else if (t < 7.8) {
         // straight across: she is in the way
         float u = t - 3.9;
-        Cam c = look(vec3(0.0, 10.5, 12.0 - 0.3 * u), vec3(0.0, 0.9, 0.0), 1520.0);
+        Cam c = look(vec3(0.0, 10.5, 12.0 - 0.3 * u), vec3(0.0, 0.9, 0.0), 1520.0 + 60.0 * u);
         col = hall(c, P, 0.0);
         float caught = ease(1.15, 1.35, u);
         Pose pia = stand(1.45);
@@ -394,7 +397,11 @@ vec3 scene(vec2 P, float t) {
         float call = ease(0.1, 0.35, u) * (1.0 - ease(1.3, 1.6, u));
         ben.handL = mix(ben.handL, vec2(-0.13, 0.83), call); ben.handR = mix(ben.handR, vec2(0.13, 0.83), call);
         ben.mouth = 0.9 * call; ben.look = vec2(0.9, 0.2 * caught); ben.turn = 0.4;
-        ben.brow = mix(0.0, -1.0, caught); ben.lean = -0.1 * call + 0.12 * ease(1.4, 1.7, u); ben.lid = 1.0;
+        ben.brow = mix(0.0, -1.0, caught); ben.lean = 0.1 * call - 0.12 * ease(1.4, 1.7, u); ben.lid = 1.0;
+        // he gives up on straight, and turns to the stone
+        float away = ease(2.8, 3.3, u);
+        ben.turn = mix(ben.turn, -0.9, away); ben.look = mix(ben.look, vec2(-1.0, 0.0), away); ben.lean -= 0.15 * away;
+        ben.handL = mix(ben.handL, vec2(-0.45, 0.95), away);
         // the call itself, a straight bundle
         for (int i = 0; i < 14; i++) {
             float k = float(i);
@@ -428,15 +435,15 @@ vec3 scene(vec2 P, float t) {
         Pose ben = stand(1.45);
         ben.turn = mix(-0.8, 0.85, turnTo); ben.look = vec2(mix(-1.0, 0.8, turnTo), 0.0);
         if (u > 2.6) ben.look = vec2(mix(0.8, -1.0, ease(2.6, 2.8, u)), 0.0);
-        ben.tilt = 0.2 * ease(0.7, 1.2, u); ben.lean = -0.3 * ease(0.7, 1.2, u);
-        ben.handR = mix(ben.handR, vec2(0.5, 0.98), turnTo);
+        ben.tilt = 0.2 * ease(0.7, 1.2, u); ben.lean = 0.22 * ease(0.7, 1.2, u);
+        ben.handR = mix(ben.handR, vec2(0.55, 0.9), turnTo);
         ben.handL = mix(ben.handL, vec2(-0.26, 0.6), ease(0.8, 1.2, u));
         ben.mouth = u > 1.2 && u < 2.9 ? 0.15 + 0.2 * abs(sin(u * 11.0)) : 0.0;
         ben.smile = ease(3.0, 3.4, u); ben.brow = mix(-0.6, 0.5, ease(0.9, 1.2, u)) * (1.0 - ease(2.9, 3.2, u));
         ben.lid = 0.9 * blink(u, 3.5);
         put(col, P, c, at, 1.0, 1, ben, 0.0);
         vec3 bs = proj(c, at);
-        if (turnTo > 0.9) palm(col, P, bs.xy + ben.handR * bs.z * vec2(1, -1), bs.z * 0.75, 1.0, vec3(0.97, 0.76, 0.60));
+        if (turnTo > 0.9) palm(col, P, bs.xy + leaned(ben.handR, ben.lean, 0.435) * bs.z * vec2(1, -1), bs.z * 0.75, 1.0, vec3(0.97, 0.76, 0.60));
     } else if (t < 14.8) {
         // from above: the lights go round, past everybody
         float u = t - 11.8;
@@ -494,7 +501,7 @@ vec3 scene(vec2 P, float t) {
         // the hand's shadow on the stone
         col *= 1.0 - 0.35 * lay * (1.0 - ease(60.0, 170.0, length((P - vec2(930, 1280)) * vec2(1.0, 0.8))));
         person(col, P, vec2(470, 2320), 440.0, 0, a, 1.0);
-        palm(col, P, vec2(470, 2320) + a.handR * 440.0 * vec2(1, -1), 440.0, 1.0, vec3(0.92, 0.57, 0.42));
+        if (lay > 0.55) palm(col, P, vec2(470, 2320) + leaned(a.handR, a.lean, 1.386) * 440.0 * vec2(1, -1), 440.0, 1.0, vec3(0.92, 0.57, 0.42));
     } else if (t < 23.0) {
         // far off, an old man with his ear on the stone
         float u = t - 21.2;
@@ -504,14 +511,26 @@ vec3 scene(vec2 P, float t) {
         whisper(col, c, P, 2.1, -1.0, (u - 1.0) * 3.4, 1.45, 1.0, 1.3, 2.5);
         Pose o = stand(1.85);
         float warm = ease(0.2, 0.7, u);
-        o.turn = 0.7 - 0.9 * ease(1.4, 1.8, u); o.tilt = 0.3 - 0.1 * warm; o.lean = -0.16; o.look = vec2(-0.6, 0.0);
+        o.turn = 0.7 - 0.9 * ease(1.4, 1.8, u); o.tilt = 0.3 - 0.1 * warm; o.lean = 0.13; o.look = vec2(-0.6, 0.0);
         o.lid = 1.0 - ease(0.0, 0.15, u) + ease(0.55, 0.75, u); o.lid = min(o.lid, 1.0) * (1.0 - 0.3 * warm);
         o.smile = 0.4 + 0.6 * warm; o.brow = -0.8;
         o.mouth = u > 0.55 && u < 1.45 ? 0.2 + 0.3 * abs(sin(u * 9.0)) : 0.0;
-        o.handL = vec2(-0.42, 1.02); o.handR = vec2(0.6, 1.38);
-        vec2 foot = vec2(600, 2020);
+        o.handL = vec2(-0.42, 1.02); o.handR = vec2(0.5, 1.15);
+        vec2 foot = vec2(560, 2020);
+        // the pier of the wall he listens at
+        {
+            float row = floor(P.y / 170.0);
+            float gap = min(abs(fract(P.y / 170.0 + 0.5) - 0.5) * 170.0, abs(P.x - 900.0 - 70.0 * mod(row, 2.0)));
+            vec3 stone = mix(vec3(0.52, 0.34, 0.27), vec3(0.42, 0.30, 0.28), hash(vec2(row, step(900.0 + 70.0 * mod(row, 2.0), P.x))));
+            stone *= (0.8 + 0.34 * fbm(P * 0.012)) * mix(0.6, 1.0, ease(2.0, 6.0, gap));
+            float edge = 790.0 + 5.0 * noise(vec2(P.y * 0.03, 1.0));
+            col *= 1.0 - 0.35 * ease(edge - 70.0, edge, P.x) * step(P.x, edge);
+            col = mix(col, stone, ease(edge - 1.0, edge + 1.0, P.x));
+            col = mix(col, vec3(1.0, 0.62, 0.35), 0.55 * (1.0 - ease(5.0, 12.0, abs(P.x - edge - 9.0))));
+            col *= 1.0 - 0.4 * (1.0 - ease(60.0, 200.0, length((P - vec2(810, 1000)) * vec2(1.6, 0.8))));
+        }
         person(col, P, foot, 700.0, 3, o, 1.0);
-        palm(col, P, foot + o.handR * 700.0 * vec2(1, -1), 700.0, 1.0, vec3(0.84, 0.49, 0.34));
+        palm(col, P, foot + leaned(o.handR, o.lean, 0.555) * 700.0 * vec2(1, -1), 700.0, 1.0, vec3(0.84, 0.49, 0.34));
         broom(col, P, foot + vec2(-0.4, -1.12) * 700.0, foot + vec2(-0.58, -0.4) * 700.0, 700.0);
     } else if (t < 25.2) {
         // her face, held
@@ -523,7 +542,7 @@ vec3 scene(vec2 P, float t) {
         float got = ease(0.25, 0.55, u), soft = ease(0.8, 1.35, u);
         Pose a = stand(3.3);
         a.turn = mix(0.5, -0.1, ease(0.7, 1.3, u)); a.look = mix(vec2(0.8, 0.0), vec2(-0.2, 0.5), soft);
-        a.brow = -1.0; a.lid = 1.0 - 0.25 * soft - 0.75 * (1.0 - ease(0.03, 0.12, abs(u - 1.6)));
+        a.brow = -1.0; a.lid = 1.0 - 0.06 * soft - 0.75 * (1.0 - ease(0.03, 0.12, abs(u - 1.6)));
         a.mouth = 0.35 * got * (1.0 - soft); a.smile = soft; a.tilt = -0.1 + 0.17 * soft;
         a.handR = vec2(0.45, 1.55); a.handL = mix(vec2(-0.3, 1.6), vec2(-0.02, 2.06), ease(0.4, 1.0, u));
         vec2 foot = vec2(520, 3220);

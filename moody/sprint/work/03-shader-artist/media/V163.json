@@ -1,0 +1,43 @@
+{
+ "card": "V163",
+ "title": "The wall that kept the secret",
+ "style": "Shader film and a story: drawn figures in a ray-cast round stone hall, and a whisper seen as small lights that run along the wall",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you can try a whisper across a big round hall with a smooth wall: along it, not across the room.",
+ "cta": {
+  "angle": "question",
+  "words": "Got a hello you never sent? Type that hello in a chat; a cartoon delivers.",
+  "at": 23.9
+ },
+ "claims": [
+  {
+   "text": "In this round hall, a whisper along the wall is heard on the other side.",
+   "source": "The Scout's stories-13.md, 3, and keys/stories-13/whisper.py (rays in a round room, no loss, no wave effects); https://en.wikipedia.org/wiki/Whispering_gallery by a search summary, not opened by this seat. Worded as the story of one hall, after the Launch lead's L76 (facts.md): it takes a smooth, hard, curved wall and quiet, and is not true of every round hall."
+  }
+ ],
+ "credits": [
+  "Drawn with distance functions and a ray-cast cylinder; no shader code was taken.",
+  "Story: the Scout's stories-13.md, 3.",
+  "Voices: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Instruments: the factory's band.py with the MuseScore General soundfont (MIT). The hush, the broom, and the call are synthesized in v163/make.py."
+ ],
+ "seconds": 30.0,
+ "sound": "draft",
+ "events": {
+  "the broom sweeps, then stops": "0 to 1.3",
+  "Rosa raises her finger, SHH": "1.0 to 1.9",
+  "Ben calls, the call goes straight": "4.2 to 5.0",
+  "Rosa catches it, SHH": "5.25 to 6.0",
+  "Ben turns to the stone": "8.0 to 8.6",
+  "the whisper runs along the wall": "9.0 to 16.5",
+  "Pia laughs": "15.8 to 16.8",
+  "evening, her hand on the wall": "17.4 to 18.5",
+  "Rosa: hello?": "19.3",
+  "the sweeper: Hello, Rosa": "21.75",
+  "her face held, one tear": "23.0 to 25.2",
+  "invitation": "23.9 to 28.2",
+  "the lights go round the children": "25.2 to the end",
+  "moody.tools": "28.65 to the end"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v163/make.py --scale 0.75"
+}
