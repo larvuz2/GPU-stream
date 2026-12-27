@@ -12,7 +12,8 @@
 - Always moving: blink, eyes that look about, the spoon's small tilt, window glints.
 - Face: a child, freckles, a tuft, brows that rise at each surprise.
 - Traced: one sphere of 5.6 cm radius; the face is a plane at the eye, the nose and the finger are solids before it.
-- Beats: hanging; turned over, all nose; turned back; finger comes near, melts, stands up huge; draws back and
-  flips; side view with two crossing rays; finger again for the invitation.
+- Beats: the spoon swings up and the face starts back; turned over, all nose; turned back; a finger with a paper
+  face in a red hat comes from the side, so that its picture stands clear of it: small and upside down, melted,
+  upright and huge; side view with two crossing rays on the same cloth and steel; finger again, then the free face.
 
 Takeaway: after this, you can make your fingertip stand upright, and huge, in a spoon.

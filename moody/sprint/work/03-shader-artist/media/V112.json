@@ -1,0 +1,51 @@
+{
+ "card": "V112",
+ "title": "The puddle that runs away",
+ "style": "Shader film: a camel on a bicycle chases the water on a desert road, every sight under the horizon traced along its path through hot air, then the bent ray seen from the side",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you know that the water on a hot road is sky.",
+ "cta": {
+  "angle": "reveal",
+  "words": "Chased water that ran away? Chat it over, and make that cartoon.",
+  "at": 24.2
+ },
+ "claims": [
+  {
+   "text": "The air just over a hot road is thinner, and light coming down from the sky at a low slant bends back up before it touches the tar.",
+   "source": "L58 in facts.md on claude/sprint-09-launch-lead: https://en.wikipedia.org/wiki/Mirage and https://earthsky.org/earth/what-causes-a-highway-mirage/. No page was opened this shift"
+  },
+  {
+   "text": "That water is sky, and things beyond can show in it upside down.",
+   "source": "The same two pages, by L58"
+  },
+  {
+   "text": "It runs away as fast as you follow, because only light at a very low slant is bent so; look steeply and you see only tar.",
+   "source": "L58: https://www.mentalfloss.com/science/physics/why-does-road-look-wet-hot-days and the EarthSky page"
+  },
+  {
+   "text": "The pictures of the road.",
+   "source": "v112/v112.glsl: each pixel under the horizon follows the exact ray path in air whose index falls as exp(-y/h). The bending is made about twenty times stronger than a real road's, so that the water fills a phone screen: the true one is a thin strip far off. The van reaches no nearer than 9.6 m and is a flat drawing on the road"
+  }
+ ],
+ "credits": [
+  "Traced and painted with distance functions; the ray path in an exponential index is textbook optics, and no code was taken.",
+  "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Wind, chain, whooshes, chimes, and slurp are synthesized in v112/make.py; no music."
+ ],
+ "seconds": 30.0,
+ "sound": "draft",
+ "events": {
+  "pedaling, chain clicks": "0 to 13, and 24 to 26.8",
+  "he speeds up": "6.4",
+  "push in on the upside-down van, whoosh": "9.4",
+  "chime at its picture": "10.6",
+  "side view, whoosh": "13.0",
+  "the ray bends up": "16.6 to 19.0, chime at 19.0",
+  "the steep look hits the tar": "20.8 to 21.6",
+  "back to the road, whoosh": "24.0",
+  "invitation": "24.2 to 27.9; moody.tools on screen from 27.4",
+  "the van stops, the cone is handed out": "24.2 to 27.2",
+  "slurps": "27.3 and 27.9"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v112/make.py --scale 1.0"
+}

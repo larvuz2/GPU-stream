@@ -37,8 +37,8 @@ WHITE, LIME = (255, 255, 255), (198, 255, 61)
 LINES = (
     (0.2, "In a soup spoon, you hang upside down.", "in a soup spoon,|you hang upside down."),
     (3.95, "Turn it over: right way up, and all nose.", "turn it over:|right way up, all nose."),
-    (7.6, "Turn it back, and bring one finger close.", "turn it back, and bring|one finger close."),
-    (10.9, "Closer. Almost to the metal. It stands up, huge!", "closer. almost to the metal.|it stands up, huge!"),
+    (7.6, "Turn it back. Stick a paper face on your finger.", "turn it back. stick a|paper face on your finger."),
+    (10.9, "Far off, upside down. Closer... it stands up, huge!", "far off: upside down.|closer... it stands up, huge!"),
     (14.7, "Pull it away, and over it goes.", "pull it away,|and over it goes."),
     (16.7, "From the side, the light crosses just in front of the spoon.", "from the side, the light|crosses just in front|of the spoon."),
     (20.05, "Past the crossing, upside down. Nearer the spoon, upright.", "past the crossing:|upside down.|nearer the spoon: upright."),

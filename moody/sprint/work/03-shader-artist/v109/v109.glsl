@@ -34,7 +34,7 @@ float blink(float t) {
 }
 
 float surprise(float t) {
-    return max(max(ease(3.9, 4.3, t) - ease(6.6, 7.0, t), ease(12.9, 13.2, t) - ease(15.6, 16.0, t)), ease(23.9, 24.3, t) * 0.6);
+    return max(max(max(ease(3.9, 4.3, t) - ease(6.6, 7.0, t), ease(0.6, 0.8, t) - ease(1.8, 2.3, t)), ease(12.9, 13.2, t) - ease(15.6, 16.0, t)), ease(23.9, 24.3, t) * 0.6);
 }
 
 /** The child's face around the eye at the origin, over what is in `c`. Widths are centimeters. */
@@ -142,13 +142,50 @@ float nose(vec3 p) {
     return d;
 }
 float finger(vec3 p) {
-    // nearly level with the metal, so that the whole of it is inside the turning distance at once
-    vec3 a = gTip, b = a + vec3(1.6, -0.6, 0.08), c = b + vec3(2.1, -0.8, 0.2), e = c + vec3(5.0, -2.2, 1.6);
-    float d = capsule(p, a, b, 0.46, 0.58);
-    d = smin(d, capsule(p, b, c, 0.62, 0.70), 0.12);
-    d = smin(d, capsule(p, c, e, 0.74, 1.05), 0.2);
+    // it lies across from the side and nearly level with the metal, so that the whole of it is inside the turning
+    // distance at once, and its picture stands clear of it
+    vec3 a = gTip, b = a + vec3(1.7, -0.22, 0.05), c = b + vec3(2.2, -0.42, 0.2), e = c + vec3(5.0, -1.4, 1.6);
+    float d = capsule(p, a, b, 0.29, 0.36);
+    d = smin(d, capsule(p, b, c, 0.39, 0.44), 0.1);
+    d = smin(d, capsule(p, c, e, 0.47, 0.72), 0.15);
     return d;
 }
+
+const float PAPER = 0.235;
+
+/** The paper face and its red hat, on their own flat sheet: distances to the face and to the hat. */
+vec2 paperShape(vec2 q) {
+    float disc = length(q) - PAPER;
+    q *= 0.36 / PAPER;
+    // a pointed hat with a ball on it: nothing else says so surely which way is up
+    float h = (q.y - 0.24) / 0.48;
+    float cone = max(abs(q.x) - 0.30 * (1.0 - h), max(0.24 - q.y, q.y - 0.72));
+    float hat = min(cone * 0.85, length(q - vec2(0.0, 0.76)) - 0.085);
+    return vec2(disc, hat * PAPER / 0.36);
+}
+vec3 paperCentre() { return gTip + vec3(0.02, 0.29 + PAPER * 0.7, -0.05); }
+float paper(vec3 p) {
+    vec3 q = p - paperCentre();
+    vec2 d = paperShape(q.xy);
+    float flat_ = min(d.x, d.y);
+    // a short stalk down into the fingertip
+    float stalk = max(abs(q.x) - 0.06, abs(q.y + 0.34) - 0.16);
+    return max(min(flat_, stalk), abs(q.z) - 0.035);
+}
+vec3 paperInk(vec2 q) {
+    vec2 d = paperShape(q);
+    q *= 0.36 / PAPER;
+    vec3 c = vec3(0.98, 0.82, 0.22);
+    for (float side = -1.0; side < 2.0; side += 2.0)
+        c = mix(c, vec3(0.01), sat(0.5 - (length((q - vec2(side * 0.13, 0.04)) * vec2(1.0, 0.8)) - 0.055) / 0.012));
+    float smile = max(abs(length(q - vec2(0.0, 0.02)) - 0.19) - 0.033, q.y + 0.07);
+    c = mix(c, vec3(0.20, 0.01, 0.01), sat(0.5 - smile / 0.012));
+    c = mix(c, vec3(0.02, 0.01, 0.01), sat(0.5 + (d.x + 0.028) / 0.01));
+    if (d.y < 0.01) c = mix(vec3(0.85, 0.02, 0.02), vec3(1.2), sat(0.5 - (length(q - vec2(0.0, 0.76)) - 0.085) / 0.012));
+    if (d.x > 0.0 && d.y > 0.01) c = vec3(0.75, 0.62, 0.42);
+    return c;
+}
+vec3 paperColor(vec3 p) { return paperInk(p.xy - paperCentre().xy); }
 
 /** Marches the solids along a ray: the distance, or -1, and in `which` 1 for the finger, 2 for the nose. */
 float march(vec3 ro, vec3 rd, float far, bool withNose, out float which, out float edge) {
@@ -159,9 +196,10 @@ float march(vec3 ro, vec3 rd, float far, bool withNose, out float which, out flo
         vec3 p = ro + rd * s;
         float f = gFinger > 0.5 ? finger(p) : 1e3;
         float n = withNose ? nose(p) : 1e3;
-        float d = min(f, n);
+        float h = gFinger > 0.5 ? paper(p) : 1e3;
+        float d = min(min(f, n), h);
         edge = min(edge, d);
-        if (d < 0.004) { which = f < n ? 1.0 : 2.0; return s; }
+        if (d < 0.004) { which = h <= min(f, n) ? 3.0 : f < n ? 1.0 : 2.0; return s; }
         s += d * 0.9;
         if (s > far) break;
     }
@@ -169,6 +207,7 @@ float march(vec3 ro, vec3 rd, float far, bool withNose, out float which, out flo
 }
 
 vec3 solidColor(vec3 p, vec3 rd, float which) {
+    if (which > 2.5) return paperColor(p);
     vec2 e = vec2(0.01, 0.0);
     vec3 n = which < 1.5
         ? normalize(vec3(finger(p + e.xyy) - finger(p - e.xyy), finger(p + e.yxy) - finger(p - e.yxy), finger(p + e.yyx) - finger(p - e.yyx)))
@@ -182,7 +221,8 @@ vec3 solidColor(vec3 p, vec3 rd, float which) {
         vec3 q = p - gTip;
         // creases at the joints, fine ridges on the pad, and a nail on the side that faces the eye
         // `q` turned so that the finger runs down its own y axis
-        q.xy = vec2(q.x * 0.351 + q.y * 0.936, -q.x * 0.936 + q.y * 0.351);
+        q.xy = vec2(q.x * 0.129 + q.y * 0.992, -q.x * 0.992 + q.y * 0.129);
+        q.xy /= 0.63;
         float joint = min(abs(q.y + 1.75 - 0.15 * q.x), abs(q.y + 4.0 - 0.2 * q.x));
         skin *= 1.0 - 0.32 * exp(-joint * joint / 0.006);
         // the print is on the pad, the side the metal sees
@@ -215,6 +255,8 @@ vec3 beyond(vec3 ro, vec3 rd, float soft, float t) {
         vec2 p = ro.xy + rd.xy * k;
         face(c, p, soft * k / gEye * 1.0, t);
     }
+    // the eye is on the fingertip, so what lies behind it in the metal sinks back
+    if (gFinger > 0.5) c *= 1.0 - 0.38 * ease(6.0, 2.0, gTip.z);
     return c;
 }
 
@@ -239,6 +281,10 @@ vec3 spoonView(vec2 uv, float t, float dist, bool dome, float wide, float squeez
     // the picture plane at the metal is `wide` centimeters across
     vec2 p = uv * wide;
     p += vec2(0.04 * sin(t * 1.1), 0.05 * sin(t * 0.8));
+    float up = 1.0 - ease(-0.45, 0.95, t);
+    p.y += 3.4 * up;
+    float lean = 0.42 * up - 0.07 * sin((t - 0.95) * 9.0) * exp(-max(t - 0.95, 0.0) * 4.0) * step(0.95, t);
+    p = mat2(cos(lean), sin(lean), -sin(lean), cos(lean)) * p;
     float soft = wide / iResolution.x * 1.5;
     float ry = 1.0;
     vec2 h = HALF * vec2(1.0, ry);
@@ -285,7 +331,7 @@ vec3 spoonView(vec2 uv, float t, float dist, bool dome, float wide, float squeez
     }
     if (gFinger > 0.5) {
         // the finger itself, before the spoon, and its shadow on what is behind
-        if (direct > 0.0) c = solidColor(ro + rd * direct, rd, 1.0);
+        if (direct > 0.0) c = solidColor(ro + rd * direct, rd, which);
         else {
             float w2;
             float ed;
@@ -309,7 +355,8 @@ void ray(inout vec3 c, vec2 p, vec2 a, vec2 b, vec3 ink, float k, float t, float
     vec2 e = mix(a, b, sat(k));
     float d = sdSeg(p, a, e);
     c += ink * 0.22 * exp(-d * 14.0 / 1.0);
-    paint(c, ink, d - 0.055, px);
+    paint(c, vec3(0.015), d - 0.13, px);
+    paint(c, ink, d - 0.07, px);
     vec2 dir = normalize(b - a);
     float along = dot(p - a, dir);
     float bead = abs(fract(along / 1.3 - t * 0.9) - 0.5) * 1.3;
@@ -322,25 +369,30 @@ void ray(inout vec3 c, vec2 p, vec2 a, vec2 b, vec3 ink, float k, float t, float
  */
 vec3 sideView(vec2 uv, float t) {
     float wide = 9.4;
-    vec2 p = uv * wide + vec2(-0.15, -0.55);
+    // the diagram stands high, so that the words lie under the spoon and not on it
+    vec2 p = uv * wide + vec2(-0.15, -2.7);
     float px = wide / iResolution.x * 1.5;
-    vec3 c = mix(vec3(0.006, 0.030, 0.042), vec3(0.020, 0.075, 0.085), sat(0.5 + uv.y * 0.6));
-    c += vec3(0.20, 0.10, 0.03) * exp(-dot(p - vec2(-5.0, 7.0), p - vec2(-5.0, 7.0)) / 22.0);
-    // the kitchen window behind, so that the diagram stands in a room
-    vec2 w = p - vec2(-2.3, 6.0);
-    float window = max(abs(w.x) - 1.5, abs(w.y) - 1.55);
-    c += vec3(0.10, 0.07, 0.03) * exp(-max(window, 0.0) * 1.6);
-    paint(c, mix(vec3(0.42, 0.34, 0.20), vec3(0.20, 0.34, 0.46), ease(-1.4, 1.4, w.y)), window, px);
-    paint(c, vec3(0.05, 0.03, 0.02), max(min(abs(w.x), abs(w.y)) - 0.09, window), px);
-    paint(c, vec3(0.05, 0.03, 0.02), abs(window) - 0.11, px);
-    // the spoon from the side: the vertex at x = 3.9, the bowl opening to the left
+    vec3 c = cloth(p * 0.45 + vec2(0.3, 0.0));
+    // the spoon cut down its length: the far half of the bowl, and the cut edge; the vertex is at x = 3.9
     float big = 7.0;
     vec2 v = vec2(3.9, 0.0), ctr = v - vec2(big, 0.0);
-    float arc = max(abs(length(p - ctr) - big - 0.17) - 0.17, abs(p.y) - 4.3);
+    float lip = 2.42 - 1.5 * (1.0 - min(p.y * p.y / 18.5, 1.0));
+    float inside = max(max(length(p - ctr) - big, lip - p.x), abs(p.y) - 4.3);
+    float stem = smin(line(p, vec2(2.6, -4.35), vec2(4.3, -5.0), 0.2), line(p, vec2(4.3, -5.0), vec2(8.0, -4.6), 0.36), 0.2);
+    float arc = max(abs(length(p - ctr) - big - 0.17) - 0.19, abs(p.y) - 4.3);
     arc = max(arc, -(p.x - ctr.x));
-    float stem = line(p, vec2(3.05, -4.2), vec2(4.3, -11.0), 0.24);
-    float steelD = smin(arc, stem, 0.35);
-    paint(c, vec3(0.55, 0.58, 0.62) * (0.55 + 0.6 * sat(0.5 + p.y * 0.12) + 0.5 * exp(-pow((length(p - ctr) - big - 0.06) / 0.06, 2.0))), steelD, px);
+    float shadow = min(min(inside, arc), stem);
+    shadow = min(shadow, sdSeg(p, vec2(2.0, -3.6), vec2(3.6, -0.2)) - 1.2);
+    c *= 1.0 - 0.5 * ease(0.9, -0.2, shadow + 0.45);
+    vec3 steel = vec3(0.55, 0.57, 0.60);
+    // inside the bowl: the room, bent, as the metal shows it
+    vec3 nn = normalize(vec3(ctr - p, 6.0));
+    vec3 inner = room(reflect(vec3(0.0, 0.0, -1.0), nn)) * 0.35 + steel * (0.16 + 0.30 * sat(0.5 + p.y * 0.12));
+    inner += steel * 0.55 * exp(-pow((p.x - lip - 0.55 - 0.02 * p.y * p.y) / 0.22, 2.0));
+    paint(c, inner, inside, px);
+    paint(c, steel * 1.5, abs(p.x - lip) - 0.07 + step(4.3, abs(p.y)), px);
+    float shine = exp(-pow((length(p - ctr) - big - 0.07) / 0.06, 2.0));
+    paint(c, steel * (0.6 + 0.6 * sat(0.5 + p.y * 0.12)) + shine * 0.7, min(arc, stem), px);
     // the face that looks in, in profile
     vec2 f = (p - vec2(-3.3, 0.0)) / 1.12;
     float skull = sdEll(f - vec2(-0.55, 0.15), vec2(1.55, 2.35));
@@ -390,17 +442,15 @@ vec3 sideView(vec2 uv, float t) {
         vec2 d = reflect(vec2(1.0, 0.0), normalize(ctr - hit));
         yb = hit.y + d.y * (x - hit.x) / d.x;
         float tail = -yb, head = yb;
-        // the warm end is the head of the little figure: below the cool end beyond the crossing
-        float top = head, bottom = tail;
-        float dir = sign(top - bottom);
-        float stemD = line(p, vec2(x, bottom), vec2(x, top - dir * 0.3), 0.11 * k);
-        paint(c, vec3(1.2), stemD - 0.06, px);
-        paint(c, vec3(0.06), stemD, px);
-        paint(c, vec3(1.3), length(p - vec2(x, top)) - 0.40 * k, px);
-        paint(c, warm, length(p - vec2(x, top)) - 0.32 * k, px);
-        paint(c, cool, length(p - vec2(x, bottom)) - 0.22 * k, px);
-        for (float side = -1.0; side < 2.0; side += 2.0)
-            paint(c, vec3(1.2), line(p, vec2(x, mix(bottom, top, 0.55)), vec2(x + side * 0.42, mix(bottom, top, 0.82)), 0.06 * k), px);
+        // the hat's tip on the warm ray and the chin on the cool one, so it turns over where the rays cross
+        float high = head - tail;
+        float unit = abs(high) / (3.36 * PAPER) * k;
+        vec2 q = (p - vec2(x, 0.5 * (head + tail) - 0.18 * high)) / max(unit, 0.001);
+        q.y *= sign(high);
+        vec2 d2 = paperShape(q);
+        float shape = min(d2.x, d2.y) * unit;
+        paint(c, vec3(1.3), shape - 0.09, px);
+        paint(c, paperInk(q), shape, px);
     }
     return c;
 }
@@ -409,13 +459,13 @@ vec3 sideView(vec2 uv, float t) {
 
 /** How near the fingertip is to the metal, in centimeters. */
 float near(float t) {
-    float z = mix(11.0, 6.2, ease(9.6, 11.0, t));
-    z = mix(z, 2.8, ease(11.3, 12.5, t));
-    z = mix(z, 1.45, ease(12.6, 13.4, t));
-    z += 0.1 * sin(t * 3.0) * ease(13.4, 14.0, t);
-    z = mix(z, 7.5, ease(14.4, 15.9, t));
-    // for the invitation it comes back, and goes, and comes
-    if (t > 23.0) z = mix(1.5, 6.4, 0.5 - 0.5 * cos(max(t - 24.6, 0.0) * 1.45));
+    float z = mix(11.0, 6.4, ease(9.2, 10.2, t));
+    z = mix(z, 2.8, ease(11.6, 12.7, t));
+    z = mix(z, 1.9, ease(12.8, 13.45, t));
+    z += 0.05 * sin(t * 3.0) * ease(13.4, 14.0, t);
+    z = mix(z, 7.0, ease(14.6, 15.8, t));
+    // for the invitation it is there again, and leaves the face free for the end
+    if (t > 23.0) z = mix(1.9, 7.0, ease(25.0, 25.7, t));
     return z;
 }
 
@@ -427,15 +477,17 @@ vec3 picture(vec2 uv, float t) {
     bool dome = t >= over && t < back;
     float edgeOn = max(1.0 - sat(abs(t - over) / 0.28), 1.0 - sat(abs(t - back) / 0.28));
     float squeeze = 1.0 - 0.9 * edgeOn * edgeOn;
-    gFinger = (t > 8.9 && t < 16.3) || t >= 23.6 ? 1.0 : 0.0;
-    float up = t < 23.0 ? ease(8.9, 9.9, t) : 1.0;
-    // low while it is far, so that its upside-down picture shows above it; then past the middle, so that the
-    // upright one stands out above the finger itself, where it waggles the same way the finger does
-    float past = t < 23.0 ? ease(11.5, 12.8, t) - ease(14.6, 15.7, t) : 1.0 - ease(24.8, 25.8, t) + ease(26.9, 27.9, t);
-    vec2 tip = mix(vec2(-0.2, -0.75), vec2(-0.35, 1.05), past);
-    tip.x += 0.22 * sin((t - 13.4) * 7.0) * ease(13.4, 13.7, t) * (1.0 - ease(14.4, 14.7, t));
-    gTip = vec3(mix(vec2(7.0, -2.6), tip, up) + vec2(0.03 * sin(t * 2.1), 0.0), near(t));
-    float dist = dome ? mix(7.6, 4.9, ease(4.0, 6.4, t)) : 22.0;
+    gFinger = (t > 8.9 && t < 16.3) || (t >= 23.6 && t < 25.8) ? 1.0 : 0.0;
+    float enter = t < 23.0 ? ease(8.9, 9.8, t) : 1.0 - ease(24.9, 25.7, t);
+    // high while it is far, so that the small upside-down picture shows under it; lower when near, so that the
+    // huge upright one stays inside the bowl
+    vec2 tip = vec2(-0.60, mix(0.01, 0.64, ease(2.3, 4.8, near(t))));
+    // it nods, and the huge one nods with it
+    tip.y += 0.10 * sin((t - 13.5) * 8.0) * (ease(13.5, 13.8, t) * (1.0 - ease(14.3, 14.6, t)) + ease(24.0, 24.2, t) * (1.0 - ease(24.7, 25.0, t)));
+    gTip = vec3(mix(vec2(6.0, -0.2), tip, enter) + vec2(0.02 * sin(t * 2.1), 0.0), near(t));
+    // hanging, the face leans in close, sees itself and starts back; at the end it leans in again, free of the finger
+    float away = 13.6 + 10.4 * ease(0.65, 1.0, t) - 2.0 * ease(1.0, 1.5, t) - 7.0 * (ease(1.7, 3.4, t) - ease(3.75, 3.76, t));
+    float dist = dome ? mix(7.6, 4.9, ease(4.0, 6.4, t)) : mix(away, 13.0, ease(25.6, 28.2, t));
     // the camera comes a little closer as the film goes, never still
     float wide = 5.6 * (1.0 - 0.035 * sat(t / 3.5)) * (dome ? 1.0 : 1.0 - 0.03 * sin(t * 0.55));
     vec3 c = spoonView(uv + vec2(0.0, -0.085), t, dist, dome, wide, squeeze);
