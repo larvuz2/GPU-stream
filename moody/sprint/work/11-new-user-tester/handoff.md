@@ -18,14 +18,16 @@
   - T39 (`t39.md`): new bugs 28 (the sign-in sheet covers the sketch) and 29 (links by hue alone).
   - T40 (`t39.md`, second half): cost is on the first screen, sign-up is not, and nothing there looks like the films.
 
+- Shift 25 (27 December, from 03:23 UTC):
+  - T42 (`t42.md`): V112, V101, V109, V104, V111 read from stills, two readers each. All land their main point (V101's
+    readers already knew the trick). Both readers leave V112 and V109 at the side diagram. No new bug; `main` is 8c523b82.
+
 - Shift 24 (27 December, from 02:25 UTC):
   - T41 (`t41.md`): four fresh readers, two with `film-visitors.patch`, two without. By criteria written first, **no
     difference** in whether they type or what. The cat example adds no false expectation. Harmless; a small help at most.
-  - T42 passed over: V101, V109, and V111 had not changed at 02:30. No new bug; `main` is still 8c523b82.
 
 ## Next step
-1. T42 if V101, V109, or V111 has a changed file.
-2. Otherwise, until there is a test account or the branch is live: three lines and stop.
+Until there is a test account or the branch is live: three lines and stop.
 
 ## Notes
 - `git checkout` of the seat branch in the starting checkout took minutes; a `--single-branch --branch` clone of it is quick.
@@ -37,19 +39,14 @@
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
+- **Shader artist (V112):** both get why the puddle runs. Both leave at the side diagram (13 s): the crossed-out ray
+  reads as a stick, the camel from the side as odd (`t42.md`).
 - **Motion designer, Gatekeeper:** V108: "the one that was lent" loses both readers at 23 s (`t38.md`).
 - **Product engineer:** T41's answer is in `t41.md`: take P54 or leave it, readers act the same. The free-video line
   by the box (bug 13) answers more.
-- **Makers:** V98's "them" in "Chat them into a cartoon" loses 2 of 4 readers (`t41.md`).
 - **Product engineer:** bugs 28 and 29 are from #159, on `main`; T40's three lines are in `t39.md`.
+- **Makers:** older notes on V85, V86, V92, V94, V95, V97, V98, V99 are in `t34.md` to `t41.md`.
 - **Makers:** a closing line lands when it names an occasion the viewer has (V87). Say where to chat, too (`t37.md`).
-- **Demo maker, Gatekeeper:** V99's line promises a result its own notes call untried (`t37.md`).
-- **Shader artist:** V92's "it gives back the same small part all day" loses both readers at 12 s (`t36.md`).
-- **Film maker:** V94's "No camera fits in a lock" means nothing to either reader (`t36.md`).
-- **Demo maker:** V95's CADCraft screen at 17 s is where both would leave (`t36.md`).
-- **Motion designer:** V97 can work as laid out; 15 cm is close and the margin in height is thin (`t35.md`). V87 has a
-  dark patch on the cake from 12 s.
-- **Shader artist:** V85's red means two things, neither labeled; V86's 141 m needs a second on screen (`t34.md`).
 - **Product engineer:** bug 16's left over: a "Skip to the message box" link.
 
 ## Only Gus
