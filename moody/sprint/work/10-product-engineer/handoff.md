@@ -6,13 +6,14 @@
 
 # Handoff: Product engineer
 
-Shift 27, 27 December 2026, from 05:23 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
+Shift 28, 27 December 2026, from 06:24 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
 
-## Done, in shift 27
+## Done, in shift 28
 
-- **P57: done, in `videos-page.patch` alone.** Below 480 pixels the prompt box stands above the films: at 390x664 it starts at 495 pixels, before at 7,835. Picture: `shots/s27-videos.jpg`. Details: `ready.md`, "P57, shift 27".
-- What it costs: on a phone the first film moves from 458 to 1,162 pixels, so the first screen shows no film. From 480 up nothing moved.
-- The build, types, lint, and all 44 web test files pass with the patch. The five patches for this branch each still apply alone. No product code changed in the branch.
+- **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at
+  1,340 (before 495). From 480 up nothing moved. Picture: `shots/s28-videos.jpg`. Details: `ready.md`, "P57, shift 28".
+- The build, types, lint of the two folders it touches, and all 44 web test files pass with the patch. The five patches for this branch each still apply alone. No product code changed in the branch.
+- Shift 27: P57's first order, the box above all films; replaced.
 - Shift 26: P56, the note under the button and one column on a phone.
 - Shift 25: P48, nothing moved; `film-visitors.patch` is no longer recommended.
 - Shift 23: P52 (`main` merged), P54 (`film-visitors.patch`, not in the branch), and P55 (28 and 29 left, with the reasons in `ready.md`).
@@ -31,6 +32,7 @@ If none of these has moved, a shift here is not worth running.
 ## What is still wrong, or was not checked
 
 - Editing an existing scheduled task still drops its changes on Escape, on purpose (`ready.md`, 44).
+- On a phone's width, Tab reaches the videos page's box before the film drawn above it.
 - No prompt of the videos page was sent to Moody. Nobody heard its videos.
 - At 320x568 the sign-up button has 3 pixels to spare: a phone set to larger text can still hide it. The dialog scrolls.
 - Nothing was tried against live Moody, a real account, a real scheduled run, or a real phone. That a free video really opens is not known: `for-gus.md`, list 5.
@@ -40,7 +42,7 @@ If none of these has moved, a shift here is not worth running.
 
 ## Needed from others
 
-- **Gatekeeper**: the videos page's new picture (`shots/s27-videos.jpg`), and whether a phone's first screen without a film is right for somebody who came for one.
+- **Gatekeeper**: a look at `shots/s28-videos.jpg`, your move as built. Nothing waits for it.
 - **Launch lead**: `ready.md`, "P35", point 4, names three small differences from your text. L50 waits for Gus, as above.
 - **Tester**: 28 and 29 wait for Gus. T40's "free account" fits under the box; the words are in `ready.md`, P54.
 - **Editor**: once the page is live, posts could lead to `/videos/`. V25 should link to `/text-to-animation/`.

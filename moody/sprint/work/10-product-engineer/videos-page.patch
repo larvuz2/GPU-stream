@@ -1,5 +1,5 @@
 diff --git a/moody/web/src/landing/Video.tsx b/moody/web/src/landing/Video.tsx
-index b0c1c63..067b467 100644
+index b0c1c63c..067b4674 100644
 --- a/moody/web/src/landing/Video.tsx
 +++ b/moody/web/src/landing/Video.tsx
 @@ -26,6 +26,9 @@ import { SectionHeading } from './SectionHeading';
@@ -23,7 +23,7 @@ index b0c1c63..067b467 100644
                Browse video styles
              </a>
 diff --git a/moody/web/src/site/SitePage.tsx b/moody/web/src/site/SitePage.tsx
-index 9530dbc..7413648 100644
+index 9530dbc9..db81039e 100644
 --- a/moody/web/src/site/SitePage.tsx
 +++ b/moody/web/src/site/SitePage.tsx
 @@ -11,7 +11,9 @@
@@ -33,7 +33,7 @@ index 9530dbc..7413648 100644
 - * shows them there, since a visitor who followed a video here looks for one first. The pricing page
 + * shows them there, since a visitor who followed a video here looks for one first; where the videos
 + * carry prompts of their own, they come before the box on a screen of middle width, two across, and
-+ * after it on a phone, where one column of them would bury it. The pricing page
++ * on a phone, where one column of them would bury it, the box stands after the first. The pricing page
   * has the plan cards next, the landing page's own section with the buttons that buy. Then the apps the job runs in
   * that anyone can open today, each with what the catalog says of it (an app the public cannot open
   * yet is left out, however central to the job); the body's sections, with a list of them on a wide
@@ -45,7 +45,7 @@ index 9530dbc..7413648 100644
  import { findApp, isAvailable, type CatalogApp } from '../lib/catalog';
  import { cx } from '../lib/cx';
  import { START_FREE } from '../lib/startFree';
-@@ -93,6 +96,8 @@ export function SitePage({ site, view }: SitePageProps) {
+@@ -93,11 +96,13 @@ export function SitePage({ site, view }: SitePageProps) {
    const label = site.directory.find((link) => link.slug === page.slug)?.label ?? page.keyword;
    const cluster = crumbCluster(page.cluster, label);
    const apps = page.apps.flatMap((id) => findApp(id) ?? []).filter(isAvailable);
@@ -54,6 +54,12 @@ index 9530dbc..7413648 100644
    return (
      <SiteShell site={site} links={links}>
        <section className="hero" aria-labelledby="page-title">
+         <div className="shell grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-end">
+-          <div>
++          <div className={cx(promptedFilms && 'max-[480px]:-order-2')}>
+             <Breadcrumb cluster={cluster} label={label} />
+             <p className="eyebrow mt-10 animate-rise text-fg">
+               <span className="size-2 bg-fg" aria-hidden="true" />
 @@ -113,13 +118,24 @@ export function SitePage({ site, view }: SitePageProps) {
                <Prose text={page.lede} />
              </p>
@@ -64,7 +70,7 @@ index 9530dbc..7413648 100644
              <p className="mt-3 text-sm text-faint">{page.startLine ?? START_FREE}</p>
            </div>
 +          {promptedFilms ? (
-+            <section className="lg:col-span-2" aria-label={PART_HEADINGS.films}>
++            <section className="max-[480px]:contents lg:col-span-2" aria-label={PART_HEADINGS.films}>
 +              <FilmGrid films={films} />
 +            </section>
 +          ) : null}
@@ -81,7 +87,7 @@ index 9530dbc..7413648 100644
        {plans ? <Plans /> : null}
        {apps.length === 0 ? null : <Apps apps={apps} />}
        {page.sections.length === 0 ? null : <Body page={page} />}
-@@ -245,44 +261,68 @@ interface PartProps {
+@@ -245,44 +261,70 @@ interface PartProps {
    page: ContentPage;
  }
  
@@ -100,7 +106,8 @@ index 9530dbc..7413648 100644
 + * Renders the page's example videos, two side by side at every width, so that both show within one
 + * phone screen, and a longer list three across on a wide one. A video with a prompt of its own shows
 + * it under the caption, with a link that starts a project from it; such a list is one column on a
-+ * phone, where half the width leaves a prompt too few letters a line to read. Only their posters
++ * phone, where half the width leaves a prompt too few letters a line to read, and hands its videos
++ * to the grid around it there, so that the page's prompt box can stand after the first. Only their posters
 + * load until a visitor presses play, since each has a voice and weighs more than the page; and one
 + * plays at a time, so two voices are never heard together.
   *
@@ -111,6 +118,7 @@ index 9530dbc..7413648 100644
 -function Films({ films }: FilmsProps) {
 +function FilmGrid({ films }: FilmGridProps) {
    const grid = useRef<HTMLDivElement>(null);
++  const prompted = films.some((film) => film.start !== undefined);
    return (
 -    <section className="pb-16" aria-label={PART_HEADINGS.films}>
 -      <div ref={grid} className="shell grid grid-cols-2 gap-4 sm:gap-8 lg:justify-center lg:grid-cols-[repeat(2,20rem)]">
@@ -137,12 +145,12 @@ index 9530dbc..7413648 100644
 +      ref={grid}
 +      className={cx(
 +        'grid gap-x-4 gap-y-10 sm:gap-x-8 lg:justify-center',
-+        films.some((film) => film.start !== undefined) ? 'min-[480px]:grid-cols-2' : 'grid-cols-2',
++        prompted ? 'max-[480px]:contents min-[480px]:grid-cols-2' : 'grid-cols-2',
 +        films.length > 2 ? 'lg:grid-cols-[repeat(3,20rem)]' : 'lg:grid-cols-[repeat(2,20rem)]',
 +      )}
 +    >
 +      {films.map((film) => (
-+        <figure key={film.src} className="max-w-80">
++        <figure key={film.src} className={cx('max-w-80', prompted && 'max-[480px]:first:-order-1')}>
 +          <video
 +            src={film.src}
 +            poster={film.poster}
@@ -179,7 +187,7 @@ index 9530dbc..7413648 100644
  }
  
 diff --git a/moody/web/src/site/content/film.ts b/moody/web/src/site/content/film.ts
-index e5d51bf..a088149 100644
+index e5d51bff..a088149e 100644
 --- a/moody/web/src/site/content/film.ts
 +++ b/moody/web/src/site/content/film.ts
 @@ -36,6 +36,9 @@ const PLANS = listFormat.format(
@@ -352,7 +360,7 @@ index e5d51bf..a088149 100644
 +  },
  ];
 diff --git a/moody/web/src/site/data.ts b/moody/web/src/site/data.ts
-index 4463eef..9e8498a 100644
+index 4463eef9..9e8498a7 100644
 --- a/moody/web/src/site/data.ts
 +++ b/moody/web/src/site/data.ts
 @@ -31,6 +31,7 @@ import {
@@ -403,7 +411,7 @@ index 4463eef..9e8498a 100644
  
  /** Whether a value is a page's example videos. */
 diff --git a/moody/web/src/site/slugs.ts b/moody/web/src/site/slugs.ts
-index fcc59f1..8421354 100644
+index fcc59f15..8421354a 100644
 --- a/moody/web/src/site/slugs.ts
 +++ b/moody/web/src/site/slugs.ts
 @@ -57,6 +57,7 @@ export const SLUGS = [
@@ -415,7 +423,7 @@ index fcc59f1..8421354 100644
    'ai-game-maker',
    'make-a-game-with-ai',
 diff --git a/moody/web/src/site/types.ts b/moody/web/src/site/types.ts
-index 34294c0..258462d 100644
+index 34294c03..258462d5 100644
 --- a/moody/web/src/site/types.ts
 +++ b/moody/web/src/site/types.ts
 @@ -42,6 +42,22 @@ export interface PageFilm {
@@ -451,7 +459,7 @@ index 34294c0..258462d 100644
    /** The catalog apps the page's job runs in (`catalog.json`, `apps[].id`), the most central first; none on the pricing page. */
    apps: readonly string[];
 diff --git a/moody/web/src/site/validate.ts b/moody/web/src/site/validate.ts
-index 25454cb..949264d 100644
+index 25454cb0..949264dd 100644
 --- a/moody/web/src/site/validate.ts
 +++ b/moody/web/src/site/validate.ts
 @@ -89,11 +89,13 @@ export function validatePages(pages: readonly ContentPage[]): Findings {

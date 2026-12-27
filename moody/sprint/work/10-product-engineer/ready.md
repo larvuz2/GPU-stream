@@ -831,7 +831,7 @@ bash ../videos-media.sh moody/web/public/media/seen
 
 1. **Missing before?** Yes: no page shows the videos that are posted. 2. **There now?** Yes, on the built page in Chromium: all nine play, no failed request, no sideways scroll at 320, 390, and 1366 wide, and each
    link carries its prompt, format, and style. **No link was followed into the studio and no prompt was sent to Moody.** Somebody with an account should send the nine first, and drop those that lead nowhere near.
-3. **What else?** The template is every page's. From 480 to 1,023 pixels wide the films of this page come before the prompt box; on a phone the box comes first (P57, below).
+3. **What else?** The template is every page's. From 480 to 1,023 pixels wide the films of this page come before the prompt box; on a phone the box stands after the first film (P57, shift 28, below).
    `/text-to-animation/`, looked at on the patched build at 390 and 1366, keeps its box first and its two films. The build now refuses a film whose prompt names a kind of project the catalog lacks (tried with a
    wrong one). Types, the build, and the lint of `src/site` and `src/landing` pass; the web tests were not run, and none covers these files.
 4. **Stripped?** Yes. Three things differ from the text: the films stand in one grid, in the calendar's order, not in two groups; the search term is "videos drawn in code", because the other one showed as
@@ -863,6 +863,21 @@ What a free account gets from the other six is still not known.
 - With the keyboard, Tab now reaches the box before the films at every width. That matches the picture on a phone and on a wide screen; from 480 to 1,023 the box is still drawn after the films, so there Tab goes to it first and then
   back up.
 - Measured on the built page in Chromium, not on a real phone: no failed request, no sideways scroll. The build of 59 pages, types, lint, and all 44 web test files pass; no test covers this layout.
+
+**P57, shift 28 (the patch made again): one film above the box.** The Gatekeeper's verdict `page-videos-phone.md`: a phone's first screen must show a film, so below 480 pixels the box now stands
+between the first film and the second. Picture `shots/s28-videos.jpg`: 390 before, 390 after, and 768. This replaces the order of shift 27.
+
+| `/videos/` | First film starts at, before | after | Box starts at, before | after |
+| --- | --- | --- | --- | --- |
+| 320x568 | 1,356 | 550 | 587 | 1,381 |
+| 390x664 | 1,162 | 458 | 495 | 1,340 |
+| 479x800 | 1,054 | 431 | 468 | 1,313 |
+
+- Whichever film the list names first stands above the box. At 320x568 only its top 18 pixels are on the first screen.
+- Heading, box, films, and page length are the same as before at six widths from 480 to 1366, and on `/text-to-animation/` at all nine widths from 320.
+- The order is made by the styles alone. With the keyboard on a phone's width, Tab still reaches the box before the first film, which is now drawn above it.
+- Measured on the built page in Chromium, not on a real phone: no failed request, no sideways scroll, and one film still stops when another starts. The build of 59 pages, types, lint of `src/site` and `src/landing`,
+  and all 44 web test files pass; no test covers this layout.
 
 It clashes with `p31-box.patch`, which changes the same lines: whichever you take second, this seat makes again. It goes together with the other patches here.
 
