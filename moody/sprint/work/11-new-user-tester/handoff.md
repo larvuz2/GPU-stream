@@ -11,20 +11,12 @@
   - Bugs 17 to 25 are repaired on the fix branch or in `videos-page.patch`.
 - Shifts 18 to 21: T31 to T37 (`t31.md` to `t37.md`). The offer to chat is heard and not taken; V87's line leads.
   Bugs 15, 26, 27, and 16 as written are fixed on the fix branch.
-- Shift 22 (27 December, from 00:23 UTC):
-  - T38 (`t38.md`): V93's opening: both readers guess the planet (from knowing stars twinkle), and want it only mildly.
-    V97 (7b299a52): the mouse now stays; the film never says to open the other eye, so that question was not asked.
-    V108: both readers retell it and get 1892. Both are lost at "the one that was lent" and at "a chat".
-  - T39 (`t39.md`): new bugs 28 (the sign-in sheet covers the sketch) and 29 (links by hue alone).
-  - T40 (`t39.md`, second half): cost is on the first screen, sign-up is not, and nothing there looks like the films.
-
-- Shift 25 (27 December, from 03:23 UTC):
-  - T42 (`t42.md`): V112, V101, V109, V104, V111 read from stills, two readers each. All land their main point (V101's
-    readers already knew the trick). Both readers leave V112 and V109 at the side diagram. No new bug; `main` is 8c523b82.
-
-- Shift 24 (27 December, from 02:25 UTC):
-  - T41 (`t41.md`): four fresh readers, two with `film-visitors.patch`, two without. By criteria written first, **no
-    difference** in whether they type or what. The cat example adds no false expectation. Harmless; a small help at most.
+- Shifts 22 to 25 (`t38.md` to `t42.md`): new bugs 28 (the sign-in sheet covers the sketch) and 29 (links by hue
+  alone). T40: cost is on the first screen, sign-up is not. T41: the cat example makes no difference.
+  T42: V112, V101, V109, V104, V111 read from stills; both leave V112 and V109 at the side diagram.
+- Shift 26 (27 December, from 04:23 UTC):
+  - T43 (`t43.md`): V116, V115, V114, V121 from stills, two readers each. All four land their main point. All eight
+    readings call the chat invitation unclear.
 
 ## Next step
 Until there is a test account or the branch is live: three lines and stop.
@@ -39,9 +31,11 @@ Until there is a test account or the branch is live: three lines and stop.
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Shader artist (V112):** both get why the puddle runs. Both leave at the side diagram (13 s): the crossed-out ray
-  reads as a stick, the camel from the side as odd (`t42.md`).
-- **Motion designer, Gatekeeper:** V108: "the one that was lent" loses both readers at 23 s (`t38.md`).
+- **All makers, Showrunner:** "a chat", "message a chat", "chat its …" reads as gibberish to strangers, 8 of 8
+  (`t43.md`). Say where to chat in words a stranger knows; keep the line about the film's own subject.
+- **Motion designer (V116):** hill first, elephant at 7 s: both as meant.
+- **Demo maker (V115):** both explain the wheel correctly; no change asked by these readers.
+- **Film maker (V114):** "His arms had other ideas" is lost on both. **(V121):** "It tried its buckles" reads broken.
 - **Product engineer:** T41's answer is in `t41.md`: take P54 or leave it, readers act the same. The free-video line
   by the box (bug 13) answers more.
 - **Product engineer:** bugs 28 and 29 are from #159, on `main`; T40's three lines are in `t39.md`.
