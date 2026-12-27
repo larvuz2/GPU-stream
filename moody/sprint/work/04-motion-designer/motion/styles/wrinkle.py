@@ -4,7 +4,8 @@
 """V123's one kind, `soak`: a bather, their hand, and the crew inside one fingertip, in cut paper, drawn every frame.
 
 The paper is V87's (`Stage`, loaded from `dragon.py` beside this file). There are three sets: the hand close up,
-the bath, and the inside of a fingertip, where the blood vessels stand as the poles that hold the skin up and the
+the bath (with a glass front while the message runs to the hand under water and while the hand
+comes out), and the inside of a fingertip, where the blood vessels stand as the poles that hold the skin up and the
 crew, a picture of the nerves, cinches them. `draw` chooses the set from the moments on the voice (the `cues`
 field); a change of set opens as a growing circle of paper.
 """
@@ -79,11 +80,16 @@ def finger_line(index: int, wiggle: float, t: float):
     return base, mid, tip, lean + bend
 
 
-def hand(stage: Stage, wrist, size: float, t: float, wrinkle: float, faces: float = 0.0, wiggle: float = 0.0, reach: float = 520.0) -> list:
-    """An open hand, palm forward, fingers up. Returns the five fingertips on the stage."""
+def hand(stage: Stage, wrist, size: float, t: float, wrinkle: float, faces: float = 0.0, wiggle: float = 0.0, reach: float = 520.0,
+         angle: float = 0.0, arm_path=None) -> list:
+    """An open hand, palm forward, fingers up, turned `angle` degrees clockwise about the wrist.
+
+    The arm runs straight down for `reach`, or along `arm_path` (stage points from the shoulder to the wrist).
+    Returns the five fingertips on the stage.
+    """
 
     def at(pairs):
-        return np.asarray(pairs, np.float64) * size + wrist
+        return place(pairs, wrist, angle, size, size)
 
     palm = spline([(-96, 30), (-132, -90), (-146, -240), (-100, -292), (10, -310), (132, -268), (146, -170), (112, -40), (92, 30)])
     web = spline([(-132, -168), (-104, -190), (-70, -60), (-88, 24), (-116, -20)])
@@ -93,8 +99,11 @@ def hand(stage: Stage, wrist, size: float, t: float, wrinkle: float, faces: floa
         outline, _, _ = tube([base, mid, tip], [r * 1.08, r * 0.9, r * 0.96, r * 0.86])
         polys += [at(outline), at(oval(tip[0], tip[1], r * 0.86, r * 0.86))]
         lines.append((base, mid, tip, lean, r))
-    arm, _, _ = tube([(0, -40), (6, 200), (26, reach)], [94, 90, 132])
-    union(stage, [*polys, at(arm)], SKIN)
+    if arm_path is None:
+        arm = at(tube([(0, -40), (6, 200), (26, reach)], [94, 90, 132])[0])
+    else:
+        arm = tube([*arm_path, tuple(at([(0, -40)])[0])], [128 * size, 98 * size, 92 * size])[0]
+    union(stage, [*polys, arm], SKIN)
     stage.sheet(at(spline([(-118, -70), (-120, -180), (-66, -200), (-30, -120), (-50, -30)])), SKIN_LIT, 0.0, 1, 0.0, 0.25)
     for arc in ([(-60, -40), (-96, -140), (-70, -228)], [(-112, -222), (-20, -205), (110, -222)], [(-70, 14), (10, 24), (80, 12)]):
         stage.line(at(spline(arc, closed=False)), SKIN_SHADE, 5 * size, 0.55)
@@ -281,15 +290,46 @@ def duck(stage: Stage, x: float, y: float, t: float) -> None:
     stage.flat(place(oval(-46, -76, 7, 8), (x, y), lean), INK)
 
 
-def bath_room(stage: Stage, t: float, f: Face, head=(330.0, 1080.0), hand_at=(790.0, 1150.0), wrinkle=1.0, wiggle=0.0, level: float = 1440.0) -> list:
+def bath_room(stage: Stage, t: float, f: Face, head=(330.0, 1080.0), hand_at=(790.0, 1150.0), wrinkle=1.0, wiggle=0.0) -> list:
     """The bather in the tub, one arm raised. Returns the fingertips."""
     tiles(stage, t)
     bather(stage, head[0], head[1], f, t)
     tips = hand(stage, hand_at, 0.66, t, wrinkle, wiggle=wiggle, reach=940.0)
-    water(stage, level, t)
-    foam(stage, -40, 1140, 1350 + 0.15 * (level - 1440), t, 9, 74)
-    duck(stage, 180, level - 110, t)
+    water(stage, 1440.0, t)
+    foam(stage, -40, 1140, 1350.0, t, 9, 74)
+    duck(stage, 180, 1330.0, t)
     tub(stage)
+    return tips
+
+
+SURFACE = 1215.0
+"""The water line of the tub seen from the side, where its front is glass."""
+
+
+def glass_bath(stage: Stage, t: float, f: Face, lift: float) -> list:
+    """The bath with a glass front: the arm and hand lie under water, and `lift` from 0 to 1 raises them out.
+
+    The bather's body stays behind a bank of foam. Returns the fingertips.
+    """
+    tiles(stage, t)
+    bather(stage, 330.0, 1000.0, f, t)
+    wrist = (mix(690.0, 760.0, lift), mix(1598.0, 1085.0, lift) + 5 * math.sin(t * 2.2))
+    elbow = (mix(520.0, 610.0, lift), mix(1668.0, 1420.0, lift))
+    angle = mix(26.0, 4.0, lift)
+    water(stage, SURFACE, t, 0.72)
+    tips = hand(stage, wrist, 0.82, t, 1.0, wiggle=0.25 * (1 - lift), angle=angle, arm_path=[(300.0, 1400.0), elbow])
+    water(stage, SURFACE, t, 0.17)
+    foam(stage, -60, 420, SURFACE - 20, t, 9, 76)
+    foam(stage, -60, 300, SURFACE + 110, t, 11, 88)
+    foam(stage, -60, 190, SURFACE + 240, t, 12, 96)
+    duck(stage, 92, SURFACE - 92, t)
+    # The tub's rim round the glass, so the window reads as the bath and not as the room.
+    rim = spline([(-20, SURFACE - 40), (10, 1700), (130, 1812), (540, 1836), (950, 1812), (1070, 1700), (1100, SURFACE - 40)], closed=False, steps=24)
+    stage.sheet(np.vstack([rim, [(1300, SURFACE - 40), (1300, 2200), (-220, 2200), (-220, SURFACE - 40)]]), TUB, 0.3, 14, 0.3)
+    stage.line(rim, WHITE, 30)
+    stage.line([(930, 1250), (985, 1330), (1000, 1470)], WHITE, 14, 0.5)
+    for x in (150, 930):
+        stage.sheet(spline([(x - 60, 1852), (x + 60, 1848), (x + 30, 1900), (x + 62, 1950), (x - 62, 1950), (x - 26, 1896)]), MUSTARD, 0.4, 10, 0.3)
     return tips
 
 
@@ -298,9 +338,9 @@ def belly_thought(stage: Stage, u: float, t: float) -> None:
     s = spring(u / 0.6)
     if s <= 0.02:
         return
-    for x, y, r in ((400, 800, 18), (442, 752, 28)):
+    for x, y, r in ((452, 790, 18), (506, 752, 28)):
         stage.sheet(oval(x, y, r * s, r * s), CREAM, 0.3, 8)
-    c = np.array((570.0, 590.0 + 6 * math.sin(t * 2)))
+    c = np.array((660.0, 650.0 + 6 * math.sin(t * 2)))
 
     def at(pairs):
         return np.asarray(pairs, np.float64) * s + c
@@ -316,7 +356,7 @@ def belly_thought(stage: Stage, u: float, t: float) -> None:
     for k, x in enumerate(np.linspace(-132, 132, 8)):
         stage.sheet(at(oval(x, 146 + 12 * (k % 2), 30, 28)), WHITE, 0.15, 5, 0.3)
     q = spring((u - 0.45) / 0.5)
-    question(stage, c[0] + 290, c[1] - 40, 160 * q, MUSTARD)
+    question(stage, c[0] + 275, c[1] - 160, 160 * q, MUSTARD)
 
 
 def message(stage: Stage, x: float, y: float, size: float, t: float) -> None:
@@ -330,22 +370,27 @@ def message(stage: Stage, x: float, y: float, size: float, t: float) -> None:
 
 
 def wide_message(stage: Stage, t: float, at: dict) -> None:
-    """The bath: the belly is thought of, then a message leaves the head for the fingertips."""
+    """The bath: the belly is thought of, then a message runs down the arm to the fingers under water."""
     sent = t - at["message"]
-    look = (0.1, -0.8) if sent < 0 else (0.9, 0.5)
+    look = (0.1, -0.8) if sent < 0 else (0.9, 0.7)
     f = Face(look=look, lid=0.25 if (t % 2.3) < 0.1 else 1.0, brow=1.0 if sent < 0 else 0.3, smile=-0.2 if sent < 0 else 0.4, mouth=0.18 if sent < 0 else 0.0)
-    tips = bath_room(stage, t, f)
-    belly_thought(stage, (t - at["then"]) * (1 if t < at["message"] - 0.25 else 0) , t)
+    tips = glass_bath(stage, t, f, 0.0)
+    belly_thought(stage, (t - at["then"]) * (1 if t < at["message"] - 0.25 else 0), t)
     if sent > -0.1:
-        # Down from behind the head, along the arm, and up into the middle finger.
-        path = spline([(345, 1270), (480, 1360), (640, 1420), (780, 1370), (800, 1180), (790, 990), tuple(tips[1])], closed=False, steps=24)
+        # Down from behind the head, along the arm under water, and into the middle finger.
         u = ease(sent / 1.55)
+        path = message_path(tips[1])
         n = max(2, int(u * (len(path) - 1)) + 1)
         for p in path[: n : 5]:
             stage.glow(p[0], p[1], 20, (255, 214, 110), 0.9)
             stage.flat(oval(p[0], p[1], 8, 8), (255, 236, 170))
         head = path[n - 1]
         message(stage, head[0], head[1], 54, t)
+
+
+def message_path(tip) -> np.ndarray:
+    """The message's way from behind the head to a fingertip of the hand under water."""
+    return spline([(330, 1186), (316, 1290), (330, 1410), (520, 1665), (690, 1590), (755, 1470), tuple(tip)], closed=False, steps=24)
 
 
 def worker(stage: Stage, x: float, floor: float, side: int, pull: float, hands, t: float, seed: int, rest: float) -> None:
@@ -509,17 +554,24 @@ def let_go(stage: Stage, t: float, at: dict) -> None:
 
 
 def draining(stage: Stage, t: float, at: dict) -> None:
-    """Out of the water: the hand is lifted clear, the bath drops away, and the message is struck out."""
+    """Out of the water: the hand comes up dripping, and the message stops in the arm and is struck out."""
     u = t - at["out"]
-    level = 1440 + 190 * ease(u / 1.0)
-    f = Face(look=(0.9, 0.4), brow=0.4, smile=0.3)
-    tips = bath_room(stage, t, f, hand_at=(790.0, 1150.0 - 130 * spring(u / 0.6)), level=level)
-    message(stage, tips[1][0] - 250, tips[1][1] - 30, 62, 0.0)
-    v = ease((t - at["message2"] - 0.15) / 0.35)
+    lift = ease((u - 0.05) / 0.8)
+    f = Face(look=(0.9, 0.2), brow=0.4, smile=0.3)
+    tips = glass_bath(stage, t, f, lift)
+    if lift > 0.35:
+        for k, i in enumerate((0, 1, 2, 3, 4, 1)):
+            v = (t * 1.5 + k * 0.29) % 1
+            x, y = tips[i][0] + (k % 3 - 1) * 14, tips[i][1] + 40 + 70 * k % 3
+            y += v * v * max(80.0, SURFACE - y)
+            stage.sheet(spline([(x, y - 26), (x + 13, y + 4), (x, y + 16), (x - 13, y + 4)]), (176, 232, 244), 0.25, 5, 0.5, min(1.0, lift))
+    # The envelope waits halfway down the upper arm, which the rising hand draws up with it.
+    x, y = mix(410.0, 455.0, lift), mix(1534.0, 1410.0, lift)
+    message(stage, x, y, 66, 0.0)
+    v = ease((t - at["message2"] + 0.25) / 0.3)
     if v > 0:
-        x, y = tips[1][0] - 250, tips[1][1] - 30
         for dx in (-1, 1):
-            stage.line([(x - 80 * dx, y - 66), (x - 80 * dx + 160 * dx * v, y - 66 + 132 * v)], RED, 24)
+            stage.line([(x - 92 * dx, y - 72), (x - 92 * dx + 184 * dx * v, y - 72 + 144 * v)], RED, 26)
 
 
 def smooth_hand(stage: Stage, t: float, at: dict) -> None:
@@ -528,6 +580,7 @@ def smooth_hand(stage: Stage, t: float, at: dict) -> None:
     u = t - at["smooth"] + 0.75
     wrinkle = 1 - ease(u / 0.9)
     hand(stage, (540.0, 1420.0), 1.34, t, wrinkle, wiggle=ease((u - 0.9) / 0.3))
+    water(stage, 1560.0, t)
     foam(stage, -60, 1140, 1540, t, 5, 80)
     for i in range(7):
         a = i * 2 * math.pi / 7 + 0.3
