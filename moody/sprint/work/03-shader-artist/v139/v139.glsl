@@ -156,7 +156,6 @@ void captain(vec2 p, int mood, float t, vec3 coat) {
     paint(vec3(1.0, 0.80, 0.28), sdEll(h - vec2(0.010, 0.014), vec2(0.008, 0.008)));
     // the line he hauls on, and the coil he winds up with
     vec3 hemp = vec3(0.90, 0.72, 0.42);
-    if (mood == 4) inked(hemp, limb(p, vec2(0.075, 0.33), (hf + hb) * 0.5 - vec2(0.004, 0.06), 0.0034, 0.0034));
     if (mood == 5 && t < 14.45) inked(hemp, abs(length(p - hf - vec2(-0.004, -0.014)) - 0.022) - 0.0042);
     // near arm, over everything
     sh = chest + vec2(0.006, 0.006);
@@ -208,6 +207,11 @@ void ship(vec2 p, float t, float f, int mood, vec3 hullInk, vec3 stripe, vec3 co
     inked(wood, limb(p, vec2(-0.14, 0.81), vec2(0.24, 0.81), 0.010, 0.010));
     // the captain stands on the raised stern, at the left
     captain((p - vec2(-0.17, 0.115)) / 1.25, mood, t, coat);
+    // the line he hauls on runs from the yard through his fists to the deck
+    if (mood == 4) {
+        vec2 grip = vec2(-0.128, 0.309 + 0.012 * sin(t * 6.5));
+        inked(vec3(0.90, 0.72, 0.42), min(limb(p, vec2(-0.05, 0.805), grip, 0.0042, 0.0042), limb(p, grip, vec2(-0.155, 0.12), 0.0042, 0.0042)));
+    }
     // hull
     float deck = p.y - (p.x < -0.09 ? 0.115 : 0.072 + 0.05 * ease(0.12, 0.32, p.x));
     float keel = -0.085 + 1.9 * pow(max(abs(p.x - 0.02) - 0.16, 0.0), 2.0) - p.y;
