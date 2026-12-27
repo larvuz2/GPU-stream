@@ -1140,8 +1140,10 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
    * @param call The call's identifier.
    * @param caption What the picture shows.
    * @param url The picture.
+   * @param width The picture's width in pixels.
+   * @param height The picture's height in pixels.
    */
-  const look = (call: string, caption: string, url: string): void => {
+  const look = (call: string, caption: string, url: string, width = 1200, height = 675): void => {
     add({
       turn_id: t2,
       kind: 'tool_start',
@@ -1154,7 +1156,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
         data: {
           engine_id: engine.id,
           caption,
-          items: [{ kind: 'image', url, name: `${call}.png`, width: 1200, height: 675 }],
+          items: [{ kind: 'image', url, name: `${call}.png`, width, height }],
           compare: false,
           step: true,
         },
@@ -1164,7 +1166,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
     add({ turn_id: t2, kind: 'tool_end', data: { call_id: call, ok: true, summary: 'Took a screenshot' } }, SECOND);
   };
   look('s1', 'The boards sequence, two clips on V1', '/media/engine-filmcraft.webp');
-  look('s2', 'The animatic with the title over the city on V2', '/media/engine-cutroom.webp');
+  look('s2', 'The animatic with the title over the city on V2', '/media/landing/shot-filmcraft.webp', 2880, 1800);
   command('f12', 'file.save');
   add({
     turn_id: t2,

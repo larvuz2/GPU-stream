@@ -15,7 +15,11 @@ HyperFrames is HeyGen's open-source video framework (Apache 2.0): a video is a w
 elements carry their times, a browser is stepped through its frames, and FFmpeg encodes them.
 The engine is a machine with its command line, `hyperframes`, and nothing to click. You write
 files and run commands with `engine_exec`; the person watches the composition play in a live
-preview on the engine's Screen.
+preview on the engine's Screen. With no preview open, the Screen shows the work itself: the
+newest picture or video in the project folder, or a waiting page under the engine's name before
+there is one. It never shows commands, so what the person should look at has to be the preview
+or a picture or video in the project folder. Tell progress in the conversation, and never open,
+start, or ask for a terminal window on any engine's screen.
 
 This skill is short on purpose. **How to write a good composition is upstream's own
 knowledge, and it is on the machine**, in the skills that ship with the release the engine
@@ -183,8 +187,9 @@ cd "$(selkies-modal-project)" && hyperframes render first-video --quality draft 
 - **`hyperframes-preview DIR`** starts the live preview of that project and opens it on the
   engine's Screen, where it reloads as you change the files. It prints the address and returns.
   One project is shown at a time: starting it for another project moves the Screen to that
-  one. `hyperframes-preview --stop` closes it. Use this command, not `hyperframes preview`,
-  which starts the preview and shows it nowhere.
+  one. `hyperframes-preview --stop` closes it, and the Screen goes back to the newest picture
+  or video. Use this command, not `hyperframes preview`, which starts the preview and shows it
+  nowhere.
 - **`render`** writes the MP4. `--quality draft` while working, the default (`looks`) to judge
   the look, `delivery` for the final file. With `--quiet` it prints two lines about the machine
   and nothing else when it worked, so the `ffprobe` after it is what says the file is there:
