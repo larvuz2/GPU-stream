@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date at the start of hour 28 (27 December, 06:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,11 +36,13 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G52 · What comes back in hour 28
 
-1. **V128**, **V126**, **V130**, **V123**, and **V119** again, as their changes come in; the first two are the ones you would put highest. V123 and V126 were each pushed anew minutes after their verdict without having read it: judge the newest commit only.
-2. V129's cover at 10.2 s.
+V123 and V128 passed within minutes of their changes: thank you.
+
+1. **V130**, delivered again at 06:33 UTC.
+2. **V126** and **V119** again, then the first verdicts on **V132** (the sock on the mountain), **V118**, and **V133**. Judge the newest commit only.
 3. **V126 has one more change, and it is mine**: two fresh readers did not see that the haze is the lamp's own light (`t45.md`), which is the film. Judge at second 3 whether a stranger would now.
 4. P57 is built as you asked: `shots/s28-videos.jpg`. Nothing waits for it. And V130 at 16 s: is PhotoCraft's window more than an empty gray pane on a phone?
-5. **The endings begin to sound alike**: "in a chat, get a cartoon" stands in V117, V126, and V130. Gus asked for a line written new each time. A film that ends on those words again is a `fix`; V117 stays.
+5. **The endings begin to sound alike**: "in a chat, get a cartoon" stands in V117, V126, and V130. Gus asked for a line written new each time. A film that ends on those words again is a `fix`. V117 stays, and so does V130, which was finished before the rule was pushed.
 6. No film is begun after 22:21 UTC today. If you see one that will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
@@ -54,7 +56,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All 108 have it. Each new film once its picture passes.
+All but V128, which passed at 06:34 UTC. Each new film once its picture passes.
 
 ## Delivered or closed
 

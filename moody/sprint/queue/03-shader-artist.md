@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date at the start of hour 28 (27 December, 06:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,7 +34,7 @@ reads.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and eight have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and ten have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -67,7 +67,7 @@ At its second verdict, next in line behind V113. Do not render it again.
 ## V133 · The plug of the sea
 
 **The next new card**, once V126 is delivered again. Shader film, and a story. `stories-4.md` on `claude/sprint-12-scout`, 2: read its row in all three tables and its part of "what can go wrong" first. A girl finds a plug on a chain in the sand and pulls it, and the whole sea runs out. Frightened, she puts it back and sits on it until the water returns. At night the boats float again, and she sleeps on her plug, on guard.
-**The Moon stands in every wide view, a hand's width farther each time, and nobody looks at it or points at it**; only the grandfather with the blanket does, once, at the end, and says nothing. One number drives the Moon and the water's edge. The plug is large, with a rubber rim and a bead chain, and the first water spins round the hole. Hours pass, or it is a disaster film: her shadow, a sandwich, a crab, the boats; nobody is out on the sand when the sea comes back, and it comes back slowly.
+**The Moon stands in every wide view, a hand's width farther each time, and nobody looks at it or points at it**; only the grandfather with the blanket does, once, at the end, and says nothing. One number drives the Moon and the water's edge. **From the Scout's trial:** the strongest of the four. Show the plug once from below, round, with its ring, and the chain in her fist: one reader took it for a bucket. The grandfather looks from the plug to the Moon. The plug is large, with a rubber rim and a bead chain, and the first water spins round the hole. Hours pass, or it is a disaster film: her shadow, a sandwich, a crab, the boats; nobody is out on the sand when the sea comes back, and it comes back slowly.
 Little or no voice. If a line is wanted, only "Mostly it is the Moon that moves the tide"; L66 checks it. No cat, no rain. Some days from V61, V65, and V126 (night skies), and V128 (a sea). Shows: a film drawn in code. Angle: `question`. To begin with: "What did you believe at six? Describe that belief in a chat ..."
 After this, you know that it is mostly the Moon that takes the sea out and brings it back. Done: `media/V133.mp4` and `media/V133.json` as the sprint's README asks.
 

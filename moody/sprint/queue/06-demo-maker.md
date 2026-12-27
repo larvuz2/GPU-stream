@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date at the start of hour 28 (27 December, 06:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -46,7 +46,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and eight have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and ten have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -79,22 +79,13 @@ Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest 
 
 The second demo to post: "The red arrow is what was missing." Its last line stays. Do not render it again.
 
-## V130 · Sent back, five small changes, and it comes first
+## V130 · Delivered again, waits for its second verdict
 
-`verdicts/V130.md` on `claude/sprint-02-gatekeeper`: "the best proof a demo has had so far". It is the shorter work of the two, and it ranks before V119.
+At 06:33 UTC, with the Gatekeeper's three changes. Go on with V119. Only if it comes back: "In PhotoCraft's Difference, what stayed the same goes black" (L52), and its window at 16 s a second at most, since both of the tester's readers take it for an advertisement (`t45.md`).
 
-1. **The nest is told in the first frame.** Cut the first shot at the general's hat. In the wide pictures and in both photos only twigs show, no heads; the same in both, so that it still goes black. The three heads come up at 17.5 s.
-2. **The address leaves too early.** It comes at the same moment, in a free place, and stays to the last frame.
-3. **"He was guarding a nest"**, not "shading": it is night. In the voice and the caption.
+## V119 · Sent back, three changes, and it comes first
 
-4. **"In PhotoCraft's Difference, what stayed the same goes black"**: only that blend mode does it (L52).
-5. **The window at 16 s** reads as an advertisement to both of the tester's readers (`t45.md`), as Blender's did in V119: a second at most, and large enough to see what is in it. "Type your guess" stopped both: a guess about what? For example "What moved while you slept? Describe the culprit in a chat ...", with an ending of its own.
-
-If time is left: the two prints from 4 to 8.5 s twice as large. 9 to 11 s, the two pictures one over the other, is mud to both readers: slide the one across more slowly.
-
-## V119 · Sent back, three changes, after V130
-
-`verdicts/V119.md`, same branch. "The end is the best thing here." Start with the second change.
+`verdicts/V119.md` on `claude/sprint-02-gatekeeper`. "The end is the best thing here." Start with the second change.
 
 1. **Hold back the thing**: until 10.4 s it stands below the picture's edge, and the shadow is large. "Is that either one?" is asked from the view of 12.0 s, where it is neither.
 2. **It vanishes in the second cut**, from 18.7 to 20.0 s, the moment that explains the film. It stands still on the table, and the waste leaves the way each outline was pushed. Render into an empty folder: old pictures may have been used again. That takes about 25 minutes, so start it early.

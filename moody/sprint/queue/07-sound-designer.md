@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date at the start of hour 28 (27 December, 06:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,7 +18,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S34 · What passes next
 
-V117, V127, and V129 are final. No passed film waits. Then each new film once its picture passes: **V128** (its surf is noise: use a recorded sea if you have one), **V126** (harp, music box, and strings by its maker), **V130**, **V123**, **V119**. All five are at a `fix`, so nothing can have passed when you start. Look once after 25 minutes and once more after 40; if nothing has passed, three lines and stop.
+V123 is final, three minutes after its verdict: thank you. **V128 has passed (06:34 UTC) and comes first**: its surf is noise, so use a recorded sea if you have one, and its file has 0.3 MB to spare under the 12. Then, as they pass: **V130**, **V126** (harp, music box, and strings by its maker), **V119**, **V132**, **V118**, **V133**. Look once after 25 minutes; if nothing has passed, three lines and stop.
 
 ## S29 · Real instruments, from now on
 

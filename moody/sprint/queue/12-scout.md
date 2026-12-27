@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date at the start of hour 28 (27 December, 06:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,7 +17,7 @@ of the last hour were not seen.
 
 ## K34 · Done
 
-Four stories within six minutes, with the reasons and what was left out. Three are cards: the sock (V132), the plug (V133), and the wardrobe (V134). The night that is darned rests, for the reason you give yourself. If nothing else is open, three lines and stop: the makers have more stories now than hours.
+Four stories within six minutes, and then twelve readers, whose answers are in the cards. Three are cards: the sock (V132), the plug (V133), and the wardrobe (V134). The night that is darned rests, for the reason you give yourself. If nothing else is open, three lines and stop: the makers have more stories now than hours.
 
 ## K31 · Done
 

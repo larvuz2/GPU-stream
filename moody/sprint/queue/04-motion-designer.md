@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date at the start of hour 28 (27 December, 06:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 28 (27 December, 06:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and eight have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and ten have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -50,27 +50,21 @@ Among the first ten, with its final sound. The gap beside the trunk stays as it 
 
 At its second verdict, among the first fifteen: all changes were made within minutes. The Sound designer has it now. Do not render it again.
 
-## V123 · Sent back, two changes left, and it comes first
+## V123 · Passed and final
 
-`verdicts/V123.md` on `claude/sprint-02-gatekeeper`. The inside of the fingertip "is the film"; crew, tent, and invitation stay. Your render of 05:59 UTC settled the wrinkles; two are open:
-
-1. **The hand lies in the water while the message runs**, from 4.8 to 6.7 s: cut the front of the tub open, or make it glass, and let the letter run down the arm to it. At "Out of the water" the hand comes up, dripping, and the letter stops. Now the picture contradicts the sentence.
-2. **From 14.9 to 16.5 s the foam hangs in the air**, with wall and forearm under it: water below it, or no foam.
-
-Two readers retell it whole and enjoy it (`t45.md`), and both stop at "Describe **yours**". Since the end is open anyway: name the thing, for example "Describe your hiccups in a chat", and keep "Out comes a cartoon", which is your own. The title "on purpose" says more than L62 does; the post beside it will say "It is your nerves that wrinkle your fingers".
-
-A wish: the belly's picture at 3.5 s 60 pixels lower, clear of its caption.
+Three minutes after your push, and "one never looks at wet fingers the same way again". Do not render it again; T45's note on its last line is settled by that.
 
 ## V132 · The sock on the mountain
 
-**The next new card**, once V123 is delivered again. Paper theater, and a story. `stories-4.md` on `claude/sprint-12-scout`, 1: read its row in all three tables and its part of "what can go wrong" first. A climber hangs on an icy wall, on the way to a peak where nobody has ever been, and a wet red sock lands on his face. The second comes from above. Then a shirt, long underpants, a bed sheet, each a new joke and each larger. He plants his flag, and an old woman takes it down and pegs it on her washing line.
+**The next new card.** Paper theater, and a story. `stories-4.md` on `claude/sprint-12-scout`, 1: read its row in all three tables and its part of "what can go wrong" first. A climber hangs on an icy wall, on the way to a peak where nobody has ever been, and a wet red sock lands on his face. The second comes from above. Then a shirt, long underpants, a bed sheet, each a new joke and each larger. He plants his flag, and an old woman takes it down and pegs it on her washing line.
+**From the Scout's trial on twelve readers ("What the trial changed"):** everybody thinks of somebody's laundry at once, so that is no secret to keep. Be on the top by second 15; the meadow, the cow, and the flag on the line are the surprise, and need the time. Leave the smoke out until the shirt has come.
 **We stand on the wrong side of the mountain until the last five seconds**: no view from above, no meadow, no bell. Behind the peak, in every wide view, a thread of smoke that one takes for a cloud; the wind blows from the peak toward him in every picture. He is brave and no fool, she is glad of the visit and pours him a cup. The flag is no country's. No cat, no sheep. Little or no voice. Shows: the style it is made in. Angle: `question`. For example: "Lost a sock? Describe its escape in a chat: back comes a cartoon."
 After this, you know that a summit has two sides, and one of them may be a garden. Done: `media/V132.mp4` and `media/V132.json` as the sprint's README asks.
 
 ## V134 · It will not go through
 
-Shadow play, after V132. `stories-4.md`, 3: the same reading first. A wardrobe is stuck in a doorway. He pushes; so does she, on the other side, because he wants it out and she wants it in, and each believes the other is helping. In the gap under it, from the first picture, stand two shoes that are not his, and nobody lights them or frames them. Three pushes, each another idea, and no fourth. Both worn out, he opens its door and she its back, and they look at each other through the coats. From then on it is the door.
-She is no nag and he is no brute. Cut the house open once, for the last picture. Some days from V127, V116, and V48. Shows: the style it is made in. Angle: `callback`. For example: "What got stuck in your doorway? Describe the struggle in a chat ..."
+Shadow play, after V132. `stories-4.md`, 3: the same reading first. A wardrobe is stuck in a doorway. He pushes; so does she, on the other side, because he wants it out and she wants it in, and each believes the other is helping. In the gap under it stand two shoes that are not his, and nobody lights them or frames them. Three pushes, each another idea, and no fourth. Both worn out, he opens its door and she its back, and they look at each other through the coats. From then on it is the door.
+**All readers of the trial saw only a fight.** So show before the first push why each pushes: a pale patch on his wall where it stood, an empty place in her room, his thumbs-up to the wardrobe when it moves. The shoes come with the second push, and the last picture is the two of them using it as a door. She is no nag and he is no brute. Cut the house open once, for the last picture. Some days from V127, V116, and V48. Shows: the style it is made in. Angle: `callback`. For example: "What got stuck in your doorway? Describe the struggle in a chat ..."
 After this, you know where to look when something will not move: on the other side. Done: `media/V134.mp4` and `media/V134.json` as the sprint's README asks.
 
 ## V106 · A strip with only one side
@@ -81,7 +75,7 @@ After this, you can make a ring with only one side. Done: `media/V106.mp4` and `
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V89**, **V97**, **V101**, **V108**, **V116**, **V120**, and **V127**. Twenty-eight of twelve. V120's slipper in the sea is "the best joke of the film", and it was made of a still second. Do not render any of them again. V101's fists can be laid beside the viewer's own: that was the point. V87 is the best paper theater of the sprint, place 11.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V89**, **V97**, **V101**, **V108**, **V116**, **V120**, **V123**, and **V127**. Twenty-nine of twelve. V120's slipper in the sea is "the best joke of the film", and it was made of a still second. Do not render any of them again. V101's fists can be laid beside the viewer's own: that was the point. V87 is the best paper theater of the sprint, place 11.
 - **V47**, **V15**, and **V22**: dropped. The chart story came back as V89, and passed.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.
