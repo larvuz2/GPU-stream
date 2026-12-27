@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "starts": "2026-12-26T02:21:00Z",
   "ends": "2026-12-28T02:21:00Z",
   "repository": "https://github.com/larvuz2/GPU-stream",
