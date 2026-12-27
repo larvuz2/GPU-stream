@@ -436,7 +436,7 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - It is the funniest of them, and one sees what the tool does because it goes too far. It stands behind V104 only for its first second, which is a calm face. I placed it from its own frames and my notes on the others.
 - **Keep apart:** V165 a week from V131 and V143, which also mend or change a photograph.
 
-## Changed on 27 December at 17:39 UTC
+## Changed on 27 December at 17:38 UTC
 
 **V167 has passed (too hot, too cold) and stands first in line, before V164.** The fifteen stay as they are.
 
