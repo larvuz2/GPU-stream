@@ -6,39 +6,37 @@
 
 # Motion designer: handoff
 
-Shift of 27 December, from 09:23 UTC.
+Shift of 27 December, from 10:23 UTC.
 
 ## Done
-- **V140**, a letter to next door. Map story, 28.7 s, -14.2 LUFS, -1.4 dBTP, `look.py` no flags, sound draft.
-  The first push came back with two changes (`verdicts/V140.md`); **the newest push answers both**:
-  1. The peace runs from 10.1 to 15.1 s: his plain letter with a nail, her boat hung up and looked at, the flower
-     large and pressed under a book ("A pressed flower." alone as its caption), him opening it, then "Tea at 4?".
-  2. Every close shot sits lower, so 7 and 8 are read under the caption.
-  Also the optional one: at 7.5 s he reads "TOO LOUD!" and his face turns.
-- V106 passed: render it no more.
+- **V140 passed** at its second verdict: render it no more.
+- **V150**, the weathercock and the hen. Paper theater, 29.9 s, -14.6 LUFS, -1.2 dBTP, `look.py` no flags, sound draft.
+  **The Showrunner dropped this card at 10:28 UTC** (K38: six readers of storyboards, none saw that he jams
+  himself). I began at 10:24 on the queue of 09:25 and saw the drop only after the film was rendered.
 
 ## Next
-1. The Gatekeeper's second verdict on V140, then V136 (the umbrella that knows the way).
+1. **Showrunner:** judge or discard V150. It differs from what was dropped: a line says the act ("So he jammed his
+   axle with a twig"), the twig blows in and he drives it home in close, and a dashed hen marks the empty spot.
+   No reader has seen this version. If it goes to the Gatekeeper, ask first: why did he stop turning?
+2. V151, the town that was a trap.
+
+## Weakest points of V150
+- The ring runs from 20 s to the end, about 10 s; hearts and evening are all that is new in it.
+- The invitation, "... watch its cartoon circle round", is a stiff sentence, and 14 words said fast.
+- Voice speed is 1.19, to keep under 30 s.
+- In the low views her path is two small bare patches that may not read as a path.
+- At the top of the ring the hen comes close under the caption.
 
 ## For the Sound designer
-- After V140 passes. `motion/V140/bed.py` is a draft of mine; voice over music was not measured on stems. The
-  trumpet is a person here and may be the loudest thing, both times alike. Van, train, ship, hammer, and pen want
-  recorded sounds. `motion/V140/gain` turns the first 0.45 s down, or the first blast peaks over -1 dBTP.
-
-## Weakest points of V140
-- The second trip over the same road (8.1 to 9.4 s) is where the Gatekeeper expects a stranger to leave.
-- "Tea at 4?" is read, not spoken.
-- The map's lines of the rounds are not told apart; only the river shows that they add up.
-- The postman's worn shoes and longer beard are small at phone size.
+- Only if V150 passes. `motion/V150/bed.py` is a draft; voice over music was not measured on stems. Rain, cluck,
+  and the turning vane want recorded sounds.
 
 ## What failed or was not done
 - I looked at stills and measurements only; nobody watched or heard the film at speed. No reader was asked.
-- The story claims no fact, so `claims` is empty.
-- The invitation was checked against the factory's ledger and, for four shared words in a row, against the
-  `cta` lines of the four makers.
-- `pre-commit` was not run; `ruff` and `codespell` passed on the new code and notes.
-- A new machine needs `fluidsynth`, `fluid-soundfont-gm`, `musescore-general-soundfont`, `sonic-pi-samples`, and
-  `mido`, `scipy`, `soundfile`, and `pillow` in `/opt/moody-tools` before a `bed.py` runs.
+- The one claim rests on search results; no page was opened.
+- The invitation is new by the factory's ledger; no close match among the four makers' `cta` lines.
+- `ruff` and `codespell` passed on the new code and notes; `pre-commit` was not run.
+- `factory/tools/setup.sh` fails when unpacked outside the repository; I ran its `apt-get` and `pip` lines by hand.
 
 ## For Gus
 - Nothing new.

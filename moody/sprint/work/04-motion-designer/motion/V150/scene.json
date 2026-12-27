@@ -1,0 +1,285 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 0.35,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "weathercock",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The weathercock and the hen"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "yard",
+   "kind": "yard",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "wind1": {
+     "word": "wind",
+     "nth": 0,
+     "off": 0
+    },
+    "was1": {
+     "word": "was",
+     "nth": 0,
+     "off": 0
+    },
+    "again": {
+     "word": "again",
+     "nth": 0,
+     "off": 0
+    },
+    "was2": {
+     "word": "was",
+     "nth": 1,
+     "off": 0
+    },
+    "storm": {
+     "word": "storm",
+     "nth": 0,
+     "off": 0
+    },
+    "jammed": {
+     "word": "jammed",
+     "nth": 0,
+     "off": 0
+    },
+    "held": {
+     "word": "held",
+     "nth": 0,
+     "off": 0
+    },
+    "gone": {
+     "word": "gone",
+     "nth": 0,
+     "off": 0
+    },
+    "waited": {
+     "word": "waited",
+     "nth": 0,
+     "off": 0
+    },
+    "rain": {
+     "word": "rain",
+     "nth": 0,
+     "off": 0
+    },
+    "cluck": {
+     "word": "cluck",
+     "nth": 0,
+     "off": 0
+    },
+    "spat": {
+     "word": "spat",
+     "nth": 0,
+     "off": 0
+    },
+    "path": {
+     "word": "saw",
+     "nth": 0,
+     "off": 0
+    },
+    "keep": {
+     "word": "keep",
+     "nth": 0,
+     "off": 0
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "the",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "A tin rooster loved a hen."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "the",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "again",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "The wind turned him. There she was!"
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "again",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "then",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Again! There she was!"
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "so",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Then came a storm. He could lose her!"
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "he",
+    "nth": 2,
+    "off": -5
+   },
+   "text": "So he jammed his axle with a twig."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 2,
+    "off": -2
+   },
+   "until": {
+    "word": "he",
+    "nth": 3,
+    "off": -5
+   },
+   "text": "He held still. And she was gone."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 3,
+    "off": -2
+   },
+   "until": {
+    "word": "then",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "He waited, even in the rain."
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "he",
+    "nth": 4,
+    "off": -5
+   },
+   "text": "Then, behind him: cluck!"
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 4,
+    "off": -2
+   },
+   "until": {
+    "word": "weathercock",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "He spat out the twig, and saw her path."
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "at": {
+    "word": "weathercock",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "keep",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "A weathercock faces the wind."
+  },
+  {
+   "id": "c10",
+   "kind": "caption",
+   "at": {
+    "word": "keep",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Keep missing somebody? Type that day into a chat and watch its cartoon circle round."
+  },
+  {
+   "id": "c11",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}
