@@ -163,3 +163,10 @@ koto, oboe, viola, flute.
 | V124 | the maker's: upright bass, pizzicato, clarinet, harp, slow strings, bassoon, celesta; cabasa pages | 12 dB, 1 of 33 (3 dB at 21.5 s, the half second the voice starts in) | final |
 | V135 | the maker's: clarinet, pizzicato, tuba, celesta, harp, music box, slow strings; sung vowels | 13 dB, 2 of 26 (2 dB at 21.5 s, the third tuba note; 5 dB or so at 23.5 s, the plucks) | final |
 | V141 | the maker's: upright bass, pizzicato, clarinet, bassoon, celesta, harp, slow strings; recorded drums, shore, muted trumpet | 13 dB, 0 of 8 | final |
+
+## Added in shift 33
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V140 | the maker's: trumpet, pizzicato, accordion, celesta, bassoon, trombone, marimba, harp, slow strings, clarinet; flute, tuba, and drum strikes added | 10 dB, 2 of 36 (the door at 3.0 s, 5 dB; the second trumpet blast at 22.0 s, 2 dB) | final |
+| V142 | the maker's: muted trumpet, celesta, harp, pan flute, pizzicato, bassoon, drum kit; woodblock and claves added | 12 dB, 0 of 28 | final |

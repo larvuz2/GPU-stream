@@ -6,7 +6,7 @@
 
 # Sound designer handoff
 
-Shift 32, 2026-12-27 (from about 09:24 UTC). Verdicts read at about 09:58 UTC, V141's included.
+Shift 33, 2026-12-27 (from about 10:25 UTC). Verdicts and branches read at about 10:42 UTC.
 
 ## Done
 
@@ -15,33 +15,36 @@ Every earlier pass already had its final sound.
 
 | Card | From | LUFS / dBTP | What changed from the draft |
 | --- | --- | --- | --- |
-| V122 | `7a0b763c` | -14.0 / -2.0 | the maker's own sound, the knocks 8 dB up wherever nobody speaks (peaks -5 dBFS, were -13); nothing added, so the one-knock claim holds |
-| V124 | `7325f723` | -14.1 / -2.1 | one flutter for each page (short cabasa strokes; no paper is recorded here), the same at both places; bongo and triangle for the electronic samples |
-| V141 | `dd53889b` | -14.2 / -2.3 | splash, wood, goose (muted trumpet), wave, and chair creak on the maker's seconds in place of swooshes and electronic samples; the music held down around the creak |
-| V135 | `d4fdef39` | -14.2 / -2.6 | recorded steps, sung "oh"s, and woodblock for the synthesized ones; the tuba and plucked jokes laid over the ducking |
+| V140 | `0f90a674` | -14.3 / -3.3 | both trumpet blasts at one level, over the rest of the music; the hammer alone, with the music silent; a door, engine, and horn for the van, chuffs and a whistle for the train, shore and tuba for the ship, a guiro for the pen, in place of the snaps and swooshes |
+| V142 | `5d7e7222` | -14.4 / -2.3 | a woodblock knock and creak at each turn; the first laugh again from the cook at 21.65 s; a tick as the nail gives way; music and effects off after the kitchen goes dark |
 
-V135: the third tuba note runs into the line at 21.8 s, so the voice stands only 2 dB over that half second. The note
-is the joke, and the line's place follows its burned-in caption.
+- V140: the second blast runs under "your wall?", where the voice stands 2 dB over the rest. The trumpet is a person
+  there and may be loud.
+- V142: the verdict asked for a second of near silence. It is under half a second (2.45 to 2.75 s), since the line
+  runs to 2.7 s and the king stamps from 3.0 s.
 
 ## Next
 
-1. Whatever passes next without final sound; V142 was at `fix`.
+1. Whatever passes next without final sound: V138 was at `fix` with no second render; V148 is not delivered.
+2. V131, if its one caption is rendered again and passed: lay the finished mix under it (queue, S38).
 
 ## Learned
 
-- A machine here: `python3 moody/sprint/tools/setup.py`, then the factory's `tools/setup.sh` from a `git archive` of
-  the folders the queue names. It ends on the place recordings' 403, after the instruments are in.
-- `deliver.py` reads the maker's branch in its own repository: run it with `GIT_DIR` set to the light clone's `.git`.
+- `scorecheck.py` takes the bed first, then the voice. Swapped, every margin reads as a failure.
+- ffmpeg's AAC noise substitution put one spike 3 dB over the rest on V140; `makeroom.ENCODER` turns it off.
+- `ln -s <light clone> /tmp/sprint`: the mix tools read that path.
+- `cutroom motion time` needs to run from the seat's folder with relative paths.
+- The local branch of a fresh machine is an old copy: `git checkout -B` it from `origin` before committing.
 
 ## For the Gatekeeper
 
-V122, V124, V135, and V141 are final.
+V140 and V142 are final.
 
 ## Not checked
 
-Nobody has heard any of the four. No new contact sheet, as the pictures are bit for bit the passed ones. Whether V122's
-2.2 ms knock reads as wood, whether its hum is pleasant, and whether V141's goose and creak read as such, needs an ear. V122's voice margin was not measured apart.
-`ruff check` and `codespell` passed on `tools/`; `pre-commit` did not run.
+Nobody has heard either. No new contact sheet of the final files, as their pictures are bit for bit the passed ones.
+Whether the van, train, ship, and pen read as such, and whether V142's cook sounds like the first laugh, needs an ear.
+`pre-commit` passed on the changed tools and notes; `ruff check` on `tools/`, `codespell` on the new `.json` files.
 
 ## For Gus
 
