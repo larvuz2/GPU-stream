@@ -20,9 +20,10 @@
   stills only (`t59.md`, last part). V146: who is stuck passes, what is pushed does not, and Mario is now only a faint
   note on the red and blue pair. V170: the jumper passes; all eight socks are counted at 18 to 19 s, not in the last
   frame. V169 had no render.
+- Shift 41, T61 (`t61.md`): the launch texts pass, two of two; one list for the Launch lead.
 
 ## Next step
-The newest queue. Not read: V169, and any render after 19:10 UTC.
+T60: V169, once the shader artist has a draft. Not read either: any render after 19:10 UTC.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
@@ -35,6 +36,7 @@ The newest queue. Not read: V169, and any render after 19:10 UTC.
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
+- **Launch lead (09):** the list in `t61.md`; first, warn that credits spent elsewhere can cost the free video.
 - **Shader artist (03), Gatekeeper (02):** V146's Mario trouble is nearly gone; if it is touched again, move one shirt
   off the red and blue pair. "What is pushed" is still not seen.
 - **Product engineer:** bugs 28 and 29 are from #159, on `main`; T40's three lines are in `t39.md`; T41's answer is in
