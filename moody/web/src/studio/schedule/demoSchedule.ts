@@ -9,8 +9,9 @@
  * and a paused weekly reading, with four runs behind them (posted, made a file, needs you, missed).
  * Every action works on this fixture: run now writes the run's turn into the project's log, which
  * finishes a few seconds later, and each change writes a `schedule` event, as the control plane does.
- * `?demo=schedule-empty` has none, and `?demo=schedule-ask` has none until the person says yes to the
- * card its last turn waits on. The times are kept in the browser's time zone, so what is said of
+ * `?demo=schedule-empty` has none, and `?demo=schedule-ask` and `?demo=schedule-series` have none until
+ * the person says yes to the card their last turn waits on: one repeating task in the first, and a
+ * series of eight posts, each made to run once, in the second. The times are kept in the browser's time zone, so what is said of
  * them reads naturally wherever the demo is looked at.
  * @module
  */
@@ -24,6 +25,7 @@ import {
   type ScheduleData,
   type Social,
   type Task,
+  type TaskAsked,
   type TaskFields,
   type TaskSocial,
   type WeekDay,
@@ -61,7 +63,7 @@ export interface DemoSchedule {
   update: (taskId: string, changes: TaskFields) => Task;
   run: (taskId: string) => Task;
   remove: (taskId: string) => void;
-  /** The turn that asks to activate a task, in the scene that shows its card, or `null`. */
+  /** The turn that asks to activate a task or a series, in the scenes that show its card, or `null`. */
   asking: Script | null;
 }
 
@@ -171,10 +173,11 @@ export function demoSchedule(scene: string | null, opened: number, around: DemoS
     action: ScheduleData['action'],
     one: Task,
     ran: Run | null = null,
+    turnId: string | null = ran?.turn_id ?? null,
   ): Scheduled => ({
     at,
     event: {
-      turn_id: ran === null ? null : ran.turn_id,
+      turn_id: turnId,
       kind: 'schedule',
       data: {
         action,
@@ -308,9 +311,46 @@ export function demoSchedule(scene: string | null, opened: number, around: DemoS
     ]);
   }
 
-  /** @returns The turn that waits on the card of a task, which is made once the person says yes. */
+  /**
+   * A turn that waits on a card, whose tasks are made once the person says yes.
+   *
+   * @param turnId The turn.
+   * @param request What the person asked for.
+   * @param title The approval's title.
+   * @param asked What the card asks about.
+   * @param toMake The tasks a yes makes.
+   * @param said What the agent says after a yes.
+   * @returns The script.
+   */
+  const waiting = (turnId: string, request: string, title: string, asked: TaskAsked, toMake: Task[], said: string): Script => {
+    const says = (at: number, text: string): Scheduled => ({ at, event: { turn_id: turnId, kind: 'text', data: { text } } });
+    return {
+      events: [{ at: opened, event: { turn_id: turnId, kind: 'user_message', data: { text: request } } }],
+      pause: {
+        turn: turnId,
+        at: opened + SECOND,
+        approval: {
+          approval_id: `${turnId}-approval`,
+          tool: 'schedule',
+          title,
+          detail: asked.summary,
+          always: false,
+          task: asked,
+        },
+        resume: (decision, start) => {
+          const end: Scheduled = { at: start + 2 * SECOND, event: { turn_id: turnId, kind: 'turn_end', data: {} } };
+          if (decision === 'deny') {
+            return { events: [says(start + SECOND, 'Nothing was set up. Tell me if you want it another way.'), end] };
+          }
+          tasks = [...tasks, ...toMake];
+          return { events: [...toMake.map((one) => event(start, 'created', one, null, turnId)), says(start + SECOND, said), end] };
+        },
+      },
+    };
+  };
+
+  /** @returns The turn that waits on the card of a repeating task. */
   const askingTurn = (): Script => {
-    const turnId = 'demo-ask-clips';
     const often: Repeats = { every: 'hour', interval: 4 };
     const clips = task(
       'demo-task-queue',
@@ -320,45 +360,68 @@ export function demoSchedule(scene: string | null, opened: number, around: DemoS
         'Post nothing. End with one line that says how many were added, or that there was nothing new.',
       { repeats: often, repeats_text: repeatsText(often), next_run_at: stamp(nextOf(often, opened)), created_at: stamp(opened) },
     );
-    const says = (at: number, text: string): Scheduled => ({ at, event: { turn_id: turnId, kind: 'text', data: { text } } });
-    return {
-      events: [
-        {
-          at: opened,
-          event: { turn_id: turnId, kind: 'user_message', data: { text: 'Keep my posting queue full. Look for new clips a few times a day.' } },
-        },
-      ],
-      pause: {
-        turn: turnId,
-        at: opened + SECOND,
-        approval: {
-          approval_id: 'demo-ask-clips-approval',
-          tool: 'schedule',
-          title: `Scheduling a task: ${clips.title}`,
-          detail: 'I look for new clips in your library and add them to your posting queue. I never post them myself.',
-          always: false,
-          task: {
-            action: 'create',
-            title: clips.title,
-            summary: 'I look for new clips in your library and add them to your posting queue. I never post them myself.',
-            repeats_text: clips.repeats_text,
-            next_run_at: clips.next_run_at,
-            timezone: clips.timezone,
-            may_post: [],
-            may_make_video: false,
-            instructions: clips.instructions,
-          },
-        },
-        resume: (decision, start) => {
-          const end: Scheduled = { at: start + 2 * SECOND, event: { turn_id: turnId, kind: 'turn_end', data: {} } };
-          if (decision === 'deny') {
-            return { events: [says(start + SECOND, 'Nothing was set up. Tell me if you want it another way.'), end] };
-          }
-          tasks = [...tasks, clips];
-          return { events: [event(start, 'created', clips), says(start + SECOND, 'It is on. I will tell you here when I add something.'), end] };
-        },
+    return waiting(
+      'demo-ask-clips',
+      'Keep my posting queue full. Look for new clips a few times a day.',
+      `Scheduling a task: ${clips.title}`,
+      {
+        action: 'create',
+        title: clips.title,
+        summary: 'I look for new clips in your library and add them to your posting queue. I never post them myself.',
+        repeats_text: clips.repeats_text,
+        next_run_at: clips.next_run_at,
+        timezone: clips.timezone,
+        may_post: [],
+        may_make_video: false,
+        instructions: clips.instructions,
       },
-    };
+      [clips],
+      'It is on. I will tell you here when I add something.',
+    );
+  };
+
+  /** @returns The turn that waits on the one card of eight posts, one an hour at a different minute each. */
+  const seriesTurn = (): Script => {
+    const may = around.socials(project).map(taskSocial);
+    const hour = Math.ceil(opened / HOUR) * HOUR;
+    const posts: readonly [string, number][] = [
+      ['Lantern walk', 23],
+      ['Paper boats', 51],
+      ['The last tram home', 7],
+      ['Rooftop garden at dawn, and the cat that would not move', 38],
+      ['Snow on the harbor', 14],
+      ['The clockmaker’s desk', 46],
+      ['Kite over the dunes', 2],
+      ['Night market', 29],
+    ];
+    const series = posts.map(([name, minute], index) =>
+      task(
+        `demo-task-series-${String(index + 1)}`,
+        name,
+        `Post the clip “${name}” to TikTok and X with a one-line caption, and leave both links here.`,
+        { may_post: may, next_run_at: stamp(hour + index * HOUR + minute * MINUTE), created_at: stamp(opened) },
+      ),
+    );
+    const runs = series.map((one) => ({ title: one.title, next_run_at: one.next_run_at ?? stamp(hour), instructions: one.instructions }));
+    return waiting(
+      'demo-ask-series',
+      'Post my eight new clips, one an hour, at a different minute each time.',
+      `Scheduling ${String(series.length)} tasks`,
+      {
+        action: 'create',
+        title: 'Eight new clips',
+        summary: 'I post your eight new clips to TikTok and X, one an hour, each at a different minute.',
+        repeats_text: null,
+        next_run_at: runs[0]?.next_run_at ?? null,
+        timezone: zone,
+        may_post: may,
+        may_make_video: false,
+        instructions: '',
+        runs,
+      },
+      series,
+      'All eight are on. I will leave each link here as it goes out.',
+    );
   };
 
   /** Ends the runs whose time has come. */
@@ -431,7 +494,7 @@ export function demoSchedule(scene: string | null, opened: number, around: DemoS
   const activeCount = (): number => tasks.filter((one) => one.status === 'active').length;
 
   return {
-    asking: scene === 'schedule-ask' ? askingTurn() : null,
+    asking: scene === 'schedule-ask' ? askingTurn() : scene === 'schedule-series' ? seriesTurn() : null,
     list: (projectId) => {
       settle();
       const mine = tasks.filter((one) => projectId === null || one.project_id === projectId);

@@ -1356,7 +1356,7 @@ function Entry({
         <ScheduledLine entry={item.key} taskId={item.taskId} title={item.title} dueAt={item.dueAt} text={item.text} />
       );
     case 'scheduleCard':
-      return <ScheduledCard task={item.task} />;
+      return <ScheduledCard tasks={item.tasks} />;
     case 'agent':
       return (
         <AgentRow first={item.first}>

@@ -27,6 +27,20 @@ A task ends on one thing the person would recognize: the post is up, the cut is 
 the report is written. Two outcomes on different days are two tasks. Steps of one outcome are
 one task.
 
+## A flow is agreed once
+
+The person says yes to a flow, never to each post in it, and never twice.
+
+- **Posting from a folder or a queue on a rhythm** is ONE repeating task. Each run takes the next
+  item not yet posted (say where it looks to know which those are) and says what to do when none
+  is left: post nothing, and report that the queue is empty. Where they want no fixed minute, set
+  `vary_minutes` in `repeats`.
+- **A set of things, each with its own text and hour,** is ONE `create` with `tasks`, one item for
+  each. `may_post` and `may_make_video` beside it hold for all of them.
+
+Never make one `create` per post. Their yes to a flow is a yes to its posts, so do not ask again
+in words either.
+
 ## Choosing the hour
 
 The hour is theirs. Ask it, or take what their words settle, in their time zone, and say it back
@@ -55,7 +69,8 @@ it, say so when you set it up, since a run cannot ask.
 ## What the person reads
 
 Setting up a task that repeats, posts, or makes video shows the person a card that asks them to
-activate it. Two fields of yours are on it, and neither is for the run:
+activate it, except a post at a set time where they already always allow posting. Two fields of
+yours are on it, and neither is for the run:
 
 - **`title`** is the name it has in their list: three to six plain words for the outcome, "New
   videos for the queue". Not the steps, the service, or the hour.

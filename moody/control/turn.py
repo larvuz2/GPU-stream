@@ -452,6 +452,9 @@ class Host(Protocol):
     def expected_seconds(self, turn: Any, name: str, arguments: dict[str, Any]) -> int | None:
         """How long a call usually takes, where that was measured, for its `tool_start`; nothing where it was not."""
 
+    def call_written(self, turn: Any, message: str, name: str, arguments: dict[str, Any]) -> None:
+        """A call of the agent's own as its reply has it, heard before the reply's calls are asked about."""
+
     def approved(
         self, turn: Any, name: str, arguments: dict[str, Any], agent_id: str | None
     ) -> tuple[bool, str]:
@@ -1474,7 +1477,13 @@ class BaseTurn:
     # Calls of one message that build on each other (the module's docblock)
 
     def link(self, message: str, agent_id: str | None, call_id: str, name: str, arguments: dict[str, Any]) -> None:
-        """Note a call as its message has it, in the order written, with the earlier ones it has to wait for (`Link.after`)."""
+        """Note a call as its message has it, in the order written, with the earlier ones it has to wait for (`Link.after`).
+
+        The agent hears of each of its own calls here (`Host.call_written`), so it
+        knows what else a reply asks for before the first of them runs.
+        """
+        if agent_id is None:
+            self.host.call_written(self.turn, message, name, arguments)
         takes, keeps = self.host.builds(name, arguments)
         if call_id in self.links or not (takes or keeps):
             return

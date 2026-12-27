@@ -58,6 +58,8 @@
 
   .sched-ask-lines {
     display: grid;
+    /* A track of its own minimum would grow to a series' longest title instead of cutting it. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.4rem;
     margin-top: 0.8rem;
     color: var(--color-muted);
@@ -77,6 +79,60 @@
     flex: none;
     margin-top: 0.15rem;
     color: var(--color-faint);
+  }
+
+  .sched-ask-series {
+    flex: 1;
+    min-width: 0;
+    padding-bottom: 0.3rem;
+  }
+
+  .sched-ask-runs {
+    margin-top: 0.3rem;
+  }
+
+  .sched-ask-runs > li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-block: 0.1rem;
+  }
+
+  .sched-ask-run-title {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sched-ask-run-time {
+    flex: none;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .sched-ask-all {
+    margin-top: 0.2rem;
+    border-radius: 0.3rem;
+    color: var(--color-faint);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .sched-ask-all:hover {
+    color: var(--color-fg);
+  }
+
+  .sched-ask-told-run + .sched-ask-told-run {
+    margin-top: 0.6rem;
+  }
+
+  .sched-ask-told-title {
+    color: var(--color-soft);
+    font-weight: 500;
   }
 
   .sched-ask-fold {

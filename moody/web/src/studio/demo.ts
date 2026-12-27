@@ -176,7 +176,8 @@
  *
  * Scheduled tasks are on: the film has three, four runs, and their lines in the conversation
  * (`schedule/demoSchedule.ts`). `?demo=schedule` opens them in full, `?demo=schedule-new` the form of
- * a new one, `?demo=schedule-ask` the card that asks to activate one, and `?demo=schedule-empty` has none.
+ * a new one, `?demo=schedule-ask` the card that asks to activate one, `?demo=schedule-series` the one
+ * card that asks to activate eight posts, and `?demo=schedule-empty` has none.
  *
  * Ad accounts are off, as on a server without the ads service, in every scene but those whose name
  * starts with `ads`, where the server connects Meta Ads and Google Ads through Pipeboard and ads are
@@ -3199,7 +3200,12 @@ export function createDemoControlPlane(
   }
 
   if (!scene || scene.startsWith('schedule')) {
-    socials.set('demo-film', [hostedAccount('tiktok', 'demo-social-tiktok-0', new Date(opened - 9 * DAY).toISOString())]);
+    const connected = new Date(opened - 9 * DAY).toISOString();
+    socials.set('demo-film', [
+      hostedAccount('tiktok', 'demo-social-tiktok-0', connected),
+      // The series posts to two networks.
+      ...(scene === 'schedule-series' ? [hostedAccount('x', 'demo-social-x-0', connected)] : []),
+    ]);
   }
   const scheduleDesk = demoSchedule(scene, opened, {
     projectName: (projectId) => find(projectId).name,

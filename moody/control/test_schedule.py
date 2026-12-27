@@ -472,3 +472,154 @@ def mailed(there: SimpleNamespace) -> ScriptedResend:
     there.sessions.config = dataclasses.replace(there.sessions.config, resend_key=RESEND_KEY, mail_from="Moody <moody@example.test>")
     there.sessions.resend = mail.Resend(RESEND_KEY, transport=resend.transport)
     return resend
+
+
+# A varying minute
+
+
+HOUR = {"every": "hour", "interval": 1, "vary_minutes": 59}
+
+
+@pytest.fixture
+def drawing(monkeypatch) -> list[tuple[int, int]]:
+    """Every draw of a minute takes the earliest one left open, and is listed with its bounds."""
+    drawn: list[tuple[int, int]] = []
+
+    def pick(least: int, most: int) -> int:
+        drawn.append((least, most))
+        return least
+
+    monkeypatch.setattr(schedule, "pick_minute", pick)
+    return drawn
+
+
+@pytest.fixture
+def latest(monkeypatch) -> None:
+    """Every draw of a minute takes the last one."""
+    monkeypatch.setattr(schedule, "pick_minute", lambda least, most: most)
+
+
+def placed(there: SimpleNamespace, task_id: str, slot: datetime, minutes: int) -> None:
+    """Put a task's grid at `slot`, with its run drawn `minutes` after it."""
+    row(there, task_id).update(run_at=slot.isoformat(), next_run_at=(slot + timedelta(minutes=minutes)).isoformat())
+
+
+def at(there: SimpleNamespace, task_id: str, column: str = "next_run_at") -> datetime:
+    return datetime.fromisoformat(row(there, task_id)[column])
+
+
+@pytest.mark.parametrize("value, words", [
+    ({"every": "hour", "vary_minutes": 59}, "Every hour, at a different minute each time"),
+    ({"every": "hour", "interval": 3, "vary_minutes": 5}, "Every 3 hours, at a different minute each time"),
+    ({"every": "day", "at": "09:00", "vary_minutes": 30}, "Every day at 09:00, up to 30 minutes later"),
+    ({"every": "week", "days": ["mon"], "at": "09:00", "vary_minutes": 1}, "Mondays at 09:00, up to 1 minute later"),
+    ({"every": "month", "day": 2, "at": "09:00", "vary_minutes": 2}, "The 2nd of every month at 09:00, up to 2 minutes later"),
+])
+def test_every_kind_of_rhythm_may_vary_its_minute_and_says_so(value, words):
+    rule = schedule.read_repeats(value)
+    assert rule["vary_minutes"] == value["vary_minutes"] and schedule.repeats_text(rule) == words
+
+
+@pytest.mark.parametrize("vary", [0, 60, -1, 1.5, "5", True])
+def test_a_varying_minute_is_a_whole_number_under_an_hour(vary):
+    with pytest.raises(ValueError, match="1 to 59"):
+        schedule.read_repeats({"every": "day", "at": "09:00", "vary_minutes": vary})
+
+
+def test_the_drawn_minute_gives_back_its_slot_and_never_adds_up(drawing, latest):
+    anchor = utc("2027-01-01T10:17")
+    slot, moment = anchor, anchor
+    for count in range(1, 6):
+        moment = schedule.drawn(HOUR, slot, moment)
+        assert moment == slot + timedelta(minutes=59) and schedule.slot_of(HOUR, LISBON, anchor, moment) == slot
+        slot = schedule.following_slot(HOUR, LISBON, slot, moment + timedelta(minutes=1))
+        assert slot == anchor + timedelta(hours=count)
+
+
+def test_a_daily_slot_is_given_back_from_its_drawn_moment_over_a_change_of_clocks():
+    rule = {"every": "day", "at": "02:30", "vary_minutes": 59}
+    twice = {**rule, "at": "01:30"}
+    for repeats, slot in (
+        (rule, "2027-03-14T07:00"), (rule, "2027-03-15T06:30"), (rule, "2027-11-07T07:30"), (twice, "2027-11-07T05:30"),
+    ):
+        for minutes in (0, 59):
+            assert schedule.slot_of(repeats, NEW_YORK, utc(slot), utc(slot) + timedelta(minutes=minutes)) == utc(slot)
+
+
+def test_the_minute_is_drawn_from_those_still_ahead(drawing):
+    slot = utc("2027-01-01T10:00")
+    schedule.drawn(HOUR, slot, slot - timedelta(hours=1))
+    schedule.drawn(HOUR, slot, slot + timedelta(minutes=10, seconds=30))
+    schedule.drawn(HOUR, slot, slot + timedelta(hours=3))
+    assert drawing == [(0, 59), (11, 59), (59, 59)]
+    assert schedule.drawn({"every": "hour", "interval": 1}, slot, slot) == slot and len(drawing) == 3
+
+
+def test_a_new_varying_task_keeps_its_slot_and_draws_its_first_run(plain, latest):
+    made = task(plain, repeats=HOUR)
+    slot = at(plain, made["id"], "run_at")
+    assert at(plain, made["id"]) == slot + timedelta(minutes=59)
+    assert abs(slot - now() - timedelta(hours=1)) < timedelta(minutes=1)
+    assert made["repeats"]["vary_minutes"] == 59 and made["repeats_text"] == "Every hour, at a different minute each time"
+
+
+def test_a_slot_whose_minute_is_not_reached_waits_for_it_and_runs_once(plain, latest):
+    made = task(plain, repeats=HOUR)
+    slot = now() - timedelta(minutes=10)
+    placed(plain, made["id"], slot, 30)
+    assert schedule.claim(plain.sessions) == 0 and runs(plain) == []
+    placed(plain, made["id"], slot, 9)
+    assert schedule.claim(plain.sessions) == 1
+    assert at(plain, made["id"]) == slot + timedelta(hours=1, minutes=59) and at(plain, made["id"], "run_at") == slot
+    end(plain, runs(plain)[0], DONE)
+    assert schedule.claim(plain.sessions) == 0 and len(runs(plain)) == 1
+
+
+def test_a_slot_claimed_after_the_next_one_began_does_not_cost_the_next_one(plain, drawing):
+    made = task(plain, repeats=HOUR)
+    slot = now() - timedelta(minutes=61)
+    placed(plain, made["id"], slot, 59)
+    assert schedule.claim(plain.sessions) == 1
+    following = slot + timedelta(hours=1)
+    assert schedule.slot_of(HOUR, LISBON, slot, at(plain, made["id"])) == following
+    assert at(plain, made["id"]) >= now() - timedelta(seconds=30)
+
+
+def test_a_varying_task_that_slept_runs_once_or_is_missed_and_stays_on_its_grid(plain, latest):
+    made = task(plain, repeats=HOUR)
+    slot = now() - timedelta(hours=3, minutes=10)
+    placed(plain, made["id"], slot, 30)
+    assert schedule.claim(plain.sessions) == 1
+    assert at(plain, made["id"]) == slot + timedelta(hours=3, minutes=59)
+    end(plain, runs(plain)[0], DONE)
+    slot = now() - timedelta(hours=10, minutes=10)
+    placed(plain, made["id"], slot, 30)
+    assert schedule.claim(plain.sessions) == 0
+    assert runs(plain)[-1]["status"] == "missed"
+    assert at(plain, made["id"]) == slot + timedelta(hours=10, minutes=59)
+
+
+def test_running_a_varying_task_now_keeps_the_minute_already_drawn(plain, drawing):
+    made = task(plain, repeats=HOUR)
+    drawn_already, before = row(plain, made["id"])["next_run_at"], len(drawing)
+    response = plain.client.post(f"/v1/schedule/{made['id']}/run", headers=auth("alice-token"))
+    assert response.status_code == 200, response.text
+    assert row(plain, made["id"])["next_run_at"] == drawn_already and len(drawing) == before and len(runs(plain)) == 1
+
+
+def test_resuming_and_changing_a_varying_task_draws_on_its_grid(plain, latest):
+    made = task(plain, repeats=HOUR)
+    slot = now() - timedelta(hours=5, minutes=10)
+    placed(plain, made["id"], slot, 30)
+    path = f"/v1/schedule/{made['id']}"
+    assert plain.client.patch(path, headers=auth("alice-token"), json={"status": "paused"}).status_code == 200
+    assert row(plain, made["id"])["next_run_at"] is None
+    assert plain.client.patch(path, headers=auth("alice-token"), json={"status": "active"}).status_code == 200
+    assert at(plain, made["id"]) == slot + timedelta(hours=6, minutes=59) and at(plain, made["id"], "run_at") == slot
+    changed = plain.client.patch(path, headers=auth("alice-token"), json={"repeats": {**HOUR, "vary_minutes": 7}})
+    assert changed.status_code == 200, changed.text
+    anew = at(plain, made["id"], "run_at")
+    assert abs(anew - now() - timedelta(hours=1)) < timedelta(minutes=1)
+    assert at(plain, made["id"]) == anew + timedelta(minutes=7)
+    renamed = plain.client.patch(path, headers=auth("alice-token"), json={"title": "Morning"})
+    assert renamed.status_code == 200 and at(plain, made["id"]) == anew + timedelta(minutes=7)
