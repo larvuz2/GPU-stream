@@ -17,3 +17,17 @@
 - Told and not foreseen: holds. **One round only**; what fails is changed on the page and marked as not tried again, or left out.
 
 **Known beforehand.** Crude drawings, stills that hide movement, no sound. One model, three readers; the stories, the drawings, the rule, and the judging are all mine.
+
+# The result
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| a, the folded map | 3 of 3 | 0 | **holds** |
+| b, the shoe | the line 3 of 3, that he was alone 0 of 3 | 0, but the party 3 of 3 | **not told** |
+| c, the two beans | 3 of 3 | 0 | **holds** |
+| d, round and square | 3 of 3 | 0 | **holds** |
+
+- **a.** Readers 1 and 3 guessed before the fifth picture that camel and penguin might become neighbors. None guessed that they stay on the wrong side, which is what the rule asked for; both say so in D. All three asked what the white circle is: a snowball of mine that means nothing.
+- **b.** All three foresaw the party, so only the last picture surprises. One reader sees the shoe, and none that he would have eaten the cake alone. They took his outstretched arm for what the people hang on to.
+- **c.** The best understood of all: the speed, the search, the gap, and the pot that is moved, all before the fifth picture. All three asked why the beans are apart again in the last one.
+- **d.** The first four pictures were read without one mistake. Reader 3 leaves open whether the small one is a child or a matchmaker, and I count that as told, since the rule allows "one of both". Readers 1 and 2 say "like their child", and are not sure either.
