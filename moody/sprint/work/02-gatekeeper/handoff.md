@@ -19,7 +19,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V135**, the shoes in the mirror, at `d4fdef39` | pass, new this shift | its final sound |
 | **V140**, a letter to next door, at `dc45e75a` | fix, new this shift | the peace has to be seen; captions off the house numbers |
 | **V142**, the king and the cook, at `b8d25cbe` | fix, new this shift | a shadow in the kitchen; the app's turn without jumps; his own head turns |
-| **V141**, two chairs, at `d6c165f6` | fix, new this shift | they have to sit; the house comes nearer; the table is an idea |
+| **V141**, two chairs, at `d3a03a71` | fix, new this shift | they have to sit; the house comes nearer; the table is an idea |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
