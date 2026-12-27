@@ -23,7 +23,7 @@
 
 ## Weakest parts of V90
 
-- While it holds on (0 to 10.7 s) the arms and gloves cross the dial, and how the hands grip is busy to read.
+- While it holds on (0 to 10.7 s) the arms cross the dial, and the clock's own eyes are partly behind its fists.
 - The room is one view until 14.3 s; only the camera's push and the clock change it.
 - "SUNDAY" is large from the start (the card asks for it unpointed): a viewer may get the end early.
 - The clock's lower half and the table lie where an app puts its own buttons; no words are there.
@@ -31,8 +31,8 @@
 ## Checks
 
 - `look.py` flags nothing. Looked at: contact sheet, safe zones, frames around the jerks, slip, hush, pointing, and
-  blanket, and large crops of face and hands. The last change (eyes apart, a smaller starting angle) was looked at
-  in six frames only.
+  blanket, and large crops of face and hands (taken before the grip was spread into two fists). After that change and
+  the opening tug: hook and contact sheets only.
 - `ledger.py check` on the invitation: new (the other makers' `.json` files were not searched). `ruff check` and
   `codespell` pass on the new files; `pre-commit` was not run.
 - Not checked: playback at speed or on a phone, the sound by ear (only measured), the live page.

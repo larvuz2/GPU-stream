@@ -455,9 +455,9 @@ static void clockman(float t, const Clock &k) {
     // the minute hand, bowed by the pull
     V u = dir(k.minute), nn{-u.y, u.x};
     V c0 = o, ct = r(dir(k.minute).x * 90, dir(k.minute).y * 90);
-    V tip = r(u.x * 164, u.y * 164), mid = ct - nn * (k.bend * 44);
-    curve(c0 + V{6, 9}, mid + V{6, 9}, tip + V{6, 9}, 9, rgb(0xd8c8b0));
-    curve(c0, mid, tip, 10, INK);
+    V tip = r(u.x * 176, u.y * 176), mid = ct - nn * (k.bend * 44);
+    curve(c0 + V{7, 10}, mid + V{7, 10}, tip + V{7, 10}, 12, rgb(0xd8c8b0));
+    curve(c0, mid, tip, 13, INK);
     V tu = tip - mid;
     tu = tu * (1 / max(1.f, len(tu)));
     V tn{-tu.y, tu.x};
@@ -467,7 +467,7 @@ static void clockman(float t, const Clock &k) {
     for (float s : {-1.f, 1.f}) {
         V sh = r(s * 222, 34);
         // the pinned place on the hand, in the frame the gloves stayed in
-        V hq = still(u.x * (s < 0 ? 94.f : 38.f), u.y * (s < 0 ? 94.f : 38.f));
+        V hq = still(u.x * (s < 0 ? 112.f : 34.f), u.y * (s < 0 ? 112.f : 34.f));
         V g = hq, el = r(s * 318, -30);
         el = mix(el, r(s * 118, 62), k.grip);
         if (k.grip < 1) {  // slipped off: the arms fly wide
@@ -483,7 +483,7 @@ static void clockman(float t, const Clock &k) {
             g = mix(g, r(s * 62, 190), k.nap);
             el = mix(el, r(s * 290, 150), k.nap);
         }
-        curve(sh, el, g, 17, rgb(0x2c2038), 4);
+        curve(sh, el, g, 14, rgb(0x57406e), 5);
         d(sh, 24, BRASS, 4);
         V along = g - el;
         along = along * (1 / max(1.f, len(along)));
@@ -537,6 +537,13 @@ static Clock act(float t) {
     k.lids = .1f;
     // he glances over at her
     if (window_of(t, 2.3f, 4.0f) > .5f) k.look = {200, 1020}, k.brow = .5f, k.lids = .25f;
+    if (t < J1) {  // the wrestle: the hand surges, and he hauls it back, his whole body with it
+        float g = std::sin(t * 7.5f) * (1 - smooth(J1 - .5f, J1, t));
+        k.minute += 6 * g;
+        k.r.rot += .085f * g;
+        k.r.at.x += 22 * g;
+        k.r.at.y -= 26 * max(0.f, g);
+    }
     float a = t - J1;  // the first jerk lifts him off his feet
     if (a > 0 && a < 1.3f) {
         float up = std::sin(clamp01(a / .75f) * PI);
