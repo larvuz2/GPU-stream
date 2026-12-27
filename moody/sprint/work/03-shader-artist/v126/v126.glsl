@@ -277,13 +277,16 @@ vec4 lamp(int i, vec2 p, float soft, float t) {
     vec2 head = vec2(0.02 * sin(t * 1.1 + float(i)), stretch + 0.015 * sin(t * 1.7 + float(i) * 2.0));
     // lean out toward her as she goes
     if (i == 0) head += vec2(0.28, -0.10) * ease(7.0, 9.0, t) * (1.0 - ease(16.8, 17.8, t));
+    // the first seconds: it cranes this way and that, hunting for a gap in its own haze
+    float hunt = i == 0 ? 1.0 - ease(1.9, 2.3, t) : 0.0;
+    head += hunt * vec2(0.11 * sin(t * 3.3), 0.17 * sin(t * 4.4));
     vec2 base = vec2(s * 0.72, -0.55);
     vec3 c = vec3(0.0);
     float a = 0.0;
     vec3 iron = vec3(0.012, 0.022, 0.034);
     vec3 rim = iron + SODIUM * 0.13 * town(t) + vec3(0.045, 0.075, 0.15);
     // the head tips back to look up; the crook holds it by the knob on its roof
-    float ang = s * look * 0.55 + 0.04 * sin(t * 1.3 + float(i));
+    float ang = s * look * 0.55 + 0.04 * sin(t * 1.3 + float(i)) + 0.22 * hunt * sin(t * 4.4);
     vec2 knob = head + rot(-ang) * vec2(0.0, 0.50);
     float d = sdBox(p - vec2(base.x, -2.35), vec2(0.060, 1.80), 0.03);
     d = min(d, sdBox(p - vec2(base.x, -3.75), vec2(0.15, 0.30), 0.06));
@@ -335,6 +338,7 @@ vec4 lamp(int i, vec2 p, float soft, float t) {
         gaze = mix(gaze, her, ease(6.0, 7.0, t) * (1.0 - ease(16.8, 17.4, t)));
         gaze = mix(gaze, vec2(-0.072, -0.030), sorry);
     }
+    gaze += hunt * vec2(0.062 * sin(t * 5.0), 0.010 * sin(t * 9.0));
     paint(c, vec3(1.45, 1.35, 1.10) * (0.45 + 0.55 * o) * (1.0 - 0.28 * sat(length(ev) * 4.0)) * (0.75 + 0.25 * sat(0.6 - ev.y * 5.0)), white, soft);
     paint(c, vec3(0.50, 0.14, 0.015), max(length(ev - gaze) - 0.084, white), soft);
     paint(c, LINE, max(length(ev - gaze) - 0.052, white), soft);
@@ -534,7 +538,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         vec3 at = lampAt(i);
         float scale = F / at.z;
         vec2 p = (uv - screen(at)) / scale;
-        if (abs(p.x) < 1.5 && p.y < 0.95 && p.y > -4.2) {
+        if (abs(p.x) < 1.5 && p.y < 1.5 && p.y > -4.2) {
             vec4 l = lamp(i, p, soft / scale, t);
             float between = 1.0 - exp(-haze(rd, at.z, t) * 0.55);
             c = mix(c, mix(l.rgb, fog, between * 0.28), l.a);

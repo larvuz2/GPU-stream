@@ -17,8 +17,8 @@ Left: the arms are still straight tubes; the words are cut while a sheet rises i
 **V126 "The lamp that looked up", new** (`v126/`), 29.2 s, draft sound (harp, music box, strings from `band.py`),
 ready for the Gatekeeper. No narrator; only the invitation is spoken. The haze is the integral of each open lamp's
 light, so the stars come out as the lids close. `look.py`: no flags, -14.3 LUFS, -1.8 dBTP.
-Weak points: the first 2 s move little (the lamp cranes and the eye stays put, against flat haze); she is first
-seen as she trips; the view between the window and the closing eye passes a half-framed house (17 s).
+For the first 2 s the lamp hunts for a gap in its haze (those 72 frames were rendered again and spliced on).
+Weak points: the haze behind it then is flat; she is first seen as she trips; the view between the window and the closing eye passes a half-framed house (17 s).
 
 **Checked:** contact sheets of both, the hook, her face enlarged, `ruff` and `codespell`. Not watched at full speed
 or heard. `pre-commit` was not run. The field recordings of `setup.sh` are blocked here (nps.gov), so V126 has none.
