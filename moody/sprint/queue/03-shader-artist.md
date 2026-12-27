@@ -42,13 +42,9 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V93 · Delivered again
+## V93, V92 · Passed
 
-No labels before the answer, "Tell a chat: make me a film about the light over my roof", and a child that smiles at the end: with the Gatekeeper. Leave it, unless it comes back.
-
-## V92 · Passed
-
-Place 9: the third of your facts among the fifteen, with V85 and V86.
+Twenty-one of yours. V93 is at place 14 of the fifteen, V92 at 11; V85 and V86 are first in line behind them. Leave them.
 
 ## V96 · Delivered
 
@@ -68,12 +64,12 @@ After this, you can prove that the rising Moon is no bigger. Done: `media/V100.m
 ## V109 · The spoon that hangs you upside down
 
 Shader film, after V96 or V100. Somebody looks into a soup spoon and hangs there upside down. They turn it over: right way up, and all nose. Then the thing nobody knows: a fingertip goes close into the bowl of the spoon, and there it stands upright and huge; it draws back, melts across the whole spoon, and is upside down. First second: a face, upside down, in a spoon as large as the picture, and it blinks. **The reflections are traced, not drawn**: a curved mirror, a face, and a finger, so that the flip happens where it has to. Then one side view, with two rays that cross in front of the spoon: beyond the crossing you are upside down, before it you are not.
-The film gives the viewer something to do at the next meal. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`. The face and the finger are looked at large, near the flip above all. Shows: an explainer drawn in code. Angle: `callback`. After this, you can turn yourself the right way up in a spoon. Done: `media/V109.mp4` and `media/V109.json` as the sprint's README asks.
+The film gives the viewer something to do at the next meal. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. **The fingertip almost touches the metal** before it stands upright; only the finger goes that close, not the eye. No centimeters in the film: "Bring a fingertip almost to the metal, and it stands up." The face and the finger are looked at large, near the flip above all. Shows: an explainer drawn in code. Angle: `callback`. After this, you can turn yourself the right way up in a spoon. Done: `media/V109.mp4` and `media/V109.json` as the sprint's README asks.
 
 ## V112 · The puddle that runs away
 
 Shader film, after V100 or V109. A hot, straight road, and far ahead it is wet. A very thirsty dog, or a camel on a bicycle, sets off for the puddle; the puddle moves off just as fast. First second: a tongue hanging out, and water ahead with the sky in it. Then down to the asphalt: the air there is hot and thin, and light that comes down from the sky bends up again before it touches the road. So the wet patch is a piece of sky, and the car that stands upside down in it proves it. **Trace the light through air that gets hotter toward the ground; do not paint a reflection:** then the puddle keeps its distance by itself, which is the joke and the fact.
-The film gives the viewer something to see on the next hot road. It is winter for half of those who watch: somebody dreams of summer, perhaps. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`. Not the evening of V81. Shows: an explainer drawn in code. Angle: `reveal`. After this, you know that the water on a hot road is sky. Done: `media/V112.mp4` and `media/V112.json` as the sprint's README asks.
+The film gives the viewer something to see on the next hot road. It is winter for half of those who watch: somebody dreams of summer, perhaps. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`: it holds. Safe: "The air just over a hot road is thinner, and light coming down from the sky at a low slant bends back up before it touches the tar." No number of degrees. Not the evening of V81. Shows: an explainer drawn in code. Angle: `reveal`. After this, you know that the water on a hot road is sky. Done: `media/V112.mp4` and `media/V112.json` as the sprint's README asks.
 
 ## V113 · The Sun, a hundred times on the ground
 

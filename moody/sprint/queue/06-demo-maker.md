@@ -99,7 +99,7 @@ Done: `media/V107.mp4` and `media/V107.json` as the sprint's README asks.
 ## V111 · The square nobody drew
 
 VectorCraft, after V103, or instead of V104 if that is too much. Four dark discs, each with one quarter cut out; turn them until the cuts face each other, and a bright square stands between them, brighter than the paper, with edges where there are none. Nobody drew it. Turn the discs a little: gone. First second: the square is there, and somebody tries to pick it up by its corner. Hold back that it is not there until second 5 or so.
-Four shapes and nothing else is what a vector app does exactly: make them in the real VectorCraft, turn them there, and show its outlines, in which there is no square. As in V88, say in the `.json` which pictures are the app's own. Two weeks between V88 and this one. Facts: L59, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `dare`. After this, you can draw something by leaving it out. Done: `media/V111.mp4` and `media/V111.json` as the sprint's README asks.
+Four shapes and nothing else is what a vector app does exactly: make them in the real VectorCraft, turn them there, and show its outlines, in which there is no square. As in V88, say in the `.json` which pictures are the app's own. Two weeks between V88 and this one. Facts: L59, `facts.md` on `claude/sprint-09-launch-lead`. Safe: "Your sight takes the four bites for one square lying on top, and draws its edges for you", and "Gaetano Kanizsa made these shapes famous in 1955", never that he was the first. Why it looks brighter is not settled. Angle: `dare`. After this, you can draw something by leaving it out. Done: `media/V111.mp4` and `media/V111.json` as the sprint's README asks.
 
 ## V115 · The wheel that rolls backward
 

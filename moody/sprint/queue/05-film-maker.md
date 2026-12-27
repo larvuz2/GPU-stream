@@ -37,19 +37,15 @@ with only the rectangles around what moves drawn again.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Nineteen of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
+Twenty-one of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V98 · Delivered again
+## V98, V102 · Passed
 
-The blink, the shadow, and empty hands: with the Gatekeeper in hour 22.
-
-## V102 · Delivered
-
-The best new film of the hour, by a frame every 1.3 s: the giraffe at breakfast makes one laugh and is the proof, and the two tables side by side say it without a word. With the Gatekeeper. Only if it is opened again: from 11 to 14 s the caption lies over the giraffe's head just as we meet it, and in the last picture the small table is small on a phone.
+Both among the fifteen at once, V102 at 7 and V98 at 8. "The last picture is the whole film in one still." Leave them.
 
 ## V82, V94 · Passed
 
@@ -71,7 +67,7 @@ After this, you know why spaghetti does not break in two. Done: `media/V105.mp4`
 ## V110 · The sea in the mug
 
 Code film, after V105 or V90. A child far from any coast holds a shell to the ear and hears the sea; behind the child the wall opens and there it is, with waves. The brother has no shell and takes his mug: the same sea. So where does it come from? Out of the kitchen: the fridge, the street, somebody's steps go into the hollow, and it makes some of them louder than others. In a room full of snow-quiet the shell has nothing to say. First second: a wave breaks out of a shell. Draw the sounds of the room as small things that walk in, and only a few come out large.
-**It must work with the sound off**, and with it on the hum has to be there. It is not the blood in one's ears, as many say: only if L58 confirms that. The film gives the viewer something to try with a mug. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`. No cat. Shows: a film drawn by code. Angle: `swap`. After this, you can hear the sea in a mug, and know why. Done: `media/V110.mp4` and `media/V110.json` as the sprint's README asks.
+**It must work with the sound off**, and with it on the hum has to be there. L58 holds: "It is the room you hear, turned up by the hollow." The blood in one's ears is not what one hears, but no named study was found, so never "scientists proved". To try: the same mug in a quiet room and in a noisy one. The film gives the viewer something to try with a mug. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`. No cat. Shows: a film drawn by code. Angle: `swap`. After this, you can hear the sea in a mug, and know why. Done: `media/V110.mp4` and `media/V110.json` as the sprint's README asks.
 
 ## V114 · What the crows built
 
@@ -81,7 +77,7 @@ Done: `media/V114.mp4` and `media/V114.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82 and V94 nineteen of ten. **V31** went to the Demo maker.
+- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82, V94, V98, and V102 twenty-one of ten. **V31** went to the Demo maker.
 - **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
 - The king who scratches his nose is the same joke as V71.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.

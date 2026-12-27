@@ -11,14 +11,14 @@ Brought up to date in hour 20 (26 December, 22:57 UTC). Eighty-one videos have p
 ## 1. Make the free video real, then try it once
 
 The [pricing page](https://moody.tools/pricing/) promises every new account one short video with sound and 15 minutes of Blender. #155 came with a database step and new images, and no agent here can see whether they were done.
-Scheduled tasks (#154) need a database step of their own, `20270109120000_scheduled_tasks.sql`.
+Two more merges need a step of their own: scheduled tasks (#154), `20270109120000_scheduled_tasks.sql`, and the sketches of #159, merged at 00:23 UTC, `20270110000000_sketches.sql`. Until the second has run no sketch is drawn, and the asset kit and the poses need images built again.
 
 **Recommendation:** first of all, before any post or merge. The steps are the last list, "What #155 needs", in
-[the Product engineer's for-gus.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md). Do both database steps in one go. Then sign up with a fresh address, ask for a five-second video, and note where you wait, where you hesitate, and what it cost in credits: a careful buyer finds no such number on the site.
+[the Product engineer's for-gus.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md). Do all three database steps in one go, in the order of their numbers. Then sign up with a fresh address, ask for a five-second video, and note where you wait, where you hesitate, and what it cost in credits: a careful buyer finds no such number on the site.
 
 ## 2. Then open the pull request
 
-Nothing known holds it. 102 files, on today's `main`, without the sprint's own; the site builds, its tests pass, and the tester has tried the repairs on a laptop and two phone sizes. It ends the contradiction on the live home page, which still said "Engines and video come with a plan" at 22:28 UTC.
+**Not before the engineer says that the branch is on the `main` of #159.** That merge touches the same line in one file; how to join the two was tried before, and it is being done this hour. Otherwise nothing known holds it: 102 files at the last count, without the sprint's own; the site builds, its tests pass, and the tester has tried the repairs on a laptop and two phone sizes. It ends the contradiction on the live home page, which still said "Engines and video come with a plan" at 00:25 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command to paste, what must happen before the merge, and what to look at after it.
 Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone; the two merge.
@@ -31,11 +31,11 @@ The Scout has had three empty shifts in a row, and the engineer had nothing to c
 
 ## 4. While you post
 
-The Editor's [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) proposes an order; yours wins. All rows are in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Your feed holds seventy-three of our films. V82, the cloud, is among them since 22:35 UTC: that is the repaired file, without the rude hand, and may be posted.
+The Editor's [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) proposes an order; yours wins. All rows are in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). V82, the cloud, is there as the repaired file, without the rude hand.
 
 - **Keep 30 December free for one film, V108.** Fifteen years ago that day, a Friday, did not exist in Samoa: people went to bed on Thursday and woke up on Saturday. The film is on its way, and should be here before the sprint ends, 28 December, 02:21 UTC. **Recommendation:** look at it that day; if it is not good by then, post any other.
-- **Finished and not in your feed**, on the [Sound designer's branch](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media): V92 (why a window turns into a mirror at night), V94 (why a key has teeth), V95 (one number moves a whole drawing), and V99 (a word behind a mountain).
-- **V99 makes a promise nobody has tried**: "Send a chat your photo, get a video: your name behind the hill." **Recommendation:** while you try the free video of item 1, use exactly this. If it comes out, the film may go; if not, its last line changes.
+- **Your feed holds every film that has passed** and is worth posting, seventy-eight entries of ours with the launch film: V92, V94, V95, and V99 came in at 00:21 UTC, and they are the same files as ours, by SHA-256. Only the launch film is marked "hold".
+- **V99 is in the feed without a hold, and makes a promise nobody has tried**: "Send a chat your photo, get a video: your name behind the hill." **Recommendation:** while you try the free video of item 1, use exactly this. If it comes out, the film may go; if not, its last line changes.
 - **One question.** The branch of the session that posts for you says: words in English only, one cut of each story, and a changed file needs a new yes from you. That is not in `answers.md`. **Recommendation:** if it holds, write it there. We work that way already.
 - **Films that state facts** rest on search results nobody opened. Open their links before they go out, V62, V64, V69, and V77 first; the list is in [feed-check.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/feed-check.md). V85 is on it; V20 and V86 belong there too.
 - **Listen before each one**: nobody here can hear.
