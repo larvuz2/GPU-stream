@@ -1,0 +1,41 @@
+{
+  "card": "V111",
+  "title": "The square nobody drew",
+  "style": "four bitten discs on flat paper, and a magpie that tries to steal the square between them",
+  "feature": "VectorCraft, the vector app in Moody: exact shapes, and an outline view that shows only what was drawn",
+  "claims": [
+    {
+      "text": "There is no square. Just four discs, each missing a quarter.",
+      "source": "src/square/draw.ts: the file holds a paper rectangle and four paths; stage.html fills the frame with one flat color"
+    },
+    {
+      "text": "Turn the bites away, and it's gone. Your sight takes four bites for one square on top, and draws its edges for you. No account of the brightness is claimed.",
+      "source": "facts.md L59 on claude/sprint-09-launch-lead: https://en.wikipedia.org/wiki/Illusory_contour and https://www.illusionsindex.org/i/kanizsa-triangle (not opened this shift)"
+    },
+    {
+      "text": "VectorCraft's outlines: no square in there.",
+      "source": "outline.png is VectorCraft 0.24.1's own window in outline view, with the paper rectangle deleted and the page's edge hidden by the app's own view.artboards setting; only the four discs' paths are in it (src/square/draw.ts)"
+    },
+    {
+      "text": "Each disc on screen is VectorCraft's own export of one disc; the film turns it about its center. The magpie, the captions, and the motion are the sprint's drawing. A sprint agent drew it, not Moody's agent.",
+      "source": "src/square/stage.html, src/square/draw.ts"
+    },
+    {
+      "text": "Message a chat, make it a cartoon. Not tried with a real account.",
+      "source": "https://moody.tools/ai-video-maker/ (not opened this shift)"
+    }
+  ],
+  "cta": {
+    "angle": "question",
+    "words": "Seen something that isn't there? Message a chat, make it a cartoon.",
+    "at": 20.85
+  },
+  "takeaway": "After this, you can draw something by leaving it out.",
+  "credits": [
+    "Voice: synthetic, the factory's read_aloud.py",
+    "Music: the maker's sneaking tune on recorded pizzicato strings and clarinet; wings, feet, discs, and bells on a recorded cabasa, shaker, claves, woodblocks, conga, and celesta (MuseScore General, MIT with parts in the public domain)"
+  ],
+  "seconds": 26.2,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v111.py <empty work folder>"
+}
