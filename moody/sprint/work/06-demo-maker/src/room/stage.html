@@ -1,0 +1,398 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V104's room, a Three.js page one walks with the keys (arrows or W A S D; R steps back to the spot).
+
+  The room is designed as a plain box seen from one spot, the origin, and every point of it is then moved along its
+  line of sight from there: q' = q / (1 - A q.x). That map sends planes to planes and leaves each direction from the
+  origin alone, so from the spot the crooked room draws the very same picture as the plain one (the room's surfaces
+  are unlit, their shading fixed in plain coordinates), and from anywhere else it is a crooked box whose far left
+  corner is twice as far away as its far right one. The two people are the same height and stand on the crooked
+  floor. `?plain` builds the box without the map, to compare the two pictures from the spot.
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0;background:#1d1830">
+<canvas id="gl" width="1080" height="1920" style="position:absolute;left:0;top:0"></canvas>
+<canvas id="marks" width="1080" height="1920" style="position:absolute;left:0;top:0"></canvas>
+<script type="importmap">{"imports": {"three": "./three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+THREE.ColorManagement.enabled = false;
+const A = new URLSearchParams(location.search).has('plain') ? 0 : -1 / 4.8;
+const F = 1750, W = 1.6, H = 1.3, NEAR = 1.2, FAR = 6;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const mix = (a, b, k) => a + (b - a) * k;
+/* The map along the lines of sight, from plain coordinates to the room as built. */
+const bend = (x, y, z) => { const s = 1 / (1 - A * x); return new THREE.Vector3(x * s, y * s, z * s); };
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.setClearColor('#1d1830');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(2 * Math.atan(960 / F) * 180 / Math.PI, 1080 / 1920, .1, 80);
+
+/* ---------- the room ---------- */
+const LAMP = [-1.38, -.05, -5.75];
+const flat = new THREE.MeshBasicMaterial({ vertexColors: true });
+/* A patch of a plain surface from corner `o` along `u` and `v`, facing u x v, shaded where it is and then bent. */
+function patch(o, u, v, color, { n = 1, m = 1, lit = true, mat = flat } = {}) {
+  const pos = [], col = [], base = new THREE.Color(color);
+  const at = (i, j) => [0, 1, 2].map((k) => o[k] + u[k] * i / n + v[k] * j / m);
+  const push = (p) => {
+    const c = base.clone();
+    if (lit) {
+      const corner = [W - Math.abs(p[0]), H - Math.abs(p[1]), p[2] + FAR].sort((a, b) => a - b)[1];
+      c.lerp(new THREE.Color('#3a2a55'), .34 * Math.exp(-corner * 3.2));
+      const d = Math.hypot(p[0] - LAMP[0], p[1] - LAMP[1], p[2] - LAMP[2]);
+      c.lerp(new THREE.Color('#ffd27a'), .55 * Math.exp(-d * d * 1.4));
+    }
+    pos.push(...bend(...p).toArray()); col.push(c.r, c.g, c.b);
+  };
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) push(at(i + a, j + b));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(g, mat); scene.add(mesh); return mesh;
+}
+/* A rectangle on the far wall, `lift` in front of it. */
+const onFar = (x, y, w, h, color, lift, opt = {}) => patch([x, y, -FAR + lift], [w, 0, 0], [0, h, 0], color, opt);
+/* A flat ellipse on the far wall, or its upper half with `turn` 1. */
+function blob(cx, cy, rx, ry, color, lift, turn = 2) {
+  const g = new THREE.CircleGeometry(1, 40, 0, Math.PI * turn), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, ...bend(cx + rx * p.getX(i), cy + ry * p.getY(i), -FAR + lift).toArray());
+  scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color })));
+}
+// floor tiles, far wall with its stripes, side walls, ceiling
+for (let i = 0; i < 8; i++) for (let j = 0; j < 12; j++) {
+  patch([-W + i * .4, -H, -NEAR - j * .4], [.4, 0, 0], [0, 0, -.4], (i + j) % 2 ? '#b25a45' : '#eedfbd', { n: 4, m: 4 });
+}
+for (let i = 0; i < 16; i++) patch([-W + i * .2, -H, -FAR], [.2, 0, 0], [0, 2 * H, 0], i % 2 ? '#86ad9f' : '#7aa294', { n: 3, m: 30 });
+patch([-W, -H, -NEAR], [0, 0, NEAR - FAR], [0, 2 * H, 0], '#5f877f', { n: 30, m: 24 });
+patch([W, -H, -FAR], [0, 0, FAR - NEAR], [0, 2 * H, 0], '#94b8a6', { n: 30, m: 24 });
+patch([-W, H, -FAR], [2 * W, 0, 0], [0, 0, FAR - NEAR], '#d9c9a8', { n: 30, m: 30 });
+onFar(-W, -H, 2 * W, .14, '#4a3358', .004, { n: 30 });
+onFar(-W, H - .08, 2 * W, .08, '#efe3c6', .004, { n: 30 });
+// two windows of one size, an evening in each
+for (const x of [-.95, .45]) {
+  onFar(x - .06, .06, .62, .82, '#f3e7ca', .008);
+  onFar(x, .12, .5, .7, '#2e4272', .012);
+  blob(x + (x < 0 ? .34 : .16), .64, .07, .07, '#f6e7a8', .016);
+  blob(x + .16, .12, .16, .2, '#1f2c4e', .018, 1);
+  blob(x + .36, .12, .14, .28, '#24335a', .019, 1);
+  onFar(x + .235, .12, .03, .7, '#f3e7ca', .024); onFar(x, .455, .5, .03, '#f3e7ca', .024);
+  onFar(x - .11, .02, .72, .05, '#d8c39a', .03);
+}
+// a clock between them, and the lamp in the left corner
+blob(0, .92, .17, .17, '#4a3358', .008); blob(0, .92, .14, .14, '#f7efda', .012);
+for (let i = 0; i < 12; i++) blob(.115 * Math.sin(i / 2 * 1.047), .92 + .115 * Math.cos(i / 2 * 1.047), .009, .009, '#4a3358', .016);
+onFar(LAMP[0] - .018, -H, .036, 1.2, '#4a3358', .05);
+blob(LAMP[0], -H + .03, .16, .035, '#4a3358', .055);
+for (let i = 0; i < 8; i++) {
+  const y0 = LAMP[1] - .12 + i * .035, half = .2 - i * .012;
+  onFar(LAMP[0] - half, y0, 2 * half, .036, i < 1 ? '#c9812f' : '#ffc652', .07, { lit: false });
+}
+const hand = new THREE.Mesh(new THREE.BoxGeometry(.016, .11, .002).translate(0, .045, 0), new THREE.MeshBasicMaterial({ color: '#b23a3a' }));
+hand.position.copy(bend(0, .92, -FAR + .025)); scene.add(hand);
+/* The room's edges, drawn only once the viewer has stepped aside. */
+const edgeMat = new THREE.LineBasicMaterial({ color: '#f7efda', transparent: true, opacity: 0 });
+{
+  const c = (i, j, k) => bend(i * W, j * H, k ? -FAR : -NEAR), pts = [];
+  for (const k of [0, 1]) pts.push(c(-1, -1, k), c(1, -1, k), c(1, -1, k), c(1, 1, k), c(1, 1, k), c(-1, 1, k), c(-1, 1, k), c(-1, -1, k));
+  for (const i of [-1, 1]) for (const j of [-1, 1]) pts.push(c(i, j, 0), c(i, j, 1));
+  scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), edgeMat));
+}
+
+/* ---------- the people ---------- */
+scene.add(new THREE.HemisphereLight('#fff1d8', '#6a4f86', 1.9));
+const sun = new THREE.DirectionalLight('#fff4e0', 1.5); sun.position.set(-2, 3, 2); scene.add(sun);
+const steps = new THREE.DataTexture(new Uint8Array([110, 185, 255]), 3, 1, THREE.RedFormat); steps.needsUpdate = true;
+const toon = (color) => new THREE.MeshToonMaterial({ color, gradientMap: steps });
+const ink = new THREE.MeshBasicMaterial({ color: '#2a1d38', side: THREE.BackSide });
+const paint = (color) => new THREE.MeshBasicMaterial({ color });
+/* A toon shape with its ink outline, `edge` wide. */
+function solid(parent, geo, color, x = 0, y = 0, z = 0, edge = .011) {
+  const mesh = new THREE.Mesh(geo, toon(color)); mesh.position.set(x, y, z); parent.add(mesh);
+  if (edge) {
+    const g = geo.clone(); g.computeVertexNormals();
+    const p = g.attributes.position, n = g.attributes.normal;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * edge, p.getY(i) + n.getY(i) * edge, p.getZ(i) + n.getZ(i) * edge);
+    mesh.add(new THREE.Mesh(g, ink));
+  }
+  return mesh;
+}
+const ball = (r) => new THREE.SphereGeometry(r, 24, 18);
+const UP = new THREE.Vector3(0, 1, 0);
+/* A limb that `span` stretches between two points. */
+function limb(parent, radius, length, color) {
+  const mesh = solid(parent, new THREE.CapsuleGeometry(radius, length, 6, 16), color);
+  mesh.userData.span = (a, b) => {
+    const d = new THREE.Vector3().subVectors(b, a);
+    mesh.position.addVectors(a, b).multiplyScalar(.5);
+    mesh.quaternion.setFromUnitVectors(UP, d.clone().normalize());
+    mesh.scale.y = (d.length() + 2 * radius) / (length + 2 * radius);
+  };
+  return mesh;
+}
+
+/* One of the two, 1.81 tall from sole to crown, feet at the origin of `root`, facing +z. */
+function person(o) {
+  const root = new THREE.Group(); scene.add(root);
+  const skin = '#f3b58c';
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(.3, 32), new THREE.MeshBasicMaterial({ color: '#2a1d38', transparent: true, opacity: .32, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.scale.y = .55; shadow.position.y = .008; root.add(shadow);
+  const legs = [-1, 1].map(() => ({ leg: limb(root, .062, .7, o.legs), shoe: solid(root, ball(.1), o.shoes) }));
+  const torso = new THREE.Group(); torso.position.y = .86; root.add(torso);
+  if (o.dress) {
+    const profile = [[0, -.36], [.33, -.34], [.27, -.16], [.16, .06], [.15, .16], [.19, .34], [.16, .46], [.07, .52], [0, .53]];
+    solid(torso, new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 36), o.top);
+    for (let i = 0; i < 9; i++) solid(torso, ball(.022), '#fdf2d2', Math.sin(i * 2.1) * .14, -.27 + (i % 3) * .12, .29 - (i % 3) * .06 - Math.abs(Math.sin(i * 2.1)) * .07, 0);
+  } else {
+    solid(torso, new THREE.CapsuleGeometry(.19, .26, 8, 24), o.top, 0, .26, 0).scale.z = .8;
+    solid(torso, ball(.17), o.legs, 0, .02, 0).scale.set(1.04, .8, .85);
+    for (const y of [.18, .3]) solid(torso, new THREE.TorusGeometry(.188, .014, 8, 36), '#f0c15c', 0, y, 0, 0).rotation.x = Math.PI / 2;
+  }
+  solid(torso, new THREE.CylinderGeometry(.055, .065, .14, 16), skin, 0, .52, 0);
+  const head = new THREE.Group(); head.position.y = .54; torso.add(head);
+  const face = new THREE.Group(); face.position.y = .19; head.add(face);
+  solid(face, ball(.19), skin);
+  for (const i of [-1, 1]) solid(face, ball(.042), skin, i * .188, -.01, 0);
+  const eyes = [-1, 1].map((i) => {
+    const eye = new THREE.Group(); eye.position.set(i * .068, .022, .166); face.add(eye);
+    solid(eye, ball(.042), '#ffffff', 0, 0, 0, .006).scale.z = .55;
+    const pupil = new THREE.Mesh(ball(.021), paint('#241428')); pupil.position.z = .022; eye.add(pupil);
+    const glint = new THREE.Mesh(ball(.007), paint('#ffffff')); glint.position.set(-.008, .009, .042); eye.add(glint);
+    return { eye, pupil };
+  });
+  const brows = [-1, 1].map((i) => solid(face, new THREE.CapsuleGeometry(.01, .05, 4, 8), o.brow, i * .07, .085, .177, 0));
+  for (const b of brows) b.rotation.z = Math.PI / 2;
+  solid(face, ball(.033), '#e89a75', 0, -.028, .19, .005);
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(.045, .009, 8, 24, Math.PI), paint('#7a2438'));
+  mouth.rotation.z = Math.PI; mouth.position.set(0, -.082, .172); face.add(mouth);
+  for (const i of [-1, 1]) { const c = new THREE.Mesh(new THREE.CircleGeometry(.026, 20), new THREE.MeshBasicMaterial({ color: '#e5707a', transparent: true, opacity: .55 })); c.position.set(i * .112, -.048, .157); c.rotation.y = i * .6; face.add(c); }
+  const cap = solid(face, new THREE.SphereGeometry(.204, 32, 20, 0, Math.PI * 2, 0, Math.PI * .42), o.hair, 0, .006, -.008);
+  cap.rotation.x = -.3;
+  if (o.dress) {
+    solid(face, ball(.092), o.hair, 0, .175, -.04);
+    for (const i of [-1, 1]) { solid(face, ball(.07), o.hair, i * .165, .03, -.06).scale.y = 1.6; }
+    solid(face, new THREE.TorusGeometry(.06, .014, 8, 24), '#4a9a8a', 0, .125, -.028, 0).rotation.x = Math.PI / 2.2;
+    for (const i of [-1, 1]) solid(face, ball(.024), '#f0c15c', i * .2, -.075, .01, .004);
+  } else {
+    for (let i = -2; i <= 2; i++) solid(face, ball(.064), o.hair, i * .065, .165 - Math.abs(i) * .022, .05);
+    for (const i of [-1, 1]) {
+      const m = solid(face, new THREE.CapsuleGeometry(.018, .06, 4, 10), o.hair, i * .045, -.062, .19, 0); m.rotation.z = Math.PI / 2 - i * .35;
+      const g = new THREE.Mesh(new THREE.TorusGeometry(.056, .008, 8, 32), paint('#2a1d38')); g.position.set(i * .068, .022, .202); face.add(g);
+    }
+    solid(face, new THREE.CapsuleGeometry(.006, .025, 4, 8), '#2a1d38', 0, .032, .205, 0).rotation.z = Math.PI / 2;
+  }
+  const arms = [-1, 1].map((side) => {
+    const h = new THREE.Group(); root.add(h);
+    solid(h, ball(.052), skin).scale.set(1.15, 1, .7);
+    solid(h, new THREE.CapsuleGeometry(.017, .04, 4, 8), skin, 0, .05, .02, .006);
+    for (let i = 0; i < 3; i++) solid(h, new THREE.CapsuleGeometry(.015, .045, 4, 8), skin, .055, .026 - i * .028, 0, .006).rotation.z = Math.PI / 2;
+    return { side, upper: limb(root, .052, .26, o.top), fore: limb(root, .04, .26, skin), hand: h };
+  });
+  return { root, torso, head, eyes, brows, arms, legs, mouth, flare: o.dress ? .17 : .07 };
+}
+const nan = person({ dress: true, top: '#e3a52c', legs: '#f3b58c', shoes: '#a8323e', hair: '#c4472a', brow: '#8a2f1c' });
+const otto = person({ top: '#2f7f86', legs: '#3b3763', shoes: '#5a3424', hair: '#33222c', brow: '#33222c' });
+const height = (p) => new THREE.Box3().setFromObject(p.root).max.y - p.root.position.y;
+const UPPER = .37, FORE = .37;
+
+/*
+ * Stands `p` at the plain spot (x, -depth) of the floor and poses it. `lean` tips the body from the hips, `reach`
+ * is a world point for the arm on side `side`, `walk` the phase of its steps.
+ */
+function pose(p, t, { x, depth, spot = null, g = 0, yaw = 0, lean = 0, reach = null, side = 1, k = 0, walk = 0, look = 0, glad = 0 }) {
+  const feet = bend(x, -H, -depth);
+  if (spot) { feet.lerp(spot, g); feet.y = -H * (1 + A * feet.x); }
+  p.root.position.copy(feet);
+  p.root.rotation.y = yaw * g;
+  const bob = Math.abs(Math.sin(walk)) * .045 * (walk ? 1 : 0), breath = Math.sin(t * 2.4 + x) * .006;
+  p.torso.position.y = .86 + bob + breath;
+  p.torso.rotation.z = lean + Math.sin(walk) * .04;
+  p.head.rotation.z = -lean * .72; p.head.rotation.y = look * .45;
+  p.legs.forEach(({ leg, shoe }, i) => {
+    const s = i ? 1 : -1, lift = walk ? Math.max(0, Math.sin(walk + i * Math.PI)) * .12 : 0;
+    shoe.position.set(s * .115, .062 + lift, .04); shoe.scale.set(1, .62, 1.3);
+    leg.userData.span(new THREE.Vector3(s * .085, .82 + bob, 0), new THREE.Vector3(s * .11, .12 + lift, 0));
+  });
+  const cos = Math.cos(p.torso.rotation.z), sin = Math.sin(p.torso.rotation.z);
+  for (const arm of p.arms) {
+    const sx = arm.side * .2, sy = .4;
+    const shoulder = new THREE.Vector3(sx * cos - sy * sin, p.torso.position.y + sx * sin + sy * cos, 0);
+    const swing = walk ? Math.sin(walk + (arm.side > 0 ? 0 : Math.PI)) * .16 : 0;
+    const rest = new THREE.Vector3(shoulder.x + arm.side * p.flare + swing, shoulder.y - .66, .06);
+    let to = rest;
+    if (reach && arm.side === side) to = rest.clone().lerp(reach.clone().sub(feet), k);
+    const d = new THREE.Vector3().subVectors(to, shoulder);
+    const len = clamp(d.length(), .2, UPPER + FORE - .001);
+    d.normalize();
+    const wrist = shoulder.clone().addScaledVector(d, len);
+    // the elbow drops below the line from shoulder to wrist
+    const along = (UPPER * UPPER - FORE * FORE + len * len) / (2 * len), out = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
+    const down = new THREE.Vector3(arm.side * .3, -1, 0); down.addScaledVector(d, -down.dot(d)).normalize();
+    const elbow = shoulder.clone().addScaledVector(d, along).addScaledVector(down, out);
+    arm.upper.userData.span(shoulder, elbow); arm.fore.userData.span(elbow, wrist);
+    arm.hand.position.copy(wrist).addScaledVector(d, .035);
+    arm.hand.rotation.z = Math.atan2(wrist.y - elbow.y, wrist.x - elbow.x);
+    arm.hand.scale.y = Math.cos(arm.hand.rotation.z) < 0 ? -1 : 1;
+  }
+  const blink = Math.max(0, 1 - Math.abs(((t + x * 1.7 + 9) % 3.1) - 1.5) / .09);
+  for (const { eye, pupil } of p.eyes) { eye.scale.y = 1 - .9 * blink; pupil.position.x = look * .017; }
+  p.brows.forEach((b) => { b.position.y = .085 + glad * .018; });
+  p.mouth.scale.set(1 + glad * .3, 1 + glad * .5, 1);
+}
+
+/* ---------- what happens ---------- */
+let T = null;
+/* How far right of the middle the one who looks big stands, and how far left the other, in the plain room. */
+const BIG = 1.07, SMALL = 1.09;
+/* Where the two stand back to back: one x, so one height of floor, a shoulder's depth apart. */
+const MEET = [new THREE.Vector3(-.4, 0, -6.28), new THREE.Vector3(-.4, 0, -5.72)];
+/* How far they are on their way to each other, and the phase of their steps while they are on it. */
+const meeting = (t) => ease((t - T.meet) / 1.3) * (1 - ease((t - T.back) / 1.6));
+const mixing = (t) => { const g = meeting(t); return g > 0 && g < 1 ? t * 9.2 : 0; };
+const onScreen = (px, py, z) => new THREE.Vector3((px - 540) / F * -z, (900 - py) / F * -z, z);
+/*
+ * The handshake: `big` bows from the right of the picture and `small` reaches up from the left. Their hands meet on
+ * the screen alone: each stays near its owner's distance, the small one's forward along the slanted far wall, which
+ * it would pass through if it kept its own.
+ */
+function shake(t, k, big, small) {
+  const pump = Math.sin(t * 9) * 16 * k;
+  const bigX = BIG, smallX = -SMALL;
+  const meet = (x, depth, px, py, forward) => onScreen(px, py + pump, bend(x, 0, -depth).z + forward);
+  return [
+    { who: big, x: bigX, depth: 5.6, lean: .98 * k, reach: meet(bigX, 5.6, 336, 980, .06), side: -1, k, look: -1, glad: k },
+    { who: small, x: smallX, depth: 5.4, lean: -.36 * k, reach: meet(smallX, 5.4, 366, 990, .8), side: 1, k, look: 1, glad: k },
+  ];
+}
+function cast(t) {
+  if (t < T.swap) {
+    const k = 1 - ease((t - T.letgo) / .8);
+    const [n, o] = shake(t, k, nan, otto);
+    return [n, o];
+  }
+  if (t < T.shake) {
+    const u = (t - T.swap) / (T.swapped - T.swap), go = ease(u), moving = u > 0 && u < 1;
+    const arc = Math.sin(clamp(u) * Math.PI);
+    const phase = moving ? (t - T.swap) * 9.2 : 0;
+    const gape = ease((t - T.swapped) / .5) * (1 - ease((t - T.top) / .5));
+    return [
+      { who: nan, x: mix(BIG, -SMALL, go), depth: 5.6 - (5.6 - 5.4) * go + arc * .3, walk: phase || mixing(t), look: moving ? -1 : -2 * meeting(t), glad: gape,
+        spot: MEET[0], g: meeting(t), yaw: Math.PI },
+      { who: otto, x: mix(-SMALL, BIG, go), depth: 5.4 + .2 * go - arc * .95, walk: moving ? phase + 1.4 : mixing(t), look: moving ? 1 : 2 * meeting(t), glad: gape,
+        spot: MEET[1], g: meeting(t), yaw: 0 },
+    ];
+  }
+  const k = ease((t - T.shake) / .9);
+  return shake(t, k, otto, nan);
+}
+/* How far the viewer has stepped aside: first sideways, then up and over. */
+const aside = (t) => ease((t - T.aside) / 2.1) * (1 - ease((t - T.back) / (T.home - T.back)));
+const over = (t) => ease((t - T.aside - 1.7) / (T.top - T.aside - 1.7)) * (1 - ease((t - T.back) / (T.home - T.back - .5)));
+
+/*
+ * Puts the camera: `a` steps it sideways from the spot, `o` lifts it behind and above until the whole crooked box
+ * is in the frame, and `c` brings it down beside the two, outside the right wall, which faces inward and is not drawn.
+ */
+function view(a, o, c = 0, drift = 0) {
+  const pos = new THREE.Vector3(mix(0, 2.3, a), 0, 0).lerp(new THREE.Vector3(5.2, 9.2, 3.4), o).lerp(new THREE.Vector3(3.9, .75, -6), c);
+  const look = new THREE.Vector3(0, 0, -6).lerp(new THREE.Vector3(-.75, -1.2, -4.9), o).lerp(new THREE.Vector3(-.4, -.72, -6), c);
+  pos.x += drift * o * (1 - c);
+  camera.position.copy(pos);
+  camera.lookAt(look);
+  camera.setViewOffset(1080, 1920, 0, mix(mix(60, -150, o), -170, c), 1080, 1920);
+  camera.zoom = mix(mix(1, 1.12, o), 1.28, c);
+  camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+}
+
+const pen = document.getElementById('marks').getContext('2d');
+const to2d = (v) => { const p = v.clone().project(camera); return [(p.x + 1) * 540, (1 - p.y) * 960]; };
+function stroke(a, b, color, width, part = 1) {
+  const p = to2d(a), q = to2d(b);
+  pen.strokeStyle = color; pen.lineWidth = width; pen.lineCap = 'round';
+  pen.beginPath(); pen.moveTo(...p); pen.lineTo(mix(p[0], q[0], part), mix(p[1], q[1], part)); pen.stroke();
+}
+function tag(text, x, y, color, size = 46) {
+  pen.font = `${size}px "Archivo Black", sans-serif`; pen.textAlign = 'center'; pen.textBaseline = 'middle';
+  const w = pen.measureText(text).width + 32;
+  pen.fillStyle = 'rgba(29,24,48,.92)'; pen.beginPath(); pen.roundRect(x - w / 2, y - size * .7, w, size * 1.4, 12); pen.fill();
+  pen.fillStyle = color; pen.fillText(text, x, y + 2);
+}
+function marks(t, o, c) {
+  pen.clearRect(0, 0, 1080, 1920);
+  // one line over both crowns
+  const s = ease((t - T.same) / .6) * clamp((c - .9) / .1) * (t < T.back ? 1 : 0);
+  if (s > 0) {
+    const y = nan.root.position.y + 1.81;
+    const from = new THREE.Vector3(-.4, y, -5.2), to = new THREE.Vector3(-.4, y, -6.85);
+    stroke(from, to, '#ffffff', 10, s);
+    const floor = nan.root.position.y;
+    stroke(new THREE.Vector3(-.4, floor, -5.2), new THREE.Vector3(-.4, floor, -6.85), '#ffd34d', 10, s);
+    if (s >= 1) { const [x, py] = to2d(new THREE.Vector3(-.4, y, -6)); tag('same height', x, py - 74, '#ffffff', 48); }
+  }
+  const shown = clamp((o - .85) / .15) * (1 - clamp(c * 4));
+  if (!shown) return;
+  pen.globalAlpha = shown;
+  // the spot one looked from, and the way to each far corner
+  const eye = new THREE.Vector3(0, 0, 0), ground = new THREE.Vector3(0, -H, 0);
+  const left = bend(-W, -H, -FAR), right = bend(W, -H, -FAR);
+  const l = ease((t - T.far) / .7), r = ease((t - T.far + .6) / .7);
+  if (r > 0) { stroke(ground, right, '#ffd34d', 9, r); }
+  if (l > 0) { stroke(ground, left, '#ff6f61', 9, l); stroke(ground, ground.clone().lerp(left, .5), '#ffd34d', 9, clamp(l * 2)); }
+  stroke(ground, eye, '#f7efda', 7);
+  const [ex, ey] = to2d(eye);
+  pen.fillStyle = '#f7efda'; pen.beginPath(); pen.ellipse(ex, ey, 34, 20, 0, 0, 7); pen.fill();
+  pen.fillStyle = '#1d1830'; pen.beginPath(); pen.arc(ex, ey, 11, 0, 7); pen.fill();
+  tag('you stood here', clamp(ex, 260, 760), ey - 72, '#f7efda', 46);
+  if (r >= 1) { const [x, y] = to2d(ground.clone().lerp(right, .62)); tag('1×', x + 30, y + 40, '#ffd34d', 60); }
+  if (l >= 1) { const [x, y] = to2d(ground.clone().lerp(left, .72)); tag('2× as far', x - 120, y + 20, '#ff6f61', 60); }
+  pen.globalAlpha = 1;
+}
+
+/* How far the viewer has come down beside the two. */
+const beside = (t) => ease((t - T.meet) / 1.4) * (1 - ease((t - T.back) / 1.5));
+
+function draw(t) {
+  for (const { who, ...how } of cast(t)) pose(who, t, how);
+  hand.rotation.z = -t * .9;
+  edgeMat.opacity = over(t);
+  marks(t, over(t), beside(t));
+  renderer.render(scene, camera);
+}
+
+
+/* Draws second `t` of the film. */
+window.frame = (t) => { view(aside(t), over(t), beside(t), clamp((t - T.far) / 3) * 1.5); draw(t); };
+window.load = async (data) => { T = data.T; await document.fonts.load('46px "Archivo Black"'); };
+/* One picture of frame `t` as a JPEG, the marks laid over the room. */
+window.shot = (t) => {
+  window.frame(t);
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+  const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0); g.drawImage(pen.canvas, 0, 0);
+  return c.toDataURL('image/jpeg', .95);
+};
+/* Takes the two out, so the check can compare the rooms alone. */
+window.bare = () => { nan.root.visible = otto.root.visible = false; };
+window.ready = true;
+
+/* Walking it: the arrows or W A S D move the viewer, who keeps facing the room; R steps back to the spot. */
+const at = { side: 0, up: 0 };
+addEventListener('keydown', (e) => {
+  const way = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, 1], w: [0, 1], ArrowDown: [0, -1], s: [0, -1] }[e.key];
+  if (e.key === 'r') Object.assign(at, { side: 0, up: 0 });
+  else if (way) { at.side = clamp(at.side + way[0] * .06, -1, 1); at.up = clamp(at.up + way[1] * .06); } else return;
+  T ??= { letgo: 1e9, swap: 2e9, swapped: 3e9, aside: 4e9, top: 5e9, far: 6e9, same: 7e9, meet: 75e8, back: 8e9, home: 9e9, shake: 1e10 };
+  view(Math.abs(at.side), at.up);
+  camera.position.x *= Math.sign(at.side) || 1; camera.lookAt(0, mix(0, -.9, at.up), -5.8); camera.updateMatrixWorld();
+  draw(1);
+});
+window.walked = () => camera.position.toArray();
+</script>

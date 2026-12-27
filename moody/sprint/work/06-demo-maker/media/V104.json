@@ -1,0 +1,42 @@
+{
+ "card": "V104",
+ "title": "The room you can walk out of",
+ "style": "a cel-lit Three.js room with two designed people, walked out of to show it is a crooked box",
+ "feature": "Games in the browser with Three.js, made in a chat",
+ "claims": [
+  {
+   "text": "Which one of them is the giant? Neither: both are exactly the same height (1.81 in the scene).",
+   "source": "src/room/stage.html: both are built to one height; back to back they stand on one x, so one height of floor"
+  },
+  {
+   "text": "The room is crooked. That corner is twice as far away.",
+   "source": "src/room/stage.html: every point is moved along its line of sight by q' = q / (1 + q.x / 4.8); the far left corner lands at 1.5 times its plain distance, the far right at 0.75"
+  },
+  {
+   "text": "From one spot, it looks like a straight room, so your eye believes it.",
+   "source": "`node render.ts <folder> check`: the room without the people, drawn from the spot crooked and straight, differs by 63 dB PSNR. facts.md L54 on claude/sprint-09-launch-lead: https://en.wikipedia.org/wiki/Ames_room (not opened this shift)"
+  },
+  {
+   "text": "The room is a Three.js page one walks with the keys. A sprint agent wrote it, not Moody's agent, and a visitor of moody.tools cannot open this room.",
+   "source": "src/room/stage.html; https://moody.tools/ai-game-maker/ (not opened this shift)"
+  },
+  {
+   "text": "Message a chat: a cartoon where they're tiny. Not tried with a real account.",
+   "source": "https://moody.tools/ai-video-maker/ (not opened this shift)"
+  }
+ ],
+ "cta": {
+  "angle": "dare",
+  "words": "Got a very tall friend? Message a chat: a cartoon where they're tiny.",
+  "at": 24.2
+ },
+ "takeaway": "After this, you know that a room can lie about who is tall.",
+ "credits": [
+  "Music: recorded pizzicato strings, cello, and clarinet (MuseScore General, MIT with parts in the public domain)",
+  "Voice: synthetic, the factory's read_aloud.py",
+  "Three.js (MIT)"
+ ],
+ "seconds": 29.8,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/06-demo-maker/src/room/render.sh <empty work folder>"
+}
