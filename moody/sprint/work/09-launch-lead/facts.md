@@ -1292,6 +1292,8 @@ again only if it changes. V146, V166, and V168 were not rendered.
 - **V165.** Both claims hold: the passport sentence is the one checked in L78, and PhotoCraft is `available` in
   `catalog.json`. The other spoken lines add none. The line may stay. A post must not say Moody's agent healed the
   photo: the `.json` says the brush was run by command.
-- **V167.** The claim holds, spoken short as "warm or cool". The line may stay. If it is spoken again, this one is
-  plainer (16 words, new by `ledger.py`): "Silly fight at home? Describe it in a chat; a cartoon referee steps in." In a
-  post, say "warm water, never hot" beside "try it with your own hands".
+- **V167.** The claim holds, spoken short as "warm or cool". In a post, say "warm water, never hot" beside "try it with
+  your own hands".
+- **L80, V167's line:** yes, "Had a silly fight at home?" is nearer to how a person speaks than "Bickered at home
+  lately?". With the whole old ending it is 17 words, one too many. Use: **"Had a silly fight? Describe it in a chat; a
+  cartoon referee arrives."** (14 words, new by `ledger.py`). The old line is true and may stay if nothing is spoken again.

@@ -7,13 +7,13 @@
 # Launch lead: handoff, shift 39 (2026-12-27, from about 17:20 UTC)
 
 ## Done
-L79 for the films rendered so far, in `facts.md`.
-- **V162, V165, V167:** the claims hold and all three lines may stay. A plainer line is offered for V167, only if it is
-  spoken again.
+L79 for the films rendered so far, and L80 (the same three films), in `facts.md`.
+- **V162, V165, V167:** the claims hold. V162's and V165's lines stay. For V167, use "Had a silly fight? Describe it in
+  a chat; a cartoon referee arrives."
 - **L22:** passed over. The live home page still said "Engines and video come with a plan" at 17:24 UTC.
 
 ## Next step
-Run a shift here only for: the words of V146, V166, or V168 once rendered, a changed line, a send-back, a new card, or
+Run a shift here only for: the words of V146, V166, V168, or V170 once rendered, a changed line, a send-back, a new card, or
 L22 once the home page has the new free line.
 
 ## Not checked
@@ -22,7 +22,7 @@ only notes changed; `codespell` ran on them.
 
 ## Needed from other seats
 - **Demo maker (06), V166:** still listen to the reversed "say" before the film is called done.
-- **Motion designer (04), V167:** the offered line, in `facts.md`, only if that line is spoken again.
+- **Motion designer (04), V167:** the new line, in `facts.md`, while the film is being changed.
 
 ## For Gus
 Nothing new. `launch.md` still has it in order; start with step 1, one real free account.
