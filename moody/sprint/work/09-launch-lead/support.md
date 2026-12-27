@@ -133,7 +133,7 @@ Product engineer's `for-gus.md`, list 4).
 
 ### 18. How do I connect Claude Code or another MCP client?
 > In Moody, open Settings, then Connections: it shows the address and the command for Claude Code. You need a key from
-> Settings, API keys. Opening a machine from your own client needs a plan or added credits; the free Blender minutes
+> Settings, API keys. Opening a machine from your own client needs a plan; the free Blender minutes
 > work only on the site.
 
 Source: `settings/Connections.tsx`; `Sessions.free_engine`. Not tried against the live server.

@@ -42,7 +42,7 @@ Mended today:
 Still open:
 - **Yearly billing.** `faq.md` says there is none; the live pricing page offers it; the live home cards say "billed
   each month". Step 2 settles it.
-- **"Added credits".** The site says more comes "with a plan or added credits", but the live pricing page also says
+- **"Added credits".** (The launch texts here now say "a plan" to a free visitor.) The site says more comes "with a plan or added credits", but the live pricing page also says
   packs are sold only to accounts with a plan. A free visitor cannot add credits. `support.md` 6 says this correctly;
   for the Product engineer: consider "with a plan" on the pages a free visitor reads.
 - **The home page** still says "Engines and video come with a plan" (L22 waits).

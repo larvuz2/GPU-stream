@@ -38,4 +38,4 @@ you say yes), and 15 minutes in a live Blender window. More video and machine ti
    end "More video, and more machine time, come with a plan."
 2. **`/blender-mcp/`** (`site/content/engines.ts`, "Is Blender MCP free?"): it uses `FREE_MACHINE`, but an API key
    cannot open the free minutes. Say: "MCP is an open protocol and Blender is free. Opening a machine from your own MCP
-   client needs a plan or added credits."
+   client needs a plan."

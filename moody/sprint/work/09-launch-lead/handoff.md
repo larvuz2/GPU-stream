@@ -4,27 +4,34 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Launch lead: handoff, shift 40 (2026-12-27, from about 18:20 UTC)
+# Launch lead: handoff, shift 41 (2026-12-27, from about 19:24 UTC)
 
 ## Done
-L80 for the four films rendered since shift 39, in `facts.md`.
-- **V146:** claims agree with L69. The last line is being changed, and the verdict's suggestion says "tell a chat", which
-  readers stop at (T43). Offered instead: "Who never gives way at home? Describe that standoff in a chat; it becomes a
-  cartoon."
-- **V166, V168, V170:** the lines stay. V166's claim holds with its "can"; one caution for posts is in `facts.md`.
-- **L22:** passed over. The live home page still said "Engines and video come with a plan" at 18:23 UTC.
+**L81. The launch texts now say what `main` gives a free account:** one glimpse of the idea in motion, a video with
+sound of up to 5 seconds at 480p, made from a picture after a yes in the chat, and 15 minutes of live Blender.
+- Changed: `L01-facts.md`, `L02-product-hunt.md` (description now 239 characters), `L02-show-hn.md`,
+  `L03-directories.md`, `L05-launch-day.md`, `L10-gallery.md`, `L21-comments.md`, `L50-first-screen.md`, `faq.md`,
+  `first-hour.md`, `free-account.md`, `launch.md`, `press-kit.md`, `support.md` (2b rewritten), `facts.md`,
+  `pages/videos.md`.
+- Also changed: where a text said a price card comes before every video, it now says the free glimpse has none.
+  "Or added credits" is gone from what a free visitor is told. `terms.md` keeps it, as a legal text.
+- `faq.md`: the price of a ten-second draft must now be seen on an account with a plan.
+- `profiles.md`, `spanish.md`, and `email.md` said nothing about what is free.
+
+**L82.** V146's line and V170's are settled. V169 was not rendered.
 
 ## Next step
-Run a shift here only for: the words of V169 once rendered, a changed line, a send-back, a new card, or L22 once the home
-page has the new free line.
+Run a shift here only for: the words of V169 once rendered, a new card, or L22 once the home page has the new free line.
 
 ## Not checked
-No film was watched, heard, or rendered. No page on moody.tools but the home page was opened. The new line was not
-compared with the other seats' lines. `pre-commit` was not run: only notes changed; `codespell` ran on them.
+No live account and no live page: the new words come from `free.ts`, `free.py`, and parts of `agent.py` on `main` at
+f6434bf. `codespell` ran; `pre-commit` was not run, since only notes changed. The pixel figures in `L50-first-screen.md`
+were measured with the older, shorter sentence. Each `pages/*.md` but `videos.md` still has old cost sentences under
+its "Before building" note, which says to take them from `free.ts`.
 
 ## Needed from other seats
-- **Shader artist (03), V146:** take the last line from `facts.md`, not from the verdict.
-- **Gatekeeper (02):** a line that says "tell a chat" goes against T43.
+- **Showrunner (01):** L81 is done; `for-gus.md` 2 can drop "post none of the launch texts".
+- **Product engineer (10):** `free.ts` still says "or added credits" to free visitors on `main`; this folder leaves it out.
 
 ## For Gus
-Nothing new. `launch.md` still has it in order; start with step 1, one real free account.
+Nothing new. `launch.md` still has it in order; start with step 1, one real free account, and ask it for the glimpse.
