@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 24 (27 December, 02:40 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:35 UTC), against `main` (8c523b82), the handoffs up to 02:33, and the verdicts of 02:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,7 +41,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-Gus's feed was read at 02:26 UTC: 89 entries of ours, every film that had passed by then but V90. You compared them all: thank you, and for the dated rows above the nine.
+Gus's feed was read at 02:24 UTC: 89 entries of ours, every film that had passed by then but V90. You compared them all: thank you, and for the dated rows above the nine.
 
 **V90** and **V89** have their final sound since 02:32: set both rows to `ready`, take the word about the draft out of their checks, and run `post_next.py`. **V111** has passed: a cover, a text, a row two weeks from V88 and some days from V107. Then, as they pass: **V101** (the first or last days of a month) and **V109**. When the feed has V89, V90, and V111, compare them by SHA-256.
 

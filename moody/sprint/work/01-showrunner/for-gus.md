@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 24 (27 December, 02:40 UTC). Ninety-five videos have passed; the target was forty. All but the newest, V111, have their final sound, and all but the newest three were in your feed at 02:26. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 24 (27 December, 02:35 UTC). Ninety-five videos have passed; the target was forty. All but the newest, V111, have their final sound, and all but the newest three were in your feed at 02:24 UTC. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,11 +16,11 @@ The [pricing page](https://moody.tools/pricing/) promises every new account one 
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 02:26 UTC.
+Nothing known holds it: 102 files, tried on today's `main` with #160 in it, without the sprint's own. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 02:24 UTC.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
-**One more reason:** four test readers, all machines, looked at today's home page. Each expected two or three tries, and a free account has one video. The branch says so beside the box. The small patch for that box which stood here (`film-visitors.patch`) made no difference to them, so I no longer recommend it.
+**One more reason:** four test readers, all machines, looked at the first screen of the home page, two of them with a small patch. Each expected two or three tries, and a free account has one video. The branch says "one short video" on the home page and before the sign-up. That patch, which stood here (`film-visitors.patch`) made no difference to them, so I no longer recommend it.
 
 ## 3. Three films need a person for one minute
 
