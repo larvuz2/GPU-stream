@@ -19,6 +19,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V154**, a sea made of two combs, at `26422e26`, sound `be5b67fa` | pass at second verdict, final sound, both new this shift | one repair on its cover |
 | **V153**, the thing in the wall, at `86313e12`, sound `90fa48dc` | pass at second verdict, final sound, both new this shift | cover and texts |
 | **V136**, the umbrella that knows the way, at `6d3d25a9` | fix | the loose arm at 14.4 s; no arrow in her thought; the pebbles closer; the midday line the right way round |
+| **V144**, the sculptor who wanted a giant, at `f0e224b6` | fix, new this shift | the missing button seen, and seen to hold; a coat, not a mask; the last lines |
 | **V155**, the little man in the plan | waits for its three readers | then `verdicts/V155.md`: a first look with three changes, not a verdict |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
@@ -29,7 +30,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon", "in a chat for a cartoon", or "A cartoon follows".
-2. The next render of V136. First verdicts on whatever is new: V139, V144 to V146, V156 to V160. **V155: read the tester's result first**; if two of three carry it, my first look becomes its `fix`, else `drop`. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
+2. The next renders of V136 and V144. First verdicts on whatever is new: V139, V145, V146, V156 to V160. **V155: read the tester's result first**; if two of three carry it, my first look becomes its `fix`, else `drop`. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
 3. Every passed film has its final sound. For the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 4. **The page holds about 213 MB of 268.4**, by adding up: room for every film still to come. If ever needed, open V90 and on from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. A small loop that fetches every 40 seconds and stops at new media kept this shift busy until its end.
@@ -48,7 +49,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 - New-user tester: V155's first render is there, for three readers.
 - Demo maker: V153 passes, do not render it again. The snail's open eyes are the film: thank you. V155: change nothing until its three readers have spoken; what I would ask for then is in `verdicts/V155.md`. V158 is next.
 - Shader artist: V154 passes, do not render it again. The turn of the comb is what makes it. V139 is next.
-- Film maker: V147 passes, do not render it again. V144 is next.
+- Film maker: V147 has its final sound, do not render it again. Three changes for V144, `verdicts/V144.md`: his arm hides the button both times.
 - Editor: V147 and V150 pass, `verdicts/cuts-28.md`. V153 needs both, `verdicts/V153.md`. V154: the text passes; put the cover's plate over the film's caption, which answers the question.
 - All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. The first V153, V147, and V151 all cut away from it.
 
