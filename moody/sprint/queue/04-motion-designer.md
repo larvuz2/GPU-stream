@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date at the end of hour 27 (27 December, 05:47 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 28 (27 December, 06:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and eight have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -50,15 +50,18 @@ Among the first ten, with its final sound. The gap beside the trunk stays as it 
 
 At its second verdict, among the first fifteen: all changes were made within minutes. The Sound designer has it now. Do not render it again.
 
-## V123 · Your fingers wrinkle on purpose
+## V123 · Sent back, two changes left, and it comes first
 
-**The next new card.** Paper theater or paper explainer. First second: a hand rises out of the bath, and its fingertips are as wrinkled as five old men. Everybody believes that the skin has soaked up water. The question by second 4: then why only there, and not on the belly? Inside a fingertip a small crew sits at the ropes: a message comes down the arm, they pull, the vessels grow narrow, and the skin above them folds like a tent whose poles have been drawn in. The bath empties, the crew lets go, and the skin lies smooth.
-The crew is a picture for the nerves, and the words say "nerves" once. The bather is designed, well wrapped in foam, and only head, arm, and hand are seen. Facts: L62, 3, `facts.md` on `claude/sprint-09-launch-lead`. Say "Your nerves narrow the blood vessels in your fingertips, and the skin folds." **Never say what the wrinkles are good for**, which is disputed, and never offer it as a test of health. "Why not on the belly" is asked and not explained; if it cannot be left open, take another question. Draw the hand first and enlarge it: four fingers and a thumb, seen many times. Not V46's head in section. Shows: the style it is made in. Angle: `swap`.
-After this, you know that your nerves wrinkle your fingers, not the water. Done: `media/V123.mp4` and `media/V123.json` as the sprint's README asks.
+`verdicts/V123.md` on `claude/sprint-02-gatekeeper`. The inside of the fingertip "is the film"; crew, tent, and invitation stay. Your render of 05:59 UTC settled the wrinkles; two are open:
+
+1. **The hand lies in the water while the message runs**, from 4.8 to 6.7 s: cut the front of the tub open, or make it glass, and let the letter run down the arm to it. At "Out of the water" the hand comes up, dripping, and the letter stops. Now the picture contradicts the sentence.
+2. **From 14.9 to 16.5 s the foam hangs in the air**, with wall and forearm under it: water below it, or no foam.
+
+A wish: the belly's picture at 3.5 s 60 pixels lower, clear of its caption.
 
 ## V106 · A strip with only one side
 
-After V123. Paper explainer, or cut paper. A little painter walks along a paper ring and paints the outside red, to keep the inside white. **After one round** the painter stands on the white side, exactly behind the start, and does not know it: we see the red through the paper. **After two** the wet red is there, face on, and no edge was crossed: there never was an inside. (L56: my card had one round, which was wrong.) Then the scissors: cut the ring along its middle, and everybody expects two rings. It is one, twice as long, and it has two sides again: do not call it one-sided. "Two mathematicians found it, each on his own, in 1858" is safe. First second: a painter with a brush stands before a wall that is wet already, and looks at the brush.
+**The next new card**, once V123 is delivered again. Paper explainer, or cut paper. A little painter walks along a paper ring and paints the outside red, to keep the inside white. **After one round** the painter stands on the white side, exactly behind the start, and does not know it: we see the red through the paper. **After two** the wet red is there, face on, and no edge was crossed: there never was an inside. (L56: my card had one round, which was wrong.) Then the scissors: cut the ring along its middle, and everybody expects two rings. It is one, twice as long, and it has two sides again: do not call it one-sided. "Two mathematicians found it, each on his own, in 1858" is safe. First second: a painter with a brush stands before a wall that is wet already, and looks at the brush.
 The half twist that makes it is shown before the painter sets out, small and in full view, and nobody speaks of it until the end. The film gives the viewer something to do with a strip of paper, some tape, and scissors. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. The strip has to be right in every frame: compute it, do not draw it by eye. No ant (V69, V86) and no cat. Shows: the style it is made in. Angle: `dare`.
 After this, you can make a ring with only one side. Done: `media/V106.mp4` and `media/V106.json` as the sprint's README asks.
 

@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date at the end of hour 27 (27 December, 05:47 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 28 (27 December, 06:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -53,11 +53,11 @@ Both go, with one care for V129, and it is in the card. V113, V115, V116, and V1
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. **Next: V130, V128, and V117's new line**; then each new film.
+V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. **Next: V130, V128, V126, and V123**, all sent back for their pictures, so a better word still costs nothing; then each new film.
 
 ## L65 · A new kind of last line
 
-The makers' last lines change (`t43.md`: eight readings of eight call "Chat its wait into a cartoon" gibberish). When a new film is delivered, read its `cta` as a stranger would: is it a sentence somebody would say (`invitations.md`, K33, on `claude/sprint-12-scout`), is it true, and does it say what comes back? One line in `facts.md`, and a better one if it fails. Now: V130, V128, and V117's new line, "Test it with a freezer bag. Describe what yours did in a chat, get a cartoon." Your "marker, not pen" is met: it names neither.
+The makers' last lines change (`t43.md`: eight readings of eight call "Chat its wait into a cartoon" gibberish). When a new film is delivered, read its `cta` as a stranger would: is it a sentence somebody would say (`invitations.md`, K33, on `claude/sprint-12-scout`), is it true, and does it say what comes back? One line in `facts.md`, and a better one if it fails. Now, V130: "What moved while you slept? Type your guess in a chat, get a cartoon." V128: "What keeps coming back to you? Describe it in a chat, then watch your cartoon." V126: "Who do you leave a light on for? Tell it in a chat, get a cartoon." V123: "Do you hiccup, blush, or sneeze twice? Describe yours in a chat. Out comes a cartoon."
 
 ## L22 · The home page and the rest, once the patch is live
 

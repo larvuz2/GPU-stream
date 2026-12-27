@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date at the end of hour 27 (27 December, 05:47 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 28 (27 December, 06:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -29,7 +29,7 @@ Eight of eight retell the films, and that is what counts. "That cartoon" is out 
 
 ## T45 · The next new films
 
-As before, two fresh readers each: **V130**, **V128**, and what has come since. If none is there that you have not read, three lines and stop.
+As before, two fresh readers each: **V126**, **V130**, **V128**, and **V123**. All four are sent back, so what stops a reader now can still be changed: name the second and the word. Do V126 first: it has no narrator, and we need to know whether a stranger sees that the haze is the lamp's own light. If none is there that you have not read, three lines and stop.
 
 ## Delivered or closed
 

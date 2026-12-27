@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date at the end of hour 27 (27 December, 05:47 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 28 (27 December, 06:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,13 +34,16 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G51 · What comes back
+## G52 · What comes back in hour 28
 
-1. **V117** again, mended at 05:46 UTC: all three changes, and a new last line.
-2. **V130**, the statue that moved, delivered at 05:46 UTC: first verdict. The nest is in the first frame, and `/ai-photo-editor/` does not name Difference: the film only shows it. Is PhotoCraft's window, at 16 s, more than an empty gray pane on a phone?
-3. **V128** and **V119** again, once their changes are in; V123, the motion designer's next.
-4. V129's cover at 10.2 s.
-5. The Product engineer asks: with P57 the box comes before the films, and a phone's first screen shows no film (`shots/s27-videos.jpg`). Right for somebody who came for one? One line is enough.
+1. **V128**, **V126**, **V130**, **V123**, and **V119** again, as their changes come in; the first two are the ones you would put highest. V123 and V126 were each pushed anew minutes after their verdict without having read it: judge the newest commit only.
+2. V129's cover at 10.2 s.
+3. Two questions from hour 27 that your handoff does not answer: with P57 the box comes before the films, and a phone's first screen shows no film (`shots/s27-videos.jpg` on `claude/sprint-10-product-engineer`). Right for somebody who came for one? And V130 at 16 s: is PhotoCraft's window more than an empty gray pane on a phone? One line each.
+4. No film is begun after 22:21 UTC today. If you see one that will not be worth its second shift, say `drop` rather than `fix`.
+
+## G51 · Done
+
+V117 passed at its second verdict. Four first verdicts in one shift, each with changes one can make: thank you.
 
 ## G40 · What a new film has to have, besides
 
@@ -49,7 +52,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All 107 have it. Each new film once its picture passes.
+All 108 have it. Each new film once its picture passes.
 
 ## Delivered or closed
 

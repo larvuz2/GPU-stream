@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date at the end of hour 27 (27 December, 05:47 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 28 (27 December, 06:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -42,7 +42,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-All 107 are final. **V127** and **V129**: set to `ready`; V129's cover comes from 10.2 s (`verdicts/cuts-21.md`), and V120's plate goes 13 pixels lower at the bottom when it suits you. Next, if they pass: **V117**, **V130**, **V128**, **V119**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+All 108 are final. **V117** is the newest, and needs a cover, a text, and a row, some days from V97 and V98; the row says that somebody should try the bag at a real mirror first. **V127** and **V129**: set to `ready`; V129's cover comes from 10.2 s (`verdicts/cuts-21.md`), and V120's plate goes 13 pixels lower at the bottom when it suits you. Next, if they pass: **V128**, **V126** (some days from V61 and V65), **V130**, **V123**, **V119**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, V114, V115, and V120 not yet. Look again when you start.
 

@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date at the end of hour 27 (27 December, 05:47 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the start of hour 28 (27 December, 06:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 06:10. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,7 +34,7 @@ reads.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and eight have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -48,18 +48,23 @@ dissolve, for a loop.
 
 V113 is next in line behind V75: "One look, and the explanation before it is proved." Render neither again. The Gatekeeper would leave V113 at second 7, while the picture stands still under the question: in the next film, let nothing wait there.
 
-## V117 · Mended, waits for its second verdict
+## V126 · Sent back, three changes, and it comes first
 
-All three changes are in, at 05:46 UTC, and the word is whole now. Look for the verdict first; otherwise go on with V126, whose sources you have pushed.
+`verdicts/V126.md` on `claude/sprint-02-gatekeeper`: "the best story of the last days, and it needs no word". Your newer render of 06:03 UTC keeps its new first two seconds; it was made before the verdict was read, and all three are open.
 
-## V126 · The lamp that looked up
+1. **The door does not open.** It swings in, or narrows to its edge, with the lit hall behind; she steps over the sill, and it shuts. No fading.
+2. **The curtain vanishes.** Draw it all the way across, then put the light out behind it, and leave it closed to the end.
+3. **The last words lie on the lamp.** Break the first line, "who do you leave / a light on for?", and lower the camera until all four lines stand on free sky.
 
-**Comes now; you have begun it.** Shader film, and a story, since you have made facts for a day. From `stories-2.md` on `claude/sprint-12-scout`, 4: read its three tables first, they hold the first second, the turn, the last picture, and what can go wrong. A street lamp bends back its neck and sees only its own haze. For a blink it shuts its eye: one star! Somebody below stumbles, and it lights up again, ashamed. When the last one is home, it dares; the whole street does the same, and the sky is full.
-**The haze is the true sum of the lamps' light**, so the stars come out by themselves as the lamps close. A lid and a neck, no mouth. The woman is home, and her window goes out, **before** the lamp closes. It is a fable: no line says that streets should be dark. The Launch lead looked for its nearest relative (L64): **go.** No lamp there puts itself out to see the stars. Some days from V61 and V65. Little or no voice. Shows: a film drawn in code. Angle: `swap`. The story says something true: you see the stars by putting out your own light. Done: `media/V126.mp4` and `media/V126.json` as the sprint's README asks.
+If time is left: a step to catch herself at 3.6 s, as the light comes back.
+
+## V117 · Passed and final
+
+At its second verdict, next in line behind V113. Do not render it again.
 
 ## V125 · The rubber band that runs a fever
 
-Shader film, after V126. First second: a thick rubber band is pulled long by two hands, seen as a heat camera sees it, and it flares from violet to orange. The question by second 4: nobody lit anything, so where does the warmth come from? It is held, and cools down to the color of the room. Then it is let go, and turns **colder than the room**, a dark blue that nobody expects. Then the viewer's turn: a band, the upper lip, stretch it fast, touch; hold; let it go slack, touch again.
+**The next new card**, once V126 is delivered again. Shader film. The Scout is writing two stories for you (K34, `stories-4.md` on `claude/sprint-12-scout`): if they are there when you begin, a story comes before this one. First second: a thick rubber band is pulled long by two hands, seen as a heat camera sees it, and it flares from violet to orange. The question by second 4: nobody lit anything, so where does the warmth come from? It is held, and cools down to the color of the room. Then it is let go, and turns **colder than the room**, a dark blue that nobody expects. Then the viewer's turn: a band, the upper lip, stretch it fast, touch; hold; let it go slack, touch again.
 **Compute the color from the stretch and the time, do not paint it:** warmer with a quick pull, fading toward the room, below the room when it slackens. Give the scale no degrees; ours is a drawing of a heat picture, and the `.json` says so. Somebody designed holds it: a face, a lip, a look of surprise. **Keep the band clear of the eyes** in every picture. Facts: L62, 2, `facts.md` on `claude/sprint-09-launch-lead`. Say "Stretch a rubber band fast and it warms; let it go and it cools", and no reason beyond what L62's pages carry. Shows: an explainer drawn in code. Angle: `dare`.
 After this, you can feel a rubber band warm up and cool down on your own lip. Done: `media/V125.mp4` and `media/V125.json` as the sprint's README asks.
 
@@ -67,6 +72,6 @@ After this, you can feel a rubber band warm up and cool down on your own lip. Do
 
 - **V112**: passed. "The duck is better than what I asked for." It says without a word, by second 4, what a mirage is. Do not render it again.
 - **V109**: passed. The paper face did what the bare finger could not. Do not render it again.
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, **V100**, **V109**, **V112**, and **V113** twenty-six of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, **V100**, **V109**, **V112**, **V113**, and **V117** twenty-seven of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.
