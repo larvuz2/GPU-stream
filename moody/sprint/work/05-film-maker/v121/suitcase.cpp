@@ -332,7 +332,7 @@ static void flaps(float x, float kick) {
     line({x - 36, 1020}, {x + 256, 1020}, 24, 24, STEEL, 1);
 }
 
-static V route(float u) { return {mix(180.f, 690.f, u), 700 - 130 * std::sin(u * PI)}; }
+static V route(float u) { float h = std::sin(u * PI); return {mix(180.f, 690.f, u), 760 - 130 * h * h}; }
 
 // The flight board: a plane creeping along its line to the dot where we are, and a blink when it gets there.
 static void board() {
@@ -340,8 +340,8 @@ static void board() {
     float got = T - LANDED;
     bool blink = got > 0 && got < 3 && std::fmod(got, .5f) < .3f;
     auto box = [](float x0, float y0, float x1, float y1, C c, float lift) { poly({{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}, c, lift); };
-    box(95, 505, 790, 778, rgb(0x0d1026), 1.4f);
-    box(111, 521, 774, 762, got > 0 ? (blink ? rgb(0x1f8a5c) : rgb(0x17503f)) : rgb(0x18264d), 0);
+    box(95, 565, 790, 838, rgb(0x0d1026), 1.4f);
+    box(111, 581, 774, 822, got > 0 ? (blink ? rgb(0x1f8a5c) : rgb(0x17503f)) : rgb(0x18264d), 0);
     for (int i = 0; i <= 34; i++) {
         float u = i / 34.f;
         oval(route(u), 5, 5, u < clamp01(T / LANDED) ? rgb(0xffd166) : rgb(0x5b6a99));
@@ -350,8 +350,8 @@ static void board() {
     oval(route(1), 22 + (got > 0 ? 10 * std::fabs(std::sin(got * 6)) * std::exp(-got) : 0), 22, rgb(0xffd166));
     oval(route(1), 9, 9, rgb(0x0d1026));
     float u = .06f + .94f * clamp01(T / LANDED);
-    V p = route(u), d = route(min(1.f, u + .01f)) - route(u - .01f);
-    if (got > 0) p = route(1) + V{-34, -6};
+    V p = route(u), d = route(min(1.f, u + .01f)) - route(min(1.f, u + .01f) - .02f);
+    if (got > 0) p = route(1) + V{-44 * clamp01(got * 3), 0}, d = {1, 0};
     float a = std::atan2(d.y, d.x);
     V f = unit(a), s{-f.y, f.x};
     auto at = [&](float x, float y) { return p + f * x + s * y; };
@@ -415,8 +415,6 @@ static void belt() {
         V p{1080 * hash(i, 90), DECK + 260 + 320 * hash(i, 91)};
         line(p, p + V{30 + 60 * hash(i, 92), 8 * (hash(i, 93) - .5f)}, 3, 1, INK, 0, .14f);
     }
-    bend({150, 1760}, {196, 1738}, {236, 1762}, 15, rgb(0x8c3b56));  // somebody's dropped mitten
-    oval({150, 1760}, 30, 22, rgb(0x8c3b56), .5f);
 }
 
 // ---- whoever it belongs to --------------------------------------------------------------------------------------
@@ -434,25 +432,21 @@ static void leg(V hip, V knee, V foot, bool untied) {
     } else for (float s : {-1.f, 1.f}) oval(knot + V{s * 15, -8}, 16, 8, rgb(0xd9603c), 0, 1, s * .5f);
 }
 
-// Out of the door, over the belt in one leap, and down on one knee with both arms round it.
+// In from the right along the floor in front of the belt, then down on one knee with both arms round it.
 static void owner(const Case &k) {
-    if (T < BANG) return;
+    float run_in = clamp01((T - BANG - .35f) / (HUG - .35f - BANG - .35f));
+    if (T < BANG + .35f) return;
     C coat = MUSTARD;
-    float leap = clamp01((T - BANG - .5f) / .9f), land = clamp01((T - BANG - 1.4f) / .8f);
     float hug = ease(clamp01((T - HUG + .35f) / .4f));
-    V hip;
-    if (T < HUG - .35f) {
-        hip = mix(V{950, 1000}, V{900, 1400}, ease(leap));
-        hip.y -= 420 * std::sin(leap * PI);
-        hip.x = mix(hip.x, 850.f, land);
-    } else hip = mix(V{850, 1400}, V{810, 1470}, hug);
-    float grow = mix(.62f, 1.f, clamp01((T - BANG) / .9f)), breathe = std::sin((T - HUG) * 3.2f) * 7 * hug;
-    float cyc = (T - BANG) * 13, air = std::sin(leap * PI);
-    V lean{mix(-90.f, -130.f, hug), mix(-250.f, -230.f, hug)};
+    float cyc = (T - BANG) * 12, breathe = std::sin((T - HUG) * 3.2f) * 7 * hug, grow = 1;
+    V hip{mix(1330.f, 850.f, run_in * (2 - run_in) * .5f + run_in * .5f), 1400 - std::fabs(std::sin(cyc)) * 26};
+    hip = mix(hip, V{810, 1470}, hug);
+    V lean{mix(-100.f, -130.f, hug), mix(-245.f, -230.f, hug)};
     V sh = hip + lean * grow + V{breathe, 0};
-    // legs: running, then kneeling on the near one
-    V k1 = mix(hip + V{-110 + 70 * std::sin(cyc), 120} * grow, V{655, 1645}, hug), f1 = mix(k1 + V{40 - 60 * std::cos(cyc), 170 - 80 * air} * grow, V{845, 1662}, hug);
-    V k2 = mix(hip + V{60 - 70 * std::sin(cyc), 130} * grow, V{920, 1510}, hug), f2 = mix(k2 + V{120, 110 - 60 * air} * grow, V{935, 1668}, hug);
+    // legs: two that take turns on the floor, then kneeling on the near one
+    float a = std::sin(cyc), lift1 = std::max(0.f, std::cos(cyc)), lift2 = std::max(0.f, -std::cos(cyc));
+    V k1 = mix(hip + V{-50 - 80 * a, 140 - 40 * lift1}, V{655, 1645}, hug), f1 = mix(V{hip.x - 50 - 150 * a, 1670 - 90 * lift1}, V{845, 1662}, hug);
+    V k2 = mix(hip + V{-20 + 80 * a, 140 - 40 * lift2}, V{920, 1510}, hug), f2 = mix(V{hip.x + 40 + 150 * a, 1668 - 90 * lift2}, V{935, 1668}, hug);
     V shl = sh + V{-30, 30} * grow;
     if (hug > .7f) hand({k.at.x - 236, 1150 + breathe}, .1f, 34);
     // the far arm goes round behind the case before the case is drawn again over it
@@ -466,9 +460,9 @@ static void owner(const Case &k) {
     V t1 = n + V{120 + 40 * flow, -10 + 120 * hug + std::sin(T * 9) * 20 * flow}, t2 = t1 + V{90 * flow + 6, 90 * hug + std::sin(T * 9 + 2) * 24 * flow};
     V o = n;
     piece({n + V{-10, -20}, t1 + V{0, -26}, t2 + V{6, -16}, t2 + V{-12, 34}, t1 + V{-20, 30}, n + V{-10, 24}}, [=](V p) { return zigzag(p.x - o.x, (p.y - o.y) * .5f - (p.x - o.x) * .12f); }, .6f);
-    V face = mix(sh + V{-20, -150} * grow, V{700, 1080 + breathe}, hug);
+    V face = mix(sh + V{-20, -150}, V{700, 1080 + breathe}, hug);
     line(n, mix(n, face, .5f), 30 * grow, 32 * grow, SKIN);
-    head(face, 96 * grow, mix(-.12f, -.42f, hug), HAIR, T > HUG && !(T > 23.3f && T < 25.0f), T > 23 ? V{-.8f, -1} : V{-1, .2f}, 1, T > BANG + .2f && T < HUG - .3f ? .9f : 0);
+    head(face, 96 * grow, mix(-.12f, -.42f, hug), HAIR, T > HUG && !(T > 23.3f && T < 25.0f), T > 23 ? V{-.8f, -1} : V{-1, .2f}, 1, T < HUG - .3f ? .9f : 0);
     line(n + V{-44, 4} * grow, n + V{50, -6} * grow, 24 * grow, 24 * grow, TEAL, .4f);
     // the near arm: pumping as they run, then across the front of the case
     V e = mix(shl + V{-60 - 60 * std::sin(cyc), 110} * grow, V{640, 1230}, hug), wr = mix(e + V{-100, -30 - 40 * std::sin(cyc)} * grow, V{450, 1190 + breathe}, hug);

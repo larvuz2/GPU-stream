@@ -57,10 +57,10 @@ CARDS = [
     (18.3, 20.4, ["Nobody had", "forgotten it."]),
     (20.8, 22.3, ["It came first."]),
     (22.6, 24.3, INVITE[:2]),
-    (24.3, SECONDS, INVITE),
+    (24.3, SECONDS, INVITE[2:]),  # the second half alone, so that the landed plane stays in sight
 ]
 ADDRESS = 25.9
-"""When moody.tools comes on, under the invitation that is still up."""
+"""When moody.tools comes on, under the second half of the invitation."""
 
 _spec = importlib.util.spec_from_file_location("v25", HERE.parent / "v25" / "make.py")
 v25 = importlib.util.module_from_spec(_spec)
@@ -80,7 +80,7 @@ def caption(t: float) -> Image.Image:
         up = rows
     if t >= ADDRESS:
         pop = int(20 * max(0.0, 1 - (t - ADDRESS) / 0.2))
-        v25.pill(draw, "Open moody.tools", TOP + 412 - pop, 62, "#12101a", (255, 209, 102, 255))
+        v25.pill(draw, "Open moody.tools", TOP + 212 - pop, 62, "#12101a", (255, 209, 102, 255))
     return layer
 
 
@@ -145,10 +145,10 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     knocks = [("perc_swoosh", 0.9, 0.5, 0.0, -12), ("drum_tom_mid_soft", 1.0, 0.3, 1.0, -13),
               ("perc_swoosh", 1.1, 0.4, 5.5, -17), ("perc_swoosh", 1.1, 0.4, 8.8, -17),
               ("perc_snap", 0.9, 0.15, 6.95, -12), ("perc_snap", 1.0, 0.15, 7.45, -12), ("elec_blup", 1.5, 0.2, 10.6, -18),
-              ("drum_bass_hard", 0.8, 0.5, 17.4, -8), ("perc_snap", 0.6, 0.3, 17.42, -12), ("perc_swoosh", 0.8, 0.6, 18.0, -15),
+              ("drum_bass_hard", 0.8, 0.5, 17.4, -8), ("perc_snap", 0.6, 0.3, 17.42, -12), 
               ("drum_tom_mid_soft", 0.8, 0.5, 19.6, -12)]
     knocks += [("perc_snap", 0.55, 0.12, at, -15) for at in (12.9, 13.6, 14.3, 15.0, 22.0, 22.45, 22.9, 23.35)]
-    knocks += [("drum_tom_mid_soft", 1.9, 0.12, 18.85 + i * 0.19, -20) for i in range(3)]
+    knocks += [("drum_tom_mid_soft", 1.9, 0.12, 17.9 + i * 0.262, -19) for i in range(6)]
 
     for name, pitch, long, at, gain in knocks:
         band.place(music, band.hit(name, pitch, long), at, gain)
