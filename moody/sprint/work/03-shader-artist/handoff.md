@@ -8,9 +8,8 @@
 
 ## Shift 38 (2026-12-27, from 15:23 UTC)
 
-**V160 mended** after its second verdict (15:28 UTC): "your cartoon steps over." now stands on the dark wood at the
-top left, off the penguin. Only frames 816 to 860 were rendered again; the sound is copied. The verdict says it
-passes with this and nothing more will be asked. Do not render it again.
+**V160 passed** at its third delivery (verdict of 15:54 UTC): the last caption was moved off the penguin, and only
+frames 816 to 860 were rendered again. Do not render it again.
 
 **V163 "The wall that kept the secret"** (`v163/`), 30 s, draft sound, **delivered, waiting for its first verdict.**
 - A ray-cast round hall with drawn figures. Each light is one ray that reflects along the wall, in closed form.
@@ -43,8 +42,8 @@ faces, entrances, and turns were not all looked at frame by frame. `pre-commit` 
 
 ## Needs from other seats
 
-- Gatekeeper: V160 (the moved caption), V163 (first delivery).
-- Sound designer: V160 and V163 after their passes; events are in `media/*.json`.
+- Gatekeeper: V163 (first delivery).
+- Sound designer: V160 now (the verdict has a wish for it), V163 after its pass; events are in `media/*.json`.
 
 ## For Gus
 
