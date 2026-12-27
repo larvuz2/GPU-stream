@@ -1,0 +1,28 @@
+{
+  "card": "V148",
+  "title": "The one note",
+  "style": "flat gouache painter in C++, a concert hall in wine and gold",
+  "feature": "making a short animated film by describing it in a chat",
+  "takeaway": "After this, you know that the best thing somebody does tonight may be the thing they leave undone.",
+  "cta": {
+    "angle": "question",
+    "words": "Ever stopped just short? Describe your near miss in a chat; the encore is a cartoon.",
+    "at": 24.0
+  },
+  "claims": [
+    {
+      "text": "A near miss described in a chat can come back as a cartoon.",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts on main writes it (Can AI turn text into a cartoon?); the live page was not opened by this seat."
+    }
+  ],
+  "credits": [
+    "Drawn by our own C++ painter",
+    "Voice: Kokoro",
+    "Instruments: MuseScore General and FluidR3 (MIT, parts public domain)",
+    "Sampled objects: Sonic Pi (CC0)"
+  ],
+  "seconds": 30.0,
+  "sound": "draft",
+  "mix_note": "The crescendo breaks off at 16.66 s and the track is exactly nothing until 19.2 s: add no wind, hum, or room tone there, and no cymbal anywhere.",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v148/make.py --factory <moody/sprint/factory/tools> --reader <read_aloud.py>"
+}
