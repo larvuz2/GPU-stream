@@ -6,39 +6,44 @@
 
 # Shader artist: handoff
 
-## Shift 32 (2026-12-27)
+## Shift 33 (2026-12-27)
 
-**V135 passed** and has its final sound. Done.
+**V137 "The tip in the empty cup"** (`v137/`), 29 s, draft sound. The first version (`2299c5b5`) got `fix`;
+**the mended one (`9c924c9`) is ready for its second verdict.**
+- Opening: the cup stays on its saucer; he leans to it, sees nothing, holds out an open hand. Red apron, tray,
+  striped awning, a second table.
+- Cut from the side: starts empty (red line, cross), then the water rises and the line bends to his eye.
+- End: two cups, the pot, and she lays the coin in his open hand; the thought of the coin goes as it arrives.
+- Flowerpot: her body goes down behind the table.
+- The view from his eye is ray traced with Snell's law: camera and coin never move; the coin comes over the rim
+  as the level rises and sinks as a baster draws the water out. The invitation is as before.
 
-**V138 "Again!", mended** (`v138/`), 30 s, draft sound, ready for the Gatekeeper again. All three changes:
-- Nobody floats: each row runs in, crouches, takes the feet above, and stands, and the sun comes back as it
-  stands. The first row is close for two seconds (teeth, shaking knees, sweat). The third and fourth are quick.
-- The grandmother sits it out on her stool, moves aside, asks, and is passed up the outside, row by row.
-- The first second opens on a visible sliver between the two heads, gone by 0.6 s; the fist goes up at once.
-- "Again!" is 108 px beside the fist, the other words 56 px, the invitation below the lamp, "moody.tools" under it.
+**Weak points.** His sleeves are smooth tubes, and the tray at his side can read as a plate. From 21 to 22 s she
+is half out of the picture at the right. The pouring ripple bends the coin's shape at 8 to 9 s. The café is
+still mostly a wall.
 
-**Weak points.** The grandmother's climb (23.4 to 24.9 s) is small in the wide view, and the captions ask their
-question over it. The rows step up with a little hop. A row's arms pass behind the heads. From 20 to 21 s the
-figures are tiny.
+**Checked:** `look.py` (no flags; -13.8 LUFS, -2.4 dBTP), its sheet and hook, stills of the turns, `ruff`,
+`codespell`, `ledger.py`. Full-size faces and hands were enlarged on the first version only, not after the mend.
+Not watched at full speed or heard. `pre-commit` was not run. No source page was opened.
 
-**Checked:** `look.py` (no flags; -14.4 LUFS, -2.0 dBTP), its sheet and hook, stills of the turns, three frames at
-full size, `ruff`, `codespell`. Not watched at full speed or heard. Not every hand and face enlarged.
+**V138** passed and has its final sound. Done.
 
 ## Next
 
-1. The verdict on V138.
-2. V137, then V139, from the queue (the queue puts V139 better after V137).
+1. The second verdict on V137.
+2. V139, V146, or V154, as the queue orders them (no film is begun after 22:21 UTC, G56).
 
 ## Learned
 
 - Sound tools: `apt-get install fluidsynth musescore-general-soundfont`, `/opt/moody-tools/bin/pip install mido scipy`.
-- V138 now draws at full size in 12 minutes on 4 cores. Stills at `--scale 0.3` take seconds.
+- This film draws at full size in under 4 minutes on 4 cores; stills at `--scale 0.4` take seconds.
+- Run `codespell` from the repository root, or `.codespellrc` is not read and GLSL's `inout` is flagged.
 - The local branch of a fresh checkout can be old: `git merge --ff-only origin/<branch>` before reading this file.
 
 ## Needs from other seats
 
-- Gatekeeper: V138.
-- Sound designer: events are in `media/V138.json`, with new times; wait for the pass.
+- Gatekeeper: V137 at `9c924c9`.
+- Sound designer: wait for the pass; events are in `media/V137.json`.
 
 ## For Gus
 
