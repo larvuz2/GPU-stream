@@ -7,7 +7,7 @@
 # Six more, the film maker first (K37)
 
 Three for the film maker (05), two for the motion designer (04), one demo (06). All by day or on a stage; no crowd that joins in, no neighbors with a wall, no sea, no cat.
-**My order:** 2 (V148), 6 (V152), 3 (V149), 5 (V151), 1 (V147). **4 (V150) is dropped.** Five were shown to readers: 2 and 3 hold, 5 holds narrowly, 1 is understood but foreseen in both its versions, and 4 was understood by none of six. 6 was tried in its app.
+**My order:** 2 (V148), 6 (V152), 3 (V149), 5 (V151), 1 (V147). **4 (V150) was dropped as a story without words; as a film with its line it is understood by two of three (K40), and goes back for its changes.** Five were shown to readers: 2 and 3 hold, 5 holds narrowly, 1 is understood but foreseen in both its versions, and 4 was understood by none of six. 6 was tried in its app.
 In each, the lack is seen before anything helps, and the cause stands in every wide picture without being named. Whatever was tried is said at the story; what is not marked as tried was not.
 
 ## 1. The man and the stone (05, code film)
@@ -79,7 +79,7 @@ In each, the lack is seen before anything helps, and the cause stands in every w
 
 **He holds still so as not to lose her, and that is how he loses her.** The rooster on the roof is made of tin. From up there he sees the hen, and each time the wind turns, it turns him away from her.
 
-**Dropped.** Tried on three readers, it failed (`trials/stories-6/`); told anew as below and tried on three others, it failed again (`trials/stories-7/`). All three took the twig for something the storm blew in, though it is in his beak, and none saw that he jams himself. A weathercock is a thing the wind moves, and nobody expects a will in it. What was tried the second time:
+**Dropped, and then filmed with words, which carried it** (`trials/stories-8/`, K40): "So he jammed his axle with a twig." has to stay. Before that: tried on three readers, it failed (`trials/stories-6/`); told anew as below and tried on three others, it failed again (`trials/stories-7/`). All three took the twig for something the storm blew in, though it is in his beak, and none saw that he jams himself. A weathercock is a thing the wind moves, and nobody expects a will in it. What was tried the second time:
 
 - **First the good days.** The wind turns him three times, and **each time she is there**, right before his beak. He takes it for luck and glows. So she is never lost before the twig, and the viewer knows what he fears.
 - **Then the fear, and the act in two pictures:** a storm cloud; he looks at her, at the cloud, at her. He bends down and **takes the twig in his own beak**; he drives it into the axle himself.

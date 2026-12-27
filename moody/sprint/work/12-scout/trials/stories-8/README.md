@@ -21,3 +21,14 @@
 # Did he jam himself? (K40)
 
 The rule stands in the Showrunner's queue, pushed at 11:25 UTC, before anybody was asked: twelve stills, one a second, from 9 to 20 s of `V150.mp4` at `7dfa86ca`, with their captions; three fresh readers, one question, "why did he stop turning?"; two of three must say that he did it himself, on purpose.
+
+**The result: 2 of 3, so by the rule the film goes back for its three changes.** Readers 1 and 3 say that he jammed himself, and what for: to go on watching the hen. Reader 2 answered another question, why he stopped *waiting*, and names "the jamming twig" without saying who put it there: not counted.
+
+- **What this shows is less than it looks.** The caption in the first still says "So he jammed his axle with a twig." This was a film with its words and not a third storyboard: the drawings without words failed twice, and what carries it now is the line. The line must therefore stay, word for word, and stay up until the twig sits.
+- All three also understood that she walks a circle round the house, which no earlier reader had said for certain.
+
+The answers, word for word:
+
+1. "He'd jammed his axle with a twig to keep watching the hen, but holding still lost her: she walks circles around the house. After she clucked behind him, he spat out the twig and turned again."
+2. "He heard a cluck behind him after waiting through the rain: the hen had returned. He spat out the jamming twig, turned around, and saw she'd been walking a circle around the house."
+3. "He'd jammed his axle so he could keep watching the hen. But she circled the house, so once he held still she walked out of view. Hearing her cluck behind him, he spat out the twig and resumed turning."
