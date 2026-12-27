@@ -67,8 +67,13 @@
      "nth": 0,
      "off": 0
     },
-    "landed": {
-     "word": "landed",
+    "papa": {
+     "word": "papa",
+     "nth": 0,
+     "off": 0
+    },
+    "orkney": {
+     "word": "orkney",
      "nth": 0,
      "off": 0
     },
@@ -106,6 +111,11 @@
      "word": "open",
      "nth": 0,
      "off": 0
+    },
+    "landed": {
+     "word": "too",
+     "nth": 0,
+     "off": -7
     }
    }
   },

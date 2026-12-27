@@ -10,7 +10,7 @@
  ],
  "cta": {"angle": "callback", "words": "Did your snack outlast your trip? Ask a chat for a cartoon.", "at": 16.2},
  "credits": ["Voice: Kokoro (af_heart)", "Music: vibraphone, nylon guitar, marimba, and cello of MuseScore General (MIT), played by band.py", "Objects: Sonic Pi samples (CC0)"],
- "seconds": 22.77,
+ "seconds": 23.67,
  "sound": "draft",
  "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V120"
 }

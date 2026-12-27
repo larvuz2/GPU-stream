@@ -10,7 +10,7 @@ HERE = Path(__file__).parent
 
 CUES = {
     "mask": ("mask", 0), "pillow": ("pillow", 0), "slippers": ("slippers", 0), "now": ("now", 0), "sandwich": ("sandwich", 0),
-    "too": ("too", 0), "landed": ("landed", 0), "westray": ("westray", 0), "shortest": ("shortest", 0),
+    "too": ("too", 0), "papa": ("papa", 0), "orkney": ("orkney", 0), "westray": ("westray", 0), "shortest": ("shortest", 0),
     "luckily": ("luckily", 0), "back": ("back", 0), "did": ("did", 0), "ask": ("ask", 0), "open": ("open", 0),
 }
 LINES = [
@@ -50,7 +50,7 @@ def scene() -> dict:
         "beats": [{"at": "start", "title": "The flight that is over before the sandwich"}],
         "camera": [{"at": "start", "view": {"at": "center", "zoom": 1.0}}],
         "elements": [
-            {"id": "show", "kind": "shorthop", "at": "start", "until": "end", "cues": {k: cue(v) for k, v in CUES.items()}},
+            {"id": "show", "kind": "shorthop", "at": "start", "until": "end", "cues": {**{k: cue(v) for k, v in CUES.items()}, "landed": cue(("too", 0), -7)}},
             *captions,
         ],
     }

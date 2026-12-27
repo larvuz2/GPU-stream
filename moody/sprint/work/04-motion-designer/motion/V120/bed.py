@@ -29,15 +29,17 @@ def said(word: str, nth: int = 0) -> float:
     return [w["s"] for w in words if w["w"].lower().strip(".,?!:") == word][nth]
 
 
+touch = said("too") - 0.23
+
 length = json.loads((HERE / "timing.json").read_text()).get("duration", words[-1]["e"]) + 1.6
 band = Band(bpm=60, seed=120, room=0.3, loose=0.5)
-band.play("vibraphone", [(0.02, 0.8, "E5", 0.45), (0.32, 1.2, "C5", 0.45), (said("landed"), 1.0, "G5", 0.4),
+band.play("vibraphone", [(0.02, 0.8, "E5", 0.45), (0.32, 1.2, "C5", 0.45), (touch, 1.0, "G5", 0.4),
                          (said("open"), 0.5, "C5", 0.45), (said("open") + 0.2, 1.8, "G5", 0.45)], pan=0.15, gain=-4)
 walk, tune, chords = [], [], (("C3", "E3", "G3", "B3"), ("A2", "E3", "G3", "C4"), ("D3", "F3", "A3", "C4"), ("G2", "F3", "B3", "D4"))
 melody = ("E5", "G5", "A5", "G5", "C5", "E5", "D5", "B4")
 at, i = 0.5, 0
 while at < said("open") - 0.3:
-    if not said("landed") - 0.05 <= at < said("luckily"):
+    if not touch - 0.05 <= at < said("luckily"):
         walk.append((at, 0.5, list(chords[(i // 4) % 4]) if i % 4 == 0 else chords[(i // 4) % 4][i % 4], 0.3))
         if i % 2 == 0:
             tune.append((at + 0.22, 0.4, melody[(i // 2) % len(melody)], 0.35))
@@ -59,8 +61,10 @@ total = mix(
     (hit("perc_snap", 0.9, 0.3), said("pillow") + 0.1, -16),
     (hit("perc_snap", 1.2, 0.3), said("slippers") + 0.1, -15),
     (hit("perc_swash", 1.1, 0.5), said("sandwich") + 0.35, -17),
-    (hit("perc_swash", 1.3, 0.5), said("late"), -17),
-    (hit("drum_heavy_kick", 0.9, 0.6), said("landed"), -12),
+    (hit("perc_swash", 1.3, 0.5), touch - 0.45, -17),
+    (hit("perc_swoosh", 1.4, 0.5), said("orkney"), -18),
+    (hit("perc_swash", 0.7, 0.6), said("orkney") + 0.75, -13),
+    (hit("drum_heavy_kick", 0.9, 0.6), touch, -12),
     (hit("drum_heavy_kick", 0.9, 0.6), said("open"), -13),
 )
 soundfile.write(HERE / "bed.wav", total * (1 - 0.45 * talking)[:, None], RATE, subtype="FLOAT")
