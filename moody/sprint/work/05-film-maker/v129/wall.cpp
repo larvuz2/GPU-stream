@@ -528,6 +528,14 @@ static void frame() {
     for (float x : {736.f, 802.f, 868.f}) poly({{x, 1334}, {x + 19, 1308}, {x + 38, 1334}, {x + 38, 1446}, {x, 1446}}, CREAM, .6f);
     lawn();
     chair();
+    if (T > 9.9f && T < 13.4f) {  // one more try, over the top; the wall rises in front of her
+        V p{962, 1180 + 240 * (1 - spring(T - 9.9f, 6, 9))};
+        neighbor(p, 0, false);
+        V h = p + V{-86 + std::sin(T * 7) * 16, -112};
+        arm(p + V{-56, 16}, h, -1, rgb(0x8a68b0));
+        oval(h + V{0, -22}, 23, 23, rgb(0xc9d23c), .5f), oval(h + V{0, -44}, 14, 18, rgb(0xd9df52), .2f);
+        line(h + V{0, -60}, h + V{5, -74}, 3.5f, 3, WOOD);
+    }
     buildings();
     if (T >= T_OPEN) {  // the door opens from the other side
         float o = at(T_OPEN, T_OPEN + .5f);
@@ -579,8 +587,12 @@ static void frame() {
         float u = clamp01((T - 13.2f) / 1.6f);
         leaf({1140 - 90 * std::sin(u * PI * .9f), 560 + 900 * u * u}, 30, u * 9);
     }
-    sail(14.7f, 1.3f, {806, 1350}, {668, 1462}, 90, 36);
-    if (T > 18.8f && T < 20.4f) sail(18.8f, 1.5f, {1160, 420}, {1130, 900}, 60);
+    if (T > 15.0f) {  // blown through the doorway, straight at him, and down
+        float u = at(15.0f, 15.7f), d = at(15.7f, 16.5f);
+        V p = mix(mix(V{814, 1340}, V{648, 1210}, u), V{672, 1470}, d);
+        p.x += std::sin(d * 9) * 30 * (1 - d);
+        leaf(p, mix(mix(16.f, 84.f, u), 44.f, d), u < 1 ? u * 7 : .25f + std::sin(d * 8) * (1 - d));
+    }
     for (int i = 0; i < 5; i++) {
         float t = std::fmod(T * .16f + i * .21f, 1.f);
         leaf({1150 - 130 * t + std::sin(t * 17 + i) * 30, 700 + i * 60 + 620 * t}, 17, t * 12 + i);

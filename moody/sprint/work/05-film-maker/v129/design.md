@@ -15,6 +15,6 @@ After this, you know what you build against somebody, you take from yourself.
 5. Moving when nobody acts: clouds, leaves from the tree, the curtain, his breathing.
 6. He: a big head, a mustache, braces; brows that frown, then rise. She: round, a gray bun, a lilac cardigan.
 7. The house and the wall are one list of bricks: what one loses, the other gains, top row to bottom row.
-8. Beats: a leaf, a twitch; he builds and never looks behind; one slips through the doorway; the door goes last.
+8. Beats: a leaf, a twitch; he builds and never looks behind; she holds up a pear; one slips through the doorway; the door goes last.
 9. Then: he turns to go home and finds an armchair and a lamp on a rug; a knock in the wall; pears.
 10. A leaf lands on his head, and he keeps it there, and takes a pear.
