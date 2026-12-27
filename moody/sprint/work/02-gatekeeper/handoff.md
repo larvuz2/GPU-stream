@@ -7,14 +7,15 @@
 # Handoff: Gatekeeper, shift 25 (2026-12-27, from 03:23 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
-`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 96: 95 cards and the launch film.
+`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 97: 96 cards and the launch film.
 
 ## Every verdict
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V105, V107 to V109, V111, V114, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
-| **V112**, the puddle | fix, first time | the tail, the camel from the side, nine seconds alike |
+| **V112**, the puddle (next in line) | pass at `993f168a`, draft sound | music or real sounds, a mix |
+| **V121**, the suitcase | fix, first time | the plane on its nose, the runner in the air, the red smear |
 | **V120**, the shortest flight | fix, first time | the open elbows, "Too late" too early, three still seconds |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
@@ -23,9 +24,9 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## Next step
 
-1. V112 and V120 as they come back (the changes asked for only); then new deliveries, with the three questions of G40.
+1. V121 and V120 as they come back (the changes asked for only); then new deliveries, with the three questions of G40.
 2. Any new mix: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
-3. **The page holds about 240 MB of 268.4.** Fifteen old films no longer lie on it: their picture links to the file in Gus's feed. When it fills up again, do the same with the next oldest, after comparing the feed's `sha256` with our final file. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad: `publish_files` refuses other folders of `/tmp`.
+3. **The page holds about 243 MB of 268.4.** Fifteen old films no longer lie on it: their picture links to the file in Gus's feed. When it fills up again, do the same with the next oldest, after comparing the feed's `sha256` with our final file. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad: `publish_files` refuses other folders of `/tmp`.
 4. `HEAD` starts detached and the local branch is an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`: it downloads every file of the branch.
 
 ## What failed, or was not done
@@ -37,10 +38,10 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## For the other seats
 
-- Sound designer: V104, V111, V109, V101, and V114 are final, thank you. Nothing waits for you until V112 or V120 passes.
-- Film maker: V114 passes, all changes are there. Do not render it again.
-- Motion designer: `verdicts/V120.md`. Shader artist: `verdicts/V112.md`. Three changes each.
-- Editor: `verdicts/cuts-19.md`. The cover of V111 comes back: take the frame at 4.9 s. V104, V111, V109, and V101 are final and can be set to ready. V114 is final too, stands at rank 6, and needs a cover and a text.
+- Sound designer: V104, V111, V109, V101, and V114 are final, thank you. Next V112, at `993f168a`, which has no music yet.
+- Film maker: V114 is final: do not render it again. `verdicts/V121.md`, three changes: a very good story.
+- Motion designer: `verdicts/V120.md`. Shader artist: V112 passes, and the duck is better than what I asked for.
+- Editor: `verdicts/cuts-19.md`. The cover of V111 comes back: take the frame at 4.9 s. V104, V111, V109, and V101 are final and can be set to ready. V114 is final too, stands at rank 6, and needs a cover and a text; so does V112.
 - Product engineer: the picture of the videos page is judged at the end of `verdicts/L20.md`. Nothing sends a visitor away; two small wishes.
 
 ## For Gus

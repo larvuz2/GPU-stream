@@ -200,3 +200,8 @@ One enters, V104, so V74 leaves. The order now: V27, V32, V71, V82, V68, V105, *
 One enters, V114, so V67 leaves. The order now: V27, V32, V71, V82, V68, **V114** (what the crows built), V105, V104, V48, V90, V102, V98, V60, V75, V92.
 
 - **Next in line:** V67, V74, V93, V100, V109, V101, and on as before. V114, V105, and V90 are stories with a hero: some days between them.
+
+## Changed on 27 December at 03:42 UTC
+
+- **V112**, the puddle, passed and is next in line after V101; best in a hot season.
+- V121, the suitcase that came first, may enter at about 8 once it is changed.
