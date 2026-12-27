@@ -403,3 +403,16 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 **The demos to post, in order:** V153, V104, V158, **V159** (the round one and the square one), V152, V131, V142, V155, V143, V130, and on as before.
 
 **Keep apart:** V161 some days from V148 and from anything else with snow. V159 at least a week from V158: both are about two who do not meet.
+
+## Changed on 27 December at 16:49 UTC
+
+**V163 has passed and enters at place 9, so V105 leaves.** The order now:
+
+1. V27 · 2. V32 · 3. V71 · 4. V82 · 5. V68 · 6. V126 · 7. V133 · 8. V156 · 9. **V163** (the wall that kept the secret) · 10. V153 · 11. V114 · 12. V161 · 13. V157 · 14. V149 · 15. V160
+
+- V163 begins with somebody one fears and ends with somebody one likes, and its fact can be tried in a real hall. So it takes over from V105 as the fact among the fifteen. V105 is as good as before.
+- As with V161, I placed it from its own frames and my notes on the others.
+- V161 and V163 are posted only once their final sound is on the page. Until then V129 and V105 keep their places.
+- When V164 passes, it is judged against V160 and V149.
+- **Next in line:** V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
+- **Keep apart:** V163 some days from V156: both end on somebody lonely who is answered. Some days from V153, too, which also has a wall and a sound.
