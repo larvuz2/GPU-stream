@@ -32,7 +32,7 @@ def scene() -> dict:
     captions = []
     for i, (word, text) in enumerate(LINES):
         until = cue(LINES[i + 1][0], -5) if i + 1 < len(LINES) else "end"
-        captions.append({"id": f"c{i}", "kind": "caption", "at": cue(word, -2), "until": until, "text": text})
+        captions.append({"id": f"c{i}", "kind": "caption", "at": cue(word, -2) if i else cue(("one", 0), 24), "until": until, "text": text})
     return {
         "size": "1080x1920",
         "fps": 30,

@@ -92,7 +92,11 @@
   {
    "id": "c0",
    "kind": "caption",
-   "at": "start",
+   "at": {
+    "word": "one",
+    "nth": 0,
+    "off": 24
+   },
    "until": {
     "word": "one",
     "nth": 1,

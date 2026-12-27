@@ -202,7 +202,7 @@ def sightline(stage: Stage, t: float, a, b, show: float, blocked: float | None =
 
 def lamps(stage: Stage, t: float) -> None:
     """The house lamps under the ceiling beam."""
-    shape(stage, [(-600, CEILING - 500), (2600, CEILING - 500), (2600, CEILING), (-600, CEILING)])
+    shape(stage, [(-600, CEILING - 1600), (2600, CEILING - 1600), (2600, CEILING), (-600, CEILING)])
     for i, x in enumerate((180, 660, 1120, 1600)):
         swing = 16 * math.sin(t * 1.7 + i * 2)
         low = (x + swing, CEILING + 170 + 40 * (i % 2))
@@ -221,13 +221,18 @@ BACK = (("tall", 1190), ("bun", 1390), ("man", 1600), ("big", 1800), ("hat", 204
 
 
 def back_row(stage: Stage, t: float, every: float) -> None:
-    """Six more on towers of their own, washed toward the screen so that they stand farther off."""
+    """Six more on towers of their own, washed toward the screen so that they stand farther off.
+
+    They fade in as everybody rises: before that they are only clutter behind the front row.
+    """
+    if t < every:
+        return
     for i, (who, x) in enumerate(BACK):
-        r = key(t, [(0, 0.0), (every + 0.2 + 0.13 * i, 500.0), (every + 1.5 + 0.13 * i, 820.0 + 70 * (i % 3))])
+        r = key(t, [(0, 0.0), (every + 0.2 + 0.13 * i, 500.0), (every + 1.5 + 0.13 * i, 690.0 + 60 * (i % 3))])
         sway = 70 * math.sin(t * 1.7 + i * 2.1) * min(1.0, r / 700)
         seat(stage, x, r, t, sway)
         person(stage, t, x + sway * ((r + 110) / 1500) ** 2, FLOOR - 128 - r, who)
-    stage.c += (screen() - stage.c) * 0.5
+    stage.c += (screen() - stage.c) * mix(1.0, 0.5, span(t, every, 0.8))
 
 
 def draw(t: float, at: dict) -> np.ndarray:
@@ -240,19 +245,19 @@ def draw(t: float, at: dict) -> np.ndarray:
     down = at["when"] - 1.5
 
     rises = {
-        1: [(0, 0.0), (pull + 0.8, 80.0), (chairs, 330.0), (every + 0.5, 560.0), (every + 1.6, 990.0)],
-        2: [(0, 0.0), (two + 0.6, 190.0), (chairs + 0.3, 470.0), (every + 0.7, 720.0), (every + 1.8, 1080.0)],
-        0: [(0, 0.0), (every + 0.2, 430.0), (every + 1.4, 900.0)],
-        3: [(0, 0.0), (chairs + 0.55, 250.0), (every + 0.6, 640.0), (every + 1.9, 1030.0)],
-        4: [(0, 0.0), (every, 380.0), (every + 1.2, 1010.0), (every + 2.2, 1140.0)],
-        5: [(0, 0.0), (every + 0.3, 560.0), (every + 1.7, 960.0)],
+        1: [(0, 0.0), (pull + 0.8, 80.0), (chairs, 330.0), (every + 0.5, 560.0), (every + 1.6, 860.0)],
+        2: [(0, 0.0), (two + 0.6, 190.0), (chairs + 0.3, 470.0), (every + 0.7, 720.0), (every + 1.8, 940.0)],
+        0: [(0, 0.0), (every + 0.2, 430.0), (every + 1.4, 770.0)],
+        3: [(0, 0.0), (chairs + 0.55, 250.0), (every + 0.6, 640.0), (every + 1.9, 890.0)],
+        4: [(0, 0.0), (every, 380.0), (every + 1.2, 1010.0), (every + 2.2, 980.0)],
+        5: [(0, 0.0), (every + 0.3, 560.0), (every + 1.7, 830.0)],
     }
     rise = {i: key(t, stops) for i, stops in rises.items()}
 
     stage = Stage()
     cams = (
         (0.0, 640, 1040, 1.0), (two + 0.3, 690, 990, 0.95), (chairs + 0.5, 730, 810, 0.78), (every + 1.3, 760, 640, 0.62),
-        (every + 2.2, 800, 540, 0.60), (look + 0.4, 900, 140, 0.95), (down + 1.3, 340, 1010, 1.22),
+        (every + 2.2, 800, 540, 0.60), (look + 0.4, 900, 260, 0.95), (down + 1.3, 340, 1010, 1.22),
     )
     stage.eye = np.array((key(t, [(c[0], c[1]) for c in cams]) + 6 * math.sin(t * 0.8), key(t, [(c[0], c[2]) for c in cams])))
     stage.zoom = key(t, [(c[0], c[3]) for c in cams]) * (1 + 0.008 * math.sin(t * 0.6))
@@ -321,7 +326,8 @@ def draw(t: float, at: dict) -> np.ndarray:
     gx = key(t, [(0, 965.0), (two + 1.0, 850.0), (chairs + 0.9, 690.0), (every + 1.2, 560.0), (down, 455.0)])
     taken = span(t, pull + 0.25, 0.35)
     floor = 1570.0
-    shape(stage, [(-800, floor), (2800, floor), (2800, 3600), (-800, 3600)])
+    ground = floor + 55
+    shape(stage, [(-800, ground), (2800, ground), (2800, 3600), (-800, 3600)])
     pad = None
     if t < pull + 0.25:
         pad = (965.0, floor - 26)
@@ -369,7 +375,7 @@ def draw(t: float, at: dict) -> np.ndarray:
         u = spring((t - at["open"] + 0.1) / 0.5)
         ex, ey = stage.eye
         z = stage.zoom
-        tag(stage, ex - 60 / z, ey + (930 - 960) / z, "moody.tools", 60 / z * min(1.08, max(0.1, u)), min(1.0, u * 2), DARK, CREAM)
+        tag(stage, ex + (735 - 540) / z, ey + (1492 - 960) / z, "moody.tools", 60 / z * min(1.08, max(0.1, u)), min(1.0, u * 2), DARK, CREAM)
     return np.clip(stage.c, 0, 255)
 
 
