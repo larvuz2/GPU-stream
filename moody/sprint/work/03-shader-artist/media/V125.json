@@ -1,0 +1,38 @@
+{
+ "card": "V125",
+ "title": "The rubber band that runs a fever",
+ "style": "Shader film, an explainer: a drawn heat picture in which every surface's color comes from its temperature; the band's is computed from its stretch and the time",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you can feel a rubber band warm up and cool down on your own upper lip.",
+ "drawing": "A drawing of a heat picture, not a measurement: the scale has no degrees and the amounts are ours.",
+ "cta": {
+  "angle": "dare",
+  "words": "Dig something odd out of a drawer. Describe it in a chat, get a cartoon.",
+  "at": 22.7
+ },
+ "claims": [
+  {"text": "Stretch a rubber band fast and it warms; let it go and it cools.", "source": "https://chem.washington.edu/lecture-demos/entropy-rubber-band and https://edu.rsc.org/resources/classic-chemistry-experiments-rubber-band/460.article"},
+  {"text": "Held stretched it cools to the room; let go then, it ends colder than the room.", "source": "the same two pages, by way of L62 on claude/sprint-09-launch-lead"}
+ ],
+ "credits": [
+  "Drawn with distance functions; no code was taken.",
+  "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Instruments: the factory's band.py with the MuseScore General soundfont (MIT). The creak and the twang are synthesized in v125/make.py."
+ ],
+ "seconds": 29.0,
+ "sound": "draft",
+ "events": {
+  "first stretch, warm": "0.25 to 0.65",
+  "held, cooling": "0.65 to 9.3",
+  "let go, colder than the room": "9.3",
+  "to the lip, at room heat": "13.0 to 14.5",
+  "second stretch": "14.6",
+  "touch, warm print": "15.2 to 17.4",
+  "let go": "18.5",
+  "touch, cold print": "19.3 to 21.8",
+  "invitation": "22.7 to the end",
+  "third stretch behind the words": "25.0 to 27.3",
+  "moody.tools": "27.3 to the end"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v125/make.py --scale 1.0"
+}
