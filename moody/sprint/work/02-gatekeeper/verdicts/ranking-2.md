@@ -194,3 +194,9 @@ One enters, V104, so V74 leaves. The order now: V27, V32, V71, V82, V68, V105, *
 - **Next in line:** V74, V93, V100, V109, V101, V87, V85, V86, V66, V70, and on as before.
 - **The demos to post, in order:** **V104**, V80, V103, V107, V111, V91, V95, V99, V88, V83. V104 and V111 both fool the eye: a week between them.
 - V112, the puddle, once it is changed: next in line.
+
+## Changed on 27 December at 03:32 UTC
+
+One enters, V114, so V67 leaves. The order now: V27, V32, V71, V82, V68, **V114** (what the crows built), V105, V104, V48, V90, V102, V98, V60, V75, V92.
+
+- **Next in line:** V67, V74, V93, V100, V109, V101, and on as before. V114, V105, and V90 are stories with a hero: some days between them.
