@@ -21,7 +21,7 @@ Two for paper theater and shadow play (04), two for a shader film (03). **The or
 | --- | --- | --- | --- | --- |
 | 1 | A red wet sock slaps onto a frozen beard, over an abyss | He looks down for its owner. The second sock comes **from above** | Behind the peak, in every wide view: a thin thread of smoke. And over the ridge the wind brings one more piece each time, always larger: sock, shirt, long underpants, bed sheet | The view swings round the top. The far side is a gentle meadow with a cow, a house, and a garden chair; his flag hangs between two pairs of underpants, and he holds the pegs for her |
 | 2 | A small hand pulls a plug on a chain out of wet sand, and the sea gurgles | The water's edge runs away from her toes, and a boat sits down on its side | A pale daytime Moon, in every wide view a hand's width farther along its arc. It brightens as the evening comes | Night, high water, boats afloat. She sleeps sitting on her plug, on guard, a blanket round her; the Moon's path of light runs over the sea up to her feet |
-| 3 | A wardrobe bulges into a room, and a man runs at it with his shoulder | It gives an inch, he cheers, and it comes back an inch | In the gap under the wardrobe: two shoes that are not his, with heels, braced against him. When he fetches help, there are more shoes over there too | Both are worn out. He opens the wardrobe door to sit down in it; she has opened the back. They look at each other through the coats. It stays where it is, and from then on it is the door |
+| 3 | A wardrobe bulges into a room, and a man runs at it with his shoulder | It gives an inch, he cheers, and it comes back an inch | The other room is dark but for a strip of light along its floor. In it, past the wardrobe: two shoes with heels, braced against him. When he fetches help, there are more shoes over there too | Both are worn out. He opens the wardrobe door to sit down in it; she has opened the back. They look at each other through the coats. It stays where it is, and from then on it is the door |
 | 4 | A giant needle comes up through a black sky, and a star goes out | A shaft of light vanishes from the roofs below; she nods, and moves the ladder to the next | The light on her own hands: it falls through the holes that are left, and is dimmer in every picture | She has torn the patches off again. The light is back, but her thread is still there, from star to star: the Big Dipper |
 
 ## Who draws it, and what can go wrong
@@ -49,11 +49,11 @@ make it only if there is time left, and weeks from V126.
 | | Takeaway | Invitation |
 | --- | --- | --- |
 | 1 | After this, you know that a summit has two sides, and one of them may be a garden | "Lost a sock? Describe its escape in a chat: back comes a cartoon." |
-| 2 | After this, you know that it is mostly the Moon that takes the sea out and brings it back | "What did you believe at six? Describe that in a chat: a cartoon comes back." |
+| 2 | After this, you know that it is mostly the Moon that takes the sea out and brings it back | "What did you believe at six? Describe your theory in a chat: you get a cartoon." |
 | 3 | After this, you know where to look when something will not move: on the other side | "What still stands in your hallway? Write its story in a chat: it becomes a cartoon." |
 | 4 | After this, you know that not every hole wants mending | "Repaired something that worked fine? Describe the disaster in a chat: here comes its cartoon." |
 
-Each has 12 to 16 words and shares no four words in a row with the 53 earlier lines I could read: the factory's ledger, and the `cta` in the `media/*.json` of the four makers, 27 December, 06:40 UTC. No reader was asked.
+Each has 12 to 16 words and shares no four words in a row with the 53 earlier lines I could read: the factory's ledger, and the `cta` in the `media/*.json` of the four makers, 27 December, 06:28 UTC. No reader was asked.
 
 ## One search for each, two for the plug (27 December 2026)
 
