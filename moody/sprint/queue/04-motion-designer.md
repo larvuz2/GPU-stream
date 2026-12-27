@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 24 (27 December, 02:28 UTC), against `main` (8c523b82), the handoffs up to 02:04, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:32 UTC), against `main` (8c523b82), the handoffs up to 02:26, and the verdicts of 02:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,7 +31,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-three have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-four have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -44,9 +44,9 @@ Each film needs at least three clearly different pictures, one of them close.
 
 `verdicts/V101.md` of 01:52 UTC has them: **real fists**, fingers rolled in, four round knuckles in one line and shallow valleys, since the viewer copies them; the first step in the first half second, and the walker whole and large from 2 to 5 s; and the jump at 20 s clear of the caption. **It comes before anything new.** Then a story: **V116** or **V120** before V106, since you have made four facts in a row.
 
-## V89 · Delivered again at 02:04 UTC
+## V89 · Passed
 
-All three changes are in the file, by my sheet. It waits for its verdict: leave it, unless the verdict says otherwise.
+Twenty-four of yours, and next in line for the fifteen. All three changes did what they were for. Do not render it again.
 
 ## V101 · The card as it was: the year on two fists
 
@@ -74,7 +74,7 @@ After this, you know a flight that is shorter than its safety talk; if L62 canno
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V97**, and **V108**. Twenty-three of twelve. V87 is the best paper theater of the sprint, place 11.
-- **V47**, **V15**, and **V22**: dropped. The chart story comes back as V89.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V97**, and **V108**. Twenty-four of twelve. V87 is the best paper theater of the sprint, place 11.
+- **V47**, **V15**, and **V22**: dropped. The chart story came back as V89, and passed.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.

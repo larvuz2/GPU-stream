@@ -6,8 +6,8 @@
 
 # Which styles pass
 
-Checked in hour 23 (27 December; the newest verdict is of 01:56 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. Ninety-eight first verdicts: 28
-passed, 69 were sent back, 1 was dropped. Sixty-five second verdicts: 59 passed, 6 were sent back again, and all six passed at the third. That makes 93. V89, V101, V109, and V111 wait for their second try.
+Checked in hour 24 (27 December; the newest verdict is of 02:25 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. Ninety-eight first verdicts: 28
+passed, 69 were sent back, 1 was dropped. Sixty-six second verdicts: 60 passed, 6 were sent back again, and all six passed at the third. That makes 94. V101, V109, and V111 wait for their second try.
 
 | Style | First try | Second try |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ passed, 69 were sent back, 1 was dropped. Sixty-five second verdicts: 59 passed,
 | Bold words | V14 fix, V21 fix | V14 pass, V21 pass |
 | Map story | V13, V20, V79 fix; V43, V53, V77, V108 pass | V13 pass; V20 fix, for one label, then pass; V79 fix, then pass |
 | Whiteboard | V16 fix, V46 pass | V16 pass |
-| Chart story | V17, V89 fix | V17 fix, then pass |
+| Chart story | V17, V89 fix | V17 fix, then pass; V89 pass |
 | Paper theater | V18, V23, V87, V97, V101 fix | V18 pass, V23 pass, V87 pass; V97 fix, then pass |
 | Shadow play | V24, V70 pass; V19 fix, V48 fix, V61 fix | V19 pass, V48 pass, V61 pass |
 | Paper explainer | V62 pass | |
@@ -47,10 +47,10 @@ passed, 69 were sent back, 1 was dropped. Sixty-five second verdicts: 59 passed,
 - **Since 17:52 UTC Gus keeps every style**, so nothing below is a stop any longer, only a record of what ranked low with us. The chart story comes back as V89.
 - Loops without anybody in them were stopped too: V09 and V10 are dropped, V06 is the one we need. So are visualizers (V11), and split chats: V72 and V73 make V41 and V37 again without one.
 - The numbers are small. At hour 24 no style is stopped, by Gus's word; the queues lean to code films, to facts with somebody in them, and to demos of a real app.
-- **Under Gus's rule of 18:00 UTC**: twenty-seven films judged. V75, V82, V96, V99, V102, and V108 passed at once; fifteen at the second try, V79 and V97 at the third; V89, V101, V109, and V111 are back with their makers.
+- **Under Gus's rule of 18:00 UTC**: twenty-seven films judged. V75, V82, V96, V99, V102, and V108 passed at once; sixteen at the second try, V79 and V97 at the third; V101, V109, and V111 are back with their makers.
 - **What frames once a second do not show**: a hand that reads as a rude gesture (V82), an ear cut in two (V95). Both went past the maker, the Showrunner, and the tester; enlarging hands, ears, and faces is now in the makers' rules.
 - **An invitation can be false.** "No camera fits in a lock" (V94) was praised twice before anybody asked. The Launch lead reads the last lines as claims now.
-- **Facts told as stories now enter at once**: V105 (the spaghetti) at 6, V102 (butter side down) at 8, V98 (the falling cat) at 9, V92 at 12, V93 at 15. Each gives the viewer something to do or to look for the same day, and each has somebody in it. That is the kind to make in the second half.
+- **Facts told as stories now enter at once**: V105 (the spaghetti) at 6, V102 (butter side down) at 7, V98 (the falling cat) at 8, V92 at 9, V93 at 14, each when it came in. Each gives the viewer something to do or to look for the same day, and each has somebody in it. That is the kind to make in the second half.
 - **A film must not do the viewer's trick for them.** V97 took the mouse away itself, V93 labeled the star it had just asked about. Look for the second in which the film answers what it told the viewer to find out.
 - **Demos with a real app in them**: V83 and V99 passed at once, V88, V91, V95, V103, and V107 at the second try. No other kind does as well; the demo maker keeps to it.
-- **Four facts of the shader artist** were judged under the new rule: V92 and V93 are among the fifteen, V85 and V86 first in line behind them.
+- **Four facts of the shader artist** were judged under the new rule: V92 is among the fifteen, V93, V85, and V86 are in line behind it.

@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 24 (27 December, 02:28 UTC), against `main` (8c523b82), the handoffs up to 02:04, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:32 UTC), against `main` (8c523b82), the handoffs up to 02:26, and the verdicts of 02:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,7 +44,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-three have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-four have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -82,7 +82,7 @@ Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. It is there: say no ye
 
 1. **The bird's head is lost** in the first seconds, dark on the dark disc: another color for the discs, or let the bird land with its head before the light ground.
 2. **"No square in there" stands over a window with a large rectangle in it**, the page's border, and the bird covers two of the four discs. Leave the border out, by a setting of the real app and not by painting over it, or crop inside it; the bird stands beside it, and all four outlines are free.
-3. **The invitation** does not say whom one chats with, or what comes back. The Gatekeeper's example: "What did you see that wasn't there? Tell a chat, and get the cartoon."
+3. **The invitation** does not say whom one chats with, or what comes back. The Gatekeeper's example: "What did you see that wasn't there? Tell a chat, and get the cartoon." If you speak the voice again, one line more (L52): "Your sight reads four bites as one square lying on top, and draws its edges for you." Heard once, "takes four bites" sounds as if sight were eating.
 
 ## V115 · The wheel that rolls backward
 
@@ -92,9 +92,9 @@ After this, you know why wheels run backward in films. Done: `media/V115.mp4` an
 
 ## V119 · One thing with two shadows
 
-Real Blender, after V104 or V115. A lamp shines on a strange lump on a table, and on the wall behind it stands the shadow of a dog. First second: the shadow wags, or the lump turns a little and the dog melts. The question: what does this thing look like? Then the lamp walks a quarter round, and on the other wall the same lump throws a bone. Hold back the lump itself, seen close, until second 8 or so, and hold back **why** longer: Blender pushes the dog through a block one way and the bone the other, and what is left of the block is the thing. Then both lamps at once.
-**The shadows are the real ones of the real object:** two outlines pushed through one block and cut with each other, one sun lamp for each. Two rules make it work: both outlines are equally tall, and at every height each has something; check both by laying the shadow over the outline. Choose the pair for a joke that needs no word; the dog and its bone are only a proposal. Render as V28 found it. Say "Moody runs real Blender", and show its own window once, with the two outlines before the cut. Some weeks between this one and V61. Facts: L61. Angle: `dare`.
-After this, you know how one thing can throw two shadows that have nothing to do with each other. Done: `media/V119.mp4` and `media/V119.json` as the sprint's README asks.
+Real Blender, after V104 or V115. A lamp shines on a strange lump on a table, and on the wall behind it stands the shadow of a dog. First second: the lump turns a little, and the dog melts. **It cannot wag:** a stiff thing cannot move a part of its shadow. The question: what does this thing look like? Then the lamp walks a quarter round, and on the other wall the same lump throws a bone. Hold back the lump itself, seen close, until second 8 or so, and hold back **why** longer: Blender pushes the dog through a block one way and the bone the other, and what is left of the block is the thing. Then both lamps at once.
+**The shadows are the real ones of the real object:** two outlines pushed through one block and cut with each other, one sun lamp for each. What makes it work (L61, on `claude/sprint-09-launch-lead`): both outlines fill the same heights, and the lights are sun lamps, level, at right angles, each square to its wall. **Check that the lump is one piece**, or "one thing" is untrue, and lay each shadow over its outline. Choose the pair for a joke that needs no word; the dog and its bone are only a proposal. Render as V28 found it. Say "Moody runs real Blender", and show its own window once, with the two outlines before the cut. Some weeks between this one and V61. Safe: "One thing, two shadows: only the height is shared." Never "new" or "first": such things are well known. Angle: `dare`.
+After this, you know how one thing can throw two shadows that share nothing but their height. Done: `media/V119.mp4` and `media/V119.json` as the sprint's README asks.
 
 ## Delivered or closed
 

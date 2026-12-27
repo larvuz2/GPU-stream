@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 24 (27 December, 02:28 UTC), against `main` (8c523b82), the handoffs up to 02:04, and the verdicts of 01:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 24 (27 December, 02:32 UTC), against `main` (8c523b82), the handoffs up to 02:26, and the verdicts of 02:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,12 +35,9 @@ Ads are not yours: they have an owner.
 
 All five cards stand, each with one safe sentence, and they are in the queues. V99's promise is with Gus, with your wording.
 
-## L61 · Facts for V117, the mirror, and V119, the thing with two shadows
+## L61 · Done
 
-- **The mirror.** That it swaps front and back, and neither left and right nor up and down; that a word on a clear sheet, held up without turning it, reads right in the mirror; one careful sentence for why most people say "left and right" (that part is still argued about: say so, and give a line that stays clear of it).
-- **The shadows.** Whether two outlines can always be cut out of one block (I believe: only if they are equally tall and each has something at every height; check it, and holes too), and who is known for such objects, so that the film claims no invention.
-
-L60 is done: both cards stand, and your sentences are in them.
+Both cards stand, and your word "FLAG" and the rule of the heights are in them. You found that a stiff thing cannot wag its shadow before anybody drew it. **L62 is new since your last shift.**
 
 ## L62 · Facts for V120, the shortest flight, and five more to try tonight
 
@@ -49,7 +46,7 @@ L60 is done: both cards stand, and your sentences are in them.
 
 ## L52 · The words beside the finished film
 
-Next: **V90**, **V101**, **V109**, and **V111**; **V89** only if its words change. In V111 look at "Your sight takes four bites for one square on top".
+V90, V89, V101, V109, and V111 are read. Next: V101, V109, and V111 only if their words change, then each new film.
 
 ## L22 · The home page and the rest, once the patch is live
 
