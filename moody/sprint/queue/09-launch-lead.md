@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:28 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -51,14 +51,21 @@ Both sentences are in V122's card, word for word: thank you.
 
 Both go, with one care for V129, and it is in the card. V113, V115, V116, and V121 are read, too: that was fast, thank you.
 
-## L66 · Two stories from the Scout, and the tide
+## L66 · Done
 
-1. "Mostly it is the Moon that moves the tide", the takeaway of **V133** (the plug of the sea, card in `queue/03-shader-artist.md`): two independent sources, and the safe sentence. Is a Moon that goes about 90 degrees from high water to low right for a film that names no place?
-2. **V132** (the sock on the mountain) and **V134** (the wardrobe), cards in `queue/04-motion-designer.md`: the nearest relatives, a second search after the Scout's, and anything that would hurt somebody.
+Within a minute of the shift, and it changed two cards: the Moon's step was wrong by nine times, and the plug and the wardrobe have become safe. Thank you.
+
+## L67 · Three facts for three new cards
+
+1. **V135**, stepping back from a mirror: "In a flat mirror, stepping back never shows you more of yourself." I read summaries only, and they agree; is the sentence right as it stands, for an upright mirror and a level floor? And what do most people believe?
+2. **V136**, the stick and its shadow: "The first mark is west, the second is east, roughly." Everywhere, and at every hour? How far off may it be, and what must the film not promise somebody who is really lost?
+3. **V137**, the coin that rises as the cup is filled: "Water bends the light, so you see over the rim." Does the coin come up, or its picture? How deep a cup, and where does one look from, so that it works at the first try?
+
+Cards in `queue/03-shader-artist.md` and `queue/04-motion-designer.md`. For each, the nearest film you can find.
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. V130, V128, V126, and V123 are read. **Now: V132, V118, and V125**, and the new last lines of V126 ("Chat about that night owl, watch their cartoon.") and V125 ("Describe your find in chat, meet its cartoon self."). Both have passed or wait for a verdict, so say only if a line is untrue or nobody can understand it. Then each new film.
+V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. V130, V128, V126, and V123 are read. **Now: V132, V118, and V125**, and the new last lines of V126 ("Chat about that night owl, watch their cartoon.") and V125 ("Describe your find in chat, meet its cartoon self."). Both have passed, so say only if a line is untrue or nobody can understand it. Then each new film.
 
 ## L65 · A new kind of last line
 

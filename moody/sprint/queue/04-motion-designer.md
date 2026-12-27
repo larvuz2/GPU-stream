@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:28 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirteen have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and fourteen have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -61,7 +61,7 @@ At its second verdict, among the first fifteen: "a whole night of storm and ice,
 ## V134 · It will not go through
 
 **The next new card.** Shadow play. `stories-4.md`, 3: the same reading first. A wardrobe is stuck in a doorway. He pushes; so does she, on the other side, because he wants it out and she wants it in, and each believes the other is helping. In the gap under it stand two shoes that are not his, and nobody lights them or frames them. Three pushes, each another idea, and no fourth. Both worn out, he opens its door and she its back, and they look at each other through the coats. From then on it is the door.
-**All readers of the trial saw only a fight.** So show before the first push why each pushes: a pale patch on his wall where it stood, an empty place in her room, his thumbs-up to the wardrobe when it moves. The shoes come with the second push, and the last picture is the two of them using it as a door. She is no nag and he is no brute. Cut the house open once, for the last picture. Some days from V127, V116, and V48. Shows: the style it is made in. Angle: `callback`. For example: "What got stuck in your doorway? Describe the struggle in a chat ..."
+**All readers of the trial saw only a fight.** So show before the first push why each pushes: a pale patch on his wall where it stood, an empty place in her room, his thumbs-up to the wardrobe when it moves. The shoes come with the second push, and the last picture is the two of them using it as a door. She is no nag and he is no brute. **From the Launch lead (L66):** the wardrobe never tips, nobody is pinned or struck, and there is no child in the house, or it looks like a fight at home. Cut the house open once, for the last picture. Some days from V127, V116, and V48. Shows: the style it is made in. Angle: `callback`. For example: "What got stuck in your doorway? Describe the struggle in a chat ..."
 After this, you know where to look when something will not move: on the other side. Done: `media/V134.mp4` and `media/V134.json` as the sprint's README asks.
 
 ## V106 · A strip with only one side
@@ -69,6 +69,12 @@ After this, you know where to look when something will not move: on the other si
 After V134. Paper explainer, or cut paper. A little painter walks along a paper ring and paints the outside red, to keep the inside white. **After one round** the painter stands on the white side, exactly behind the start, and does not know it: we see the red through the paper. **After two** the wet red is there, face on, and no edge was crossed: there never was an inside. (L56: my card had one round, which was wrong.) Then the scissors: cut the ring along its middle, and everybody expects two rings. It is one, twice as long, and it has two sides again: do not call it one-sided. "Two mathematicians found it, each on his own, in 1858" is safe. First second: a painter with a brush stands before a wall that is wet already, and looks at the brush.
 The half twist that makes it is shown before the painter sets out, small and in full view, and nobody speaks of it until the end. The film gives the viewer something to do with a strip of paper, some tape, and scissors. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. The strip has to be right in every frame: compute it, do not draw it by eye. No ant (V69, V86) and no cat. Shows: the style it is made in. Angle: `dare`.
 After this, you can make a ring with only one side. Done: `media/V106.mp4` and `media/V106.json` as the sprint's README asks.
+
+## V136 · The ice-pop stick that knows the way
+
+Cut paper or a map story, after V106, by day. First second: two grown-ups pull at one map, which tears. They are lost, and each points another way. The girl between them has finished her ice pop. She plants the stick in the ground and puts a pebble on the tip of its shadow. By second 4 one asks what she is up to. They quarrel for a quarter of an hour: hats fly, the picnic is eaten by a goat. Then she puts a second pebble on the tip, and it is not where it was. From the first pebble to the second she draws a line: **the first is west, the second is east.** She shoulders her bag and goes, and they come running after her, each with half a map.
+**The shadow is computed and moves in every picture**, also theirs, and nobody mentions it: from west to east. It is a rough guide, best around midday, so say "roughly" (L67). Something to do in any park. Nobody in our film is in danger. Not V97's or V101's method, though the maker is the same: some days between them. Shows: the style it is made in. Angle: `question`, about a time somebody was lost.
+After this, you can find east with a stick, two pebbles, and a quarter of an hour. Done: `media/V136.mp4` and `media/V136.json` as the sprint's README asks.
 
 ## Delivered or closed
 

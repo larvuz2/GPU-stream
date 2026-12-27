@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:28 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -38,9 +38,9 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 Three passes in one shift, V126, V130, and V132, and a mistake of two minutes taken back in the open: thank you.
 
-1. **V125**, delivered again at 07:06 UTC with all three changes. Judge it first.
+1. **V125** passed at 07:25 UTC, and the fifteen have their new order: thank you.
 2. **V119**: one line, then it passes. **V118** at its next render. Then the first verdicts on **V133**, **V134**, and **V131**.
-3. Put V126 and V132 in their places in `ranking-2.md`: the makers are asked for films that could enter the fifteen, and read it.
+3. V133 has a care of the Launch lead's (L66): she sits on the plug, never on the open hole, and nobody is alone among water at night.
 4. The page is nearly full: link the oldest to Gus's feed as you plan to. Never drop a film from it for room.
 5. **What a film ends on.** No new film ends on "in a chat, get a cartoon". An invitation in fresh words that a stranger does not understand is a `fix` too: both hold.
 6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
@@ -56,7 +56,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but V126 and V132, whose pictures passed at 06:54 to 07:02 UTC. Each new film once its picture passes.
+All but V125, V126, and V132, whose pictures have passed. Each new film once its picture passes.
 
 ## Delivered or closed
 

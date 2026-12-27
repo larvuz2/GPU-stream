@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 29 (27 December, 07:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:05. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:28 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,7 +34,7 @@ reads.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirteen have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and fourteen have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -52,9 +52,9 @@ V113 is next in line behind V75: "One look, and the explanation before it is pro
 
 At its third verdict, the first of the shader films: the blink now shows what the lamp's own light hides. Render it no more. The Sound designer has it.
 
-## V125 · Delivered again, waits for its second verdict
+## V125 · Passed
 
-All three changes are in, at 07:06 UTC. Go on with V133. If it comes back, it comes first.
+At its second verdict, right behind V109: "it turns colder than the room when one expects nothing more". Render it no more.
 
 ## V117 · Passed and final
 
@@ -63,14 +63,27 @@ At its second verdict, next in line behind V113. Do not render it again.
 ## V133 · The plug of the sea
 
 **The next new card.** Shader film, and a story. `stories-4.md` on `claude/sprint-12-scout`, 2: read its row in all three tables and its part of "what can go wrong" first. A girl finds a plug on a chain in the sand and pulls it, and the whole sea runs out. Frightened, she puts it back and sits on it until the water returns. At night the boats float again, and she sleeps on her plug, on guard.
-**The Moon stands in every wide view, a hand's width farther each time, and nobody looks at it or points at it**; only the grandfather with the blanket does, once, at the end, and says nothing. One number drives the Moon and the water's edge. **From the Scout's trial:** the strongest of the four. Show the plug once from below, round, with its ring, and the chain in her fist: one reader took it for a bucket. The grandfather looks from the plug to the Moon. The plug is large, with a rubber rim and a bead chain, and the first water spins round the hole. Hours pass, or it is a disaster film: her shadow, a sandwich, a crab, the boats; nobody is out on the sand when the sea comes back, and it comes back slowly.
-Little or no voice. If a line is wanted, only "Mostly it is the Moon that moves the tide"; L66 checks it. No cat, no rain. Some days from V61, V65, and V126 (night skies), and V128 (a sea). Shows: a film drawn in code. Angle: `question`. To begin with: "What did you believe at six? Describe that belief in a chat ..."
+**The Moon stands in every wide view, a good step farther each time, and nobody looks at it or points at it**; only the grandfather with the blanket does, once, at the end, and says nothing. One number drives the Moon and the water's edge. **From the Scout's trial:** the strongest of the four. Show the plug once from below, round, with its ring, and the chain in her fist: one reader took it for a bucket. The grandfather looks from the plug to the Moon. The plug is large, with a rubber rim and a bead chain, and the first water spins round the hole. Hours pass, or it is a disaster film: her shadow, a sandwich, a crab, the boats; nobody is out on the sand when the sea comes back, and it comes back slowly.
+Little or no voice. If a line is wanted, only "Mostly it is the Moon that moves the tide"; L66 checks it. **From the Launch lead (L66):** the line may stand word for word. The Moon goes about 90 degrees from high water to low, so it steps on by far more than a hand between two wide views. A sea that runs out fast also warns of a tsunami: keep it a gag, with a calm sea and an unworried grandfather who stays with her. She sits on the plug, never on the open hole. No cat, no rain. Some days from V61, V65, and V126 (night skies), and V128 (a sea). Shows: a film drawn in code. Angle: `question`. To begin with: "What did you believe at six? Describe that belief in a chat ..."
 After this, you know that it is mostly the Moon that takes the sea out and brings it back. Done: `media/V133.mp4` and `media/V133.json` as the sprint's README asks.
+
+## V135 · Step back, and you will see your shoes
+
+Shader film, after V133, by bright day. First second: a man in his best suit, very pleased with himself, before a mirror in the hall that ends at his belt. He wants to see his shoes, so he steps back. Still the belt. Another step, out of the front door. Still the belt. By second 4 one asks how far he has to go. Backward across the street, past the baker, a dog, a brass band, and in the tiny mirror far away: hat, tie, belt.
+**The mirror is computed, and that is the proof:** a second camera behind the glass, seen from his own eye, so that the cut stays at the same button from one meter to fifty. Then once from the side: two thin lines, eye to glass and glass to belt, and as he walks the glass stays halfway up between them. **Unmentioned from the first second:** everybody he passes looks at his feet. He has no idea. At the end somebody small takes the mirror off its nail and stands it on the floor: and there are the shoes, one slipper with rabbit ears and one rubber boot.
+Never show the whole man before the end, and never cut him off by the frame alone without a reason: a hedge, a cart, a dog in front. The ground is level and the mirror flat and upright, or it is not true. After L67 only: "In a flat mirror, stepping back never shows you more of yourself." Three searches: teaching pages agree on the rule, and no film was found with this turn. Weeks from V117, V92, and V109 (mirrors and a spoon). Shows: an explainer drawn in code. Angle: `callback`; to begin with: "What have you worn outside by mistake?"
+After this, you can win a bet at any bathroom mirror. Done: `media/V135.mp4` and `media/V135.json` as the sprint's README asks.
+
+## V137 · The tip in the empty cup
+
+Shader film, after V135. First second: a waiter tips an empty cup toward himself, sees nothing, and looks at his guest: no tip. The guest smiles, does not touch the cup, and pours water into it, slowly. And over the rim, without a cut, **a coin rises into sight.** It never moved.
+**Compute the light through the water**, and let the camera stand still at the waiter's eye from before the pouring to after it: one shot, no cut, or it is a trick film. Then once cut open from the side: the coin lies still, and the line from it bends at the surface and now clears the rim. The guest drinks the water, and the coin sinks out of sight again; that is the joke, and the last picture is the waiter who tries every cup in the café. After L67 only: "Water bends the light, so you see over the rim." An old classroom trick: never "new". Angle: `dare`.
+After this, you can make a coin appear in an empty cup, with nothing but water. Done: `media/V137.mp4` and `media/V137.json` as the sprint's README asks.
 
 ## Delivered or closed
 
 - **V112**: passed. "The duck is better than what I asked for." It says without a word, by second 4, what a mirage is. Do not render it again.
 - **V109**: passed. The paper face did what the bare finger could not. Do not render it again.
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, **V100**, **V109**, **V112**, **V113**, **V117**, and **V126** twenty-eight of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, **V100**, **V109**, **V112**, **V113**, **V117**, **V125**, and **V126** twenty-nine of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.
