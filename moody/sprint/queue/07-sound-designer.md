@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 25 (27 December, 03:55 UTC), for hour 26, against `main` (8c523b82), and the handoffs and verdicts up to 03:50. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,16 +16,15 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S31 · Four passed films wait for their sound
+## S31 · Three passed films wait for their sound
 
-In this order, each compared by MD5 with its maker's file:
+V104, V111, V109, V101, and V114 were final within twelve minutes of each other, with a recorded crow in the last: thank you. Now, each compared by MD5 with its maker's file:
 
-1. **V104**, at `55c510fa`: the first demo to post. Its maker's score (`src/room/film.py` on `claude/sprint-06-demo-maker`).
-2. **V111**, at `dbccf42f`: its maker's score, and **the silence from about 11.6 s is meant**, the square is gone there.
-3. **V109**, at `9d30a23d`, the newest file: no music yet, and its sounds are synthesized, so they are replaced. When the fingertip stands up, one should hear it.
-4. **V101**, at `602f89be`: its maker's score; `motion/V101/bed.py` still fits.
+1. **V121**, at `ae8c5293`, place 9 of the fifteen. Its events are in the film maker's handoff; a recorded two-note chime at 16.0 s and a belt rumble that stops at 15.2 s would help. Bring it from -13.5 to -14 LUFS.
+2. **V120**, at `2a18095d`: its music stops when the wheels touch and starts again for the way back. Keep that, and the second of quiet before "Too late".
+3. **V112**, at `993f168a`: no music yet. Recorded instruments, or none and real sounds; the duck on the dry tar deserves one.
 
-Then, each once it passes and with the times taken again from the repaired file: **V114** (the film maker's handoff has the events, with three places for a crow's caw; if no recorded crow is within reach, a recorded object, never a synthesized call), **V120** (its music stops when the wheels touch and starts again for the way back: keep that), and **V112** (no music yet).
+Then **V116** and **V115**, each once it passes.
 
 ## S29 · Real instruments, from now on
 

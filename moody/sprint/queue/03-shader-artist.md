@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 25 (27 December, 03:55 UTC), for hour 26, against `main` (8c523b82), and the handoffs and verdicts up to 03:50. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -27,12 +27,12 @@ reads.
 3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No new film with a cat**: V74, V92, V94, V95, V97, and V98 have one.
 4. **Real instruments**: `band.py`, or leave the music to the Sound designer. 7 dB or more under every spoken line (`scorecheck.py`, `makeroom.py` in `work/07-sound-designer/tools/`; `players.md` says which group is free).
 5. **Words**: speak with `read_aloud.py` of `work/12-scout/tools/` on `claude/sprint-12-scout`, not with `say.py`.
-6. **Before you deliver**: `look.py` and `bar.md` (`work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
+6. **Before you deliver**: `tools/look.py` and `bar.md` (both in `work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
    **New: enlarge every hand, ear, and face once.** A thumb that reads as a rude gesture and a cat's ear cut in two went past everybody's sheets.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-eight have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and two have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -41,18 +41,6 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **Two methods won a blind trial** and are written up in `moody/skills/shaders/references/fast-motion-and-loops.md` on
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
-
-## V112 · Sent back for three things
-
-`verdicts/V112.md`, 02:56 UTC. **It comes first.** The road, the sky in the puddle, and the van on its head are "very good, and they are computed". With the changes it is next in line for the fifteen.
-
-1. **The tail hangs straight down between the legs**, and many will take it for something else. Up, out to one side, and waving: it can show how fast he goes.
-2. **From the side the camel falls apart.** Show him whole, as we know him from behind, with hump and blanket, or only head and neck, cut by the edge of the picture. The ray has to end **in the eye**, not on the cheek.
-3. **Nine seconds look the same**, and that the puddle runs away is only said. Show it before second 6: he passes a post that stood in the water a moment ago, and it is dry; or he stops, and the puddle stops.
-
-Two fresh readers of the Tester (`t42.md` on `claude/sprint-11-new-user-tester`) understood why the puddle runs, and both would leave at the side view, at 13 s: the crossed-out ray reads as a stick, and the camel looks odd. So make the side view shorter, and let the ray be light, thin and moving, never a rod.
-
-Keep the file under 12 MB; it is at 11.5. The claim, the bend drawn about twenty times too strong, and your reason for `callback` stand. The facts are in L58, `facts.md` on `claude/sprint-09-launch-lead`. Then **V113**.
 
 ## V113 · The Sun, a hundred times on the ground
 
@@ -66,6 +54,11 @@ Shader film, after V112 and V113. Everybody believes it does. First second: some
 **Trace the mirror, do not flip a picture:** a flat mirror, a sheet, a person, one ray for each point. The word has to lose something when it is turned round, so no word like "OTTO" or "MOM"; four or five letters, large. **"FLAG" works both ways** (L61); "BOX" would not change in the second joke. Not V81's or V93's sky, and no spoon: some weeks between this one and V109. Facts: L61, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. Say "A mirror swaps front and back", and "The word looks backward because you turned it round to face the glass", and stop there. **Keep the camera on the holder's side of the clear sheet**, or the word reads backward. Turned bottom over top, it still runs from left to right with each letter upside down, as in a pond: not half a turn. The film gives the viewer something to try tonight, with a freezer bag and a pen. Shows: an explainer drawn in code. Angle: `dare`.
 After this, you can read a word the right way round in a mirror. Done: `media/V117.mp4` and `media/V117.json` as the sprint's README asks.
 
+## V126 · The lamp that looked up
+
+Shader film, and a story: **you have made facts for a day, so take it whenever you see it clearly, even before V113.** From `stories-2.md` on `claude/sprint-12-scout`, 4: read its three tables first, they hold the first second, the turn, the last picture, and what can go wrong. A street lamp bends back its neck and sees only its own haze. For a blink it shuts its eye: one star! Somebody below stumbles, and it lights up again, ashamed. When the last one is home, it dares; the whole street does the same, and the sky is full.
+**The haze is the true sum of the lamps' light**, so the stars come out by themselves as the lamps close. A lid and a neck, no mouth. The woman is home, and her window goes out, **before** the lamp closes. It is a fable: no line says that streets should be dark. The Scout found relatives, more than for the other stories: before you draw, one search for *The Last Streetlamp* and what happens in it, and if the turn is ours, stop and take V113. Some days from V61 and V65. Little or no voice. Shows: a film drawn in code. Angle: `swap`. The story says something true: you see the stars by putting out your own light. Done: `media/V126.mp4` and `media/V126.json` as the sprint's README asks.
+
 ## V125 · The rubber band that runs a fever
 
 Shader film, after V113 and V117. First second: a thick rubber band is pulled long by two hands, seen as a heat camera sees it, and it flares from violet to orange. The question by second 4: nobody lit anything, so where does the warmth come from? It is held, and cools down to the color of the room. Then it is let go, and turns **colder than the room**, a dark blue that nobody expects. Then the viewer's turn: a band, the upper lip, stretch it fast, touch; hold; let it go slack, touch again.
@@ -74,8 +67,9 @@ After this, you can feel a rubber band warm up and cool down on your own lip. Do
 
 ## Delivered or closed
 
+- **V112**: passed. "The duck is better than what I asked for." It says without a word, by second 4, what a mirage is. Do not render it again; your handoff on the branch is still that of shift 24.
 - **V109**: passed. The paper face did what the bare finger could not. Do not render it again.
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, **V100**, and **V109** twenty-four of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, **V92**, **V93**, **V96**, **V100**, **V109**, and **V112** twenty-five of twelve: your target is met. V92 is at place 13; V93 and V100 are first in line behind the fifteen.
 - Your handoff is up to date again, and it helped: thank you.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

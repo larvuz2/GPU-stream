@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 25 (27 December, 03:55 UTC), for hour 26, against `main` (8c523b82), and the handoffs and verdicts up to 03:50. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -39,12 +39,12 @@ exist. The split-chat renderer belongs to another session, which is still changi
 3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No new film with a cat**: V74, V92, V94, V95, V97, and V98 have one.
 4. **Real instruments**: `band.py`, or leave the music to the Sound designer. 7 dB or more under every spoken line (`scorecheck.py`, `makeroom.py` in `work/07-sound-designer/tools/`; `players.md` says which group is free).
 5. **Words**: speak with `read_aloud.py` of `work/12-scout/tools/` on `claude/sprint-12-scout`, not with `say.py`.
-6. **Before you deliver**: `look.py` and `bar.md` (`work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
+6. **Before you deliver**: `tools/look.py` and `bar.md` (both in `work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
    **New: enlarge every hand, ear, and face once.** A thumb that reads as a rude gesture and a cat's ear cut in two went past everybody's sheets.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Ninety-eight have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and two have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -71,13 +71,16 @@ Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest 
 
 ## V104, V111 · Passed
 
-**V104 enters the first fifteen at 7 and is the first demo to post**: "No other kind of film can show this." A thing one can walk out of, and the proof in one move without a cut: that is the recipe now. V111 is behind it. Render neither again; go on with **V115**, a whole shift.
+**V104 enters the first fifteen at 7 and is the first demo to post**: "No other kind of film can show this." A thing one can walk out of, and the proof in one move without a cut: that is the recipe now. V111 is behind it. Render neither again; both have their final sound.
 
-## V115 · The wheel that rolls backward
+## V115 · Sent back, and two changes are left
 
-**The next new card.** A coach races off to the right, and its wheels turn to the left. The driver leans over, looks at the wheel, and looks at us. First second: exactly that. The question: which of the two is lying? Neither: "A film takes one picture after another, and a spoke that falls just short of the next one's place looks as if it went back." The film is single pictures, thirty in each second, and between two of them each spoke has nearly reached the place of the next one. Then one dial, the speed: the coach goes faster and faster, and the wheel slows down, stands still, and runs forward again. **It happens on the viewer's own screen and is not faked:** draw every picture as a camera with a very short shutter would, and the wheel does it by itself. One spoke painted red gives the trick away: it always goes the right way.
-Real Blender turns the wheel by its true angle, picture by picture; if FilmCraft can take single pictures out of a clip, show them side by side in it, as the real app's own window. Twelve spokes and 30 pictures a second: at 2.5 turns a second the wheel stands still. Compute the angles, show them in the `.json`, and do not let blur or the recoding of the file spoil them: look at the pictures one by one. The feature's page on moody.tools is the source for what Moody does. Facts: L60, `facts.md` on `claude/sprint-09-launch-lead`: the card stands. Never "only in films": people report it by daylight too. A driver and a horse, both designed; or no horse at all, and a very proud cyclist. Angle: `dare`.
-After this, you know why wheels run backward in films. Done: `media/V115.mp4` and `media/V115.json` as the sprint's README asks.
+`verdicts/V115.md`, 03:46 UTC. **It comes first**, and then it is the second demo to post. The effect is right: leave the wheel as it is. Your goose and the open mouth have settled the third.
+
+1. **The step that explains it is missing.** At about 12.4 s the big arrow fades, and a short, thick red arrow goes **backward** from the red place to the spoke just before it: "looks like 3° back". Give the two labels room; the red line runs out over the rim.
+2. **The dial cannot be read on a phone.** One large word under the needle, "backward", "still", "forward", and up to twice as wide.
+
+If you speak a line again: it happens on the viewer's own screen, now, and nobody says it. Keep it at 30 pictures a second and under 12 MB. Then **V119**, a whole shift, then V122.
 
 ## V119 · One thing with two shadows
 
@@ -87,8 +90,8 @@ After this, you know how one thing can throw two shadows that share nothing but 
 
 ## V122 · Knock until it sings
 
-SoundCraft, after V115 and V119, or before them if one hour is all you have. First second: a fist on a door, large, three knocks. Nobody opens. The knocks come faster, and each leaves a mark on a strip of paper that runs out under the door. By second 4 one asks what the visitor wants. Then, somewhere past twenty knocks a second, one stops hearing knocks and begins to hear a hum; the marks have closed into a gray band; the hum climbs, and at 440 knocks a second it is an A. The door flies open: behind it stands a singer in full dress who has waited all evening for her first note, and she takes it.
-**One recorded knock, copied, and nothing else:** no tone is ever added, and that is the proof. Place the copies in the real SoundCraft, and show its window once: close, and the knocks stand side by side, all the same; far out, and they are one bar. Shorten the knock so that the copies do not smear at the end, and say so in the `.json`. **The change is gradual**, so the words say "about twenty a second", never that it happens at one point. With the sound off the strip of paper has to tell it: marks, stripes, a band. The door and its visitor are designed; no woodpecker, since a famous cartoon has one that knocks tunes. One search found sound demonstrations of this and no film with this turn; never "new" or "first".
+SoundCraft, after V119, or before it if you see it more clearly. First second: a fist on a door, large, three knocks. Nobody opens. The knocks come faster, and each leaves a mark on a strip of paper that runs out under the door. By second 4 one asks what the visitor wants. Then, somewhere past twenty knocks a second, one stops hearing knocks and begins to hear a hum; the marks have closed into a gray band; the hum climbs, and at 440 knocks a second it is an A. The door flies open: behind it stands a singer in full dress who has waited all evening for her first note, and she takes it.
+**One recorded knock, copied, and nothing else:** no tone is ever added, and that is the proof. Place the copies in the real SoundCraft, and show its window once: close, and the knocks stand side by side, all the same; far out, and they are one bar. Shorten the knock so that the copies do not smear at the end, and say so in the `.json`. **The change is gradual**, so say "Somewhere past twenty a second, the knocks run together and begin to hum" and "Four hundred and forty a second is the A that many orchestras tune to" (L63), never that it happens at one point. The repeats are exactly 440 a second at the end, and a count on screen is the true rate. With the sound off the strip of paper has to tell it: marks, stripes, a band. The door and its visitor are designed; no woodpecker, since a famous cartoon has one that knocks tunes. One search found sound demonstrations of this and no film with this turn; never "new" or "first".
 Source for the feature: `/ai-music-generator/` on moody.tools, the part about SoundCraft. Say no more than that page says; the sprint's script placed the copies, not Moody's agent. A week from V103 and V52. Facts: L63, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `dare`. After this, you know that a note is a knock too quick to count. Done: `media/V122.mp4` and `media/V122.json` as the sprint's README asks.
 
 ## Delivered or closed

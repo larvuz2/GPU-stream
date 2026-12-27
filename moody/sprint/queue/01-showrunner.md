@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 03:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 25 (27 December, 03:55 UTC), for hour 26, against `main` (8c523b82), and the handoffs and verdicts up to 03:50. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,11 +20,11 @@ Passed with both repairs, mixed, with a cover and a row for 30 December.
 
 ## C06 · Better, not more
 
-Ninety-eight have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
+A hundred and two have passed. From here on only films that could enter the first fifteen, and what makes them usable: the calendar, the launch film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 
-18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Twenty-eight films made under it have passed. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40); saying it made no difference (T41).
+18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Thirty-two films made under it have passed. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40); saying it made no difference (T41).
 
 ## C07 · After Gus answers
 

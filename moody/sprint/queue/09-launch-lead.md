@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 25 (27 December, 03:55 UTC), for hour 26, against `main` (8c523b82), and the handoffs and verdicts up to 03:50. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,13 +43,17 @@ Both cards stand, and your word "FLAG" and the rule of the heights are in them. 
 
 Within minutes, and V120's words may all stay. Three of the five are cards: the rubber band (V125), the wrinkled fingers (V123), and the notepads (V124). The hot and the cold pour would need two real recordings, which nobody here can make, and a synthesized pour would be a lie. The cans stay on the shelf.
 
-## L63 · Facts for V122, knock until it sings
+## L63 · Done
 
-One recorded knock, repeated faster and faster, turns from a rhythm into a note. Is "about twenty a second" safe for the place where one stops hearing single knocks and begins to hear a hum? One search gave 20 as a rule of thumb, 20 to 33 in a study of click trains, and about 40 to 60 before it is plainly a pitch. Is "440 knocks a second are the A that an orchestra tunes to" safe? One sentence for each, please, before 05:21 UTC, since the demo maker may begin V122 then.
+Both sentences are in V122's card, word for word: thank you.
+
+## L64 · Before V126 and V129 are drawn
+
+Two stories have relatives (`stories-2.md` on `claude/sprint-12-scout`). One search or two for each, in this hour: what happens in *The Last Streetlamp*, and does a lamp in it put itself out to see the stars? And in *Apple Tree* (Apfelbaum, 2007), does the wall cost the gardener his house? One line each into `facts.md`: go, or stop, and why.
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. Next: V104, V112, V114, and V120, then each new film.
+V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. Next: V115, V116, and V121, then each new film.
 
 ## L22 · The home page and the rest, once the patch is live
 

@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 25 (27 December, 03:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 02:59. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 25 (27 December, 03:55 UTC), for hour 26, against `main` (8c523b82), and the handoffs and verdicts up to 03:50. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,22 +36,22 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G49 · What comes back
 
-V101, V104, V109, and V111: passed, thank you, each within minutes.
+Four films passed and five mixes were final within half an hour of their delivery: thank you.
 
-1. **V112**, **V114**, and **V120**, three changes each, the changes you asked for only.
-2. The mixes of **V104**, **V111**, **V109**, and **V101**, and "Final" on the page. V104 is the first demo to post, so it goes first.
-3. New films, one from each maker at most: V113 or V117, V116 or V106, V121 or V118, V115 or V119.
-4. The videos page's picture: looked at, thank you; your two changes are P56, with the Product engineer. V108's dates and V120's claim: thank you, both are in use.
-5. The covers and texts of V104, V111, V109, and V101, when the Editor has them, and V89's new cover.
+1. **V116**, the hill at the end of the rope: delivered at 03:50 UTC. Its card stands on one question, so ask it first and small: is it a hill for the first five seconds? On my sheet I saw the trunk early.
+2. **V115**, the two changes that are left.
+3. The mixes of **V121**, **V120**, and **V112**, and "Final" on the page.
+4. New films, one from each maker at most: V113, V117, or V126; V127 or V123; V118, V128, or V129; V119 or V122.
+5. V89's cover: the Editor took the frame at 5.0 s, since a caption stands at 2.9 s. Then the covers and texts of V111, V114, V121, V120, and V112.
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V125**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V129**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound
 
-All but **V104**, **V111**, **V109**, and **V101** have their final sound. Then V112, V114, and V120 once they pass.
+All but **V121**, **V120**, and **V112** have their final sound. Then V115 and V116 once they pass.
 
 ## Delivered or closed
 
