@@ -40,6 +40,12 @@ function back(t) {
   const gap = Math.min(next - (last ?? next - .5), .5), u = 1 - clamp((next - t) / gap);
   return last === undefined ? clamp((next - t) / .18) : Math.sin(Math.PI * u) ** .6;
 }
+/* The count climbs in steps and each step starts one more thing shaking: `since(t, n)` runs from 0 to 1 as the
+   count passes `n` a second, and is 0 again once the door is open. */
+function since(t, n) {
+  const step = D.steps.find(([, r]) => r >= n);
+  return t < D.open && step ? ease((t - step[0]) / .35) : 0;
+}
 /* A head with eyes, brows, and a mouth: `open` drops the jaw, `smile` runs from -1 to 1. */
 function face(a, b, r, look, smile, open) {
   for (const s of [-1, 1]) {
@@ -62,6 +68,12 @@ function caller(t, mood) {
     path(`M${fx - 30} ${fy - 100} L${fx} ${fy + 30} L${fx + 34} ${fy - 100}Z`, '#f3e7da');
     for (let i = 0; i < 6; i++) { const a = fx - 45 + rnd(i) * 90, b = fy - 150 + rnd(i + 9) * 60; oval(a, b, 26, 26, ['#e2465f', '#ff8fa3', '#fff1a8'][i % 3]); oval(a, b, 8, 8, '#d99a2b'); }
     oval(fx, fy, 26, 28, SKIN);
+    // from 50 a second the petals shake loose and lie where they land
+    if (since(t, 50)) for (let i = 0; i < 16; i++) {
+      const born = 11.6 + i * .4; if (t < born) continue;
+      const u = t - born, x = fx - 50 + rnd(i + 31) * 100 + Math.sin(u * 5 + i) * 22, y = Math.min(fy - 120 + 330 * u * u + 60 * u, 1300 + rnd(i) * 24);
+      oval(x, y, 19, 11, ['#e2465f', '#ff8fa3', '#fff1a8'][i % 3], y > 1290 ? rnd(i + 3) : u * 7 + i);
+    }
   };
   path('M190 900 Q80 1040 125 1080', null, '#c4861f', 48);
   if (opened < .5) flowers(125, 1080); else oval(125, 1080, 26, 28, SKIN);
@@ -69,7 +81,12 @@ function caller(t, mood) {
   oval(262, hy, 112, 122, SKIN); oval(152, hy + 8, 22, 30, SKIN);
   face(262, hy, 112, .75, mood.smile, mood.open);
   path(`M300 ${hy - 6} Q395 ${hy + 34} 310 ${hy + 40}`, '#dc9a74', '#c07f5c', 4);
+  // from 70 a second the cap walks up off his head, higher with every step
+  const lift = 12 * since(t, 70) + 8 * since(t, 100) + 10 * since(t, 140) + 10 * since(t, 290) + 12 * since(t, 440);
+  if (lift) for (const s of [-1, 0, 1]) path(`M${262 + s * 70} ${hy - 112 - Math.abs(s) * -14} l${s * 30} ${-46 - Math.abs(s) * -10}`, null, INK, 9);
+  g.save(); g.translate(Math.sin(t * 47) * lift * .06, -lift); g.translate(262, hy - 100); g.rotate(Math.sin(t * 9) * lift * .002); g.translate(-262, 100 - hy);
   path(`M148 ${hy - 70} Q175 ${hy - 165} 290 ${hy - 148} Q365 ${hy - 135} 390 ${hy - 82} L150 ${hy - 62}Z`, '#5c6b4a');
+  g.restore();
   for (let i = 0; i < 3; i++) if (strain > .3 + i * .2) path(`M${140 - i * 22} ${hy - 30 + i * 55} q-14 26 0 34 q14 -8 0 -34Z`, '#8fd0ff');
   // the knocking arm and its fist, knuckles to the door
   const b = back(t), x = mix(548 - 150 * b, 462, opened), y = mix(900, 990, opened);
@@ -105,49 +122,77 @@ function singer(t) {
     g.globalAlpha = sing * (1 - u * .5); oval(a, b, 24, 18, '#ffd35c', -.4); path(`M${a + 21} ${b - 4} l0 -70 q34 8 30 40`, null, '#ffd35c', 8); g.globalAlpha = 1;
   }
 }
-/* The paper that runs out from under the door, 500 pixels a second. */
+/* The share of paper that ink covers at `r` knocks a second. It only ever rises with the count. */
+const cover = (r) => r <= 20 ? 9 * r / 500 : mix(.36, .82, Math.log(r / 20) / Math.log(22));
+/* The paper that runs out from under the door, 500 pixels a second, fixed on the screen whatever the camera does.
+   Up to 100 a second each knock is a mark `cover` wide; past that the marks are closer than the screen resolves,
+   so the run is drawn as the one gray they add up to, which keeps moire from faking a slower rate. */
 function strip(t) {
-  round(-40, 1372, 1090, 150, 10, PAPER);
-  path('M-40 1372 H1050 M-40 1522 H1050', null, '#c9b896', 5);
-  const now = Math.min(t, D.open);
-  g.fillStyle = INK;
-  for (const m of D.marks) {
-    if (m > now) break;
-    const x = 1000 - (t - m) * 500;
-    // thin enough that the densest run stays gray and not black
-    if (x > -40) g.fillRect(x, 1388, rate(m) >= 200 ? .7 : rate(m) >= 70 ? 2.5 : 9, 118);
+  round(-40, 1385, 1090, 150, 10, PAPER);
+  path('M-40 1385 H1050 M-40 1535 H1050', null, '#c9b896', 5);
+  const now = Math.min(t, D.open), at = (m) => 1000 - (t - m) * 500;
+  for (const [from, r, lasts] of D.steps) {
+    if (from > now) break;
+    if (r > 100) {
+      const x = at(from), w = at(Math.min(from + lasts, now)) - x;
+      g.globalAlpha = cover(r); g.fillStyle = INK; g.fillRect(x, 1401, w, 118); g.globalAlpha = 1;
+    } else {
+      g.fillStyle = INK;
+      for (const m of D.marks) if (m >= from && m < from + lasts && m <= now && at(m) > -40) g.fillRect(at(m), 1401, cover(r) * 500 / r, 118);
+    }
   }
-  round(985, 1355, 70, 184, 16, '#3b2a22');
+  round(985, 1368, 70, 184, 16, '#3b2a22');
 }
 function doorScene(t) {
-  const opened = ease((t - D.open) / .22), hum = rate(t) >= 20 && t < D.open ? Math.sin(t * 160) * clamp(rate(t) / 100) * 5 : 0;
+  const opened = ease((t - D.open) / .22), loud = since(t, 20) + since(t, 27) + since(t, 36) + since(t, 70) + since(t, 140) + 2 * since(t, 440);
+  const hum = loud * 2.6 * Math.sin(t * 160);
   g.fillStyle = '#6f8fb0'; g.fillRect(-400, -200, 1900, 2300);
   for (let i = 0; i < 16; i++) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(i * 110 - 300, -200, 52, 1520); }
   g.fillStyle = '#7b5540'; g.fillRect(-400, 1300, 1900, 800);
-  oval(100, 800, 30, 30, '#ffe9a0'); oval(100, 800, 66, 66, 'rgba(255,233,160,.25)');
+  // the lamp starts swinging at 36 a second, wider with the count
+  const swing = Math.sin(t * 11) * (.28 * since(t, 36) + .2 * since(t, 140) + .25 * since(t, 440));
+  g.save(); g.translate(130, 620); g.rotate(swing);
+  path('M0 0 V150', null, INK, 9); path('M-48 185 Q0 110 48 185Z', '#3b2a22'); oval(0, 196, 30, 30, '#ffe9a0'); oval(0, 196, 70, 70, 'rgba(255,233,160,.28)');
+  g.restore();
   round(540, 440, 500, 880, 12, '#eadfce'); g.fillStyle = '#f7c56b'; g.fillRect(570, 470, 440, 830);
   if (opened > 0) singer(t);
+  // light pushes out round the door from 100 a second
+  const glow = .35 * since(t, 100) + .25 * since(t, 200) + .4 * since(t, 440);
+  if (glow) {
+    const beat = 1 + .08 * Math.sin(t * 31);
+    g.fillStyle = `rgba(255,224,130,${.75 * glow})`;
+    for (let i = 0; i < 6; i++) {
+      const y = 540 + i * 140, reach = (120 + 330 * glow) * beat * (.7 + .5 * rnd(i + 2));
+      g.beginPath(); g.moveTo(570, y - 16); g.lineTo(570 - reach, y - 40 + (i - 2.5) * 34); g.lineTo(570 - reach, y + 30 + (i - 2.5) * 34); g.lineTo(570, y + 16); g.fill();
+    }
+  }
   // the door swings away to the right
   const w = 440 * (1 - opened * .9);
-  g.save(); g.translate(hum + 440 - w, 0);
+  if (glow) { g.fillStyle = '#fff3b0'; g.fillRect(570 - 26 * glow - 6, 470, 52 * glow + 12, 830); }
+  g.save(); g.translate(hum + 440 - w + 26 * glow, 0);
   g.fillStyle = '#2f6b57'; g.fillRect(570, 470, w, 830);
   if (!opened) {
     for (const [y, h] of [[520, 300], [880, 340]]) for (const x of [612, 808]) { round(x, y, 160, h, 14, '#285c4b'); g.strokeStyle = '#4a8d75'; g.lineWidth = 6; g.strokeRect(x + 14, y + 14, 132, h - 28); }
-    oval(955, 900, 24, 24, '#e6bd55');
+    // the knob at the latch side, by the fist, jumps from 27 a second
+    const hop = since(t, 27) * (14 + 14 * since(t, 200)) * Math.abs(Math.sin(t * 19));
+    path(`M610 900 L${610 + hop * .4} ${900 - hop}`, null, '#8a6d2c', 14); oval(610 + hop * .4, 900 - hop, 26, 26, '#e6bd55'); oval(602 + hop * .4, 892 - hop, 8, 8, '#fff3b0');
   }
   g.restore();
-  if (hum) for (let i = 0; i < 3; i++) path(`M${1030 + i * 2} ${620 + i * 150} q34 45 0 90`, null, 'rgba(255,255,255,.7)', 8);
+  // ripples run out from the frame, one more for each step of the noise
+  for (let i = 0; i < Math.round(loud); i++) { const y = 540 + (i % 4) * 200, x = i < 4 ? 1035 : 528; path(`M${x + hum} ${y} q${i < 4 ? 34 : -34} 45 0 90`, null, 'rgba(255,255,255,.75)', 8); }
   const n = rate(t), worry = clamp((t - 4) / 3);
-  const fist = caller(t, t >= D.open ? { smile: t > D.sing + .5 ? 1 : 0, open: t > D.sing + .5 ? 0 : 1 } : { smile: mix(.8, -.8, worry), open: n >= 290 ? .8 : 0 });
+  const fist = caller(t, t >= D.open ? { smile: t > D.sing + .5 ? 1 : 0, open: t > D.sing + .5 ? 0 : 1 } : { smile: mix(.8, -.8, worry), open: n >= 440 ? 1 : n >= 200 ? .7 : 0 });
   if (n && n < 20 && back(t) < .35) for (let i = -2; i <= 2; i++) path(`M${fist[0] + 80} ${fist[1] + i * 42} l${52 - Math.abs(i) * 8} ${i * 15}`, null, '#fff', 11);
-  strip(t);
 }
 function counter(t) {
   const n = rate(t);
   if (!n || t < 1.9) return;
   g.textAlign = 'center'; g.font = '130px "Archivo Black"'; g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 14;
-  g.strokeText(String(n), 360, 560); g.fillText(String(n), 360, 560);
-  g.font = '34px "Archivo Black"'; g.lineWidth = 8; g.strokeText('knocks a second', 360, 610); g.fillText('knocks a second', 360, 610);
+  const step = D.steps.filter(([at]) => at <= t).pop(), pop = 1 + .22 * (1 - ease((t - step[0]) / .25));
+  g.save(); g.translate(760, 640); g.scale(pop, pop);
+  g.strokeText(String(n), 0, 0); g.fillText(String(n), 0, 0);
+  g.font = '34px "Archivo Black"'; g.lineWidth = 8; g.strokeText('knocks a second', 0, 52); g.fillText('knocks a second', 0, 52);
+  g.restore();
 }
 /* The top of SoundCraft's own window, and under it the track's waveform enlarged from the same picture, drawn taller. */
 function tab(t) {
@@ -166,9 +211,15 @@ window.frame = (t) => {
   else {
     // the film opens on the fist, then steps back to see who is knocking
     const out = ease((t - 1.3) / .9), z = mix(1.75, 1, out) + .012 * Math.max(t - D.sing, 0);
-    g.translate(540, mix(960, 1010, out)); g.scale(z, z); g.translate(-mix(420, 540, out), -mix(880, 960, out));
+    // as the count climbs the camera closes on the fist a step at a time, nearly there by 200
+    const near = .12 * since(t, 27) + .12 * since(t, 50) + .16 * since(t, 70) + .18 * since(t, 100) + .2 * since(t, 140) + .22 * since(t, 200);
+    const shake = since(t, 440) * 6;
+    g.translate(540 + shake * Math.sin(t * 131), mix(960, 1010, out) + shake * Math.sin(t * 173));
+    g.scale(z * (1 + .5 * near + .06 * since(t, 440)), z * (1 + .5 * near + .06 * since(t, 440)));
+    g.translate(-mix(mix(420, 540, out), 430, near), -mix(mix(880, 960, out), 880, near));
     doorScene(t);
     g.setTransform(1, 0, 0, 1, 0, 0);
+    strip(t);
     if (t < D.window) counter(t);
     const shown = ease((t - 28.3) / .4);
     if (shown > 0) { g.globalAlpha = shown; round(270, 1400, 540, 112, 56, '#12101a'); g.font = '62px "Archivo Black"'; g.textAlign = 'center'; g.fillStyle = '#ffd166'; g.fillText('moody.tools', 540, 1479); }

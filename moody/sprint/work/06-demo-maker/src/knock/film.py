@@ -30,8 +30,8 @@ LINES = [
     (16.20, "Four hundred and forty a second is the A that many orchestras tune to.",
      "*440 a second* is the *A*|that many orchestras|tune to", {"size": 50}),
     (21.10, "One knock, copied in SoundCraft.", "one knock, *copied*|in *SoundCraft*", {}),
-    (25.20, "Who is loudest near you? Type their racket into a chat, get cartoon revenge.",
-     "who is loudest near you?|type their racket into a chat,|get *cartoon* revenge", {"size": 46, "until": 30.0}),
+    (25.20, "Who is loudest near you? In a chat, describe that din, then play your video.",
+     "who is loudest near you?|in a chat, describe that din,|then play your *video*", {"size": 46, "until": 30.0}),
 ]
 """Each line's second, what is said, what is shown, and what differs in its caption."""
 

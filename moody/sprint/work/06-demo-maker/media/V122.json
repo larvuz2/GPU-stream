@@ -14,7 +14,7 @@
    "source": "src/knock/cut.py"
   },
   {
-   "text": "The window is SoundCraft's own screenshot; the enlarged track under it is cut from the same screenshot and drawn taller. The paper strip and the count are the film's own, drawn from where each knock lands.",
+   "text": "The window is SoundCraft's own screenshot; the enlarged track under it is cut from the same screenshot and drawn taller. The paper strip and the count are the film's own, drawn from where each knock lands. Past 100 knocks a second the strip is drawn as the one gray its marks add up to, darker with each step.",
    "source": "src/knock/stage.html"
   },
   {
@@ -26,7 +26,7 @@
    "source": "https://moody.tools/ai-music-generator/ (the page was not opened in this shift)"
   },
   {
-   "text": "Type their racket into a chat for a cartoon. Not tried with a real account.",
+   "text": "In a chat, describe that din, then play your video. Not tried with a real account.",
    "source": "https://moody.tools/ai-video-maker/ (the page was not opened in this shift)"
   }
  ],
@@ -38,7 +38,7 @@
  ],
  "cta": {
   "angle": "dare",
-  "words": "Who is loudest near you? Type their racket into a chat, get cartoon revenge.",
+  "words": "Who is loudest near you? In a chat, describe that din, then play your video.",
   "at": 25.2
  },
  "seconds": 30.0,
