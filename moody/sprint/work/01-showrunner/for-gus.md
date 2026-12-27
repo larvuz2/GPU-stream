@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 40 (27 December, 18:27 UTC). A hundred and fifty-six videos have passed; the target was forty. The sprint ends at 02:21 UTC on 28 December. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 40 (27 December, 18:39 UTC). A hundred and fifty-six videos have passed, all with their final sound; the target was forty. The sprint ends at 02:21 UTC on 28 December. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -16,15 +16,13 @@ The [pricing page](https://moody.tools/pricing/) promises every new account a gl
 
 ## 2. Then open the pull request
 
-Nothing known holds it: 102 files, without the sprint's own, and with all web, control, and catalog tests passing on `main` as it was at 17:35 UTC. It ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 18:25 UTC, while the pricing page gives a new account its glimpse.
-
-**`main` has moved since: #162 was merged at 18:09 UTC.** I merged the two as a trial, and git met no conflict; no test has been run on the result yet, and the Product engineer is asked to. `free-lines.patch`, made again at 17:55 UTC, applies.
+Nothing known holds it: 102 files, without the sprint's own. `main` as it is now, with #162 in it, is merged into the branch without a conflict, and all web, control, and catalog tests pass (3,872). The pull request ends a contradiction on the live home page, which still said "Engines and video come with a plan" at 18:25 UTC, while the pricing page gives a new account its glimpse. `free-lines.patch` is tested on `main` too.
 
 **Recommendation:** open it as soon as item 1 works. [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command. Listen first to the two videos that it puts on `/text-to-animation/`. If that is too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which repairs the home page alone.
 
 **One more reason:** four test readers, all machines, looked at the first screen of the home page. Each expected two or three tries, and a free account has one glimpse. The branch says "a few seconds of video" there and before the sign-up.
 
-**Until the Launch lead has corrected them, post none of the launch texts**: Product Hunt, Show HN, the FAQ, the press kit, and the mail answers still promise a free video of up to 10 seconds, which `main` made untrue at 17:29 UTC. It is the Launch lead's first card in this hour.
+**Until the Launch lead has corrected them, post none of the launch texts**: Product Hunt, Show HN, the FAQ, the press kit, and the mail answers still promise a free video of up to 10 seconds, which `main` made untrue at 17:29 UTC. At 18:37 UTC they still did: the Launch lead had begun before that card was there, and it is first in the next shift.
 
 ## 3. Eleven films need a person for one minute
 
@@ -94,13 +92,13 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch. Your feed holds 148 films of the sprint, the launch film among them, at 18:22 UTC; V159, V161, V163, and V164 came in the last hour.
 
-**Passed, and not yet in your feed:** five, all new in this last hour. V165 and V167 have their final sound; the other three wait for it, and all five for a cover and a text.
+**Passed, and not yet in your feed:** five, all new in this last hour, each with its final sound, a cover, and a text that have passed.
 
-- [V168](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V168.mp4), the quietest man in town: a baby, two parents, a drum, a trumpet, and then a burglar on tiptoe. It went straight to **place 5**, "the funniest" of those it was laid beside.
-- [V162](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V162.mp4), the steps behind him, and the red scarf one follows from the first frame: first in line behind the fifteen.
+- [V168](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V168.mp4), the quietest man in town: a baby, two parents, a drum, a trumpet, and then a burglar on tiptoe. It went straight to **place 5**, "the funniest" of those it was laid beside.
+- [V162](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V162.mp4), the steps behind him, and the red scarf one follows from the first frame: first in line behind the fifteen.
 - [V167](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V167.mp4), two old people and one tub, who both are right: next in line behind V160.
 - [V165](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V165.mp4), a man who mends his passport photo until nobody is left: third demo, and the funniest of them.
-- [V166](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-06-demo-maker/moody/sprint/work/06-demo-maker/media/V166.mp4), the walrus and the word turned round: fourth demo, once you have heard it (item 4).
+- [V166](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V166.mp4), the walrus and the word turned round: fourth demo, once you have heard it (item 4).
 
 **The best fifteen, in the Gatekeeper's order:** V27, V32, V71, V82, V168, V68, V126, V133, V156, V163, V153, V114, V161, V157, V149. The reasons are at the end of [the ranking](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-02-gatekeeper/moody/sprint/work/02-gatekeeper/verdicts/ranking-2.md). **The best demos:** V153, V104, V165, V166, V158, V159, V152, and V131.
 

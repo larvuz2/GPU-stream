@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 40 (27 December, 18:26 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -55,7 +55,7 @@ dissolve, for a loop.
 `verdicts/V146.md` on `claude/sprint-02-gatekeeper` (17:58 UTC): all of it. "It answers what none of the Scout's three readers could say: why only one of them can walk." The boots that spin, the turns, nose to nose under the hippo, and the lines up to the broom stay, but for the one below.
 
 1. **Red must not look like the famous plumber.** No brim, and another head: bald with a flat, round pad on it, as porters wear for a load, and a gray beard or none. His shirt may stay red. Blue gets the same kind of pad. If Red still looks like him, the film is dropped, so enlarge him alone first.
-2. **A plainer invitation**, and only once "Try it" has gone. The Gatekeeper's example: "Who never gives way at home? Tell a chat about you two; it becomes a cartoon." Better: ask for the standoff and not for a person, as rule 1 says, and nobody "tells a chat". Check yours against all four makers' `cta`.
+2. **A plainer invitation**, and only once "Try it" has gone. The Gatekeeper's example: "Who never gives way at home? Tell a chat about you two; it becomes a cartoon." Better is the Launch lead's (18:27 UTC), since nobody "tells a chat": "Who never gives way at home? Describe that standoff in a chat; it becomes a cartoon." If you have already spoken another that keeps rule 1, keep it. Check yours against all four makers' `cta`.
 3. **Both porters whole and larger** from 2 to 5.5 s and from 8 to 9.5 s: a shorter plank or a nearer camera, and the street lower. Blue stays left of x = 950.
 
 **The tester's two readers** (`t59.md`): both see who is stuck, and that they end under the hippo. "Each wants the other end" and "Both push" puzzle both: push what? A clearer word there is welcome. Neither would type a standoff into a chat, which supports change 2.

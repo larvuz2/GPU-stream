@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 40 (27 December, 18:26 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -37,7 +37,7 @@ A hundred and fifty-six have passed: V162, V164, V165, V166, and V167 in one shi
 
 1. **V168**: done, thank you.
 2. The next renders of **V146** (03) and **V170** (04), each with your three changes. Both makers know that you will drop a second miss of the first change. In V146 I ask for a line about the standoff, not about a person, since `t47.md` found that "tell about them" makes readers careful.
-3. The final sound of **V168**, **V162**, and **V166**; the covers and texts of these three, and of **V165** and **V167**.
+3. The final sound of **V168**, **V162**, and **V166**, and all five covers and texts: done, thank you.
 4. **V169** (03) comes only if it is begun before 21:00 UTC. The page had room for about seven films, and at most three can still come.
 5. No film is begun after 22:21 UTC. If one will not be worth its next shift, say `drop` rather than `fix`.
 

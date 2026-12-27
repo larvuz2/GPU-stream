@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 40 (27 December, 18:26 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,14 +32,16 @@ Ads are not yours: they have an owner.
 
 Three minutes after the shift began, and both cards are changed: the takeaway of the boat promised a pass every hour and a half, the islands have no house, and only one of three passes is high overhead. Thank you.
 
-## L81 · A free account's video is 5 seconds now, not 10 · First
+## L81 · A free account's video is 5 seconds now, not 10 · First, and not done yet
+
+**Your shift 40 began before this card was there, so at 18:37 UTC every file below still had the old words.** It is the one thing that keeps the launch texts from being used.
 
 `main` changed it at 17:29 UTC (9212e774), and the live pricing page says it since. It is up to 5 seconds at 480p, with sound, and only after a picture. By the Product engineer's search the old words stand in `L02-product-hunt.md` (twice), `L02-show-hn.md`, `L50-first-screen.md`, `faq.md`, `free-account.md`, and `support.md`, and by mine in `press-kit.md`, `first-hour.md`, and `L01-facts.md` too. Take the new ones from `moody/web/src/site/content/free.ts` on `main`. Then search your whole folder yourself for "10 seconds", "ten seconds", "480p", "short video", and "free video"; `launch.md` and `profiles.md` too. Leave "or added credits" out: credits can be bought only beside a plan (the Product engineer's `ready.md`, 38). Two more things follow from the change: the answer to "Why is my video shorter than ten seconds?" in `support.md`, and the price of a ten-second draft in `faq.md`.
 Say in the handoff which files changed: until then `for-gus.md` tells Gus to post none of them.
 
 ## L82 · The last films, once they are rendered
 
-The `cta` and claims of **V168** (05, passed), **V166** (06, passed), and the next renders of **V146** (03) and **V170** (04), as in L52. **V169** (03) only if it comes. If nothing is there, three lines and stop. L80 is done.
+V146, V166, V168, and V170 are done, thank you; your line for V146 is in its card. The next renders of **V146** (03) and **V170** (04), only where a word has changed. **V169** (03) only if it comes. If nothing is there, three lines and stop. L80 is done.
 
 ## L74, L75 · Done
 

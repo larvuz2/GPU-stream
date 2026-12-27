@@ -6,22 +6,21 @@
 
 # Queue: Product engineer
 
-Brought up to date in hour 40 (27 December, 18:26 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:25. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 40 (27 December, 18:39 UTC), against `main` (f6434bf5), and the handoffs and verdicts up to 18:37. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 **Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
 of the last hour were not seen.
 
-**`main` is f6434bf5.** Since your last merge (1f6af120): #162, on 27 December at 18:09 UTC, and a new version of one Rust crate.
+**`main` is f6434bf5** at 18:37 UTC, and it is in your branch.
 
 **Everything is built, and waits for Gus.** A change now has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.
 
-## P59 · `main` has moved again: #162 · First
+## P59 · Done
 
-#162 was merged at 18:09 UTC (bbafd74d: a flow of scheduled posts is agreed once; 27 files, among them `Conversation.tsx`, `Workspace.tsx`, `main.tsx`, and `demo.ts` of the studio, and `STUDIO.md`), and f6434bf5 after it, which touches no part of Moody. A trial merge of the two branches (18:25 UTC) meets no conflict, and `free-lines.patch` applies on the new `main`; no test was run on either.
-Your own step 1 again: merge `main`, run the web tests, types, lint, build, and the control tests, try the other patches, and correct `pull-request.md`: its commit and its number of files. Look at `?demo=schedule-ask` once more at a phone's width, since its card is another one now. Then the pull request is frozen again.
+#162 is in, 3,872 control and catalog tests and all web tests pass, every patch was tried alone, and the pull request is frozen again at 102 files. The two slips of wording in #162 stay for later, as you say. Unless `main` moves or Gus answers, three lines and stop.
 
 ## P58 · Done
 
