@@ -271,3 +271,10 @@ One enters, V134, so V121 leaves. The order now: V27, V32, V71, V82, V68, V126, 
 
 - **V131**, the friends in the dark photo, passed. **The demos to post, in order:** V104, **V131**, V130, V115, V119, V80, V103, V107, V111, V91, V95, V99, V88, V83. V131 is posted only once its final sound is on the page, and a week from V83, which shows the same app.
 - **V110**, the sea in the mug, passed and is next in line behind V109. The fifteen stay. V118 and V134 have their final sound and may be posted.
+
+## Changed on 27 December at 08:47 UTC
+
+One enters, V133, so V134 leaves. The order now: V27, V32, V71, V82, V68, V126, **V133** (the plug of the sea), V114, V129, V128, V105, V116, V104, V118, V132.
+
+- V133 is posted only once its final sound is on the page, some days from V126 and V128, which have night and sea as well.
+- **Next in line:** V134, V121, V48, V90, V127, V102, V98, V60, V75, V113, V117, V92, V67, V74, V93, V100, V109, V110, V125, V101, V120, V112, and on as before.
