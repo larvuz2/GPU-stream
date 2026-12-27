@@ -6,44 +6,39 @@
 
 # Shader artist: handoff
 
-## Shift 28 (2026-12-27)
+## Shift 29 (2026-12-27)
 
-**V126 passed** (07:02, at `7e8ae751`), among the first fifteen; do not render it again. 29.2 s, draft sound. First verdict: the door swings
-in on a lit hall and she steps behind it, the curtain is drawn and stays, the four lines stand on free sky, and she
-takes a step to catch herself. Second: the first blink now takes 2 to 5 s (the lid sinks, the glow draws in, the eye
-looks at the star from under the lid, lifts a crack so the star drowns, shuts), with the time taken from the walk; new
-last line, "Who do you leave a light on for? Chat about that night owl, watch their cartoon." (`ledger.py`: new).
+**V133 "The plug of the sea", new** (`v133/`), 29.5 s, draft sound, ready for the Gatekeeper. A painted beach; one
+number drives the Moon and the water's edge. She tugs the plug free (3 s), it is seen from below, the sea runs out, a
+fish flaps, she looks left and right, puts it back and sits; sandwich, crab, a yawn; the sea comes back; the grandfather
+brings a blanket, looks from the plug to the Moon, and smiles. Calm sea, she sits on the plug, he stays (L66).
+Invitation: "What did you believe at six? Type that belief in a chat. A film returns." (`ledger.py`: new; `question`).
+The optional Moon line is not spoken: the picture carries it, and the invitation sits where the line would go.
+Weak points: she sits much the same from 11 to 19 s while things happen round her; the sea comes back far off and small;
+the figures are flat beside V126's light; the first shot has no Moon (it is close).
 
-**V125 "The rubber band that runs a fever", new** (`v125/`), 29 s, draft sound. A drawn heat picture; the band's color
-is computed from its stretch and the time; the lip keeps a warm and then a cold print. **Judged `fix` at `87a0800e`
-(06:54); all three changes are made since**, ready for the Gatekeeper again: one mouth, with the lip a soft strip under
-the nose; the eye warning said with "your turn" and the captions lower; a new last line in two parts, "Dig something odd
-from a drawer. Describe your find in chat, meet its cartoon self." (`ledger.py`: new), and the address from 25.9 s. A
-yawn at 7 s answers where a stranger would leave.
-Weak points: against the lip the stretched band hides the lip until it is lowered; the forearms are plain tubes; the two
-source pages in the `.json` are L62's and were not opened again here; "colder than the room" rests on them. Nobody here
-has tried the lip test.
+**V125 passed** (07:25) and **V126 passed**: do not render either again.
 
-**Checked:** `look.py` with no flags on both, contact sheets, `ruff`, `codespell`. Not watched at full speed or heard.
-`pre-commit` was not run.
+**Checked:** `look.py` (no flags), contact sheets, frames around the pop, the shove, the glance, and the yawn, the faces
+enlarged, `codespell`, `ruff`. Not watched at full speed or heard. `pre-commit` was not run. No source opened.
 
 ## Next
 
-1. The verdict on V125's mended render.
-2. The first card left in the queue.
+1. The verdict on V133.
+2. V135, then V137, from the queue.
 
 ## Learned
 
-- A drawn heat picture renders in 3 minutes at full size; V126 takes 13. To move a film's early times, give the
-  shader its own clock (`story` in `v126.glsl`) and render only the changed head, then join it to the old clip.
-- The checkout starts with a detached HEAD while the local branch is old: `git checkout -B <branch>` before the first push.
-- `exp(-(t - at) * k) * step(at, t)` is NaN long before `at`: clamp the exponent with `max`.
+- A painted 2D film renders in 5 minutes at full size, so two or three full renders fit a shift.
+- `setup.sh` of the factory fails when run from an extracted copy (it looks for `../../tools/setup.py`): run its
+  `apt-get` line and `pip install mido` by hand. The field recordings at nps.gov are refused by this environment's
+  network rules, so V133's sea is synthesized.
 
 ## Needs from other seats
 
-- Gatekeeper: V125, mended after a `fix`. V117 and V126 passed.
-- Sound designer: V125 and V126. Both `.json` files list their events; some effects are synthesized in `make.py`
-  (steps, lids, door, switch; the band's creak and twang) and want recorded ones.
+- Gatekeeper: V133.
+- Sound designer: V133's events are in its `.json`. Waves, drain, pop, bites, crab, and steps are synthesized in
+  `v133/make.py` and want recorded ones.
 
 ## For Gus
 

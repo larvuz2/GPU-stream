@@ -258,9 +258,12 @@ Pose girl(float t) {
     // bites
     float bite = 0.0;
     for (float k = 0.0; k < 3.0; k++) bite += ease(12.0 + k * 1.4, 12.3 + k * 1.4, t) * (1.0 - ease(12.6 + k * 1.4, 12.9 + k * 1.4, t));
-    p.handA += vec2(-0.20, 0.25) * bite;
-    p.handB += vec2(-0.18, 0.24) * bite;
+    p.handA += vec2(-0.13, 0.15) * bite;
+    p.handB += vec2(-0.12, 0.15) * bite;
     p.head += vec2(0.02, -0.03) * bite;
+    float tired = ease(17.3, 17.8, t) * (1.0 - ease(18.4, 18.9, t));
+    p.handA = mix(p.handA, p.head + vec2(0.13, -0.14), tired);
+    p.head += vec2(-0.03, 0.03) * tired;
     // breathing
     float br = 0.008 * sin(t * 2.6);
     p.chest.y += br; p.head.y += br * 1.5;
@@ -298,6 +301,7 @@ vec4 her(vec2 p, float soft, float t, vec3 lit) {
     float nod = 0.0;
     // she looks out after her sea, then down at the plug under her
     nod += 0.12 * ease(5.6, 6.2, t) * (1.0 - ease(8.3, 8.8, t)) - 0.20 * ease(8.6, 9.0, t) * (1.0 - ease(10.4, 11.0, t));
+    nod += 0.10 * ease(6.9, 7.0, t) * (1.0 - ease(7.5, 7.6, t)) - 0.07 * ease(7.6, 7.7, t) * (1.0 - ease(8.3, 8.4, t));
     nod -= 0.45 * ease(SLEEP, SLEEP + 1.2, t);
     q = rot(-nod) * q;
     PART(skin, limb(p, j.chest + vec2(0.0, 0.06), j.head - vec2(0.0, 0.10), 0.052, 0.050));
@@ -311,14 +315,19 @@ vec4 her(vec2 p, float soft, float t, vec3 lit) {
     float shut = ease(SLEEP + 0.2, SLEEP + 0.9, t);
     shut = max(shut, ease(1.9, 2.1, t) * (1.0 - ease(POP, POP + 0.1, t)));
     shut = max(shut, 1.0 - sat(abs(t - 13.6) / 0.12));
+    // did anybody see that: a look one way, then the other
+    float peek = -ease(6.9, 7.0, t) * (1.0 - ease(7.5, 7.6, t)) + ease(7.6, 7.7, t) * (1.0 - ease(8.3, 8.4, t));
+    // and, when the day is done, a yawn
+    float yawn = ease(17.3, 17.8, t) * (1.0 - ease(18.4, 18.9, t));
+    shut = max(shut, step(0.5, yawn));
     for (float k = 0.0; k < 2.0; k++) {
         vec2 eye = q - vec2(k < 0.5 ? 0.035 : 0.128, -0.008);
         if (shut > 0.5) paint(c, LINE, max(abs(length(eye - vec2(0.0, 0.025)) - 0.032) - 0.008, eye.y - 0.008), soft);
         else {
             paint(c, LINE, sdEll(eye, vec2(0.030, 0.036 + 0.008 * fright)) - 0.006, soft);
             paint(c, vec3(1.0, 0.98, 0.92) * min(lit, vec3(1.0)), sdEll(eye, vec2(0.030, 0.036 + 0.008 * fright)), soft);
-            paint(c, LINE, length(eye - vec2(0.008, -0.004)) - 0.019, soft);
-            paint(c, vec3(1.0), length(eye - vec2(0.001, 0.007)) - 0.0065, soft);
+            paint(c, LINE, length(eye - vec2(0.008 * (1.0 - abs(peek)) + 0.015 * peek, -0.004)) - 0.019, soft);
+            paint(c, vec3(1.0), length(eye - vec2(0.001 + 0.014 * peek, 0.007)) - 0.0065, soft);
         }
         float lift = 0.030 * fright;
         paint(c, LINE, sdSeg(eye, vec2(-0.028, 0.058 + lift * (k < 0.5 ? 0.3 : 1.0)), vec2(0.028, 0.058 + lift * (k < 0.5 ? 1.0 : 0.3))) - 0.008, soft);
@@ -326,7 +335,8 @@ vec4 her(vec2 p, float soft, float t, vec3 lit) {
     paint(c, skin * lit * 0.8, length(q - vec2(0.105, -0.050)) - 0.017, soft);
     float grit = ease(0.4, 0.6, t) * (1.0 - ease(POP, POP + 0.05, t));
     float open = max(ease(POP, POP + 0.1, t) * (1.0 - ease(4.0, 4.4, t)), ease(5.8, 6.1, t) * (1.0 - ease(8.8, 9.2, t)));
-    if (open > 0.5) paint(c, vec3(0.30, 0.02, 0.03), sdEll(q - vec2(0.080, -0.100), vec2(0.030, 0.038)), soft);
+    if (yawn > 0.05) paint(c, vec3(0.30, 0.02, 0.03), sdEll(q - vec2(0.080, -0.103), vec2(0.022 + 0.018 * yawn, 0.012 + 0.040 * yawn)), soft);
+    else if (open > 0.5) paint(c, vec3(0.30, 0.02, 0.03), sdEll(q - vec2(0.080, -0.100), vec2(0.030, 0.038)), soft);
     else if (grit > 0.5) {
         float m = sdBox(q - vec2(0.080, -0.098), vec2(0.045, 0.020), 0.012);
         paint(c, LINE, m - 0.009, soft);
@@ -383,14 +393,18 @@ vec4 elder(vec2 p, float soft, float t, vec3 lit) {
     PART(skin, sdEll(q, vec2(0.140, 0.165)));
     PART(white, max(sdEll(q - vec2(-0.03, -0.005), vec2(0.158, 0.165)), -sdEll(q - vec2(0.055, 0.03), vec2(0.165, 0.175))));
     PART(skin, sdEll(q - vec2(-0.060, -0.015), vec2(0.030, 0.042)));
-    PART(skin, limb(q, vec2(0.11, 0.01), vec2(0.175, -0.035), 0.032, 0.035));
-    paint(c, LINE, length(q - vec2(0.075, 0.020)) - 0.014, soft);
-    paint(c, white * lit, sdSeg(q, vec2(0.040, 0.066), vec2(0.115, 0.062)) - 0.016, soft);
-    PART(white, min(limb(q, vec2(0.125, -0.070), vec2(0.040, -0.095), 0.030, 0.016), limb(q, vec2(0.125, -0.070), vec2(0.185, -0.092), 0.030, 0.014)));
-    // the smile is all he says
+    PART(skin, limb(q, vec2(0.130, -0.002), vec2(0.172, -0.032), 0.020, 0.028));
+    // the smile is all he says: the eye creases shut and the mouth turns up under the moustache
     float smile = ease(25.6, 26.1, t);
-    vec2 m = q - vec2(0.085, -0.118);
-    paint(c, LINE, max(abs(m.y - 5.0 * m.x * m.x * smile) - 0.008, abs(m.x) - 0.035), soft);
+    vec2 eye = q - vec2(0.055, 0.022);
+    if (smile < 0.5) {
+        paint(c, white * min(lit, vec3(1.0)) * 1.2, sdEll(eye, vec2(0.030, 0.026)), soft);
+        paint(c, LINE, length(eye - vec2(0.010, 0.0)) - 0.016, soft);
+    } else paint(c, LINE, max(abs(length(eye + vec2(0.0, 0.018)) - 0.030) - 0.008, -eye.y - 0.004), soft);
+    paint(c, white * lit, sdSeg(q, vec2(0.025, 0.070), vec2(0.100, 0.072 + 0.012 * smile)) - 0.015, soft);
+    PART(white, min(limb(q, vec2(0.125, -0.062), vec2(0.055, -0.080), 0.022, 0.010), limb(q, vec2(0.125, -0.062), vec2(0.180, -0.076), 0.022, 0.010)));
+    vec2 m = q - vec2(0.078, -0.122);
+    paint(c, LINE, max(abs(m.y - 9.0 * m.x * m.x * smile) - 0.009, abs(m.x) - 0.048), soft);
     paint(c, mix(c, vec3(0.95, 0.20, 0.15) * lit, 0.4), sdEll(q - vec2(0.05, -0.045), vec2(0.035, 0.022)), soft + 0.03);
     // the blanket over his arm, until it is round her
     vec2 sh = chest + vec2(0.02, 0.05);
@@ -464,7 +478,8 @@ void crab(inout vec3 c, vec2 uv, float soft, float t) {
 /** A fish left behind, flapping on the bare sand. */
 void fish(inout vec3 c, vec2 uv, float soft, float t) {
     if (t < 5.8 || t > 11.0) return;
-    vec3 at = vec3(-0.62, 0.0, 3.0);
+    // it flaps off down the sand, out of the picture, while she settles
+    vec3 at = vec3(-0.62 - 1.1 * ease(9.3, 11.0, t), 0.0, 3.0);
     float s = F / at.z;
     float flap = max(sin(t * 5.2), 0.0);
     vec2 p = (uv - screen(at)) / s - vec2(0.0, 0.09 + 0.22 * flap * flap);

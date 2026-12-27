@@ -1,0 +1,41 @@
+{
+ "card": "V133",
+ "title": "The plug of the sea",
+ "style": "Shader film, a story with no narrator: a painted beach where one number drives both the Moon and the water's edge",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you know that it is mostly the Moon that takes the sea out and brings it back.",
+ "cta": {
+  "angle": "question",
+  "words": "What did you believe at six? Type that belief in a chat. A film returns.",
+  "at": 22.6
+ },
+ "claims": [],
+ "credits": [
+  "Painted with distance functions; no shader code was taken. The story is card 2 of the Scout's stories-4.md.",
+  "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Instruments: the factory's band.py with the MuseScore General soundfont (MIT). Sea, pop, drain, bites, crab, and steps are synthesized in v133/make.py."
+ ],
+ "seconds": 29.5,
+ "sound": "draft",
+ "events": {
+  "small waves": "0 to 4, faint while the sea is out, back from 17",
+  "she tugs, the chain clinks": "0.5 to 2.8",
+  "the plug comes free": "3.0",
+  "the sea drains, a gurgle that slows": "3.2 to 8.4",
+  "a fish flaps on the sand": "6.0 to 9.7",
+  "she shoves the plug home": "9.8",
+  "she sits": "10.5",
+  "she looks left and right": "6.9 to 8.4",
+  "a yawn": "17.3 to 18.9",
+  "three bites of a sandwich": "12.3, 13.7, 15.1",
+  "a crab walks past": "13.0 to 19.3",
+  "the sea comes back": "14 to 21",
+  "she falls asleep": "19.0 to 20.2",
+  "grandfather's steps": "19.8 to 22.0",
+  "he puts the blanket round her": "22.0 to 22.8",
+  "he looks at the plug, then up at the Moon, and smiles": "23.5, 24.9, 25.6",
+  "invitation": "22.6 to 28.0",
+  "moody.tools": "27.4 to the end"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v133/make.py --scale 1.0"
+}
