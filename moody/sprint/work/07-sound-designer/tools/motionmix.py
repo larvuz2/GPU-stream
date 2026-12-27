@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The final sound of a motion designer's card: their voice and score built apart, lightened, and mixed again.
 
-    /opt/moody-tools/bin/python motionmix.py V79|V97|V108|V116|V120|V123|V127|V132|V134|V106|V150|V151 <empty work folder> [maker's commit]
+    /opt/moody-tools/bin/python motionmix.py V79|V97|V108|V116|V120|V123|V127|V132|V134|V106|V145|V150|V151 <empty work folder> [maker's commit]
 
 The maker's own steps (`remake.sh` without the picture) rebuild `voice.wav` and `bed.wav`, so that the music can
 be held under the voice by `makeroom.py`, which keeps their picture bit for bit. A phone speaker plays little
@@ -22,7 +22,9 @@ turns it down.
 V150 and V151 give up the sample that swooshes for CC0 recordings (`foley`). V150 creaks at each turn of its axle and
 never while the twig holds it, has recorded wind for the storm and rain while the cock waits, and a twig's crack
 for the egg. V151 sets a cup on paper twice, with one and the same sound, for her stain and for his, and its music
-is out from the raised hats until the medal lands. A voice that a scene starts late (`voice_start`, in frames) is moved there. Needs what `drawnbeds.py` needs, and `cutroom`.
+is out from the raised hats until the medal lands. V145's eggs rattle on their china for as long as each shell
+turns, faster for a fast spin, each finger is a soft stop with a touch of china, and nothing at all is heard between
+the stops and the egg that starts again, or in the pause before the invitation. A voice that a scene starts late (`voice_start`, in frames) is moved there. Needs what `drawnbeds.py` needs, and `cutroom`.
 """
 
 from __future__ import annotations
@@ -45,7 +47,7 @@ CLONE = "/tmp/sprint"
 SEAT = "04-motion-designer"
 RATE = 48000
 DIPS = {"V123": ("9.0:-9",), "V108": ("27.9:-4",), "V120": ("15.0:-4",), "V127": ("16.0:-7", "24.5:-6")}
-SHELF = {"V79": -6.0, "V97": -6.0, "V108": -2.0, "V116": -2.0, "V120": -2.0, "V127": -2.0, "V123": -2.0, "V132": -2.0, "V134": -2.0, "V106": -2.0, "V150": -2.0, "V151": -2.0}
+SHELF = {"V79": -6.0, "V97": -6.0, "V108": -2.0, "V116": -2.0, "V120": -2.0, "V127": -2.0, "V123": -2.0, "V132": -2.0, "V134": -2.0, "V106": -2.0, "V145": -2.0, "V150": -2.0, "V151": -2.0}
 BAND_IMPORT = "from band import RATE, Band, hit, mix  # noqa: E402\n"
 # the maker's `hit`, silent for the one sample a recording takes over
 NO_SWOOSH = BAND_IMPORT + "sample = hit\ndef hit(name, *how): return sample(name, *how) * (name != 'perc_swoosh')\n"
@@ -53,6 +55,7 @@ NO_SWOOSH = BAND_IMPORT + "sample = hit\ndef hit(name, *how): return sample(name
 HATS = "music * 1.15 * np.interp(np.arange(len(music)) / RATE, (12.7, 12.9, 14.33, 14.35), (1, 0, 0, 1))[:, None],"
 # what a maker's `bed.py` makes, and what it is given instead
 RECORDED = {"V132": (("    air,\n", "    0 * air,\n"), ('hit("elec_pop", 0.7, 0.3)', 'hit("drum_tom_hi_soft", 1.3, 0.3)')),
+            "V145": ((BAND_IMPORT, BAND_IMPORT + "sample = hit\ndef hit(name, *how): return sample(name, *how) * (name != 'perc_snap')\n"),),
             "V150": ((BAND_IMPORT, NO_SWOOSH),),
             "V151": ((BAND_IMPORT, NO_SWOOSH), ("    music * 1.15,", "    " + HATS), ("1.07, -10),", "1.07, -90),"))}
 
@@ -134,6 +137,55 @@ def lay(card: str, work: Path, bed: Path) -> None:
     soundfile.write(bed, total, RATE, subtype="FLOAT")
 
 
+def eggs(work: Path, folder: Path, bed: Path) -> None:
+    """Lay V145's shells on china and the fingers that stop them, at the seconds `egg.py` turns and stops them."""
+    sounds = Foley(work)
+    total = soundfile.read(bed, always_2d=True)[0]
+    cues = json.loads((folder / "cues.json").read_text(encoding="utf-8"))
+
+    def word(name: str, nth: int = 0) -> float:
+        return [w["s"] for w in cues["words"] if w["w"].strip(".,;:!?").lower() == name][nth]
+
+    def place(sound: np.ndarray, at: float, gain: float) -> None:
+        start = round(at * RATE)
+        sound = sound[: len(total) - start]
+        total[start : start + len(sound)] += sound * 10 ** (gain / 20)
+
+    taps = [sounds("freesound/porcelain-1", pitch, 0.05, low=5000) for pitch in (1.5, 1.7, 1.9)]
+
+    def rattle(start: float, stop: float, step: float, first: float, last: float) -> None:
+        """An egg turning: a light knock on the china every `step` seconds, from `first` dB to `last`."""
+        for i in range(int((stop - start) / step)):
+            at = start + i * step + 0.012 * (i % 3)
+            place(taps[i % 3], at, first + (last - first) * i * step / (stop - start) - 2 * (i % 2))
+
+    def finger(at: float) -> None:
+        place(sounds("impact-sounds/impactSoft_medium_000", 1.2, 0.15, low=2500), at, -10)
+        place(taps[0], at + 0.02, -15)
+
+    lines = cues["lines"]
+    stop, lift, again = word("stop"), word("lift"), word("one")
+    rattle(0.0, stop, 0.07, -19, -19)  # two shells at once
+    finger(stop - 0.02)
+    finger(stop + 0.05)
+    rattle(lift + 0.75, again, 0.22, -31, -26)  # it has begun to turn, hardly to be heard
+    rattle(again, word("why"), 0.12, -20, -27)
+    second = word("stop", 1)
+    rattle(lines[4], second, 0.16, -27, -27)
+    finger(second)
+    third, push = word("stopped"), word("pushes")
+    rattle(lines[6], third, 0.2, -29, -29)
+    finger(third)
+    rattle(push, lines[10] - 0.1, 0.15, -24, -30)
+    for at, after in ((lines[10] + 0.2, 0.9), (lines[10] + 1.9, 0.0)):
+        finger(at)
+        if after:
+            rattle(at + 0.6, at + 0.6 + after, 0.24, -27, -31)
+    clock = np.arange(len(total)) / RATE
+    total *= np.interp(clock, (19.35, 19.45, 20.05, 20.1), (1, 0, 0, 1))[:, None]  # the pause before the invitation
+    soundfile.write(bed, total, RATE, subtype="FLOAT")
+
+
 def wood(base: Path, bed: Path) -> None:
     """Lay V134's knocks of wood on the maker's drums, and hand the last to `makeroom` to lay over everything."""
     sys.path.insert(0, str(base))
@@ -172,6 +224,8 @@ def main(card: str, work: Path, ref: str = f"origin/claude/sprint-{SEAT}") -> No
         steps.append(["/opt/moody-tools/bin/python", "pause.py", folder])
     steps.append(["cutroom", "motion", "time", folder, "--voice", folder / "voice.wav", "--script", folder / "script.txt",
                   "--words", folder / "voice.motion.json"])
+    if card == "V145":
+        steps.append(["/opt/moody-tools/bin/python", folder / "art.py"])
     score = (folder / "bed.py").read_text(encoding="utf-8")
     for synthesized, recorded in RECORDED.get(card, ()):
         assert synthesized in score, synthesized
@@ -193,6 +247,8 @@ def main(card: str, work: Path, ref: str = f"origin/claude/sprint-{SEAT}") -> No
     shelved(folder / "bed.wav", bed, SHELF[card], samples)
     if card == "V134":
         wood(base, bed)
+    if card == "V145":
+        eggs(work, folder, bed)
     if card in ("V150", "V151"):
         lay(card, work, bed)
     makeroom.CEILING = CEILINGS.get(card, makeroom.CEILING)

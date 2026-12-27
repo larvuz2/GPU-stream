@@ -1,0 +1,29 @@
+{
+  "card": "V145",
+  "title": "One of these two eggs is still going",
+  "style": "paper theater",
+  "feature": "motion videos made in a chat",
+  "takeaway": "After this, you can tell a hard-boiled egg from a raw one without cracking either.",
+  "claims": [
+    {
+      "text": "Spin an egg, stop its shell with a finger, and lift at once: a raw egg turns again because its inside was still moving, and a hard-boiled one stays stopped.",
+      "source": "https://www.jpl.nasa.gov/edu/teach/activity/planetary-egg-wobble-and-newtons-first-law/ and https://physics.montana.edu/demonstrations/apparatus/1_mechanics/demos/spintheegg.html (as the Launch lead's L69 and L70 cite them, from search results; no page was opened and nobody has tried it)"
+    }
+  ],
+  "note_for_the_post": "Use a plate with a rim, let the boiled egg cool, and wash your hands after the raw one.",
+  "cta": {
+    "angle": "question",
+    "words": "What was your breakfast? Type the menu in a chat; a toast ballet film opens.",
+    "at": 20.1
+  },
+  "credits": [
+    "Voice: Kokoro (af_bella)",
+    "Music: pizzicato, accordion, clarinet, celesta, harp, and bassoon of MuseScore General (MIT), played by band.py",
+    "Objects: Sonic Pi samples (CC0)",
+    "Lettering: Arvo (OFL)",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 27.3,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/motionmix.py V145 <empty folder> dcc4b799"
+}
