@@ -110,7 +110,7 @@ def effects(folder: Path) -> None:
 
     for i in range(int((T["full"] - T["slow"]) * FPS / HOLD)):
         place(T["slow"] + i * HOLD / FPS, ring(1250, 0.16, 45))
-    for at, pitch in ((T["paint"], 990), (T["still"], 660), (T["forward"], 880), (T["tip"] + 0.2, 1320)):
+    for at, pitch in ((T["paint"], 990), (T["still"], 660), (T["forward"], 880), (25.75, 520), (T["tip"] + 0.2, 1320)):
         place(at, ring(pitch, 0.09))
     soundfile.write(folder / "effects.wav", np.repeat(sound[:, None], 2, axis=1), RATE, subtype="FLOAT")
 

@@ -82,7 +82,7 @@ function scenery(road, t) {
   }
 }
 
-function head(x, y, tilt, turn, gaze, shut, brow, lift) {
+function head(x, y, tilt, turn, gaze, shut, brow, lift, wow) {
   g.save(); g.translate(x, y); g.rotate(tilt);
   const f = lerp(30, 0, turn);
   limb([-10, 50], [-22, 112], 27, 32, '#d8926e');
@@ -116,7 +116,8 @@ function head(x, y, tilt, turn, gaze, shut, brow, lift) {
     g.bezierCurveTo(m + side * 30, 30, m + side * 12, 36, m, 40);
     g.fillStyle = '#5b3428'; g.fill();
   }
-  line([[m - 16, 62], [m, shut > 0.5 ? 70 : 64 - brow * 5], [m + 16, 61 - brow * 6]], '#8c3f3c', 6);
+  if (wow > 0.05) { oval(m, 65, 13 * wow, 16 * wow, '#8c3f3c'); oval(m, 70, 8 * wow, 7 * wow, '#d9706a'); }
+  else line([[m - 16, 62], [m, shut > 0.5 ? 70 : 64 - brow * 5], [m + 16, 61 - brow * 6]], '#8c3f3c', 6);
   g.beginPath(); g.moveTo(-68, -34); g.bezierCurveTo(-72, -104, 46, -110, 66, -48); g.quadraticCurveTo(20, -66, -30, -52); g.fillStyle = '#5b3428'; g.fill();
   g.translate(-lift * 0.75, -lift * 0.8); g.rotate(-lift / 260);
   g.beginPath(); g.moveTo(-82, -40); g.bezierCurveTo(-98, -130, 48, -150, 80, -56); g.quadraticCurveTo(0, -76, -82, -40); g.fillStyle = '#6b2f52'; g.fill();
@@ -161,7 +162,8 @@ function rider(t) {
   line([[hip[0] - 46, hip[1] - 2], [hip[0] + 46, hip[1] - 4]], '#47203a', 17);
   head(headAt[0], headAt[1], lerp(-0.14, 0.34, lean) - us * 0.3, us, [lerp(0.6, 0.45, lean) * (1 - us), lean * (1 - us) * 1.1 + ease(t, clock.T.paint, clock.T.paint + 0.3) - ease(t, clock.T.faster, clock.T.faster + 0.4)],
     1 - ease(t, clock.T.lean - 0.15, clock.T.lean + 0.1) + ease(t, clock.T.upright + 0.5, clock.T.upright + 0.8) * (1 - ease(t, clock.T.slow, clock.T.slow + 0.3)),
-    us + ease(t, clock.T.full + 0.8, clock.T.full + 1.2) - ease(t, clock.T.faster, clock.T.faster + 0.5), tip * 70);
+    us + ease(t, clock.T.full + 0.8, clock.T.full + 1.2) - ease(t, clock.T.faster, clock.T.faster + 0.5), tip * 70,
+    ease(t, clock.T.still, clock.T.still + 0.2) - ease(t, clock.T.go + 0.6, clock.T.go + 0.9));
   // near leg over the bar
   const knee = [668, 710 + bob * 0.3], f = foot(0, 4);
   limb(hip, knee, 46, 31, '#3b4d78'); limb([knee[0] - 6, knee[1] + 2], f, 24, 15, RED);
@@ -175,6 +177,34 @@ function rider(t) {
   limb(shoulder, elbow, 31, 21, '#f0b63e'); line([[lerp(shoulder[0], elbow[0], 0.45) - 20, lerp(shoulder[1], elbow[1], 0.45) - 14], [lerp(shoulder[0], elbow[0], 0.45) + 20, lerp(shoulder[1], elbow[1], 0.45) + 14]], '#2c3a5c', 15);
   limb(elbow, hand, 20, 13, '#f0b63e'); oval(hand[0], hand[1], 21, 18, '#f2b48c', -0.3); limb([hand[0] + 4, hand[1] - 8], [hand[0] + 24, hand[1] - 12], 8, 6, '#f2b48c');
   oval(grip[0], grip[1], 16, 15, '#d8926e');
+}
+
+/** A goose that draws level while the invitation is spoken, is fooled by the wheel too, and asks us about it. */
+function goose(t) {
+  const come = ease(t, 22.9, 24.2), go = ease(t, 27.3, 29.2);
+  if (come <= 0 || go >= 1) return;
+  const x = lerp(lerp(1330, 846, come), 1420, go), y = 575 + Math.sin(t * 5) * 14 - go * 260;
+  const peer = ease(t, 24.3, 24.7) - ease(t, 25.6, 25.9), us = ease(t, 25.7, 26.0) - ease(t, 27.2, 27.5);
+  const flap = Math.sin(t * 13);
+  g.save(); g.translate(x, y); g.scale(1.45, 1.45);
+  poly([[6, -12], [78, -40 - flap * 78], [112, -34 - flap * 96], [70, 2]], '#d9cfd2');
+  poly([[62, 6], [128, -8], [112, 14], [132, 22], [66, 24]], '#fff6e8');
+  oval(20, 10, 68, 34, '#fff6e8', -0.08); oval(20, 26, 50, 15, 'rgba(120,80,120,.22)');
+  line([[36, 34], [70, 44], [92, 40]], '#e8862a', 9);
+  const hx = lerp(-78, -66, peer) + us * 10, hy = lerp(-30, 34, peer) - us * 14;
+  line([[-30, 2], [lerp(-76, -88, peer), lerp(10, -6, peer)], [hx, hy]], '#fff6e8', 25);
+  oval(hx, hy, 25, 22, '#fff6e8');
+  if (us > 0.5) {
+    for (const side of [-1, 1]) { oval(hx + side * 11, hy - 6, 7.5, 8.5, INK); oval(hx + side * 11 - 2, hy - 9, 2.5, 2.5, '#fff'); }
+    poly([[hx - 12, hy + 5], [hx + 12, hy + 5], [hx, hy + 27]], '#f09a2c');
+    line([[hx - 19, hy - 20], [hx - 6, hy - 19]], '#6a4a5a', 4); line([[hx + 6, hy - 24], [hx + 19, hy - 29]], '#6a4a5a', 4);
+  } else {
+    oval(hx - 6, hy - 5, 6, 6, INK); oval(hx - 8, hy - 7, 2, 2, '#fff');
+    poly([[hx - 21, hy - 4], [hx - 54, hy + 6 + peer * 16], [hx - 20, hy + 11]], '#f09a2c');
+  }
+  poly([[-4, -6], [52, -52 - flap * 88], [94, -56 - flap * 112], [56, 8]], '#fff6e8');
+  line([[94, -56 - flap * 112], [56, 8]], '#c9bcc6', 6);
+  g.restore();
 }
 
 function machine(n) {
@@ -245,7 +275,7 @@ function dial(n, t) {
 window.shot = (n) => {
   const t = n / FPS, T = clock.T, road = clock.road[n];
   const near = ease(t, T.slow - 0.3, T.slow + 0.5) - ease(t, T.full - 0.4, T.full + 0.3);
-  const push = 1 + 0.05 * (1 - ease(t, 0, 2.6)) + 0.04 * ease(t, T.invite, T.end);
+  const push = 1 + 0.05 * (1 - ease(t, 0, 2.6)) + 0.04 * ease(t, T.invite, T.end) + 0.1 * (ease(t, T.still - 0.4, T.still + 0.3) - ease(t, T.go + 0.3, T.forward));
   g.setTransform(1, 0, 0, 1, 0, 0);
   const zoom = lerp(push, 1.45, near), fx = lerp(540, 690, near), fy = lerp(1000, 1010, near);
   g.translate(540, 1110); g.scale(zoom, zoom); g.translate(-fx, -fy);
@@ -256,6 +286,7 @@ window.shot = (n) => {
   }
   machine(n);
   rider(t);
+  goose(t);
   if (t >= T.slow && t < T.full) study(n);
   const flash = t - T.paint;
   if (flash >= 0 && flash < 0.5) {

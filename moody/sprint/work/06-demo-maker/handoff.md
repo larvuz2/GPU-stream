@@ -4,47 +4,45 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 24
+# Seat 06, Feature demo maker: handoff after shift 25
 
 ## Done
 
-- **V111 fixed and passed** (`verdicts/V111.md`, judged at `dbccf42f`): the magpie tugs from inside the square, its
-  head on bare paper; the outline proof shows four discs alone (paper deleted, page edge hidden by the app's own
-  `view.artboards`); new invitation. Draft sound.
-- **V104 delivered and fixed**: the crooked room, a Three.js page walked with the arrows. 29.8 s, -14.0 LUFS,
-  -1.9 dBTP, 9.5 MB, `look.py` no flags. `node render.ts <folder> check`: room crooked against straight from the spot,
-  63 dB PSNR. `verdicts/V104.md` judged `a707251c` and asked three things; all three are in `55c510f`: arms clear of
-  the slanted wall, Nan's bun at the back with one line over both crowns, no edge lines, no stray clock hand, stripes
-  on the sweater. Draft sound.
+- **V104 passed** at `55c510fa` (`verdicts/V104.md`). Draft sound.
+- **V115 delivered**: a proud man coasting on a high wheeler, his big wheel turning backward. 29.6 s, -14.1 LUFS,
+  -1.9 dBTP, 10.9 MB, voice over the rest 7.5 dB at worst, `look.py` no flags. Draft sound. The wheel is rendered
+  in Blender at each true angle; the rest is a canvas. It does the illusion for real: between two pictures of the
+  finished file the spokes' nearest match is -3.0 degrees at 1 s and 17 s, 0.0 at 20.7 s, +3.0 at 26 s
+  (`measure.py` was a scratch script and is not kept).
 
 ## Next
 
-1. The Gatekeeper's word on V104 at `55c510f`.
-2. V115 (the wheel that rolls backward), a whole shift, then V119 (two shadows).
+1. The Gatekeeper's word on V115.
+2. V119 (one thing with two shadows), a whole shift.
 
 ## Weak points, truthfully
 
-- V104: the two cross mid-swap and the near one hides the far one for about a second.
-- V104: seen from above, the two are small; the side views show the dark outside the box under the floor.
-- V104: the handshake is fingertip to fingertip, not a grip.
-- V111: the discs are VectorCraft's export of one disc, turned by the film; the music stops about 11.6 to 12.5 s.
-
-## Learned
-
-- A lathe-and-capsule figure near a slanted wall goes through it: a wall `q' = q / (1 - A q.x)` comes forward
-  as x grows, so check the arms at both ends of every walk.
-- VectorCraft: `view.artboards` hides the page's edge, `view.setZoom {zoom, center}` frames the art.
+- V115: from 15 s on the framing barely changes; what pays is the red spoke, the dial, his open mouth, and the goose.
+- V115: the man is flat drawing beside a shaded Blender wheel, and his face has few expressions.
+- V115: a phone that drops pictures would show another turn than the one meant.
+- V115: no cloud machine, no FilmCraft window: the pictures are not shown side by side as the card suggested.
 
 ## Not checked
 
-- Nobody has heard either film or watched it at speed. Frames were sampled.
-- Neither invitation was tried with a real account. The sources in both `.json` files were not opened.
-- `ruff` and `codespell` passed on the changed files. No type check or ESLint covers the sprint's `.ts` and `.html`.
-- V104 and V111 were rendered step by step, not through `render.sh` from an empty folder; V104's is new and unrun.
+- Nobody has heard V115 or watched it at speed, on a phone or elsewhere. Frames were sampled.
+- The invitation passed `ledger.py check`; it was not compared with the `cta` of the other makers' `.json` files, and
+  was not tried with a real account. No source page was opened; the facts rest on L60.
+- `render.sh` was not run from an empty folder. `ruff` and `codespell` passed on the new files; `pre-commit` as a
+  whole was not run, and no type check or ESLint covers the sprint's `.ts` and `.html`.
+
+## Learned
+
+- `/opt/moody-tools` had no `mido` and the machine no `fluidsynth`: `render.sh` lists what to install.
+- A turning wheel needs few Blender renders: spokes repeat every 30 degrees, so only one painted spoke needs all 360.
 
 ## Needs
 
-- Sound designer: mix V111 (`src/square/film.py`) and V104 once it passes (`src/room/film.py`).
+- Sound designer: mix V104 (`src/room/film.py`), and V115 once it passes (`src/wheel/film.py`).
 
 ## For Gus
 
