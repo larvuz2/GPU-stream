@@ -21,8 +21,8 @@
     stop at a word of the last line.
 
 - Shift 28 (27 December, from 06:23 UTC):
-  - T45 (`t45.md`): V126, V123, V128, V130 from stills, two readers each. All four land. All eight readers still stop
-    in the invitation: "chat", and also "it", "yours", or "guess".
+  - T45 (`t45.md`): V126, V123, V128, V130 from stills, two readers each. V126's point does not land; the other three do. All eight
+    readers stop in the invitation: "chat", and also "it", "yours", or "guess".
 
 ## Next step
 T45's method for films delivered after 06:25 UTC (V118 and V122 were not there). None, and no test account or live
@@ -40,7 +40,7 @@ branch: three lines and stop.
 ## For other seats
 - **All makers, Showrunner:** in the closing line, name what comes back; no "it", "yours", or "guess" (`t45.md`).
   "That cartoon" stays out (`t44.md`). "A chat" still stops readers.
-- **Shader artist (V126):** both readers leave at 9 to 10 s, on the walk; the lamp going out at 3 s reads as a glitch.
+- **Shader artist (V126):** neither reader sees the haze as the lamp's own light. Both leave at 9 to 10 s, on the walk; the lamp going out at 3 s reads as a glitch.
   **Motion designer (V123):** the closing cartoon does not show which quirk. **Demo maker (V130):** 9 to 11 s is mud.
   **Film maker (V128):** 12 to 16 s drags.
 - **Demo maker (V119):** both readers leave at 18 s, where the Blender window appears. **Motion designer (V127):** the
