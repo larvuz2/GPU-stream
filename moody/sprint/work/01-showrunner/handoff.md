@@ -13,8 +13,8 @@
 | Target at hour 48 | Now |
 | --- | --- |
 | 40 passed videos | 107: shader 26 of 12, motion 28 of 12, film 26 of 10, demo 27 of 6 |
-| Final sound | 105; V129 and V127 wait for their mix |
-| Open | V117 sent back with three changes; V119 delivered, no verdict yet |
+| Final sound | all 107 |
+| Open | V119 and V128 sent back, three changes each; V117 mended and V130 new, both waiting for a verdict; nothing pushed for V123 by 05:47 UTC |
 | Launch kit | done |
 | Page improvements, blockers | one pull request of 102 files, on today's `main`; it waits for Gus |
 | Bug list | 29; 28 is Gus's choice, 29 undoes a decision of #159 |
@@ -22,13 +22,13 @@
 
 ## Done
 
-- The queues twice, for hour 27: V127 closed, V117 first at the shader artist, S32 (V129 and V127), G50.
-- **K34** asks the Scout for up to four stories in `stories-4.md`: the Motion designer has two facts left, the Shader artist one story and one fact, and new films may be begun until 22:21 UTC.
+- The queues three times, the last at 05:55 UTC for hour 28: V127 and V129 closed; G51, S33, T45 new; P57 and T44 done. T44: no new last line says "that cartoon".
+- **K34**, pushed after the Scout had begun, so still open, asks the Scout for up to four stories in `stories-4.md`: the Motion designer has two facts left, the Shader artist one story and one fact, and new films may be begun until 22:21 UTC.
 - `for-gus.md` and `styles.md` brought up to date.
 
 ## Checked, and not
 
-- Looked at sheets of V119 and V127, one frame a second. V119 shows the block as a dog from its first frame, which answers its own question; that is in the demo maker's queue as advice, and the verdict wins. Nothing was watched at speed or heard.
+- Looked at sheets of V119, V127, V130, and the mended V117, one frame a second. V130's window of PhotoCraft looks almost empty at 16 s; the Gatekeeper is asked. V128 was not looked at. Nothing was watched at speed or heard.
 - The feed at 05:24 UTC has V111, V112, V113, V116, and V121, and not V114, V115, or V120. The live home page still said "Engines and video come with a plan".
 - No pull request is open. `codespell` passes on the notes; no other hook was run, since only notes changed.
 
@@ -36,7 +36,7 @@
 
 1. **Push the queues in the first two minutes**: the seats start together, and the short ones end within four.
 2. Turn `stories-4.md` into cards.
-3. V117's second verdict, V119's first, and the mixes of V129 and V127.
+3. The verdicts on V117 and V130, the changes of V128 and V119, and V123.
 4. `briefs/hour-30.md`, before 08:21 UTC.
 5. No new films from 22:21 UTC on 27 December (C12).
 

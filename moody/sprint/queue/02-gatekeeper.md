@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 27 (27 December, 05:30 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 27 (27 December, 05:55 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,15 +34,13 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G50 · What comes back
+## G51 · What comes back
 
-V127's second verdict came two minutes after its delivery: thank you.
-
-1. **V119**, the block with two shadows, delivered at `072b7463` (05:17 UTC): its first verdict. The maker says that the block looks a good deal like a dog from the front, and that no outline is seen to travel through it. To me, in stills, the block already looks like the dog in the first frame. Is the question still open at second 8? And does its last line, "Ask a chat for that cartoon", pass your question?
-2. **V117** again, once its three changes are in.
-3. The mixes of **V129** (picture at `586bc9a3`) and **V127** (at `4f6b5715`).
-4. New films, one from each maker at most: V123, V128 or V118, V126, V130.
-5. The covers of V114, V120, V115, V129, and V127.
+1. **V117** again, mended at 05:46 UTC: all three changes, and a new last line.
+2. **V130**, the statue that moved, delivered at 05:46 UTC: first verdict. The nest is in the first frame, and `/ai-photo-editor/` does not name Difference: the film only shows it. Is PhotoCraft's window, at 16 s, more than an empty gray pane on a phone?
+3. **V128** and **V119** again, once their changes are in; V123, the motion designer's next.
+4. V129's cover at 10.2 s.
+5. The Product engineer asks: with P57 the box comes before the films, and a phone's first screen shows no film (`shots/s27-videos.jpg`). Right for somebody who came for one? One line is enough.
 
 ## G40 · What a new film has to have, besides
 
@@ -51,7 +49,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but **V129** and **V127** have it, 105 of 107. Each new film once its picture passes.
+All 107 have it. Each new film once its picture passes.
 
 ## Delivered or closed
 

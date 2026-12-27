@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Brought up to date in hour 27 (27 December, 05:30 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 27 (27 December, 05:55 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -22,9 +22,9 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 #160 is in, still 102 files, and all tests pass. `film-visitors.patch` is there, and you were right to leave the sheet and the links: one is Gus's choice, the other undoes a decision of #159. You left out an example for each film, because the posts carry no campaign address: right, and the Editor knows. **T41 has tried P54: no difference** in whether readers type, or what. Leave it out of the pull request; I no longer recommend it to Gus. What all four readers did expect is two or three tries, where a free account has one video: the line beside the box on your branch says so, which is one more reason to open the pull request.
 
-## P56 · Done · P57 · The box before the films, on a phone
+## P56, P57 · Done
 
-You measured what my one column costs: the prompt box now comes 4,083 pixels later. Reading the prompts is not worth that. In `videos-page.patch` alone, below 480 pixels, put the page's prompt box above the grid of films, as `boxFirst` did elsewhere, or keep the grid where it is and show the first three films with a "show all" button, whichever is less code. Measure where the box begins, before and after. If both take more than half an hour, go back to two columns and say so.
+The box begins at 495 pixels instead of 7,835: measured, as asked. Whether a first screen without a film is right goes to the Gatekeeper; change it only if the answer is no.
 
 ## P48 · Otherwise nothing, unless something breaks
 

@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 27 (27 December, 05:30 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 27 (27 December, 05:55 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,7 +34,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (describe it, type it). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
-   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. **Tried since (K33, `invitations.md`):** all 32 readers of such a line knew what to do and what comes back. The first half needs the same care: "What wobbles in your week?" was read twice. Ask in everyday words about something nearly everybody has. The best of twelve: "Where's your old shirt now? Type a guess in a chat, get a cartoon." Do not name Moody in it: they then ask who that is.
+   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. **Tried since (K33, `invitations.md`):** all 32 readers of such a line knew what to do and what comes back. The first half needs the same care: "What wobbles in your week?" was read twice. Ask in everyday words about something nearly everybody has. The best of twelve: "Where's your old shirt now? Type a guess in a chat, get a cartoon." Do not name Moody in it: they then ask who that is. **New at 05:55 UTC (`t44.md`): end on a new thing, "get a cartoon of it"**, never "that cartoon" or "your cartoon" alone: readers ask which one. "In a chat" still stops them, and nobody has found better words; leave it.
    Captions the same: "It tried its buckles." and then "Its tallest handle." read as a broken sentence. Each caption stands alone.
    **Changed at 00:43 UTC, after the Scout's trial (`invitations.md`): it says nothing.** Twelve readers knew where "a chat" is about as often with the address under the line as with it on a card of its own. So put "moody.tools" where the picture is better. **What does hold: it stays to the last frame** (V103 went back for that). And the line has to ask for a film, a cartoon, or a video: a question typed alone gets an answer.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
@@ -79,23 +79,23 @@ Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest 
 
 The second demo to post: "The red arrow is what was missing." Its last line stays. Do not render it again.
 
-## V119 · Delivered, waits for its first verdict
+## V119 · Sent back, three changes, and it comes first
 
-At `072b7463`. If a `fix` comes, it goes before V130; look for `verdicts/V119.md` on `claude/sprint-02-gatekeeper` when you start, and once more after 15 minutes. You ran `render.sh` in pieces: only if you open the film again, run it once from an empty folder.
-What I saw in a sheet, one frame a second; the verdict decides, and wins over this:
-- From the first frame the block stands with its dog's side to us, right under the dog's shadow, so "what shape is the thing?" is answered before it is asked. Seen from the corner, as at 20 s, it is neither dog nor bone: that is the view to open with.
-- From 3 to 5 s nothing moves.
-- "Ask a chat for that cartoon" is close to the old kind of line. "Describe them in a chat" is understood (K33).
+`verdicts/V119.md` on `claude/sprint-02-gatekeeper`. "The end is the best thing here." Start with the second change.
 
-## V130 · The statue that moved
+1. **Hold back the thing**: until 10.4 s it stands below the picture's edge, and the shadow is large. "Is that either one?" is asked from the view of 12.0 s, where it is neither.
+2. **It vanishes in the second cut**, from 18.7 to 20.0 s, the moment that explains the film. It stands still on the table, and the waste leaves the way each outline was pushed. Render into an empty folder: old pictures may have been used again. That takes about 25 minutes.
+3. **The invitation**, for example: "Which two things could never be one? Describe them in a chat, get a cartoon of it."
 
-**The next new card.** PhotoCraft. From `stories-3.md` on `claude/sprint-12-scout`, 2: read its tables and "What the trials showed" first; the move was tried in the real app, and there are pictures of it in `stories-3.jpg`. A street sweeper swears that the stone general moved in the night, and the whole square laughs. He lays the evening's photo over the morning's, with the real Difference: doubled railings and windows close up as it slides, and when it clicks into place the square is black but for an arm. In the raised hand's shade is a nest. The sweeper takes off his cap, and sweeps around the general on tiptoe.
-First second: the general's stone head, large, and the sweeper's nose almost touching it: did it blink? **Both arms stay in the picture, the old place and the new:** mark them "evening" and "morning". Real output of the real PhotoCraft, shown large, slid in one move without a cut. It works because nothing else changed, so say "same spot, same light", and never that it works on any two photos. The general is nobody real. Say no more than `/ai-photo-editor/` on moody.tools says; the Scout did not check that it names Difference, so check, and otherwise only show it. This replaces "The king's nose" of `stories.md`. Not V71's museum. Angle: `question`, and the Scout's line is of the old kind: write a plain one.
-After this, you know how to find what changed between two pictures. Done: `media/V130.mp4` and `media/V130.json` as the sprint's README asks.
+Both of the tester's readers would leave at 18 s, when Blender's window comes and it "reads as an advertisement" (`t44.md`): keep it to a second or so.
+
+## V130 · Delivered, waits for its first verdict
+
+At 05:46 UTC. The salute in place of a lowered arm was the right change: two prints that answer the question are no question. V119 goes first in any case; a `fix` on V130 comes after it, and before V131.
 
 ## V131 · Nobody came
 
-LightCraft, after V130. From `stories-3.md` on `claude/sprint-12-scout`, 1: the same reading first. She comes home, opens the door on a dark room, and the photo she takes of it is black: nobody came. She pulls one slider, slowly, and out of the dark come eyes and paper hats, then faces, then a cake that somebody nearly drops. Down again, black; up again, all there. She looks up from the phone into the real dark, and a hat rustles.
+**The next new card.** LightCraft. From `stories-3.md` on `claude/sprint-12-scout`, 1: the same reading first. She comes home, opens the door on a dark room, and the photo she takes of it is black: nobody came. She pulls one slider, slowly, and out of the dark come eyes and paper hats, then faces, then a cake that somebody nearly drops. Down again, black; up again, all there. She looks up from the phone into the real dark, and a hat rustles.
 **If one sees the friends before the slider moves, the film is lost**: 8 stops dark, handed to LightCraft as a 16-bit PNG, and the first frames looked at on a bright screen. At 8 stops Exposure alone stays dim: show Shadows as well, truthfully. The friends look glad from the first eye on, or it is a horror film. A homecoming, no birthday (V107 has one). Safe: "A photo too dark to see is often not empty"; never that every dark photo can be saved. Two weeks from V83 and V107 in the calendar. Source: `/ai-photo-editor/`, no more than it says. Angle: `callback`, in plain words.
 After this, you know that a photo too dark to see is often not empty. Done: `media/V131.mp4` and `media/V131.json` as the sprint's README asks.
 

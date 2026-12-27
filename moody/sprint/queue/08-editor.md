@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 27 (27 December, 05:30 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 27 (27 December, 05:55 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -42,9 +42,9 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-All but **V129** and **V127** are final. V129 (place 7) needs a cover, a text, and a row, a week from V114, which has the same paper and the same autumn. **V127**, the better seat, has passed too: a cover, a text, and a row, some days from V24, V48, V70, and V116, which are shadow play as well. **V116**, **V120**, **V112**, **V113**: set to `ready`. **V115** needs a cover, a text, and a row, a week after V104, and is only ever cut at 30 pictures a second. `verdicts/cuts-20.md`: V114's cover needs other words, V120's a larger plate.
+All 107 are final. **V127** and **V129**: set to `ready`; V129's cover comes from 10.2 s (`verdicts/cuts-21.md`), and V120's plate goes 13 pixels lower at the bottom when it suits you. Next, if they pass: **V117**, **V130**, **V128**, **V119**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
-Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, V114, V115, and V120 not yet. Compare the five by SHA-256 and run `post_next.py`.
+Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, V114, V115, and V120 not yet. Look again when you start.
 
 V114, V105, V121, and V90 are stories with a hero: some days between any two. **V104**, V111, and V115 all fool the eye: a week. V116 and V86 both have an elephant. V120 stays some days from V62, V79, and the other maps.
 V107 promises a film about why, not a repaired photo; the great-great-grandmother of V108 is invented. V105, V102, and V98 belong in the first two weeks, says the Gatekeeper, but are from one hand: a week between any two. V96 has rain, as V82, V78, and V68 do. The demos in order: V104, V115, V80, V103, V107, V111, V91, V95, V99, V88, V83. V98 is not posted before somebody has tried the chair for a minute: say so in its row.

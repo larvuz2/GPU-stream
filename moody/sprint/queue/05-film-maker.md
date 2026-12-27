@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 27 (27 December, 05:30 UTC) against `main` (8c523b82), and the handoffs and verdicts up to 05:18. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date at the end of hour 27 (27 December, 05:55 UTC), for hour 28, against `main` (8c523b82), and the handoffs and verdicts up to 05:47. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,7 +21,7 @@ with only the rectangles around what moves drawn again.
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (describe it, type it). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
-   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. **Tried since (K33, `invitations.md`):** all 32 readers of such a line knew what to do and what comes back. The first half needs the same care: "What wobbles in your week?" was read twice. Ask in everyday words about something nearly everybody has. The best of twelve: "Where's your old shirt now? Type a guess in a chat, get a cartoon." Do not name Moody in it: they then ask who that is.
+   **New at 04:27 UTC: a sentence a person would say.** "Chat its wait into a cartoon" and "Dare a chat to film them" were called unclear or gibberish in eight readings of eight (`t43.md` on `claude/sprint-11-new-user-tester`). So nobody "chats" a thing "into" anything any more, and nobody dares, tells, or messages "a chat". Say what to do in plain words, **describe it** or **type it**, then "in a chat" where it belongs, then what comes back: "Describe the one that kept you waiting in a chat, and it comes back as a cartoon" is the shape, not the words. **Tried since (K33, `invitations.md`):** all 32 readers of such a line knew what to do and what comes back. The first half needs the same care: "What wobbles in your week?" was read twice. Ask in everyday words about something nearly everybody has. The best of twelve: "Where's your old shirt now? Type a guess in a chat, get a cartoon." Do not name Moody in it: they then ask who that is. **New at 05:55 UTC (`t44.md`): end on a new thing, "get a cartoon of it"**, never "that cartoon" or "your cartoon" alone: readers ask which one. "In a chat" still stops them, and nobody has found better words; leave it.
    Captions the same: "It tried its buckles." and then "Its tallest handle." read as a broken sentence. Each caption stands alone.
    **Changed at 00:43 UTC, after the Scout's trial (`invitations.md`): it says nothing.** Twelve readers knew where "a chat" is about as often with the address under the line as with it on a card of its own. So put "moody.tools" where the picture is better. **What does hold: it stays to the last frame** (V103 went back for that). And the line has to ask for a film, a cartoon, or a video: a question typed alone gets an answer.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
@@ -47,18 +47,23 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 
 ## V114, V121, V129 · Passed
 
-V129 at place 7 of the first fifteen, at its first try: the pear over the wall and the leaf through the gap are yours, and they made it better. Render none of the three again. **Two stories are left**, in the order you like: V118, V128. V110 and V124 are facts, and come after them.
+V129 at place 7 of the first fifteen, at its first try: the pear over the wall and the leaf through the gap are yours, and they made it better. Render none of the three again. **One story is left** after V128: V118. V110 and V124 are facts, and come after them.
+
+## V128 · Sent back, three changes, and it comes first
+
+`verdicts/V128.md` on `claude/sprint-02-gatekeeper`: "one of the best so far", and with these it enters the first fifteen. The story stays as it is.
+
+1. **He throws nothing.** The bottle is in his hand from the first frame, large, with its rag, until it leaves it; the same at each throw. There is one bottle with the rag: he picks that one up and throws it, or throws one without.
+2. **The mast flies by itself** from 22.2 to 22.8 s. Let him pull the stick out and set it between the bottles. And the sun sets on the left, and rises on the right only once the sail is up.
+3. **He does not sit.** Lower him until he sits on the bottles, knees up, heavy.
+
+If time is left: one of the four equal throws, 9 to 13.8 s, from closer or from behind the heap.
 
 ## V118 · The plant that leaned the wrong way
 
-Code film. A plant stands in a bright window, and leans into the dark room. First second: a hand turns the pot back to the light, and the plant swings round again behind its owner's back. By second 4 one asks: what does it want there? Every morning the pot is turned; every evening it leans the other way, a little longer, with one new leaf. One morning the owner puts it on the shelf outside. Next evening the owner sits down in the old armchair and plays the accordion, badly, as on every evening: and the plant's shadow is at the window, with its leaves flat on the glass. The pot goes beside the armchair.
+**The next new card.** Code film. A plant stands in a bright window, and leans into the dark room. First second: a hand turns the pot back to the light, and the plant swings round again behind its owner's back. By second 4 one asks: what does it want there? Every morning the pot is turned; every evening it leans the other way, a little longer, with one new leaf. One morning the owner puts it on the shelf outside. Next evening the owner sits down in the old armchair and plays the accordion, badly, as on every evening: and the plant's shadow is at the window, with its leaves flat on the glass. The pot goes beside the armchair.
 **The armchair and the accordion are in the picture from the first second**, and nobody mentions them. The lean always points at the armchair, never merely away from the light: draw one line on your sheet and check it. It is a fable: no line says that plants do this. One search found a film about a widow and her fern, whose plant turns wicked: ours is kind from first to last. The plant has a character and no face: stem, leaves, and timing do it. No cat, no rain. Shows: a film drawn by code. Angle: `swap`. The story says something true: one grows toward whoever stays.
 Done: `media/V118.mp4` and `media/V118.json` as the sprint's README asks.
-
-## V128 · It came back
-
-Code film. From `stories-2.md` on `claude/sprint-12-scout`, 2: read its three tables first, they hold the first second, the turn, the last picture, and what can go wrong. A castaway throws a bottle with a letter into the sea, and the sea brings it back, each time. He throws harder, with his back to the heap that grows beside the palm. He sits down on it in despair, the tide comes in, and the heap floats: he sails off on a raft of his own bottles, his shirt for a sail.
-**The tide rises in every picture, and the heap grows in every picture**, and nobody mentions either: otherwise the ending is luck. The first bottle carries a strip of his striped shirt, so that one sees it is the same. A comedy of temper: each throw is larger than the last, and the sad face lasts a second at most. Nobody ever finds a letter, no rescue ship, no words on the paper. V49 has a ship in a bottle, so no storm. Shows: a film drawn by code. Little or no voice. Angle: `swap`. The story says something true: what comes back to you again and again may be the way out. Done: `media/V128.mp4` and `media/V128.json` as the sprint's README asks.
 
 ## V110 · The sea in the mug
 
