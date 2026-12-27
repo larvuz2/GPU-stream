@@ -230,3 +230,10 @@ One enters, V129, so V60 leaves. The order now: V27, V32, V71, V82, V68, V114, *
 - **Next in line:** V60, V75, V113, V92, V67, V74, V93, V100, V109, V101, V120, V112, and on as before.
 - V114 and V129 share the paper and the autumn: a week between them.
 - V115, the wheel, is the second demo to post, a week after V104.
+
+## Changed on 27 December at 04:52 UTC
+
+One enters, V127, so V98 leaves. The order now: V27, V32, V71, V82, V68, V114, V129, V105, V116, V104, V121, V48, V90, **V127** (a better seat), V102.
+
+- **Next in line:** V98, V60, V75, V113, V92, V67, V74, V93, V100, V109, V101, V120, V112, and on as before.
+- V116, V48, and V127 are shadow plays: some days between any two of them.
