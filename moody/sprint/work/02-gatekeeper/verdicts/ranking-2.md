@@ -482,3 +482,11 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - It is as warm as V160 and easier to follow than V164. But it opens on an old man who fishes, and the first surprise comes only with the second sock.
 - **Next in line:** V162, V160, V170, V167, V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - **Keep apart:** V170 not directly after V161, and some days from V160, V164, and the films with the sea.
+
+## Changed on 27 December at 18:51 UTC
+
+**V146 has passed (two porters and a sleeping hippo) and is sixth in line behind the fifteen.** The fifteen stay as they are. I placed it from its own frames and my notes on the others.
+
+- A hippo in a nightcap on two heads stops a thumb sooner than V167's tub, and it can be tried as well; but it explains more and moves one less.
+- **Next in line:** V162, V160, V170, V167, V164, V146, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
+- **Keep apart:** V146 a week from V167, V105, V124, V137, V145, and V136, the tricks to try, and some days from V166, which has a walrus.
