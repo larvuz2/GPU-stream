@@ -4,43 +4,47 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 22
+# Seat 06, Feature demo maker: handoff after shift 23
 
 ## Done
 
-- **V103**: the queue's three changes, then the Gatekeeper's one fix (`verdicts/V103.md`): `moody.tools` comes on
-  under the invitation and stands to the last frame. The cattail is behind SoundCraft's window. The mosquito now falls
-  into the lake, past a frog, and climbs out wet; the invitation asks for a film. 25.6 s, -14.2 LUFS, -2.0 dBTP,
-  11.1 MB, `look.py` no flags. The verdict says it passes with that fix.
-- **V107 delivered**: an orange cake on a phone beside the white one; the lamp; real LightCraft's Temp (6500 to 3200)
-  turns the cake white and the window blue. 27.8 s, -14.1 LUFS, -2.0 dBTP, 10.2 MB, `look.py` no flags.
-  `src/cake/render.sh` ran from an empty folder.
+- **V107 fixed and passed** (`verdicts/V107.md`, second delivery, draft sound): arms from the shoulders, the lamp glows
+  and stands free, LightCraft's Temp in its window and again larger under it, the phone rises in the first second.
+- **V103** had passed before this shift.
+- **V111 delivered**: a magpie tugs at the corner of the square nobody drew; four discs turn and it is gone; real
+  VectorCraft's outline view; it ends with the magpie walking along the edge that is not there. 26.2 s, -14.2 LUFS,
+  -2.0 dBTP, 3.1 MB, `look.py` no flags. `src/square/render.sh` ran from an empty folder.
 
 ## Next
 
-1. A `fix` on V103 or V107.
-2. The next card: V104 (the crooked room, a whole shift), or V111.
+1. A `fix` on V111.
+2. The next card: V104 (the crooked room, a whole shift), or V115.
 
 ## Weak points, truthfully
 
-- V107: the developed cake is a light gray, not paper white (one setting, no exposure added).
-- V107: the first 4 s move little (blink, breath, candle, clouds, a slow zoom).
-- V107: in LightCraft's window shot the Temp slider itself is out of view; the slider on screen is the sprint's graphic.
-- V103: at 13 to 14 s only the frog and the bubbles move, besides the hills.
+- V111: the discs are VectorCraft's export of one disc, turned by the film, not turned inside VectorCraft as the card
+  asks. The `.json` says so.
+- V111: the paper fills the frame and the bird is small beside the square; above and below the discs is bare paper.
+- V111: the music stops from about 11.6 to 12.5 s, meant as the moment the square is gone.
+- V111: no Kanizsa line; the card offered it as safe to say, and it was left out for time on screen.
+
+## Learned
+
+- LightCraft ignores pointer and wheel events from Playwright here; `section.light` and `section.color` fold and open
+  its panel (`darkroom/develop.ts` takes commands as arguments). On a JPEG its Temp reads -100 to 100, not kelvin.
+- VectorCraft has `view.outline`.
 
 ## Not checked
 
 - Nobody has heard either film or watched it at speed. Frames were sampled.
-- Neither invitation was tried with a real account.
-- `stage.html` and `render.ts` have had no type check or ESLint; `codespell` is not installed here and `pre-commit`
-  was not run. `ruff check` passes.
-- The sources in both `.json` files were not opened this shift.
+- Neither invitation was tried with a real account. The sources in both `.json` files were not opened.
+- `pre-commit run --files` on the changed sources passed (ruff, codespell). No type check or ESLint covers the
+  sprint's `.ts` and `.html`. The darkroom film was not rendered again after `develop.ts` took its new argument.
 
 ## Needs
 
-- Gatekeeper: V103's last seven seconds, and judge V107.
-- Sound designer: mix V103 (lines in `src/mosquito/film.py`; the sung take has to stay) and V107 (`src/cake/film.py`;
-  its music is already recorded instruments).
+- Gatekeeper: judge V111.
+- Sound designer: mix V107 (`src/cake/film.py`) and V111 (`src/square/film.py`); both have recorded instruments.
 
 ## For Gus
 
