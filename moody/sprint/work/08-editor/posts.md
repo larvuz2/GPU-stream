@@ -1495,3 +1495,137 @@ Headline: the video's own words; no plate
 > Esta palabra está encima de la cabra. Mira cómo se mete detrás.  
 > Tres capas, que aquí se ven en PhotoCraft, el editor de fotos de Moody.  
 > (El video está en inglés.) moody.tools
+
+## V93 · The one that does not flicker
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Is that a star or a planet?)
+
+> Two lights over the roof, and only one is shaking. Which is the planet?  
+> See why, then look up tonight. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Es una estrella o un planeta?)
+
+> Dos luces sobre el techo y solo una tiembla. ¿Cuál es el planeta?  
+> Mira por qué y luego voltea al cielo hoy en la noche. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+## V98 · A cat with nothing to hold
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: How a falling cat turns over)
+
+> This cat is upside down with nothing to push on. Watch how it lands.  
+> Then it is your turn, on an office chair. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Cómo se voltea un gato en el aire)
+
+> Este gato está de cabeza y sin nada en qué apoyarse. Mira cómo cae.  
+> Luego te toca a ti, en una silla de oficina. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+## V102 · Butter side down
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Why does toast land butter side down?)
+
+> Butter side down, again. Is it really your luck?  
+> Watch the dial count the turn, then meet a giraffe's breakfast table. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué el pan cae del lado de la mantequilla?)
+
+> Otra vez cayó del lado de la mantequilla. ¿De veras es mala suerte?  
+> Mira cuánto alcanza a girar y conoce la mesa del desayuno de una jirafa. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+## Written ahead, for films still with the Gatekeeper
+
+Read each against the file that passes before its row is added.
+
+## V96 · The thunder is still on its way
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: How far away is that storm?)
+
+> A flash, and no sound yet. Count along with the lighthouse keeper.  
+> Three seconds is about one kilometer. And if you hear thunder, go indoors. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Qué tan lejos está la tormenta?)
+
+> Un relámpago, y todavía nada de ruido. Cuenta junto con el farero.  
+> Tres segundos son más o menos un kilómetro. Y si oyes truenos, métete. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+## V103 · The mosquito in the recording
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Where does a whine sit in a recording?)
+
+> Who invited the mosquito into this recording?  
+> A steady whine sits in one place, so it can be cut just there, with SoundCraft's own EQ. The voice is made by computer.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Dónde se esconde el zumbido en una grabación?)
+
+> ¿Quién invitó al mosquito a esta grabación?  
+> Un silbido fijo está en un solo lugar, así que se corta justo ahí, con el ecualizador de SoundCraft. La voz está hecha por computadora.  
+> (El video está en inglés.) moody.tools  
+
+## V79 · The bridge that was sent to the desert
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Why is a London bridge in Arizona?)
+
+> This stone is leaving London for the desert.  
+> London sold its old bridge in 1968. Follow one stone by sea and by truck to Arizona. Drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Qué hace un puente de Londres en Arizona?)
+
+> Esta piedra se va de Londres al desierto.  
+> Londres vendió su viejo puente en 1968. Sigue una piedra por mar y en camión hasta Arizona. Dibujado con código.  
+> (El video está en inglés.) moody.tools  
+
+## V97 · The mouse your eye cannot see
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Make a mouse vanish with one eye)
+
+> Shut your left eye and look at the cat. The mouse can vanish.  
+> Then see where it goes, inside your own eye. Drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Desaparece un ratón con un solo ojo)
+
+> Cierra el ojo izquierdo y mira al gato. El ratón puede desaparecer.  
+> Luego mira dónde se mete, dentro de tu propio ojo. Dibujado con código.  
+> (El video está en inglés.) moody.tools  
+
+Check: Not posted before a person has seen the mouse vanish.
+
+## V108 · The country that skipped a Friday
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: The country that skipped a Friday)
+
+> In Samoa, Thursday, 29 December 2011, was followed by Saturday.  
+> So what if your birthday was that Friday? moody.tools  
+
+**Español** (título de Shorts: El país que se saltó un viernes)
+
+> En Samoa, después del jueves 29 de diciembre de 2011 llegó el sábado.  
+> ¿Y si tu cumpleaños era ese viernes? (El video está en inglés.) moody.tools  
+
+Check: For 30 December. Written before the film existed: cut any line it does not show.

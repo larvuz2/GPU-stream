@@ -27,6 +27,10 @@ post only the file its row names, never an earlier copy. Nobody in the sprint ca
   text in place of `moody.tools`. TikTok and Reels allow one link in the profile, which stays the home page. All the
   pages answered on 2026-12-26.
 
+**30 December** (whatever day number it is): V108, the country that skipped a Friday, goes first that day, and the
+third post of the day moves to the next open slot. V108 is not delivered yet; its text is in `posts.md`. If it has not
+passed in time, the day runs as written.
+
 | Day | Slot | Style | Card | Opening | File | Text | Networks | State | Leads to |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 1 | story | V53 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V53.mp4` | V53 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -103,19 +107,23 @@ post only the file its row names, never an earlier copy. Nobody in the sprint ca
 | 24 | 3 | demo | V36 | c | `V36-c.mp4` | V36 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 25 | 1 | demo | V59 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V59.mp4` | V59 | TikTok, Reels, Shorts, X | ready | `/ai-film-maker/` |
 | 25 | 2 | shader | V69 | b | `V69-b.mp4` | V69 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 26 | 1 | shader | V93 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V93.mp4` | V93 | TikTok, Reels, Shorts, X | waiting: sound | `/text-to-animation/` |
+| 26 | 2 | film or 3D | V102 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V102.mp4` | V102 | TikTok, Reels, Shorts, X | waiting: sound | `/text-to-animation/` |
 | 28 | 1 | shader | V81 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V81.mp4` | V81 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 30 | 1 | demo | V88 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V88.mp4` | V88 | TikTok, Reels, Shorts, X | ready | `/ai-logo-generator/` |
-| 30 | 2 | film or 3D | V94 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V94.mp4` | V94 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 30 | 2 | film or 3D | V98 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V98.mp4` | V98 | TikTok, Reels, Shorts, X | waiting: sound | `/text-to-animation/` |
+| 38 | 1 | film or 3D | V94 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V94.mp4` | V94 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 
 V75 has day 6, post 3, early enough to say something about its invitation; V14 moved from there to day 19, and V20,
 not passed, to day 23.
 V85, V87, and V88 reached the public feed, and so did V20, V86, and V91 (read at 22:25 UTC).
 V82 is back on day 8, post 2, repaired. V91 is on day 8 too, V95 (the third demo) on day 14, and V99 (the fourth) on day 16, two weeks before V88, which
-also takes a picture apart in layers and moved to day 30. V92 has V69's row on day 6. V92, V95, and V94 each have a cat,
-as V74 does: they are on days 6, 14, 30, and 22, never two within a week. V86 is on day 12, a week after V85, the other
+also takes a picture apart in layers and moved to day 30. V92 has V69's row on day 6. V92, V95, V98, and V94 each have
+a cat, as V74 does: they are on days 6, 14, 30, 38, and 22, never two within a week. V98 is stronger, so it took V94's
+row on day 30. **Before V98 is posted**, somebody should try its office chair for a minute. V86 is on day 12, a week after V85, the other
 fact from the same hand. V20 is on day 23, V36 on day 24, V59 and V69 on day 25, and V81 on day 28, three weeks after
 V16, which answers the same question. **Before V99 is posted**, somebody should try what its invitation promises: a
-photo sent to a chat, and a video back. Days 26, 27, 29, and 30 have open slots.
+photo sent to a chat, and a video back. V93 and V102 are on day 26. Days 27 and 29 are open, for V96 and V103 when they pass.
 
 ## Why these fifteen first
 
@@ -150,7 +158,7 @@ is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
 
 Films begun since 26 December, 18:00 UTC end on a line of their own that invites the viewer to make a video by chatting.
 Once people have watched them, this table is where the angles are compared. V75 is on day 6, V92 on day 6, V85 on day 5, V82 and V91 on day 8, V86 and V87 on day 12, V95 on day 14, V99 on day 16,
-and V88 and V94 on day 30.
+V93 and V102 on day 26, V88 and V98 on day 30, and V94 on day 38.
 
 | Film | Angle | Words |
 |---|---|---|
@@ -165,6 +173,9 @@ and V88 and V94 on day 30.
 | V94 | swap | "Ever been locked out? Chat that night into a cartoon." |
 | V95 | callback | "What never fits at home? Type it in a chat, get a film like this." |
 | V99 | first-line | "Send a chat your photo, get a video: your name behind the hill." |
+| V93 | first-line | "Tell a chat: make me a film about the light over my roof." |
+| V98 | swap | "Who would you put in that chair? Chat them into a cartoon." |
+| V102 | swap | "Whose breakfast goes wrong at your house? Tell a chat, get their cartoon." |
 
 ## The linked pages
 
