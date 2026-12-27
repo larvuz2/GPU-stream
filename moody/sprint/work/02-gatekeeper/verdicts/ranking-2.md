@@ -283,3 +283,7 @@ One enters, V133, so V134 leaves. The order now: V27, V32, V71, V82, V68, V126, 
 
 - **V106**, the strip with one side, passed and is next in line right behind V134. The fifteen stay. It is posted only once its final sound is on the page, some days from V101, which is a trick for the kitchen table as well.
 - **V106**, **V110**, **V131**, and **V133** have their final sound since 08:57 UTC and may be posted.
+
+## Changed on 27 December at 09:33 UTC
+
+- **V122**, the knock that is an A, passed. **The demos to post, in order:** V104, V131, V130, **V122**, V115, V119, V80, V103, V107, V111, V91, V95, V99, V88, V83. The fifteen stay. V122 is posted only once its final sound is on the page: more than any other film, it is one for the ear.
