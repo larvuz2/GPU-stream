@@ -6,12 +6,12 @@
 
 # Handoff: Product engineer
 
-Shift 30, 27 December 2026, 08:25 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
+Shift 31, 27 December 2026, 09:35 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
 
 ## Done
 
-- **Shift 30: nothing changed, on purpose.** `main`, this branch's code, the open pull requests (none), and days 1 to 3 of the calendar are as shift 29 left them
-  (the Editor's changes begin on day 7), and no seat reported a new fault. No test, merge, or patch was tried again: their inputs are the same.
+- **Shifts 30 and 31: nothing changed, on purpose.** `main`, the open pull requests (none), days 1 to 3 of the calendar, and the nine films' files are as shift 29 left them
+  (the Editor's changes of 08:40 begin on day 5), and no seat reported a new fault. No test, merge, or patch was tried again: their inputs are the same.
 - **Shift 29: nothing changed, on purpose.** `main`, the queue, and days 1 to 3 of the calendar have not moved, and no seat reported a new fault. Checked again:
   the merge of `pull-request.md` on `main` meets no conflict and gives 102 files; `free-lines.patch` applies on `main`, the other five for this branch on it. No test was run, as no code changed.
 - Shift 28: **P57, as the Gatekeeper decided, in `videos-page.patch` alone:** below 480 pixels the prompt box stands between the first film and the second. At 390x664 the first film starts at 458 pixels (before 1,162), the box at
@@ -29,6 +29,8 @@ Shift 30, 27 December 2026, 08:25 UTC. `main` is still 8c523b82 (#160), and it i
 3. If days 1 to 3 of the calendar change: the list in `videos-media.sh`, and `films` in the patch's `film.ts`. The Launch lead keeps a spare row for V08.
 4. If Gus says yes to P31 for every page: apply `cost-line-box.patch` (it holds P31), make it the layout of all pages, take `boxFirst` out again, make `videos-page.patch` again (the two clash), and look at P39's still again.
 5. After a commit in `site/content/free.ts`: make `free-lines.patch` again (`git apply --3way` on `main` does most of it).
+6. After the merge, a small one: a second link in the studio, "Skip to the message box". "Skip to content" lands at the top of the conversation, and the Tester counted 105 presses
+   from there to the box in a long one (131 without the link; `bugs.md`, 16). Read in the code, not counted here. It is an old fault, so it does not reopen the frozen pull request.
 
 If none of these has moved, a shift here is not worth running.
 
