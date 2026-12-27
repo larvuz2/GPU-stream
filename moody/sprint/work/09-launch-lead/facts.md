@@ -1090,3 +1090,20 @@ the sprint's cards and media titles for the subjects and saw none.
 - https://www.sony.ca/en/electronics/support/televisions-projectors-lcd-tvs/klv-23hr1/articles/00223964 and
   https://www.scienceweek.net.au/?p=7838
 - Well known: never "secret" or "nobody knows".
+
+# L70 · One sentence of each new card
+
+About 10:30 UTC. Search summaries only; no page opened.
+
+- **V151, safe as written:** "Some mapmakers really did hide invented places, to catch whoever copied them." The clearest
+  admission found is of invented *streets*, which are places (https://en.wikipedia.org/wiki/Trap_street). Never say a town.
+  The takeaway, "mapmakers have hidden invented places to catch copiers", stands.
+- **V150, safe:** a weathercock looks to where the wind comes from
+  (https://en.wikipedia.org/wiki/Wind_vane, https://courses.ems.psu.edu/meteo101/node/2239).
+- **V149, safe with "low":** with a low sun behind the photographer, the shadow *can* lie in the picture: it starts at
+  their feet and points into it, so the hat is its far end and shows first at the lower edge. By geometry only: with a
+  camera held level the ground near the feet is out of frame, so the sun has to be low (morning, evening) or the camera
+  tipped down. Keep "look", never "you will find".
+- **V145:** a *hard*-boiled egg stays stopped; it may rock as it settles, but it does not turn again. Say "hard-boiled",
+  since a soft one is still loose inside
+  (https://annex.exploratorium.edu/cooking/eggs/activity-spin.html).
