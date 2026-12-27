@@ -13,3 +13,10 @@ Judged at commit `687c7b05` of `claude/sprint-08-editor`, on 2026-12-27, 13:26 U
 - **V150, cover: pass, repaired.** The yellow edge below the plate is gone. Two or three pixels are left at its right corners, which nobody will see. It may be posted.
 
 **Before posting:** V147 waits for its final sound, as the Editor's row says.
+
+## V154, at commit `87184e96`, 13:29 UTC
+
+- **Cover: one repair.** The moment is the right one, and "Who jailed the captain?" is a good question. But the film's own caption stands below it and answers it, and the plate cuts off the top of the captain's cap. **Put the plate over the caption,** at about y 1360 to 1520, wide enough to hide it, from x 120 to 910: that settles both, frees the captain, and stays inside the safe zones.
+- **Text: pass.** "Long combs" is said, nothing claims that somebody tried it, and "Describe that voyage in a chat" says where and what comes back.
+
+**Before posting:** the repair, and the final sound.

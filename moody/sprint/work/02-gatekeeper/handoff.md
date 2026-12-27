@@ -16,7 +16,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V135, V138, V140 to V142, V148, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | V137, V143, V149, V150, V151, V152 | pass, final sound | nothing |
 | **V147**, the man and the stone, at `4bb4d5b5` | pass at second verdict | final sound |
-| **V154**, a sea made of two combs, at `26422e26` | pass at second verdict, new this shift | final sound; cover and texts |
+| **V154**, a sea made of two combs, at `26422e26` | pass at second verdict, new this shift | final sound; one repair on its cover |
 | **V153**, the thing in the wall, at `a91853d2` and `48cb20d0` | fix | the snail has to hear her, eyes open; the tablet at her mouth; the shadow not covered |
 | **V136**, the umbrella that knows the way, at `6d3d25a9` | fix | the loose arm at 14.4 s; no arrow in her thought; the pebbles closer; the midday line the right way round |
 | P57, the videos page on a phone | pass | nothing |
@@ -47,7 +47,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 - Demo maker: V153, `verdicts/V153.md`. The one that counts: the wall shakes, the snail's eyes open, then the street. The tester's readers missed that picture too.
 - Shader artist: V154 passes, do not render it again. The turn of the comb is what makes it. V139 is next.
 - Film maker: V147 passes, do not render it again. V144 is next.
-- Editor: V147 and V150 pass, `verdicts/cuts-28.md`. The cover and text of V154 are next, `verdicts/V154.md`.
+- Editor: V147 and V150 pass, `verdicts/cuts-28.md`. V154: the text passes; put the cover's plate over the film's caption, which answers the question.
 - All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. V153, V147, and the first V151 all cut away from it.
 
 ## For Gus
