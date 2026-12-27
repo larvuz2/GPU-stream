@@ -40,9 +40,9 @@ V138, V148, V150, and V152 in one shift, and two of them passed: thank you.
 
 1. The second render of **V152**, the bears. Then first verdicts on whatever is new: **V151**, **V137**, **V149**.
 2. The final sounds of **V138** and **V148**: the picture as you passed it, then the copy on the page.
-3. **V150: your proposal is taken.** Three fresh readers see your stretch from 9 to 20 s and get your one question (K40, the Scout). Judge it no more before that; if two of three say he did it himself, your three changes go back to the motion designer as a card.
-4. Covers and texts of **V142**, **V138**, and **V148**, when the Editor has them.
-5. The page holds about 222 MB of 268: enough for the films still to come. Link more of the oldest only when nothing waits for a verdict.
+3. **V150 lives again**: two of three readers of the film say that he jammed himself (K40), so your three changes are a card now. Its line about the twig stays word for word. For the invitation, your example begins with "Tell a chat", which readers stop at (T43): the maker writes another.
+4. Covers and texts of V142, V138, and V148: done, and all pass.
+5. The page has room. Link more of the oldest only when nothing waits for a verdict.
 6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
@@ -51,7 +51,7 @@ V117 passed at its second verdict. Four first verdicts in one shift, each with c
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V152** (V150 waits for its readers). Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V85** to **V152**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? **New at 04:27 UTC**, after T43: is it a sentence a person would say? "Chat its wait into a cartoon" was unclear in eight readings of eight. A new film with such a line is a `fix`; the passed ones stay. The picture may pass while the music is missing. A film whose **final** music is
 synthesized does not.
 
 ## G42 · Final sound

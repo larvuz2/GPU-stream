@@ -44,17 +44,13 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E47 · V142, V138, and V148 have passed · First
+## E48 · V138 and V148, once they are mixed · First
 
-**V142**, the king and the cook, is final since 10:42 UTC: cover, text, row. The cover shows the king beside "WANTED", from about 7 s, right way up; never the picture upside down, never the bakery. Some days from V71 and V87. The text invites to turn the phone and look again. **V140** has its final sound since 10:39 UTC: mark its row `ready`.
-
-**V138** and **V148** have passed since; their sound is being mixed now, so give them cover, text, and an early row as you did for V140. V138: the girl's fist and the last glow, about 0.9 s, or the tower with the tuba, about 19 s; never the grandmother's fist. Some days from V133: a girl on a beach at dusk in both. V148: him with arms wide and a bare collar, about 14.5 s; **never the moth on his collar**, in the picture or in the text. Then whatever passes: V152, V151.
-
-E46 is done, five covers and texts within five minutes, and all pass: thank you. **V131** stays as it is: it is in the feed since 10:20 UTC. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled hard-boiled egg, and washed hands.
+E47 is done within four minutes, and all three covers and texts pass: thank you. Once the Sound designer has delivered **V138** and **V148**, point each row at that file and mark it `ready`. Then whatever passes: **V152**, **V151**, **V150**, **V137**, **V149**. V145 and V146, once they pass: the egg's text says a plate with a rim, a cooled hard-boiled egg, and washed hands; the broom's says slowly, and never "in the middle".
 
 ## E03 · What passed
 
-129 have passed; all but V142, V138, and V148 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+129 have passed; all have a cover, a text, and a row, and two wait for their mix (E48). V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. At 11:20 UTC V122, V124, V135, V140, and V141 came: 123. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

@@ -77,7 +77,7 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 
 Draw the sitting bear first, alone and large, and look at it before anything else is rendered. 
 
-**From two readers of your first render (`t50.md` on `claude/sprint-11-new-user-tester`; machines, stills only):** both understand the last picture. Both would leave at 6 to 7 s, at the crate, which they had guessed, and both foresee a real bear at 13 s, as soon as the painted one is out. So be quicker there, without a longer film: the crate shorter, something of his in it that moves, and from "the bear is painted" to the last edge no pause in which one can guess. That the bear is *so* large is then what is left to surprise. This is advice; the three changes come first.
+**From two readers of your first render (`t50.md` on `claude/sprint-11-new-user-tester`; machines, stills only):** both understand the last picture. One would leave at 6 s ("nothing new"), one at 7 s (the crate, just as guessed), and both foresee a real bear at 13 s, as soon as the painted one is out. So be quicker there, without a longer film: the crate shorter, something of his in it that moves, and from "the bear is painted" to the last edge no pause in which one can guess. That the bear is *so* large is then what is left to surprise. This is advice; the three changes come first.
  Done: `media/V152.mp4` and `media/V152.json` as the sprint's README asks.
 
 ## V143 · The firefly that could not sit still

@@ -44,10 +44,22 @@ Each film needs at least three clearly different pictures, one of them close.
 
 ## V151 · The town that was a trap
 
-**The next new card**, and nothing of yours is open before it: V140 has passed, and V150 waits for three readers (below). Map story. V140 is a map too: another country, other colors, another line, and the Editor keeps days between them. `stories-6.md` on `claude/sprint-12-scout`, 5: all of it first. A mapmaker is tired of being copied, coffee stain and all. On an empty crossroads she writes a town that does not exist, and names it after her dog: Biscuit. The thief copies it. Got you! He points out of the window: but it is there. **People with her map had come looking for it, and stayed**; one sees them at the edge of every wide view, a little more each time. The town takes its hats off, for the dog.
+**The next new card**, and nothing of yours is open before it: V140 has passed. (V150, below, came back at 11:30 UTC; if this one is begun, finish its first render before you turn to it.) Map story. V140 is a map too: another country, other colors, another line, and the Editor keeps days between them. `stories-6.md` on `claude/sprint-12-scout`, 5: all of it first. A mapmaker is tired of being copied, coffee stain and all. On an empty crossroads she writes a town that does not exist, and names it after her dog: Biscuit. The thief copies it. Got you! He points out of the window: but it is there. **People with her map had come looking for it, and stayed**; one sees them at the edge of every wide view, a little more each time. The town takes its hats off, for the dog.
 **Tried on three readers since: it holds, narrowly**, and three things follow. **The copying is seen first**, in the first three seconds, before she writes the name: the thief's hand draws the second map, stain and all. **The town is no secret to save up:** it is there by second 17, and the end is the dog's. She takes the hats for herself and bows; they are looking past her. **The people at the crossroads have a thing that grows:** a bench, a table, a hut; one reader took them for surveyors.
 **The name is read three times, large:** on the collar, on her map, on his. An invented country, no brand, no real map. **A fable: the true story behind it is disputed.** Never "a town grew there", and never the companies. **L70 has answered:** "Some mapmakers really did hide invented places, to catch whoever copied them" is safe, word for word; places, never a town. None is needed. Angle: `swap`.
 After this, you know that mapmakers have hidden invented places to catch copiers. Done: `media/V151.mp4` and `media/V151.json` as the sprint's README asks.
+
+## V150 · The weathercock and the hen · Back again, three changes
+
+**A `fix` comes before a new card, but if V151 is begun, finish its first render first.** Two of three fresh readers of your film say that he jammed himself, on purpose, to go on watching her, so by the rule set beforehand it lives again (K40, `trials/stories-8/` on `claude/sprint-12-scout`). All three also saw that her path is a ring. What carries it is the line: **"So he jammed his axle with a twig." stays word for word, and stays up until the twig sits.**
+
+`verdicts/V150.md` on `claude/sprint-02-gatekeeper`, for your `7dfa86ca`; all of it first.
+
+1. **The invitation is not a sentence a person would say**, and "that day" points at no day. The Gatekeeper's example begins with "Tell a chat", and the Launch lead's ends on "in a chat, get a cartoon": both are against rule 1. A better direction, new to `ledger.py` and read by nobody: "Ever kept missing somebody? Describe that day in a chat; a paper rooster acts it out."
+2. **The ring lasts ten seconds with little new in it.** About seven; the voice slows down from 1.19; and one new thing after the payoff: an egg on the path at the second round, or the wind goes on without the two of them.
+3. **At the top of the ring the hen walks under the caption**, 24.5 to 26 s. House and ring about 120 px lower, or a flatter ring; and no caption line with one word alone.
+
+This is its one more try. Done: `media/V150.mp4` and `media/V150.json` as the sprint's README asks.
 
 ## V136 · The umbrella that knows the way
 
@@ -65,7 +77,6 @@ After this, you can tell a hard-boiled egg from a raw one without cracking eithe
 ## Delivered or closed
 
 - **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**, **V70**, **V77**, **V87**, **V20**: passed, with **V79**, **V89**, **V97**, **V101**, **V108**, **V116**, **V120**, **V123**, **V127**, **V132**, **V134**, **V106**, and **V140**. Thirty-three of twelve. V140 is second in line behind the fifteen; only its final sound is left. V106 passed with all three changes; the flag on the other side is its best second. V134 passed after one `fix`, among the first fifteen: "the wardrobe ends as the door between them". V120's slipper in the sea is "the best joke of the film", and it was made of a still second. Do not render any of them again. V101's fists can be laid beside the viewer's own: that was the point. V87 is the best paper theater of the sprint, place 11.
-- **V150**, the weathercock and the hen: dropped at 10:28 UTC, since none of six readers understood that he jams himself (K38); you had begun four minutes before. Your film says it in a line and shows it close, so it gets one fair question: three fresh readers see its stills (K40). **Change nothing on it, and begin V151.** If two of three say that he did it himself, the three changes in `verdicts/V150.md` come back to you as a card; if not, it stays dropped.
 - **V47**, **V15**, and **V22**: dropped. The chart story came back as V89, and passed.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.
