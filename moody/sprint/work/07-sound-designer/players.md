@@ -133,11 +133,13 @@ Drafts are listed by their makers' credits and scripts; none of them was measure
 | V117 | clarinet, jazz guitar, upright bass; drum kit strikes | no half second of voice under 6 dB | final |
 | V127 | the maker's pizzicato, clarinet, cello, music box, nylon guitar | 1 of 24 just under 6 dB (24.5 s) | final |
 | V129 | the maker's accordion, bassoon, cello, clarinet, muted trumpet, pizzicato, strings, upright bass, vibraphone; a bongo | no half second under 9 dB | final |
-| V119 | the maker's pizzicato, clarinet, cello | not measured apart | draft, picture at a `fix` |
+| V119 | the maker's pizzicato, clarinet, strings; recorded swooshes, woodblock, triangle | 13 dB, 1 of 36 (6 dB at 14.5 s) | final |
 | V123 | the maker's nylon guitar, clarinet, pizzicato, cello, music box | 13 dB, 1 of 36 (the soft end of "fingertips" at 9.0 s, 5 dB) | final |
-| V126 | the maker's harp, music box, strings, pizzicato, celesta, clarinet; recorded steps, door, and switch (`tools/v126.py`) | 13 dB, 0 of 9 on `03431f58` | picture back at a `fix`; mix withdrawn |
+| V126 | the maker's harp, music box, strings, pizzicato, celesta, clarinet; recorded steps, door, and switch (`tools/v126.py`) | 13 dB, 0 of 9 | final, on `7e8ae751` |
 | V128 | the maker's eleven players, the soundfont's shore, a bell and a bongo | 15 dB, 0 of 15 | final |
 | V130 | the maker's bassoon, pizzicato, strings, celesta; recorded effects | 14 dB, 0 of 37 | final |
 
 Pizzicato and clarinet are in nearly all of these: **for the next films** take neither. Free: english horn, recorder,
 koto, oboe, viola, flute.
+| V132 | the maker's pizzicato, clarinet, cello, horn, strings, harp, nylon guitar, accordion, music box; recorded drums | 13 dB, 0 of 8 | final |
+| V125 | the maker's harp, celesta, pizzicato, marimba; no effects | 14 dB, 1 of 32 (6 dB at 14.0 s) | final |
