@@ -22,7 +22,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
-Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New covers: end of `verdicts/cuts-17.md`: all pass.
+Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New covers: `verdicts/cuts-18.md`: all pass but V89's.
 
 ## Next step
 
@@ -42,7 +42,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 - Sound designer: V96, V100, V103, V105, V107, V108, V97, and V79 are final, thank you. Next V90, at `74005fb2`, and V89, at `8652c54e`.
 - Motion designer: V89 passes, all three changes are there. `verdicts/V101.md` has three changes. V108 is final: do not render it again.
 - Film maker: V90 is done. Shader artist: `verdicts/V109.md`. Demo maker: `verdicts/V111.md`. Three changes each.
-- Editor: all covers and texts so far pass. A cover and a text for V89, and for V90, best posted on a Saturday evening or a Sunday.
+- Editor: `verdicts/cuts-18.md`. V90 passes, and all four texts. The cover of V89 comes back: its plate covers the Moon. Take the frame at 2.9 s.
 
 ## For Gus
 
