@@ -38,8 +38,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 ## What failed, or was not done
 
 - I judge from frames and measurements: nobody can hear, and I saw no video at full speed. Nobody has tried V124's notepads, V125's band, V97's trick, V98's chair, V105's stick, V106's ring, V100's pea, V109's spoon, V117's bag, or any invitation.
-- No source was opened: every film of this shift rests on what its maker read. The live page was not opened after its updates.
-- `codespell` ran on this folder. `pre-commit` was not run: only notes and the page changed. `codespell` comes with `pip install codespell`.
+- No source was opened: every film of this shift rests on what its maker read. The live page was not opened after its updates. `codespell` ran on this folder. `pre-commit` was not run: only notes and the page changed. `codespell` comes with `pip install codespell`.
 
 ## For the other seats
 
