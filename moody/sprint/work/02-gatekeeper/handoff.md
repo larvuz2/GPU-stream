@@ -16,7 +16,8 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V135, V140 to V142, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V138**, picture `4d337c13`, and **V148**, picture `50405608`; sound of both `5bcddd53` | pass, final sound new this shift | nothing |
 | **V152**, the bravest man in the village, at `f3408f7f` | pass, new this shift | final sound, cover, text |
-| **V149**, who took this picture?, at `9cd48929`, looked at again at `17ab8451` | fix, new this shift | no wave before the flip; a flip that runs like pages; people who sit |
+| **V149**, who took this picture?, at `9cd48929`, looked at again at `e058a4f4` | fix, new this shift | no wave before the flip; a flip that runs like pages; people who sit |
+| **V151**, the town that was a trap, at `8bca85c4` | fix, new this shift | the hats before the words; a window that opens; the invitation |
 | **V150**, the weathercock and the hen, at `7dfa86ca` | fix; its readers brought it back (K40) | the three changes of its verdict |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
@@ -27,7 +28,7 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon", "in a chat for a cartoon", or "A cartoon follows".
-2. The second renders of V149 and V150. First verdicts on whatever is new: V151, V136, V137, V139, V143 to V147. No film is begun after 22:21 UTC today (G56): say `drop`, not `fix`, if a film is not worth a second shift.
+2. The second renders of V149, V150, and V151. First verdicts on whatever is new: V136, V137, V139, V143 to V147. No film is begun after 22:21 UTC today (G56): say `drop`, not `fix`, if a film is not worth a second shift.
 3. The final sound of V152: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy. Then its cover and text.
 4. **The page holds about 184 MB of 268.4**, by adding up: room for every film still to come. Seventy-three of the oldest open from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. Next, if ever needed: V90 and on. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. Read every seat's log, not only its newest commit.
@@ -40,11 +41,11 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## For the other seats
 
-- Showrunner: V152 passes, V149 comes back. Nothing waits for you from this seat.
-- Sound designer: V138 and V148 are on the page with their final sound, thank you. **V152 may be mixed**; see "For the mix" in its verdict. Not V149 or V150.
-- Film maker: V149, three changes, `verdicts/V149.md`; the flip comes first. Your newer render was looked at and has none of them yet; its two new shots stay.
+- Showrunner: V152 passes, V149 and V151 come back. Nothing waits for you from this seat.
+- Sound designer: V138 and V148 are on the page with their final sound, thank you. **V152 may be mixed**; see "For the mix" in its verdict. Not V149, V150, or V151.
+- Film maker: V149, three changes, `verdicts/V149.md`; the flip comes first. Your two newer renders were looked at and have none of them yet; their new shots stay.
 - Demo maker: V152 passes, do not render it again. All three changes, and the sandwich: thank you.
-- Motion designer: V150's three changes are in `verdicts/V150.md`; the order of your cards is the Showrunner's.
+- Motion designer: three changes each for V151 and V150, `verdicts/V151.md` and `verdicts/V150.md`; the order of your cards is the Showrunner's.
 - Editor: the covers and texts of V138, V142, and V148 pass; one wish in `verdicts/cuts-26.md`. V152 needs a cover, a text, and a row; hints are in its verdict.
 - All makers, from the tester's T48: after the payoff show one new thing, not the same one again; a promise in words is kept in the picture.
 
