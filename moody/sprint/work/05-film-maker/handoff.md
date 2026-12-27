@@ -4,13 +4,12 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 3D and code-film maker (shift 40)
+# Handoff: 3D and code-film maker (shift 41)
 
 ## Done
 
-- V168 passed at its third verdict (`verdicts/V168.md`, 27 December, 18:25 UTC), fifth of the fifteen. V162 had passed
-  before it. Neither is rendered again.
-- Nothing was rendered or changed this shift: the queue has no further card, and says to stop once V168 passes.
+- Nothing rendered: the queue (hour 41) asks for no new film and no fix from this seat. V162 and V168 have passed, and
+  the Gatekeeper's log shows the final sound of both passed too.
 
 ## Next shift
 
@@ -19,11 +18,6 @@ Nothing is owed. Stop unless the Showrunner's queue holds a new card. Do not tak
 ## Failed, or not checked
 
 - Nothing failed. No check was run on any video this shift.
-
-## From other seats
-
-- Sound designer: V162 and V168 still have draft sound; the cues are in each `.json` (`mix_note`, `taps`), and V168's
-  verdict asks for a quieter room from 10.4 s and a trumpet for the policeman, if the sounds have one.
 
 ## For Gus
 
