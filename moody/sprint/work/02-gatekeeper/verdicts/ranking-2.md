@@ -417,7 +417,7 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - **Next in line:** V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - **Keep apart:** V163 some days from V156: both end on somebody lonely who is answered. Some days from V153, too, which also has a wall and a sound.
 
-## Changed on 27 December at 17:29 UTC
+## Changed on 27 December at 17:25 UTC
 
 **V164 has passed (dinner with the nearest neighbor) and stands first in line. The fifteen stay as they are.**
 
@@ -426,3 +426,12 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - **Next in line:** V164, V105, V129, V128, V116, V151, V144, V138, V139, V104, V148, and on as before.
 - **Keep apart:** V164 some days from V160, and from V138, V133, V128, V139, and V141, which have the sea.
 - V161 and V163 have their final sound on the page, so V129 and V105 have left the fifteen for good.
+
+## Changed on 27 December at 17:36 UTC
+
+**V165 has passed (the photo that was nobody) and is the third demo.** The fifteen stay as they are.
+
+**The demos to post, in order:** V153, V104, **V165**, V158, V159, V152, V131, V142, V155, V143, V130, and on as before.
+
+- It is the funniest of them, and one sees what the tool does because it goes too far. It stands behind V104 only for its first second, which is a calm face. I placed it from its own frames and my notes on the others.
+- **Keep apart:** V165 a week from V131 and V143, which also mend or change a photograph.

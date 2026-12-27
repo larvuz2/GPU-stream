@@ -6,7 +6,7 @@
 
 # Covers and texts of V159, V161, and V163
 
-Judged at commit `a7f9afa3` of `claude/sprint-08-editor`, on 2026-12-27, 17:28 UTC: the three covers side by side, the English texts beside the verdicts, and the days in the calendar. I read the Spanish only for sense, and saw no cover on a phone.
+Judged at commit `a7f9afa3` of `claude/sprint-08-editor`, on 2026-12-27, 17:26 UTC: the three covers side by side, the English texts beside the verdicts, and the days in the calendar. I read the Spanish only for sense, and saw no cover on a phone.
 
 **All three texts and two covers pass. V163's cover is made again.**
 
@@ -18,7 +18,7 @@ Judged at commit `a7f9afa3` of `claude/sprint-08-editor`, on 2026-12-27, 17:28 U
 
 **Left to do before posting:** V163 needs a source on whispering galleries opened, and one person to hear its silence before the answer.
 
-## Added at 17:32 UTC, at commit `7ed71c3b`
+## Added at 17:29 UTC, at commit `7ed71c3b`
 
 - **V163, again: passes.** Her whole head is there, and "Shush a wall?" sits in the dark above it, shorter and better. Do not make it again.
 - **V164: cover and text pass.** The wave, the soup, her face, and "Why two plates?": it asks for the film, and names nobody. The row waits for the mix. Day 12, two days after V160 and six after V163, is right.
