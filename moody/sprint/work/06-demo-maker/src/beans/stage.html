@@ -109,7 +109,7 @@ function coils(x, y, k) {
     if (p <= 0) continue;
     for (const [color, width] of [['#1d4a2e', 15], ['#8ee06a', 9]]) {
       g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round';
-      g.beginPath(); g.ellipse(x + i * 24, y, 10, 33, .24, -1.75, -1.75 + Math.PI * 1.2 * p); g.stroke();
+      g.beginPath(); g.ellipse(x + i * 24, y, 9, 24, .2, -1.75, -1.75 + Math.PI * 1.2 * p); g.stroke();
     }
   }
   if (k > .9) leaf(x + 58, y - 30, -1, .36, '#8ed06a');
@@ -223,8 +223,8 @@ function head(x, y, tilt, t, { lids = 1, cross = 0, lx = 0, ly = 0, mouth = 'fla
 }
 /* Her shoulders and dungarees, the neck's foot at (x, y). */
 function torso(x, y, lean = 0) {
-  path(`M${x - 128} ${y + 40} Q${x} ${y - 44} ${x + 128} ${y + 40} L${x + 152 - lean} ${y + 420} H${x - 162 - lean}Z`, SAGE);
-  path(`M${x - 84} ${y + 108} H${x + 84} L${x + 134 - lean} ${y + 420} H${x - 142 - lean}Z`, MUSTARD);
+  path(`M${x - 128} ${y + 40} Q${x} ${y - 44} ${x + 128} ${y + 40} L${x + 152 - lean} ${y + 560} H${x - 162 - lean}Z`, SAGE);
+  path(`M${x - 84} ${y + 108} H${x + 84} L${x + 134 - lean} ${y + 560} H${x - 142 - lean}Z`, MUSTARD);
   path(`M${x - 76} ${y + 112} L${x - 100} ${y + 4} M${x + 76} ${y + 112} L${x + 100} ${y + 4}`, null, MUSTARD, 30);
   for (const s of [-1, 1]) oval(x + s * 72, y + 128, 13, 13, '#fff2bd');
   path(`M${x - 46} ${y + 190} h92 v56 q-46 24 -92 0Z`, null, '#b97c17', 7);
@@ -245,6 +245,7 @@ function stare(t) {
   const lids = t > 2.75 ? mix(.72, .08, rub) : mix(.95, .7, ease((t - 1.2) / 1.4));
   head(hx, hy, -.07 - lean * .05 + (t < 2.75 ? Math.sin(t * 31) * .008 * ease(t / 2) : 0), t,
     { lids, cross: 1, brow: -.5 + rub, mouth: t > 1.3 && t < 2.75 ? 'tongue' : 'flat', blink: false });
+  if (t > 2.75) { arm(hx + 150, hy + 420, hx + 76, hy + 40 + Math.sin(t * 20) * 8, [150, 30]); hand(hx + 76, hy + 34 + Math.sin(t * 20) * 8, -2.2, 1.05); }
   sill(1190);
   /* the bean that stares back: it does not move by a hair */
   const x = 300, y = 1066, nx = hx - 62, ny = hy + 52;
@@ -253,7 +254,6 @@ function stare(t) {
   tip(nx - 26, ny + 14, 1, 1.1);
   pot(x, y, .82);
   if (t > 1.5 && t < 2.8) { const k = (t - 1.5) / 1.3; path(`M${hx + 134} ${hy - 50 + k * 70} q17 26 0 36 q-17 -10 0 -36Z`, '#aee2f4'); }
-  if (t > 2.75) { arm(hx + 150, hy + 420, hx + 76, hy + 40 + Math.sin(t * 20) * 8, [150, 30]); hand(hx + 76, hy + 34 + Math.sin(t * 20) * 8, -2.2, 1.05); }
   g.restore();
 }
 /* The tablet: her recording on top, FilmCraft's own timeline below. `fast` once the speed is changed. */
@@ -354,12 +354,12 @@ function lapse(t) {
     torso(540, mix(1500, 900, up));
     head(540, mix(1320, 760, up), .03, t, { wide: ease((t - 12.6) / .3), brow: .9, mouth: 'o', ly: .7, lx: Math.sin(t * 3) * .4 });
   }
+  if (t > 13.3) { const k = ease((t - 13.3) / .4), hy = mix(1600, 885, k); arm(720, 1330, 556, hy + 40, [160, 0]); hand(548, hy + 8, -1.85, 1.15); }
   third(985, 1190, t);
   sill(1300);
   const [a, b] = pair(t, meet);
   potsFront();
   mark(a, b, clamp(1 - Math.abs(t - meet) / .9));
-  if (t > 13.3) { const k = ease((t - 13.3) / .4), hy = mix(1600, 885, k); arm(720, 1330, 556, hy + 40, [160, 0]); hand(548, hy + 8, -1.85, 1.15); }
   g.restore();
 }
 /* 14.8 to 18.6: no tool; she pushes the pot by one thumb, with both hands. */
@@ -368,13 +368,13 @@ function push(t) {
   const x = RX - p * GAP;
   g.save(); look(mix(725, 700, p), 955, 1.14);
   room(t);
-  third(1030, 1190, t);
   const reachIn = ease((t - 14.9) / .9);
   torso(1020 - p * 50, 800, -40);
   head(mix(1040, 1000, reachIn) - p * 46, mix(690, 740, reachIn), -.16 * reachIn, t, { brow: -.7, mouth: 'tongue', lx: -1, ly: .9, lids: .85 });
   sill(1300);
   bean(LX, 1150, -1.2, REACH, 500); bean(x, 1150, -1.9, REACH, 500);
   potsFront(p);
+  third(1108, 1298, t);
   /* scrape marks and where the pot stood */
   if (p > .03) { g.setLineDash([12, 10]); path(`M${RX + 92} 1150 L${RX + 70} 1300`, null, '#fbf1dc', 7); g.setLineDash([]);
     for (let i = 0; i < 3; i++) path(`M${x + 120 + i * 18} ${1270 + i * 12} h${40 * p}`, null, '#fbf1dc', 6); }
@@ -434,18 +434,23 @@ function night(t) {
   for (const [y, s] of [[960, 1], [850, .8], [730, .7], [620, .5]]) { leaf(180, y, Math.PI + .3, s, '#4aa85a'); leaf(200, y - 40, -.4, s * .8); }
   tip(192, 498, 1, .9); pot(90, 1076, .7); pot(225, 1076, .7);
   /* her head on her folded arm, one finger out over the sill */
+  path('M870 1180 Q760 1185 600 1140', null, SKIN, 54); path('M772 1040 Q960 1150 880 1180 Q820 1192 712 1168', null, SAGE, 78);
   head(662, 1032 + breathe, .34, t, { asleep: true, mouth: 'sleep', brow: .2 });
-  path('M900 1140 Q790 1225 610 1185', null, SKIN, 62); path('M915 1130 Q840 1205 730 1210', null, SAGE, 92);
   pencil(600, 1215, .12);
   g.fillStyle = 'rgba(30,34,120,.24)'; g.fillRect(-900, -600, 2900, 3100);
   /* her hand and the third bean stay in the warm light: the finger is what the last turn is about */
   glow(450, 1125, 190, 'rgba(255,215,150,.5)');
-  third(300, 1150, t, wind, 396, 1134);
-  g.save(); g.shadowColor = 'rgba(40,10,40,.7)'; g.shadowBlur = 14;
-  box(486, 1102, 130, 92, 40, '#d29270'); box(384, 1109, 150, 50, 25, '#d29270'); g.restore();
-  path('M392 1122 q12 -9 30 -7', null, '#f2c3a8', 9);
-  for (const i of [0, 1]) { box(476, 1158 + i * 21, 84, 24, 12, '#bd7c5e'); path(`M490 ${1158 + i * 21} h52`, null, '#8e5040', 3); }
-  if (wind > .5) coils(412, 1134, (wind - .5) / .5);
+  third(300, 1150, t, wind, 394, 1125);
+  /* a wrist from the sleeve, a palm, one slim finger with its nail, the others curled under */
+  path('M700 1166 L585 1134', null, '#d29270', 52); path('M735 1175 L680 1161', null, SAGE, 72);
+  g.save(); g.shadowColor = 'rgba(40,10,40,.7)'; g.shadowBlur = 12;
+  path('M494 1108 C530 1084 598 1100 606 1132 C606 1162 560 1178 522 1170 C494 1164 486 1138 494 1108Z', '#d29270');
+  path('M512 1108 C470 1108 428 1112 398 1114 C380 1116 380 1137 398 1138 C430 1139 472 1140 512 1144Z', '#d29270');
+  g.restore();
+  oval(400, 1120, 13, 6, '#f6d3c4', -.05); path('M452 1112 q-5 12 1 25 M488 1111 q-6 14 1 30', null, '#a5624c', 3);
+  for (const [x, y] of [[500, 1156], [516, 1170], [536, 1181]]) { path(`M${x + 34} ${y - 6} L${x} ${y}`, null, '#8e5040', 19); path(`M${x + 34} ${y - 6} L${x} ${y}`, null, '#c4835f', 14); }
+  path('M560 1112 C540 1092 512 1092 492 1100', null, '#bd7c5e', 17);
+  if (wind > .5) coils(420, 1126, (wind - .5) / .5);
   glow(190, 450, 900, 'rgba(120,150,255,.14)');
   glow(470, 1120, 170, 'rgba(255,220,160,.42)');
   for (let i = 0; i < 9; i++) { const x = 100 + rnd(i) * 800 + Math.sin(t * .8 + i) * 40, y = 560 + rnd(i + 20) * 520 + Math.cos(t * 1.1 + i * 2) * 26; glow(x, y, 22, `rgba(255,235,150,${.25 + .5 * Math.sin(t * 3 + i * 1.7) ** 2})`); }

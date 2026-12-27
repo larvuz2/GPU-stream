@@ -31,8 +31,8 @@ LINES = [
     (15.7, "Too short, by one thumb.", "too short,|by *one thumb*", {}),
     (19.0, "There!", "*there!*", {"until": 20.4}),
     (21.8, "That night, the third one found something too.", "that night, the third one|found *something* too", {}),
-    (25.5, "In a chat, a cartoon grows once you describe your laziest plant.",
-     "in a chat, a cartoon grows|once you describe|your *laziest plant*", {"size": 50, "y": 1228}),
+    (24.8, "Got a lazy plant? Type its habits in a chat; sprouting cartoons follow.",
+     "got a lazy plant?|type its habits in a chat;|*sprouting cartoons* follow", {"size": 48, "y": 1228}),
 ]
 """Each line's second, what is said, what is shown, and what differs in its caption."""
 
