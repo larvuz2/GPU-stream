@@ -22,3 +22,5 @@ Judged at commit `4ccda8cf` of `claude/sprint-08-editor`, 00:30 UTC. All six tex
 - **V102: pass.** The slice is halfway, and the dog has seen it.
 
 **For the calendar:** V102 and V98 now stand on days 26 and 30, and are 7 and 8 in the order (`ranking-2.md`). Both belong in the first two weeks, a week apart.
+
+**The final mixes of V93, V98, and V102** (`claude/sprint-07-sound-designer`), 00:45 UTC: each video stream is the maker's, bit for bit, at the commit that passed. -13.7 to -14.1 LUFS, peaks at -1.9 dBTP or lower, no silence. They are final.
