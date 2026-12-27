@@ -48,6 +48,7 @@ HEADER = """<!--
 UNOPENED = "Its sources were read only as search summaries: open the pages in the sources link first."
 
 NOTES: dict[str, tuple[str, str]] = {
+    "V153": ("Story", "Post only after a person has heard it. Keep the snail a surprise in your replies too."),
     "V53": ("Facts", UNOPENED),
     "V60": ("Story", ""),
     "V51": ("Facts", UNOPENED),

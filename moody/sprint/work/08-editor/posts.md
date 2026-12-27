@@ -2381,7 +2381,7 @@ Headline: Who jailed the captain?
 > ¿Qué navegaba en el mar de tu tina? Describe ese viaje en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. "Long combs" as the Gatekeeper and the launch lead ask: a pocket comb will not do. Nobody has tried it with real combs; the film computes the bands. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+Check: Passed; its sound is final. "Long combs" as the Gatekeeper and the launch lead ask: a pocket comb will not do. Nobody has tried it with real combs; the film computes the bands. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
 
 ## V147 · The man and the stone
 
@@ -2400,7 +2400,7 @@ Headline: Now with the feet
 > ¿Otra vez los trastes sucios? Describe en un chat de moody.tools una caricatura donde los platos sucios den de comer a un pueblo.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. Neither the text nor the cover shows what the stone turns out to be for, as the Gatekeeper asked. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+Check: Passed; its sound is final. Neither the text nor the cover shows what the stone turns out to be for, as the Gatekeeper asked. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
 
 ## V152 · The bravest man in the village
 
@@ -2515,3 +2515,41 @@ Headline: What is he doing?
 > (El video está en inglés.)  
 
 Check: Passed, and its sound is final. The text says nothing of the ring, as the Gatekeeper asked. A weathercock facing the wind rests on the maker's search results; no page was opened. Read against the `.json` and a frame every two seconds.
+
+## V153 · The thing in the wall
+
+Headline: What is groaning in the wall?
+
+**English** (Shorts title: The thing in the wall)
+
+> Something in her wall groans at night.  
+> So she plays the groan twice as fast, as on a tape, and then again. Listen to what it turns into.  
+> What is your eeriest noise? Describe it in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: Eso que está en la pared)
+
+> Algo gime en su pared por las noches.  
+> Así que pone el gemido dos veces más rápido, como en una cinta, y otra vez. Escucha en qué se convierte.  
+> ¿Cuál es tu ruido más escalofriante? Descríbelo en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is final. **Post only after a person has heard it:** the song must be recognizable in the humming. The snail is the surprise: not in the text, the cover, or your replies, though the film's last line names it. The film shows SoundCraft's Varispeed on a command sent by script: never say Moody's agent did it, nor that every speed button raises the pitch. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+
+## V136 · The umbrella that knows the way
+
+Headline: The map tore. Which way?
+
+**English** (Shorts title: The umbrella that knows the way)
+
+> Their map tore in two, and she has an umbrella.  
+> She waits a quarter of an hour beside its shadow. It finds east only roughly, best near midday.  
+> Who got your family lost? Describe that trip in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: La sombrilla que sabe el camino)
+
+> Se les partió el mapa y ella tiene una sombrilla.  
+> Espera un cuarto de hora junto a su sombra. Así se halla el este, solo más o menos, mejor cerca del mediodía.  
+> ¿Quién hizo que tu familia se perdiera? Describe ese viaje en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out the pebbles, which are the answer. The method's source was read only as search summaries, and nobody has tried it outdoors: open a source before posting. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
