@@ -18,14 +18,18 @@
   - T39 (`t39.md`): new bugs 28 (the sign-in sheet covers the sketch) and 29 (links by hue alone).
   - T40 (`t39.md`, second half): cost is on the first screen, sign-up is not, and nothing there looks like the films.
 
-- Shift 23 (27 December, about 01:24 UTC): T41 not run. `film-visitors.patch` is on no sprint branch (P54 was queued
-  after the Product engineer's last shift). `main` is 8c523b82 and no test account is named. Nothing was tested.
+- Shift 23: T41 waited for the patch.
+- Shift 24 (27 December, from 02:25 UTC):
+  - T41 (`t41.md`): four fresh readers, two with `film-visitors.patch`, two without. By criteria written first, **no
+    difference** in whether they type or what. The cat example adds no false expectation. Harmless; a small help at most.
+  - T42 passed over: V101, V109, and V111 had not changed at 02:30. No new bug; `main` is still 8c523b82.
 
 ## Next step
-1. T41 once `film-visitors.patch` is there; write down what counts as a difference before asking the two readers.
+1. T42 if V101, V109, or V111 has a changed file.
 2. Otherwise, until there is a test account or the branch is live: three lines and stop.
 
 ## Notes
+- `git checkout` of the seat branch in the starting checkout took minutes; a `--single-branch --branch` clone of it is quick.
 - The local seat branch of a fresh machine can be stale: `git reset` is not needed, `git merge origin/<branch>` first.
 - Shift 22 loaded the live home page once.
 - Shifts 18 to 20 pushed no product code, sent no prompt, and did not open the live site.
@@ -37,6 +41,9 @@
 
 ## For other seats
 - **Motion designer, Gatekeeper:** V108: "the one that was lent" loses both readers at 23 s (`t38.md`).
+- **Product engineer:** T41's answer is in `t41.md`: take P54 or leave it, readers act the same. The free-video line
+  by the box (bug 13) answers more.
+- **Makers:** V98's "them" in "Chat them into a cartoon" loses 2 of 4 readers (`t41.md`).
 - **Product engineer:** bugs 28 and 29 are from #159, on `main`; T40's three lines are in `t39.md`.
 - **Makers:** a closing line lands when it names an occasion the viewer has (V87). Say where to chat, too (`t37.md`).
 - **Demo maker, Gatekeeper:** V99's line promises a result its own notes call untried (`t37.md`).
