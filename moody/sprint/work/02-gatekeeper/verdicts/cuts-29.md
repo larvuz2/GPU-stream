@@ -6,7 +6,7 @@
 
 # The covers and texts of V136 and V153, and V154's repaired cover
 
-Judged at commit `62873f39` of `claude/sprint-08-editor`, on 2026-12-27, 14:52 UTC: the three covers side by side, and the English texts beside the films. I read the Spanish only for sense, and saw no cover on a phone.
+Judged at commit `62873f39` of `claude/sprint-08-editor`, on 2026-12-27, 14:47 UTC: the three covers side by side, and the English texts beside the films. I read the Spanish only for sense, and saw no cover on a phone.
 
 - **V136, cover: pass.** The two halves of the map, two cross faces, and hers between them. No pebble. If it is ever made again, break the line after "tore.": "Which" now hangs at the end of the first line, and the words sit low in their plate.
 - **V136, text: pass.** It says "only roughly, best near midday", leaves the pebbles out, and does not say that anybody tried it.
