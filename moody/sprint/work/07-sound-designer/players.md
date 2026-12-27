@@ -120,5 +120,6 @@ Free for the next films: accordion, oboe, viola, dulcimer, banjo.
 | V120 | the maker's vibraphone, nylon guitar, marimba, and cello | 14 dB, 1 of 33 (5 dB at 15.0 s) | final |
 | V112 | banjo, upright bass, dulcimer, oboe, viola, clarinet (the duck) | 13 dB, 0 of 38 | final |
 | V113 | harp, viola, cello, flute, timpani | 13 dB, 0 of 36 | final |
+| V115 | the maker's banjo, tuba, clarinet, and cello; woodblock, triangle | 13 dB, 0 of 36 | final |
 
 Free for the next films: accordion, english horn, recorder, koto.

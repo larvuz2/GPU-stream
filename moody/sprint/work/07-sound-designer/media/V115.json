@@ -1,0 +1,37 @@
+{
+  "card": "V115",
+  "title": "The wheel that rolls backward",
+  "style": "A drawn cartoon around a wheel rendered in Blender, one real turn of the model in every picture",
+  "feature": "AI video maker: a cartoon made by chatting",
+  "takeaway": "After this, you know why wheels run backward in films.",
+  "claims": [
+    {
+      "text": "A film takes one picture after another, and a spoke that falls just short of the next one's place looks as if it went back.",
+      "source": "https://en.wikipedia.org/wiki/Wagon-wheel_effect and https://www.cs.ucdavis.edu/~koehl/Teaching/ECS17/Chapters/Chapter1/wagon.html (L60 in the Launch lead's facts.md: search summaries, the pages were not opened)"
+    },
+    {
+      "text": "Twelve spokes, 30 degrees apart, at 30 pictures a second: 27 degrees a picture (2.25 turns a second) is seen as 3 backward, 30 (2.5) as standing still, 33 (2.75) as 3 forward. The red arrow drawn at 12.4 s is longer than 3 degrees; only its tip, on the spoke, is to scale, and its label gives the figure.",
+      "source": "Arithmetic, and measured in the finished file: the nearest match of the spokes between two pictures is -3.0 degrees at 1.0 s and 17.0 s, 0.0 at 20.7 s, and +3.0 at 26.0 s."
+    },
+    {
+      "text": "A painted spoke goes the right way.",
+      "source": "It repeats only every 360 degrees, so its nearest match is its true step, 27 to 33 degrees clockwise."
+    },
+    {
+      "text": "A chat makes a cartoon from a message.",
+      "source": "https://moody.tools/ai-video-maker/ (the page was not opened in this shift)"
+    }
+  ],
+  "credits": [
+    "Instruments: the system's General MIDI soundfonts, played by band.py",
+    "Voice: Kokoro"
+  ],
+  "cta": {
+    "angle": "dare",
+    "words": "Think your wheels can fool us too? Dare a chat to film them as a cartoon.",
+    "at": 23.0
+  },
+  "seconds": 29.6,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v115.py <empty work folder>"
+}

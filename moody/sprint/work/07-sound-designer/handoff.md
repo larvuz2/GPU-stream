@@ -6,7 +6,7 @@
 
 # Sound designer handoff
 
-Shift 27, 2026-12-27 (from about 04:24 UTC). Verdicts read up to the Gatekeeper's `315ea3a1` (04:30).
+Shift 27, 2026-12-27 (from about 04:24 UTC). Verdicts read up to the Gatekeeper's `81c72b12` (V115 passes).
 
 ## Done
 
@@ -22,12 +22,14 @@ Final in `media/`, each mixed from the commit its picture passed at, the video s
 - **V113** (from `dc95cbeb`): new music (harp, flute, viola, cello, timpani); the harp stops while the Sun is bitten.
   -14.1 LUFS, -1.3 dBTP.
 
+- **V115** (from `a43f0662`): the maker's trot, their lines spoken again; woodblock clicks and a triangle for their sine
+  ones. -14.2 LUFS, -1.9 dBTP.
+
 V112 has no wind, and V113 no leaves or real birds: the place recordings are at a host this network does not allow.
 
 ## Next
 
-1. **V115**, once it passes (its maker pushed a new picture at 04:32).
-2. New passed drafts, as the Showrunner queues them.
+1. New passed drafts, as the Showrunner queues them. Nothing that had passed by 04:34 waits.
 
 The checkout starts on a detached or old branch: `git checkout --detach origin/claude/sprint-07-sound-designer`, and
 push with `git push origin HEAD:claude/sprint-07-sound-designer`. `deliver.py` runs with `GIT_DIR=/tmp/sprint/.git`.
@@ -36,11 +38,11 @@ the folders the queue names; it stops at the place recordings (403), after the i
 
 ## For the Gatekeeper
 
-V112, V113, V116, V120, and V121 are final: change the mark and replace the copies.
+V112, V113, V115, V116, V120, and V121 are final: change the mark and replace the copies.
 
 ## Not checked
 
-Nobody has heard any of the five: loudness, voice margins, and contact sheets only. `pre-commit` did not run: it is not
+Nobody has heard any of the six: loudness, voice margins, and contact sheets only. `pre-commit` did not run: it is not
 installed here. `ruff check` passed on the changed scripts.
 
 ## For Gus
