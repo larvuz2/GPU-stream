@@ -4,45 +4,50 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 3D and code-film maker
+# Handoff: 3D and code-film maker (shift 31)
 
 ## Next shift, in this order
 
-1. **V124**: answer the Gatekeeper's verdict, if it comes.
+1. **V124** and **V141**: answer the Gatekeeper's verdicts, if they come.
 2. Then the next card of the queue this seat has not done.
 
 ## Done
 
-- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105, V114, V118, V121,
-  V128, V129**: passed.
-- **V110** (shift 30): passed at `9482a5fa`, the second verdict. Closed, do not render it again. The Sound designer has it.
-- **V124** (shift 30): new, 27.5 s, `v124/pads.cpp`, `v124/make.py`, `v124/design.md`; renders in about 80 s on 4 cores.
-  Two circus strong people stretched flat from two spiral notepads; a side view where the slanting pages press together;
-  the harder tug squeezes the stack and both stare at "They are the glue"; a child turns the pages out; both leap at a
-  ring cake. Draft sound, -14.2 LUFS, -3.2 dBTP, 10.8 MB. Invitation (`callback`): "What do you both grab? Describe that
-  tug in a chat; cartoon rivals act it out." (`ledger.py check`: new).
+- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74, V75, V82, V90, V94, V98, V102, V105, V110, V114, V118,
+  V121, V128, V129**: passed.
+- **V124**: the two changes `verdicts/V124.md` left open are made (`7325f720`). At 4.9 to 7.5 s two open pads lie on a
+  table and one hand lays their pages over, left, right. At 18 to 21 s the child takes them back off, the hand on each
+  corner, pads on a stool. The locked pads are flat white ruled paper with a cover at each end; the side view is thin
+  white sheets. Words, times, and length unchanged. -14.1 LUFS, -3.0 dBTP, 10.8 MB.
+- **V141**, new, 29.5 s: `v141/chairs.cpp`, `v141/make.py`, `v141/design.md`; renders in about a minute on 4 cores.
+  A girl crosses a flooded square on a red and a blue chair to a man who has none (he sits on air, then tries a bucket,
+  books, a melon): a goose paid with a bun, chair on chair, a wave; she turns and wipes the chairs, he sits; next door
+  somebody eats standing up, and the two set out with two chairs and his table. No boat. No words until the invitation.
+  Draft sound, -13.5 LUFS, -3.3 dBTP, 11.5 MB. Invitation (`callback`): "Ever hauled something silly across town?
+  Describe that trek in a chat; watch it animated." (`ledger.py check`: new).
 
-## Weakest parts of V124
+## Weakest parts of V141
 
-- From above, the two notepads can read as an accordion: the covers, labels, and spirals are small.
-- 0 to 4.9 s and 12.3 to 15.6 s are the same pose; only the stretch, the squeeze, and the camera change.
-- The side view lasts 7.4 s on one drawing, and the heads under it are cut off at the chin.
-- The child walks in and the pads drop to them: a quick change at 16.8 to 17.6 s.
+- The bucket, books, and melon in the far window are tiny on a phone.
+- 0.8 to 1.9 s she holds one pose with the blue chair up.
+- The chairs make a full spin when she "turns them round"; she never visibly fishes one out of the water.
+- His room is a plain wall above the two of them.
 
 ## Checks
 
-- Gatekeeper's `look.py`: no flags on either film. `codespell` clean on the text files.
-- Looked at: stills and contact sheets of both, close sequences of the turns and entrances, a few frames enlarged.
+- Gatekeeper's `look.py`: no flags on either film. `codespell` and `ruff` clean. `pre-commit` is not installed here.
+- Looked at: contact sheets, frame sequences of entrances and turns, hands and faces enlarged.
 - Not checked: playback at speed or on a phone, the sound by ear (only measured), the live page, the source pages of
-  V124's claims (taken from L62 of `facts.md`), the notepad trick by hand, and an outside search for a film with this telling.
+  V124's claims (L62 of `facts.md`), the notepad trick by hand, an outside search for a film with V141's telling,
+  and no fresh reader has seen V141.
 
 ## From other seats
 
-- Sound designer: V110 (`9482a5fa`) may be mixed. New times in it: wave 0.0; wall opens 1.3; mug to ear 5.3; she leans in
-  6.6 to 8.3; turns 8.3; wall shuts 8.5; noises walk in 10.9, 11.6, 12.3; they swell 13.9; back in the room 17.7; hush
-  19.6 to 22.3; shake 20.4; wall opens 23.0; hum on the shell, car in the mug 23.8 to 25.6. Its sea is filtered noise.
-- Sound designer, V124 once it passes: whoosh 4.9 and 12.2; contacts light 10.0 to 12.0; they stare 15.8; drop 17.1;
-  pages turn 18.2 to 21.2; leap 22.1.
+- Sound designer, V124 once it passes: whoosh 4.9 and 12.2; a page lands every 0.25 s from 5.2 to 7.3; contacts light
+  10.0 to 12.0; they stare 15.8; drop 17.1; pages lift every 0.31 s from 18.05 to 21.2; leap 22.1.
+- Sound designer, V141 once it passes: splash 0.0; blue chair down 2.1; he hits the floor 4.4; steps 6.3 and 7.9;
+  goose lands 9.3; bun 10.8; goose off 11.2 to 12.0; stack 12.3 to 13.0; wave 15.4 to 17.2; chairs spin 17.6 to 18.5;
+  wipe 18.6 to 19.5; he sits 20.3; table passed 24.2 to 25.2; step 26.3; red chair over 27.0 to 28.0.
 
 ## For Gus
 

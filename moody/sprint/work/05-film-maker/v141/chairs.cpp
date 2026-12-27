@@ -420,8 +420,9 @@ static void leapfrog() {
 static void first() {
     // 0 to 3.4: the red chair hits the water, she drops onto it, sets the blue one ahead, and steps across
     sky();
-    house(790, 1300, 600, PEACH, 990, 880);
-    sill(990, 880, PEACH);
+    house(690, 1180, 640, PEACH, 870, 900);
+    diner(870, 900, HIM, .02f * std::sin(T * 3), 0, false);
+    sill(870, 900, PEACH);
     float land = smooth(0, .55f, T);
     V red{400, mix(1290, SEAT, smooth(-.2f, .2f, T))};
     float put = at(1.3f, 2.1f), step = at(2.3f, 2.9f), back = at(2.95f, 3.4f);
@@ -484,7 +485,7 @@ static void deep() {
     crossing();
     float level = mix(WATER, 1420, at(12.2f, 12.8f)), sway = std::sin(T * 4.5f) * at(13.0f, 13.6f) * .1f;
     float stack = at(12.3f, 13.0f);
-    V low{420, 1560};
+    V low{420, 1480};
     chair(low, BLUE, 0);
     V top = mix(V{200, 1150}, low + V{sway * 200, -232}, stack);
     chair(top, RED, sway);
@@ -586,7 +587,7 @@ static void set_out() {
     // 23.6 on: two people and three things to stand on, on the way there
     sky();
     house(700, 1240, 620, ROSE, 940, 880);
-    diner(940, 880, OLD, 0, 0, false);
+    diner(940, 880 - 14 * std::fabs(std::sin(T * 9)) * at(28.0f, 28.3f), OLD, 0, 0, false);
     sill(940, 880, ROSE);
     float a = at(24.2f, 25.2f), b = at(26.0f, 26.6f), c = at(27.0f, 28.0f);
     V red{150, SEAT}, blue{450, SEAT};
@@ -621,7 +622,7 @@ static void set_out() {
 static void frame() {
     V cam{540, 960};
     float zoom = 1;
-    if (T < 3.4f) cam = key({{0, {470, 1110}}, {1.2f, {500, 1110}}, {3.4f, {540, 1100}}}), zoom = val({{0, {1.32f, 0}}, {1.4f, {1.2f, 0}}, {3.4f, {1.14f, 0}}});
+    if (T < 3.4f) cam = key({{0, {500, 1110}}, {1.2f, {510, 1110}}, {3.4f, {550, 1090}}}), zoom = val({{0, {1.14f, 0}}, {1.4f, {1.1f, 0}}, {3.4f, {1.05f, 0}}});
     else if (T < 5.4f) cam = {870, 920}, zoom = val({{3.4f, {2.3f, 0}}, {5.4f, {2.55f, 0}}});
     else if (T < 8.6f) cam = key({{5.4f, {520, 1060}}, {8.6f, {600, 1060}}}), zoom = 1.04f;
     else if (T < 12.2f) cam = {600, 1080}, zoom = val({{8.6f, {1.06f, 0}}, {12.2f, {1.16f, 0}}});
