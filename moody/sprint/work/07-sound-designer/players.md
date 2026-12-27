@@ -63,3 +63,14 @@ dulcimer, flute, clarinet.
 | V108 | a bed before the picture: oboe, nylon guitar, dulcimer | no voice yet | offered to the maker |
 
 Free for the next films: flute, clarinet, viola, harp.
+
+## Added in shift 23
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V93 | vibraphone and viola | 15 dB, 1 of 41 (5 dB at 29.0 s) | final |
+| V98 | the maker's: accordion, upright bass, felt piano, vibraphone | 16 dB, 0 of 41 | final, the maker's score |
+| V102 | the maker's: bassoon, pizzicato, clarinet, celesta | 12 dB, 2 of 34 before; 14 dB, 0 of 34 now | final |
+| V96 | none: recorded drums for thunder, a bell, the soundfont's shore; rain from noise | 13 dB, 1 of 35 | ready, waits for the picture |
+
+Vibraphone is now in V93 and V98: **for the next films** do not take it. Free: flute, oboe, viola, harp, dulcimer, banjo.
