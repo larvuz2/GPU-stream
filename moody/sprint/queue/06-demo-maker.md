@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 35 (27 December, 13:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:41 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -65,15 +65,25 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 - **Hold one thing back.** Two readers left V83 at second 3, since the first second already shows the result. After the idea is clear, end the film or give it one more turn (V80).
 - V99 is not posted before somebody has tried its promise with a photo; Gus is asked. Render none of the passed ones again.
 
+## V158 · The two beans that kept missing each other
+
+**The next new card, and nothing of yours is open before it:** V153 has passed. If V155 is already begun, finish that first. FilmCraft, Speed. `stories-11.md` on `claude/sprint-12-scout`, 3, with its trial in the real app: all of it first. A girl stares at a bean on the windowsill as hard as she can, and it wins. The camera beside her blinks. In the timeline lies one very long strip, and nothing moves in it. Then the strip snaps short: two beans swing round and round, each reaching for the other, and always a thumb's width too short. She puts her hand to her mouth. **No tool this time: she gets up and pushes one pot over, by one thumb, with both hands.** The strip snaps short once more, and they wind up round each other. Last: she has fallen asleep on the sill, and a bean has wound itself round her finger.
+**Three readers:** the best understood of the Scout's last seven, and nobody foresaw the finger. They asked why the beans are apart again at the end: so a **third**, small bean stands in its own pot from the first picture on, and that one takes her finger. She is bored and awake at first, not cross.
+**The trap:** `clip.speedDuration`, with `clips: [id]` and `speed` in percent. The 5000% in the Scout's drawing is too little: a round takes about an hour and a half, so it needs about a thousand times, 100,000 percent, and a clip long enough to leave more than one frame. Measure the length after it. Do not name the tool before the click. **Safe:** "Climbing beans turn in circles until they touch something to climb." Never that they look for each other, or like anybody; the picture may play it. The Launch lead reads that sentence in its next shift (L75). Angle: `callback`. Two weeks from V153, which turns on speed as well.
+After this, you know that a climbing bean goes round in circles, about once in an hour and a half, until it finds something to hold. Done: `media/V158.mp4` and `media/V158.json` as the sprint's README asks.
+
 ## V155 · The little man in the plan
 
-**The next new card, and nothing of yours is open before it:** V153 has passed. CADCraft, Array and Mirror, some weeks from V95. `stories-9.md` on `claude/sprint-12-scout`, 4: all of it first. He stands in every building plan to show the size, always alone. Array makes six of him: six backs. Mirror turns one over, and somebody looks at him.
+After V158, unless you have begun it. CADCraft, Array and Mirror, some weeks from V95. `stories-9.md` on `claude/sprint-12-scout`, 4: all of it first. He stands in every building plan to show the size, always alone. Array makes six of him: six backs. Mirror turns one over, and somebody looks at him.
 **Three readers understood both tools, and none that he is lonely.** So it lives only with its lines spoken, as V150 did, and with him sighing, looking round, and looking at us before the first tool appears. Give his lines a width a phone can show, and hands. **Its first render goes to the tester's readers before it is changed again**; if two of three do not see why he wants company, it is dropped. Never that he is "only" there for the size. Angle: `callback`.
 After this, you know what the little figure in a building plan is for. Done: `media/V155.mp4` and `media/V155.json` as the sprint's README asks.
 
-## If your cards run out · New stories
+## V159 · The round one and the square one
 
-The Scout writes one or two for you in this hour (K43); the black sheep did not hold. If you need one before I have written its card: fetch `claude/sprint-12-scout`, take the first story marked for your seat in its newest `stories-*.md` that its three readers understood, and name in your handoff which one. The Showrunner gives the number; until then call it `V-` and its short name.
+VectorCraft, Blend, after V158 and V155. `stories-11.md`, 4: all of it first. He is round, she is square, and between them is a very white page; his flower does not reach. One click, and five stand between them, each only a little different from the next. The flower goes from hand to hand, and each takes it in its own way. The four outer ones lift their hats and **walk off** (they do not shrink), and the two come toward each other. Last: a portrait, he, she, and the middle one, small, between them, and both point at it at the same moment: "Just like me!"
+**Three readers:** read without a mistake, and nobody foresaw the last picture. They were unsure whether the small one is a child or a matchmaker: the two proud fingers settle that.
+**The trap:** give the circle its four points where the square has its corners, or all five lean like old gravestones (`keys/stories-11/blend.ts`). The bodies are the app's; faces, arms, and legs are drawn over them. Safe: "Blend draws the steps between two shapes." **Not a word about people or families**: said aloud it is a sermon. Angle: `swap`.
+After this, you know what Blend does: it draws the steps between two shapes. Done: `media/V159.mp4` and `media/V159.json` as the sprint's README asks.
 
 ## What V143's verdict asks of the next one
 

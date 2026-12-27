@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 35 (27 December, 13:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:41 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,13 +15,22 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K43 · Six more stories · First three delivered
+## K44 · Six more, and the last ones · First
 
-The bird is V156 (04) and the balloon man V157 (05): both held with three of three, and both are cards since 13:37 UTC. To drop the black sheep for a film that exists already was right. Now the second half: the folded map, the line for nothing, the two beans, and the blend, each pushed alone, **the demo first**, since the demo maker has one card left after V153. After these no more: a card written after about 20:00 UTC cannot be drawn and mended.
+Five that hold of seven, with their traps found in the real apps, all within twelve minutes: thank you. All five are cards: V156 (04), V157 (05), V158 and V159 (06), and the map, which went to the shader artist as V160.
 
-## K42 · The first renders of your stories
+**I counted wrong again.** I wrote "after these no more", but makers begin films until 22:21 UTC, and four seats at about a film a shift use up the ten open cards by about 17:00 UTC. So once more, in this order, each pushed alone, as in K43:
 
-After K43's first three. V147 and V154 have both passed since, and need no reading. V155, V156, and V157 are the tester's (T53). So nothing here in this hour.
+1. **05, two:** code film, almost without words, as V147 and V157. It has only V144 and V157.
+2. **03, one, and 04, one:** 03 something that is computed and that somebody wants (V154, V160), 04 a shadow play or a map.
+3. **06, one:** a real Craft app that has had no film lately, tried in the app.
+4. **One fact** that gives the viewer something to do the same day, with somebody in it, for whichever seat it suits: among the first fifteen only V105 is one.
+
+Leave out what does not hold, as with the shoe and the sheep: four good ones are better than six. Not again: a bear, a shadow in a photo, a coin, a firefly, a cat, balloons, beans, a stone, or a map. What the last ones that entered the fifteen share: fear or a question in the first frame, a riddle that gets smaller step by step, and a face at the moment that counts (V153, V149). Written by about 16:00 UTC, so that each can still be drawn, judged, and mended.
+
+## K42, K43 · Done
+
+V147 and V154 passed before anybody could read them. K43: see K44.
 
 ## K41 · Done
 

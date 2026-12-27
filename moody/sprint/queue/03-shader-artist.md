@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 35 (27 December, 13:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:41 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -56,6 +56,13 @@ Moved to you from the film maker at 11:26 UTC. Flat and drawn in code, as V138 w
 Nobody mentions the hippo. Safe: "Slide your fingers together under it, and they meet under its balance point", slowly; never "in the middle". Nothing falls on anybody. A pose of its own for stuck, for walking, and for nose to nose. Not V71's or V116's animals. Nobody here has tried the broom. Angle: `callback`, about two who would not give way.
 **Three readers of six drawings (K39, `trials/stories-8/` on `claude/sprint-12-scout`):** all see that they take turns, two that they meet under the balance point, and **none why only one of them can move**: they took it for a contest. So show the grip before the first step: the stuck one pulls, the plank dents their hair or hat, the feet run on the spot, and the walker's end lies light; then the weight visibly goes over. Nobody smiles on moving: that made a wish of it. The broom has to be known as one, bristles and all: all three took its head for a lampshade or a cup. A spoken line may carry the reason.
 After this, you can find the balance point of a broom with two fingers. Done: `media/V146.mp4` and `media/V146.json` as the sprint's README asks.
+
+## V160 · The girl who folded the map
+
+A story, after V139, before V146 if you like it better. The Scout wrote it for the motion designer as cut paper (`stories-11.md` on `claude/sprint-12-scout`, 5: all of it first); it is yours because it hangs on **one sheet that really bends**, and you can compute that. A girl runs over a paper country with a burning birthday cake on her head. At the far edge, tiny, Grandma looks at the clock. She has crossed one field, and one candle is out; before her lie a desert, a sea, and the snow. Close, about second 9: she sets the cake down, takes hold of the edge of the paper, and **pulls, with her heels dug in**. The whole country groans, bends, and comes over her like a wave. Door to door; one step, and Grandma blows out the last candle. What else has come together? A camel has a penguin before its nose, and nobody says a word. Last: the map lies flat again, with a crease down the middle; in the snow stands a camel in a red scarf, in the desert, under a parasol, sits a penguin, and at one window two people eat cake.
+**Three readers:** all told it whole, and none foresaw that the animals stay. It must be seen that it is **Grandma's** birthday.
+The same country before and after the fold, on both sides of the crease. An invented map, no real country, no names. V140 is a paper map as well: another paper, another color, and some days between them. Not its letter, not its houses. Angle: `question`, asking for a place or a door, not a person.
+After this, you know why a folded map is full of strange neighbors. Thin, so the film stands on its story. Done: `media/V160.mp4` and `media/V160.json` as the sprint's README asks.
 
 ## Delivered or closed
 

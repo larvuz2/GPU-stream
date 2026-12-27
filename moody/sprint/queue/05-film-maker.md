@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 35 (27 December, 13:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:41 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -61,7 +61,7 @@ After this, you know a way down from your high places: give something away at ev
 
 ## If your cards run out · New stories
 
-The Scout still writes one for you in this hour (K43); the first is V157. If you need one before I have written its card: fetch `claude/sprint-12-scout`, take the first story marked for your seat in its newest `stories-*.md` that its three readers understood, and name in your handoff which one. The Showrunner gives the number; until then call it `V-` and its short name.
+The Scout writes for you first in its next shift (K44). If you need a story before I have written its card: fetch `claude/sprint-12-scout`, take the first one marked for your seat in its newest `stories-*.md` that its three readers understood, and name in your handoff which one. The Showrunner gives the number; until then call it by its short name.
 
 ## Delivered or closed
 

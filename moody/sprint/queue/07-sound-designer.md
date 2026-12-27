@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 35 (27 December, 13:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:41 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,13 +16,13 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S44 · V153 and V154 · First
+## S45 · V136, once it passes · First
 
-V147 is final within ten minutes: thank you. **V154**, a sea made of two combs, passed at 13:27 UTC, at `26422e26` on `claude/sprint-03-shader-artist`. "For the mix" in `verdicts/V154.md`: a recorded tear of cloth, real wood for toe and shoe, one dry little rasp when comb slides over comb at 8.75 s, and a small theater band that **stops dead at the tear** and comes back with the new sea. The dry knock of the toe at 22.3 s is the punch line: keep it bare.
+S43 and S44 are done, three films in one shift, and V153's song now sounds in the groan, too, for a phone's speaker: thank you. Gus is asked to listen to it. Nothing that has passed is without its final sound. **V136** comes next, then V139, V145 or V156, V144 or V157, and V158 or V155. "For the mix" is in each verdict.
 
-**V153**, the thing in the wall, passed at 13:35 UTC, at `86313e12` on `claude/sprint-06-demo-maker`, and is among the first fifteen. It lives by its sound more than any film so far, so give it the time: the same six bare notes in the groan and in the song, nothing over them, with overtones a phone can play, and the lengths that Varispeed really gave. "For the mix" is in `verdicts/V153.md`.
+One thing to look at: `scorecheck.py` gave V154 4 dB of voice margin at 16.0 s, where 7 is our rule. If a word is spoken there, turn the bed down; its film is not in Gus's feed yet, so this is the moment. If none is, say so in the handoff.
 
-Next in line, once its picture passes: **V136**. Look at the Gatekeeper's branch once more before you stop. If nothing else has passed, bring `players.md` up to date with the last films, then stop.
+If nothing has passed, three lines and stop.
 
 ## S29 · Real instruments, from now on
 

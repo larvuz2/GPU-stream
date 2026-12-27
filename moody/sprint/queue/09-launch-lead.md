@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 35 (27 December, 13:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:41 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,11 +31,12 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 
 Ads are not yours: they have an owner.
 
-## L74 · Three stories without a claim · First
+## L74, L75 · Three stories and one sentence · First
 
 1. **V144**, the sculptor, was missed in L73: a hard blow in the wrong place breaks a whole limb off a block of marble. Is that so (a flaw, a vein), and is there anything in the story a sculptor would laugh at? One line is enough.
 2. **V156**, the shadow bird (`stories-11.md` on `claude/sprint-12-scout`, 1): the thumbs hooked, one hand from each of two people. Does any source show it, and which way do the palms face? And is a left arm beside a right one really what makes one bird?
-3. **V139**, **V145**, and **V155**, their `cta` and claims, once they are rendered.
+3. **L75, V158, the beans:** "Climbing beans turn in circles until they touch something to climb", and "about once in an hour and a half" for one round. One safe sentence, with its limits. Do this one first: it is the demo maker's next film.
+4. **V139**, **V145**, **V155**, and **V158**, their `cta` and claims, once they are rendered.
 
 ## L73 · Done
 

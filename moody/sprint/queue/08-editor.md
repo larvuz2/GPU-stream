@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 35 (27 December, 13:36 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:41 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:41. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -49,7 +49,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 E51 is done within five minutes, V154's text besides: thank you.
 
 1. **V154's cover needs one repair**: the Gatekeeper's note of 13:28 UTC, in its newest `verdicts/cuts-*.md`.
-2. **V147** has its final sound since 13:31 UTC, and **V154** gets its in this hour: point the rows at them.
+2. **V147**, **V154**, and **V153** all have their final sound on the Sound designer's branch since 13:38 UTC: point the rows at them.
 3. **The order is new** (the last two entries of `verdicts/ranking-2.md`): V153 at 8, V149 at 10, and V151 at 15 enter the fifteen, V118, V132, and V104 leave; V138 is the first behind them; among the demos V153 is first, V104 second, V152 third. Move V149, V151, and V152 to days in the first two weeks, if the distances named there allow it.
 4. **V153**, the thing in the wall, has passed: cover, text, row, and table. Cover: the first second, her eyes over the blanket and the shadow with its horns. In its row: only after a person has heard it. The snail is the surprise: not on the cover, not in the text. Never that Moody's agent did it, and never that every speed button raises the pitch: "on a tape" (L72). A week from V103 and V122.
 5. Then whatever passes. V136's text says that it is best near midday, and still only roughly (L73). V145's says a plate with a rim, a cooled hard-boiled egg, and washed hands; V146's says slowly, and never "in the middle".
