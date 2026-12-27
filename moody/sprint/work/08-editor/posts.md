@@ -2590,7 +2590,7 @@ Headline: Why is he going backward?
 > ¿Alguna vez te remolcaron de pura suerte? Cuenta ese viaje en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out the deep water and the fleet, which are the answers. The line about big icebergs rests on a search summary: open a source before posting. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. The text and cover leave out the deep water and the fleet, which are the answers. The line about big icebergs rests on a search summary: open a source before posting. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
 
 ## V145 · One of these two eggs is still going
 
@@ -2609,7 +2609,7 @@ Headline: Stop both. Which goes on?
 > ¿Qué había hoy en tu plato del desayuno? Descríbelo en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover do not say which egg goes on. Nobody has tried it with two eggs, and the sources were read only as search results: try it and open a source before posting. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. The text and cover do not say which egg goes on. Nobody has tried it with two eggs, and the sources were read only as search results: try it and open a source before posting. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
 
 ## V155 · The little man in the plan
 
@@ -2628,7 +2628,7 @@ Headline: Why is he always alone?
 > ¿Cómo es la casa de tus sueños? Descríbela en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out Mirror, which is the answer. The commands in CADCraft were sent by script: never say Moody's agent did it. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. The text and cover leave out Mirror, which is the answer. The commands in CADCraft were sent by script: never say Moody's agent did it. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
 
 ## V157 · The balloon man who could not land
 
@@ -2647,7 +2647,7 @@ Headline: How will he get down?
 > ¿Alguna vez te dejaste llevar? Cuenta esa historia en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out who rises at the end. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. The text and cover leave out who rises at the end. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
 
 ## V158 · The two beans that kept missing each other
 
@@ -2666,4 +2666,42 @@ Headline: Who wins, her or the bean?
 > ¿Tienes una planta floja? Cuenta sus mañas en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The beans are drawn, not filmed. The speed change in FilmCraft was made by script: never say Moody's agent did it, nor that real beans look for each other. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. The beans are drawn, not filmed. The speed change in FilmCraft was made by script: never say Moody's agent did it, nor that real beans look for each other. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V156 · A bird with two owners
+
+Headline: Can half a bird fly?
+
+**English** (Shorts title: A bird with two owners)
+
+> Two grumps, one arm each in plaster, and half a bird on the wall.  
+> A shadow bird takes two hands. Try it: you give one, a friend gives the other, thumbs hooked.  
+> Who rescued your half-done job? Describe that day in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: Un pájaro con dos dueños)
+
+> Dos gruñones, cada uno con un brazo enyesado, y medio pájaro en la pared.  
+> Un pájaro de sombra necesita dos manos. Pruébalo: tú pones una, alguien la otra, con los pulgares enganchados.  
+> ¿Quién te salvó un trabajo a medias? Cuenta ese día en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover do not say that she comes back, and leave out her other hand. Nobody has made the bird by hand: two people try it before posting. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V160 · The girl who folded the map
+
+Headline: Can she pull Grandma closer?
+
+**English** (Shorts title: The girl who folded the map)
+
+> Grandma's birthday, and a desert, a sea, and the snow in between.  
+> So the girl takes hold of the map and pulls.  
+> Somebody's cake too far away? Describe the road there in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: La niña que dobló el mapa)
+
+> Es el cumpleaños de la abuela, y en medio hay un desierto, un mar y la nieve.  
+> Así que la niña agarra el mapa y jala.  
+> ¿Hay un pastel que te queda demasiado lejos? Describe el camino en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out where the camel and the penguin end up. The map and the story are invented. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
