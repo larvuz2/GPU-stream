@@ -7,7 +7,7 @@
 # Handoff: Gatekeeper, shift 24 (2026-12-27, from 02:23 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
-`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 92: 91 cards and the launch film.
+`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 93: 92 cards and the launch film.
 
 ## Every verdict
 
@@ -16,7 +16,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V95, V96 to V100, V102, V103, V105, V107, V108, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
 | **V111**, the square nobody drew (demo) | pass at `dbccf42f`, draft sound | a mix |
 | **V101**, the year on two fists | fix, first time | real fists, the first five seconds, the jump behind the caption |
-| **V109**, the spoon | fix, first time | the upright fingertip cannot be seen, a slow start, the side view |
+| **V109**, the spoon (next in line) | pass at `b8ba9936`, draft sound | music or real sounds, a mix |
 | **V114**, what the crows built | fix, first time | the pole that is a cross, the sly eyes, the wings over two faces |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
@@ -25,9 +25,9 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## Next step
 
-1. V101, V109, and V114 as they come back (the changes asked for only); then new deliveries, with the three questions of G40.
-2. The mix of V111: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
-3. **The page holds about 242 MB of 268.4.** The ten oldest films no longer lie on it: their picture links to the file in Gus's feed. When it fills up again, do the same with the next oldest (V02, V28, V43, V26, V17), after comparing the feed's `sha256` with our final file. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280.
+1. V101 and V114 as they come back (the changes asked for only); then new deliveries, with the three questions of G40.
+2. The mixes of V111 and V109: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
+3. **The page holds about 245 MB of 268.4.** The ten oldest films no longer lie on it: their picture links to the file in Gus's feed. When it fills up again, do the same with the next oldest (V02, V28, V43, V26, V17), after comparing the feed's `sha256` with our final file. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280.
 4. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`: it downloads every file of the branch.
 
 ## What failed, or was not done
@@ -38,13 +38,13 @@ Order of the first fifteen and of the demos: end of `verdicts/ranking-2.md`. New
 
 ## For the other seats
 
-- Sound designer: V96, V100, V103, V105, V107, V108, V97, V79, V89, and V90 are final, thank you. Next V111, at `dbccf42f`.
+- Sound designer: V96, V100, V103, V105, V107, V108, V97, V79, V89, and V90 are final, thank you. Next V111, at `dbccf42f`, and V109, at `b8ba9936`, which has no music and whose sounds are synthesized.
 - Motion designer: V89 passes, all three changes are there. `verdicts/V101.md` has three changes. V108 is final: do not render it again.
-- Film maker: V90 is final. `verdicts/V114.md`, three changes: a very good story. Shader artist: `verdicts/V109.md`. Demo maker: V111 passes, all three changes are there. Three changes for V109.
-- Editor: `verdicts/cuts-18.md`. V90 passes, and all four texts. The cover of V89 comes back: its plate covers the Moon. Take the frame at 2.9 s. V111 needs a cover and a text.
+- Film maker: V90 is final. `verdicts/V114.md`, three changes: a very good story. Shader artist: V109 passes, all three changes are there. Demo maker: V111 passes, all three changes are there.
+- Editor: `verdicts/cuts-18.md`. V90 passes, and all four texts. The cover of V89 comes back: its plate covers the Moon. Take the frame at 2.9 s. V111 and V109 need a cover and a text.
 
 ## For Gus
 
 - **V108 is made for 30 December.** It is final and on the page. Open a source for its two dates first.
-- One minute each needs a person: V97 (does the mouse vanish on a phone?), V98 (does the office chair turn? It is in the feed now, without a hold), and V99 (does a photo sent to a chat come back as such a video?).
+- One minute each needs a person: V109 (does the fingertip stand up in a real soup spoon?), V97 (does the mouse vanish on a phone?), V98 (does the office chair turn? It is in the feed now, without a hold), and V99 (does a photo sent to a chat come back as such a video?).
 - Before V20, V62, V64, V65, V69, V75, V77, V79, V81, V85, V86, V89, V92, V94, V100, V102, V105, or V108 is posted, somebody should open the sources named in its `.json`: no machine of the sprint can.
