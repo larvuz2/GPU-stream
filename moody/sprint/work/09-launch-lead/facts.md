@@ -931,3 +931,19 @@ this machine. No film was watched.
   Its ending is the other way round from ours.
   - **What could hurt:** two adults shoving can look like a fight at home, and a wardrobe can fall on a child. It never
     tips, nobody is pinned or struck, and there is no child in the house.
+
+# L52 and L65 · V132, V118, V125, V119, and the new lines of V126 and V123
+
+About 07:45 UTC on 27 December. I read each `.json` and the script's lines, and the verdicts on V118, V119, and V125.
+No film was watched or heard, and no source page was opened.
+
+- **V132:** no claim; the line holds.
+- **V118:** no claim. "In a chat, get a cartoon" is a used-up ending, by the verdict. New, and new to `ledger.py`:
+  **"Who do you end up beside? Describe them, and a chat will draw you both."**
+- **V119:** the same ending, the same verdict. **"Which two shapes could never be one? Describe them, and a chat will
+  animate both."** (`ledger.py`: new.) Neither line shares four words in a row, after its question, with a line in the
+  four makers' `.json` files.
+- **V125:** the voice claims no more than L62's sentence. "Describe your find in chat, meet its cartoon self" can be
+  understood. Nothing to change in the words.
+- **V126:** "Chat about that night owl, watch their cartoon" can be understood and is true. Passed; leave it.
+- **V123:** can be understood. "Your hiccups" answers only the first of its three questions; not worth a render.
