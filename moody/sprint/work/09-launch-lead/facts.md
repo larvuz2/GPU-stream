@@ -1259,3 +1259,25 @@ nearest land is about 2,688: https://oceanservice.noaa.gov/facts/nemo.html (sear
 
 **The last lines.** V156, V157, V158, and V160 can stand: each says describe or type, and names what comes back. V157 and
 V158 have passed. No new line offered. V146 was not delivered, and V144 has passed.
+
+## L78: three sentences, and the words of V159, V161, V163, V164
+
+1. **V165, "Do not retouch a passport photo."** Holds as advice; no other wording is needed. The US says not to change
+   the photo with software, filters, or AI, the UK that it must be unaltered by computer software, and Australia names
+   moles and scars. By search summaries of the official pages, none opened:
+   https://travel.state.gov/content/travel/en/passports/how-apply/photos.html,
+   https://www.gov.uk/photos-for-passports/digital-photo-rules, and https://passports.gov.au/node/376
+2. **V166, "Record 'say', play it backward, and it can sound like 'yes'."** Can stand with its "can". By the sounds
+   it is plausible (the long a turns into "ye", the s stays a hiss). Nobody has heard it: listen before it is called
+   done. No study was found.
+3. **V167, "The same water can feel warm to a cold hand and cool to a warm one."** Holds: the old three-bowl
+   experiment, which Locke describes (from memory and the Scout's two sources, not opened).
+
+**The finished films.** The claims of V163 and V159 hold as written; V164's three hold, with their own note that the
+passes are a model; V161's matches `film.ts` on `main`. Spoken lines of V164 add no claim.
+
+- **V163's and V164's lines stand.**
+- **V161:** "A cartoon finds the maker." can sound as if it names who made a real track. If the line is spoken again:
+  "Ever found odd tracks? Describe the tracks in a chat; a cartoon imagines who made them." (new by `ledger.py`)
+- **V159:** its line may stay. If it is spoken again, this one says what comes back and ties to the in-between steps:
+  "Two odd chairs? Describe both in a chat; a cartoon draws chairs in between." (new by `ledger.py`)
