@@ -496,8 +496,14 @@ static void film() {
         page(30, 440, 1050, 1530);
         float in = (1 - at(t0, t0 + .18f)) * 900;
         photo(40 + in, 485, 1.0f, n, 0, 0, n == 0 ? 0.f : n == 1 ? .35f : .7f, n == 1 ? -.35f : -1.3f, T - t0);
-    } else if (T < 14.8f) {  // the crumb
-        float push = at(13.6f, 14.5f);
+    } else if (T >= 14.0f && T < 14.8f) {  // from the page up to the hat on her head
+        float up = at(14.15f, 14.4f);
+        Z = 1.65f + .12f * at(14.0f, 14.8f), CX = 585, CY = 840;
+        Sitter g{{740, 700}, {640, 1290}, {860, 1330}, mix(V{-.3f, .5f}, V{-.9f, .4f}, at(14.5f, 14.7f)), SMILE, -.05f * up, .2f};
+        Sitter c{{390, 880}, {170, 1330}, {450, 1370}, mix(V{.1f, .9f}, V{.95f, -.55f}, up), up > .6f ? O_OPEN : FLAT, .12f * up, up};
+        porch(g, c, true, false, {780, 1330});
+    } else if (T < 14.0f) {  // the crumb
+        float push = at(13.5f, 13.95f);
         Z = 1 + .75f * push, CX = 540, CY = mix(960, 1290, push);
         lap();
         page(30, 440, 1050, 1530);
@@ -544,7 +550,7 @@ static void film() {
         if (T > 18.55f) {
             V p = mix(V{1100, 900}, V{700, 1110}, smooth(18.55f, 19.2f, T));
             hat(p, 160, -.06f * std::sin(T * 5) * (1 - at(19.2f, 19.8f)));
-            line(p + V{190, 90}, p + V{520, 380}, 60, 90, MUST, 4);
+            line(p + V{190, 90}, p + V{520, 380}, 60, 90, PLUM, 4);  // her own hand: she owns up
             hand(p + V{128, 34}, p + V{230, 130}, SKIN, 1.6f);
         }
     } else if (T < 22.0f) {  // the child reaches for the camera; she points at the album
