@@ -2799,7 +2799,7 @@ Headline: Who goes tap?
 > Describe tu caminata de noche en un chat de moody.tools: ¿de quién son los pasitos que te siguen en la caricatura?  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover do not say who follows him. The lantern is the story's joke: do not offer it as safety advice in a reply. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. The text and cover do not say who follows him. The lantern is the story's joke: do not offer it as safety advice in a reply. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
 
 ## V165 · The photo that was nobody
 
@@ -2837,7 +2837,7 @@ Headline: Can he stay?
 > ¿De niño no te dejaron tener una mascota? Descríbela en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. **Do not post before a person has heard** that the turned "say" sounds like "yes", and that it is plainly his voice. The text and cover do not give the answer away. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. **Do not post before a person has heard** that the turned "say" sounds like "yes", and that it is plainly his voice. The text and cover do not give the answer away. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
 
 ## V167 · Too hot, too cold
 
@@ -2875,4 +2875,4 @@ Headline: Who can hush this?
 > ¿Quién no deja dormir en tu casa? Describe su ruido en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out the visitor. A short called *Burglar Sitter* has a near name and could not be opened: somebody should look at it first. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+Check: Passed; its sound is final. The text and cover leave out the visitor. A short called *Burglar Sitter* has a near name and could not be opened: somebody should look at it first. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.

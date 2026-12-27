@@ -64,6 +64,14 @@ NOTES: dict[str, tuple[str, str]] = {
     ),
     "V90": ("Story", "A Saturday evening or a Sunday: its last joke is that it is Sunday."),
     "V101": ("Facts", "Post it in the first or last days of a month. " + UNOPENED),
+    "V159": ("Story", ""),
+    "V161": ("Story", "Keep who made the prints a surprise in your replies too."),
+    "V162": ("Story", "Keep who follows him a surprise. The lantern is the story's joke, not safety advice."),
+    "V163": ("Story", "Open a source on whispering galleries first, and keep who answers a surprise."),
+    "V164": ("Story with a fact", UNOPENED),
+    "V165": ("Demo", "Never say that Moody's agent healed the photo."),
+    "V167": ("Story with a fact", "Say warm water, never hot. " + UNOPENED),
+    "V168": ("Story", "Look at the short Burglar Sitter first: its name is near, and it was not opened."),
 }
 
 
