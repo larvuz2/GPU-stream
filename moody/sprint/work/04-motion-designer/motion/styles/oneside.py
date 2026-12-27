@@ -38,7 +38,7 @@ SKY = (96, 190, 230)
 WOOD = (170, 112, 66)
 
 # Seconds, cut to the voice.
-SET_OUT, ROUND_ONE, ON_AGAIN, ROUND_TWO, CUT, OPEN, CTA = 2.9, 6.3, 8.6, 10.2, 12.1, 14.3, 16.5
+SET_OUT, ROUND_ONE, ON_AGAIN, ROUND_TWO, CUT, OPEN, MAKE, SNIP, CTA = 2.9, 6.3, 8.6, 10.2, 12.1, 14.3, 16.5, 19.4, 20.85
 
 
 def ease(x: float) -> float:
@@ -155,14 +155,11 @@ def quads(view: View, grid: np.ndarray, s_of: np.ndarray, sp: float, keep: np.nd
     out = []
     for i, j in zip(*np.nonzero(keep)):
         s = s_of[i, j] if facing[i, j] >= 0 or not double else (s_of[i, j] + TAU) % (2 * TAU)
-        if not double or s < sp:
+        if s < sp:
             color = RED * (0.72 + 0.34 * max(0.0, lit[i, j]))
             color = color + 90 * max(0.0, lit[i, j]) ** 14
         else:
             color = CREAM * (0.66 + 0.36 * max(0.0, lit[i, j]))
-            if (s + TAU) % (2 * TAU) < sp:
-                soak = 0.15 if (s + TAU) % (2 * TAU) < 0.7 else 0.0
-                color = color * (1 - soak) + RED * soak
         poly = np.array((p[i, j], p[i + 1, j], p[i + 1, j + 1], p[i, j + 1]))
         edges = []
         if j == 0 or not keep[i, j - 1]:
@@ -201,13 +198,13 @@ def ring_items(view: View, sp: float, cut: float = 0.0) -> list:
     return quads(view, grid, np.repeat(um[:, None], len(v) - 1, 1), sp, keep, True)
 
 
-def band_items(view: View, lam: float) -> list:
+def band_items(view: View, lam: float, sp: float = 99.0) -> list:
     """The band that the cut leaves, opening out."""
     s = np.linspace(0, 2 * TAU, 441)
     v = np.linspace(GAP, HALF, 4)
     grid = opened(s[:, None] + 0 * v[None, :], v[None, :] + 0 * s[:, None], lam)
     sm = np.repeat(((s[:-1] + s[1:]) / 2)[:, None], 3, 1)
-    return quads(view, grid, sm, 0.0, np.ones((440, 3), bool), False)
+    return quads(view, grid, sm, sp, np.ones((440, 3), bool), False)
 
 
 # ---- cut-outs ---------------------------------------------------------------------------------------------------
@@ -236,7 +233,7 @@ def limb(img, pts, width, color) -> None:
 
 
 def painter(img, foot, h: float, t: float, walk: float = 0.0, look=(0.6, 0.6), puzzled: float = 0.0, stroke: float = 0.0,
-            brush: bool = True) -> None:
+            brush: bool = True, smile: float = 0.0, gape: float = 0.0, hands: float = 0.0) -> None:
     """The painter, `h` pixels tall, standing on `foot`, facing right; `walk` 0 to 1 swings the legs."""
     x, y = foot
     k = h / 300
@@ -255,6 +252,8 @@ def painter(img, foot, h: float, t: float, walk: float = 0.0, look=(0.6, 0.6), p
                    at(fx - 18, 0 - lift)], np.array((92, 56, 40)) * shade, False)
     # Far arm.
     far = at(-58 - swing * 16, -112) if puzzled < 0.5 else at(-44, -238 + math.sin(t * 9) * 5)
+    if hands > 0:
+        far = at(-58 - 40 * hands, -112 - 66 * hands + math.sin(t * 5) * 5)
     limb(img, [at(-28, -168), at(-62, -150 - 30 * puzzled), far], 19 * k, (206, 196, 176))
     poly(img, oval(*far, 13 * k, 13 * k), np.array(SKIN) * 0.85, False)
     # Body.
@@ -287,18 +286,29 @@ def painter(img, foot, h: float, t: float, walk: float = 0.0, look=(0.6, 0.6), p
     poly(img, oval(*at(hx + 36, hy + 12), 17 * k, 14 * k, 0.3), (232, 150, 112), False)
     for side in (-1, 1):
         poly(img, oval(*at(hx + 22 + side * 15, hy + 27), 17 * k, 8 * k, side * 0.35), (110, 62, 40), False)
-    if puzzled > 0.5:
-        poly(img, oval(*at(hx + 20, hy + 40), 6 * k, 7 * k), (130, 50, 50), False)
+    if gape > 0 or puzzled > 0.5:
+        g = max(gape, 0.45)
+        poly(img, oval(*at(hx + 20, hy + 38 + 8 * g), 7 * k + 6 * g * k, 6 * k + 13 * g * k), (110, 36, 40), False)
+    elif smile > 0:
+        mouth = [at(hx + 2, hy + 32), at(hx + 12, hy + 45), at(hx + 30, hy + 45), at(hx + 42, hy + 31)]
+        poly(img, mouth, (130, 44, 44), False)
+        limb(img, [at(hx + 8, hy + 36), at(hx + 36, hy + 36)], 5 * k, (255, 250, 240))
     # Cap.
+    hy -= 46 * gape
+    hx -= 14 * gape
     cap = [at(hx - 54, hy - 24), at(hx - 44, hy - 58), at(hx - 6, hy - 74), at(hx + 34, hy - 62), at(hx + 48, hy - 34)]
     poly(img, cap, MUSTARD)
     poly(img, [at(hx + 20, hy - 42), at(hx + 78, hy - 34), at(hx + 72, hy - 24), at(hx + 30, hy - 26)], (204, 140, 30), False)
     poly(img, oval(*at(hx - 10, hy - 72), 9 * k, 7 * k), (204, 140, 30), False)
+    hy += 46 * gape
+    hx += 14 * gape
     # Near arm and brush.
-    if brush:
+    if hands > 0:
+        hand = at(66 + 30 * hands, -120 - 58 * hands + math.sin(t * 5 + 1) * 5)
+    elif brush:
         dip = stroke * (0.5 + 0.5 * math.sin(t * 9))
-        hand = at(64 + 14 * dip, -142 + 34 * stroke + 8 * dip)
-        head = at(104 + 42 * stroke + 34 * dip, -196 + 172 * stroke + 10 * dip)
+        hand = at(64 + 14 * dip, -142 + 34 * stroke + 8 * dip + 40 * gape)
+        head = at(104 + 42 * stroke + 34 * dip + 6 * gape, -196 + 172 * stroke + 10 * dip + 190 * gape)
         limb(img, [(hand[0] - (head[0] - hand[0]) * 0.55, hand[1] - (head[1] - hand[1]) * 0.55), head], 9 * k, WOOD)
         d = unit(np.subtract(head, hand))
         n = np.array((-d[1], d[0]))
@@ -376,13 +386,16 @@ def table_shadow(img, x, y, rx) -> None:
     img[:] = (img * (1 - m[..., None])).astype(np.uint8)
 
 
-def inset(img, t: float) -> None:
-    """How the ring is made, small and in full view: a strip, a half twist, and tape."""
-    a = keys(t, (0, 0), (0.35, 0), (1.25, 1), (9, 1))
-    bend = keys(t, (0, 0), (1.35, 0), (2.35, 1), (9, 1))
+def tape(img, corners) -> None:
+    """The strip of tape across the join."""
+    poly(img, corners, SKY, False)
+
+
+def inset(img, a: float, bend: float, at=(540, 690), scale=(92, 150), card: bool = True) -> None:
+    """How the ring is made, in full view: a strip, `a` of a half twist, bent `bend` of the way round, and tape."""
     nu = 100
     u = np.linspace(0, TAU, nu + 1)
-    v = np.linspace(-HALF, HALF, 6) * 1.35
+    v = np.linspace(-HALF, HALF, 6) * (1.35 if card else 1.0)
     uu, vv = u[:, None] + 0 * v[None], v[None] + 0 * u[:, None]
     th = a * uu / 2
     if bend > 1e-3:
@@ -395,15 +408,14 @@ def inset(img, t: float) -> None:
         along = np.stack([R * (uu - math.pi), 0 * uu], -1)
         radial = np.stack([0 * uu, -np.ones_like(uu)], -1)
     grid = np.concatenate([along + (vv * np.cos(th))[..., None] * radial, (vv * np.sin(th))[..., None]], -1)
-    card = [(202, 522), (880, 508), (890, 852), (192, 862)]
-    poly(img, card, (34, 52, 66))
-    view = hero(math.pi / 2 * bend, 92 + 58 * bend, (540, 690), tilt=-44)
+    if card:
+        poly(img, [(202, 522), (880, 508), (890, 852), (192, 862)], (34, 52, 66))
+    view = hero(math.pi / 2 * bend, scale[0] + (scale[1] - scale[0]) * (bend if card else bend**4), at, tilt=-44)
     view.pivot = np.array((0, 0, 0.0))
     um = np.repeat(((u[:-1] + u[1:]) / 2)[:, None], 5, 1)
     paint(img, quads(view, grid, um, 0.0, np.ones((nu, 5), bool), True))
     if bend > 0.97:
-        end = view.pix(view.cam((grid[0, 0] + grid[0, -1]) / 2))
-        poly(img, oval(end[0], end[1], 34, 15, -0.5), SKY, False)
+        tape(img, view.pix(view.cam(np.array((grid[3, 0], grid[3, -1], grid[-4, 0], grid[-4, -1])))))
 
 
 # ---- the film ---------------------------------------------------------------------------------------------------
@@ -411,84 +423,149 @@ def inset(img, t: float) -> None:
 
 def painted(t: float) -> float:
     """How far round, in `s`, the painter has come."""
-    return keys(t, (0, 0.34), (SET_OUT, 0.56), (ROUND_ONE, TAU), (ON_AGAIN, TAU + 0.16), (ROUND_TWO + 0.2, 2 * TAU))
+    return keys(t, (0, 0.34), (0.8, 0.35), (SET_OUT, 0.66), (ROUND_ONE, TAU), (ON_AGAIN, TAU + 0.16), (ROUND_TWO + 0.2, 2 * TAU))
+
+
+def flag(view: View, items: list) -> None:
+    """The pin of the first stroke: a flag on its own face of the paper, only a point coming through on the other."""
+    foot = view.cam(moebius(np.array(0.44), np.array(0.19)))
+    near = (view.rot @ frame(0.44)[2])[2] > 0
+
+    def pin(im):
+        b = view.pix(foot)
+        k = view.scale / 430
+        if near:
+            limb(im, [b, b + (0, -86 * k)], 8 * k, (60, 50, 60))
+            poly(im, [b + (0, -90 * k), b + (70 * k, -70 * k), b + (0, -50 * k)], SKY)
+            poly(im, oval(b[0], b[1], 11 * k, 7 * k), (60, 50, 60), False)
+        else:
+            poly(im, oval(b[0], b[1], 10 * k, 6 * k), RED, False)
+            poly(im, [b + (-4 * k, 0), b + (1 * k, -22 * k), b + (4 * k, 0)], (60, 50, 60), False)
+
+    items.append((foot[2] + 0.12, ("sprite", pin)))
+
+
+def mirrored(foot, sy: float, sprite):
+    """A sprite squashed or turned over about its feet, as it swings round to the back of the paper."""
+
+    def put(img):
+        layer = np.zeros_like(img)
+        layer[:] = (1, 2, 3)
+        sprite(layer)
+        m = np.float32([[1, 0, 0], [0, sy, foot[1] * (1 - sy)]])
+        turned = cv2.warpAffine(layer, m, (W, H), flags=cv2.INTER_NEAREST, borderValue=(1, 2, 3))
+        solid = (turned != (1, 2, 3)).any(-1)
+        img[solid] = turned[solid]
+
+    return put
+
+
+def walking_round(img, t: float) -> None:
+    """The painter's two laps, followed by the camera."""
+    sp = painted(t)
+    table_shadow(img, 540, 1560, 380)
+    # Once round, the picture turns about the paper under his feet: he goes behind it, and the first stroke comes up.
+    lean = keys(t, (3.8, 52), (4.6, 74), (5.2, 74), (6.0, 52), (6.85, 52), (7.5, -128), (8.15, -128), (8.7, 52))
+    near = follow(sp, keys(t, (0, 1000), (SET_OUT - 0.2, 940), (SET_OUT + 1.4, 430), (ROUND_ONE - 0.5, 430),
+                            (ROUND_ONE + 0.5, 800), (7.5, 700), (ON_AGAIN, 800), (ON_AGAIN + 0.9, 430)),
+                  (keys(t, (0, 470), (SET_OUT, 470), (SET_OUT + 1.4, 540), (ROUND_ONE, 540), (ROUND_ONE + 0.5, 420),
+                        (ON_AGAIN, 420), (ON_AGAIN + 0.9, 540)),
+                   keys(t, (0, 1330), (SET_OUT, 1330), (SET_OUT + 1.4, 1090))), lean)
+    view = near.blend(hero(-0.4 + 0.2 * (t - ROUND_TWO), 390, (540, 960)), span(t, ROUND_TWO + 0.1, ROUND_TWO + 1.0))
+    items = ring_items(view, sp + 0.04)
+    foot = view.cam(frame(sp)[0])
+    height = view.scale * (0.46 + 0.14 * (1 - span(view.scale, 430, 800)))
+    walking = 1.0 if 0.8 < t < ROUND_ONE - 0.15 or ON_AGAIN + 0.2 < t < ROUND_TWO else 0.0
+    stroke = 1.0 if walking else 0.0
+    look, puzzled, smile, gape = (0.9, -0.1), 0.0, 1.0, 0.0
+    if t < 0.8:
+        look = (0.9, -0.7)
+    if ROUND_ONE - 0.1 < t < ON_AGAIN:
+        look = (keys(t, (ROUND_ONE, 1.0), (ROUND_ONE + 0.8, 1.0), (ROUND_ONE + 1.1, -0.2)), 0.8)
+        puzzled, smile = 0.4, 0.0
+    if t >= ON_AGAIN:
+        smile = 0.0
+    if t > ROUND_TWO + 0.3:
+        look, gape = (0.6, 0.4), span(t, ROUND_TWO + 0.3, ROUND_TWO + 0.65)
+    at = view.pix(foot)
+    sprite = lambda im: painter(im, at, height, t, walking, look, puzzled, stroke, True, smile, gape)
+    sy = max(-1.0, min(1.0, math.cos(math.radians(lean)) / math.cos(math.radians(52))))
+    if sy < 0.999:
+        sy = math.copysign(max(abs(sy), 0.1), sy)
+        sprite = mirrored(at, sy, sprite)
+    items.append((-99.0 if sy < 0 else 99.0, ("sprite", sprite)))
+    if t > SET_OUT:
+        flag(view, items)
+    paint(img, items)
+    if sy < 0:
+        through = img.copy()
+        sprite(through)
+        cv2.addWeighted(through, 0.28, img, 0.72, 0, img)
 
 
 def draw(t: float) -> np.ndarray:
     """The whole picture at `t` seconds."""
     img = room().copy()
-    sp = painted(t)
+    turn = -0.4 + 0.2 * (CUT - ROUND_TWO) - 1.2
     if t < CUT:
-        table_shadow(img, 540, 1560, 380)
-        near = follow(sp, keys(t, (0, 1000), (SET_OUT - 0.2, 940), (SET_OUT + 1.4, 430), (ROUND_ONE - 0.5, 430),
-                                (ROUND_ONE + 0.5, 800), (ON_AGAIN, 860), (ON_AGAIN + 0.9, 430)),
-                      (keys(t, (0, 470), (SET_OUT, 470), (SET_OUT + 1.4, 540), (ROUND_ONE, 540), (ROUND_ONE + 0.5, 470),
-                            (ON_AGAIN, 470), (ON_AGAIN + 0.9, 540)), keys(t, (0, 1330), (SET_OUT, 1330), (SET_OUT + 1.4, 1090))),
-                      keys(t, (3.8, 52), (4.6, 74), (5.2, 74), (6.0, 52)))
-        view = near.blend(hero(-0.4 + 0.2 * (t - ROUND_TWO), 390, (540, 960)), span(t, ROUND_TWO + 0.1, ROUND_TWO + 1.0))
-        items = ring_items(view, sp + 0.04)
-        stood, _, up = frame(sp)
-        foot = view.cam(stood)
-        height = view.scale * (0.46 + 0.14 * (1 - span(view.scale, 430, 800)))
-        walking = 1.0 if SET_OUT < t < ROUND_ONE - 0.15 or ON_AGAIN + 0.2 < t < ROUND_TWO else 0.0
-        stroke = 1.0 if walking or (1.5 < t < SET_OUT) else 0.0
-        look = (0.9, -0.1) if walking else (1.0, 0.5)
-        puzzled = 0.0
-        if t < 1.5:
-            look = (1.0, -0.2)
-        if ROUND_ONE - 0.1 < t < ON_AGAIN:
-            look = keys(t, (ROUND_ONE, 0.6), (ROUND_ONE + 1.2, 0.9), (ROUND_ONE + 1.6, -0.9)), 0.3
-        if t > ROUND_TWO + 0.2:
-            look, puzzled = (-0.7 if t < 11.2 else 0.8, -0.5), 1.0
-        items.append((foot[2] + 0.32 if t > ROUND_TWO + 0.6 else 99.0, ("sprite", lambda im: painter(im, view.pix(foot), height, t, walking, look, puzzled, stroke))))
-        # The pin that marks the first stroke goes through the paper, so it shows on both faces.
-        base = view.cam(moebius(np.array(0.44), np.array(0.19)))
-        if t > SET_OUT:
-            def pin(im):
-                b = view.pix(base)
-                k = view.scale / 430
-                limb(im, [b, b + (0, -70 * k)], 7 * k, (60, 50, 60))
-                poly(im, [b + (0, -74 * k), b + (58 * k, -58 * k), b + (0, -42 * k)], SKY)
-                poly(im, oval(b[0], b[1], 11 * k, 7 * k), (60, 50, 60), False)
-
-            items.append((base[2] + 0.12, ("sprite", pin)))
-        paint(img, items)
+        walking_round(img, t)
         if t < SET_OUT + 0.2:
             under = img.copy()
-            inset(img, t)
+            inset(img, keys(t, (0.35, 0), (1.25, 1)), keys(t, (1.35, 0), (2.35, 1)))
             gone = span(t, SET_OUT - 0.1, SET_OUT + 0.2)
             img = cv2.addWeighted(under, gone, img, 1 - gone, 0)
     elif t < OPEN:
         table_shadow(img, 540, 1560, 420)
-        u = t - CUT
         round_ = span(t, CUT + 0.15, OPEN - 0.55)
-        view = hero(-0.4 + 0.2 * (CUT - ROUND_TWO) - round_ * 1.2, 390 + 30 * span(t, CUT, OPEN), (540, 930))
+        view = hero(turn + 1.2 - round_ * 1.2, 390 + 30 * span(t, CUT, OPEN), (540, 930))
         items = ring_items(view, 2 * TAU, round_)
         at = view.pix(view.cam(moebius(np.array(round_ * TAU), np.array(0.0))))
         ahead = view.pix(view.cam(moebius(np.array(round_ * TAU + 0.12), np.array(0.0))))
-        angle = math.atan2(*(ahead - at)[::-1])
         paint(img, items)
         if t < OPEN - 0.35:
-            scissors(img, at, angle, 0.5 + 0.5 * math.sin(u * 17), 0.9)
-        painter(img, (250, 1560), 330, t, 0, (0.8, -0.9), 1.0 if t > 13.4 else 0.0, 0, True)
-    else:
+            scissors(img, at, math.atan2(*(ahead - at)[::-1]), 0.5 + 0.5 * math.sin((t - CUT) * 17), 0.9)
+        # He holds out a hand for each of the two rings he expects.
+        painter(img, (250, 1560), 330, t, 0, (0.8, -0.9), 0.0, 0, True, 1.0, 0.0, span(t, CUT + 0.6, CUT + 1.0))
+    elif t < MAKE:
         lam = span(t, OPEN + 0.1, OPEN + 1.5)
-        table_shadow(img, 540, 1570, 470)
-        turn = -0.4 + 0.2 * (CUT - ROUND_TWO) - 1.2 + 0.16 * (t - OPEN)
-        view = hero(turn, 420 - 130 * lam, (540, 900 + 110 * lam))
-        if t > CTA:
-            view = view.blend(hero(turn + 0.5, 295 + 3 * (t - CTA), (540, 1040), tilt=-60), span(t, CTA, CTA + 1.5))
-        items = band_items(view, lam)
-        paint(img, items)
-        # He jumps from the table onto the long loop and runs it, hopping on where its face turns up.
-        if t < CTA - 0.5:
-            painter(img, (250, 1560), 330, t, 0, (0.9, -0.9), 1.0 if t < 15.4 else 0.0, 0, True)
+        table_shadow(img, 540, 1560, 470)
+        view = hero(turn + 0.16 * (t - OPEN), 420 - 130 * lam, (540, 900 + 110 * lam))
+        paint(img, band_items(view, lam))
+        painter(img, (250, 1560), 330, t, 0, (0.9, -0.9), 0.0, 0, True, 0.0, span(t, OPEN + 0.2, OPEN + 0.5),
+                1 - span(t, OPEN + 0.9, OPEN + 1.5))
+    elif t < CTA:
+        table_shadow(img, 540, 1560, 420)
+        # The making, large: the strip, one half twist, tape, and the cut along the middle.
+        twist, bend = span(t, 17.55, 18.2), span(t, 18.25, 18.85)
+        if t < SNIP:
+            inset(img, twist, bend, (540, 930), (135, 360), False)
         else:
-            run = (1.0 + 1.25 * (t - CTA)) % (2 * TAU)
+            round_ = span(t, SNIP + 0.25, CTA - 0.1)
+            view = hero(math.pi, 360, (540, 930), tilt=-44)
+            paint(img, ring_items(view, 0.0, round_))
+            join = moebius(np.array((0.09, 0.09, -0.09, -0.09)), np.array((-HALF, HALF, HALF, -HALF)))
+            if round_ == 0:
+                tape(img, view.pix(view.cam(join)))
+            at = view.pix(view.cam(moebius(np.array(round_ * TAU), np.array(0.0))))
+            ahead = view.pix(view.cam(moebius(np.array(round_ * TAU + 0.12), np.array(0.0))))
+            if round_ > 0:
+                scissors(img, at, math.atan2(*(ahead - at)[::-1]), 0.5 + 0.5 * math.sin((t - SNIP) * 17), 0.9)
+        painter(img, (250, 1560), 330, t, 0, (0.9, -0.8), 0.0, 0, True, 1.0)
+    else:
+        # The new ring falls open, and he jumps on to paint it.
+        lam = span(t, CTA, CTA + 1.4)
+        table_shadow(img, 540, 1570, 470)
+        view = hero(math.pi + 0.14 * (t - CTA), 360 - 65 * lam + 2 * (t - CTA), (540, 930 + 110 * lam), tilt=-44 - 16 * lam)
+        jump = CTA + 1.5
+        run = max(0.0, 1.25 * (t - jump - 0.6)) % (2 * TAU)
+        paint(img, band_items(view, lam, run + 0.05 if t > jump + 0.6 else 0.0))
+        if t < jump:
+            painter(img, (250, 1560), 330, t, 0, (0.9, -0.9), 0.0, 0, True, 1.0)
+        else:
             here = view.pix(view.cam(opened(np.array(run), np.array((GAP + HALF) / 2), lam)))
-            a = span(t, CTA - 0.5, CTA + 0.3)
+            a = span(t, jump, jump + 0.6)
             foot = np.array((250, 1560)) * (1 - a) + here * a - (0, 260 * math.sin(math.pi * a))
-            painter(img, foot, 330 - 55 * a, t, a, (0.9, 0.2), 0, 0.0)
+            painter(img, foot, 330 - 55 * a, t, a, (0.9, 0.2), 0, 0.8 * a, True, 1.0)
     return img
 
 

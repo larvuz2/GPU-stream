@@ -120,7 +120,7 @@
     "off": -2
    },
    "until": {
-    "word": "dare",
+    "word": "make",
     "nth": 0,
     "off": -4
    },
@@ -130,22 +130,52 @@
    "id": "c6",
    "kind": "caption",
    "at": {
-    "word": "dare",
+    "word": "make",
     "nth": 0,
     "off": -2
    },
    "until": {
-    "word": "describe",
+    "word": "then",
     "nth": 0,
     "off": -4
    },
-   "text": "Dare to snip a paper ring?"
+   "text": "Make one: a paper strip,\none half twist, some tape."
   },
   {
    "id": "c7",
    "kind": "caption",
    "at": {
-    "word": "describe",
+    "word": "then",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "whose",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Then cut along\nthe middle."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "whose",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "type",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Whose jaw would\nthis drop?"
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "at": {
+    "word": "type",
     "nth": 0,
     "off": -2
    },
@@ -154,10 +184,10 @@
     "nth": 0,
     "off": -4
    },
-   "text": "Describe your tangle\nin a chat for a short film."
+   "text": "Type their reaction\ninto a chat, then\nwatch the cartoon."
   },
   {
-   "id": "c8",
+   "id": "c10",
    "kind": "caption",
    "at": {
     "word": "open",

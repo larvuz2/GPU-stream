@@ -38,8 +38,12 @@ band.play("french horn", [(10.3, 1.4, "G3", 0.4)], gain=-7)
 band.play("tremolo strings", [(12.2, 1.9, ["D3", "F3", "Ab3"], 0.4)], swell=0.6, gain=-6)
 band.play("xylophone", [(13.6, 0.2, "C5", 0.5), (13.85, 0.2, "C5", 0.5)], pan=0.3, gain=-5)
 band.play("harp", [(14.45 + 0.09 * i, 1.6, n, 0.5) for i, n in enumerate(("F3", "A3", "C4", "F4", "A4", "C5", "F5", "A5"))], gain=-3)
-band.play("pizzicato", [(16.5 + 0.5 * i, 0.35, ("C3", "G3", "F3", "G3")[i % 4], 0.4) for i in range(int((length - 17.3) / 0.5))], gain=-4)
-band.play("clarinet", [(16.5 + 0.8 * i, 0.74, TUNE[i % 8], 0.4) for i in range(int((length - 17.6) / 0.8))], pan=-0.25, gain=-6)
+# The making: a plain count to work by, and a harp as the new ring falls open.
+band.play("pizzicato", [(16.5 + 0.4 * i, 0.3, ("C3", "E3", "G3", "E3")[i % 4], 0.45) for i in range(10)], gain=-4)
+band.play("celesta", [(17.85, 0.5, "E5", 0.45), (18.25, 0.6, "B5", 0.45)], pan=0.3, gain=-4)
+band.play("harp", [(20.85 + 0.09 * i, 1.6, n, 0.45) for i, n in enumerate(("F3", "A3", "C4", "F4", "A4", "C5"))], gain=-4)
+band.play("pizzicato", [(21.3 + 0.5 * i, 0.35, ("C3", "G3", "F3", "G3")[i % 4], 0.4) for i in range(int((length - 22.1) / 0.5))], gain=-4)
+band.play("clarinet", [(21.3 + 0.8 * i, 0.74, TUNE[i % 8], 0.4) for i in range(int((length - 22.4) / 0.8))], pan=-0.25, gain=-6)
 band.play("celesta", [(length - 1.3, 1.2, "C6", 0.45)], gain=-4)
 music = band.render(length)
 
@@ -57,7 +61,11 @@ total = mix(
     (hit("perc_swoosh", 1.0, 0.5), 2.9, -16),
     *[(hit("perc_snap", 1.3, 0.15), 12.3 + 0.37 * i, -10) for i in range(5)],
     (hit("perc_swoosh", 0.8, 0.8), 14.35, -13),
-    (hit("drum_tom_lo_soft", 1.2, 0.4), 16.5, -10),
+    (hit("perc_swoosh", 1.2, 0.4), 17.55, -15),
+    (hit("perc_snap", 0.9, 0.25), 18.8, -11),
+    *[(hit("perc_snap", 1.3, 0.15), 19.65 + 0.33 * i, -11) for i in range(4)],
+    (hit("perc_swoosh", 0.8, 0.8), 20.85, -14),
+    (hit("drum_tom_lo_soft", 1.2, 0.4), 22.9, -10),
     (hit("perc_bell", 1.5, 0.7), length - 1.3, -22),
 )
 soundfile.write(HERE / "bed.wav", total * (1 - 0.6 * talking)[:, None], RATE, subtype="FLOAT")

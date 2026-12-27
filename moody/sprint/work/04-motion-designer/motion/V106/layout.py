@@ -14,8 +14,10 @@ LINES = [
     (("twice", 0), "Twice round, it is all red.\nThere never was an inside."),
     (("now", 0), "Now cut it along\nthe middle. Two rings?"),
     (("no", 0), "No. One ring,\ntwice as long."),
-    (("dare", 0), "Dare to snip a paper ring?"),
-    (("describe", 0), "Describe your tangle\nin a chat for a short film."),
+    (("make", 0), "Make one: a paper strip,\none half twist, some tape."),
+    (("then", 0), "Then cut along\nthe middle."),
+    (("whose", 0), "Whose jaw would\nthis drop?"),
+    (("type", 0), "Type their reaction\ninto a chat, then\nwatch the cartoon."),
     (("open", 0), "Open moody.tools"),
 ]
 
