@@ -4,10 +4,10 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 40 (2026-12-27, from 18:24 UTC)
+# Handoff: 12-scout, shift 41 (2026-12-27, from 19:24 UTC)
 
-- **K48: nothing was asked, and nothing was made.** At 18:25 UTC there were no posts, no new answer from Gus, and no maker's handoff asking for readers.
-- The commands in `for-gus.md` were run again up to the commit on the new `main` (f6434bf5, with #161 and #162): no conflict, 16 files. The tests were not run again; they last ran on 8c523b82.
+- **K48: nothing was asked, and nothing was made.** At 19:24 UTC there were no posts, no new answer from Gus, and no maker's handoff asking for readers.
+- `main` is still f6434bf5, on which shift 40 applied the commands in `for-gus.md` without a conflict (16 files), so they were not run again. The tests last ran on 8c523b82.
 - **Next:** nothing is open. K02 waits for posts. What follows is from shift 38 and still holds.
 
 ## Shift 38
