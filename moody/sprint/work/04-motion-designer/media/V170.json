@@ -1,0 +1,24 @@
+{
+ "card": "V170",
+ "title": "Eight socks",
+ "style": "paper theater",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you know to ask, when luck is too good, who is missing it.",
+ "claims": [],
+ "note_on_the_story": "A story; nothing in it is offered as a fact.",
+ "cta": {
+  "angle": "swap",
+  "words": "Fished out something odd? Describe the catch in a chat; its cartoon owner wants a word.",
+  "at": 19.99
+ },
+ "credits": [
+  "Story: stories-18.md of the Scout",
+  "Voice: Kokoro (af_bella)",
+  "Music: accordion, pizzicato, celesta, strings, clarinet, and harp of MuseScore General (MIT), played by band.py",
+  "Objects: Sonic Pi samples (CC0)",
+  "Lettering: the theater style's"
+ ],
+ "seconds": 26.73,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V170"
+}
