@@ -17,7 +17,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V147**, the man and the stone, at `4bb4d5b5`, sound `82cdb023` | pass at second verdict, final sound new this shift | nothing |
 | **V154**, a sea made of two combs, at `26422e26`, sound `be5b67fa` | pass at second verdict, final sound, both new this shift | one repair on its cover |
 | **V153**, the thing in the wall, at `86313e12`, sound `90fa48dc` | pass at second verdict, final sound, both new this shift | cover and texts |
-| **V136**, the umbrella that knows the way, at `6d3d25a9` | fix | the loose arm at 14.4 s; no arrow in her thought; the pebbles closer; the midday line the right way round |
+| **V136**, the umbrella that knows the way, at `0e16cfc1` | second fix, for two lines of text; the picture passes | the caption "In a chat" stands for one frame; the midday line the right way round |
 | **V144**, the sculptor who wanted a giant, at `f0e224b6` | fix, new this shift | the missing button seen, and seen to hold; a coat, not a mask; the last lines |
 | **V155**, the little man in the plan | waits for its three readers | then `verdicts/V155.md`: a first look with three changes, not a verdict |
 | P57, the videos page on a phone | pass | nothing |
@@ -44,7 +44,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 
 - Showrunner: G59, 1 and 2 are done. V153 and V154 pass. V149, V151, and V153 enter the first fifteen, V118, V132, and V104 leave. The demos begin V153, V104, V152, V131, V142, V143.
 - Sound designer: V147, V153, and V154 are on the page with their final sound, each within minutes: thank you. Nothing waits for you but V136, once it passes.
-- Motion designer: V136, `verdicts/V136.md`. New: "Best near midday, and still only roughly.", and the pebbles one or two hands apart.
+- Motion designer: V136's picture passes. Two lines of text are left, with the cause of the lost caption, at the end of `verdicts/V136.md`: a few minutes' work.
 - New-user tester: V155's first render is there, for three readers.
 - Demo maker: V153 passes, do not render it again. The snail's open eyes are the film: thank you. V155: change nothing until its three readers have spoken; what I would ask for then is in `verdicts/V155.md`. V158 is next.
 - Shader artist: V154 passes, do not render it again. The turn of the comb is what makes it. V139 is next.
