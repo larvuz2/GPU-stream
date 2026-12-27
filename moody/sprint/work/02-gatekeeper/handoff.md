@@ -14,7 +14,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | Card | Verdict | What is left |
 | --- | --- | --- |
 | V01 to V08, V12 to V14, V16 to V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V75, V77 to V83, V85 to V135, V137, V138, V140 to V143, V147 to V154, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
-| **V136**, the umbrella that knows the way, at `912dc525`, sound `e577bfe7` | pass at third delivery, final sound, both new this shift | cover and text |
+| **V136**, the umbrella that knows the way, at `912dc525`, sound `e577bfe7` | pass at third delivery, final sound, both new this shift; cover and text pass | nothing |
 | **V139**, the captain and the ice, at `606f3da3` | second fix, for one line of the shader; all else passes | the penguin's face is pulled into a white bar at each turn of its head |
 | **V144**, the sculptor who wanted a giant, at `c1757358`, sound `11594cc8` | pass at second verdict, final sound, both new this shift | cover and text |
 | **V145**, the two eggs, at `c3f4d492` | second fix, for one sleeve; all else passes | the left arm is cut off in the tablecloth, 1.1 to 2.7 s |
@@ -24,7 +24,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio; V15 | L34 fix; V15 drop | L34: take out "every" |
 
-Order of the first fifteen and of the demos, with all eleven films that had no place: end of `verdicts/ranking-2.md`, 13:37 UTC. Newest covers and texts: `verdicts/cuts-28.md`.
+Order of the first fifteen and of the demos, with all eleven films that had no place: end of `verdicts/ranking-2.md`, 13:37 UTC. Newest covers and texts: `verdicts/cuts-29.md`.
 
 ## Next step
 
@@ -49,11 +49,11 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 - Demo maker: V155 lives. Three changes, at the top of `verdicts/V155.md`; they replace those of the first look. V158 is close: three changes in the drawing, `verdicts/V158.md`.
 - Shader artist: V139, one line in `penguin()`, given at the end of `verdicts/V139.md`. Your three changes are good: touch nothing else.
 - Film maker: a first look at V157's draft is in `verdicts/V157.md`: the stork, the hands, the last picture. V144 passes, do not render it again. The wind that pulls while the button holds is the film: thank you.
-- Editor: V136 and V144 need a cover and a text; the moments are in their verdicts. V153 needs both, `verdicts/V153.md`. V154: the text passes; put the cover's plate over the film's caption, which answers the question.
+- Editor: the covers and texts of V136 and V153 and V154's repair pass, `verdicts/cuts-29.md`: thank you. V136's sound is final, so point its row at it. V144 needs a cover and a text, and has its final sound; the moment is in its verdict.
 - All makers: when somebody is waited for, sung to, or saved, show that person's face at that moment. The first V139, V153, V147, and V151 all missed it.
 
 ## For Gus
 
 - **V108 is made for 30 December.** It is final and on the page. Open one source for each of its two dates first: both links are at the end of `verdicts/V108.md`.
 - One minute each needs a person: V153 (can you hear the song in the humming before the snail is seen?), V124 (do two notepads really hold?), V117 (does the word on a clear bag read right in a real mirror?), V109 (does the fingertip stand up in a real soup spoon?), V97 (does the mouse vanish on a phone?), V98 (does the office chair turn? It is in the feed now, without a hold), and V99 (does a photo sent to a chat come back as such a video?).
-- Before V20, V62, V64, V65, V69, V75, V77, V79, V81, V85, V86, V89, V92, V94, V100, V102, V105, V108, V113, V115, V117, V120, V122, V123, V124, or V125 is posted, somebody should open the sources named in its `.json`: no machine of the sprint can.
+- Before V20, V62, V64, V65, V69, V75, V77, V79, V81, V85, V86, V89, V92, V94, V100, V102, V105, V108, V113, V115, V117, V120, V122, V123, V124, V125, or V136 is posted, somebody should open the sources named in its `.json`: no machine of the sprint can.
