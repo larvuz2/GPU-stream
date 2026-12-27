@@ -864,3 +864,21 @@ page was opened.
   film shows.
 - **V116:** a story with no claim of fact. Nothing to change.
 - **V121:** a story with no claim of fact. Nothing to change.
+
+# L52 and L65 · V127, V129, V117, V119: the words and the last lines
+
+About 05:30 UTC on 27 December. I read each `.json` and the lines in each film's script; no film was watched or heard,
+and no source page was opened.
+
+- **V127:** nothing untrue; a story. **Last line holds:** "describe" and "that cartoon" say what to do and what comes
+  back. For a post: do not ask people to name or picture a real neighbor.
+- **V129:** nothing untrue. **Last line holds.** If the voice is ever made again, "then watch your cartoon" reads better
+  than "then play your cartoon", which can sound like a game. No reason to render it again for this.
+- **V117:** the claims agree with L61. The Gatekeeper is already changing the last line. **One care for the new one: say
+  "marker", not "pen"**, since a ballpoint leaves next to nothing on a plastic bag. A line `ledger.py` calls new:
+  "Got a marker? Try it, describe it in a chat, watch your cartoon."
+- **V119:** nothing untrue in the voice. **Last line half fails:** "Ask a chat for that cartoon" is not how people
+  talk, and "that cartoon" points at nothing yet (K33: "describe" or "type" holds). Better, and new to `ledger.py`:
+  "Which two things could never be one? Type them into a chat, then watch the cartoon."
+  - **For any post:** the Blender window in the film is the sprint's own machine, opened by a script. "Moody runs real
+    Blender" is true; never call that picture a recording of Moody.
