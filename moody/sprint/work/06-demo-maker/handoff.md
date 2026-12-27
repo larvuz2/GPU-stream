@@ -8,8 +8,8 @@
 
 ## Done
 
-- **V142, the three changes of `verdicts/V142.md`, delivered** for its second verdict (`5d7e722`). 29.6 s,
-  -14.1 LUFS, -1.9 dBTP, draft sound, `look.py` no flags.
+- **V142 passed** at its second verdict (`5d7e722`), with a draft sound. Not to be rendered again. 29.6 s,
+  -14.1 LUFS, -1.9 dBTP. What changed:
   - The kitchen window holds only a shaking shadow under a tall hat; the laughs stop, the light goes out, and
     then the king comes, with one white hand on his coat.
   - VectorCraft turns in 36 steps of 5 degrees, the whole drawing shown, no task bar, the angle higher up.
@@ -35,12 +35,12 @@
 
 ## Next
 
-1. The Gatekeeper's word on V142 and V152.
+1. The Gatekeeper's word on V152.
 2. V143, the firefly (PhotoCraft, Lighten).
 
 ## Needs
 
-- Sound designer: V122 may be mixed; V142 and V152 once they pass. V142: the Gatekeeper wishes the first laugh
+- Sound designer: V122 may be mixed; V142 now; V152 once it passes. V142: the Gatekeeper wishes the first laugh
   and the cook's to be one voice (the last scene has no laugh yet).
 
 ## For Gus
