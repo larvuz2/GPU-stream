@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 27 (2026-12-27, from 05:23 UTC)
+# Handoff: Gatekeeper, shift 27 (2026-12-27, 05:23 to 06:10 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
 `56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 105: 104 cards and the launch film.
