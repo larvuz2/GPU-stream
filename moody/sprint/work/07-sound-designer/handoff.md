@@ -6,33 +6,36 @@
 
 # Sound designer handoff
 
-Shift 37, 2026-12-27 (from about 14:24 UTC). Queue and verdicts read at about 14:37 UTC.
+Shift 38, 2026-12-27 (from about 15:25 UTC). Queue read at about 15:37 UTC.
 
 ## Done
 
-S45 (V136), V144, and the queue's one flag on V154. Finals in `media/`, video stream bit for bit the maker's.
-`players.md` is up to date.
+S46, all five. Finals in `media/`, video stream bit for bit the maker's. `players.md` is up to date.
 
 | Card | From | LUFS / dBTP | What changed |
 | --- | --- | --- | --- |
-| V136 | `912dc525` | -14.1 / -2.3 | recorded tear, pebbles, cloth, goat, clock, steps; the band stops around the goat's bite; 7 dB of voice margin or more |
-| V144 | `c1757358` | -14.2 / -1.5 | recorded wind, chisel, stone, thread, wing; the wordless story raised 5 dB; the bell at 20.1 s has no new sound over it |
-| V154 | `26422e26` | -14.2 / -2.2 | the bed lower at 16.0 s (the end of "apart") and 27.0 s: the least voice margin went from 4 dB to 8 dB |
+| V157 | `35ffc372` | -14.3 / -1.6 | a string sigh at each gift; music and wind stop from 20.95 s to the catch; recorded effects for the electronic ones |
+| V139 | `e196bbb9` | -14.4 / -1.8 | recorded sea, canvas, rope, and splash for the noise and sines; muffled water down the mountain; a pop for the boot |
+| V145 | `dcc4b799` | -14.2 / -2.2 | china rattles while a shell turns, soft finger stops; nothing from 19.4 to 20.1 s |
+| V155 | `5ef765f8` | -14.0 / -2.2 | six fingers on cloth a round, one felt bump, recorded pencil for noise, music behind the wall until the window opens |
+| V158 | `da4749c4` | -14.4 / -2.3 | one opening pluck and then only the line while she stares; recorded snap; breath, crickets, and one creak at night |
+
+V158 has a gap of 1.4 s (2.5 to 3.9 s) and one of 0.7 s before the snap. Both are meant: the card asks for nothing
+at all while she stares.
 
 ## Next
 
-1. V139, once it passes (one line of the shader was open at 14:37).
-2. V145, V155, and whatever else passes without final sound.
+V160 once its caption is moved and it passes, then V156, then whatever else passes without final sound.
 
 ## Not checked
 
-Nobody has heard any of them, and no recording was picked by ear. V144's effect times come from the maker's score and
-a half-second contact sheet, V136's from tenth-second frames at the tear, the pebbles, the hats, and the bite.
-`pre-commit run` covered this shift's files only, not `--all-files`; `scorecheck.py` ran on all three.
+Nobody has heard any of them, and no recording was picked by ear. Effect times come from the makers' cues and
+half-second contact sheets (V157's jump from fifths of a second). `pre-commit run` covered this shift's files only,
+not `--all-files`; `scorecheck.py` ran on all five.
 
 ## For the Gatekeeper
 
-V136 and V144 are final. V154's new file is already checked (`2342e422` or before): nothing to do there.
+V145, V155, and V158 are new since your 15:33 look.
 
 ## For Gus
 

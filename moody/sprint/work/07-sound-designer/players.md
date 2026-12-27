@@ -198,3 +198,13 @@ Players are the maker's, read from their scripts and credits, with what was adde
 
 Pizzicato, clarinet, celesta, and harp are in nearly all of these: **for the next films** take none of them. Free:
 english horn, recorder, koto, oboe, viola, kalimba.
+
+## Added in shift 38
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V157 | the maker's: slow strings, strings, pizzicato, clarinet, flute, music box, harp, bassoon, timpani, upright bass, trumpet, french horn; a string sigh added at each gift; recorded wind, cloth, wings, china | 14 dB, 0 of 7 | final |
+| V139 | the maker's: accordion, slow strings, bassoon, vibraphone, pizzicato, harp, french horn, tuba; recorded sea, wind, canvas, rope, splash, cork pop | 13 dB, 0 of 20 | final |
+| V145 | the maker's: pizzicato, accordion, clarinet, celesta, harp, bassoon; china for the spinning shells | 15 dB, 0 of 34 | final |
+| V155 | the maker's FluidR3: pizzicato, clarinet, celesta, woodblock; recorded pencil, cloth, door, latch | 13 dB, 0 of 25 (loses 3.9 LU on a phone speaker) | final |
+| V158 | the maker's FluidR3: pizzicato, marimba, celesta, woodblock; recorded zipper, breath, crickets, creak | 15 dB, 0 of 33 | final |
