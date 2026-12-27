@@ -18,6 +18,19 @@
 
 **Known beforehand.** Crude drawings, stills that hide movement, one model, three readers. The films will have a voice, and the drawings have none, so a card that is told here is told in the harder way; one that is not told here may still be told in the film. The drawings, the rule, and the judging are mine. One round only.
 
+# The result of the three
+
+| | Told | Foreseen | By the rule |
+| --- | --- | --- | --- |
+| V137, the coin | 3 of 3 | 0 | **told** |
+| V136, the umbrella | 3 of 3 | 3 | **told**; a fact, so foreseeing is no fault |
+| V146, the porters | 0 of 3 | 1 | **half told: the turns yes, the reason no** |
+
+- **V137.** All three say that the coin was hidden in the cup and that bent light brings it into sight. **But the story round it is not there.** Nobody saw a waiter, a guest, or a missing tip: they saw a sad adult and a child with a trick, and could not say who handed whom the cup, or why he is sad. So the last picture lost its joke, too: he "repeats the trick", and nobody saw that he hopes for money. My waiter has no tray, no apron, and no café, so part of this is my drawing. One took the coin for a slice of lemon that floats, until the view from the side.
+- **V136.** All three know the method, and all three foresee the line. Only reader 3 says in so many words that the shadow moves; the other two say it was marked at two times, and I count that. **What they expected and did not get is relief:** the grown-ups still frown. That was my drawing. All three ask why east is where they want to go: the girl must want something there. Both the pointing arm and the umbrella's handle were not recognized.
+- **V146.** All three see that they take turns, two that they meet under the balance point, one before it happens. **Nobody says why only one of them can move**: they compete, or look for a better place. My smile on whoever moves did that: it made a wish out of it. Two expect the plank to tip and the hippo to fall. All three took the broom's head for a lampshade or a cup; two understood the two fingers all the same.
+- The drawings, the rule, and the judging were mine; three readers each, one model, no voice.
+
 # Did he jam himself? (K40)
 
 The rule stands in the Showrunner's queue, pushed at 11:25 UTC, before anybody was asked: twelve stills, one a second, from 9 to 20 s of `V150.mp4` at `7dfa86ca`, with their captions; three fresh readers, one question, "why did he stop turning?"; two of three must say that he did it himself, on purpose.
