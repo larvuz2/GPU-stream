@@ -18,7 +18,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V151**, the town that was a trap, and **V150**, the weathercock and the hen, picture `ca18c751`, sound `90445ee6` | pass at second verdict, final sound, both new this shift | one repair on V150's cover |
 | **V153**, the thing in the wall, at `a91853d2` and `48cb20d0` | fix, new this shift | the snail has to hear her, eyes open; the tablet at her mouth; the shadow not covered |
 | **V147**, the man and the stone, at `4bb4d5b5` | pass at second verdict, new this shift | final sound; cover and texts |
-| **V154**, a sea made of two combs, at `6699fb3f` | fix, new this shift | long combs in picture and words, as L72 says; the combs seen at work on the stage; the last seven seconds |
+| **V154**, a sea made of two combs, at `6699fb3f` and `f0f0f473` | fix, new this shift | long combs in picture and words, as L72 says; the combs seen at work on the stage; the last seven seconds |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
