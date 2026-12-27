@@ -170,3 +170,10 @@ koto, oboe, viola, flute.
 | --- | --- | --- | --- |
 | V140 | the maker's: trumpet, pizzicato, accordion, celesta, bassoon, trombone, marimba, harp, slow strings, clarinet; flute, tuba, and drum strikes added | 10 dB, 2 of 36 (the door at 3.0 s, 5 dB; the second trumpet blast at 22.0 s, 2 dB) | final |
 | V142 | the maker's: muted trumpet, celesta, harp, pan flute, pizzicato, bassoon, drum kit; woodblock and claves added | 12 dB, 0 of 28 | final |
+
+## Added in shift 34
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V138 | slow strings, harp, clarinet, music box, tuba; recorded surf, toms, woodblock, clap | 13 dB, 1 of 17 (25.0 s, 6 dB) | final |
+| V148 | the maker's: strings, horn, timpani, bassoon, pizzicato, harp, clarinet, bass, flute, trombone, violin, tremolo strings, brass, celesta, cello; hand claps and cabasa added | 14 dB, 0 of 8 | final |

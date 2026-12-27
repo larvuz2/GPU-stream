@@ -1,0 +1,45 @@
+{
+  "card": "V138",
+  "title": "Again!",
+  "style": "Shader film and a story: a girl gets the last of the sun back by going higher, until the beach is a tower of people",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you know that standing up brings the last of the sunset back.",
+  "cta": {
+    "angle": "callback",
+    "words": "Ever begged for one more go? Describe that evening in a chat: cartoon time.",
+    "at": 23.85
+  },
+  "claims": [
+    {
+      "text": "Whoever stands higher has the sun a little longer.",
+      "source": "Geometry of the sea's horizon: an eye h meters up sees about 1.76 sqrt(h) minutes of arc below level, so the sun's upper edge sets later for it. L68 of the sprint checked the wording. No page was opened in this shift."
+    }
+  ],
+  "credits": [
+    "Drawn with distance functions; no shader code was taken.",
+    "Voices: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+    "Music and tuba: slow strings, harp, clarinet, music box, and tuba of MuseScore General (MIT), played by band.py",
+    "Sea and drums: seashore, toms, woodblock, and hand clap of MuseScore General (MIT)",
+    "Objects: Sonic Pi samples (CC0)"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "events": {
+    "the sliver goes": "0.6",
+    "Again!, the girl's fist": "0.6",
+    "her father lifts her, the sliver is back": "1.9 to 2.9",
+    "somebody rattles the lighthouse's locked door": "5.8 to 7.2",
+    "the first row runs in, crouches, takes the father's feet, and stands, close": "9.75 to 12.3",
+    "the second row does the same, with the tuba": "13.85 to 15.6",
+    "the third and fourth, quickly": "17.2 to 19.95",
+    "the grandmother's fist and Again!": "22.6",
+    "the last row gets under": "22.75 to 24.2",
+    "she is passed up, stool and all": "23.35 to 24.85",
+    "a clap": "25.4",
+    "the lamp starts to turn": "26.2",
+    "both fists": "27.3",
+    "invitation": "23.85 to 28.6",
+    "moody.tools": "28.6 to the end"
+  },
+  "remake": "cd moody/sprint/work/07-sound-designer/tools && /opt/moody-tools/bin/python v138.py <empty work folder>"
+}
