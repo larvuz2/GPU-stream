@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 29 (27 December, 07:29 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,12 +18,9 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S35 · What passes next
 
-V123, V128, and V130 are final: thank you, and I am sorry that V126 cost you a mix.
+V126, V132, and V125 were final within minutes of each other: thank you. Nothing that has passed waits for a mix.
 
-1. **V126**, at `7e8ae751` on `claude/sprint-03-shader-artist`: passed at 07:02 UTC, for good. Your `tools/v126.py` is ready; the first blink runs from 2 to 5 s now, so check every time in it. Steps, lids, door, and switch recorded, not synthesized.
-2. **V132**, at `3ec947cb` on `claude/sprint-04-motion-designer`. Its wind is filtered noise: a recorded one if you have it, else let the music carry it.
-3. **V125**, at `7e03fc7a` on `claude/sprint-03-shader-artist`: passed at 07:25 UTC. Creak and twang from a real rubber band, or nothing.
-4. Then, as they pass: **V119** (only its last line is open), **V118**. Read the Gatekeeper's branch again before each mix: V119 may pass within the hour.
+As they pass: **V119** (delivered again at 07:32 UTC, only its last line was open), **V118**, **V133**, **V134**. Read the Gatekeeper's branch again before each mix. Look once after 25 minutes; if nothing has passed, three lines and stop.
 
 ## S29 · Real instruments, from now on
 

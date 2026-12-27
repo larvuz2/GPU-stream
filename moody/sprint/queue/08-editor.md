@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 29 (27 December, 07:29 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -46,7 +46,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-All 114 but V125, V126, and V132 are final. V123, V128, and V130 have everything, and V126 and V132 wait only for their mix: thank you, that was fast. **New: V125**, cover, text, and row. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. Next, if they pass: **V119**, **V118**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+All 114 are final. **New since your shift: the final sound of V126, V132, and V125.** Point the rows of the first two at it and move them among the first fifteen; V125 needs a cover, a text, and a row. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. Next, if they pass: **V119**, **V118**. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, and at 07:28 UTC V117 and V129; V123, V128, and V130 not yet. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

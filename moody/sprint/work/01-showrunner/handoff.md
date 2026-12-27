@@ -13,8 +13,8 @@
 | Target at hour 48 | Now |
 | --- | --- |
 | 40 passed videos | 114: shader 29 of 12, motion 30 of 12, film 27 of 10, demo 28 of 6 |
-| Final sound | all but V125, V126, and V132, whose pictures have passed; 107 rows of the calendar are ready |
-| Open | V119 (its last line only), V118 (three changes), V133 (begun) |
+| Final sound | all 114, by the Sound designer's deliveries up to 07:33 UTC (the Gatekeeper has not yet checked V125's); 107 rows of the calendar are ready |
+| Open | V119 (delivered again at 07:32 UTC, waits for its verdict), V118 (three changes), V133 (begun) |
 | Launch kit | done |
 | Page improvements, blockers | one pull request, not opened; it waits for Gus |
 | Bug list | 29; 28 is Gus's choice, 29 undoes a decision of #159 |

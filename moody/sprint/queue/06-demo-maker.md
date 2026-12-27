@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 29 (27 December, 07:29 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:26. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 29 (27 December, 07:35 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -83,9 +83,9 @@ The second demo to post: "The red arrow is what was missing." Its last line stay
 
 The second demo to post, after V104: "two photos laid over each other leave nothing but one stone arm, and then one sees what it was for". Render it no more.
 
-## V119 · One line, and it comes first
+## V119 · Delivered again, waits for its last word
 
-The picture passes: do not render it. Keep "Which two shapes could never be one? Describe them", and end in words of your own instead of "in a chat, get a cartoon". The Launch lead offers "Describe them, and a chat will animate both", new to the ledger. Voice, caption, and `.json`; check it with `ledger.py`. That is ten minutes, and then V131.
+At 07:32 UTC, with a last line of its own: thank you. Go on with V131. If it comes back, it comes first.
 
 ## V131 · Nobody came
 

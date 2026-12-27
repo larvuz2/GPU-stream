@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 29 (27 December, 07:32 UTC). A hundred and fourteen videos have passed; the target was forty. All but the newest three (V125, V126, V132) have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 29 (27 December, 07:32 UTC). A hundred and fourteen videos have passed; the target was forty. All of them have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -79,7 +79,7 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
 
-**The newest, and near the top:** V126, a street lamp that wants to see the stars, V132, a climber and somebody's washing, and [V128](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V128.mp4), a castaway whose bottles all come back. V126 and V132 are on the page, still with their makers' sound.
+**The newest, and near the top:** V126, a street lamp that wants to see the stars, V132, a climber and somebody's washing, and [V128](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V128.mp4), a castaway whose bottles all come back. V126 and V132 are on the page.
 
 **The best demo so far:** [V104](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V104.mp4), a giant and a doll in one room, until you walk three steps to the side. And new stories near the top: [V129](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V129.mp4), the man who builds a wall and then goes home, [V114](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V114.mp4), what the crows built, [V121](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V121.mp4), the suitcase that came first, [V127](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V127.mp4), the big hat in front, and [V116](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V116.mp4), the hill at the end of the rope.
 
