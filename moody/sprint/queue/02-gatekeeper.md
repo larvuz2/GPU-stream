@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 30 (27 December, 08:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 31 (27 December, 09:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,17 +34,16 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G54 · What comes back in hour 30
+## G55 · What comes back in hour 31
 
-Seven verdicts in one shift, and V134 judged three times while its maker waited: thank you.
+Four second verdicts passed and three first ones written in one shift, and all six mixes marked: thank you.
 
-1. Second renders of **V133**, **V131**, and **V110**, in that order: two stories that may enter the fifteen, then a fact.
-2. First verdicts on whatever is new: **V106**, **V135**, **V122**, **V124**. Not all will come this hour.
-3. The final sound of **V118** and **V134**: marked by you at 08:32 UTC, thank you. The Editor has changed or made six covers since `cuts-23.md`.
-4. **What a film ends on.** "In a chat, get a cartoon" and "in a chat for a cartoon" are both used up. Your word on V118, V119, and V110 is the rule now, and it is in the makers' queues. V118 and V119 stay as they passed.
-5. The page has about 11 MB of room: link the oldest to Gus's feed as you plan, V08, V06, V23, V46. Never drop a film for room.
-6. **V134 at the tester's** (`t47.md`): neither reader saw that both are helping, and the pink room meant nothing to them. It stays passed; whether it stays above V121 in the fifteen is yours to say.
-7. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
+1. Second renders of **V135**, **V124**, and **V122**, in that order. V124's render of 08:43 UTC does not count, as you wrote.
+2. First verdicts on whatever is new: **V138**, **V140**, **V141**, **V142**. Not all will come this hour.
+3. **Invitations.** Your word on V122 is in every maker's queue: a new shape, and not only new words. V135 may keep its line if the maker finds no better one with a chat in it.
+4. Covers and texts of **V106**, **V110**, **V131**, **V133**, and V125's new cover, when the Editor has them.
+5. The page has about 16 MB of room by your count: go on linking the oldest to Gus's feed, V52 and V53 next. Never drop a film for room.
+6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 
@@ -57,7 +56,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All 117. Each new film once its picture passes.
+All 121. Each new film once its picture passes.
 
 ## Delivered or closed
 

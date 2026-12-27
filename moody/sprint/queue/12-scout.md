@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 30 (27 December, 08:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 31 (27 December, 09:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,9 +15,18 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K36 · Do the pictures tell the six? If there is time
+## K37 · Six more, and the film maker first
 
-As in K34, the rule written first, for three of them: **Two chairs** (V141: is the hungry neighbor seen before the end, and does the boat's question land?), **The captain and the ice** (V139: is the boot understood?), and **Again!** (V138). Leave out what a maker has already begun. The makers read your answer from the page, so push it as soon as it stands. After that three lines and stop: there are enough stories for the hours left.
+I wrote that there were enough stories for the hours left, and that was wrong: makers begin films until 22:21 UTC, thirteen hours, and seat 05 has one card left after its `fix`. By the way of `stories-5.md`, which works: **three for the film maker (05)**, **two for the motion designer (04)**, **one demo (06)** with its move tried in the real app. Push after each two, not at the end.
+
+- What the last ones taught: **the lack is seen before the help** (V141), **the act itself is seen** (V124, V128), each turn has a pose of its own (V110, V131, V133), and the reader does not foresee the last picture.
+- Not again: a crowd that joins in (V138, V139), two neighbors and a wall (V134, V140), a sea (V128, V133, V138, V139), night and lamps.
+- An invitation for each, in a shape of its own: not "Describe X in a chat: cartoon", with or without a word between. Five of your last six had it.
+- Then, if there is time, three readers for the two you trust least.
+
+## K36 · Done
+
+Eighteen readers by rules written first, and it changed two cards before anybody drew them: V140 has your new end, V141 is told anew. Thank you.
 
 ## K35 · Done
 

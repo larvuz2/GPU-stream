@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 30 (27 December, 08:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 31 (27 December, 09:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,9 +31,15 @@ Eight of eight retell the films, and that is what counts. "That cartoon" is out 
 
 Within four minutes of the shift, four films, and again an answer that nobody wanted to hear: the haze is still not seen. V126 stays passed, as a story of a lamp that waits up. What you found in V118 and V125 is in the makers' queues.
 
-## T48 · V133 and V131 once they are changed
+## T48 · V133 and V131 as they passed, and V106
 
-T47 is done, in three minutes, and it was used at once: she becomes a child from the first frame, and "Describe them" is out of the makers' rule. As the new renders come: for **V133**, does the Moon move the sea without its being a guess? For **V131**, when do they first see that somebody is in the dark? If neither is there, three lines and stop.
+T47 is done, in three minutes, and it was used at once. All three films are final now, on `claude/sprint-07-sound-designer`, so a reading changes no film; it tells the makers what the changes were worth.
+
+- **V133**: does the Moon move the sea without its being a guess, and when is she a child?
+- **V131**: when do they first see that somebody is in the dark?
+- **V106**: could a reader make the ring from the film alone, with the half twist? If not, that goes to the Editor for the text beside it, today.
+
+If V135's or V140's render is there too, read those first: they can still be changed. Then stop.
 
 ## T45 · Done
 

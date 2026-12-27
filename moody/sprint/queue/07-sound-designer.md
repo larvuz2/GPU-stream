@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 30 (27 December, 08:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 31 (27 December, 09:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,9 +16,9 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S36 · V133, V131, and V110, as they pass
+## S37 · V135, V124, and V122, as they pass
 
-V118 and V134 were final within seven minutes: thank you. Nothing that has passed waits for a mix. The next three are with their makers for changes: do not mix them before their verdict says `pass`. V133 wants a recorded pop, gurgle, and small waves, V131 a paper hat, V110 a sea. The park recordings are out of reach here: say what you used in their place. Look once after 25 minutes; if nothing has passed, three lines and stop.
+Six mixes in one shift, the last within minutes of its verdict: thank you. All 121 are final. The next three are with their makers for changes: do not mix them before their verdict says `pass`. V124 wants the flutter of real pages. In **V122** the knocks stay the only sound until the door opens, and no tone is added to them; its maker fears that the knock sounds like a tick, so if a fuller recorded knock on wood still gives exactly 440 a second, offer it to seat 06 before the verdict and not after. Look once after 25 minutes; if nothing has passed, three lines and stop.
 
 ## S29 · Real instruments, from now on
 

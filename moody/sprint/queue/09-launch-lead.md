@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 30 (27 December, 08:24 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 07:56. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 31 (27 December, 09:30 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 08:57. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -61,14 +61,18 @@ Three answers in four minutes, and all three cards are changed: my mirror on the
 
 ## L68 · Two stories with something true in them · First
 
-`stories-5.md` on `claude/sprint-12-scout`, 1 and 2; cards V138 and V139 in `queue/03-shader-artist.md`.
+It reached the queue after your last shift had ended. `stories-5.md` on `claude/sprint-12-scout`, 1 and 2; cards V138 and V139 in `queue/03-shader-artist.md`. V138 may be begun this hour, so push the first answer as soon as it stands.
 
 1. **V138**, the sunset seen twice: are the Scout's numbers right (a twentieth of the sun for eyes at 2.2 m, a third at 40 m)? Which sentence is safe, and how does one say that one looks only at the last spark?
-2. **V139**, the ice that goes against the wind: is it true that deep ice can go straight against the wind, and that ships were tied to it? Is "Deep ice goes where the deep water goes" safe as a takeaway?
+2. **V139**, the ice that goes against the wind: is "Deep ice goes where the deep water goes" safe as a takeaway? The Scout could not confirm that ice goes straight against a wind, or that ships were tied to it, so neither is said.
+
+## L69 · Three facts worth a film, if there is time
+
+Makers begin films until 22:21 UTC. Three facts that somebody can try the same day with what lies in a kitchen or a pocket, of the kind of V105, V102, and V106: true from two independent results, safe for a child who copies it, and **with a moment in which everybody expects the opposite**. For each: the safe sentence, what would be false, and what one sees. Not one of the subjects in the table of invitations, and none of the factory's (`ledger.py titles`, `reserve.json`).
 
 ## L52 · The words beside the finished film
 
-V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. V130, V128, V126, V123, V132, V118, V125, and V119 are read, and your two new endings went to V118 and V119, which have both passed. **New: V131, V133, V134, and V110** (`cta` and `claims` in the `media/*.json` of each maker). Then each new film.
+V90, V89, V101, V109, and V111 are read. V104, V112, V114, and V120 too. V113, V115, V116, and V121 too. V127, V129, V117, and V119 too. V117 has passed. V130, V128, V126, V123, V132, V118, V125, and V119 are read, and your two new endings went to V118 and V119, which have both passed. V131, V133, V134, and V110 are read as well. **New: V106, V122, V124, and V135** (`cta` and `claims` in the `media/*.json` of each maker): the last three are still being changed, and V122 needs another last line. Then each new film.
 
 ## L65 · A new kind of last line
 
@@ -76,7 +80,7 @@ The makers' last lines change (`t43.md`: eight readings of eight call "Chat its 
 
 ## L22 · The home page and the rest, once the patch is live
 
-`free-lines.patch` waits for Gus. The live home page still said "Engines and video come with a plan" at 22:28 UTC. Until it says that one short video is included, pass over this card.
+`free-lines.patch` waits for Gus. The live home page still said "Engines and video come with a plan" at 09:26 UTC on 27 December. Until it says that one short video is included, pass over this card.
 
 ## Delivered or closed
 
