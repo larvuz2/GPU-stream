@@ -2552,4 +2552,118 @@ Headline: The map tore. Which way?
 > ¿Quién hizo que tu familia se perdiera? Describe ese viaje en un chat de moody.tools y que se vuelva caricatura.  
 > (El video está en inglés.)  
 
-Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out the pebbles, which are the answer. The method's source was read only as search summaries, and nobody has tried it outdoors: open a source before posting. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+Check: Passed; its sound is final. The text and cover leave out the pebbles, which are the answer. The method's source was read only as search summaries, and nobody has tried it outdoors: open a source before posting. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+
+## V144 · The sculptor who wanted a giant
+
+Headline: Can he finish his giant?
+
+**English** (Shorts title: The sculptor who wanted a giant)
+
+> He set out to carve a giant.  
+> The wind kept pulling his coat over his eyes. Watch what he is left with.  
+> Ruined your day with a tiny snag? Describe that mess in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: El escultor que quería un gigante)
+
+> Se puso a tallar un gigante.  
+> El viento le echaba el abrigo sobre los ojos. Mira con qué se queda.  
+> ¿Algo chiquito te arruinó el día? Cuenta ese lío en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is final. The text and cover leave out the button, which is the answer. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V139 · The captain and the ice
+
+Headline: Why is he going backward?
+
+**English** (Shorts title: The captain and the ice)
+
+> Full sail, and his ship goes backward.  
+> A penguin on a lump of ice has no sail at all, and passes him going the other way.  
+> Ever had a lucky tow? Describe that trip in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: El capitán y el hielo)
+
+> Las velas llenas, y su barco va en reversa.  
+> Un pingüino sobre un trozo de hielo, sin vela, lo pasa en sentido contrario.  
+> ¿Alguna vez te remolcaron de pura suerte? Cuenta ese viaje en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out the deep water and the fleet, which are the answers. The line about big icebergs rests on a search summary: open a source before posting. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V145 · One of these two eggs is still going
+
+Headline: Stop both. Which goes on?
+
+**English** (Shorts title: One of these two eggs is still going)
+
+> Spin two eggs. Stop them both, then let go.  
+> Use a plate with a rim, let the boiled egg cool, and wash your hands after the raw one.  
+> What was on your breakfast plate? Describe it in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: Uno de estos dos huevos sigue girando)
+
+> Haz girar dos huevos. Frénalos y suéltalos.  
+> Usa un plato con orilla, deja enfriar el huevo cocido y lávate las manos después del crudo.  
+> ¿Qué había hoy en tu plato del desayuno? Descríbelo en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover do not say which egg goes on. Nobody has tried it with two eggs, and the sources were read only as search results: try it and open a source before posting. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V155 · The little man in the plan
+
+Headline: Why is he always alone?
+
+**English** (Shorts title: The little man in the plan)
+
+> The little man in a building plan is always alone.  
+> So he gets copied. Six of him, and all he sees is backs.  
+> What is your dream house? Describe it in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: El hombrecito del plano)
+
+> El hombrecito de un plano siempre está solo.  
+> Así que lo copian. Seis de él, y solo ve espaldas.  
+> ¿Cómo es la casa de tus sueños? Descríbela en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out Mirror, which is the answer. The commands in CADCraft were sent by script: never say Moody's agent did it. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V157 · The balloon man who could not land
+
+Headline: How will he get down?
+
+**English** (Shorts title: The balloon man who could not land)
+
+> Four balloons, and he cannot come down.  
+> Every floor, somebody wants one.  
+> Ever got carried away? Describe that tale in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: El hombre de los globos que no podía bajar)
+
+> Cuatro globos, y no puede bajar.  
+> En cada piso, alguien quiere uno.  
+> ¿Alguna vez te dejaste llevar? Cuenta esa historia en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text and cover leave out who rises at the end. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
+
+## V158 · The two beans that kept missing each other
+
+Headline: Who wins, her or the bean?
+
+**English** (Shorts title: The two beans that kept missing each other)
+
+> She stares at a bean. The bean wins.  
+> So she makes an hour and a half of film a thousand times as fast.  
+> Got a lazy plant? Describe its habits in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: Los dos frijoles que no se alcanzaban)
+
+> Ella se le queda viendo a un frijol. Gana el frijol.  
+> Así que pone una hora y media de video mil veces más rápido.  
+> ¿Tienes una planta floja? Cuenta sus mañas en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The beans are drawn, not filmed. The speed change in FilmCraft was made by script: never say Moody's agent did it, nor that real beans look for each other. Read against the `.json`, the Gatekeeper's verdict, and a frame every two seconds. No page was opened, and the invitation was not tried.
