@@ -1,0 +1,28 @@
+{
+ "card": "V145",
+ "title": "One of these two eggs is still going",
+ "style": "paper theater",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you can tell a hard-boiled egg from a raw one without cracking either.",
+ "claims": [
+  {
+   "text": "Spin an egg, stop its shell with a finger, and lift at once: a raw egg turns again because its inside was still moving, and a hard-boiled one stays stopped.",
+   "source": "https://www.jpl.nasa.gov/edu/teach/activity/planetary-egg-wobble-and-newtons-first-law/ and https://physics.montana.edu/demonstrations/apparatus/1_mechanics/demos/spintheegg.html (as the Launch lead's L69 and L70 cite them, from search results; no page was opened and nobody has tried it)"
+  }
+ ],
+ "note_for_the_post": "Use a plate with a rim, let the boiled egg cool, and wash your hands after the raw one.",
+ "cta": {
+  "angle": "question",
+  "words": "What was on your breakfast plate? Type the menu in a chat; a toast ballet opens.",
+  "at": 18.0
+ },
+ "credits": [
+  "Voice: Kokoro (af_bella)",
+  "Music: pizzicato, accordion, clarinet, celesta, harp, and bassoon of MuseScore General (MIT), played by band.py",
+  "Objects: Sonic Pi samples (CC0)",
+  "Lettering: Arvo (OFL)"
+ ],
+ "seconds": 25.3,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V145"
+}
