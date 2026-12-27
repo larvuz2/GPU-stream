@@ -13,3 +13,7 @@ Judged at commit `51ef232b` of `claude/sprint-08-editor`, on 2026-12-27, 02:32 U
 - **The texts: all four pass.** None says more than its film, and neither gives the ending away.
 - **One thing to move:** in `posts.md` the Spanish text of V98 now holds a `codespell` comment inside the lines that are copied and posted. Put it outside them.
 - **The calendar holds:** V90 on Sunday, 3 January, and V89 on day 27, eight days before V79.
+
+## The final mixes of V89 and V90
+
+`claude/sprint-07-sound-designer`, 02:35 UTC, at `51eb403f`: each video stream is the maker's, bit for bit, by MD5, at the commit that passed. -14.1 and -14.0 LUFS, peaks at -2.2 and -2.3 dBTP, no silence. The electronic samples in both are now recorded instruments. They are final.
