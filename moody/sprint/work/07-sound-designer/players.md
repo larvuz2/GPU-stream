@@ -110,3 +110,15 @@ Pizzicato is in V90 and V89 both: **for the next films** do not take it. Free: f
 | V114 | the maker's score of nine players; a recorded crow | 14 dB, 0 of 22 | final |
 
 Free for the next films: accordion, oboe, viola, dulcimer, banjo.
+
+## Added in shift 27
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V121 | the maker's score; a tom as the belt, a vibraphone chime | 14 dB, 1 of 21 (6 dB at 7.0 s) | final |
+| V116 | the maker's marimba, nylon guitar, cello, and vibraphone | 14 dB, 0 of 20 | final |
+| V120 | the maker's vibraphone, nylon guitar, marimba, and cello | 14 dB, 1 of 33 (5 dB at 15.0 s) | final |
+| V112 | banjo, upright bass, dulcimer, oboe, viola, clarinet (the duck) | 13 dB, 0 of 38 | final |
+| V113 | harp, viola, cello, flute, timpani | 13 dB, 0 of 36 | final |
+
+Free for the next films: accordion, english horn, recorder, koto.
