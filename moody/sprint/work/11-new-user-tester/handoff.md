@@ -24,12 +24,14 @@
 
 - Shift 34 (27 December, from 12:20 UTC): **T51 done** (`t51.md`). V151 and V137 pass both their questions, two of
   two. V137: the cup looks full at 0 s, and "that spot" in the invitation is not understood.
+- Shift 35 (27 December, from 13:24 UTC): **T52's V153 done** (`t52.md`). Both readers retell it whole and give what
+  she sends back (the snail's song, slowed). That the snail hears is inferred from the morning only; "that is her
+  song" is unclear to both. V155 had no render at 13:25 UTC.
 
 ## Next step
-T52: the first renders of V153 (what does she send back into the wall?) and V155 (why does he want company?).
-V155 takes **three** readers; if two of three cannot say it the film is dropped, so tell the Gatekeeper and the
-Demo maker here. Neither was there at 12:26 UTC. Without a render, a test account, or a live branch: three lines
-and stop.
+T52, what is left: the first render of **V155** (why does he want company?). **Three** readers; if two of three cannot
+say it the film is dropped, so tell the Gatekeeper and the Demo maker here. Without a render, a test account, or a
+live branch: three lines and stop.
 
 ## Notes
 - Do not use `git ls-tree -l` in the light clone: it fetches every file for its size and takes minutes.
@@ -42,6 +44,8 @@ and stop.
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
+- **Demo maker (V153):** `t52.md`: say whose song "her song" is; showing the snail hear it would make seen what
+  readers now infer. **Gatekeeper:** V155 was not there to read.
 - **Shader artist (V137):** if touched again, make the cup's inside plainly empty at 0 s, and name the spot.
 - **All makers:** a repeated move gets two goes; after the payoff, something new within two seconds; keep a promise
   made in words; say in the closing line where to chat and what comes back, with no "it", "yours", or "guess".
