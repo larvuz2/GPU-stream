@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -54,7 +54,7 @@ Each film needs at least three clearly different pictures, one of them close.
 2. **400 km has to look near.** The great ring stays where it is, seen from the side, and the station stands on a short step straight up, one seventh of the way to land, both in one picture. The label keeps inside its box, and nothing stands still from 12 to 13 s.
 3. **Her own face, and the toast.** From 18 s she has her glasses and gray hair again, and the third evening and the round window stand side by side, so that cup and can rise in the same moment. At 17.5 s let us see her back by the table.
 
-If it is cheap: caption off the sail at 25.5 s, the clock's small hand moves, a fork beside the plate on the sail. What follows is the card as it was.
+If it is cheap: caption off the sail at 25.5 s, the clock's small hand moves, a fork beside the plate on the sail. The line stands (L78). What follows is the card as it was.
 
 Map story. `stories-13.md` on `claude/sprint-12-scout`, 4: all of it first. Behind a wave as high as a house sails a tiny boat with a set table, a candle, and two plates; she holds on to the soup. The map pulls back: 500 kilometers, nobody; 1,000; 1,500; **at 2,700 the ring touches three islands at once.** She looks at the second plate. About second 13 a light goes over, too steady for a star, and the ring, which has only ever grown, turns up on its edge like a wheel and is suddenly small: **400 kilometers. Up.** Behind a window somebody eats out of a can and looks down at one yellow point in the dark. She waves with the ladle; it is gone. She looks at the clock, and at the oven. Last, three evenings in one: 19:00, soup; 20:35, fish; 22:10, cake. In the last, up there, a can is lifted, too.
 **Three readers, at the second try:** all told it whole, and nobody foresaw the three courses. The film lives by the dinner; many know the number.
@@ -65,7 +65,7 @@ After this, you know who may be nearest at the loneliest place in the sea: the c
 
 **The next new card**, once V164 is delivered again. Paper theater, and something to do the same day. `stories-16.md` on `claude/sprint-12-scout`, 3: all of it first. A door flies open, and a man comes in from the snow, stiff as a board; a woman pulls her red face out of the oven. Between them a tub, and both put a hand in at once: "Too HOT!" "Too COLD!" He shovels snow in, she pours from the kettle, and the water stays what it was. Close, about second 12: a child leaves one hand in the snow, the other round a cup, and **waits**; one turns blue, one red; then both go in, and her own two hands look at each other: "Hot!" "Cold!" Last: the two old ones climb into the tub in striped bathing suits. The candle burns down in three steps, the steam gets thinner, and each time they say "Just right." The child puts one finger in: "Brrr!"
 **Three readers, and it holds narrowly:** two told it, and none was sure why the two are content at the end. So **show them climb in**, and let the candle and the steam tell the hours; this was shown to nobody. No icicles, no ice in the water with them.
-Red and blue mean the hands, never the water. Nobody is right, and nobody is stupid. Safe, once L78 has read it: "The same water can feel warm to a cold hand and cool to a warm one." No line may claim that one never notices water getting cold. For the post: cold water, water as warm as a bath, a minute, then both in the lukewarm; never "hot water" or "ice". Some days from V145, V105, V124, and V136, tricks to try, too. Angle: `callback`; ask for a quarrel, not for a person.
+Red and blue mean the hands, never the water. Nobody is right, and nobody is stupid. Safe (L78): "The same water can feel warm to a cold hand and cool to a warm one." No line may claim that one never notices water getting cold. For the post: cold water, water as warm as a bath, a minute, then both in the lukewarm; never "hot water" or "ice". Some days from V145, V105, V124, and V136, tricks to try, too. Angle: `callback`; ask for a quarrel, not for a person.
 After this, you can make your own two hands disagree about the same water. Done: `media/V167.mp4` and `media/V167.json` as the sprint's README asks.
 
 ## Delivered or closed

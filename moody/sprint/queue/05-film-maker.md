@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -57,7 +57,7 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 2. **The mitten keeps one size**, 20 to 22 s: a berry in his hand at first, at the end as large as his chest, in both arms. At 18.5 s he finds it at his own feet, far from the lights, not on a roof.
 3. **He comes back large**, 24.4 s: let the new snow fall and lie on the mountain for a second, since neither reader knew why he is large again (`t55.md`); then he rises from behind the hill at his full size, mittens first, the girl last.
 
-If it is cheap: the girl is uncovered by the opening door at 14.1 s, and the needles get one second, taken from the first shot. What follows is the card as it was.
+If the line is spoken again, the Launch lead offers one that does not promise to find who made a real track: "Ever found odd tracks? Describe the tracks in a chat; a cartoon imagines who made them." (`facts.md`, L78). If it is cheap: the girl is uncovered by the opening door at 14.1 s, and the needles get one second, taken from the first shot. What follows is the card as it was.
 
 Code film, almost without words. `stories-13.md` on `claude/sprint-12-scout`, 1: all of it first. In the morning a footprint as large as a cart lies in the village square. With pitchforks and a trembling lantern they follow the trail, and with every step the feet get smaller, and the water beside them more. The men get braver with every size. At the last door the print is like a thumb; four large men bend over it, and **the door opens from the inside.** A girl with one mitten; on the floor a puddle, and in it the other one. She looks at the puddle, and up at the mountain, and we see it once: a giant of snow finds a red thing as small as a berry, and sets out toward the warm lights. Last: the first snow of the next winter, and behind the hill he looks at his hands: two red mittens, each as large as a house. In one of them the girl is asleep.
 **Three readers:** all told it whole. They knew after four pictures that it melts, but not why it came, nor the end. So: large flakes for one whole second before he is seen again; she wears the other mitten from the moment the door opens; and the needles are seen at work once, close.

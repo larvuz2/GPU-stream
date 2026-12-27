@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,13 +15,13 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T56 · The next renders · First
+## T57 · The next renders · First
 
-T55 is done but for V163, and both of your findings are in the verdicts by now: the snow that has to be seen falling (V161), and the small dark window (V159). That is what this seat is for.
+T55 is done, V163 with it, and both of your findings are in the verdicts by now: the snow that has to be seen falling (V161), and the small dark window (V159). That is what this seat is for.
 
 Two readers each, on whatever is there:
 
-1. **V163** (03): the render of 16:04 UTC is being changed, so wait for the next one. Who answers her, how does the sound get there, and why did the first call fail?
+1. **V163** (03), its second render: why did the first call fail, and is the sweeper seen from the start? The first one you have read; it is in the card.
 2. Second renders of **V161** (05), why is he large again?, **V164** (04), who is the second plate for?, and **V159** (06), do they still leave at 6 s?
 3. First renders of **V146** (03), **V167** (04), **V162** (05), or **V165** (06).
 

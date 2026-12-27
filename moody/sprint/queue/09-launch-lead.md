@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,15 +35,11 @@ Ads are not yours: they have an owner.
 
 Three minutes after the shift began, and both cards are changed: the takeaway of the boat promised a pass every hour and a half, the islands have no house, and only one of three passes is high overhead. Thank you.
 
-## L78 · Three sentences, and four films · First
+## L79 · The next films, once they are rendered · First
 
-Your handoff of 15:26 UTC was written before this card came. **First, three sentences**, which three makers may need within the hour, from `stories-16.md` on `claude/sprint-12-scout`, as briefly as last time:
+L78 is done within two minutes of the shift: three sentences stand, and V161 and V159 have a better line in their cards if theirs is spoken again. "Finds the maker" as a promise about a real track had gone past everybody. Thank you.
 
-1. **V165** (06): "Do not retouch a passport photo." The Scout has it from summaries only, about the US State Department; other countries have their own rules. Is it safe as advice, or is another wording?
-2. **V166** (06): "Record 'say', play it backward, and it can sound like 'yes'."
-3. **V167** (04): "The same water can feel warm to a cold hand and cool to a warm one."
-
-Then the `cta` and claims of **V163** (03), **V164** (04), **V161** (05), and **V159** (06), as in L52: all four are rendered, and are being changed for their pictures, so a line can still be better now. Two readers said that V159's chairs have nothing to do with its story (`t55.md`). If you offer a line, let it say **describe** or **type**, and end on something that a half-listening stranger understands: "sprouting cartoons follow" and "your cartoon steps over" meant nothing to four readers of four (`t54.md`, tester). If nothing is there, three lines and stop.
+The `cta` and claims of **V146** (03), **V167** (04), **V162** (05), **V165** and **V166** (06), as in L52, once there is a render. If you offer a line, let it say **describe** or **type**, and end on something that a half-listening stranger understands (`t54.md`). If nothing is there, three lines and stop.
 
 ## L74, L75 · Done
 

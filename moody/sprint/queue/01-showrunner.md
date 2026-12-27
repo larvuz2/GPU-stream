@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -28,7 +28,7 @@ A hundred and forty-seven have passed. From here on only films that could enter 
 
 ## C09 · Gus's word on endings and sound
 
-18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Sixty-seven films made under it have passed. **Changed at 04:27 UTC**: the newest lines, "chat it into a cartoon", were unclear in eight readings of eight (T43), so the rule now asks for a plain sentence, and K33 has tried it: what to do is clear to 32 readers of 32, where the chat is still is not. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40); saying it made no difference (T41).
+18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Seventy-seven films with such a line have passed. **Changed at 04:27 UTC**: the newest lines, "chat it into a cartoon", were unclear in eight readings of eight (T43), so the rule now asks for a plain sentence, and K33 has tried it: what to do is clear to 32 readers of 32, where the chat is still is not. Nobody follows the invitations among the machine readers, and where the address stands makes no difference that they show (K29). The page behind them does not say that it is the chat (T40); saying it made no difference (T41).
 
 ## C07 · After Gus answers
 

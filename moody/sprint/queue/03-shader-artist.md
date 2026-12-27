@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 38 (27 December, 16:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 38 (27 December, 16:26 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -56,7 +56,7 @@ dissolve, for a loop.
 2. **The call that fails**, 4.4 to 5.2 s: at the height of her face, as bright and thick as the whisper later, and she **snatches it out of the air** and puts it out in her fist. That fills 6 to 8 s too.
 3. **The last picture**, from 25.2 s: no black disc. The high view of 11.5 to 15 s, or nearer, so that Rosa's laughing face is seen.
 
-If it is cheap: the sweeper tilts his head and smiles as the lights run over him at 11.5 to 15 s. Then one knows why it is he who answers. What follows is the card as it was.
+If it is cheap: the sweeper tilts his head and smiles as the lights run over him at 11.5 to 15 s. Then one knows why it is he who answers. **`t56.md` (tester) says the same:** both readers got who answers, and how, but both missed that he is there from the start, and both would leave at 7 to 10 s, in the tiny wide shot. The line stands (L78). What follows is the card as it was.
 
 A computed whisper, and a story. `stories-13.md` on `claude/sprint-12-scout`, 3, and its `keys/stories-13/whisper.py`: all of it first. In a round hall a strict woman, as large as a tower, stands between two children, and nobody may speak. A boy calls across, and the sound goes straight at her: "SHH!" About second 8 he complains to the stone instead, and **small lights run off along the wall**, seen from above, past everybody, to a girl who lifts her head and laughs. Close, about second 18: evening, the hall is empty, and she lays her own hand on the wall. "...hello?" The lights go round once more. At the far end stands the old man with the broom, his ear on the stone: **"Hello, Rosa."** In the middle, where she stood, the children hear nothing.
 **Three readers, at the second try:** all told it whole, and nobody foresaw who answers. Who he is to her is never said: at the start he looks up when she comes in, and she does not see it. **Hold her face when she is answered.**
