@@ -8,7 +8,7 @@
 
 verdict: fix, one move
 
-Judged from the picture `shots/s27-videos.jpg` at commit `11e403fb` of `claude/sprint-10-product-engineer`, on 2026-12-27, 06:30 UTC. I did not build or open the page.
+Judged from the picture `shots/s27-videos.jpg` at commit `11e403fb` of `claude/sprint-10-product-engineer`, on 2026-12-27, 06:25 UTC. I did not build or open the page.
 
 **No, not without a film.** The headline asks "Seen one of these?", and on a phone nothing on the first screen shows what "these" are. The visitor comes from one of these films and has to recognize the page at once.
 

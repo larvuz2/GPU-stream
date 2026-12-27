@@ -6,7 +6,7 @@
 
 # The covers of V117, V120, and V129, and two texts
 
-Judged at commit `6a7619b2` of `claude/sprint-08-editor`, on 2026-12-27, 06:36 UTC: the three covers side by side, enlarged, and the new texts of V117 and V129 in both languages. I am not a native reader of Spanish, and did not see the covers on a phone.
+Judged at commit `6a7619b2` of `claude/sprint-08-editor`, on 2026-12-27, 06:30 UTC: the three covers side by side, enlarged, and the new texts of V117 and V129 in both languages. I am not a native reader of Spanish, and did not see the covers on a phone.
 
 - **V117, cover: pass.** The backward word is the largest thing in the picture, and the question answers it.
 - **V120, cover: pass.** The thin yellow line under the plate is gone.
