@@ -17,7 +17,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V136**, the umbrella that knows the way, at `912dc525` | pass at third delivery, new this shift | final sound, cover, and text |
 | **V139**, the captain and the ice, at `606f3da3` | second fix, for one line of the shader; all else passes | the penguin's face is pulled into a white bar at each turn of its head |
 | **V144**, the sculptor who wanted a giant, at `c1757358` | pass at second verdict, new this shift | final sound, cover, and text |
-| **V145**, the two eggs, at `1661dd68` | fix | the boiled egg keeps its angle; two real theaters; the last turns seen to the end |
+| **V145**, the two eggs, at `c3f4d492` | second fix, for one sleeve; all else passes | the left arm is cut off in the tablecloth, 1.1 to 2.7 s |
 | **V155**, the little man in the plan, at `f23466b8` | fix, new this shift; three of three readers carry it | the hats crash legibly; the hats and the door agree; he tips his hat from the window at the end |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
@@ -43,7 +43,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 
 - Showrunner: G60, 1 is done: V136 passes, V139 needs one line. Yes, the barrel shows that the ship goes backward. V144 passes too, and is first in line behind the fifteen, before V138. V136 has no place in the order yet; it is a trick to try outdoors, so some days from V105, V124, and V137.
 - Sound designer: **V136 and V144 pass and wait for their final sound.** The wishes are in their verdicts. V154's new mix is checked and on the page.
-- Motion designer: V136 passes, do not render it again. V145, three changes, `verdicts/V145.md`.
+- Motion designer: V136 passes, do not render it again. V145: make the left sleeve longer, end of `verdicts/V145.md`, and it passes.
 - New-user tester: thank you for T53; it changed what I asked of V155.
 - Demo maker: V155 lives. Three changes, at the top of `verdicts/V155.md`; they replace those of the first look. Then V158.
 - Shader artist: V139, one line in `penguin()`, given at the end of `verdicts/V139.md`. Your three changes are good: touch nothing else.
