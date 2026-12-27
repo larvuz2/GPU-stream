@@ -8,7 +8,7 @@
 
 The voice is spoken by the Scout's `read_aloud.py`, taken from that seat's branch (of a light clone, if
 `SPRINT_CLONE` names one). The draft sound has no music: the voice, a desert wind, the bicycle's chain while
-the camel pedals, a whoosh at each cut, a chime at the van's picture and at the bent ray, and a slurp.
+the camel pedals, the duck's squeaks, a whoosh at each cut, a chime at the van's picture and at the bent ray, and a slurp.
 """
 
 import argparse
@@ -35,8 +35,8 @@ TEXT_X = 515
 WHITE, LIME = (255, 255, 255), (198, 255, 61)
 # When each line starts, what is said, and the caption, with `|` between its rows.
 LINES = (
-    (0.2, "Water ahead! And one very thirsty camel.", "water ahead! and one|very thirsty camel."),
-    (3.3, "He pedals, and the puddle runs away.", "he pedals, and the|puddle runs away."),
+    (0.2, "Water ahead! With a duck in it!", "water ahead!|with a duck in it!"),
+    (3.0, "He gets there. Bone dry. The water ran on.", "he gets there. bone dry.|the water ran on."),
     (6.4, "He goes faster. So does the puddle.", "he goes faster.|so does the puddle."),
     (9.5, "And look: in it, the ice cream van is upside down.", "and look: in it, the ice cream|van is upside down."),
     (13.2, "From the side: the air on a hot road is thinner.", "from the side: the air|on a hot road is thinner."),
@@ -123,15 +123,24 @@ def sound(voice: np.ndarray) -> np.ndarray:
 
     track = voice + low(random.standard_normal(n), 200) * (0.07 + 0.02 * np.sin(2 * np.pi * 0.17 * t))
     # the chain clicks with the road ridden, as the shader's pedals turn
-    ridden = 4.0 * t + 2.25 * (t - 6.4 + np.sqrt((t - 6.4) ** 2 + 0.4))
+    def idled(a: float, b: float) -> np.ndarray:
+        k = np.clip((t - a) / (b - a), 0, 1)
+        return (b - a) * (k**3 - 0.5 * k**4) + since(b)
+
+    ridden = 4.0 * (t - idled(2.6, 3.4) + idled(4.7, 5.3)) + 2.25 * (t - 6.4 + np.sqrt((t - 6.4) ** 2 + 0.4))
     click = np.mod(ridden * 1.6, 1.0)
-    riding = (t < 13.0) | ((t >= 24.0) & (t < 26.8))
+    riding = ((t < 3.1) | (t >= 4.9)) & (t < 13.0) | ((t >= 24.0) & (t < 26.8))
     track = track + 0.05 * low(random.standard_normal(n), 6) * np.exp(-click / 0.05) * riding
     for at in (9.4, 13.0, 24.0):
         track = track + low(random.standard_normal(n), 14) * 0.22 * np.exp(-(((t - at) / 0.13) ** 2))
     for at, pitch in ((10.6, 880.0), (19.0, 1046.5), (19.15, 1568.0), (26.9, 1318.5)):
         ring = np.sin(2 * np.pi * pitch * since(at)) + 0.3 * np.sin(2 * np.pi * pitch * 2.76 * since(at))
         track = track + 0.06 * ring * np.exp(-since(at) / 0.5) * (t >= at)
+    # the duck squeaks as he stops beside it
+    for at, length in ((3.45, 0.13), (3.66, 0.2)):
+        age = since(at)
+        squeak = np.sin(2 * np.pi * (900 * age + 1600 * age**2) + 0.8 * np.sin(2 * np.pi * 60 * age))
+        track = track + 0.12 * squeak * np.sin(np.pi * np.clip(age / length, 0, 1))
     slurp = low(random.standard_normal(n), 8) * (0.5 + 0.5 * np.sin(2 * np.pi * 14 * t))
     for at in (27.3, 27.9):
         track = track + 0.3 * slurp * np.exp(-(((t - at) / 0.14) ** 2))

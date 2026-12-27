@@ -39,9 +39,14 @@ void paint(inout vec3 c, vec3 ink, float d, float soft) { c = mix(c, ink, sat(0.
 
 // ---------------------------------------------------------------- where the camel is
 
-/** Meters ridden by `t`: a steady pace, then much faster, then slowing to a stop at the van. */
+/** Seconds of standstill gathered by `t` while the speed eases out over `a` to `b`. */
+float idled(float a, float b, float t) {
+    float k = sat((t - a) / (b - a));
+    return (b - a) * (k * k * k - 0.5 * k * k * k * k) + max(t - b, 0.0);
+}
+/** Meters ridden by `t`: a steady pace, a stop beside the dry duck, then on and much faster. */
 float ridden(float t) {
-    return 4.0 * t + 4.5 * 0.5 * (t - 6.4 + sqrt((t - 6.4) * (t - 6.4) + 0.4));
+    return 4.0 * (t - idled(2.6, 3.4, t) + idled(4.7, 5.3, t)) + 4.5 * 0.5 * (t - 6.4 + sqrt((t - 6.4) * (t - 6.4) + 0.4));
 }
 /** How far ahead the van is. It drives as fast as the camel rides, then stops and is caught. */
 float vanAhead(float t) { return mix(24.0, 9.6, ease(24.2, 27.2, t)); }
@@ -119,6 +124,33 @@ void roadside(inout vec3 c, vec2 p, float soft, float kind) {
     paint(c, green, d, soft);
 }
 
+/**
+ * A rubber duck as tall as a child, facing left, at its own origin on the road. It stands where the water
+ * seems to be, so from afar it floats with its picture under it, and close by it stands on dry tar.
+ */
+void duck(inout vec3 c, vec2 p, float soft) {
+    float body = smin(sdEll(p - vec2(0.06, 0.30), vec2(0.50, 0.30)), limb(p, vec2(0.30, 0.36), vec2(0.60, 0.56), 0.17, 0.02), 0.12);
+    body = max(body, 0.02 - p.y);
+    float skull = length(p - vec2(-0.20, 0.74)) - 0.27;
+    float d = smin(body, skull, 0.05);
+    paint(c, vec3(0.06, 0.02, 0.015), d - 0.035, soft);
+    float lit = sat(0.45 + dot(p - vec2(0.0, 0.45), vec2(0.6, 0.9)));
+    paint(c, mix(vec3(0.85, 0.38, 0.01), vec3(1.5, 1.05, 0.04), lit), d, soft);
+    paint(c, vec3(0.80, 0.40, 0.01), abs(sdEll(p - vec2(0.14, 0.32), vec2(0.22, 0.13))) - 0.018 + step(0.34, p.y), soft);
+    float bill = smin(sdEll(p - vec2(-0.48, 0.70), vec2(0.17, 0.065)), sdEll(p - vec2(-0.45, 0.62), vec2(0.12, 0.045)), 0.02);
+    paint(c, vec3(0.06, 0.02, 0.015), bill - 0.03, soft);
+    paint(c, vec3(0.95, 0.16, 0.01), bill, soft);
+    paint(c, vec3(0.015), length(p - vec2(-0.27, 0.82)) - 0.05, soft);
+    paint(c, vec3(1.3), length(p - vec2(-0.29, 0.84)) - 0.018, soft);
+}
+
+/** The height at which the ray of a pixel passes `z` meters ahead, straight or bent. */
+float heightAt(float z, float s, bool bent, float turn_z, float turn_y, float far_s) {
+    if (!bent) return s * z + H;
+    float u = abs(z - turn_z) * far_s / (2.0 * HOT);
+    return turn_y + 2.0 * HOT * (u + log(1.0 + exp(-2.0 * u)) - 0.693147);
+}
+
 /** What the eye at `H` sees through the pixel at `uv`. */
 vec3 road(vec2 uv, float t) {
     float s = (uv.y - HORIZON) / FOCAL;  // height gained per meter ahead
@@ -166,17 +198,21 @@ vec3 road(vec2 uv, float t) {
             X = (mod(slot, 2.0) < 0.5 ? -1.0 : 1.0) * (kind < 0.6 ? 4.7 : 6.5 + 4.0 * hash(vec2(id, 5.0)));
         }
         if (z > ground_z) continue;
-        float y = s * z + H;
-        if (bent) {
-            float u = abs(z - turn_z) * far_s / (2.0 * HOT);
-            y = turn_y + 2.0 * HOT * (u + log(1.0 + exp(-2.0 * u)) - 0.693147);
-        }
+        float y = heightAt(z, s, bent, turn_z, turn_y, far_s);
         vec2 p = vec2(sx * z - X, y + (isVan ? 0.02 * sin(t * 19.0) * (1.0 - ease(25.0, 26.0, t)) : 0.0));
         if (abs(p.x) > 2.0 || p.y > 4.4 || p.y < -0.4) continue;
         float soft = z / (FOCAL * iResolution.x) * 1.4;
         if (p.y < 0.5) c *= 1.0 - 0.45 * exp(-dot(p * vec2(0.8, 4.0), p * vec2(0.8, 4.0)));
         if (isVan) van(c, p, soft);
         else roadside(c, p, soft, kind);
+    }
+    float z = 16.8 - gone;
+    if (t < 9.0 && z > 1.5 && z < ground_z) {
+        vec2 p = vec2(sx * z - mix(0.85, 2.8, ease(5.2, 15.0, z)), heightAt(z, s, bent, turn_z, turn_y, far_s)) / 0.76;
+        if (abs(p.x) < 0.8 && p.y < 1.2 && p.y > -0.2) {
+            if (p.y < 0.3) c *= 1.0 - 0.5 * exp(-dot(p * vec2(2.0, 9.0), p * vec2(2.0, 9.0)));
+            duck(c, p, z / (FOCAL * iResolution.x) * 1.8);
+        }
     }
     return c;
 }
@@ -308,11 +344,23 @@ void camel(inout vec3 c, vec2 p, float soft, float t, float phase, float shut, f
         float y = -0.01 - 0.095 * sqrt(max(1.0 - x * x / 0.0225, 0.0)) * 0.3 - 0.02;
         paint(c, vec3(0.90, 0.62, 0.08), limb(b, vec2(x, y), vec2(x + 0.008 * sin(t * 7.0 + float(i)), y - 0.035), 0.006, 0.003), soft);
     }
-    // tail with its tuft, late behind the hips
-    float wag = 0.05 * sin(phase - 1.2);
-    vec2 root = vec2(0.0, -0.10), mid = vec2(wag * 0.5, -0.17), tip = vec2(wag, -0.225);
-    part(c, HIDE, min(limb(b, root, mid, 0.016, 0.009), limb(b, mid, tip, 0.009, 0.007)), soft, b, mid);
-    paint(c, HIDE_DARK * 0.6, limb(b, tip, tip + vec2(wag * 0.3, -0.05), 0.02, 0.003), soft);
+    // a thin tail flung up over the rump in one curve, ending in one dark tassel; it beats with the pedals
+    float wag = sin(phase - 1.2);
+    vec2 root = vec2(0.122, -0.040), bend = vec2(0.262, -0.050 + 0.012 * wag), tip = vec2(0.250 + 0.028 * wag, 0.085 + 0.012 * wag);
+    float tail = 1e4;
+    vec2 last = root;
+    for (int i = 1; i <= 8; i++) {
+        float k = float(i) / 8.0;
+        vec2 next = mix(mix(root, bend, k), mix(bend, tip, k), k);
+        tail = min(tail, limb(b, last, next, 0.015 - 0.009 * (k - 0.125), 0.015 - 0.009 * k));
+        last = next;
+    }
+    part(c, HIDE, tail, soft, b, bend);
+    vec2 along = normalize(tip - bend + vec2(0.04 * wag, 0.0)), belly = tip + 0.030 * along;
+    float tassel = smin(limb(b, tip, belly, 0.006, 0.024), limb(b, belly, tip + 0.092 * along, 0.024, 0.001), 0.008);
+    paint(c, LINE, tassel - 0.005, soft);
+    float hair = step(0.6, noise(vec2(dot(b - tip, vec2(along.y, -along.x)) * 260.0, dot(b - tip, along) * 30.0)));
+    paint(c, HIDE_DARK * (0.45 + 0.4 * hair), tassel, soft);
     // neck: from the shoulders out to the side and up, the head turned to look ahead and to the right
     vec2 h = vec2(-0.135 + 0.012 * sin(phase - 0.8), 0.335 + 0.012 * sin(phase * 2.0 - 0.9) + 0.006 * sin(t * 6.0));
     vec2 n0 = vec2(-0.07, 0.04) + vec2(sway, bob), n1 = vec2(-0.215, 0.13), n2 = h + vec2(-0.05, -0.03);
@@ -375,30 +423,26 @@ vec3 side(vec2 uv, float t) {
     paint(c, vec3(0.62, 0.34, 0.13) * (0.75 + 0.5 * grit * grit + 0.2 * noise(p * 9.0)), p.y - g, px);
     paint(c, vec3(0.045, 0.032, 0.045) * (0.8 + 0.5 * noise(vec2((p.x + scroll) * 90.0, p.y * 90.0))), max(p.y - g, g - 0.075 - p.y), px);
     paint(c, vec3(0.90, 0.58, 0.06), max(abs(p.y - g + 0.028) - 0.006, abs(fract((p.x + scroll) * 4.0) - 0.5) / 4.0 - 0.06), px);
-    // the camel's head at the left, on its neck, and the handlebar under it
-    vec2 eye = vec2(-0.228 + roll, 0.27 + 0.004 * sin(t * 6.0));
+    // the camel's head and long neck, its body beyond the edge of the picture
+    vec2 eye = vec2(-0.205 + roll, 0.27 + 0.004 * sin(t * 6.0));
     vec2 h = eye - vec2(0.022, 0.018) * 1.7;
-    vec2 chest = h + vec2(-0.09, -0.40);
-    part(c, HIDE, smin(limb(p, h + vec2(-0.08, -0.03), h + vec2(-0.17, -0.21), 0.058, 0.058), limb(p, h + vec2(-0.17, -0.21), chest, 0.058, 0.09), 0.05), px, p, h + vec2(-0.15, -0.2));
-    for (float side_ = -1.0; side_ < 2.0; side_ += 2.0) {
-        vec2 hub = vec2(chest.x + side_ * 0.095, g + 0.065);
-        paint(c, LINE, abs(length(p - hub) - 0.062) - 0.009, px);
-        float a = atan(p.y - hub.y, p.x - hub.x) + ridden(t) * 2.0;
-        paint(c, vec3(0.6), max(length(p - hub) - 0.056, abs(sin(a * 3.0)) * length(p - hub) / 3.0 - 0.002), px);
-    }
-    paint(c, vec3(0.75, 0.03, 0.03), min(sdSeg(p, vec2(chest.x - 0.095, g + 0.065), chest), sdSeg(p, vec2(chest.x + 0.095, g + 0.065), chest)) - 0.011, px);
-    part(c, HIDE, sdEll(p - chest, vec2(0.12, 0.08)), px, p, chest);
+    vec2 dip = h + vec2(-0.15, -0.23), shoulder = h + vec2(-0.36, -0.42);
+    float neck = smin(limb(p, h + vec2(-0.07, -0.03), dip, 0.064, 0.062), limb(p, dip, shoulder, 0.062, 0.14), 0.07);
+    part(c, HIDE, neck, px, p, dip);
+    paint(c, HIDE_DARK, max(neck + 0.004, -smin(limb(p, h + vec2(-0.05, -0.02), dip + vec2(0.030, 0.012), 0.064, 0.062), limb(p, dip + vec2(0.030, 0.012), shoulder + vec2(0.036, 0.018), 0.062, 0.14), 0.07)), 0.012);
     head(c, (p - h) / 1.7, px / 1.7, t, 0.0, blink, 0.0);
     // the sun, whose light it is, by way of the sky
     paint(c, vec3(1.6, 1.35, 0.8), length(p - vec2(0.33, 0.56)) - 0.05, px);
     c += vec3(1.0, 0.75, 0.35) * 0.3 * exp(-length(p - vec2(0.33, 0.56)) * 9.0);
     // one ray of sky: down at a low slant, round the bottom, up into the eye
     float slope = 1.15, soft_k = 0.07;
-    float turn = eye.x + (eye.y - g - 0.012) / slope;
+    vec2 pupil = eye + vec2(0.014, -0.006);
+    // the path's straight reach lies soft_k ln 2 under its two asymptotes, which the turn has to make up
+    float turn = pupil.x + (pupil.y - g - 0.012 + soft_k * 0.693147) / slope;
     float k = ease(16.6, 19.0, t);
     vec3 blue = vec3(0.30, 0.80, 1.4);
     if (k > 0.0) {
-        float from = 0.52, to = mix(from, eye.x + 0.03, k);
+        float from = 0.52, to = mix(from, pupil.x, k);
         float x = clamp(p.x, to, from);
         float u = (x - turn) * slope / soft_k;
         float y = g + 0.012 + soft_k * (abs(u) + log(1.0 + exp(-2.0 * abs(u))) - 0.693147);
@@ -410,13 +454,17 @@ vec3 side(vec2 uv, float t) {
         // the light itself, running toward the eye
         float bead = abs(fract((p.x + t * 0.18) * 9.0) - 0.5) / 9.0;
         paint(c, vec3(1.4), max(length(vec2(bead, d)) - 0.008, d - 0.008), px);
+        // the light arrives in the eye
+        float here = ease(18.9, 19.1, t);
+        c += blue * here * 0.5 * exp(-length(p - pupil) * 55.0);
+        paint(c, vec3(1.5), length(p - pupil) - 0.009 * here + (1.0 - here), px);
     }
     // where the eye takes it to come from: straight on, into the road, so sky lies on the tar
     float think = ease(19.0, 19.8, t);
     if (think > 0.0) {
         vec2 end = vec2(turn - 0.01, g);
-        float along = dot(p - eye, normalize(end - eye));
-        float dash = max(sdSeg(p, mix(eye, end, 0.35), mix(eye, end, 0.35 + 0.65 * think)) - 0.004, abs(fract(along * 22.0 - t) - 0.5) / 22.0 - 0.013);
+        float along = dot(p - pupil, normalize(end - pupil));
+        float dash = max(sdSeg(p, mix(pupil, end, 0.35), mix(pupil, end, 0.35 + 0.65 * think)) - 0.004, abs(fract(along * 22.0 - t) - 0.5) / 22.0 - 0.013);
         paint(c, vec3(1.3), dash, px);
         float wet = max(sdEll(p - vec2(turn + 0.10, g - 0.008), vec2(0.23 * think, 0.026)), p.y - g);
         paint(c, vec3(0.20, 0.55, 0.95) + 0.5 * step(0.62, noise(vec2((p.x + scroll) * 60.0, t * 2.0))), wet, px);
@@ -424,8 +472,8 @@ vec3 side(vec2 uv, float t) {
     // a steep look meets the tar itself
     float steep = ease(20.8, 21.5, t);
     if (steep > 0.0) {
-        vec2 hit = vec2(eye.x + (eye.y - g) / 2.6, g);
-        ray(c, p, mix(eye, hit, 0.25), hit, vec3(1.0, 0.62, 0.08), steep, px);
+        vec2 hit = vec2(pupil.x + (pupil.y - g) / 2.6, g);
+        ray(c, p, mix(pupil, hit, 0.04), hit, vec3(1.0, 0.62, 0.08), steep, px);
         float at = sat((t - 21.4) * 3.0);
         for (float a = -1.0; a < 2.0; a += 2.0) paint(c, vec3(1.0, 0.62, 0.08), sdSeg(p - hit - vec2(0.0, 0.002), vec2(-0.028, -0.028 * a), vec2(0.028, 0.028 * a)) - 0.008 * at + (1.0 - at) * 0.1, px);
     }

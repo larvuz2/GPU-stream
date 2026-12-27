@@ -1,7 +1,7 @@
 {
  "card": "V112",
  "title": "The puddle that runs away",
- "style": "Shader film: a camel on a bicycle chases the water on a desert road, every sight under the horizon traced along its path through hot air, then the bent ray seen from the side",
+ "style": "Shader film: a camel on a bicycle chases the water on a desert road past a rubber duck that floats in it and is dry when reached, every sight under the horizon traced along its path through hot air, then the bent ray seen from the side",
  "feature": "films drawn in code, made by chatting",
  "takeaway": "After this, you know that the water on a hot road is sky.",
  "cta": {
@@ -30,17 +30,19 @@
  "credits": [
   "Traced and painted with distance functions; the ray path in an exponential index is textbook optics, and no code was taken.",
   "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
-  "Wind, chain, whooshes, chimes, and slurp are synthesized in v112/make.py; no music."
+  "Wind, chain, squeaks, whooshes, chimes, and slurp are synthesized in v112/make.py; no music."
  ],
  "seconds": 30.0,
  "sound": "draft",
  "events": {
-  "pedaling, chain clicks": "0 to 13, and 24 to 26.8",
+  "pedaling, chain clicks": "0 to 3.1, 4.9 to 13, and 24 to 26.8",
+  "the duck floats in the water with its picture under it": "0 to 2.5",
+  "he brakes beside the dry duck, two squeaks": "3.0 to 4.9, squeaks at 3.45 and 3.66",
   "he speeds up": "6.4",
   "push in on the upside-down van, whoosh": "9.4",
   "chime at its picture": "10.6",
   "side view, whoosh": "13.0",
-  "the ray bends up": "16.6 to 19.0, chime at 19.0",
+  "the ray bends up": "16.6 to 19.0, chime as it reaches the eye at 19.0",
   "the steep look hits the tar": "20.8 to 21.6",
   "back to the road, whoosh": "24.0",
   "invitation": "24.2 to 27.9; moody.tools on screen from 27.4",

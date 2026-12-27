@@ -13,7 +13,7 @@
 - Always moving: pedaling legs, turning wheel, tongue, tail, sweat, road dashes, posts, shimmer at the water's edge.
 - Animal: two toes, knees that fold forward, long lashes, heavy lids, split lip; ears lag behind the head.
 - Every road picture: a ray through air whose index falls toward the tar, on its exact path, never a painted mirror.
-- Beats: chase; faster, same distance; the van upside down in the water; side view, the ray that bends up;
+- Beats: a rubber duck floats in the water; he reaches it and it stands on dry tar; faster, same distance; the van upside down in the water; side view, the ray that bends up;
   steep sight shows tar; the van stops, the camel arrives and gets its ice cream.
 
 Takeaway: after this, you know that the water on a hot road is sky.
