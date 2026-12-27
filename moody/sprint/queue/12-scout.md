@@ -15,13 +15,13 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K41 · Three more demos and facts, after K39
+## K41 · Three more demos and facts · First
 
 The demo maker has one new card left (V143), and the shader artist three, with eleven hours to go in which films may begin. Bring **two demos** told as V152 is, where each step of a real tool is a turn of the story, each tried in the real app first, and **one fact or story** for flat code drawing. No cat; not the tools of V131, V142, V143, or V152; nothing from `ledger.py titles` or `reserve.json`. Two good ones are better than three. The readers' trial comes with them, by a rule pushed first.
 
-## K39 · Three cards nobody has read, before they are drawn
+## K39 · Done
 
-As in K38: a rule pushed first, three readers each, the answers as they stand. In the order in which the makers reach them: V152 is drawn already, and the tester reads it. So: **V137**, the coin in the cup (do they see that the coin never moved, and that the water did it?); **V136**, the umbrella (does everybody see that the shadow has moved, and that the line gives east?); **V146**, the porters and the hippo (do they see that only one of them ever moves, and why?). Tell the maker in your handoff what they stumbled over; I put it into the card. If a maker has begun one, take the next.
+Nine readers, and each of the three cards is better for it: the coin has lost its waiter, the umbrella wants a reason to go east, and nobody saw why a porter is stuck. All of it is in the cards.
 
 ## K40 · Done
 

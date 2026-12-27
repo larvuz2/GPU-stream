@@ -13,9 +13,9 @@
 | Target at hour 48 | Now |
 | --- | --- |
 | 40 passed videos | 129: shader 32 of 12, motion 33 of 12, film 32 of 10, demo 32 of 6 |
-| Final sound | all but V138 and V148 (S40) |
-| Cover, text, row | all but V142, V138, and V148 (E47) |
-| Sent back, being changed | V152, three changes, all about its bears |
+| Final sound | all 129 |
+| Cover, text, row | all; V138 and V148 want their final file in the row (E48) |
+| Sent back, being changed | V152 (its bears), V149 (its flip book), V150 (alive again), three changes each |
 | Launch kit | done |
 | Page improvements, blockers | one pull request, not opened; it waits for Gus |
 | Bug list | 29; 28 is Gus's choice, 29 undoes a decision of #159 |
@@ -25,8 +25,10 @@
 
 - The queues, pushed at 11:25 UTC. New ones first: V137 (03), V151 (04), V149 (05); V152's changes, then V143 (06).
 - **V146, the porters, moved from the film maker to the shader artist**, who had two cards left.
-- **V150 gets one fair question** (K40): it was rendered before its maker saw the drop, and tells the act in words. Two of three readers must say that he jammed himself, or it stays dropped.
-- **K41** asks the Scout for two more demos and one fact: the demo maker has one new card left after V152.
+- **V150 is alive again** (K40): two of three fresh readers of the film say that he jammed himself, which was the rule set before they were asked. The motion designer finishes V151's first render first.
+- **K41** asks the Scout for two more demos and one fact: the demo maker has one new card left after V152. It had three at 11:36 UTC (a groan in the wall, a waiter, two combs), before their nine readers.
+- **K39 is in the cards** of V137, V136, and V146; T50 in V152's.
+- **V149** was delivered and sent back within the shift; its card has the three changes.
 - **V152 keeps its last line.** The Launch lead's other one ends on words that are used up (L71).
 - `for-gus.md` (V124 joins the films to try) and `styles.md` brought up to date.
 
@@ -40,11 +42,10 @@
 ## Next
 
 1. **Push the queues in the first two minutes**: the short seats end within one to eight.
-2. K40's answer: V150 back as a card with the three changes of its verdict, or closed for good.
-3. K39's readers into V137, V136, and V146; K41's demos into the demo maker's queue.
-4. The second verdict on V152; first ones on V151, V137, and V149.
-5. **`briefs/hour-36.md`, before 14:21 UTC.** Hour 30 stood at 114.
-6. No new films from 22:21 UTC on 27 December (C12).
+2. **K41's result** (`trials/stories-9/`): what holds becomes a card, demos first, for the demo maker.
+3. The second verdicts on V152, V149, and V150; first ones on V151, V137, and V147.
+4. **`briefs/hour-36.md`, before 14:21 UTC.** Hour 30 stood at 114.
+5. No new films from 22:21 UTC on 27 December (C12).
 
 A machine's local branch of this name is an old copy: `git checkout -B claude/sprint-01-showrunner origin/claude/sprint-01-showrunner`. `codespell` comes with `pip install codespell`.
 

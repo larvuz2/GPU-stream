@@ -38,8 +38,8 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 V138, V148, V150, and V152 in one shift, and two of them passed: thank you.
 
-1. The second render of **V152**, the bears. Then first verdicts on whatever is new: **V151**, **V137**, **V149**.
-2. The final sounds of **V138** and **V148**: the picture as you passed it, then the copy on the page.
+1. The second render of **V152**, the bears. Then first verdicts on whatever is new: **V151**, **V137**, **V147**.
+2. The second render of **V149**, the flip first. The final sounds of V138 and V148 are done.
 3. **V150 lives again**: two of three readers of the film say that he jammed himself (K40), so your three changes are a card now. Its line about the twig stays word for word. For the invitation, your example begins with "Tell a chat", which readers stop at (T43): the maker writes another.
 4. Covers and texts of V142, V138, and V148: done, and all pass.
 5. The page has room. Link more of the oldest only when nothing waits for a verdict.
@@ -56,7 +56,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-All but V138 and V148, which are being mixed. Each new film once its picture passes.
+All 129. Each new film once its picture passes.
 
 ## Delivered or closed
 
