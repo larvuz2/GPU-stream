@@ -314,3 +314,25 @@ One enters, V133, so V134 leaves. The order now: V27, V32, V71, V82, V68, V126, 
 ## Changed on 27 December at 10:01 UTC, once more
 
 - **V141** has its final sound and may be posted, once it has its cover and text. V140 still waits for its sound.
+
+## Changed on 27 December at 13:30 UTC (G59)
+
+Eleven films find their place: V137, V138, V142, V143, V147 to V152, and V154. I laid eight frames of ten of them, and of V105, V116, V118, V128, V129, and V132, side by side; V154 I had just judged in full. The rest of the fifteen, and the demos already placed, I did not look at again. No sound was heard.
+
+**Two enter, V149 and V151, so V118 and V132 leave.** The order now:
+
+1. V27 · 2. V32 · 3. V71 · 4. V82 · 5. V68 · 6. V126 · 7. V133 · 8. V114 · 9. **V149** (who took this picture?) · 10. V129 · 11. V128 · 12. V105 · 13. V116 · 14. **V151** (the town that was a trap) · 15. V104
+
+- **V149** has a question in its first second, gives the viewer something to do with an old album, and ends on the warmest picture of these ten.
+- **V151** has two people at war over a map, and a dog. The stranger finds out before she does, and that keeps them there.
+- V118 and V132 are as good as before. Both take their time before anything turns.
+- **Next in line:** V138, V148, V135, V140, V141, V147, V118, V132, V134, V150, V124, V106, V137, V154, V121, V48, V90, and on as before.
+- **V138**, "Again!", has the best end of all of them and is one place short: small, dark figures in its first second, and a fresh reader could not say there what she wants. It is the first to move up.
+- **V147** waits for its final sound, and **V154** too. V150 waits for its cover's one repair. The others may be posted.
+- **Keep apart:** V149 some days from V48, V61, and V119. V138 some days from V133, V128, and V141, which have the sea. V148 some days from anything else with an orchestra. V137 a week from V105 and V124: all three are tricks for a table.
+- V105 is the only fact among the fifteen. V137 is the next one to put between two stories.
+
+**The demos to post, in order:** V104, **V152** (the bravest man), V131, **V142** (the king and the cook), **V143** (the firefly), V130, V122, V115, V119, V80, V103, V107, V111, V91, V95, V99, V88, V83.
+
+- V152 is a story one follows without knowing that it is a demo, and the app is on the screen for one step of it. V142 can be tried with the phone in the hand. V143 has the finest turn, and a slow ten seconds before it.
+- V131 and V143 both open on a dark photograph: a week between them.
