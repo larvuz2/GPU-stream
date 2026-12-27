@@ -282,3 +282,4 @@ One enters, V133, so V134 leaves. The order now: V27, V32, V71, V82, V68, V126, 
 ## Changed on 27 December at 08:51 UTC
 
 - **V106**, the strip with one side, passed and is next in line right behind V134. The fifteen stay. It is posted only once its final sound is on the page, some days from V101, which is a trick for the kitchen table as well.
+- **V110**, **V131**, and **V133** have their final sound since 08:56 UTC and may be posted.
