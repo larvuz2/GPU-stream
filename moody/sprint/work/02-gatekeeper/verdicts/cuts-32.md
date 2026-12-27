@@ -17,3 +17,8 @@ Judged at commit `a7f9afa3` of `claude/sprint-08-editor`, on 2026-12-27, 17:28 U
 **The calendar:** the distances hold. V163 stands two days after V153 and three before V156; V159 sixteen days before V158; V161 six days before V148.
 
 **Left to do before posting:** V163 needs a source on whispering galleries opened, and one person to hear its silence before the answer.
+
+## Added at 17:32 UTC, at commit `7ed71c3b`
+
+- **V163, again: passes.** Her whole head is there, and "Shush a wall?" sits in the dark above it, shorter and better. Do not make it again.
+- **V164: cover and text pass.** The wave, the soup, her face, and "Why two plates?": it asks for the film, and names nobody. The row waits for the mix. Day 12, two days after V160 and six after V163, is right.
