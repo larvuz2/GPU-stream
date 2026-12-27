@@ -6,7 +6,7 @@
 
 # Six more, the film maker first (K37)
 
-Three for the film maker (05), two for the motion designer (04), one demo (06). Pushed two at a time, so a part that is missing is still being written. All by day or on a stage; no crowd that joins in, no neighbors with a wall, no sea, no cat.
+Three for the film maker (05), two for the motion designer (04), one demo (06). All by day or on a stage; no crowd that joins in, no neighbors with a wall, no sea, no cat.
 In each, the lack is seen before anything helps, and the cause stands in every wide picture without being named. Whatever was tried is said at the story; what is not marked as tried was not.
 
 ## 1. The man and the stone (05, code film)
@@ -69,3 +69,57 @@ In each, the lack is seen before anything helps, and the cause stands in every w
 - **Truth:** whoever clings to the place where somebody was may miss where they are.
 - **Takeaway:** After this, you know that a weathercock looks to where the wind comes from.
 - **Invitation** (`callback`): "Describe a day you kept missing each other in a chat; this hen walks the cartoon."
+
+## 5. The town that was a trap (04, map story)
+
+**She invents a town to catch a thief. She catches him, and the town is there.** A mapmaker is tired of being copied, and writes a town that does not exist on an empty crossroads.
+
+- **First second:** two maps slap onto a table side by side, the same to the last river, down to **the same coffee stain**. Her eyebrow.
+- **The lack, by second 4:** on her map she looks for a place where there is nothing at all: two roads that cross, one tree. Her dog lays its head on the table; on its collar tag stands BISCUIT. She writes **Biscuit** beside the crossroads, and laughs without a sound.
+- **The cause, in every wide view of the map, small, never mentioned:** people with her map in their hands come to the crossroads, look at the paper, look about, and see nothing. The first sits down and waits for the town. The second puts up a table for the first. A hut. Smoke. Each time we fly over, a little more, and always at the edge of the picture.
+- **The act, close, about second 9:** the thief's pen, tracing paper, a line, another line, and then letter by letter: B, i, s, c, u, i, t. He copies the stain, too.
+- **The trap, about second 13:** she storms into his shop, dog under her arm, and puts her finger on the word: got you! He goes pale. Then he takes his hat, and points out of the window: but it is there.
+- **The journey, one red line, fast:** both in one small car, she with folded arms.
+- **Last picture:** a real small town, bunting, a baker, a school. "Welcome to Biscuit." She stands with her mouth open. Then everybody looks past her, down, and takes their hats off: at last, **Biscuit is here**. The dog gets the mayor's chain; it is the size of its collar.
+- **What can go wrong:** the name has to be read three times, on the collar, on her map, on his, large, or the end is lost. The people at the crossroads must be seen and not explained; whoever sees them early is ahead of her, and that is fun, not a leak: the dog is what nobody should foresee. An invented country, no brand, no real map. She and the thief may share a bun at the end; nobody is punished.
+- **There is a true story behind it, and it is disputed.** The place is Agloe, New York, an invented name on a map of the last century that turned up on a competitor's, whose defense was that a shop of that name stood there. My one search gave two different decades for the map, and people from the place who say there never was a shop. **So this is a fable, with a dog.** If one line of truth is wanted: "Some mapmakers really did hide invented places, to catch whoever copied them." Never name the companies, never "a town grew there", and L-check first: I read a list of results and opened none.
+- **Takeaway:** After this, you know that mapmakers have hidden invented places to catch copiers.
+- **Invitation** (`swap`): "Name an empty crossroads in a chat, describe the town: our cartoon has a mayor."
+
+## 6. The bravest man in the village (06, LightCraft, Crop)
+
+**On his photo he stands nose to nose with a bear. The photo is cropped.** Each year he tells it a little larger. Then his granddaughter opens the crop, edge by edge.
+
+- **First second:** a roaring bear and a man with his chin out, nose to nose, as wide as the picture. The view goes back: it hangs in a gold frame, he stands below it, older, in the same pose, and shows with his arms how big it was.
+- **The lack, by second 4:** she holds the photo on her tablet and puts her head to one side. The picture ends just above his shoes. Why?
+- **Three edges, a joke each, none explained:** **down**, he stands on a fruit crate. **Left**, somebody in blue holds up a pole with one hand and eats a sandwich with the other. **Right**, the second pole: the bear is painted on a cloth. He gets smaller in his armchair each time, and his arms come down.
+- **The turn, about second 17:** one edge is left. He waves it away: enough! She pulls the upper edge up. **Over the cloth looks a real bear**, large, friendly, both paws on the rim, watching them work.
+- **Last picture:** he looks. She looks at him. He sits down, white as flour, and very slowly his chin comes up again: he **was** nose to nose with a bear. On the wall now hangs the whole photo, in a much taller frame.
+- **The cause, in sight from the first picture:** in the tight photo, along its upper edge, a shadow with two round ears lies on the cloth. Not in my drawing; try it.
+- **What can go wrong:** nobody is in danger: the bear is curious, and by the next photo it has the sandwich. Not V91 (three pictures, one face), and some days from V142, which has a king, a picture on the wall, and a truth about it.
+- **Takeaway:** After this, you know to ask what lies outside the edge of a photo.
+- **Invitation** (`callback`): "What did your old photo leave out? Describe it in a chat; our bear moves in."
+
+### Tried in the real app (LightCraft 0.21.1, `stories-6.jpg`, `keys/stories-6/`)
+
+With a rough stand-in of 2000 x 1500, drawn by `bear.py`.
+
+- **The move works, and nothing is lost.** `crop.set` with `rect` as `[x0, y0, x1, y1]` in shares of the photo: tight `[.375, .37, .755, .78]`, then down to `.95`, left to `.1`, right to `.95`. After `crop.reset` the export is the drawing again: at no pixel any difference.
+- **It reads even in my drawing** (lower row): each edge brings one new thing, and the tight crop really looks like a man before a bear.
+- **The trap: LightCraft's own crop tool gives everything away.** As soon as it is open, the whole photo stands there, only darker, the real bear included (above, left). So open the first three edges with the tool shut, as pictures from the app's own exports, and **open the tool only for the last edge**. Then the bear is already there, dark, over the bright picture (middle), and pulling the upper edge turns the light on it (right). That is better than what I had planned.
+- **The mouse works here:** I dragged the middle handle of the upper edge to the top with a real mouse in the page; right is the result. The tool's icon is the third of the bar at the right, at 1077, 170 in a window of 1100 x 1100. The key R opens the masks' radial gradient, not the crop.
+- LightCraft opens with its own sample photos: wait until `photo.inspect` names yours, or you export a landscape. They stay visible in the strip at the bottom: cut it off.
+- Not opened: the feature's page on moody.tools. V83, V107, and V131 name the one for LightCraft; say no more than it does.
+
+## One search for each (27 December 2026)
+
+I read lists of results and their summaries, opened no page, and watched no film. Never "new" or "first".
+
+| | Found | So |
+| --- | --- | --- |
+| 1 | [*Sisyphus*](https://en.wikipedia.org/wiki/Sisyphus_(film)) (Marcell Jankovics, 1974), black lines on white, and several others that keep to the myth. None with this turn | Not in black lines on white. The mill is ours |
+| 2 | No film with this turn. [*Zizanizzz*](https://en.unifrance.org/movie/61692/zizanizzz), which begins with a fly on a sheet of music, and [*What the Fly*](https://en.unifrance.org/movie/38986/what-the-fly), which I saw only as a title | A moth, never a fly, and never on the notes |
+| 3 | No film with this turn. [*Gan-Gan*](https://www.shortoftheweek.com/2014/06/04/gan-gan/) (Gemma Green-Hope), a grandmother told through her things | Ours is alive, and sits beside the child |
+| 4 | No film with this turn. [*The Weather-Cock*](https://standardebooks.org/ebooks/kahlil-gibran/the-forerunner/text/the-weather-cock) (Gibran), a weathercock that complains to the wind | Ours complains to nobody |
+| 5 | The true story: [Agloe](https://en.wikipedia.org/wiki/Agloe,_New_York), [NPR](https://www.nhpr.org/npr-blogs/2014-03-18/an-imaginary-town-becomes-real-then-not-true-story), [Atlas Obscura](https://atlasobscura.com/places/agloe-new-york). A well-known novel uses it | The dog and the travelers are ours |
+| 6 | No film with this turn. [*Bär*](https://shots.net/news/view/pascal-floerks-brings-a-bear-into-his-family) (Pascal Floerks), old family photos in which the grandfather is a bear | Our man stays a man |
