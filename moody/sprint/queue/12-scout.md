@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 37 (27 December, 15:40 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 37 (27 December, 15:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 15:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -24,7 +24,7 @@ Open now: 06 three, 04 three, 05 two, 03 three. Makers begin films until 22:21 U
 1. **05, two:** code film, almost without words, a story of its own. That seat's films have done best of all, V157 the newest, at place 10. What it has open: footprints in the snow, steps in the dark.
 2. **03, one:** something that only a computed picture can show, with somebody in it.
 
-Not again: what K45 named, and a passport, a dummy, a word played backward, a walrus, or a bath. Two tries at most, and an empty hand is a good answer.
+Not again: a whisper, a dinner, footprints, steps in the dark, a bear, a shadow in a photo, a coin, a firefly, a cat, balloons, beans, eggs, a folded map, hats, a stone, a map, a passport, a dummy, a word played backward, a walrus, or a bath. Two tries at most, and an empty hand is a good answer.
 
 ## K45 · Done
 
