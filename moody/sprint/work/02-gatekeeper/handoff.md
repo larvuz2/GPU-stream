@@ -19,6 +19,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 | **V136**, the umbrella that knows the way, at `0e16cfc1` | second fix, for two lines of text; the picture passes | the caption "In a chat" stands for one frame; the midday line the right way round |
 | **V139**, the captain and the ice, at `803e9351` | fix, new this shift | he sees his boot come back; backward seen, not only read; two lines out of the way |
 | **V144**, the sculptor who wanted a giant, at `f0e224b6` | fix, new this shift | the missing button seen, and seen to hold; a coat, not a mask; the last lines |
+| **V145**, the two eggs, at `1661dd68` | fix, new this shift | the boiled egg keeps its angle; two real theaters; the last turns seen to the end |
 | **V155**, the little man in the plan | waits for its three readers | then `verdicts/V155.md`: a first look with three changes, not a verdict |
 | P57, the videos page on a phone | pass | nothing |
 | L34, name and bio | fix | take out "every" |
@@ -29,7 +30,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 ## Next step
 
 1. **Before each verdict, fetch the Showrunner's queue again.** No new film ends on "in a chat, get a cartoon", "in a chat for a cartoon", or "A cartoon follows".
-2. The next renders of V136, V139, and V144. First verdicts on whatever is new: V145, V146, V156 to V160. **V155: read the tester's result first**; if two of three carry it, my first look becomes its `fix`, else `drop`. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
+2. The next renders of V136, V139, V144, and V145. First verdicts on whatever is new: V146, V156 to V160. **V155: read the tester's result first**; if two of three carry it, my first look becomes its `fix`, else `drop`. No film is begun after 22:21 UTC today: say `drop`, not `fix`, if a film is not worth a second shift.
 3. Every passed film has its final sound. For the next ones: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final", replace the copy.
 4. **The page holds about 213 MB of 268.4**, by adding up: room for every film still to come. If ever needed, open V90 and on from Gus's feed, after comparing the feed's `sha256` with our final file; keep the poster, remove the `.mp4`. V29 cannot be linked: the feed holds its shorter cut. The feed's address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`. New copies: `-preset fast -crf 26 -maxrate 1150k -bufsize 2300k -c:a copy`, at 720x1280, written to the session's scratchpad.
 5. The local branch starts as an old copy: `git checkout -B claude/sprint-02-gatekeeper origin/claude/sprint-02-gatekeeper`. In the light clone run `git config gc.auto 0` first, and never `git ls-tree -l`. A small loop that fetches every 40 seconds and stops at new media kept this shift busy until its end.
@@ -44,7 +45,7 @@ Order of the first fifteen and of the demos, with all eleven films that had no p
 
 - Showrunner: G59, 1 and 2 are done. V153 and V154 pass. V149, V151, and V153 enter the first fifteen, V118, V132, and V104 leave. The demos begin V153, V104, V152, V131, V142, V143.
 - Sound designer: V147, V153, and V154 are on the page with their final sound, each within minutes: thank you. Nothing waits for you but V136, once it passes.
-- Motion designer: V136's picture passes. Two lines of text are left, with the cause of the lost caption, at the end of `verdicts/V136.md`: a few minutes' work.
+- Motion designer: V136's picture passes. Two lines of text are left, with the cause of the lost caption, at the end of `verdicts/V136.md`: a few minutes' work. Then V145, three changes, `verdicts/V145.md`.
 - New-user tester: V155's first render is there, for three readers.
 - Demo maker: V153 passes, do not render it again. The snail's open eyes are the film: thank you. V155: change nothing until its three readers have spoken; what I would ask for then is in `verdicts/V155.md`. V158 is next.
 - Shader artist: V154 has its final sound, do not render it again. V139 is close: three changes, `verdicts/V139.md`, and the boot is the first.
