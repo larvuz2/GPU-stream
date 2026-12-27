@@ -35,7 +35,8 @@ static C mix(C a, C b, float t) { return {mix(a.r, b.r, t), mix(a.g, b.g, t), mi
 static std::vector<C> img(W * H);
 
 static float T = 0, CX = 540, CY = 960, Z = 1;
-static V S(V p) { return {540 + (p.x - CX) * Z, 960 + (p.y - CY) * Z}; }
+static float FX = 0, FS = 1;  // a child turning round is squeezed by FS about the line x = FX
+static V S(V p) { p.x = FX + (p.x - FX) * FS; return {540 + (p.x - CX) * Z, 960 + (p.y - CY) * Z}; }
 static const C INK{.13f, .12f, .2f};
 
 
@@ -207,7 +208,7 @@ static void arm(V s, V to, float side, C sleeve, C skin) {
 
 // A child's head at `c`. `girl` has two round puffs of hair and her brother a ginger tuft. `shut` closes the eyes,
 // `look` moves the irises, `open` the mouth.
-static void head(V c, float r, bool girl, float tilt, float shut, V look, float open) {
+static void head(V c, float r, bool girl, float tilt, float shut, V look, float open, float puzzled = 0) {
     V u = unit(tilt), w{-u.y, u.x};
     auto P = [&](float x, float y) { return c + u * (x * r) + w * (y * r); };
     C skin = girl ? rgb(0xb9744e) : rgb(0xf0b592), hair = girl ? rgb(0x2b2033) : rgb(0xc8602c);
@@ -234,26 +235,51 @@ static void head(V c, float r, bool girl, float tilt, float shut, V look, float 
             oval(e + look * (r * .08f), r * .12f, r * .13f, INK);
             oval(e + look * (r * .08f) + V{-r * .04f, -r * .05f}, r * .04f, r * .04f, WHITE);
         }
-        bend(P(s * .55f, -.24f), P(s * .38f, -.34f - .06f * open), P(s * .2f, -.27f), r * .045f, hair);
+        bend(P(s * .55f, -.24f + .03f * puzzled), P(s * .38f, -.34f - .06f * open - .05f * puzzled), P(s * .2f, -.27f - .17f * puzzled), r * .045f, hair);
         oval(P(s * .62f, .42f), r * .17f, r * .1f, RED, 0, .25f);
     }
     bend(P(-.07f, .3f), P(0, .38f), P(.08f, .31f), r * .035f, WOODD);
     if (open > .15f) oval(P(0, .62f), r * .17f, r * (.08f + .14f * open), rgb(0x7a2a2e), 3);
+    else if (puzzled > .5f) bend(P(-.17f, .66f), P(0, .58f), P(.17f, .67f), r * .055f, INK);
     else bend(P(-.22f, .56f), P(0, .72f), P(.22f, .56f), r * .055f, INK);
 }
 
-// Legs, a jumper or striped shirt, and the neck's foot at `n`, sat on nothing but their own two feet.
-static void body(V n, float h, bool girl) {
+// Legs from feet that stay on the floor at `x`, and a jumper or striped shirt from the shoulders at `n`, which may lean
+// away from over them. `back` drops the collar's front, for a child turned away.
+static void body(float x, V n, float h, bool girl, bool back) {
+    V low{x + (n.x - x) * .3f, n.y + h};
     for (float s : {-1.f, 1.f}) {
-        V hip = n + V{s * 46, h - 20}, foot{n.x + s * 70, FLOOR + 40};
+        V hip = low + V{s * 46, -20}, foot{x + s * 70, FLOOR + 40};
         line(hip, foot, 40, 27, girl ? rgb(0x39446e) : rgb(0x5b7a4a), 3.5f);
         oval(foot + V{s * 14, 8}, 46, 22, girl ? RED : WOODD, 3.5f);
     }
     C c = girl ? GREEN : CREAM;
-    poly({n + V{-44, -8}, n + V{-98, 30}, n + V{-88, h}, n + V{88, h}, n + V{98, 30}, n + V{44, -8}}, c, 4);
+    poly({n + V{-44, -8}, n + V{-98, 30}, low + V{-88, 0}, low + V{88, 0}, n + V{98, 30}, n + V{44, -8}}, c, 4);
     if (!girl)
-        for (int i = 1; i < 6; i++) line(n + V{-88, i * h / 6}, n + V{88, i * h / 6}, 10, 10, BLUE);
-    else bend(n + V{-40, 0}, n + V{0, 34}, n + V{40, 0}, 9, CREAM);
+        for (int i = 1; i < 6; i++) line(mix(n, low, i / 6.f) + V{-88, 0}, mix(n, low, i / 6.f) + V{88, 0}, 10, 10, BLUE);
+    else if (!back) bend(n + V{-40, 0}, n + V{0, 34}, n + V{40, 0}, 9, CREAM);
+    if (back) bend(n + V{-38, -4}, n + V{0, 8}, n + V{38, -4}, 8, girl ? CREAM : BLUE);
+}
+
+// The back of a child's head: ears, the whole mop of hair, and the girl's two puffs.
+static void back_head(V c, float r, bool girl, float tilt) {
+    V u = unit(tilt), w{-u.y, u.x};
+    auto P = [&](float x, float y) { return c + u * (x * r) + w * (y * r); };
+    C skin = girl ? rgb(0xb9744e) : rgb(0xf0b592), hair = girl ? rgb(0x2b2033) : rgb(0xc8602c);
+    for (float s : {-1.f, 1.f}) oval(P(s * .98f, .14f), r * .18f, r * .24f, skin, 3);
+    line(P(0, .7f), P(0, 1.12f), r * .24f, r * .24f, skin, 3);
+    oval(P(0, -.04f), r * 1.02f, r * .98f, hair, 4);
+    if (girl) {
+        for (float s : {-1.f, 1.f}) {
+            oval(P(s * .9f, -.82f), r * .55f, r * .52f, hair, 4);
+            oval(P(s * .66f, -.62f), r * .12f, r * .2f, CORAL, 2.5f, 1, s * .8f);
+        }
+        line(P(0, -.9f), P(0, .7f), 2.5f, 2.5f, rgb(0x5a4668));
+    } else {
+        for (int i = -2; i <= 2; i++) bend(P(i * .3f, .5f), P(i * .34f, .9f), P(i * .26f + .1f, 1.0f), r * .08f, hair);
+        for (int i = -1; i <= 1; i++) bend(P(i * .18f, -.95f), P(i * .3f, -1.4f), P(i * .55f + .2f, -1.3f), r * .1f, hair);
+        bend(P(-.2f, -.5f), P(.3f, -.3f), P(.25f, .15f), r * .04f, rgb(0x9a4420));
+    }
 }
 
 // The shell, its lip against the ear at its right and its spire pointing out.
@@ -271,13 +297,15 @@ static void shell(V p, float s) {
     oval(P(-32, 6), 18 * s, 36 * s, rgb(0xa8453f));
 }
 
-// A mug at `p`, its mouth turned to the side `side` so that it sits against an ear.
-static void mug(V p, float s, float side) {
-    bend(p + V{side * 40 * s, -52 * s}, p + V{side * 140 * s, 0}, p + V{side * 40 * s, 52 * s}, 20 * s, RED);
-    poly({p + V{-side * 82 * s, -86 * s}, p + V{side * 70 * s, -76 * s}, p + V{side * 92 * s, 0}, p + V{side * 70 * s, 76 * s}, p + V{-side * 82 * s, 86 * s}}, RED, 4);
-    oval(p + V{-side * 82 * s, 0}, 30 * s, 86 * s, CREAM, 4);
-    oval(p + V{-side * 82 * s, 0}, 18 * s, 70 * s, WOODD, 2);
-    oval(p + V{side * 10 * s, 6 * s}, 24 * s, 24 * s, CREAM, 3);
+// A mug at `p`, its mouth toward the left for a `side` of 1, turned round `p` by `turn` radians.
+static void mug(V p, float s, float side, float turn = 0) {
+    V u = unit(turn), w{-u.y, u.x};
+    auto P = [&](float x, float y) { return p + u * (side * x * s) + w * (y * s); };
+    bend(P(40, -52), P(140, 0), P(40, 52), 20 * s, RED);
+    poly({P(-82, -86), P(70, -76), P(92, 0), P(70, 76), P(-82, 86)}, RED, 4);
+    poly(ring(P(-82, 0), 30 * s, 86 * s, turn), CREAM, 4);
+    poly(ring(P(-82, 0), 18 * s, 70 * s, turn), WOODD, 2);
+    oval(P(10, 6), 24 * s, 24 * s, CREAM, 3);
 }
 
 // A wave leaping out of a hollow at `p` and curling over toward `way` (-1 left, 1 right), grown by `k`.
@@ -298,19 +326,22 @@ static void splash(V p, float way, float k, float t) {
 }
 
 // The three noises, each a small creature that walks: 0 the fridge's hum, 1 the street, 2 somebody's steps.
-static void noise(int kind, V p, float s) {
-    float step = std::sin(T * 11 + kind * 2);
+static void noise(int kind, V p, float s, float sleep = 0) {
+    float step = std::sin(T * 11 + kind * 2) * (1 - sleep);
+    auto eye = [&](V e, float rx, float ry) {
+        if (sleep > .5f) bend(e + V{-rx, 0}, e + V{0, ry * .7f}, e + V{rx, 0}, 4 * s, INK);
+        else oval(e, rx, ry, WHITE, 3), oval(e + V{4 * s, s}, rx * .5f, ry * .48f, INK);
+    };
     if (kind == 2) {
         for (float d : {-1.f, 1.f}) {
             V f = p + V{d * 34 * s, (d * step > 0 ? -d * step * 26 : 0) * s};
             poly({f + V{-24 * s, -62 * s}, f + V{16 * s, -62 * s}, f + V{20 * s, -16 * s}, f + V{52 * s, -6 * s}, f + V{52 * s, 20 * s}, f + V{-24 * s, 20 * s}}, BOOT, 4);
         }
-        oval(p + V{-30 * s, -90 * s}, 15 * s, 17 * s, WHITE, 3), oval(p + V{6 * s, -90 * s}, 15 * s, 17 * s, WHITE, 3);
-        oval(p + V{-26 * s, -89 * s}, 7 * s, 8 * s, INK), oval(p + V{10 * s, -89 * s}, 7 * s, 8 * s, INK);
+        eye(p + V{-30 * s, -90 * s + sleep * 30 * s}, 15 * s, 17 * s), eye(p + V{6 * s, -90 * s + sleep * 30 * s}, 15 * s, 17 * s);
         return;
     }
     for (float d : {-1.f, 1.f}) line(p + V{d * 30 * s, 20 * s}, p + V{d * (38 + step * d * 18) * s, 66 * s}, 9 * s, 9 * s, INK);
-    V c = p + V{0, -18 * s - std::fabs(step) * 9 * s};
+    V c = p + V{0, -18 * s - std::fabs(step) * 9 * s + sleep * 50 * s};
     if (kind == 0) {
         std::vector<V> v;
         for (int i = 0; i < 48; i++) { float a = i / 48.f * 2 * PI, k = 68 + 9 * std::sin(a * 12 + T * 16); v.push_back(c + unit(a) * (k * s)); }
@@ -319,31 +350,124 @@ static void noise(int kind, V p, float s) {
         poly({c + V{-84 * s, 28 * s}, c + V{-82 * s, -12 * s}, c + V{-46 * s, -20 * s}, c + V{-24 * s, -62 * s}, c + V{40 * s, -62 * s}, c + V{62 * s, -20 * s}, c + V{88 * s, -10 * s}, c + V{88 * s, 28 * s}}, BLUE, 4);
         for (float d : {-1.f, 1.f}) oval(c + V{d * 50 * s, 30 * s}, 22 * s, 22 * s, INK);
     }
-    for (float d : {-1.f, 1.f}) {
-        oval(c + V{d * 22 * s, -20 * s}, 16 * s, 19 * s, WHITE, 3);
-        oval(c + V{d * 22 * s + 4 * s, -19 * s}, 8 * s, 9 * s, INK);
-    }
-    bend(c + V{-18 * s, 8 * s}, c + V{0, 24 * s}, c + V{18 * s, 8 * s}, 5 * s, INK);
+    for (float d : {-1.f, 1.f}) eye(c + V{d * 22 * s, -20 * s}, 16 * s, 19 * s);
+    bend(c + V{-18 * s, 8 * s}, c + V{0, (24 - 14 * sleep) * s}, c + V{18 * s, 8 * s}, 5 * s, INK);
 }
 
-// Both children side by side, the shell and the mug held to their outer ears. `has` says whether he has the mug yet,
-// `shut` closes their eyes, `open` their mouths.
-static void children(float has, float shut, float open, V look) {
-    V a{385, 1180 + std::sin(T * 2.1f) * 4}, b{785, 1290 + std::sin(T * 2.4f + 1) * 4};
-    float lean = std::sin(T * 1.6f) * .03f;
-    body(a, 270, true);
-    body(b, 200, false);
-    V ha = a + V{0, -170}, hb = b + V{0, -140};
-    head(ha, 150, true, -.09f + lean, shut, look, open);
-    head(hb, 128, false, .1f * has - lean, shut * has, has < .5f ? V{-1, -.3f} : look, open);
-    V sh = ha + V{-222, 30};
-    shell(sh, .9f);
-    arm(a + V{-80, 40}, sh + V{-10, 76}, -1, GREEN, rgb(0xb9744e));
-    arm(a + V{80, 40}, a + V{96, 240}, 1, GREEN, rgb(0xb9744e));
-    V m = mix(b + V{70, 190}, hb + V{172, 20}, has);
-    mug(m, .9f, 1);
-    arm(b + V{80, 40}, m + V{0, 66}, 1, CREAM, rgb(0xf0b592));
-    arm(b + V{-80, 40}, b + V{-92, 180}, -1, CREAM, rgb(0xf0b592));
+// How far a child has turned to face the sea: 0 facing us, 1 showing their back. The turn takes `from` to `from`+0.3.
+static float turned(float from) { return at(from, from + .3f); }
+
+// A wave out of the hollow at `p`, swelling with the room's noise.
+static void wave(V p, float way, float k, float off = 0) { splash(p, way, k, T + off); }
+
+// The girl, her feet at x = 340. Her turns: she gasps at the shell, leans over to listen at his mug, turns her back to
+// watch the sea shut away, sways in the noise, shakes the silent shell and looks into it, and last holds it up for the
+// hum to stand on. `p` is where the shell is, and `held` puts her hand under it.
+static void girl(float sway) {
+    constexpr float X = 340;
+    const C skin = rgb(0xb9744e);
+    float turn = turned(8.25f) * (T < 10.6f);
+    FX = X, FS = turn > 0 && turn < 1 ? std::fabs(1 - 2 * turn) * .25f + .75f : 1;
+    bool back = turn > .5f;
+    V n = key({{0, {X, 1180}}, {6.6f, {X, 1180}}, {7.2f, {X + 34, 1200}}, {7.9f, {X + 34, 1200}}, {8.3f, {X, 1180}},
+               {20.3f, {X, 1180}}, {20.8f, {X, 1200}}, {22.6f, {X, 1180}}, {30, {X, 1180}}});
+    n = n + V{sway * 22, std::sin(T * 2.1f) * 4};
+    float tilt = key({{0, {-.09f, 0}}, {6.4f, {-.09f, 0}}, {6.7f, {.12f, 0}}, {7.2f, {.26f, 0}}, {7.9f, {.26f, 0}}, {8.3f, {0, 0}},
+                      {18.4f, {-.09f, 0}}, {20.2f, {0, 0}}, {20.9f, {-.28f, 0}}, {22.2f, {-.28f, 0}}, {22.8f, {.05f, 0}}, {30, {.05f, 0}}}).x;
+    tilt += sway * .12f + std::sin(T * 1.6f) * .02f;
+    V head_at = n + V{(tilt + .09f) * 90, -170};
+    V ear = head_at + V{-222, 30};
+    V p = key({{0, ear}, {6.6f, ear}, {7.2f, {190, 1290}}, {7.9f, {190, 1290}}, {8.6f, {170, 1280}}, {10.6f, {170, 1280}},
+               {18.4f, ear}, {20.1f, ear}, {20.5f, {200, 1220}}, {21.0f, {200, 1235}}, {22.2f, {200, 1235}},
+               {23.2f, ear}, {23.8f, {165, 1330}}, {30, {165, 1330}}});
+    if (T > 20.3f && T < 21.0f) p.x += std::sin(T * 34) * 30;  // the shake
+    body(X, n, 270, true, back);
+    if (back) {
+        back_head(head_at, 150, true, std::sin(T * 1.3f) * .04f);
+        float up = at(8.9f, 9.5f);
+        arm(n + V{-80, 40}, mix(V{X - 110, 1420}, V{X - 215, 1120}, up), -1, GREEN, skin);
+        shell(mix(V{X - 110, 1420}, V{X - 215, 1120}, up) + V{-10, -60}, .7f);
+        arm(n + V{80, 40}, mix(V{X + 110, 1420}, V{X + 175, 1150}, up), 1, GREEN, skin);
+        FS = 1;
+        return;
+    }
+    float shut = (T > 2.9f && T < 4.2f) || (T > 7.15f && T < 8.1f) || (T > 18.4f && T < 19.6f) ? 1.f : 0.f;
+    float open = T < 1.6f ? .8f : T > 20.9f && T < 22.3f ? .25f : 0.f;
+    V look = T < 1.3f ? V{-1, .1f} : T > 4.3f && T < 6.9f ? V{1, .25f} : T > 20.8f && T < 22.2f ? V{-.7f, 1} :
+             T > 22.3f && T < 23.2f ? V{.4f, 1} : T > 23.6f && T < 27.2f ? V{-.9f, .5f} : V{0, 0};
+    head(head_at, 150, true, tilt, shut, look, open, T > 20.6f && T < 22.3f);
+    V grip = p + V{10, 76};
+    bool peering = T > 20.6f && T < 22.2f;  // the shell she looks into lies over her own arm, so that it stays in sight
+    if (!peering) shell(p, .9f);
+    arm(n + V{-80, 40}, grip, -1, GREEN, skin);
+    if (peering) shell(p, .9f);
+    if (T > 20.3f && T < 21.0f)
+        for (float d : {-1.f, 1.f}) bend(p + V{d * 135, -55}, p + V{d * 162, -5}, p + V{d * 135, 45}, 6, CREAM);
+    arm(n + V{80, 40}, n + V{96, 240} + (n - V{X, 1180}) * -.3f, 1, GREEN, skin);
+    float loud = T < 20 ? 1.f : 0.f;
+    float first = key({{0, {.75f, 0}}, {.55f, {1.35f, 0}}, {1.2f, {1.0f, 0}}, {2.9f, {.62f, 0}}, {30, {.62f, 0}}}).x;
+    if (len(p - ear) < 20) wave(p + V{-35, -22}, -1, first * loud * (T > 18.4f ? .75f : 1));
+    FS = 1;
+}
+
+// Her brother, his feet at x = 690. He brings the mug to his ear, leans to share it, turns his back with her, rocks in
+// the noise, turns the silent mug upside down, and last holds it upright for the car to ride in.
+static void boy(float sway) {
+    constexpr float X = 690;
+    const C skin = rgb(0xf0b592);
+    float turn = turned(8.4f) * (T < 10.6f);
+    FX = X, FS = turn > 0 && turn < 1 ? std::fabs(1 - 2 * turn) * .25f + .75f : 1;
+    bool back = turn > .5f;
+    V n = key({{0, {X, 1290}}, {6.7f, {X, 1290}}, {7.2f, {X + 75, 1272}}, {7.9f, {X + 75, 1272}}, {8.4f, {X, 1290}}, {30, {X, 1290}}});
+    n = n + V{-sway * 18, std::sin(T * 2.4f + 1) * 4 - std::fabs(sway) * 10};
+    float has = at(4.3f, 5.3f);
+    float tilt = key({{0, {0, 0}}, {4.3f, {0, 0}}, {5.3f, {.1f, 0}}, {6.7f, {.1f, 0}}, {7.2f, {.2f, 0}}, {8.3f, {0, 0}},
+                      {18.4f, {.1f, 0}}, {20.3f, {0, 0}}, {21.0f, {.22f, 0}}, {22.2f, {.22f, 0}}, {22.8f, {0, 0}}, {30, {0, 0}}}).x;
+    tilt += -sway * .14f - std::sin(T * 1.6f) * .02f;
+    V head_at = n + V{tilt * 90, -140};
+    V ear = head_at + V{168, 20}, hers{628, 1095};
+    V rest = n + V{70, 190};
+    V p = key({{0, rest}, {4.3f, rest}, {5.3f, ear}, {6.7f, ear}, {7.2f, hers}, {7.9f, hers}, {8.4f, {850, 1400}}, {10.6f, {850, 1400}},
+               {18.4f, ear}, {20.1f, ear}, {20.9f, {862, 1250}}, {22.2f, {862, 1250}}, {23.0f, ear}, {23.8f, {840, 1400}}, {30, {840, 1400}}});
+    float over = at(20.4f, 20.9f) - at(22.2f, 22.7f), up = at(23.3f, 23.8f);
+    float turn_mug = -PI / 2 * over + PI / 2 * up;
+    if (T > 20.9f && T < 22.2f) p.y += std::sin(T * 30) * 22;
+    body(X, n, 200, false, back);
+    if (back) {
+        back_head(head_at, 128, false, -std::sin(T * 1.5f) * .05f);
+        float hand = at(9.0f, 9.6f);
+        arm(n + V{-80, 40}, mix(V{X - 110, 1470}, V{X - 165, 1240}, hand), -1, CREAM, skin);
+        arm(n + V{80, 40}, p + V{0, 60}, 1, CREAM, skin);
+        mug(p, .8f, 1, PI / 2);
+        FS = 1;
+        return;
+    }
+    float shut = (T > 2.9f && T < 4.2f) || (T > 5.5f && T < 6.4f) || (T > 18.4f && T < 19.6f) ? 1.f : 0.f;
+    float open = T > 20.9f && T < 22.3f ? .25f : 0.f;
+    V look = T < 4.3f ? V{-1, -.3f} : T > 6.8f && T < 8.0f ? V{-1, -.1f} : T > 20.7f && T < 22.2f ? V{.8f, .9f} :
+             T > 22.3f && T < 23.2f ? V{-.4f, 1} : T > 23.8f && T < 27.2f ? V{.9f, .1f} : V{0, 0};
+    head(head_at, 128, false, tilt, shut, look, open, T > 20.6f && T < 22.3f);
+    mug(p, .9f, 1, turn_mug);
+    V grip = p + V{0, 66};
+    if (p.x < n.x - 40) {  // shared on her side of him: the near arm holds it, so that no arm crosses his face
+        arm(n + V{-80, 40}, grip, -1, CREAM, skin);
+        arm(n + V{80, 40}, n + V{92, 180}, 1, CREAM, skin);
+    } else {
+        arm(n + V{80, 40}, grip, 1, CREAM, skin);
+        arm(n + V{-80, 40}, mix(n + V{-92, 180}, p + V{-62, 62}, up), -1, CREAM, skin);
+    }
+    float loud = T < 20 ? 1.f : 0.f;
+    if (has > .9f && len(p - ear) < 20) wave(p + V{8, -55}, 1, .5f * at(5.3f, 6.0f) * loud, .4f);
+    if (over > .9f && up == 0)  // nothing falls out: only the shake shows under the empty mouth
+        bend(p + V{116, -60}, p + V{140, -10}, p + V{116, 40}, 6, CREAM);  // one side only: the other is his face
+    FS = 1;
+}
+
+// Both children. They sway while the room is loud.
+static void children() {
+    float sway = std::sin(T * PI / .625f) * (at(18.5f, 18.8f) - at(19.6f, 20.0f) + at(24.2f, 24.8f) * .6f);
+    girl(sway);
+    boy(sway);
 }
 
 // The mug cut open, large: the three noises walk in at the top; the hum and the street swell and come out huge, the
@@ -352,80 +476,94 @@ static void inside() {
     float t = T - 10.6f;
     poly({{-300, -300}, {1380, -300}, {1380, 2200}, {-300, 2200}}, rgb(0x2b3563), 0);
     for (int i = 0; i < 40; i++) oval({hash(float(i), 7) * 1080, std::fmod(hash(float(i), 8) * 1900 - T * 20 + 3800, 1900.f)}, 7, 7, rgb(0x4a5690));
-    // where each noise lives: the fridge, the window on the street, the door with somebody behind it
-    poly({{40, 540}, {240, 540}, {240, 900}, {40, 900}}, rgb(0xcfe0dc), 5);
-    line({40, 660}, {240, 660}, 5, 5, INK);
-    line({206, 580}, {206, 630}, 9, 9, BLUE, 3);
-    line({206, 700}, {206, 790}, 9, 9, BLUE, 3);
-    poly({{390, 450}, {690, 450}, {690, 710}, {390, 710}}, rgb(0x9fd3e6), 5);
-    poly({{390, 630}, {690, 630}, {690, 710}, {390, 710}}, rgb(0x55586a), 0);
-    for (int i = 0; i < 3; i++) line({410.f + i * 100, 670}, {460.f + i * 100, 670}, 5, 5, CREAM);
-    for (float x : {390.f, 540.f, 690.f}) line({x, 380}, {x, 640}, 9, 9, CREAM, 3);
-    for (float y : {380.f, 640.f}) line({380, y}, {700, y}, 10, 10, CREAM, 3);
-    poly({{850, 520}, {1050, 520}, {1050, 900}, {850, 900}}, WOOD, 5);
-    poly({{850, 520}, {920, 550}, {920, 885}, {850, 900}}, rgb(0xffe2a0), 4);
-    oval({1010, 720}, 14, 14, CREAM, 3);
-    bend({850, 1020}, {1140, 1160}, {850, 1420}, 44, RED);
-    poly({{220, 900}, {860, 900}, {836, 1540}, {790, 1600}, {290, 1600}, {244, 1540}}, RED, 6);
-    poly({{282, 900}, {798, 900}, {778, 1510}, {750, 1540}, {330, 1540}, {302, 1510}}, rgb(0x5a2f3c), 4);
-    oval({540, 900}, 320, 54, CREAM, 5);
-    oval({540, 900}, 262, 38, rgb(0x5a2f3c), 3);
+    // where each noise lives, in a row that the grown noises never cover: the fridge, the window on the street, and the door
+    poly({{70, 460}, {250, 460}, {250, 750}, {70, 750}}, rgb(0xcfe0dc), 5);
+    line({70, 556}, {250, 556}, 5, 5, INK);
+    line({220, 490}, {220, 532}, 8, 8, BLUE, 3);
+    line({220, 590}, {220, 670}, 8, 8, BLUE, 3);
+    poly({{500, 470}, {780, 470}, {780, 710}, {500, 710}}, rgb(0x9fd3e6), 5);
+    poly({{500, 630}, {780, 630}, {780, 710}, {500, 710}}, rgb(0x55586a), 0);
+    for (int i = 0; i < 3; i++) line({520.f + i * 95, 672}, {562.f + i * 95, 672}, 5, 5, CREAM);
+    for (float x : {500.f, 640.f, 780.f}) line({x, 470}, {x, 640}, 8, 8, CREAM, 3);
+    for (float y : {470.f, 640.f}) line({490, y}, {790, y}, 9, 9, CREAM, 3);
+    poly({{880, 460}, {1040, 460}, {1040, 750}, {880, 750}}, WOOD, 5);
+    poly({{880, 460}, {940, 486}, {940, 736}, {880, 750}}, rgb(0xffe2a0), 4);
+    oval({1010, 612}, 13, 13, CREAM, 3);
+    bend({800, 1220}, {1100, 1340}, {800, 1500}, 40, RED);
+    poly({{240, 1130}, {840, 1130}, {818, 1580}, {776, 1630}, {304, 1630}, {262, 1580}}, RED, 6);
+    poly({{298, 1130}, {782, 1130}, {764, 1550}, {736, 1576}, {344, 1576}, {316, 1550}}, rgb(0x5a2f3c), 4);
+    oval({540, 1130}, 300, 48, CREAM, 5);
+    oval({540, 1130}, 246, 34, rgb(0x5a2f3c), 3);
     // ripples of the hollow, strongest while it swells
     float ring = smooth(2.6f, 3.6f, t);
     for (int i = 0; i < 3; i++) {
         float a = std::fmod(t * .8f + i / 3.f, 1.f);
-        bend({330 - a * 60, 900 - a * 500}, {540, 780 - a * 620}, {750 + a * 60, 900 - a * 500}, 9 * (1 - a) + 2, mix(rgb(0x2b3563), CREAM, ring * (1 - a)));
+        bend({330 - a * 120, 1120 - a * 130}, {540, 1050 - a * 260}, {750 + a * 120, 1120 - a * 130}, 9 * (1 - a) + 2, mix(rgb(0x2b3563), CREAM, ring * (1 - a)));
     }
     for (int k : {2, 0, 1}) {
-        float start = k * .9f, walk = smooth(start, start + 1.3f, t), drop = smooth(start + 1.3f, start + 1.9f, t);
-        V rest = k == 0 ? V{420, 1330} : k == 1 ? V{660, 1350} : V{540, 1480};
-        V home = k == 0 ? V{140, 770} : k == 1 ? V{540, 630} : V{920, 800};
-        V p = mix(home, V{k == 2 ? 720.f : k == 1 ? 540.f : 340.f, 830}, walk);
-        p = mix(p, rest, drop) + V{0, -std::sin(drop * PI) * 170};
-        float grow = k == 2 ? 0 : smooth(3.6f + k * .2f, 4.6f + k * .2f, t);
-        V out = k == 0 ? V{300, 690} : V{760, 610};
-        p = mix(p, out, grow) + V{0, std::sin(T * 3 + k) * 12 * grow};
-        noise(k, p, mix(1.15f, k == 2 ? .7f : 2.6f, k == 2 ? drop : grow));
+        float start = k * .75f, walk = smooth(start, start + 1.1f, t), drop = smooth(start + 1.1f, start + 1.7f, t);
+        V home = k == 0 ? V{160, 680} : k == 1 ? V{640, 640} : V{975, 660};
+        V lip = V{k == 0 ? 350.f : k == 1 ? 640.f : 730.f, 1070};
+        V rest = k == 0 ? V{410, 1430} : k == 1 ? V{650, 1440} : V{540, 1540};
+        V p = mix(mix(home, lip, walk), rest, drop) + V{0, -std::sin(drop * PI) * 150};
+        float grow = k == 2 ? 0 : smooth(3.3f + k * .2f, 4.2f + k * .2f, t);
+        V out = k == 0 ? V{255, 940} : V{760, 950};
+        p = mix(p, out, grow) + V{0, -std::sin(grow * PI) * 90 + std::sin(T * 5 + k * 2) * 16 * grow};
+        noise(k, p, mix(1.15f, k == 2 ? .7f : k == 1 ? 1.9f : 2.05f, k == 2 ? drop : grow));
+    }
+}
+
+// The sleeping noises' letter z, drifting up.
+static void snore(V p) {
+    for (int i = 0; i < 2; i++) {
+        float a = std::fmod(T * .7f + i * .5f, 1.f), r = 14 + a * 16;
+        V c = p + V{a * 40, -a * 100};
+        line(c + V{-r, -r}, c + V{r, -r}, 5, 5, CREAM, 2), line(c + V{r, -r}, c + V{-r, r}, 5, 5, CREAM, 2), line(c + V{-r, r}, c + V{r, r}, 5, 5, CREAM, 2);
+    }
+}
+
+// The noises on the floor: about their business in the loud room, asleep in the quiet one, and at last two of them
+// lifted by the children's hollows, where they swell, while the steps stay small and dance between them.
+static void floor_noises() {
+    float sleep = at(19.7f, 20.3f) - at(22.3f, 22.7f);
+    for (int k = 0; k < 3; k++) {
+        V p{k == 0 ? 150.f : k == 1 ? 905.f : 515.f, k == 2 ? 1700.f : 1710.f};
+        float s = k == 2 ? .9f : 1.0f;
+        float ride = k == 2 ? 0 : at(23.8f + k * .15f, 24.8f + k * .15f);
+        float come = at(17.8f + k * .15f, 18.7f + k * .15f);
+        p.x = mix(k == 1 ? 1300.f : k == 0 ? -220.f : -500.f, p.x, come);
+        V perch = k == 0 ? V{135, 1225} : V{835, 1290};
+        p = mix(p, perch, ride) + V{0, -std::sin(ride * PI) * 260 - (ride == 1 ? std::fabs(std::sin(T * 5 + k)) * 14 : 0)};
+        if (k == 2 && T > 24) p = p + V{std::sin(T * 5) * 60, -std::fabs(std::sin(T * 10)) * 30};
+        float big = k == 2 ? 0 : at(24.8f + k * .2f, 25.6f + k * .2f);
+        noise(k, p + V{0, -big * (k == 0 ? 20.f : 10.f)}, s + big * (k == 0 ? .35f : .05f), sleep);
+        if (sleep > .9f) snore(p + V{40, -70});
     }
 }
 
 static void frame() {
-    V cam = key({{0, {285, 915}}, {1.1f, {330, 950}}, {3.0f, {540, 1010}}, {30, {540, 1010}}});
-    float zoom = key({{0, {1.55f, 0}}, {1.1f, {1.45f, 0}}, {3.0f, {1.0f, 0}}, {19.0f, {1.0f, 0}}, {22.0f, {1.08f, 0}}, {24, {1.0f, 0}}, {30, {1.06f, 0}}}).x;
+    V cam = key({{0, {240, 915}}, {1.1f, {285, 950}}, {3.0f, {540, 1010}}, {30, {540, 1010}}});
+    float zoom = key({{0, {1.55f, 0}}, {1.1f, {1.45f, 0}}, {3.0f, {1.0f, 0}}, {20.0f, {1.0f, 0}}, {22.0f, {1.06f, 0}}, {23.0f, {1.0f, 0}}, {30, {1.0f, 0}}}).x;
     CX = cam.x, CY = cam.y, Z = zoom;
-    if (T >= 10.6f && T < 18.4f) {
-        CX = 540, CY = 820, Z = key({{10.6f, {1.0f, 0}}, {18.4f, {1.07f, 0}}}).x;
+    FS = 1;
+    if (T >= 10.6f && T < 17.7f) {
+        CX = 540, CY = 960, Z = key({{10.6f, {1.0f, 0}}, {17.7f, {1.05f, 0}}}).x;
         inside();
         return;
     }
-    float open = at(1.3f, 2.9f) - at(8.3f, 9.6f) + at(23.2f, 25.4f);
-    float snow = at(20.1f, 20.7f) - at(22.0f, 22.6f);
+    float open = at(1.3f, 2.9f) - at(8.5f, 9.8f) + at(23.0f, 25.2f);
+    float snow = at(19.6f, 20.2f) - at(22.2f, 22.8f);
     if (open > 0) sea();
     kitchen(clamp01(open), clamp01(snow));
-    float has = at(4.3f, 5.3f);
-    float shut = T > 6.5f && T < 8.2f ? 1.f : T > 2.9f && T < 4.2f ? 1.f : 0.f;
-    float mouth = T < 1.6f ? .8f : T > 8.2f && T < 10.6f ? .5f : 0.f;
-    V look = T < 1.3f ? V{-1, .1f} : T > 8.2f && T < 10.6f ? V{1, -.2f} : T > 21 && T < 22 ? V{1, .6f} : V{0, 0};
-    children(has, shut, mouth, look);
-    // the two hollows give off the sea while there is noise to feed them
-    float loud = 1 - clamp01(snow) * 1;
-    float first = key({{0, {.75f, 0}}, {.55f, {1.35f, 0}}, {1.2f, {1.0f, 0}}, {2.9f, {.62f, 0}}, {30, {.62f, 0}}}).x;
-    splash({165, 952}, -1, first * loud * (T > 18.4f ? .75f : 1), T);
-    if (has > .9f) splash({955, 1085}, 1, .5f * at(5.3f, 6.0f) * loud, T + .4f);
-    // the noises of the room, about on the floor before the hush and after it
-    if (T >= 18.4f && loud > 0)
-        for (int k = 0; k < 3; k++) {
-            float come = at(22.4f + k * .25f, 23.6f + k * .25f);
-            V p = T < 22 ? V{k == 0 ? 950.f : k == 1 ? 130.f : 540.f, 1720} : V{mix(k == 1 ? 1300.f : -200.f, 180.f + k * 340, come), 1730.f - (k == 2) * 20};
-            noise(k, p, k == 2 ? .9f : 1.05f);
-        }
+    children();
+    if (T >= 17.7f) floor_noises();
 }
 
 int main(int, char **argv) {
     T = std::atoi(argv[1]) / 30.f;
     frame();
     std::vector<unsigned char> out(W * H * 3);
-    float hush = smooth(20.1f, 20.7f, T) * (1 - smooth(22.f, 22.6f, T));
+    float hush = smooth(19.6f, 20.3f, T) * (1 - smooth(22.2f, 22.8f, T));
     for (int i = 0; i < W * H; i++) {
         float x = float(i % W), y = float(i / W);
         C c = img[i];

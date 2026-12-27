@@ -37,9 +37,9 @@ LINES = [
     (6.7, "Same sea."),
     (8.3, "So where does it come from?"),
     (10.9, "The fridge, the street, and footsteps go in."),
-    (14.5, "It is the room you hear, turned up by the hollow."),
-    (18.5, "Try it somewhere noisy, then somewhere quiet."),
-    (22.4, "What hums at your place? Describe that noise in a chat for a creature cartoon."),
+    (14.0, "It is the room you hear, turned up by the hollow."),
+    (17.8, "Try it somewhere noisy, then somewhere quiet."),
+    (22.4, "What hums at your place? Describe the sound in a chat; a cartoon creature walks out."),
 ]
 
 # (shown from, shown until, rows)
@@ -49,11 +49,11 @@ CARDS = [
     (5.0, 6.5, ["He took a mug."]),
     (6.7, 8.0, ["Same sea."]),
     (8.3, 10.5, ["So where does", "it come from?"]),
-    (10.9, 14.2, ["The fridge, the street,", "and footsteps go in."]),
-    (14.5, 18.2, ["It is the room you hear,", "turned up by the hollow."]),
-    (18.5, 22.0, ["Try it somewhere noisy,", "then somewhere quiet."]),
+    (10.9, 13.8, ["The fridge, the street,", "and footsteps go in."]),
+    (14.0, 17.6, ["It is the room you hear,", "turned up by the hollow."]),
+    (17.8, 22.0, ["Try it somewhere noisy,", "then somewhere quiet."]),
     (22.4, 24.0, ["What hums", "at your place?"]),
-    (24.0, SECONDS, ["Describe that noise in a chat", "for a creature cartoon."]),
+    (24.0, SECONDS, ["Describe the sound in a chat;", "a cartoon creature walks out."]),
 ]
 ADDRESS = 25.0
 """When moody.tools comes on, under the second half of the invitation."""
@@ -104,16 +104,16 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     # the three noises walk in: a bassoon hum, pizzicato for the street, low plucks for the steps
     note("bassoon", 10.9, 3.0, "D2", 0.34)
     for i in range(6):
-        note("pizzicato", 11.8 + i * 0.22, 0.15, ["A3", "D4"][i % 2], 0.4)
+        note("pizzicato", 11.6 + i * 0.22, 0.15, ["A3", "D4"][i % 2], 0.4)
     for i in range(6):
-        note("upright bass", 12.7 + i * 0.28, 0.2, ["D2", "A2"][i % 2], 0.4)
-    note("slow strings", 14.2, 4.0, ["B2", "F#3", "D4"], 0.34)
+        note("upright bass", 12.2 + i * 0.28, 0.2, ["D2", "A2"][i % 2], 0.4)
+    note("slow strings", 13.8, 3.8, ["B2", "F#3", "D4"], 0.34)
     for i, what in enumerate(["D4", "F#4", "A4", "D5", "F#5", "A5"]):
-        note("harp", 14.2 + i * 0.16, 1.2, what, 0.4 + i * 0.03)
+        note("harp", 13.8 + i * 0.16, 1.2, what, 0.4 + i * 0.03)
     for i in range(3):
-        note("pizzicato", 18.6 + i * 0.4, 0.2, ["D4", "A4", "F#4"][i], 0.45)
+        note("pizzicato", 17.9 + i * 0.4, 0.2, ["D4", "A4", "F#4"][i], 0.45)
     for i, what in enumerate(["A5", "F#5", "D5", "E5"]):  # the hush: a few small notes, so that it is quiet and not dead
-        note("celesta", 20.6 + i * 0.45, 0.8, what, 0.3)
+        note("celesta", 20.1 + i * 0.45, 0.8, what, 0.3)
     # the room comes back
     note("slow strings", 22.2, 5.8, ["D3", "A3", "F#4"], 0.28)
     for i, what in enumerate(["D4", "F#4", "A4", "D5", "B4", "A4", "F#4", "G4", "A4", "B4", "A4", "F#4", "D4"]):
@@ -132,13 +132,13 @@ def score(path: Path, work: Path, factory: Path, reader: Path) -> None:
     low = lfilter([0.09], [1, -0.91], noise, axis=0)
     low -= lfilter([0.02], [1, -0.98], low, axis=0)
     swell = 0.55 + 0.45 * np.sin(2 * np.pi * clock / 2.9 - 0.4) ** 2
-    there = np.interp(clock, [0, 0.1, 0.55, 2.0, 8.2, 9.6, 14.3, 14.8, 18.2, 19.8, 20.5, 22.0, 22.8, 28],
+    there = np.interp(clock, [0, 0.1, 0.55, 2.0, 8.2, 9.6, 13.8, 14.3, 17.6, 19.3, 20.1, 22.2, 22.9, 28],
                       [0.6, 1.0, 1.6, 0.9, 0.8, 0.25, 0.25, 0.9, 0.7, 0.7, 0.0, 0.0, 0.6, 0.6])
     music += low / np.abs(low).max() * (swell * there * 0.22)[:, None]
 
-    knocks = [("perc_swoosh", 0.6, 1.0, at, -18) for at in (0.02, 1.3, 8.3, 23.2)]
-    knocks += [("drum_tom_mid_soft", 1.6, 0.15, at, -20) for at in (12.3, 13.2, 14.1)]
-    knocks += [("elec_blup", 0.8, 0.3, at, -18) for at in (14.3, 14.5)]
+    knocks = [("perc_swoosh", 0.6, 1.0, at, -18) for at in (0.02, 1.3, 8.3, 23.0)]
+    knocks += [("drum_tom_mid_soft", 1.6, 0.15, at, -20) for at in (11.9, 12.7, 13.4)]
+    knocks += [("elec_blup", 0.8, 0.3, at, -18) for at in (13.9, 14.1)]
     knocks += [("perc_snap", 0.8, 0.15, 5.3, -18), ("elec_ping", 1.5, 0.3, 25.0, -22)]
     for name, pitch, long, at, gain in knocks:
         band.place(music, band.hit(name, pitch, long), at, gain)
