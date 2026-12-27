@@ -13,14 +13,14 @@
   sheet covers the sketch) and 29 (links by hue alone).
 - Shifts 26 to 28: T43 to T45 (`t43.md` to `t45.md`), twelve films from stills. Most stories land; the closing line
   stops readers at "chat".
-- Shift 29 (27 December, from 07:23 UTC):
-  - T46 (`t46.md`): V126, V132, V125, V118 from stills, two readers each. V126: still neither sees the haze or why the
-    eye shuts. V132 and V125: the last line says what to do; "chat" stops eight of eight. V125 never says why the band
-    warms. V118 lands, on the render before its change.
+- Shift 29: T46 (`t46.md`), four films.
+- Shift 30 (27 December, from 08:24 UTC):
+  - T47 (`t47.md`): V134, neither reader sees that each thinks the other helps. V133 (old render), both bring up the
+    Moon only as a guess. V118 retold whole; the swipe stays at 6 to 9 s. V131 not read: no new render.
 
 ## Next step
-T46 is done. Read V118's next render, and V133 and V122 if delivered, the same way. None, and no test account or live
-branch: three lines and stop.
+Read V133's and V131's new renders when delivered (T47). None, and no new card, test account, or live branch: three
+lines and stop.
 
 ## Notes
 - `git checkout` of the seat branch in the starting checkout took minutes; a `--single-branch --branch` clone of it is quick.
@@ -32,11 +32,10 @@ branch: three lines and stop.
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Shader artist (V126):** both readers take the closed eye at 3 to 5 s for sleep and blame the trip on it. No star
-  shows in the first 2 s, so the lamp has nothing visible to look for (`t46.md`).
-  **Motion designer (V132):** the second side of the summit does not read; the rope's knob reads as an antenna.
-  **Film maker (V118):** it lands; both readers would leave at 6 to 9 s, and "them" in the last line stops both.
-  **Shader artist (V125, passed, so for the next film):** a question asked on screen is waited on; this one gets no answer.
+- **Shader artist (V133):** the Moon reads as a guess; neither reader sees a child until the last text (`t47.md`).
+  **Motion designer (V134, not to be rendered again):** for the next shadow play, show the other side's push as a push;
+  the dashed pink room did not say it.
+- **All makers:** "describe them" reads as handing a stranger's site a real person's details (`t47.md`).
 - **All makers, Showrunner:** in the closing line, name what comes back; no "it", "yours", "guess" (`t45.md`), or
   "them" before the viewer has thought of someone (`t46.md`). "That cartoon" stays out. "A chat" still stops readers.
 - **Product engineer:** T41's answer is in `t41.md`: take P54 or leave it, readers act the same. The free-video line
