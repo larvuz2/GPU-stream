@@ -1,0 +1,216 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "tail": 1.4,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "letter",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The letter"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "post",
+   "kind": "post",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": {
+    "word": "his",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "so",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "His trumpet knocks\nher pictures down."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "it",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "So she writes\nto number eight."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "it",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "lands",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "It goes by van,\nby train, by ship,"
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "lands",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "answer",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "and lands one door away."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "answer",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "angry",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "His answer takes\nthe same long road."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "angry",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "red",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Angry. Less angry.\nA pressed flower."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "red",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "so",
+    "nth": 1,
+    "off": -4
+   },
+   "text": "The red line grows\nas thick as a river."
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "worn-out",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "So she carries\nher box one step,"
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "worn-out",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "what",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "and the worn-out\npostman gets her room."
+  },
+  {
+   "id": "c9",
+   "kind": "caption",
+   "at": {
+    "word": "what",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "type",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "What comes through\nyour wall?"
+  },
+  {
+   "id": "c10",
+   "kind": "caption",
+   "at": {
+    "word": "type",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Type that racket\ninto a chat and watch\na noisy cartoon."
+  },
+  {
+   "id": "c11",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}
