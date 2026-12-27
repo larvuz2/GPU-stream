@@ -11,7 +11,7 @@ below 300 Hz, where the low voice of V79 and V97 puts much of its weight, so a l
 voice and score alike before the master. The voice is padded to the picture's length, or the mix would end where
 the last word does.
 
-Two places the maker's score leaves open are filled: V108's page meets the sea at 10.0 s with no sound of its own
+Two places the maker's score leaves open are filled: V108's page meets the sea at 10.7 s with no sound of its own
 (a short run down the dulcimer and a slow drum splash, as no recording of water is at hand), and V97's held chord
 has died away before "Gone?" (a soft held cello and viola carry it there). Needs what `drawnbeds.py` needs, and `cutroom`.
 """
@@ -56,9 +56,9 @@ def fill(card: str, base: Path, bed: Path) -> None:
     seconds = len(total) / RATE
     if card == "V108":
         run = band.Band(bpm=60, seed=108, room=0.4)
-        run.play("dulcimer", [(9.55 + 0.09 * i, 0.4, note, 0.5 - 0.04 * i) for i, note in enumerate(("A5", "F#5", "D5", "A4", "F#4", "D4"))])
+        run.play("dulcimer", [(10.2 + 0.09 * i, 0.4, note, 0.5 - 0.04 * i) for i, note in enumerate(("A5", "F#5", "D5", "A4", "F#4", "D4"))])
         band.place(total, band.level(run.render(seconds), -24), 0.0)
-        band.place(total, band.level(band.hit("drum_splash_soft", 0.6, 0.9), -24), 10.0)
+        band.place(total, band.level(band.hit("drum_splash_soft", 0.6, 0.9), -24), 10.7)
     if card == "V97":
         held = band.Band(bpm=60, seed=97, room=0.4)
         held.play("cello", [(11.6, 1.6, "E3", 0.4)], swell=0.2)
