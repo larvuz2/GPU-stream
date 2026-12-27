@@ -12,3 +12,13 @@ Covers judged at commit `9b964c08` of `claude/sprint-08-editor`, on 2026-12-27, 
 - **V99: pass.** The word lies over the goat, and one eye looks out through the O.
 
 **The final mixes of V82, V92, V94, V95, and V99** (`claude/sprint-07-sound-designer`, `a62ac64a`): each video stream is the maker's, bit for bit, by MD5, at the commit that passed. -14.1 to -14.6 LUFS, peaks at -1.2 dBTP or lower, no silence. They are final.
+
+## The covers and texts of V93, V98, and V102
+
+Judged at commit `4ccda8cf` of `claude/sprint-08-editor`, 00:30 UTC. All six texts pass: none says more than its film.
+
+- **V93: pass.** Two lights, a child who points, and the question, with no label that answers it.
+- **V98: pass.** The cat looks at us upside down, both eyes open.
+- **V102: pass.** The slice is halfway, and the dog has seen it.
+
+**For the calendar:** V102 and V98 now stand on days 26 and 30, and are 7 and 8 in the order (`ranking-2.md`). Both belong in the first two weeks, a week apart.
