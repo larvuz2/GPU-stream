@@ -1,0 +1,22 @@
+{
+  "card": "V140",
+  "title": "A letter to next door",
+  "style": "map story",
+  "feature": "motion videos made in a chat",
+  "takeaway": "After this, you know that the longest way can be the one to the next door.",
+  "claims": [],
+  "cta": {
+    "angle": "swap",
+    "words": "What comes through your wall? Type that racket into a chat and watch a noisy cartoon.",
+    "at": 21.46
+  },
+  "credits": [
+    "Voice: Kokoro (af_bella)",
+    "Objects: Sonic Pi samples (CC0)",
+    "Lettering: Arvo (OFL)",
+    "Music: trumpet, pizzicato, accordion, celesta, bassoon, trombone, harp, slow strings, clarinet, flute, tuba, shore, and drum kit of MuseScore General (MIT), played by band.py"
+  ],
+  "seconds": 28.7,
+  "sound": "final",
+  "remake": "cd moody/sprint/work/07-sound-designer/tools && /opt/moody-tools/bin/python v140.py <empty work folder>"
+}

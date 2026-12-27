@@ -31,6 +31,8 @@ UNDER_SPEECH, BETWEEN = 13.0, 4.0
 TARGET, CEILING = -13.8, 0.76
 # (second, sound) pairs laid over the finished balance, for a strike the picture turns on and `room` must not lower
 OVER: list[tuple[float, np.ndarray]] = []
+# further options of the AAC encoder, for a card whose sound it brings back with a spike
+ENCODER: list[str] = []
 
 
 def levels(x: np.ndarray, window: int) -> np.ndarray:
@@ -78,7 +80,7 @@ def main(film: str, bed_path: str, voice_path: str, out: str, *dips: str) -> Non
         # a picture near the 12 MB a file may weigh leaves the sound less room
         for rate in ("192k", "128k"):
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", film, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-                            "-c:a", "aac", "-b:a", rate, "-movflags", "+faststart", out], check=True)
+                            "-c:a", "aac", "-b:a", rate, *ENCODER, "-movflags", "+faststart", out], check=True)
             if Path(out).stat().st_size < 12_000_000:
                 break
     soundfile.write(Path(out).with_suffix(".bed.wav"), room(bed[:length], voice[:length]), RATE, subtype="FLOAT")
