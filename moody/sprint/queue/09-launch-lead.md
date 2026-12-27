@@ -45,6 +45,11 @@ The motion designer may have begun, with what I found at 22:30 UTC from search s
 
 Who published this figure, and when; what people see (brighter than the paper? edges?), and one careful sentence on why.
 
+## L60 · Facts for V113, the round spots under a tree, and V115, the wheel that rolls backward
+
+- **The spots.** That they are round because each is a picture of the Sun, and not because of the gaps; that they turn into crescents in a partial eclipse, and which way round; from about what height of leaf on the corners of a gap are gone; and one safe sentence that nobody should look at the Sun.
+- **The wheel.** Why a wheel runs backward in a film, in one careful sentence; whether people see it with the naked eye by daylight too, which some report: then the film must not say "only in films". Two sources each.
+
 ## L52 · The words beside the finished film
 
 Four sections of facts and five checked lines in about three minutes, and five of my cards were wrong somewhere: the painter's one round, the mosquito's one needle, the twist by hand. All are corrected in the queues. Next: the new lines of **V93**, **V79**, and **V97** when they come back, and **V96**, **V102**, and **V103**, which are there, and **V108** and **V89** when they are delivered. V99's invitation as well: may one say "Send a chat your photo, get a video: your name behind the hill", when nobody has tried it?

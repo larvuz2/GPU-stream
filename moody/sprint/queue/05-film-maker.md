@@ -73,6 +73,12 @@ After this, you know why spaghetti does not break in two. Done: `media/V105.mp4`
 Code film, after V105 or V90. A child far from any coast holds a shell to the ear and hears the sea; behind the child the wall opens and there it is, with waves. The brother has no shell and takes his mug: the same sea. So where does it come from? Out of the kitchen: the fridge, the street, somebody's steps go into the hollow, and it makes some of them louder than others. In a room full of snow-quiet the shell has nothing to say. First second: a wave breaks out of a shell. Draw the sounds of the room as small things that walk in, and only a few come out large.
 **It must work with the sound off**, and with it on the hum has to be there. It is not the blood in one's ears, as many say: only if L58 confirms that. The film gives the viewer something to try with a mug. Facts: L58, `facts.md` on `claude/sprint-09-launch-lead`. No cat. Shows: a film drawn by code. Angle: `swap`. After this, you can hear the sea in a mug, and know why. Done: `media/V110.mp4` and `media/V110.json` as the sprint's README asks.
 
+## V114 · What the crows built
+
+Code film, after V90 or V105. A scarecrow wants company, and his wide arms frighten every crow away: he tries to put them down, and they spring up again. First second: fifty crows burst out of a field at once. In the cold one crow comes back and pulls a straw out of his sleeve; he looks, and holds the other sleeve out. They come every day now, and he grows thinner. In spring there is only a pole with a hat. Then the camera goes up into the trees: each nest wears a piece of him, a button, a strip of his checked shirt, and in the hat, which was his, sit the young ones. From `stories.md` on `claude/sprint-12-scout`, 10.
+**The shirt is the thread:** one pattern nobody else has, large in the first shot, so that each piece is known again without a word. **He gives, he is not robbed:** the picture of the held-out sleeve decides whether this is sad or warm, so take it close and give it time. No snowfall (V32, V55), frost on the field is enough. Little or no voice until the invitation. Shows: a film drawn by code. Angle: `swap`. The story says something true: what you give away is still somewhere.
+Done: `media/V114.mp4` and `media/V114.json` as the sprint's README asks.
+
 ## Delivered or closed
 
 - **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. With V82 and V94 nineteen of ten. **V31** went to the Demo maker.
