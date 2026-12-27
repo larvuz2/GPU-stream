@@ -1,0 +1,50 @@
+{
+  "card": "V155",
+  "title": "The little man in the plan",
+  "style": "a building plan drawn in code, one yellow window",
+  "feature": "CADCraft: Array and Mirror",
+  "takeaway": "After this, you know what the little figure in a building plan is for: it shows how big everything is.",
+  "claims": [
+    {
+      "text": "The little figure in a plan shows how big things are.",
+      "source": "the Scout's search summaries (stories-9.md on claude/sprint-12-scout, 4); no page was opened, and they show more than that, too"
+    },
+    {
+      "text": "CADCraft's Array makes six of him and Mirror turns one over.",
+      "source": "src/littleman/cad.py in CADCraft 0.20.1: -array rectangular, 1 by 6 at 520 mm, then mirror three times; where each stands and which way each looks are read back from the drawing. The commands were sent by script, not by Moody's agent."
+    },
+    {
+      "text": "The figure's poses, its line width and larger head, the house, the chips that name the tools, and the dance are the film's own drawing, not CADCraft's screen.",
+      "source": "src/littleman/stage.html"
+    }
+  ],
+  "cta": {
+    "angle": "callback",
+    "words": "Describe your dream house in a chat; a cartoon tenant tips his hat and moves in.",
+    "at": 23.7
+  },
+  "cues": {
+    "pencil draws the door": 0.0,
+    "other plans": 3.6,
+    "he sighs": 7.7,
+    "Array": 8.95,
+    "all six tap": 10.65,
+    "hats lift": 13.15,
+    "Mirror": 14.9,
+    "hats collide": 17.55,
+    "two more pairs": 19.3,
+    "they go in": 20.7,
+    "the window lights": 22.6,
+    "he opens it and leans out": 23.8,
+    "he tips his hat": 26.3
+  },
+  "credits": [
+    "Instruments and knocks: FluidR3 GM (MIT)",
+    "Voice: Kokoro (Apache-2.0)",
+    "CADCraft 0.20.1",
+    "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6"
+  ],
+  "seconds": 30.0,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v155.py <empty folder>"
+}
