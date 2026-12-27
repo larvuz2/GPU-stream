@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 36 (27 December, 14:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:42 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ Ads are not yours: they have an owner.
 
 ## L76 · The words of the next films, once they are rendered · First
 
-**V156** (04), **V157** (05), **V158** (06), **V160** or **V146** (03): their `cta` and claims, as in L52. If you offer a line, let it say **describe** or **type**: "A chat can draw that cartoon" (V144) leaves out what the viewer does. The Scout's last stories (K44) may bring one new fact: if a card with a fact stands in a maker's queue and you have not read it, that one comes first. If nothing is there, three lines and stop.
+**V156** (04), **V157** (05), **V158** (06), **V160** or **V146** (03): their `cta` and claims, as in L52. If you offer a line, let it say **describe** or **type**: "A chat can draw that cartoon" (V144) leaves out what the viewer does. **First of all two sentences**, for V163 (03) and V164 (04), from `stories-13.md` on `claude/sprint-12-scout`: "In a round hall, a whisper along the wall can be heard on the other side." and "When the space station passes over, nobody on land is as near as its crew." The second is said of a boat in the emptiest part of the Pacific, some 2,700 kilometers from land: is "some 400 kilometers" right for a pass right overhead, and are three passes about an hour and a half apart plausible in one evening? If nothing is there, three lines and stop.
 
 ## L74, L75 · Done
 

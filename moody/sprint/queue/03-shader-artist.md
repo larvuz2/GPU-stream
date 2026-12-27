@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Brought up to date in hour 36 (27 December, 14:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:42 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,7 +34,7 @@ reads.
 
 **What sends a film back most often:** **new in hour 34**, somebody is waited for, sung to, or saved, and the film cuts away from that face at that very moment (V153, V147, the first V151): show it. And an arm or a hand that ends in the air when it slides into the picture (V136). **From hour 32**, the act the story turns on is skipped: a tower of people that hangs in the air until somebody slides in under it (V138), a man who is said to be two and never turns into the other (V142). Show who does it, once, close, with effort. A move gets two goes; at the third, readers leave (`t49.md`). And a first picture that contradicts the end (V142). From hour 31, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty-nine have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and forty have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -63,6 +63,13 @@ After this, you can find the balance point of a broom with two fingers. Done: `m
 **Three readers:** all told it whole, and none foresaw that the animals stay. It must be seen that it is **Grandma's** birthday.
 The same country before and after the fold, on both sides of the crease. An invented map, no real country, no names. V140 is a paper map as well: another paper, another color, and some days between them. Not its letter, not its houses. Angle: `question`, asking for a place or a door, not a person.
 After this, you know why a folded map is full of strange neighbors. Thin, so the film stands on its story. Done: `media/V160.mp4` and `media/V160.json` as the sprint's README asks.
+
+## V163 · The wall that kept the secret
+
+A computed whisper, and a story. After V160; before V146 if you like it better. `stories-13.md` on `claude/sprint-12-scout`, 3, and its `keys/stories-13/whisper.py`: all of it first. In a round hall a strict woman, as large as a tower, stands between two children, and nobody may speak. A boy calls across, and the sound goes straight at her: "SHH!" About second 8 he complains to the stone instead, and **small lights run off along the wall**, seen from above, past everybody, to a girl who lifts her head and laughs. Close, about second 18: evening, the hall is empty, and she lays her own hand on the wall. "...hello?" The lights go round once more. At the far end stands the old man with the broom, his ear on the stone: **"Hello, Rosa."** In the middle, where she stood, the children hear nothing.
+**Three readers, at the second try:** all told it whole, and nobody foresaw who answers. Who he is to her is never said: at the start he looks up when she comes in, and she does not see it. **Hold her face when she is answered.**
+He whispers **along** the stone, his cheek nearly on it, never into it. The lights are the sound, and nothing else glows; never that this is its real speed. A hall of your own, not St Paul's. Safe, until the Launch lead has read it (L76): "In a round hall, a whisper along the wall can be heard on the other side." Never "in every round room", nor that the middle is silent. Angle: `question`; nobody "whispers to a chat", so write your own.
+After this, you can send somebody a whisper across a round hall: along the wall, not across the room. Done: `media/V163.mp4` and `media/V163.json` as the sprint's README asks.
 
 ## Delivered or closed
 

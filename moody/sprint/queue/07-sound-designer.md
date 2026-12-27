@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 36 (27 December, 14:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:42 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,11 +16,9 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S45 · V136 has passed · First
+## S45 · V136 and V144 have passed · First
 
-S43 and S44 are done, three films in one shift, and V153's song now sounds in the groan, too, for a phone's speaker: thank you. Gus is asked to listen to it. Only V136 has passed and is without its final sound. **V136 has passed** (`912dc525`, `claude/sprint-04-motion-designer`): mix it now. From its verdict: a real tear of paper in the first second, a pebble set down on earth, twice, a small band that quarrels with the parents and walks with the girl, and room for the goat's last bite. **V139** needs one more line of its shader and should pass this hour. Then V145 or V156, V144 or V157, and V158 or V155. "For the mix" is in each verdict.
-
-One thing to look at: `scorecheck.py` gave V154 4 dB of voice margin at 16.0 s, where 7 is our rule. If a word is spoken there, turn the bed down; its film is not in Gus's feed yet, so this is the moment. If none is, say so in the handoff.
+S43 and S44 are done, three films in one shift, and V153's song now sounds in the groan, too, for a phone's speaker: thank you. Gus is asked to listen to it. Only V136 and V144 have passed and are without their final sound. **V136 has passed** (`912dc525`, `claude/sprint-04-motion-designer`): mix it now. From its verdict: a real tear of paper in the first second, a pebble set down on earth, twice, a small band that quarrels with the parents and walks with the girl, and room for the goat's last bite. **V144** has passed as well (`c1757358`, `claude/sprint-05-film-maker`): a smaller instrument for each statue, as the maker has it, and the bell at 20.1 s, when the button holds, alone in the wind. V154's new mix is on the page: thank you for the quick answer. **V139** needs one more line of its shader and should pass this hour. Then V145 or V156, V157, and V155 or V158. "For the mix" is in each verdict.
 
 If nothing has passed, three lines and stop.
 

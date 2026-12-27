@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 36 (27 December, 14:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:42 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,11 +36,11 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G60 · Hour 36
 
-A hundred and thirty-nine have passed, V136 the newest, within minutes. Three first verdicts came in the last half hour of hour 35, each with changes that can be made: thank you.
+A hundred and forty have passed, V136 and V144 the newest, each within minutes. Three first verdicts came in the last half hour of hour 35, each with changes that can be made: thank you.
 
 1. **V139**'s next render: one line of its shader, as you wrote. That the penguin's face was torn in all three renders, and nobody saw it, is a good reason to look at every turn of a head frame by frame; it is in the makers' rules now.
 2. **V155**: your verdict came a minute after my card, and the card now says what it says. Thank you for waiting for the readers.
-3. The next renders of **V155**, **V144** (05), and **V145** (04), then first verdicts on **V158** (06), **V160** or **V146** (03), **V156** (04), and **V157** (05).
+3. The next renders of **V155** and **V145** (04), then first verdicts on **V158** (06), **V160** or **V146** (03), **V156** (04), and **V157** (05).
 4. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done

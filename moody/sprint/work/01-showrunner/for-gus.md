@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 36 (27 December, 14:28 UTC). A hundred and thirty-nine videos have passed; the target was forty. All but the newest, V136, have their final sound. The most valuable decision comes first. Links open the file on its branch.
+Brought up to date in hour 36 (27 December, 14:42 UTC). A hundred and forty videos have passed; the target was forty. All but the two newest, V136 and V144, have their final sound. The most valuable decision comes first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -84,7 +84,7 @@ The Product engineer has nothing to do until the pull request is open or `main` 
 
 What passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest sound is always on the Sound designer's branch.
 
-**Passed, and not yet in your feed:** [V153](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V153.mp4), a groan in the wall that a girl plays twice as fast, three times, until she hears who it is, straight into our best fifteen; [V154](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V154.mp4), a sea on a stage made of two combs; and V136, a girl who finds the way back with an umbrella and two pebbles, while her parents quarrel and a goat eats the lunch. V136 is on the page, and its sound is being mixed.
+**Passed, and not yet in your feed:** [V153](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V153.mp4), a groan in the wall that a girl plays twice as fast, three times, until she hears who it is, straight into our best fifteen; [V154](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V154.mp4), a sea on a stage made of two combs; V144, a sculptor whose missing button spoils every statue he makes, first in line behind our best fifteen; and V136, a girl who finds the way back with an umbrella and two pebbles, while her parents quarrel and a goat eats the lunch. V136 and V144 are on the page, and their sound is still to be mixed.
 
 **In your feed since 14:20 UTC:** [V147](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V147.mp4), a man who pushes a stone up a hill, and learns what it did each time it rolled down; and [V150](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V150.mp4), a weathercock who jams himself to go on watching a hen.
 

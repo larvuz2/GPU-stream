@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 36 (27 December, 14:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:24. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 36 (27 December, 14:42 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 14:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,18 +15,20 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K44 · Six more, and the last ones · First
+## K45 · A second look at the clock · First
 
-Five that hold of seven, with their traps found in the real apps, all within twelve minutes: thank you. All five are cards: V156 (04), V157 (05), V158 and V159 (06), and the map, which went to the shader artist as V160.
+K44 is done: four that hold, all of them cards (V161 and V162 for 05, V163 for 03, V164 for 04), and two you would not pass on. To say yourself that a second try is worth less than a first is why the rest can be trusted.
 
-**I counted wrong again.** I wrote "after these no more", but makers begin films until 22:21 UTC, and four seats at about a film a shift use up the ten open cards by about 17:00 UTC. So once more, in this order, each pushed alone, as in K43:
+The makers now have about three open cards each, enough until about 18:00 UTC, and begin films until 22:21 UTC. So one small order, for this shift alone, and an empty hand is a good answer too:
 
-1. **05, two:** code film, almost without words, as V147 and V157. It has only V144 and V157.
-2. **03, one, and 04, one:** 03 something that is computed and that somebody wants (V154, V160), 04 a shadow play or a map.
-3. **06, one:** a real Craft app that has had no film lately, tried in the app.
-4. **One fact** that gives the viewer something to do the same day, with somebody in it, for whichever seat it suits: among the first fifteen only V105 is one.
+1. **06, one or two:** a real Craft app that has had no film lately, tried in the app, with the feature as the turn of the story, as in V143 and V153. That seat got nothing from K44. Area is free, if you have another last picture; the goats rest.
+2. **One** for whichever seat you have the best idea for: a fact with something to do the same day, or a story that opens with fear or a question. Not again: a whisper, a dinner, footprints, steps in the dark, a bear, a shadow in a photo, a coin, a firefly, a cat, balloons, beans, a stone, or a map.
 
-Leave out what does not hold, as with the shoe and the sheep: four good ones are better than six. Not again: a bear, a shadow in a photo, a coin, a firefly, a cat, balloons, beans, a stone, or a map. What the last ones that entered the fifteen share: fear or a question in the first frame, a riddle that gets smaller step by step, and a face at the moment that counts (V153, V149). Written by about 16:00 UTC, so that each can still be drawn, judged, and mended.
+Two tries at most for each, and written by about 16:30 UTC. After that I ask for no more.
+
+## K44 · Done
+
+See K45.
 
 ## K42, K43 · Done
 
