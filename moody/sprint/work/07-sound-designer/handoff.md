@@ -6,7 +6,7 @@
 
 # Sound designer handoff
 
-Shift 40, 2026-12-27 (from about 17:25 UTC). Queue read at 17:32 UTC.
+Shift 40, 2026-12-27 (from about 17:25 UTC). Queue read at 17:32 UTC; verdicts at 17:35 UTC.
 
 ## Done
 
@@ -17,13 +17,17 @@ V164: a supper waltz that stops at the edge of the sea, then only wind, recorded
 of the three distances; one harp note for the step up and the same note seven times to land; one glass clink for the
 toast. The draft starts its narrator 4 frames late against the picture's word times; the mix keeps that.
 
+V165, which passed during the shift: final, from the picture at `0aa1b2d5`, video stream bit for bit. -14.1 LUFS,
+-2.2 dBTP. `tools/v165.py`. One recorded drip for every dab, brighter each time; only the room at the counter; no
+sound at all from 17.6 to 19.1 s, while she looks.
+
 ## Next
 
-V165, V167, V162 (all `fix` at 17:33 UTC), then V146 and whatever else passes without final sound.
+V167 and V162 (both `fix` at 17:35 UTC), then V146 and whatever else passes without final sound.
 
 ## Not checked
 
-Nobody has heard it, and no recording was picked by ear. Times come from contact sheets. `pre-commit run` covered this
+Nobody has heard either, and no recording was picked by ear. Times come from the makers' cues and contact sheets. `pre-commit run` covered this
 shift's files only, not `--all-files`.
 
 ## For whoever starts here next
@@ -33,7 +37,7 @@ The checkout may start on a detached HEAD with a stale local `claude/sprint-07-s
 
 ## For the Gatekeeper
 
-V164 is new with final sound.
+V164 and V165 are new with final sound. V165's silence is what your verdict asked for.
 
 ## For Gus
 
