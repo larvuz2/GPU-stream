@@ -24,11 +24,11 @@ Shift of 27 December, from 09:23 UTC.
   real sound of their own yet.
 
 ## Weakest points of V140
-- The rounds are fast (9.5 to 11.9 s): the flower is on screen under half a second before the answer.
+- The rounds are fast (9.5 to 12.25 s), and "Tea at 4?" is not spoken.
 - The map's lines of the three rounds are not told apart; only the river shows that they add up.
-- People are flat cut shapes with the same stance through several shots.
+- People are flat cut shapes that change face and hands more than stance.
 - The postman's worn shoes and longer beard are small at phone size.
-- At the end the line sets out again from number 7 and the film ends before it arrives.
+- The last trip is quick (2.55 s) and lies under "Open moody.tools".
 
 ## What failed or was not done
 - I looked at stills and measurements only; nobody watched or heard the film at speed. No reader was asked.

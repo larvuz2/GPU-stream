@@ -35,8 +35,8 @@ GREEN = (112, 148, 92)
 WHITE = (255, 252, 244)
 
 # Seconds, cut to the voice.
-WRITE, AWAY, TRAIN, SHIP, LANDS, ANSWER, ANGRY, LESS, FLOWER = 2.1, 3.7, 4.86, 5.38, 6.22, 7.5, 9.45, 10.1, 10.85
-RIVER, STEP, ROOM, TOOT, PEN, AGAIN = 11.9, 14.05, 16.05, 18.15, 19.4, 22.55
+WRITE, AWAY, TRAIN, SHIP, LANDS, ANSWER, ANGRY, LESS, FLOWER = 2.1, 3.7, 4.86, 5.38, 6.22, 7.5, 9.45, 10.1, 10.75
+RIVER, STEP, ROOM, TOOT, PEN, AGAIN = 12.25, 14.05, 16.05, 18.15, 19.4, 22.55
 
 
 def ease(u: float) -> float:
@@ -233,12 +233,12 @@ def postman_head(s: Sheet, x, y, r, t: float, mood: str, beard: float, d: int = 
 
 def shoe(s: Sheet, x, y, d: int, worn: int) -> None:
     """A big shoe; worn once it gapes, worn twice the toes are out."""
-    s.poly([(x - d * 26, y - 36), (x + d * 6, y - 36), (x + d * 56, y - 20), (x + d * 62, y), (x - d * 30, y)], (112, 70, 44), 4, 3)
+    s.poly([(x - d * 34, y - 50), (x + d * 8, y - 50), (x + d * 76, y - 28), (x + d * 84, y), (x - d * 40, y)], (112, 70, 44), 4, 3)
     if worn >= 1:
-        s.oval(x + d * 2, y - 14, 10, 8, SKIN, 0, 3)
+        s.oval(x + d * 3, y - 20, 15, 12, SKIN, 0, 3)
     if worn >= 2:
         for k in range(3):
-            s.oval(x + d * (50 + 10 * (k % 2)), y - 24 + 10 * k, 8, 7, SKIN, 0, 3)
+            s.oval(x + d * (68 + 14 * (k % 2)), y - 33 + 14 * k, 12, 10, SKIN, 0, 3)
 
 
 def postman(s: Sheet, x, y, t: float, mood: str, beard: float, worn: int, d: int = 1, hand=None) -> None:
@@ -378,10 +378,17 @@ def pictures(s: Sheet, t: float, down_at: float) -> None:
         picture(s, x + 90 * min(u, 0.5) * (k - 1), y + fall, w, k, (-1) ** k * min(330 * u, 70 + 20 * k))
 
 
+def anger(s: Sheet, x, y, t: float) -> None:
+    """Four red strokes that pulse beside a furious head."""
+    k = 1 + 0.25 * math.sin(t * 18)
+    for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        s.stroke([(x + dx * 8 * k, y + dy * 30 * k), (x + dx * 10 * k, y + dy * 10 * k), (x + dx * 30 * k, y + dy * 8 * k)], RED, 9)
+
+
 def opening(t: float) -> np.ndarray:
     """The blast, and her letter."""
     push = span(t, 2.0, 0.6) - span(t, 3.45, 0.3)
-    s = Sheet((540 - 130 * push, 850 + 140 * push, 1.07 + 0.17 * push))
+    s = Sheet((540 - 130 * push, 900 + 90 * push - 50 * span(t, 3.4, 0.3), 1.17 + 0.09 * push - 0.1 * span(t, 3.4, 0.3)))
     blast = max(0.0, 1 - abs(t - 0.45) / 0.7) if t < 1.2 else 0.0
     rooms(s, t, 9 * blast)
     pictures(s, t, 0.12)
@@ -393,11 +400,17 @@ def opening(t: float) -> np.ndarray:
     else:
         trumpet(s, 850, FLOOR - 170, -1, 0)
     blast_notes(s, t, -0.25)
-    if t < WRITE:
-        woman(s, 245, FLOOR, "shock" if t < 1.35 else "angry", t, [(-130, -360), (130, -380)] if t < 1.35 else [(-66, -150), (66, -150)], 1, 60 * math.sin(min(1, max(0, (t - 0.2) / 0.4)) * math.pi))
+    if t < 1.35:
+        hop = 60 * math.sin(min(1, max(0, (t - 0.2) / 0.4)) * math.pi)
+        woman(s, 245, FLOOR, "shock", t, [(-130, -360), (130, -380)], 1, hop)
+    elif t < WRITE:
+        shake = 34 * math.sin(t * 26)
+        woman(s, 245, FLOOR, "angry", t, [(-70, -160), (135, -330 + shake)], 1, 30 * abs(math.sin(t * 13)))
+        anger(s, 335, 790, t)
     elif t < 2.9:
         scratch = 14 * math.sin(t * 38)
         woman(s, 245, FLOOR, "angry", t, [(-10, -190), (70 + scratch, -200)])
+        anger(s, 335, 790, t)
         envelope(s, 270, FLOOR - 160, 230, "To No. 8", -4)
         s.stroke([(315 + scratch, FLOOR - 190), (360 + scratch, FLOOR - 290)], INK, 12)
     else:
@@ -590,7 +603,7 @@ def rounds(t: float) -> np.ndarray:
         envelope(s, 790, FLOOR - 125, 240, "", 3)
         s.stroke([(730, FLOOR - 95), (850, FLOOR - 95)], INK, 7)
         s.stroke([(860 + 14 * math.sin(t * 12), FLOOR - 175), (890 + 14 * math.sin(t * 12), FLOOR - 260)], INK, 13)
-    elif t < FLOWER + 0.45:
+    elif t < FLOWER + 0.7:
         # Round three, hers: a flower laid into the letter.
         s = Sheet((250, 1030, 1.9))
         rooms(s, t)
@@ -600,9 +613,9 @@ def rounds(t: float) -> np.ndarray:
         blossom(s, 290, FLOOR - 270 + 130 * down, 40)
     else:
         # And the answer: he wears it, and asks her to tea.
-        s = Sheet((815, 960 + 30 * span(t, FLOWER + 0.45, 0.5), 1.75))
+        s = Sheet((815, 960 + 30 * span(t, FLOWER + 0.7, 0.5), 1.75))
         rooms(s, t)
-        up = span(t, FLOWER + 0.5, 0.25)
+        up = span(t, FLOWER + 0.75, 0.25)
         man(s, 850, FLOOR, "happy", t, [(-160, -180 - 30 * up), (-70, -150 - 30 * up)], -1, True)
         x, y = 720, FLOOR - 160 - 30 * up
         envelope(s, x, y, 230, "", -4)
@@ -613,11 +626,11 @@ def rounds(t: float) -> np.ndarray:
 
 def river(t: float) -> np.ndarray:
     """All the rounds on one line, thick as a river, the postman rowing on it."""
-    k = span(t, RIVER, 1.5)
+    k = span(t, RIVER, 1.2)
     s = Sheet((540, 930 + 20 * k, 1.0 + 0.05 * k))
     land(s, t)
     red_line(s, 1, 40 + 66 * k, False, t, 1)
-    p = route(0.72 + 0.16 * (t - RIVER) / 2.1)
+    p = route(0.72 + 0.16 * (t - RIVER) / 1.8)
     rider(s, "ship", p, t, 0.95, 0.75, 1, "tired")
     for j in range(5):
         v = (t * 0.5 + j / 5) % 1
@@ -716,12 +729,18 @@ def resting(t: float) -> np.ndarray:
 
 def again(t: float) -> np.ndarray:
     """And off it goes, the long way."""
-    u = (t - AGAIN) / 4.2
+    u = min(1.0, (t - AGAIN) / 2.55)
     k = span(t, AGAIN, 0.5)
     s = Sheet((540, 930, 1.0 + 0.6 * (1 - k)))
     land(s, t)
     red_line(s, u, 26)
-    rider(s, "van" if u < TO_TRAIN else "train" if u < TO_SHIP else "ship", route(u + 0.03), t, 0.95, 1.0, 1 if u < 0.5 else 1, "tired")
+    if u < 1:
+        what = "van" if u < TO_TRAIN or u >= TO_DOOR else "train" if u < TO_SHIP else "ship"
+        rider(s, what, route(u + 0.03), t, 0.95 - 0.4 * span(u, 0.85, 0.15), 1.0, 1, "tired")
+    else:
+        ring = 1 + 0.14 * math.sin(t * 10)
+        for x, y in (HOME7, HOME8):
+            s.stroke([(x + 76 * ring * math.cos(a), y - 44 + 76 * ring * math.sin(a)) for a in np.linspace(0, 6.3, 40)], RED, 10)
     return s.img
 
 

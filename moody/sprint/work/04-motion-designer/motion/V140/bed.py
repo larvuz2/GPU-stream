@@ -36,10 +36,10 @@ band.play("celesta", [(7.0, 0.5, "B5", 0.5), (7.2, 1.0, "D6", 0.5)], pan=0.3, ga
 band.play("bassoon", [(7.55 + 0.45 * i, 0.4, n, 0.55) for i, n in enumerate(("G2", "Bb2", "D3", "C3"))], gain=-3)
 band.play("trombone", [(9.5, 0.55, "C3", 0.75)], gain=-6)
 band.play("bassoon", [(10.12, 0.6, "E3", 0.45)], gain=-4)
-band.play("harp", [(10.88 + 0.07 * i, 1.5, n, 0.55) for i, n in enumerate(("C3", "G3", "C4", "E4", "G4", "C5"))], gain=-2)
-band.play("celesta", [(11.35, 0.8, "E5", 0.45), (11.6, 0.8, "G5", 0.45)], pan=0.2, gain=-4)
-band.play("slow strings", [(11.9, 2.1, ["G2", "D3", "B3", "G4"], 0.55)], swell=0.6, gain=-4)
-band.play("accordion", [(12.0 + 0.4 * i, 0.38, TUNE[i % 8], 0.45) for i in range(5)], pan=-0.2, gain=-6)
+band.play("harp", [(10.8 + 0.07 * i, 1.5, n, 0.55) for i, n in enumerate(("C3", "G3", "C4", "E4", "G4", "C5"))], gain=-2)
+band.play("celesta", [(11.5, 0.8, "E5", 0.45), (11.75, 0.8, "G5", 0.45)], pan=0.2, gain=-4)
+band.play("slow strings", [(12.25, 1.75, ["G2", "D3", "B3", "G4"], 0.55)], swell=0.6, gain=-4)
+band.play("accordion", [(12.3 + 0.4 * i, 0.38, TUNE[i % 8], 0.45) for i in range(4)], pan=-0.2, gain=-6)
 band.play("pizzicato", [(14.35 + 0.3 * i, 0.22, ("C3", "E3", "G3", "A3", "B3")[i], 0.6) for i in range(5)], gain=-2)
 band.play("celesta", [(15.85, 0.7, "C6", 0.5)], pan=-0.2, gain=-4)
 band.play("bassoon", [(16.1, 0.8, "C3", 0.45), (16.95, 1.0, "G2", 0.45)], gain=-4)
@@ -66,12 +66,12 @@ total = mix(
     *[(hit("perc_snap", 1.6, 0.1), 4.86 + 0.13 * i, -18) for i in range(4)],
     (hit("perc_swoosh", 0.6, 0.9), 5.38, -14),
     (hit("perc_snap", 0.9, 0.3), 6.65, -12),
-    *[(hit("perc_swoosh", 1.3, 0.35), t, -14) for t in (9.45, 10.1, 10.85)],
+    *[(hit("perc_swoosh", 1.3, 0.35), t, -14) for t in (9.45, 10.1, 10.75)],
     *[(hit("perc_snap", 1.1, 0.2), 14.45 + 0.3 * i, -16) for i in range(3)],
     (hit("perc_swoosh", 0.9, 0.5), 17.1, -18),
     (hit("perc_snap", 0.6, 0.6), 18.95, -9),
     (hit("perc_swoosh", 1.0, 0.5), 22.55, -14),
-    (hit("perc_bell", 1.5, 0.7), length - 1.0, -22),
+    (hit("perc_bell", 1.5, 0.7), 25.1, -18),
 )
 soundfile.write(HERE / "bed.wav", total * (1 - 0.6 * talking)[:, None], RATE, subtype="FLOAT")
 # The renderer's ducking ends the music where the voice file ends, so the voice is padded to the film's length.
