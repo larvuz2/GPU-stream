@@ -62,7 +62,7 @@ same way. Any later Saturday evening or Sunday does as well. It has passed and i
 | 8 | 2 | story | V82 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V82.mp4` | V82 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 8 | 3 | demo | V142 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V142.mp4` | V142 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 9 | 1 | shader | V133 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V133.mp4` | V133 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 9 | 2 | motion | V156 | a | `claude/sprint-04-motion-designer`: `moody/sprint/work/04-motion-designer/media/V156.mp4` | V156 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-animation/` |
+| 9 | 2 | motion | V156 | a | `claude/sprint-04-motion-designer`: `moody/sprint/work/04-motion-designer/media/V156.mp4` | V156 | TikTok, Reels, Shorts, X | waits for its mix | `/text-to-animation/`. Two people try the bird before it is posted |
 | 9 | 3 | story | V121 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V121.mp4` | V121 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 10 | 1 | demo | V107 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V107.mp4` | V107 | TikTok, Reels, Shorts, X | ready | `/ai-photo-editor/` |
 | 10 | 2 | story | V144 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V144.mp4` | V144 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |

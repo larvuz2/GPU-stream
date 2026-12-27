@@ -6,7 +6,7 @@
 
 # The feed against the sprint
 
-Feed as updated 2026-12-27T15:20:27Z: 170 videos, 136 of them the sprint's. No seat writes to it. A file is compared by SHA-256, a text word by word.
+Feed as updated 2026-12-27T16:21:17Z: 174 videos, 140 of them the sprint's. No seat writes to it. A file is compared by SHA-256, a text word by word.
 
 ## Files that are not the newest
 
@@ -45,3 +45,4 @@ None.
 ## In the calendar and not in the feed
 
 - V144 (Day 10, post 2)
+- V157 (Day 17, post 1)
