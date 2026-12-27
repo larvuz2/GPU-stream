@@ -1,0 +1,249 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V155's picture: `window.frame(t)` is the film at second `t`. Where the six men stand and which way each looks,
+  after the array and after each mirror, are CADCraft's (`cad.json`, `cad.py`); their poses, their line widths,
+  and everything around them are the film's own. The world is in millimeters with `y` up, as the plan is.
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const c = document.getElementById('c'), g = c.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const back = (v) => { v = clamp(v); return 1 + 2.7 * (v - 1) ** 3 + 1.7 * (v - 1) ** 2; };
+const mix = (a, b, k) => a + (b - a) * k;
+const bump = (t, a, len) => (t > a && t < a + len ? Math.sin((t - a) / len * Math.PI) : 0);
+const INK = '#1d2a52', PAPER = '#f4efe1', RED = '#d9432f', YELLOW = '#ffd23f', SKIN = '#fbf8ee';
+let STATES;
+window.load = async (d) => { STATES = d.states; };
+/* The camera: the plan point (cx, cy) sits at the middle of the screen, `z` pixels to a millimeter. */
+let cam = { cx: 0, cy: 1000, z: 1 };
+const sx = (x) => 540 + (x - cam.cx) * cam.z, sy = (y) => 1110 - (y - cam.cy) * cam.z;
+const CAMS = [
+  [0, 250, 1200, .66], [2.8, 250, 1300, .62], [3.6, 200, 1150, .66], [6.6, 200, 1150, .66], [7.6, 20, 1350, 1.15],
+  [8.5, 20, 1350, 1.15], [9.5, 1300, 1000, .345], [11.9, 1300, 1000, .345], [12.6, 2330, 1220, .8],
+  [13.9, 2330, 1220, .8], [14.7, 1300, 1270, 1.0], [18.7, 1300, 1270, 1.0], [19.3, 1300, 1000, .345],
+  [20.5, 1300, 1000, .345], [21.3, 230, 1200, .66], [23.2, 100, 1200, .72], [25.2, -175, 1330, 1.05], [30, -185, 1340, 1.12]];
+function camera(t) {
+  let i = 0;
+  while (i < CAMS.length - 2 && t > CAMS[i + 1][0]) i++;
+  const [a, ...p] = CAMS[i], [b, ...q] = CAMS[i + 1], k = ease((t - a) / (b - a));
+  cam = { cx: mix(p[0], q[0], k), cy: mix(p[1], q[1], k), z: mix(p[2], q[2], k) };
+}
+/* A stroke through plan points, `w` millimeters wide but never too thin for a phone; `part` draws only its start. */
+function line(points, color = INK, w = 20, part = 1, fill, closed = false) {
+  const p = closed ? [...points, points[0]] : points;
+  const lengths = p.slice(1).map((b, i) => Math.hypot(b[0] - p[i][0], b[1] - p[i][1]));
+  let left = lengths.reduce((a, b) => a + b, 0) * clamp(part), end = p[0];
+  g.beginPath(); g.moveTo(sx(p[0][0]), sy(p[0][1]));
+  for (let i = 0; i < lengths.length && left > 0; i++) {
+    const k = Math.min(1, left / (lengths[i] || 1));
+    end = [mix(p[i][0], p[i + 1][0], k), mix(p[i][1], p[i + 1][1], k)];
+    g.lineTo(sx(end[0]), sy(end[1])); left -= lengths[i];
+  }
+  if (fill && part >= 1) { g.fillStyle = fill; g.fill(); }
+  g.strokeStyle = color; g.lineWidth = Math.max(5, w * cam.z); g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
+  return end;
+}
+function label(text, x, y, size, color = INK, turn = 0) {
+  g.save(); g.translate(sx(x), sy(y)); g.rotate(turn); g.font = `${size}px "Archivo Black"`; g.textAlign = 'center';
+  g.lineWidth = 14; g.strokeStyle = PAPER; g.strokeText(text, 0, size * .35); g.fillStyle = color; g.fillText(text, 0, size * .35); g.restore();
+}
+/* The dimension line that says how tall a thing is: what the man is there to make readable. */
+function height(x, h, text, part = 1) {
+  if (part <= 0) return;
+  line([[x, 0], [x, h]], RED, 11, part);
+  for (const y of [0, h * clamp(part)]) line([[x - 55, y - 30], [x + 55, y + 30]], RED, 11);
+  if (part > .9) label(text, x, Math.min(h / 2, 1150), 52, RED, -Math.PI / 2);
+}
+function paper() {
+  g.fillStyle = PAPER; g.fillRect(0, 0, 1080, 1920);
+  const step = 500 * cam.z;
+  g.strokeStyle = 'rgba(29,42,82,.09)'; g.lineWidth = 3;
+  for (let x = sx(0) % step; x < 1080; x += step) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1920); g.stroke(); }
+  for (let y = sy(0) % step; y < 1920; y += step) { g.beginPath(); g.moveTo(0, y); g.lineTo(1080, y); g.stroke(); }
+  g.strokeStyle = 'rgba(29,42,82,.5)'; g.lineWidth = 5; g.strokeRect(34, 34, 1012, 1852); g.strokeRect(640, 1760, 406, 126);
+}
+function ground() {
+  line([[-4000, -8], [7000, -8]], INK, 24);
+  for (let x = -4000; x < 7000; x += 170) line([[x, -30], [x - 90, -130]], 'rgba(29,42,82,.45)', 9);
+}
+const DOOR = [[330, 0], [330, 2500], [1050, 2500], [1050, 0]], PANE = [[-640, 1020], [-640, 1750], [-200, 1750], [-200, 1020]];
+/* The tenant's own house: a door 2.5 m tall and a window, the only thing here that is ever yellow. */
+function house(part, lit, t, open) {
+  line(DOOR, INK, 24, part, undefined);
+  if (open > 0) { g.fillStyle = '#c9c4b4'; g.fillRect(sx(345), sy(2485), 690 * cam.z, 2485 * cam.z); line([[345, 0], [345, 2485], [mix(1035, 520, open), mix(2485, 2320, open)], [mix(1035, 520, open), mix(0, 130, open)]], INK, 18, 1, PAPER, true); }
+  else if (part >= 1) { line([[930, 1100], [930, 1160]], INK, 45); }
+  line(PANE, INK, 24, part * 2, lit > 0 ? `rgba(255,210,63,${lit})` : undefined, true);
+  if (lit > .5) {
+    g.save(); g.beginPath(); g.rect(sx(-628), sy(1738), 416 * cam.z, 706 * cam.z); g.clip();
+    for (const s of [-1, 1]) {
+      const sway = Math.sin(t * 4.4) * 30, x = -420 + s * 105 * Math.cos(t * 2.2) + sway, y = 1330 + Math.abs(Math.sin(t * 4.4 + s)) * 75;
+      g.fillStyle = INK; g.beginPath(); g.arc(sx(x), sy(y), 70 * cam.z, 0, 7); g.fill();
+      line([[x - 80, y + 55], [x + 80, y + 55]], INK, 26); line([[x - 40, y + 60], [x - 34, y + 140], [x + 34, y + 140], [x + 40, y + 60]], INK, 10, 1, INK, true);
+      line([[x, y - 60], [x - s * 10, 960]], INK, 130); line([[x - s * 20, y - 150], [-420 + sway, 1240], [x - s * 20, y - 150]], INK, 30);
+      line([[x - s * 72, y + 5], [x - s * 120, y - 8]], INK, 22);
+    }
+    g.restore();
+  }
+  if (lit > .5) {
+    /* what is heard of the dance, and the flower box under it */
+    for (let i = 0; i < 4; i++) {
+      const u = (t * .45 + i / 4) % 1, x = -560 + i * 100 + Math.sin(u * 7 + i) * 50, y = 1770 + u * 130;
+      g.globalAlpha = Math.sin(u * Math.PI); line([[x, y], [x, y + 110], [x + 50, y + 80]], INK, 14); g.beginPath(); g.ellipse(sx(x - 24), sy(y), 30 * cam.z, 22 * cam.z, -.4, 0, 7); g.fillStyle = INK; g.fill(); g.globalAlpha = 1;
+    }
+    for (let i = 0; i < 6; i++) { const x = -610 + i * 76, top = 1000 + (i % 2) * 25 + Math.sin(t * 2 + i) * 8; line([[x, 900], [x, top]], INK, 9); g.beginPath(); g.arc(sx(x), sy(top), 26 * cam.z, 0, 7); g.fillStyle = RED; g.fill(); }
+    line([[-660, 930], [-180, 930], [-210, 830], [-630, 830]], INK, 18, 1, PAPER, true);
+  }
+  line([[-420, 1020], [-420, 1750]], INK, 12, part); line([[-640, 1385], [-200, 1385]], INK, 12, part);
+}
+/*
+ * One little man at plan position `x`, `face` 1 to look right and -1 left (between, he is turning over like a page).
+ * `p`: `lean` toward where he looks (radians), `reach` of his front arm (0 hanging, 1 stretched ahead), `us` to look
+ * at the viewer, `lift` of his hat, `shut` eyes, `mouth`, `sag` of his shoulders, `jump`, `wave`.
+ */
+function man(x, face, t, p = {}) {
+  const { lean = 0, reach = 0, us = 0, lift = 0, shut = false, mouth = 'flat', sag = 0, jump = 0, wave = 0, size = 1 } = p;
+  g.save(); g.translate(sx(x), sy(jump)); g.scale(face * cam.z * size, -cam.z * size);
+  const W = Math.max(5 / cam.z, 26), breathe = Math.sin(t * 2.6 + x) * 7 - sag;
+  const path = (d, fill, stroke = INK, w = W) => { const q = new Path2D(d); if (fill) { g.fillStyle = fill; g.fill(q); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(q); } };
+  const hand = (hx, hy) => { g.beginPath(); g.arc(hx, hy, 46, 0, 7); g.fillStyle = SKIN; g.fill(); g.strokeStyle = INK; g.lineWidth = W * .8; g.stroke(); path(`M${hx - 5} ${hy + 30} q10 50 45 35`, null, INK, W * .8); };
+  path('M-60 760 L-62 0 L30 0 M60 760 L60 0 L150 0', null, INK, W * 1.5);
+  g.translate(0, 760); g.rotate(-lean); g.translate(0, -760 + breathe * .5);
+  path(`M-70 1330 Q-200 ${1150} -155 ${900 - sag}`, null, INK, W * 2.6); hand(-155, 880 - sag);
+  path('M-90 1410 L90 1410 L150 740 L-150 740 Z', '#dfe6f2');
+  path('M0 1400 L0 760', null, INK, W * .5); for (const y of [1230, 1090, 950]) path(`M40 ${y} l1 0`, null, INK, W * 1.3);
+  /* head, nose, and hat: CADCraft's shapes, drawn larger */
+  g.save(); g.translate(0, 1420 - sag * .6); g.scale(1.45, 1.45); g.translate(0, -1420);
+  g.beginPath(); g.arc(0, 1520, 100, 0, 7); g.fillStyle = SKIN; g.fill(); g.strokeStyle = INK; g.lineWidth = W * .75; g.stroke();
+  const blink = shut || (t + x * .001) % 3.1 > 2.97;
+  for (const ex of us > .5 ? [-38, 38] : [42]) {
+    if (blink) path(`M${ex - 18} 1545 q18 -16 36 0`, null, INK, W * .6);
+    else { g.beginPath(); g.ellipse(ex, 1545, 17, 23, 0, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(ex + 4, 1553, 6, 0, 7); g.fillStyle = '#fff'; g.fill(); }
+    if (sag > 20) path(`M${ex - 24} ${ex < 0 ? 1575 : 1598} L${ex + 24} ${ex < 0 ? 1598 : 1575}`, null, INK, W * .55);
+  }
+  path(us > .5 ? 'M0 1535 Q34 1485 -6 1480' : 'M95 1560 L150 1530 L92 1500', SKIN, INK, W * .75);
+  const mx = us > .5 ? 0 : 42;
+  if (mouth === 'o') { g.beginPath(); g.ellipse(mx, 1458, 20, 25, 0, 0, 7); g.fillStyle = INK; g.fill(); }
+  else path(mouth === 'smile' ? `M${mx - 36} 1472 Q${mx} 1425 ${mx + 36} 1472` : mouth === 'sad' ? `M${mx - 30} 1448 Q${mx} 1478 ${mx + 30} 1448` : `M${mx - 26} 1462 L${mx + 26} 1462`, null, INK, W * .6);
+  g.translate(0, lift / 1.45);
+  path('M-130 1602 L130 1602 L70 1612 L60 1712 L-60 1712 L-70 1612 Z', INK);
+  path('M-62 1638 L62 1638', null, RED, W * .8);
+  g.restore();
+  /* the front arm: down, ahead, or up to wave */
+  const doff = clamp(lift / 150);
+  const hx = mix(mix(mix(185, 345, reach), 230, wave), 200, doff), hy = mix(mix(mix(890 - sag, 1270, reach), 1560 + Math.sin(t * 13) * 45, wave), 1690 + lift - sag, doff);
+  path(`M60 ${1340 - sag * .5} Q${mix(mix(200, 250, reach), 330, doff)} ${mix(mix(1130, 1200, reach) - sag + wave * 80, 1340, doff)} ${hx} ${hy}`, null, INK, W * 2.6); hand(hx, hy);
+  g.restore();
+}
+/* The architect's hand and red pencil, its point at the plan point (x, y). */
+function pencil(x, y, k = 1) {
+  if (k <= 0) return;
+  g.save(); g.translate(sx(x) + (1 - k) * 600, sy(y) - (1 - k) * 500); g.rotate(.72);
+  const fill = (d, color) => { const q = new Path2D(d); g.fillStyle = color; g.fill(q); g.strokeStyle = INK; g.lineWidth = 7; g.lineJoin = 'round'; g.stroke(q); };
+  fill('M0 0 L-24 -70 L24 -70 Z', '#e9c9a0'); fill('M-24 -70 L24 -70 L24 -520 L-24 -520 Z', RED);
+  fill('M-70 -250 Q-95 -150 -30 -150 L45 -165 Q120 -200 100 -300 L70 -420 L-60 -400 Z', '#efc6a0');
+  fill('M-72 -395 L82 -420 L120 -560 L-80 -540 Z', '#fff'); fill('M-85 -535 L125 -556 L220 -900 L-90 -900 Z', INK);
+  g.restore();
+}
+function chip(text, t, at) {
+  const k = back((t - at) / .25);
+  if (k <= 0 || t > at + 1.1) return;
+  g.save(); g.translate(540, 560); g.scale(k, k);
+  g.fillStyle = INK; g.beginPath(); g.roundRect(-190, -62, 380, 124, 62); g.fill();
+  g.font = '60px "Archivo Black"'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(text, -10, 21);
+  const press = bump(t, at + .15, .3) * 14, q = new Path2D('M0 0 L0 90 L24 68 L42 108 L62 98 L44 60 L76 58 Z');
+  g.translate(120 - press, 25 - press); g.fillStyle = '#fff'; g.fill(q); g.strokeStyle = INK; g.lineWidth = 7; g.stroke(q);
+  g.restore();
+}
+function bubble(text, x, y, t, at) {
+  const k = back((t - at) / .2);
+  if (k <= 0 || t > at + .9) return;
+  g.save(); g.translate(sx(x), sy(y)); g.scale(k, k); g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 8;
+  g.beginPath(); g.roundRect(-130, -70, 260, 120, 50); g.fill(); g.stroke();
+  g.font = '54px "Archivo Black"'; g.fillStyle = INK; g.textAlign = 'center'; g.fillText(text, 0, 10); g.restore();
+}
+function star(x, y, r) {
+  if (r <= 0) return;
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .3; line([[x + Math.cos(a) * r * .45, y + Math.sin(a) * r * .45], [x + Math.cos(a) * r, y + Math.sin(a) * r]], RED, 22); }
+}
+/* The other plans he stands in, each with its own height; he is always at the same spot. */
+function other(n, t, at) {
+  const part = (t - at) / .5;
+  if (n === 0) { line([[330, 0], [330, 1900], [800, 2400], [1270, 1900], [1270, 0]], INK, 24, part * 1.6); line([[620, 0], [620, 1500], [980, 1500], [980, 0]], INK, 20, part); height(880, 1500, '1.50 m', part); }
+  if (n === 1) { line([[-750, 0], [-750, 2900], [1150, 2900], [1150, 0]], INK, 24, part * 1.4); for (const x of [-600, -150]) for (const y of [1900]) line([[x, y], [x + 320, y], [x + 320, y + 550], [x, y + 550]], INK, 18, part, undefined, true); line([[330, 0], [330, 2300], [850, 2300], [850, 0]], INK, 20, part); height(730, 2900, '2.90 m', part); }
+  if (n === 2) { line([[350, 0], [520, 3400]], INK, 24, part); line([[1100, 0], [930, 3400]], INK, 24, part); for (let y = 0; y < 2800; y += 560) line([[350 + y * .05, y], [1100 - (y + 560) * .05, y + 560], [350 + (y + 560) * .05, y + 560]], INK, 12, part); height(760, 3400, '30 m', part); }
+}
+function scene(t) {
+  camera(t); paper(); ground();
+  const alone = t < 8.95;
+  if (t < 3.6 || t >= 20.5) {
+    const drawn = t < 3.6 ? .28 + .72 * ease(t / 2.3) : 1;
+    house(drawn, ease((t - 22.6) / .5), t, t > 20.6 && t < 22.3 ? ease((t - 20.6) / .3) - ease((t - 22) / .3) : 0);
+    height(860, 2500, '2.50 m', t < 3.6 ? (t - 1.6) / .7 : 1);
+  } else if (t < 6.6) other(t < 4.6 ? 0 : t < 5.6 ? 1 : 2, t, t < 4.6 ? 3.6 : t < 5.6 ? 4.6 : 5.6);
+  else if (t < 8.95) { house(1, 0, t, 0); height(860, 2500, '2.50 m'); }
+  if (t < 3.6) {
+    const at = line(DOOR, 'rgba(0,0,0,0)', 1, .28 + .72 * ease(t / 2.3)), up = ease((t - .4) / 1.8);
+    man(0, 1, t, { lean: -.16 * up, lift: 40 * bump(t, 1.7, .9), mouth: up > .5 ? 'o' : 'flat' });
+    pencil(at[0], at[1], 1 - ease((t - 2.7) / .5));
+  } else if (alone) {
+    /* he looks round for somebody in every plan, then at us, and sighs */
+    const turns = t < 6.6 ? (((t - 3.6) % 1) > .5 ? -1 : 1) : 1, sighing = ease((t - 7.5) / .4);
+    man(0, turns, t, { us: t >= 6.8 ? 1 : 0, sag: 60 * sighing, mouth: t >= 7.5 ? 'sad' : t >= 6.8 ? 'flat' : 'o', shut: t > 7.6 && t < 8.1 });
+    if (t > 7.7 && t < 8.5) { const u = (t - 7.7) / .8; g.globalAlpha = 1 - u; for (const r of [55, 35]) line([[190 + u * 160, 1380 + r], [250 + u * 190 + r, 1360 + r], [200 + u * 170, 1330 + r]], INK, 14); g.globalAlpha = 1; }
+  } else if (t < 20.5) crowd(t);
+  else if (t < 22.3) {
+    /* all six go in through the door of the house */
+    for (let i = 5; i >= 0; i--) {
+      const u = clamp((t - 20.7 - (5 - i) * .12) / .8), x = mix(i < 2 ? 150 + i * 260 : 900 + i * 260, 690, u);
+      if (u < 1) man(x, i < 3 ? 1 : -1, t, { size: 1 - .45 * ease((u - .6) / .4), jump: Math.abs(Math.sin(t * 12 + i)) * 60, mouth: 'smile' });
+    }
+  }
+  if (t >= 22.3) {
+    /* morning: nobody beside the door, only its height and two hats on a hook */
+    line([[20, 1520], [250, 1520]], INK, 22);
+    for (const x of [75, 200]) { line([[x, 1520], [x, 1470]], INK, 16); const y = 1350 + (x > 100 ? -14 : 0); line([[x - 85, y], [x + 85, y], [x + 46, y + 8], [x + 40, y + 100], [x - 40, y + 100], [x - 46, y + 8]], INK, 14, 1, INK, true); line([[x - 40, y + 28], [x + 40, y + 28]], RED, 18); }
+    pencil(700, 2250, ease((t - 22.4) / .5) - ease((t - 23.5) / .5));
+  }
+  chip('Array', t, 8.55); chip('Mirror', t, 14.35);
+}
+/* Six of him, from the array on: the same gesture at the same moment, until some are mirrored. */
+function crowd(t) {
+  const flips = [[1, 14.9, 3], [2, 19.3, 1], [3, 19.65, 5]];
+  const tap = ease((t - 11.3) / .3) - ease((t - 13) / .25), knock = bump(t, 11.65, .25) + bump(t, 12.05, .25) + bump(t, 12.45, .25);
+  const bow = ease((t - 17.15) / .35) - ease((t - 17.9) / .3), jump = bump(t, 15.6, .4) * 130;
+  for (let i = 0; i < 6; i++) {
+    const born = back((t - 8.95 - (i ? i * .17 : 0)) / .25);
+    if (i && t < 8.95 + i * .17) continue;
+    const x = STATES[0][i][0];
+    /* a page turning from the way CADCraft had him before to the way it has him after */
+    let face = STATES[0][i][1];
+    for (const [state, at, which] of flips) if (which === i && t >= at) {
+      const to = STATES[state][i][1], u = ease((t - at) / .5);
+      face = u < .5 ? face * Math.max(.06, 1 - 2 * u) : to * Math.max(.06, 2 * u - 1);
+    }
+    const pair = i === 2 || i === 3, turned = t > 15.4 && pair, happy = t > 18 && (pair || t > 19.9);
+    const p = { size: i ? born : 1, mouth: t < 10.9 ? 'smile' : t < 13.6 ? 'flat' : 'sad' };
+    if (tap > 0) p.reach = tap * (.75 + .25 * knock);
+    p.lift = 260 * bump(t, 13.15, .75);
+    if (t >= 14) p.sag = 35;
+    if (turned) { p.sag = 0; p.mouth = t < 16.1 ? 'o' : 'smile'; p.jump = jump; }
+    if (pair) { p.lean = .15 * bow; p.lift = 420 * bump(t, 17.55, .9); }
+    if (happy) { p.sag = 0; p.mouth = 'smile'; p.wave = ease((t - (pair ? 18.2 : 19.95)) / .3); p.lean = 0; }
+    man(x, face, t, p);
+  }
+  if (t >= 14.6 && t < 16) for (let y = 0; y < 2100; y += 190) line([[1560, y], [1560, y + 100]], RED, 14);
+  bubble('hello!', 1010, 1980, t, 16.15); bubble('hello!', 1590, 1980, t, 16.3);
+  star(1300, 1860, 170 * bump(t, 17.5, .5));
+}
+window.frame = (t) => {
+  g.save(); scene(t); g.restore();
+  if (t >= 28.2) { g.save(); g.globalAlpha = ease((t - 28.2) / .35); g.fillStyle = INK; g.beginPath(); g.roundRect(270, 540, 540, 112, 56); g.fill(); g.font = '62px "Archivo Black"'; g.fillStyle = YELLOW; g.textAlign = 'center'; g.fillText('moody.tools', 540, 619); g.restore(); }
+};
+</script>
