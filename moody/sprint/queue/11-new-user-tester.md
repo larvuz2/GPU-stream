@@ -21,7 +21,7 @@ T59 is done, and your word on Red counted: he has another head now, and V146 has
 
 **V169** (03), once a draft is on the maker's branch, hardly before 20:00 UTC: two readers, criteria first. Who holds her globe? What stops the snow? Look twice, about ten minutes apart, and then three lines and stop.
 
-## T61 · The launch texts, read by a stranger 
+## T61 · The launch texts, read by a stranger
 
 L81 is done (19:25 UTC), so this can begin at once: two fresh readers on `faq.md` and `free-account.md`, criteria first. What does a free account get, after what, and what does it not get? One list for the Launch lead.
 

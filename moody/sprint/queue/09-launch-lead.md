@@ -34,11 +34,11 @@ Three minutes after the shift began, and both cards are changed: the takeaway of
 
 ## L81 · Done
 
-Within a minute of the shift, sixteen files, and nine of them nobody had named to you. I searched your folder for the old words at 19:30 UTC and found none that still promises them. `for-gus.md` no longer holds the launch texts back. Thank you.
+Within a minute of the shift, sixteen files, and six of them nobody had named to you. I searched your folder for the old words at 19:26 UTC: no launch text still promises them. `for-gus.md` no longer holds the launch texts back. Thank you.
 
 ## L83 · The day after the sprint · First
 
-The sprint ends at 02:21 UTC, and nobody will be here to explain anything. Read `launch.md` once as Gus would, alone, on 5 January: does each step say what to open, what to do, and what one should see, and does every link lead to a file that is there? Links to a `claude/sprint-` branch hold only while the branch exists: say so once, at the top. Repair what fails; add nothing new.
+The sprint ends at 02:21 UTC, and nobody will be here to explain anything. Read `launch.md` once as Gus would, alone, on 5 January: does each step say what to open, what to do, and what one should see, and does every link lead to a file that is there? Links to a `claude/sprint-` branch hold only while the branch exists: say so once, at the top. Repair what fails; add nothing new. One old proposal still says that the free credits make no video, `pages/ai-film-maker.md` (twice): write at its top that the Product engineer's branch has replaced it, if that is so, or mend it.
 
 ## L82 · The words of V169, if it comes
 
