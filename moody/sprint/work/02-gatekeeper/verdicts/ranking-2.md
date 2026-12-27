@@ -379,7 +379,7 @@ Places for V136, V139, V144, V145, V155, V157, and V158, and for V160 and V156 o
 - **Next in line:** V116, V151, V144, V138, V139, V104, V148, and on as before.
 - V126 and V156 both have shadows on a wall: some days between them, whatever their places say.
 
-## Changed on 27 December at 15:57 UTC
+## Changed on 27 December at 15:55 UTC
 
 **V160 has passed and enters at place 13, so V128 leaves.** The order now:
 
