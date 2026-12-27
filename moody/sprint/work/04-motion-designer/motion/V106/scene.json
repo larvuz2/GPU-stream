@@ -1,0 +1,171 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "tail": 1.4,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "oneside",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The ring"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "ring",
+   "kind": "ring",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": {
+    "word": "red",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "he",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Red outside, white inside:\nthat is his plan."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "once",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "He paints,\nand never crosses an edge."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "once",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "twice",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Once round, he finds\nwhite, right behind\nhis first stroke."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "twice",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "now",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Twice round, it is all red.\nThere never was an inside."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "now",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "no",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Now cut it along\nthe middle. Two rings?"
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "no",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "dare",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "No. One ring,\ntwice as long."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "dare",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "describe",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Dare to snip a paper ring?"
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "describe",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "open",
+    "nth": 0,
+    "off": -4
+   },
+   "text": "Describe your tangle\nin a chat for a short film."
+  },
+  {
+   "id": "c8",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "nth": 0,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Open moody.tools"
+  }
+ ]
+}

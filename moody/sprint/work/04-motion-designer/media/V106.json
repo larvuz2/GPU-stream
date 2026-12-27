@@ -1,0 +1,20 @@
+{
+ "card": "V106",
+ "title": "A strip with only one side",
+ "style": "cut paper",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you can make a ring with only one side.",
+ "claims": [
+  {"text": "A strip joined with a half twist: painting on without crossing an edge, after one round the painter is on the unpainted face, behind the first stroke; after two the whole strip is red", "source": "computed in motion/styles/oneside.py from the surface itself; facts.md L56 of the Launch lead"},
+  {"text": "Cut along the middle it gives one loop, twice as long", "source": "computed in the same file; facts.md L56 (search summaries only, no page opened)"}
+ ],
+ "cta": {"angle": "dare", "words": "Dare to snip a paper ring? Describe your tangle in a chat for a short film.", "at": 16.5},
+ "credits": [
+  "Voice: Kokoro (af_heart)",
+  "Music: pizzicato, clarinet, celesta, bassoon, harp, french horn, tremolo strings, and xylophone of MuseScore General (MIT), played by band.py",
+  "Objects: Sonic Pi samples (CC0)"
+ ],
+ "seconds": 23.9,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V106"
+}
