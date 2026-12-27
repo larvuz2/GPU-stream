@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Brought up to date in hour 35 (27 December, 13:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,18 +15,13 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #156 and #159 have been merged and changed skills: bring `main` in before you touch one.
 
-## K43 · Six more stories, two each for three makers · First
+## K43 · Six more stories · First three delivered
 
-I wrote that no more were needed before 22:21 UTC, and that was wrong: the makers finish about one film a shift, four passed in the last one, and the motion designer, the film maker, and the demo maker have two new cards each. So, best first, and pushed as each is ready:
-
-1. **Three first, one a seat:** 04 (cut paper, shadow play, or a map), 05 (code film, a story almost without words), 06 (a real Craft app whose move is the turn of the story, tried in the app, as V143 and V152 are).
-2. **Then the other three, in the same shift if there is time.** **Mark each story with its seat, and push each one alone, at once:** the film maker has one card left, and may take yours from your branch before I have made a card of it. So the film maker's comes first, then the demo, then the motion designer's. After these no more: a card written after about 20:00 UTC cannot be drawn and mended.
-
-As before: the rule pushed before the first reader, three readers each, and leave out what does not hold. What did best lately: something wanted that is seen before it is done; an act shown close; a second payoff that is new (V143's teeth, V137's coin in the hand). Not again: a bear, a shadow in a photo, a coin, a firefly, a cat. `ledger.py titles` and `reserve.json` for what the factory has.
+The bird is V156 (04) and the balloon man V157 (05): both held with three of three, and both are cards since 13:37 UTC. To drop the black sheep for a film that exists already was right. Now the second half: the folded map, the line for nothing, the two beans, and the blend, each pushed alone, **the demo first**, since the demo maker has one card left after V153. After these no more: a card written after about 20:00 UTC cannot be drawn and mended.
 
 ## K42 · The first renders of your stories
 
-After K43's first three. **V154**'s mended render is there (13:06 UTC, `claude/sprint-03-shader-artist`): three readers, by a rule pushed first. Do they see that the combs make the sea, and whose comb the second one is? V147 has passed and needs no reading. V151, V153, and V155 are the tester's.
+After K43's first three. V147 and V154 have both passed since, and need no reading. V155, V156, and V157 are the tester's (T53). So nothing here in this hour.
 
 ## K41 · Done
 

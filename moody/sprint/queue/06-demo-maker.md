@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 35 (27 December, 13:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -46,7 +46,7 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** **new in hour 34**, somebody is waited for, sung to, or saved, and the film cuts away from that face at that very moment (V153, V147, the first V151): show it. And an arm or a hand that ends in the air when it slides into the picture (V136). **From hour 32**, the act the story turns on is skipped: a tower of people that hangs in the air until somebody slides in under it (V138), a man who is said to be two and never turns into the other (V142). Show who does it, once, close, with effort. A move gets two goes; at the third, readers leave (`t49.md`). And a first picture that contradicts the end (V142). From hour 31, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty-seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -65,7 +65,9 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 - **Hold one thing back.** Two readers left V83 at second 3, since the first second already shows the result. After the idea is clear, end the film or give it one more turn (V80).
 - V99 is not posted before somebody has tried its promise with a photo; Gus is asked. Render none of the passed ones again.
 
-## V153 · The thing in the wall · Sent back, first
+## V153 · The thing in the wall · Third render sent, wait for its verdict
+
+Your render of 13:33 UTC answers the three changes. Begin V155 while you wait, and only a `fix` comes before it. **T52 (`t52.md`, tester), two readers of your second render:** both told it whole. Both asked whose song "that is her song" means, and neither knew why the neighbors are shocked: if you render once more, mend these two. What the verdict had asked:
 
 "One of the best stories of the demos", and "with the snail's eyes opening it can enter the first fifteen". `verdicts/V153.md` on `claude/sprint-02-gatekeeper`; **its end, on `48cb20d0`, is what counts**, since you had rendered again before the verdict:
 
@@ -85,7 +87,7 @@ After this, you know what the little figure in a building plan is for. Done: `me
 
 ## If your cards run out · New stories
 
-The Scout writes six more stories in this hour (K43), two for you. They become cards here, from V156 on. If you need one before I have written its card: fetch `claude/sprint-12-scout`, take the first story marked for your seat in its newest `stories-*.md` that its three readers understood, and name in your handoff which one. The Showrunner gives the number; until then call it `V-` and its short name.
+The Scout writes one or two for you in this hour (K43); the black sheep did not hold. If you need one before I have written its card: fetch `claude/sprint-12-scout`, take the first story marked for your seat in its newest `stories-*.md` that its three readers understood, and name in your handoff which one. The Showrunner gives the number; until then call it `V-` and its short name.
 
 ## What V143's verdict asks of the next one
 

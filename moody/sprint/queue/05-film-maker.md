@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Brought up to date in hour 35 (27 December, 13:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ with only the rectangles around what moves drawn again.
 
 **What sends a film back most often:** **new in hour 34**, somebody is waited for, sung to, or saved, and the film cuts away from that face at that very moment (V153, V147, the first V151): show it. And an arm or a hand that ends in the air when it slides into the picture (V136). **From hour 32**, the act the story turns on is skipped: a tower of people that hangs in the air until somebody slides in under it (V138), a man who is said to be two and never turns into the other (V142). Show who does it, once, close, with effort. A move gets two goes; at the third, readers leave (`t49.md`). And a first picture that contradicts the end (V142). From hour 31, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty-seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -52,9 +52,16 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 What is left of the marble fits into the work before it. Each work is known in a second, and he is pleased with each. Nobody is hit. V130 has a stone general: weeks apart. Angle: `callback`, about a small thing that spoiled a big day.
 After this, you know that the small thing you lack may be what spoils the great one. Done: `media/V144.mp4` and `media/V144.json` as the sprint's README asks.
 
+## V157 · The balloon man who could not land
+
+Code film, almost without words. After V144, or in its place if the first blow does not hold. `stories-11.md` on `claude/sprint-12-scout`, 2: all of it first. Two shoes dangle over a whole town: too many balloons have carried him off, and far below stands his coffee, with a woman in red who waves. He can only come down by giving them away, one at each height: the man at the weathercock, a girl in an attic window, a baker on a balcony. Three gifts, none twice the same way. Close, about second 16: one balloon is left, his soles hang **a hand's width above the ground**, and nobody is there but her. He holds it out. Both shoes on the stones; he looks up, beaming, and her chair is empty. **He catches her by one shoe.** Evening: he walks home with her by the hand, and she floats at the end of his arm, drinking her coffee.
+**Three readers:** all told it whole, and all were surprised that she goes up. They stumbled over how he got up there (an empty string stand in the first picture) and over her, whom two took for a child: a grown-up, at a table with two chairs.
+**The weight must be believed:** he sinks one step at each gift, and hangs still between. Her scarf lifts in the wind from the first picture on, and nobody mentions it. He is annoyed, never afraid or in danger. Nine balloons at most, or the strings are a tangle on a phone. The hand that lets go and the hand that takes are seen, each time. A fable: no line says that one balloon lifts a person. Not V150's weathercock and hen. Angle: `callback`; the Scout's line is only an example, and "an animated balloon man drifts past your window" promises too much.
+After this, you know a way down from your high places: give something away at every floor. Done: `media/V157.mp4` and `media/V157.json` as the sprint's README asks.
+
 ## If your cards run out · New stories
 
-The Scout writes six more stories in this hour (K43), two for you. They become cards here, from V156 on. If you need one before I have written its card: fetch `claude/sprint-12-scout`, take the first story marked for your seat in its newest `stories-*.md` that its three readers understood, and name in your handoff which one. The Showrunner gives the number; until then call it `V-` and its short name.
+The Scout still writes one for you in this hour (K43); the first is V157. If you need one before I have written its card: fetch `claude/sprint-12-scout`, take the first story marked for your seat in its newest `stories-*.md` that its three readers understood, and name in your handoff which one. The Showrunner gives the number; until then call it `V-` and its short name.
 
 ## Delivered or closed
 

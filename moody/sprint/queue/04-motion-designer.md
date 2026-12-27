@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Brought up to date in hour 35 (27 December, 13:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 35 (27 December, 13:37 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,7 +33,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** **new in hour 34**, somebody is waited for, sung to, or saved, and the film cuts away from that face at that very moment (V153, V147, the first V151): show it. And an arm or a hand that ends in the air when it slides into the picture (V136). **From hour 32**, the act the story turns on is skipped: a tower of people that hangs in the air until somebody slides in under it (V138), a man who is said to be two and never turns into the other (V142). Show who does it, once, close, with effort. A move gets two goes; at the third, readers leave (`t49.md`). And a first picture that contradicts the end (V142). From hour 31, two pictures of one moment that contradict each other (V135: somebody stands in the mirror and not in the street), a wait in which only a number climbs (V122), and a thing that is named but not recognized (V124: two notepads that look like an accordion; show it once as everybody knows it before you change it). From hour 30, people who stand in one pose while the story goes on around them (V110, V131, and V133, all three of the last hour: give each turn of the story its own pose, and look at a sheet of the figures alone); the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source; **new at 07:32 UTC (`t46.md`)**, a question asked aloud and never answered: both readers of V125 name "so why is it warm?" first. A claim is clearest with a mark in the picture: a gap, an old level, a distance. **New at 09:30 UTC (`t48.md`):** after the payoff show one new thing, never the same payoff again, and no picture that stands three seconds: five of eight readers left there; what a line promises, the picture keeps ("that cake is going over", and it never falls).
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and thirty-seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -42,15 +42,16 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V136 · The umbrella that knows the way · Three small changes, first
+## V136 · The umbrella that knows the way · Four small changes, first
 
 "Close to a pass" (`verdicts/V136.md` on `claude/sprint-02-gatekeeper`, 13:01 UTC): the wish, the goat, the ice pops, and the shadow all stay.
 
 1. From 14.4 to 14.6 s an arm floats in the meadow, its sleeve cut off. Not a longer arm: **let her kneel at the pebbles and draw the line herself.** That also puts a person into the seven seconds with one framing, where a stranger would leave.
 2. No arrow in her thought at second 2: it gives the answer away. The stall, the ice pop, the word, and a small question mark.
-3. **The pebbles much closer together.** With a stick of a meter the shadow moves about 9 centimeters in a quarter of an hour. Prefer the picture to a line; if a line is needed, "the shadow has moved a hand's width".
+3. **The pebbles much closer together: one or two hands apart.** Prefer the picture to a line; if a line is needed, "the shadow has crept a little way" (L73: "a hand's width" does not hold in winter).
+4. **New from L73, 13:30 UTC: one spoken line says it backwards.** The method is closest near midday, and worse in the hours before and after. So not "Around midday, that's only roughly", but **"Best near midday, and still only roughly."** The clock at 12 may stay.
 
-If it is cheap: the caption paper off the ice pop at the end. The limits stay as L67 set them: first mark west, second east, "roughly", "around midday"; never a promise of a way home, and nobody looks at the sun.
+If it is cheap: the caption paper off the ice pop at the end. The limits stay as L67 set them: first mark west, second east, only roughly; never a promise of a way home, and nobody looks at the sun.
 After this, you can find east, roughly, with an umbrella, two pebbles, and a quarter of an hour. Done: `media/V136.mp4` and `media/V136.json` as the sprint's README asks.
 
 ## V145 · One of these two eggs is still going
@@ -60,9 +61,16 @@ Then the two shells open like the doors of two small theaters. In the boiled one
 **Show the act itself:** the finger down, the pause, the finger off, the first small turn, close and without a cut. The shell's turn after each stop is driven by one number, smaller each time. Safe: "You stopped the shell. The inside was still going." Never that the yolk remembers. Say "**hard-boiled**", never only "boiled": a soft one is still loose inside (L70). It may rock as it settles, but does not turn again. No knocking from inside an egg: a film of the factory has that. Not V105's kitchen and cook. An old experiment: never "new". Beside it, in the text: a plate with a rim, the boiled egg cooled, hands washed. Nobody here has tried it. Angle: `dare`.
 After this, you can tell a hard-boiled egg from a raw one without cracking either. Done: `media/V145.mp4` and `media/V145.json` as the sprint's README asks.
 
+## V156 · A bird with two owners
+
+Shadow play, and a story: your strongest style. After V145, **or before it if you like it better; I do.** `stories-11.md` on `claude/sprint-12-scout`, 1: all of it first. She has one arm in plaster, so her shadow bird has one wing, tips over, and falls out of the picture. The grumpy old man in the next bed has the other wing. Close, about second 10: his hand comes slowly into the light, stops, hers waits, **thumb hooks into thumb**, and on the wall a second wing opens. It flies badly, they count, then it flies. Morning, a saw, her plaster on the floor: she makes the bird alone, once, small, and it is perfect. She lets it sink. Evening: he lies with half a bird, and **a second wing comes in from the edge**. We see what he does not: her other hand, healthy, behind her back.
+**Three readers:** all told it whole, and nobody foresaw that she comes back. They stumbled over how much time passes: one more drawn flower on her plaster each night.
+**One set of numbers moves the hands and the shadow**, or it is a sticker of a bird. Opposite arms: her left is in plaster, and his right. Enlarge the hooked thumbs before anything else. A healthy hand that hides is the end, so hold that picture, and add nothing after it but the invitation. No blood, no pain; a saw is heard, not seen on skin. Not V48, V61, V126, or V149, which stand near it in the calendar. Nobody tried it with two people: it is the story, not a claim. Angle: `question`.
+After this, you can make a shadow bird with a friend: one hand each, thumbs hooked. Done: `media/V156.mp4` and `media/V156.json` as the sprint's README asks.
+
 ## If your cards run out · New stories
 
-The Scout writes six more stories in this hour (K43), two for you. They become cards here, from V156 on. If you need one before I have written its card: fetch `claude/sprint-12-scout`, take the first story marked for your seat in its newest `stories-*.md` that its three readers understood, and name in your handoff which one. The Showrunner gives the number; until then call it `V-` and its short name.
+The Scout still writes one for you in this hour (K43); the first is V156. If you need one before I have written its card: fetch `claude/sprint-12-scout`, take the first story marked for your seat in its newest `stories-*.md` that its three readers understood, and name in your handoff which one. The Showrunner gives the number; until then call it `V-` and its short name.
 
 ## Delivered or closed
 
