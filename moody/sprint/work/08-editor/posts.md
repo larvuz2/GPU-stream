@@ -2305,7 +2305,7 @@ Headline: One clap. Just one.
 > Cuenta en un chat de moody.tools esa vez que te detuviste justo a tiempo: el bis es una caricatura.  
 > (El video está en inglés.)
 
-Check: Passed; its sound is still a draft, so it waits for its mix. It makes no claim of fact about the world. No page was opened. Read against a frame every two seconds.
+Check: Passed, with its final sound. It makes no claim of fact about the world. No page was opened. Read against a frame every two seconds.
 
 ## V138 · Again!
 
@@ -2324,7 +2324,7 @@ Headline: One more sunset
 > Cuenta en un chat de moody.tools aquella tarde en que pediste una vez más, y mírala en caricatura.  
 > (El video está en inglés.)
 
-Check: Passed; its sound is still a draft, so it waits for its mix. Its one claim is geometry: the higher eye sees the sun set later. No page was opened. Read against a frame every two seconds.
+Check: Passed, with its final sound. Its one claim is geometry: the higher eye sees the sun set later. No page was opened. Read against a frame every two seconds.
 
 ## V141 · Two chairs
 
@@ -2363,3 +2363,79 @@ Headline: One door away
 > (El video está en inglés.)  
 
 Check: Passed, with its final sound. It makes no claim of fact. Read against the `.json` and a frame every two seconds. The post says the invitation as a plain sentence and says where.
+
+## V152 · The bravest man in the village
+
+Headline: Nose to nose?
+
+**English** (Shorts title: The bravest man in the village)
+
+> Grandpa met a bear, nose to nose. So why does his photo stop at his shoes?  
+> She opens the crop one edge at a time, in LightCraft, the photo app in Moody. A crop can be opened again.  
+> Describe what your photo missed, in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: El hombre más valiente del pueblo)
+
+> El abuelo estuvo nariz con nariz con un oso. ¿Y por qué su foto termina en sus zapatos?  
+> Ella abre el recorte lado por lado en LightCraft, la app de fotos de Moody. Un recorte se puede volver a abrir.  
+> Cuenta en un chat de moody.tools lo que tu foto no alcanzó a ver, y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The photo is the sprint's own drawing, and a sprint script dragged the crop, not Moody's agent. The text says nothing of what is above the cloth. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
+
+## V137 · The tip in the empty cup
+
+Headline: Where is my tip?
+
+**English** (Shorts title: The tip in the empty cup)
+
+> No tip? The cup is empty. She does not add a coin. She adds water.  
+> Keep your head still and watch the cup. A cartoon drawn in code.  
+> Where do your coins vanish? Describe that spot in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: La propina en la taza vacía)
+
+> ¿Sin propina? La taza está vacía. Ella no pone otra moneda: pone agua.  
+> No muevas la cabeza y mira la taza. Una caricatura dibujada con código.  
+> ¿Dónde desaparecen tus monedas? Describe ese lugar en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The text does not say why it works, as the Gatekeeper asked. No page was opened. Read against the `.json` and a frame every two seconds.
+
+## V149 · Who took this picture?
+
+Headline: Who took these?
+
+**English** (Shorts title: Who took this picture?)
+
+> Mom. Uncle. The dog. Grandma is not in a single photo.  
+> Look at the bottom of every picture. A cartoon drawn in code.  
+> Missed a great shot? Describe that moment in a chat at moody.tools; a cartoon can still catch it.  
+
+**Español** (título de Shorts: ¿Quién tomó esta foto?)
+
+> Mamá. El tío. El perro. La abuela no sale en ninguna foto.  
+> Mira la parte de abajo de cada una. Una caricatura dibujada con código.  
+> ¿Se te fue una gran foto? Cuenta ese momento en un chat de moody.tools: una caricatura todavía puede atraparlo.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. It makes no claim of fact about the world. No page was opened. Some days from V48, V61, and V119. Read against the `.json` and a frame every two seconds.
+
+## V143 · The firefly that could not sit still
+
+Headline: What did it draw?
+
+**English** (Shorts title: The firefly that could not sit still)
+
+> Thirty-six photos of one firefly, and thirty-six scratches.  
+> Then she stacks them in PhotoCraft, the photo app in Moody, and picks Lighten. The photos are drawings made for this cartoon.  
+> What would your firefly draw? Describe that shape in a chat at moody.tools, for a cartoon.  
+
+**Español** (título de Shorts: La luciérnaga que no se estaba quieta)
+
+> Treinta y seis fotos de una luciérnaga, y treinta y seis rayones.  
+> Luego las apila en PhotoCraft, la app de fotos de Moody, y elige Aclarar (Lighten). Las fotos son dibujos hechos para esta caricatura.  
+> ¿Qué dibujaría tu luciérnaga? Describe esa forma en un chat de moody.tools y que se vuelva caricatura.  
+> (El video está en inglés.)  
+
+Check: Passed; its sound is still a draft, so it waits for its mix. The layers were set to Lighten by a sprint script, not by Moody's agent. The text does not say what was drawn. No page was opened, and the invitation was not tried. Read against the `.json` and a frame every two seconds.
