@@ -481,11 +481,11 @@ vec3 garden(vec2 uv, vec2 center, float w, float t) {
 vec3 pull(vec2 uv, float t) {
     float u = ease(18.7, 22.0, t);
     Pose q = poseAt(t);
-    float wHer = 5.4;
-    float w = wHer * INNER * pow(5.3 / (wHer * INNER), u);
+    float herWidth = 5.4;
+    float w = herWidth * INNER * pow(5.3 / (herWidth * INNER), u);
     vec2 cHer = vec2(0.45, 3.0);
     vec2 a = q.hand + (cHer - MID) * INNER, b = vec2(0.6, q.bury + 0.9);
-    vec2 center = mix(a, b, (w - wHer * INNER) / (5.3 - wHer * INNER));
+    vec2 center = mix(a, b, (w - herWidth * INNER) / (5.3 - herWidth * INNER));
     float px = w / iResolution.x * 1.2;
     vec2 p = center + uv * w;
     vec3 c;
