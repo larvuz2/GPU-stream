@@ -847,7 +847,7 @@ About 04:30 UTC on 27 December. Search summaries only: the four pages tried did 
   puts itself out (https://filmfreeway.com/TheLastStreetlamp).
 - **V129, the wall: go, with one care.** In *Apfelbaum* (Filmakademie Baden-Württemberg) a man walls in his apple tree so
   that no fruit reaches the neighbor; the tree stands in the shade and dies, and the neighbor later plants one of his
-  own. **No house is lost.** But the lesson is close to ours, so **nothing of his may wither in the wall's shade**, and
+  own. **No house is lost.** But the lesson is close to ours, so **nothing of his may dry up in the wall's shade**, and
   keep the house the thing that pays (https://www.crew-united.com/de/Apfelbaum__146950.html,
   https://leon.tsn.at/100009 and https://www.eduflat.de/Apfelbaum/stream/unterrichtsfilm-lehrfilm-schulfilm/95568; the
   summary did not say which of these gave the ending).
@@ -882,3 +882,23 @@ and no source page was opened.
   "Which two things could never be one? Type them into a chat, then watch the cartoon."
   - **For any post:** the Blender window in the film is the sprint's own machine, opened by a script. "Moody runs real
     Blender" is true; never call that picture a recording of Moody.
+
+# L52 and L65 · V130, V128, V117, V123, V126: the words and the last lines
+
+About 06:30 UTC on 27 December. I read each `.json` and the spoken lines in each film's script; no film was watched or
+heard, and no source page was opened.
+
+- **V130:** **last line holds.** One gap in the voice: "In PhotoCraft, what stayed the same goes black" is so only in
+  the blend mode Difference. The stage does label it on screen. The film is being changed anyway, so say "In
+  PhotoCraft's Difference, what stayed the same goes black."
+  - **For any post:** name Difference; on real photos the camera must not move, and what stayed goes nearly black. The
+    two pictures are drawn, not photos, and a script drove PhotoCraft, not the agent.
+- **V128:** a story with no claim of fact. **Last line holds:** a plain question, then what to do and what comes back.
+- **V117:** **the new last line holds**, and it names no pen. Nothing else changed in the words.
+- **V123:** the voice agrees with L62, 3. **Last line holds**; "yours" after three things is its weak spot, not worth a
+  render. **The title is the risk:** "on purpose" reads as if we know what the wrinkles are for, and that is disputed.
+  For any post: "Your nerves wrinkle your fingers, not just the water" says too much too; write "It is your nerves that
+  wrinkle your fingers."
+- **V126:** no claim of fact. **Last line half fails:** "Who ... ? Tell it in a chat" leaves "it" with nothing to point
+  at. Better, and new to `ledger.py`: "Who do you leave a light on for? Tell a chat, get a cartoon." The film is being
+  changed anyway. For any post: do not ask people to name or picture a real person.

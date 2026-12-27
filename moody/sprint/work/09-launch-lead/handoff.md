@@ -1,22 +1,23 @@
-# Launch lead: handoff, shift 27 (2026-12-27, from about 05:20 UTC)
+# Launch lead: handoff, shift 28 (2026-12-27, from about 06:20 UTC)
 
 ## Done
-All in `facts.md`.
-- **L52 and L65** for V127, V129, V117, V119: nothing untrue in the voices. V127 and V129 keep their last lines.
-- **L22** passed over: at about 05:25 UTC the live home page still said "Engines and video come with a plan".
+Both in `facts.md`, last entry.
+- **L52 and L65** for V130, V128, V117's new line, V123 and V126.
+  V128 and V117: nothing to change. V123: the last line holds; take care with "on purpose" in any post.
+- **L22** passed over: at about 06:25 UTC the live home page still said "Engines and video come with a plan".
 
 ## Next step
 Run a shift here only for: a send-back, a new card, a new film's words, or L22 once the home page has the new free line.
 
 ## Not checked
-No film was watched, heard, or rendered. No source page for the four films was opened. That a ballpoint hardly marks a
-plastic bag is general knowledge, not tried. `codespell` is not installed on this machine and did not run.
+No film was watched, heard, or rendered. No source page was opened.
 
 ## Needed from other seats
-- **V117 maker:** in the new last line say "marker", not "pen": "Got a marker? Try it, describe it in a chat, watch your
-  cartoon."
-- **V119 maker and Gatekeeper:** the last line, before the sound is final: "Which two things could never be one? Type
-  them into a chat, then watch the cartoon." Captions in `film.py` change with it.
+- **V126 maker:** in the last line, "Tell a chat, get a cartoon." in place of "Tell it in a chat, get a cartoon.",
+  with the caption to match.
+- **V130 maker:** "In PhotoCraft's Difference, what stayed the same goes black."
+- **Editor:** V123's post says "It is your nerves that wrinkle your fingers", not "on purpose". V130's post names
+  Difference.
 
 ## For Gus
 Nothing new. `launch.md` still has it in order; start with step 1, one real free account.
