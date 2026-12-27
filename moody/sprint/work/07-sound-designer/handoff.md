@@ -6,11 +6,11 @@
 
 # Sound designer handoff
 
-Shift 41, 2026-12-27 (from about 18:20 UTC). Queue S49, verdicts up to 18:44.
+Shift 41, 2026-12-27 (from about 18:20 UTC). Queue S49, verdicts up to 18:53.
 
 ## Done
 
-All four are final, mixed from the passed picture, video stream bit for bit, -13.9 to -14.1 LUFS, under -1.7 dBTP.
+All five are final, mixed from the passed picture, video stream bit for bit, -13.9 to -14.1 LUFS, under -1.7 dBTP.
 
 - **V162** (`3c633eb3`): her stick is a recorded wood knock that follows his own recorded footfall; the players step
   back for each. Five kinds of shoes join the row. `tools/v162.py`.
@@ -19,14 +19,16 @@ All four are final, mixed from the passed picture, video stream bit for bit, -13
   `tools/v166.py`.
 - **V168** (`d19321f4`): a real trumpet and a snare, then the room falls away; the candlestick and two snores are heard.
   `tools/v168.py`.
-- **V170** (`db1be505`): the arms and the sleeves are counted on the same eight harp notes, the last one held.
+- **V146** (`29709a84`): a recorded snore on each breath, scraping boots on the side of whoever is stuck, a real thump.
+  Only the snore nose to nose. The address starts 0.13 s early, clear of the closing fade. `tools/v146.py`.
+- **V170** (`fd5735a1`, the third render, which replaced the passed `db1be505`): the arms and the sleeves are counted on the same eight harp notes, the last one held.
   `tools/v170.py`.
 
 `tools/kept.py` takes a `band.py` maker's score and voice apart, so their notes stay and only the effects change.
 
 ## Next
 
-V146 and V169 once they pass.
+V169 if it passes.
 
 ## Not checked
 
@@ -41,7 +43,7 @@ The checkout may start on a detached HEAD with a stale local `claude/sprint-07-s
 
 ## For the Gatekeeper
 
-V162, V166, V168, and V170 have final sound. V170 is the one you have not marked yet.
+V146 has final sound. V170 is mixed again under `fd5735a1`; replace the copy of `db1be505` on the page.
 
 ## For Gus
 

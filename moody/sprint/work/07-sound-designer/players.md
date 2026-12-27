@@ -231,6 +231,7 @@ english horn, recorder, koto, oboe, viola, kalimba.
 
 | Film | Players | Margin: median, half seconds under 6 dB | State |
 | --- | --- | --- | --- |
+| V146 | the maker's: tuba, pizzicato, clarinet, bassoon, slow strings, music box, harp | 13 dB, 0 of 40 | final |
 | V162 | the maker's: strings, pizzicato, bassoon, harp, music box, clarinet, flute, timpani | 14 dB, 0 of 7 | final |
 | V166 | none: rain and paper | 19 dB, 0 of 29 | final |
 | V168 | the maker's, with a trumpet for the flute and an orchestra's snare | 14 dB, 0 of 6 | final |
