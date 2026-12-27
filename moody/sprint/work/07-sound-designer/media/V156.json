@@ -1,0 +1,23 @@
+{
+ "card": "V156",
+ "title": "A bird with two owners",
+ "style": "shadow play",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you can make a shadow bird with a friend: one hand each, thumbs hooked.",
+ "claims": [],
+ "note_on_the_story": "A story. That two people can make the bird with one hand each was not tried by hand.",
+ "cta": {
+  "angle": "question",
+  "words": "Who rescued your half-done job? Describe that day in a chat; a shadow play starts.",
+  "at": 23.4
+ },
+ "credits": [
+  "Voice: Kokoro (af_bella)",
+  "Music: clarinet, bassoon, strings, pizzicato, harp, and accordion of MuseScore General (MIT), played by band.py",
+  "Recorded effects: CC0 recordings by Kenney and by OpenGameArt and Freesound authors, npm game-sound-effects 0.2.6",
+  "Lettering: Arvo (OFL)"
+ ],
+ "seconds": 29.9,
+ "sound": "final",
+ "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v156.py <empty folder> (the film and its .json come from claude/sprint-04-motion-designer at ff5c7593)"
+}

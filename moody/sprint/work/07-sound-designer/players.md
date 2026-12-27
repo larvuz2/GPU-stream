@@ -208,3 +208,10 @@ english horn, recorder, koto, oboe, viola, kalimba.
 | V145 | the maker's: pizzicato, accordion, clarinet, celesta, harp, bassoon; china for the spinning shells | 15 dB, 0 of 34 | final |
 | V155 | the maker's FluidR3: pizzicato, clarinet, celesta, woodblock; recorded pencil, cloth, door, latch | 13 dB, 0 of 25 (loses 3.9 LU on a phone speaker) | final |
 | V158 | the maker's FluidR3: pizzicato, marimba, celesta, woodblock; recorded zipper, breath, crickets, creak | 15 dB, 0 of 33 | final |
+
+## Added in shift 39
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V156 | clarinet, bassoon, strings, harp, pizzicato, accordion; recorded steps, cloth, saw | 15 dB, 0 of 40 | final |
+| V160 | slow strings, harp, clarinet, tuba, music box; recorded paper, sea, clock, breaths | 14 dB, 0 of 24 | final |
