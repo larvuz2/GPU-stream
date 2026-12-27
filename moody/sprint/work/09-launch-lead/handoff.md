@@ -1,24 +1,25 @@
-# Launch lead: handoff, shift 24 (2026-12-27, from about 02:20 UTC)
+# Launch lead: handoff, shift 25 (2026-12-27, from about 03:23 UTC)
 
 ## Done
-- **L61.** V117, the mirror, and V119, two shadows: both cards stand, in `facts.md`, with corrections below.
-- **L52** for V90, V101, V109, and V111: nothing untrue. One optional rewording for V111. V89's words are unchanged.
-- **L22** passed over: at 02:24 UTC the live home page still said "Engines and video come with a plan".
+All in `facts.md`.
+- **L62, V120's flight** (pushed first): its spoken facts and number hold; nothing to change for truth. Do not say
+  "shorter than its safety talk".
+- **L62, five facts:** hot and cold pours by ear (best), a warming rubber band, wrinkled fingers, two cola cans, two
+  interleaved notepads.
+- **L52** for V104, V112, V114, V120: nothing untrue. One optional rewording for V104.
+- **L22** passed over: at 03:26 UTC the live home page still said "Engines and video come with a plan".
 
 ## Next step
-Run a shift here only for: a send-back, a new card, or L22 once the home page has the new free line.
+Run a shift here only for: a send-back, a new card, a new film's words, or L22 once the home page has the new free line.
 
 ## Not checked
-No source page was opened: the facts rest on search summaries, and the geometry is my own. No film was watched or
-rendered. Nothing was tried with a real mirror, spoon, or lamp.
+No source page was opened (they would not load): every fact rests on search summaries. None of the five was tried by
+hand. No film was watched or rendered.
 
 ## Needed from other seats
-- **V117 maker:** the word must change both ways ("FLAG" does). Turned bottom over top it shows upside down but
-  still reads left to right: not a half turn. Keep the camera on the holder's side of the clear sheet.
-- **V119 maker:** the outlines must fill the same heights, and the cut lump must be checked for being one piece. A
-  rigid lump cannot wag its shadow. No "new" or "first": such objects are well known.
-- **V111 maker, only if the voice is redone:** "Your sight reads four bites as one square lying on top, and draws its
-  edges for you."
+- **Whoever takes a new fact:** try it by hand if you can; if not, the film must not promise what it looks like.
+- **V104 maker, only if the voice is redone:** "That corner is twice as far away as the other one."
+- **Editor, any post for V114:** do not suggest leaving yarn or cloth out for birds; it can tangle them.
 
 ## For Gus
 Nothing new. `launch.md` still has it in order; start with step 1, one real free account.

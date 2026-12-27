@@ -726,7 +726,7 @@ Read from each `.json` and the voice lines, as on the branches at 02:25 UTC. No 
 
 # L62 · V120, the shortest flight
 
-Search summaries only, about 03:30 UTC on 27 December: the pages themselves would not open from this machine.
+Search summaries only, about 03:25 UTC on 27 December: the pages themselves would not open from this machine.
 
 | What | Say | Kind of time |
 | --- | --- | --- |
@@ -748,7 +748,7 @@ Search summaries only, about 03:30 UTC on 27 December: the pages themselves woul
 - **One safe sentence:** "From Westray to Papa Westray is about one point seven miles, and the plane is in the air for
   about a minute."
 
-**V120's own words** (`script.txt` and its `.json`, read 03:35 UTC; the film was not watched): **nothing to change for
+**V120's own words** (`script.txt` and its `.json`, read 03:25 UTC; the film was not watched): **nothing to change for
 truth.** "One point seven miles", "about a minute in the air", and "the shortest scheduled flight there is" hold as
 above. "Luckily, there is a way back" holds: Loganair books both directions, though maybe not every day
 (https://www.loganair.co.uk/en-gb/flights-to-papa-westray). **For the drawing:** the plane is a Britten-Norman
@@ -806,3 +806,18 @@ Same limit: search summaries, no page opened, **and none tried by hand**. Checke
 - https://physicstoday.aip.org/quick-study/why-cant-you-separate-interleaved-books and
   https://arxiv.org/abs/1508.03290
 - **Slow to set up,** and the hold grows steeply with the number of pages: thin pads come apart. **Promise no weight.**
+
+# L52 · V104, V112, V114 (V120 is above)
+
+Read from each `.json` and the lines in the film's source, as on the branches at 03:25 UTC. No film was watched.
+
+- **V104:** nothing untrue. "Twice as far away" agrees with the scene's own numbers (1.5 and 0.75 of the plain
+  distance); heard alone it has no "than what", so **if the voice is made again, say:** "That corner is twice as far
+  away as the other one." A post must not call the room a photograph, a real room, or something a visitor can walk.
+- **V112:** nothing untrue. The bending is drawn about twenty times stronger than a real road's (its own claim): a post
+  must not call the picture true to scale.
+- **V114:** a story; no claim in the voice. **One care for any post or caption: never suggest putting out yarn, wool,
+  or cloth for nesting birds.** Cornell's NestWatch and Audubon warn that strands tangle and injure them
+  (https://nestwatch.org/blog/what-kind-of-nest-materials-are-best-to-provide-for-birds and
+  https://www.audubon.org/news/what-nesting-materials-are-safe-birds; search summaries only). The film's sweater goes
+  to crows as a tale; leave it one.
