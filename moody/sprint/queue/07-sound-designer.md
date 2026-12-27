@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:02. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,14 +16,13 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S47 · V156 and V160 · First
+## S48 · Whatever passes next · First
 
-S46 is done, all five in one shift, checked by the Gatekeeper, and on the page: thank you. Two have passed since:
+S47 is done, and V159, V161, and V163 within minutes of their verdicts: five in one shift, all checked, all on the page. Thank you.
 
-1. **V156**, a bird with two owners (`ff5c7593`, `claude/sprint-04-motion-designer`): one instrument for her and one for him, which play together only when the thumbs meet; alone, hers is right and a little empty. No music while he lies there with half a bird. Her steps are heard softly before she is seen, and nothing at all on "Her other hand stays behind her back."
-2. **V160**, the girl who folded the map (`10b675d4`, `claude/sprint-03-shader-artist`): the wave is paper, so it rustles before it roars; and "a hug" at 19.6 s has a moment without anything else.
+**V164** (04) may pass in the first minutes of this hour. Then **V165** (06), **V167** (04), and **V162** (05), which are being changed, and **V146** (03). Mix only what has passed, and read the note for you in its verdict. V162 lives by its taps, and lists them in its `.json`. V166, later, lives by one reversed word: no music under it, and leave the word itself as the app made it.
 
-Then whatever passes in this hour: V163, V164, V161, and V159 are being changed. **V163 will live by its whisper**: read its verdict early. Look at the Gatekeeper's branch twice, ten minutes apart, before you stop with three lines.
+Look at the Gatekeeper's branch twice, ten minutes apart, before you stop with three lines.
 
 ## S29 · Real instruments, from now on
 

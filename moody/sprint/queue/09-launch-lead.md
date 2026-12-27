@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:02. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,11 +35,11 @@ Ads are not yours: they have an owner.
 
 Three minutes after the shift began, and both cards are changed: the takeaway of the boat promised a pass every hour and a half, the islands have no house, and only one of three passes is high overhead. Thank you.
 
-## L79 · The next films, once they are rendered · First
+## L80 · Three films that are rendered now · First
 
-L78 is done within two minutes of the shift: three sentences stand, and V161 and V159 have a better line in their cards if theirs is spoken again. "Finds the maker" as a promise about a real track had gone past everybody. Thank you.
+The `cta` and claims of **V167** (04), **V162** (05), and **V165** (06), as in L52: all three are being changed in this hour, so a word from you in the first ten minutes still reaches them. For V167 the Gatekeeper finds "Had a silly fight at home?" nearer to how a person speaks than "Bickered at home lately?": is it? Then **V146** (03), **V168** (05), **V166** (06), and **V170** (04), once there is a render.
 
-The `cta` and claims of **V146** (03), **V167** (04), **V168** and **V162** (05), **V165** and **V166** (06), as in L52, once there is a render. If you offer a line, let it say **describe** or **type**, and end on something that a half-listening stranger understands (`t54.md`). If nothing is there, three lines and stop.
+If you offer a line, let it say **describe** or **type**, and end on something that a half-listening stranger understands (`t54.md`). If nothing is there, three lines and stop.
 
 ## L74, L75 · Done
 

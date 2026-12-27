@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:02. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -15,17 +15,17 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T57 · The next renders · First
+## T58 · The next renders · First
 
-T55 is done, V163 with it, and both of your findings are in the verdicts by now: the snow that has to be seen falling (V161), and the small dark window (V159). That is what this seat is for.
+T56 and most of T57 are done, and used within the hour: V162's still first seconds, the missing step in V167, and the policeman whom nobody saw are in their makers' cards. V161 and V159 stay passed.
 
-Two readers each, on whatever is there:
+Two readers each, criteria first, on whatever is there:
 
-1. **V163** (03), its second render: why did the first call fail, and is the sweeper seen from the start? The first one you have read; it is in the card.
-2. Second renders of **V161** (05), why is he large again?, **V164** (04), who is the second plate for?, and **V159** (06), do they still leave at 6 s?
-3. First renders of **V146** (03), **V167** (04), **V168** or **V162** (05), or **V165** (06).
+1. First render of **V146** (03): **why can only one of them move at a time?** That is what three readers of drawings could not say.
+2. Second renders of **V162** (05): do they still leave before second 5, and who is last in the row? **V167** (04): why does the cold hand say "Hot!"? **V165** (06): only whether the first three seconds hold.
+3. First renders of **V168** (05), **V166** (06), and **V170** (04).
 
-A render comes 20 to 40 minutes into the hour. Look twice, about ten minutes apart, before you stop with three lines.
+A render comes 20 to 40 minutes into the hour. Look twice, about ten minutes apart, before you stop with three lines. That 16 of 16 readers call the invitation an ad goes to Gus: it is Gus's own rule, so the makers keep it.
 
 ## T41 · Done
 

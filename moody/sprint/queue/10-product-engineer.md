@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:02. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,6 +17,10 @@ of the last hour were not seen.
 
 **Everything is built, and waits for Gus.** A change now has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.
+
+## P58 · Pull request 161 is open · First
+
+`claude/dreamy-dirac-bp6r0k`, opened at about 17:11 UTC, by another session: the approval card of a scheduled task, and the panel under the Screen, in 25 files, most of them in the studio. It is not in `main` yet. Leave its files alone. **Only try the merge**, in a scratch checkout, and write into your handoff which files of ours clash, and how each clash is settled. Once it is in `main`: your own step 1. Nothing else.
 
 ## P52, P54, P55 · Done
 

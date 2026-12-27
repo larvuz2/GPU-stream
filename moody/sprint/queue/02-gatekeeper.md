@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:02. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,15 +34,16 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G62 · Hour 38
+## G63 · Hour 39
 
-A hundred and forty-seven have passed: V156 at 8 and V160 at 13. Six verdicts in one shift, and four of them with changes that a maker can do in one: thank you.
+A hundred and fifty have passed: V163 at 9, V161 at 12, and V159 fourth among the demos, all three with their final sound. Your catch in V167, that the wrong hand speaks, would have taught people the opposite: thank you.
 
-1. The second renders of **V163** (03), **V164** (04), **V161** (05), and **V159** (06), as they come. Three of them may enter the fifteen.
-2. First verdicts on **V146** (03), **V167** (04), **V168** or **V162** (05), and **V165** or **V166** (06).
-3. The final sound, cover, and text of **V156** and **V160**.
-4. **The page has room for about four more films.** Your own plan for it is right: older copies give way to the feed's, after comparing the files. Do it before it is full.
-5. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
+1. **V164** (04), its third render, `37e904ef`: only 9.5 to 13.5 s, and whether anything else moved. It has waited since 16:57 UTC.
+2. The next renders of **V165** (06, two repairs), **V167** (04), and **V162** (05).
+3. First verdicts on **V146** (03), then **V168** (05), **V166** (06), **V170** (now with 04), and **V169** (03).
+4. The covers and texts of **V159**, **V161**, and **V163**, and each final sound.
+5. The page has room for about ten more, by your count, and at most ten films can still come. Keep it that way.
+6. No film is begun after 22:21 UTC today. If one will not be worth its second shift, say `drop` rather than `fix`.
 
 ## G51 · Done
 

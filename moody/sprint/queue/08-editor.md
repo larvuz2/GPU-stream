@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:02. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -44,20 +44,22 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E54 · Five final sounds, and two that are new · First
+## E55 · Two that are final, and three that are new · First
 
-E53 is done, all six, and the Gatekeeper has passed every cover and text: thank you.
+E54 is done, and every cover and text of it has passed: thank you.
 
-1. **V139**, **V145**, **V155**, **V157**, and **V158** have their final sound on the Sound designer's branch since 15:37 UTC. Point their rows at it, and mark them `ready`.
-2. **V156**, a bird with two owners, at place 8: the cover is the half bird over the two cross faces, in the first second. Never the hand behind her back, and the text does not say that she returns. Some days from V48, V61, V126, and V149. Two people should try the bird before it is posted: say so in its row.
-3. **V160**, the girl who folded the map, at place 13: the cover is the pull, at about 13 s, with the wave rising. Not the two at one table. Some days from V140 and V151, which have maps.
-4. **The order is new** (end of `verdicts/ranking-2.md`, 15:55 UTC): V156 at 8, V157 at 11, V160 at 13; V128, V116, and V151 left the fifteen, and are first in line.
+1. **V156** and **V160** have their final sound on the Sound designer's branch since 16:36 UTC: point their rows at it, and mark them `ready`.
+2. **V163**, the wall that kept the secret, at place 9: the cover is Rosa in the first second, finger raised. Never the sweeper, and the text does not say who answers. Some days from V156 and V153.
+3. **V161**, the footprints that got smaller, at place 12: the cover is the first second, the print and the four men. Never the mitten, never him. The text may say in half a sentence that a snow giant comes back with the snow, but not that he is one before the end. Some days from V148 and anything with snow.
+4. **V159**, the round one and the square one, fourth among the demos: the cover is the flower that does not reach, at about 4 s, not the portrait. A week from V158. Not a word about people or families.
+5. **The order is new** (end of `verdicts/ranking-2.md`, 16:44 UTC). V129 and V105 left the fifteen, and are first in line.
+6. Then `post_next.py` on the newest feed. All three have their final sound, on the same branch.
 
-V156 and V160 wait for their final file, and so do whatever passes in this hour: V163, V164, V161, and V159 are being changed. V146's text, one day, says slowly, and never "in the middle".
+Being changed in this hour: V164, V165, V167, and V162. V146's text, one day, says slowly, and never "in the middle".
 
 ## E03 · What passed
 
-147 have passed; all but the two of E54 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
+150 have passed; all but the three of E55 have a cover, a text, and a row. V118 weeks from V119, since both end on nearly the same words, and some days from V121 and V129; V134 some days from V116, V48, and V127. V123, V128, and V130 have everything: thank you, that was fast. **V117**, **V127**, and **V129** are done, thank you. **V125** some days from V109 and V123: three tricks for one's own hands; cover at 17.2 s. V128 some days from V121 and V129, stories from the same hand; V119 a week from V104 and V115.
 
 Gus's feed was read at 05:24 UTC: V111, V112, V113, V116, and V121 are in it now, at 06:24 UTC V114, V115, V120, and V127 too, at 07:28 UTC V117 and V129, and at 09:24 UTC V118, V119, V123, V126, V128, V130, V132, and V134: 113 of the sprint. At 10:20 UTC V106, V110, V125, V131, and V133 came: 118, the launch film among them. At 11:20 UTC V122, V124, V135, V140, and V141 came: 123. At 12:20 UTC V138, V142, and V148: 126. At 13:20 UTC V137, V143, V149, V151, and V152: 131. At 14:20 UTC V147 and V150: 133; V136, V144, V153, and V154 are not in it. V123's text says "It is your nerves that wrinkle your fingers", never "on purpose"; V130's names PhotoCraft's Difference, and says that the two pictures are drawn.
 

@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Brought up to date in hour 38 (27 December, 16:33 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 16:07. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Brought up to date in hour 39 (27 December, 17:27 UTC), against `main` (8c523b82), and the handoffs and verdicts up to 17:02. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -50,13 +50,15 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **New in hour 38**, from four first verdicts in one hour: where a film rests on a size or a distance, keep one thing in the picture that never changes, or it reads as a camera moving away (V161, V164). A row that means an order stands on one line (V159). And the thing that fails has to be drawn as large as the thing that works, or nobody sees the difference (V163).
 
+**New in hour 39**, from three first verdicts: at every change of pose, step through the frames one by one, or there are two of the same man for half a second (V165). A color that carries the meaning stays until the story takes it back, and sits on the right hand (V167). The one object that the end rests on is seen close, once (V162). And the first second moves: a still face loses readers at 1 to 3 s (V162, V163, V161; `t56.md`).
+
 **What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. A hundred and forty-seven have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
-Your target is met: thirty-seven have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: thirty-eight have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -69,31 +71,23 @@ Bring `main` in before you record anything. V42 stays as it is. #159, merged at 
 - **Hold one thing back.** Two readers left V83 at second 3, since the first second already shows the result. After the idea is clear, end the film or give it one more turn (V80).
 - V99 is not posted before somebody has tried its promise with a photo; Gus is asked. Render none of the passed ones again.
 
-## V159 · The round one and the square one · Three changes, first
+## V165 · The photo that was nobody · Two repairs, first
 
-`verdicts/V159.md` on `claude/sprint-02-gatekeeper` (15:38 UTC, and one line more at 16:05): all of it. "One likes all seven of them at once." Every word stays.
+`verdicts/V165.md` on `claude/sprint-02-gatekeeper` (16:43 and 16:45 UTC): all of it. "The funniest demo of the sprint", and with these it passes. The dummy's new way in is better than what was asked for; every word stays.
 
-1. **All seven on one ground line**, in order, the whole row for a second; then close, walking beside the flower from left to right, two or three of them at a time, the camera only ever moving one way.
-2. **In the app he has to be round.** The two shapes at least twice as large in the window, so that the handles sit outside the roundness. Both readers would leave here, at 6 s, at a small dark window: this one counts most. Keep him and her in sight beside it.
-3. **Two pointing fingers** at "just like me!", 22 s: both let go and point at the same moment, proud, for a second.
+1. **One man, not two**, 2.6 to 3.1 s: cut from the flash straight to him, already holding the photo, or let the same man bring it up.
+2. **Her hand in her own color**, in every frame from 14 to 20.6 s.
 
-If the line is spoken again: "Two odd chairs? Describe both in a chat; a cartoon draws chairs in between." (`facts.md`, L78). If it is cheap: the four walk off behind, and let something sound when the seven appear (11.2 to 12.5 s is silent). What follows is the card as it was.
+If it is cheap: the last line off the dummy's red hat from 26 to 28 s, and his smile falls just after "that is not you". Both of the tester's readers take the dummy for a second child until its tag, and call the opening a still face: let him blink or fidget at once. What follows is the card as it was.
 
-VectorCraft, Blend. `stories-11.md`, 4: all of it first. He is round, she is square, and between them is a very white page; his flower does not reach. One click, and five stand between them, each only a little different from the next. The flower goes from hand to hand, and each takes it in its own way. The four outer ones lift their hats and **walk off** (they do not shrink), and the two come toward each other. Last: a portrait, he, she, and the middle one, small, between them, and both point at it at the same moment: "Just like me!"
-**Three readers:** read without a mistake, and nobody foresaw the last picture. They were unsure whether the small one is a child or a matchmaker: the two proud fingers settle that.
-**The trap:** give the circle its four points where the square has its corners, or all five lean like old gravestones (`keys/stories-11/blend.ts`). The bodies are the app's; faces, arms, and legs are drawn over them. Safe: "Blend draws the steps between two shapes." **Not a word about people or families**: said aloud it is a sermon. Angle: `swap`.
-After this, you know what Blend does: it draws the steps between two shapes. Done: `media/V159.mp4` and `media/V159.json` as the sprint's README asks.
-
-## V165 · The photo that was nobody
-
-**The next new card**, once V159 is delivered again. PhotoCraft, Spot Healing Brush, tried in the real app. `stories-16.md` on `claude/sprint-12-scout`, 1: all of it first, with `keys/stories-17/smooth.py`. First second: a flash, a face full of freckles that blinks, one large mole; in the window beside him a dummy in a red hat, and nobody mentions it. The photo comes out, he holds a thumb over the mole: better. Then the photo as large as the picture, and a ring. Pop, the mole. The freckles, faster and faster. The scar. He leans in again: **the nose.** "Perfect!" About second 13: a counter, the passport beside his face, her eyes go left, right, left. "That is not you." She looks at the photo, at the dummy next in the line, and beams. Last: the dummy at an airplane window, and below, behind the fence, he draws his freckles back in, one by one.
+PhotoCraft, Spot Healing Brush, tried in the real app. `stories-16.md` on `claude/sprint-12-scout`, 1: all of it first, with `keys/stories-17/smooth.py`. First second: a flash, a face full of freckles that blinks, one large mole; in the window beside him a dummy in a red hat, and nobody mentions it. The photo comes out, he holds a thumb over the mole: better. Then the photo as large as the picture, and a ring. Pop, the mole. The freckles, faster and faster. The scar. He leans in again: **the nose.** "Perfect!" About second 13: a counter, the passport beside his face, her eyes go left, right, left. "That is not you." She looks at the photo, at the dummy next in the line, and beams. Last: the dummy at an airplane window, and below, behind the fence, he draws his freckles back in, one by one.
 **Three readers:** all told it whole, and nobody foresaw the dummy. All three asked how it got there: so it stands next in the line, a label on its foot, set down with the luggage.
 **The trap:** near an eye the brush brings a white fleck along; keep mole and scar away from eyes and eyebrows, or dab again. The healing is the app's own output; say so in the `.json`, and never that Moody's agent did it. Safe: "The Spot Healing Brush fills a spot from what is around it." "Do not retouch a passport photo." stands, word for word (L78). **Freckles and moles are nothing to be ashamed of**, and his glad face at the end says so. No country, no flag, nobody is a suspect. The eyes stay glad when the mouth is gone. A week from V143, V130, and V99. Angle: `callback`; the Scout's line shares four words with an earlier one, so turn its middle.
 After this, you know what a healing brush does, and why not to use one on a passport photo. Done: `media/V165.mp4` and `media/V165.json` as the sprint's README asks.
 
 ## V166 · The word turned round
 
-After V165. SoundCraft, Reverse. `stories-16.md`, 2: all of it first, with `keys/stories-16/reverse.py`. "Say, can he stay?" asks a very small girl, and behind her the door is filled by a walrus. "No," says the newspaper, three times, and never comes down. Then he looks for his glasses, which are on his forehead: "Say... where are my glasses?" A red light by her knee. SoundCraft, large: a thin hiss and a thick sound that fades; one click, and it lies the other way round. "Can he stay?" **"Yes," says his own voice.** He lowers the paper, sees the walrus in his slippers, and has to laugh. Then he holds the machine to her. Last: a warm window, "Who walks him when it rains?", "Yes!" says her voice, and she stands in the rain with a delighted walrus.
+**The next new card, and your last**, once V165 is delivered again. SoundCraft, Reverse. `stories-16.md`, 2: all of it first, with `keys/stories-16/reverse.py`. "Say, can he stay?" asks a very small girl, and behind her the door is filled by a walrus. "No," says the newspaper, three times, and never comes down. Then he looks for his glasses, which are on his forehead: "Say... where are my glasses?" A red light by her knee. SoundCraft, large: a thin hiss and a thick sound that fades; one click, and it lies the other way round. "Can he stay?" **"Yes," says his own voice.** He lowers the paper, sees the walrus in his slippers, and has to laugh. Then he holds the machine to her. Last: a warm window, "Who walks him when it rains?", "Yes!" says her voice, and she stands in the rain with a delighted walrus.
 **Three readers:** two told it whole for certain, and nobody foresaw the father's answer. Two asked how her word got in there: show him record her.
 **It lives by one sound, and nobody here can hear it.** Start from "say", never from "yes". Four computer voices passed a recognizer, `am_michael`, `am_fenrir`, `bm_george`, and `bf_emma`; `af_heart` failed. Use two of those, reverse them in the real app, leave a silence round each, and write under "For Gus" that it needs an ear before it is posted. If it does not pass the recognizer in your render either, stop and take another card.
 **A "yes" made from a voice is a forgery, so it stays a joke:** he hears it at once, laughs, and pays her back. She plays it to nobody else; no money, no signature, no word about copying voices. Safe, with its "can" (L78): "Record 'say', play it backward, and it can sound like 'yes'." Never "always". Two weeks from V153 and V103. Angle: `swap`; write your own line.
@@ -105,5 +99,6 @@ Do not say the tool's name in a caption two seconds before the click: it gives t
 
 ## Delivered or closed
 
+- **V159**, the round one and the square one: passed at its second verdict (16:40 UTC), fourth among the demos, with its final sound. Do not render it again.
 - **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95**, **V99**, **V103**, **V104**, **V107**, and **V111** twenty-six against six, **V115** the twenty-seventh, **V130** the twenty-eighth, **V119** the twenty-ninth, **V131** the thirtieth, second among the demos, **V122** the thirty-first, **V142** the thirty-second, with all three changes and the wish, **V152** the thirty-third, with "the best last picture of the demos", and **V143** the thirty-fourth, at its first delivery, "the feature is the turn of the story, and nobody is told so", **V153** the thirty-fifth, among the first fifteen, **V155** the thirty-sixth, whose open window "makes the ending", and **V158** the thirty-seventh, a finger that one understands at once: do not render them again. V131 is in Gus's feed since 10:20 UTC, so its caption at 18.9 s stays as it is. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.
