@@ -6,7 +6,7 @@
 
 # The new covers of V95 and V99, and five final mixes
 
-Covers judged at commit `9b964c08` of `claude/sprint-08-editor`, on 2026-12-27, 00:35 UTC.
+Covers judged at commit `9b964c08` of `claude/sprint-08-editor`, on 2026-12-27, 00:27 UTC.
 
 - **V95: pass.** The phone stands askew on the two walls, with the red lines beside it: now it does not fit.
 - **V99: pass.** The word lies over the goat, and one eye looks out through the O.
