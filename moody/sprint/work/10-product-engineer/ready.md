@@ -831,7 +831,7 @@ bash ../videos-media.sh moody/web/public/media/seen
 
 1. **Missing before?** Yes: no page shows the videos that are posted. 2. **There now?** Yes, on the built page in Chromium: all nine play, no failed request, no sideways scroll at 320, 390, and 1366 wide, and each
    link carries its prompt, format, and style. **No link was followed into the studio and no prompt was sent to Moody.** Somebody with an account should send the nine first, and drop those that lead nowhere near.
-3. **What else?** The template is every page's. On a phone the films of this page come before the prompt box, because its visitor came for a film: the first starts at 458 pixels of 664, and at 1,157 with the box first.
+3. **What else?** The template is every page's. From 480 to 1,023 pixels wide the films of this page come before the prompt box; on a phone the box comes first (P57, below).
    `/text-to-animation/`, looked at on the patched build at 390 and 1366, keeps its box first and its two films. The build now refuses a film whose prompt names a kind of project the catalog lacks (tried with a
    wrong one). Types, the build, and the lint of `src/site` and `src/landing` pass; the web tests were not run, and none covers these files.
 4. **Stripped?** Yes. Three things differ from the text: the films stand in one grid, in the calendar's order, not in two groups; the search term is "videos drawn in code", because the other one showed as
@@ -845,10 +845,24 @@ What a free account gets from the other six is still not known.
 
 - Under the church, the egg, and the island the line now stands below the button: "You get a 3D scene and its .blend file. The film itself needs a plan." The card said "the 3D scene"; it says "a", because
   these three films have no 3D scene of their own. In the code it holds: the agent's own computer, where Blender is, opens on any balance, and motion graphics need a plan. Nobody has sent the prompts.
-- Below 480 pixels the films stand in one column: about 42 letters to a line at 390, and 32 at 320. **It has a price:** at 390 the prompt box at the end of the list goes from 3,766 pixels down to 7,849, and the page from
+- Below 480 pixels the films stand in one column: about 42 letters to a line at 390, and 32 at 320. **It had a price, which P57 took away:** at 390 the prompt box at the end of the list goes from 3,766 pixels down to 7,849, and the page from
   11,025 to 15,109. Each film keeps its own button, and "Start creating" stays at the top. From 480 on nothing moves, but at 480 a line has only about 25 letters.
 - Checked on the built page in Chromium, at seven widths from 320 to 1366: no failed request, no sideways scroll. `/text-to-animation/` keeps two films side by side. The three buttons, followed into the studio signed out, open an Art
   project with their prompt. The build of 59 pages, types, lint, and all 44 web test files pass; no test covers this layout.
+
+**P57, shift 27 (the patch made again): on a phone the box comes before the films.** Picture `shots/s27-videos.jpg`: 390 before, 390 after, 768, and 1100.
+
+| `/videos/` | Box starts at, before | after | First film starts at, before | after |
+| --- | --- | --- | --- | --- |
+| 320x568 | 7,467 | 587 | 550 | 1,356 |
+| 390x664 | 7,835 | 495 | 458 | 1,162 |
+| 479x800 | 7,808 | 468 | 431 | 1,054 |
+
+- **It has a price:** at 390x664 no film is on the first screen any more; the first starts on the second. The page is as long as before.
+- From 480 up nothing moved, at six widths to 1366, nor did `/text-to-animation/`, at nine widths. The order is one class on the box. "Show all" would need a state and a button, so it was not built.
+- With the keyboard, Tab now reaches the box before the films at every width. That matches the picture on a phone and on a wide screen; from 480 to 1,023 the box is still drawn after the films, so there Tab goes to it first and then
+  back up.
+- Measured on the built page in Chromium, not on a real phone: no failed request, no sideways scroll. The build of 59 pages, types, lint, and all 44 web test files pass; no test covers this layout.
 
 It clashes with `p31-box.patch`, which changes the same lines: whichever you take second, this seat makes again. It goes together with the other patches here.
 

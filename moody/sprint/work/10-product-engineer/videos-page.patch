@@ -23,20 +23,21 @@ index b0c1c63..067b467 100644
                Browse video styles
              </a>
 diff --git a/moody/web/src/site/SitePage.tsx b/moody/web/src/site/SitePage.tsx
-index 9530dbc..a04de46 100644
+index 9530dbc..7413648 100644
 --- a/moody/web/src/site/SitePage.tsx
 +++ b/moody/web/src/site/SitePage.tsx
-@@ -11,7 +11,8 @@
+@@ -11,7 +11,9 @@
   * (Home, the cluster's group on the landing page, the page), the eyebrow, the heading, and the
   * lede that answers the query, beside a prompt box that starts a project in the page's discipline
   * and format, with the page's example prompts as chips that fill it. A page with example videos
 - * shows them there, since a visitor who followed a video here looks for one first. The pricing page
 + * shows them there, since a visitor who followed a video here looks for one first; where the videos
-+ * carry prompts of their own, they come before the box on a narrow screen. The pricing page
++ * carry prompts of their own, they come before the box on a screen of middle width, two across, and
++ * after it on a phone, where one column of them would bury it. The pricing page
   * has the plan cards next, the landing page's own section with the buttons that buy. Then the apps the job runs in
   * that anyone can open today, each with what the catalog says of it (an app the public cannot open
   * yet is left out, however central to the job); the body's sections, with a list of them on a wide
-@@ -29,6 +30,7 @@ import { FinalCta } from '../landing/Footer';
+@@ -29,6 +31,7 @@ import { FinalCta } from '../landing/Footer';
  import { Pricing } from '../landing/Pricing';
  import { PromptBox } from '../landing/PromptBox';
  import { SectionHeading } from '../landing/SectionHeading';
@@ -44,33 +45,33 @@ index 9530dbc..a04de46 100644
  import { findApp, isAvailable, type CatalogApp } from '../lib/catalog';
  import { cx } from '../lib/cx';
  import { START_FREE } from '../lib/startFree';
-@@ -93,6 +95,8 @@ export function SitePage({ site, view }: SitePageProps) {
+@@ -93,6 +96,8 @@ export function SitePage({ site, view }: SitePageProps) {
    const label = site.directory.find((link) => link.slug === page.slug)?.label ?? page.keyword;
    const cluster = crumbCluster(page.cluster, label);
    const apps = page.apps.flatMap((id) => findApp(id) ?? []).filter(isAvailable);
 +  const films = page.films ?? [];
-+  const filmsFirst = films.some((film) => film.start !== undefined);
++  const promptedFilms = films.some((film) => film.start !== undefined);
    return (
      <SiteShell site={site} links={links}>
        <section className="hero" aria-labelledby="page-title">
-@@ -113,13 +117,24 @@ export function SitePage({ site, view }: SitePageProps) {
+@@ -113,13 +118,24 @@ export function SitePage({ site, view }: SitePageProps) {
                <Prose text={page.lede} />
              </p>
            </div>
 -          <div className="animate-rise [animation-delay:180ms]">
-+          {filmsFirst ? (
-+            <section className="lg:col-span-2 lg:row-start-2" aria-label={PART_HEADINGS.films}>
-+              <FilmGrid films={films} />
-+            </section>
-+          ) : null}
-+          <div className="animate-rise [animation-delay:180ms] lg:col-start-2 lg:row-start-1">
++          <div className={cx('animate-rise [animation-delay:180ms]', promptedFilms && 'min-[480px]:max-lg:order-1')}>
              <PromptBox start={page.start} />
              <p className="mt-3 text-sm text-faint">{page.startLine ?? START_FREE}</p>
            </div>
++          {promptedFilms ? (
++            <section className="lg:col-span-2" aria-label={PART_HEADINGS.films}>
++              <FilmGrid films={films} />
++            </section>
++          ) : null}
          </div>
        </section>
 -      {page.films === undefined ? null : <Films films={page.films} />}
-+      {films.length === 0 || filmsFirst ? null : (
++      {films.length === 0 || promptedFilms ? null : (
 +        <section className="pb-16" aria-label={PART_HEADINGS.films}>
 +          <div className="shell">
 +            <FilmGrid films={films} />
@@ -80,7 +81,7 @@ index 9530dbc..a04de46 100644
        {plans ? <Plans /> : null}
        {apps.length === 0 ? null : <Apps apps={apps} />}
        {page.sections.length === 0 ? null : <Body page={page} />}
-@@ -245,44 +260,68 @@ interface PartProps {
+@@ -245,44 +261,68 @@ interface PartProps {
    page: ContentPage;
  }
  

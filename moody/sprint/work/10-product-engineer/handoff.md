@@ -6,13 +6,14 @@
 
 # Handoff: Product engineer
 
-Shift 26, 27 December 2026, from 04:23 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
+Shift 27, 27 December 2026, from 05:23 UTC. `main` is still 8c523b82 (#160), and it is in this branch. No pull request is open.
 
-## Done, in shift 26
+## Done, in shift 27
 
-- **P56: done, in `videos-page.patch` alone.** The note stands below the button and says first what one gets; one column below 480 pixels. Picture: `shots/s26-videos.jpg`. Details: `ready.md`, "P56, shift 26".
-- Two things to know: the line says "a 3D scene", not "the", since those films have none; and on a phone the prompt box now comes 4,083 pixels later (7,849 instead of 3,766).
+- **P57: done, in `videos-page.patch` alone.** Below 480 pixels the prompt box stands above the films: at 390x664 it starts at 495 pixels, before at 7,835. Picture: `shots/s27-videos.jpg`. Details: `ready.md`, "P57, shift 27".
+- What it costs: on a phone the first film moves from 458 to 1,162 pixels, so the first screen shows no film. From 480 up nothing moved.
 - The build, types, lint, and all 44 web test files pass with the patch. The five patches for this branch each still apply alone. No product code changed in the branch.
+- Shift 26: P56, the note under the button and one column on a phone.
 - Shift 25: P48, nothing moved; `film-visitors.patch` is no longer recommended.
 - Shift 23: P52 (`main` merged), P54 (`film-visitors.patch`, not in the branch), and P55 (28 and 29 left, with the reasons in `ready.md`).
 - Before: P01 to P51. `ready.md` lists the pull requests, A to AV. **The pull request stays frozen.**
@@ -39,7 +40,7 @@ If none of these has moved, a shift here is not worth running.
 
 ## Needed from others
 
-- **Gatekeeper**: the videos page's new picture (`shots/s26-videos.jpg`), and whether the longer way to the prompt box on a phone is worth the readable prompts. I think it is: each film has its own button.
+- **Gatekeeper**: the videos page's new picture (`shots/s27-videos.jpg`), and whether a phone's first screen without a film is right for somebody who came for one.
 - **Launch lead**: `ready.md`, "P35", point 4, names three small differences from your text. L50 waits for Gus, as above.
 - **Tester**: 28 and 29 wait for Gus. T40's "free account" fits under the box; the words are in `ready.md`, P54.
 - **Editor**: once the page is live, posts could lead to `/videos/`. V25 should link to `/text-to-animation/`.
