@@ -14,6 +14,8 @@
 - Him: bald crown, tufts, a great mustache, a red pencil behind the ear on the picture's right, seen on the
   right both times. Brows and lids carry offense, surprise, sheepishness, delight.
 - One ray for each point: flat mirror, turning sheet, flat figure painted front and back, arms in 3D.
+- Camera: wide over his shoulder; in on both words as the clear sheet reads right; in on the glass as he turns
+  the card; out for the invitation, the address on the bare tile under the bag.
 - Beats: backward; why not upside down; a clear sheet reads right both times; front and back; you turned it;
   turned bottom over top; the invitation.
 

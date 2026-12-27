@@ -42,7 +42,7 @@ LINES = (
     (13.8, "A mirror swaps front and back.", "a mirror swaps|front and back."),
     (16.0, "The word looks backward because you turned it round to face the glass.", "the word looks backward|because you turned it|round to face the glass."),
     (20.5, "Now turn it bottom over top. Upside down!", "now turn it bottom over|top. upside down!"),
-    (23.7, "Dare your mirror with a freezer bag and a pen, then ask for that cartoon.", "dare your mirror with|a freezer bag and a pen,|then ask for that cartoon."),
+    (23.5, "Test it with a freezer bag. Describe what yours did in a chat, get a cartoon.", "test it with a freezer bag.|describe what yours did|in a chat, get a cartoon."),
     (28.65, "Moody dot tools.", ""),
 )
 
@@ -84,7 +84,7 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         rows = caption.split("|")
         for row, text in enumerate(rows):
             word(TEXT_X, 278 + 63 * row, text, CAPTION, WHITE, ramp(t, start - 0.1, end, 0.1))
-    word(TEXT_X, 1150, "moody.tools", ADDRESS, LIME, ramp(t, 28.0, 99.0))
+    word(TEXT_X, 1505, "moody.tools", ADDRESS, LIME, ramp(t, 28.0, 99.0))
     return picture
 
 

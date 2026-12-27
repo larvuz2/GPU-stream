@@ -1,0 +1,35 @@
+{
+ "card": "V126",
+ "title": "The lamp that looked up",
+ "style": "Shader film, a fable with no narrator: a street lamp with one eye wants to see past its own haze; the haze is the true sum of the lamps' light",
+ "feature": "films drawn in code, made by chatting",
+ "takeaway": "After this, you know a story where a lamp sees the stars by putting out its own light.",
+ "cta": {
+  "angle": "swap",
+  "words": "Who do you leave a light on for? Tell it in a chat, get a cartoon.",
+  "at": 22.6
+ },
+ "claims": [],
+ "credits": [
+  "Painted with distance functions; the integral of 1/d^2 along a ray is the textbook form, and no code was taken.",
+  "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py",
+  "Instruments: the factory's band.py with the MuseScore General soundfont (MIT). Steps, lids, door, and switch are synthesized in v126/make.py."
+ ],
+ "seconds": 29.2,
+ "sound": "draft",
+ "events": {
+  "her steps": "0.3 to 3.3",
+  "it shuts its eye, one star": "2.4 to 2.9",
+  "she trips": "3.4 to 4.3",
+  "it lights again, ashamed": "4.3 to 6.3",
+  "it lights her way up the street": "6.1 to 13.0",
+  "door opens and shuts": "13.0 and 14.3",
+  "her window lights and goes out": "14.5 and 16.2",
+  "it looks up and closes its eye": "17.0 to 19.5",
+  "the other lamps close, one by one": "20.3 to 23.0",
+  "invitation": "22.6 to 26.6",
+  "meteor": "25.6 to 26.3",
+  "moody.tools": "26.8 to the end"
+ },
+ "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v126/make.py --scale 1.0"
+}

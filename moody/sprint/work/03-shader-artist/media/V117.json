@@ -6,8 +6,8 @@
  "takeaway": "After this, you can read a word the right way round in a mirror.",
  "cta": {
   "angle": "dare",
-  "words": "Dare your mirror with a freezer bag and a pen, then ask for that cartoon.",
-  "at": 23.7
+  "words": "Test it with a freezer bag. Describe what yours did in a chat, get a cartoon.",
+  "at": 23.5
  },
  "claims": [
   {
@@ -34,11 +34,13 @@
   "the card is shaken": "2.0 to 3.0",
   "he tips the card, asking": "4.2 to 6.8",
   "card down, clear bag up, rustle": "7.7 to 8.5",
+  "the picture moves in on the two words": "10.7 to 11.5",
   "it reads right twice, chimes": "11.0 and 12.3",
   "bag down, paper up": "15.3 to 16.1",
-  "he turns the card to the glass": "17.2 to 18.8",
-  "back, then bottom over top": "20.2 to 22.3",
-  "invitation, the freezer bag again, flipped and back": "23.6 to 28.1",
+  "in on the mirror as he turns the card to the glass": "17.0 to 18.8",
+  "back to both words, then bottom over top": "20.0 to 22.3",
+  "out wide": "23.2 to 23.9",
+  "invitation, the freezer bag again, flipped and back": "23.5 to 28.1",
   "moody.tools": "28.0 to the end"
  },
  "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v117/make.py --scale 1.0"

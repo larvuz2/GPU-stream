@@ -63,7 +63,7 @@ vec3 sheetAt(float t) {
         float next = i == 0 ? CLEAR_ON : (i == 1 ? CLEAR_OFF : BAG);
         lift -= 0.7 * ease(next - 0.3, next, t) * (1.0 - step(next, t));
     }
-    return vec3(0.35 + shake, 1.11 + 0.006 * sin(t * 1.9) + lift, 0.50);
+    return vec3(0.35 + shake, 1.21 + 0.006 * sin(t * 1.9) + lift, 0.50);
 }
 
 // ---------------------------------------------------------------- the word
@@ -220,7 +220,7 @@ vec2 capsule(vec3 ro, vec3 rd, vec3 a, vec3 b, float ra, float rb) {
 struct Hit { float t; vec4 col; };
 
 /** One arm piece as a hit, shaded by how near its middle the ray passes. */
-Hit tube(vec3 ro, vec3 rd, vec3 a, vec3 b, float ra, float rb, vec3 ink, float soft) {
+Hit tube(vec3 ro, vec3 rd, vec3 a, vec3 b, float ra, float rb, vec3 ink, float soft, float folds) {
     vec2 k = capsule(ro, rd, a, b, ra, rb);
     float cover = sat(0.5 - (k.x - 0.006) / soft);
     if (cover <= 0.0) return Hit(1e9, vec4(0.0));
@@ -228,6 +228,10 @@ Hit tube(vec3 ro, vec3 rd, vec3 a, vec3 b, float ra, float rb, vec3 ink, float s
     vec3 ba = b - a;
     vec3 n = p - a - ba * sat(dot(p - a, ba) / dot(ba, ba));
     float lit = sat(0.55 + dot(n, vec3(-0.6, 0.7, 0.2)) / max(ra, rb) * 0.7);
+    // creases run round the sleeve, deepest toward the elbow
+    float along = sat(dot(p - a, ba) / dot(ba, ba));
+    float wave = sin(along * 34.0 + 5.0 * dot(n, vec3(1.0, 0.4, 1.0)) / max(ra, rb) + 2.0 * sin(along * 9.0));
+    ink *= 1.0 - folds * (0.34 * smoothstep(0.55, 0.95, wave) - 0.12 * smoothstep(0.55, 0.95, -wave));
     vec3 c = mix(LINE, ink * mix(vec3(0.55, 0.56, 0.70), vec3(1.15, 1.1, 1.0), lit), sat(0.5 - k.x / soft));
     return Hit(k.y - ra, vec4(c, cover));
 }
@@ -280,7 +284,7 @@ vec3 backWall(vec2 p, float soft, float t) {
 
 /** Everything between the walls along a ray, farthest first; `bg` is the wall the ray ends on. */
 vec3 stage(vec3 ro, vec3 rd, vec3 bg, float tEnd, float soft, float t) {
-    Hit hits[10];
+    Hit hits[20];
     int n = 0;
     // the sheet
     vec3 mid = sheetAt(t);
@@ -335,24 +339,34 @@ vec3 stage(vec3 ro, vec3 rd, vec3 bg, float tEnd, float soft, float t) {
     // the arms, and a hand with a thumb at each side of the sheet
     float wide = max(abs(cos(ya)), 0.12) * HALF.x;
     for (float s = -1.0; s < 2.0; s += 2.0) {
-        vec3 hand = mid + vec3(s * (wide + 0.012), -0.025, 0.012);
-        vec3 shoulder = vec3(MAN + s * 0.22, 1.19, 0.83);
-        vec3 elbow = s > 0.0 ? vec3(0.54, 0.90, 0.68) : vec3(-0.42, 0.84, 0.58);
-        Hit h = tube(ro, rd, shoulder, elbow, 0.070, 0.058, ROBE, soft * 2.6);
+        vec3 hand = mid + vec3(s * (wide + 0.034), -0.045, 0.012);
+        vec3 shoulder = vec3(MAN + s * 0.21, 1.13, 0.85);
+        vec3 elbow = s > 0.0 ? vec3(0.90, 0.40, 0.68) : vec3(-0.46, 0.76, 0.58);
+        vec3 wrist = hand + vec3(s * 0.022, -0.062, 0.004);
+        vec3 cuff = mix(elbow, wrist, 0.93);
+        Hit h = tube(ro, rd, shoulder, elbow, 0.048, 0.046, ROBE, soft * 2.6, 0.7);
         if (h.t < tEnd) hits[n++] = h;
-        h = tube(ro, rd, elbow, mix(elbow, hand, 0.80), 0.056, 0.036, ROBE, soft * 2.6);
+        h = tube(ro, rd, elbow, cuff, 0.058, 0.037, ROBE, soft * 2.6, 1.0);
         if (h.t < tEnd) hits[n++] = h;
-        h = tube(ro, rd, hand + vec3(s * 0.012, -0.045, 0.0), hand + vec3(s * 0.008, 0.025, 0.0), 0.037, 0.033, SKIN, soft * 2.6);
-        Hit th = tube(ro, rd, hand + vec3(0.0, -0.025, 0.0), hand + vec3(-s * 0.055, 0.018, 0.0), 0.022, 0.015, SKIN, soft * 2.6);
-        // the hand is drawn over the cuff that ends inside it; the thumb lies over the sheet on his side of it
-        if (h.col.a > 0.0) h.t -= 0.10;
-        if (th.col.a > 0.0) th.t -= 0.105;
-        if (th.col.a > 0.0) { th.t = min(th.t, st - 0.001); if (rd.z > 0.0) th.t = st + 0.002; }
+        // the palm, drawn under the cuff that ends on it
+        h = tube(ro, rd, wrist, hand + vec3(s * 0.006, -0.008, 0.0), 0.024, 0.031, SKIN, soft * 2.6, 0.0);
         if (h.t < tEnd) hits[n++] = h;
-        if (th.t < tEnd) hits[n++] = th;
+        h = tube(ro, rd, cuff, mix(elbow, wrist, 1.0), 0.042, 0.038, vec3(0.75, 0.66, 0.46), soft * 2.6, 0.0);
+        if (h.col.a > 0.0) h.t -= 0.06;
+        if (h.t < tEnd) hits[n++] = h;
+        // three fingers hooked over the edge and the thumb below them
+        for (int f = 0; f < 4; f++) {
+            float up = f == 3 ? -0.040 : 0.040 - 0.026 * float(f);
+            vec3 root = hand + vec3(s * 0.006, up - 0.004, 0.0);
+            vec3 end = hand + vec3(-s * (f == 3 ? 0.052 : 0.046 - 0.004 * float(f)), up + (f == 3 ? 0.022 : 0.004), 0.0);
+            Hit d = tube(ro, rd, root, end, f == 3 ? 0.019 : 0.0135, f == 3 ? 0.013 : 0.0115, SKIN, soft * 2.2, 0.0);
+            // behind the sheet from the glass's side, over it from his
+            if (d.col.a > 0.0) d.t = rd.z > 0.0 ? st + 0.002 : min(d.t, st - 0.001) - 0.001 * float(f);
+            if (d.t < tEnd) hits[n++] = d;
+        }
     }
     vec3 c = bg;
-    for (int k = 0; k < 10; k++) {
+    for (int k = 0; k < 20; k++) {
         int best = -1;
         float far = -1e8;
         for (int i = 0; i < n; i++) if (hits[i].t > far && hits[i].t < 1e8) { far = hits[i].t; best = i; }
@@ -365,14 +379,29 @@ vec3 stage(vec3 ro, vec3 rd, vec3 bg, float tEnd, float soft, float t) {
 
 // ---------------------------------------------------------------- the film
 
+/**
+ * The framing at `t`: xy the point of the flat picture drawn in on, z the enlargement, w where on the screen
+ * that point sits, above the middle. Wide, the point stays put; close, the two words fill the picture.
+ */
+vec4 camera(float t) {
+    vec4 wide = vec4(0.0, 0.0, 1.0, 0.0);
+    vec4 words = vec4(0.12, -0.11, 1.28, -0.18);
+    vec4 turn = vec4(0.30, 0.14, 1.55, -0.07);
+    vec4 c = wide;
+    c.z += 0.04 * sat(t / 8.0) * step(t, 8.0);
+    c = mix(c, vec4(0.34, 0.24, 1.13, 0.227), ease(2.8, 4.0, t) * (1.0 - ease(6.4, 7.6, t)));
+    c = mix(c, words + vec4(0.0, 0.0, 0.05 * sat((t - 11.0) / 4.0), 0.0), ease(10.7, 11.5, t) * (1.0 - ease(14.9, 15.6, t)));
+    c = mix(c, turn, ease(17.0, 17.8, t));
+    c = mix(c, words + vec4(0.0, 0.0, -0.08, 0.0), ease(20.0, 20.7, t));
+    return mix(c, wide, ease(23.2, 23.9, t));
+}
+
 vec3 film(vec2 uv, float t) {
-    // a level camera over his shoulder, its lens shifted; `near` draws in on the glass
-    float near = ease(2.8, 4.0, t) * (1.0 - ease(6.4, 7.6, t));
-    float creep = 0.04 * sat(t / 8.0) * step(t, 8.0);
-    float k = 2.78 * (1.0 + 0.12 * near + creep);
+    // a level camera over his shoulder, its lens shifted
+    vec4 cam = camera(t);
+    float k = 2.78 * cam.z;
     vec3 ro = vec3(0.88, 2.62, 3.20);
-    vec2 centre = mix(vec2(0.0), vec2(0.34, 0.24), near);
-    vec2 v = (uv - centre) * (2.94 / k) + centre;
+    vec2 v = (uv - vec2(cam.x * 0.946, cam.w)) * (2.94 / k) + cam.xy;
     vec3 rd = normalize(vec3((v - vec2(0.54, 1.19)) / 2.94, -1.0));
     float soft = 1.35 / (iResolution.x * k);
     float wt = -ro.z / rd.z;
