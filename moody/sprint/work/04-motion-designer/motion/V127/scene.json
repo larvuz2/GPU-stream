@@ -1,0 +1,205 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.6,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.0
+ },
+ "sounds": "none",
+ "style": "seat",
+ "world": {
+  "setting": "space"
+ },
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "A better seat"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "show",
+   "kind": "house",
+   "at": "start",
+   "until": "end",
+   "cues": {
+    "borrowed": {
+     "word": "borrowed",
+     "nth": 0,
+     "off": 0
+    },
+    "two": {
+     "word": "two",
+     "nth": 0,
+     "off": 0
+    },
+    "chairs": {
+     "word": "chairs",
+     "nth": 0,
+     "off": 0
+    },
+    "everybody": {
+     "word": "everybody",
+     "nth": 0,
+     "off": 0
+    },
+    "see": {
+     "word": "see",
+     "nth": 0,
+     "off": 0
+    },
+    "when": {
+     "word": "when",
+     "nth": 0,
+     "off": 0
+    },
+    "nobody": {
+     "word": "nobody",
+     "nth": 0,
+     "off": 0
+    },
+    "more": {
+     "word": "more",
+     "nth": 0,
+     "off": 0
+    },
+    "who2": {
+     "word": "who",
+     "nth": 1,
+     "off": 0
+    },
+    "open": {
+     "word": "open",
+     "nth": 0,
+     "off": 0
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "one",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "One big hat."
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "one",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "then",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "One borrowed cushion."
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "then",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "Then two."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "nth": 1,
+    "off": -2
+   },
+   "until": {
+    "word": "then",
+    "nth": 2,
+    "off": -5
+   },
+   "text": "Then chairs."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "nth": 2,
+    "off": -2
+   },
+   "until": {
+    "word": "who",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Then everybody."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "who",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "when",
+    "nth": 0,
+    "off": -5
+   },
+   "text": "Who can see now?"
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "when",
+    "nth": 0,
+    "off": -2
+   },
+   "until": {
+    "word": "who",
+    "nth": 1,
+    "off": -5
+   },
+   "text": "When everybody rises, nobody sees more."
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "who",
+    "nth": 1,
+    "off": -2
+   },
+   "until": "end",
+   "text": "Who always sits in front of you? Ask a chat for that cartoon."
+  }
+ ]
+}
