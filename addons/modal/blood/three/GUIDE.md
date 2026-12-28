@@ -160,16 +160,23 @@ Addresses are relative, so any static host and any folder work, and a host that 
 works. Netlify and Cloudflare read `_headers`; elsewhere send what it says. The policy must allow
 `'wasm-unsafe-eval'` in `script-src`, or the module does not start.
 
+Moody does not serve a site. With a repository linked, `github_save` with `from: "scenes/NAME/site"` puts the folder,
+binary files included, on the project's branch; save the scene's source too. It refuses a file over 25 MB, more than
+100 MB or 1,000 files in all, and names the largest.
+
 ## Adding Blood to an existing Three.js game
 
 The game keeps its own three.js, renderer, and loop. Nothing is bundled and no build step is added.
 
 ```sh
-node /opt/moody-blood/three/module.ts path/to/game/blood
+node --experimental-strip-types /opt/moody-blood/three/module.ts blood-module
 ```
 
-This writes `blood-sim.js` (a plain ES module that imports nothing), `blood-three.js` (instancing that uses the
-three.js you hand it, so there is never a second copy), and `blood-sim.wasm` (no imports). Commit all three.
+Run it in the project's folder. This writes `blood-sim.js` (a plain ES module that imports nothing), `blood-three.js` (instancing that uses the
+three.js you hand it, so there is never a second copy), and `blood-sim.wasm` (no imports). All three go into the game's repository: read the game with `github_read`, then
+`github_save` with `from: "blood-module"` and the folder of the game they belong in (binaries are saved too), and
+`github_save` each changed file of the game. It writes only to the project's branch; the person opens the pull
+request.
 
 ```js
 import * as THREE from 'three';
