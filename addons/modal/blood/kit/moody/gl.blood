@@ -49,6 +49,7 @@ pub const OP_POLYGON_OFFSET: u32 = 29
 pub const OP_DRAW: u32 = 30
 pub const OP_DRAW_ELEMENTS: u32 = 31
 pub const OP_DELETE: u32 = 32
+pub const OP_LEVELS: u32 = 33
 
 /// Texture and renderbuffer formats. The eight-bit ones take bytes, the floating-point ones take `f32` values.
 pub const FMT_R8: u32 = 1
@@ -597,6 +598,15 @@ pub fn Gl.texture_f32(
 pub fn Gl.mipmaps(mut g: Gl, id: u32) {
     g.head(OP_MIPMAPS, 1)
     g.u(id)
+}
+
+/// Limits sampling to the mips `base` to `last`, which lets a pass draw into one mip of a texture while it reads
+/// another, as a bloom chain does. 0 and 1000 take the limit off.
+pub fn Gl.levels(mut g: Gl, id: u32, base: u32, last: u32) {
+    g.head(OP_LEVELS, 3)
+    g.u(id)
+    g.u(base)
+    g.u(last)
 }
 
 /// Binds a texture to a texture unit, 0 to unbind.

@@ -17,7 +17,7 @@
  * @module
  */
 
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Refusal, blood, placed } from './compiler.ts';
@@ -72,6 +72,13 @@ function kindOf(folder: string): Kind {
     return kind;
 }
 
+/** Makes a copy the person's own to change: an installed kit is read-only, and a copy keeps its modes. */
+function writable(path: string): void {
+    const found = statSync(path);
+    chmodSync(path, found.mode | 0o200);
+    if (found.isDirectory()) for (const name of readdirSync(path)) writable(join(path, name));
+}
+
 /** `new`. */
 function create(name: string | undefined, template: string): void {
     if (name === undefined || !/^[a-z0-9][a-z0-9_-]*$/.test(name)) {
@@ -86,7 +93,9 @@ function create(name: string | undefined, template: string): void {
     if (!names.includes(template)) throw new Refusal(`no template ${template}; the templates are ${names.join(', ') || 'none'}`);
     mkdirSync(folder, { recursive: true });
     cpSync(join(templates, template), folder, { recursive: true });
+    writable(folder);
     kindOf(folder).prepare(ROOT, folder);
+    writable(folder);
     console.log(`made ${folder}`);
 }
 

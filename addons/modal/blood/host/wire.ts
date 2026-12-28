@@ -48,6 +48,7 @@ export const WIRE = {
     OP_DRAW: 30,
     OP_DRAW_ELEMENTS: 31,
     OP_DELETE: 32,
+    OP_LEVELS: 33,
     FMT_R8: 1,
     FMT_RG8: 2,
     FMT_RGBA8: 3,
@@ -629,6 +630,7 @@ export class Runner {
         gl.drawBuffers(buffers);
         const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
         this.targets[id] = { handle, buffers };
+        this.target = kept;
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets[kept]?.handle ?? null);
         if (status !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost()) {
             throw new Error(`target ${id}: the framebuffer is not complete (0x${status.toString(16)})`);
@@ -901,6 +903,13 @@ export class Runner {
                 break;
             }
             case WIRE.OP_DELETE: this.remove(a, this.word(m, at + 1)); break;
+            case WIRE.OP_LEVELS: {
+                const texture = this.edit(a);
+                if (texture === undefined) break;
+                gl.texParameteri(texture.target, gl.TEXTURE_BASE_LEVEL, this.word(m, at + 1));
+                gl.texParameteri(texture.target, gl.TEXTURE_MAX_LEVEL, this.word(m, at + 2));
+                break;
+            }
             default: throw new Error(`unknown command ${op}`);
         }
     }

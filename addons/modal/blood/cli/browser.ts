@@ -32,6 +32,8 @@ export interface Frame {
     evaluate<R, A>(body: (arg: A) => R | Promise<R>, arg: A): Promise<R>;
     evaluate<R>(body: () => R | Promise<R>): Promise<R>;
     waitForFunction(body: () => unknown, arg: undefined, options: { timeout: number }): Promise<unknown>;
+    click(selector: string): Promise<void>;
+    setInputFiles(selector: string, file: { name: string; mimeType: string; buffer: Buffer }): Promise<void>;
 }
 
 /** The part of Playwright's page a check uses. */
@@ -50,7 +52,7 @@ export interface Page {
 
 /** A request being answered. */
 interface Route {
-    fulfill(response: { contentType: string; body: string; headers?: Record<string, string> }): Promise<void>;
+    fulfill(response: { contentType: string; body: string | Buffer; headers?: Record<string, string> }): Promise<void>;
 }
 
 /** How a view's screen and pointer are. */
