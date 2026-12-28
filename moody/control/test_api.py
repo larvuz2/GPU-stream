@@ -2887,11 +2887,14 @@ def test_the_frame_an_artifact_runs_in_lets_the_shared_hosts_load_while_the_card
     card_policy = dict(part.split(" ", 1) for part in card.headers["content-security-policy"].split("; "))
     hosts = genui.catalog().data["artifact"]
     for directive, group in (("script-src", "scripts"), ("style-src", "styles"), ("font-src", "fonts")):
-        assert policy[directive] == " ".join([card_policy[directive], *(f"https://{host}" for host in hosts[group])]), directive
+        compiled = ["'wasm-unsafe-eval'"] if directive == "script-src" else []
+        assert policy[directive] == " ".join([card_policy[directive], *compiled, *(f"https://{host}" for host in hosts[group])]), directive
     assert {key: value for key, value in policy.items() if key not in ("script-src", "style-src", "font-src")} == {
         key: value for key, value in card_policy.items() if key not in ("script-src", "style-src", "font-src")
     }, "nothing else is let in: no fetch, no frame, no form post"
     assert card_policy["script-src"] == "'unsafe-inline'" and card_policy["font-src"] == "data:", "the card frame is as it was"
+    assert "'unsafe-eval'" not in frame.headers["content-security-policy"], "WebAssembly compiles, and eval stays refused"
+    assert "wasm" not in client.get("/v1/game-frame").headers["content-security-policy"], "a game compiles none"
 
 
 def test_an_unconfigured_service_answers_health_and_refuses_the_rest():

@@ -1267,7 +1267,7 @@ from playwright.sync_api import sync_playwright
 
 FRAME_POLICY = (
     "default-src 'none'; "
-    "script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com "
+    "script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com "
     "https://cdn.tailwindcss.com https://code.jquery.com; "
     "style-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com "
     "https://cdn.tailwindcss.com https://code.jquery.com https://fonts.googleapis.com; "

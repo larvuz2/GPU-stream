@@ -42,8 +42,9 @@
  *
  * A page the agent publishes for the project (`ArtifactViewer.tsx`) runs in the same two documents
  * under a policy of its own, {@link policy} given the hosts the catalog lets such a page load
- * scripts, style sheets, and fonts from ({@link ArtifactHosts}), and its shell, where the control
- * plane serves it, is that policy's (`artifactFrameUrl`). Its document is the page as a browser
+ * scripts, style sheets, and fonts from ({@link ArtifactHosts}) and letting it compile WebAssembly
+ * it carries (`genui.artifact_frame_policy` says why that reaches nothing new), and its shell, where the
+ * control plane serves it, is that policy's (`artifactFrameUrl`). Its document is the page as a browser
  * would show it ({@link pageDocument}): no theme, no font, and no bridge, white until it styles
  * itself, with each of its files' references (`moody-media://<name>`) written as the file's address.
  * The same page drawn small on the Screen (`WorkPage.tsx`) runs one script more ahead of its own,
@@ -194,8 +195,9 @@ function hostSources(hosts: readonly string[]): string {
  *
  * @param media The files, the only addresses pictures and sound may load from, and their small
  *   pictures, which a video is given as its poster (`givePosters`).
- * @param hosts For a published page, where it may also load scripts, style sheets, and fonts;
- *   `null` for a card, which loads none.
+ * @param hosts For a published page, where it may also load scripts, style sheets, and fonts, and
+ *   with them `'wasm-unsafe-eval'`, so WebAssembly it carries compiles; `null` for a card, which
+ *   loads none and compiles none.
  * @returns The content security policy.
  */
 export function policy(media: readonly UiMedia[], hosts: ArtifactHosts | null = null): string {
@@ -207,7 +209,7 @@ export function policy(media: readonly UiMedia[], hosts: ArtifactHosts | null = 
     .join(' ');
   return [
     "default-src 'none'",
-    `script-src 'unsafe-inline'${hostSources(hosts?.scripts ?? [])}`,
+    `script-src 'unsafe-inline'${hosts === null ? '' : ` 'wasm-unsafe-eval'`}${hostSources(hosts?.scripts ?? [])}`,
     `style-src 'unsafe-inline'${hostSources(hosts?.styles ?? [])}`,
     `img-src data: blob: ${pictures}`.trim(),
     `media-src data: blob: ${files}`.trim(),
