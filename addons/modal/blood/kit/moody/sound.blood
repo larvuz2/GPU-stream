@@ -45,6 +45,20 @@ pub struct Audio {
     pub beats: u32
 }
 
+/// The same hearing for someone who asked for less motion: every level under half, and no beat to jump to.
+pub fn Audio.calm(a: Audio) -> Audio {
+    let c = a
+    for i in 0..BANDS { c.bands[i] *= 0.45 }
+    c.bass *= 0.45
+    c.mid *= 0.45
+    c.treble *= 0.45
+    c.level *= 0.45
+    c.energy *= 0.45
+    c.beat = 0.0
+    c.kick = false
+    c
+}
+
 /// The analysis's state. Everything it needs is allocated once, in [`Sound.new`].
 pub struct Sound {
     pub out: Audio

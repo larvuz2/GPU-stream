@@ -561,6 +561,19 @@
   answer and a countdown, or a counting card locked in as it stood (`Agent.made_on_default`), so no voice is made or
   made again by a default the person never chose. Whether the person's word is true is a rule the model is given,
   not one the code can check.
+- Moody's writes to a person's repository (`github_save`: `Agent.tool_github_save`, `repository_save.py`,
+  `repository_listing.py`): unasked, on the agent's own branch of a linked repository (`moody/...`, ending in the
+  project's id), made from the default branch, and on no other ref: never the default branch or a teammate's, never
+  forced, never a workflow or a `.git` path, and nothing deleted (an entry that would drop a file or a folder the
+  repository has is refused). Besides a text the model writes, `from` commits a file or a folder of the project's
+  folder on the account's workspace, binary files too, so what runs there can cause its own output to be written to
+  that branch, and nothing outside the project's folder: the path is held to it (`folder_path`), links are resolved on
+  the workspace and one leading out, or into `.git`, refuses the save, and so does a file named like a credential or
+  holding a private key's body, which keeps an ordinary mistake out of a repository a team reads and is no barrier to a
+  model steered to disguise one. A save is bounded (1,000 files, 25 MB each, 100 MB in all, one file in the worker's
+  memory at a time), each file's bytes are checked against the blob SHA listed before they are sent, and the token
+  stays in the control plane. A branch is the repository's whole team's to read, and a repository's automation may run
+  on a push to any branch with what that team gave it.
 - Moody's approvals and credits (`moody/control/agent.py`, `Agent.approved` and `Agent.run_tool`): the person
   approves only what other people see done in their name, a pull request opened or merged (`github_pr`,
   `github_merge`), a post to a social (`social_post`), and an `http_request` that is not a read, and a change to
@@ -604,6 +617,15 @@
   from the skill's `kit.md` (`with_world_kit`, `addons/modal/skills/world_kit.py`), root's and read-only; the agent
   copies it into the project and runs it as any of the account's commands, and its build reads `three` and `esbuild`
   from the same pinned lock.
+- WebAssembly in an artifact (`genui.artifact_frame_policy`, `policy` in `moody/web/src/studio/ui/sandbox.ts`): a
+  published page, alone among what the agent makes, has `'wasm-unsafe-eval'` in `script-src`. Its inline script
+  already runs there, in an opaque origin with no network, so compiling bytes it carries reaches nothing that script
+  could not; `eval` stays refused, and a card's and a game's frames compile nothing. A Blood scene (`blood` skill) is
+  such a page: the workspace's image (`with_blood`) holds the Blood compiler at the release `addons/modal/blood/blood.lock`
+  pins by version and SHA-256, checked before it is unpacked, the distribution's Clang and LLD, and Moody's kit at
+  `/opt/moody-blood`, all root's and read-only. A scene is source the model writes, which what it read can steer:
+  compiling it runs as any of the account's commands on their workspace does, with their reach and no more, and the
+  page it makes runs only in the artifact frame.
 - Blender on the workspace (`addons/modal/blender`, in the Cut Room's image through `with_blender_tools`) runs
   Python that may be anyone's: a script the person attached or pasted is run as written by
   `selkies-modal-blender-tool run`, on the person's own workspace, with the reach of any command of theirs there, the

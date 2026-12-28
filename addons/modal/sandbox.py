@@ -377,6 +377,9 @@ SKILLS_NODE = "/opt/moody-skills-node"
 # Where the workspace holds the walkable-worlds kit, the folder a world starts as a copy of, which the skill's
 # starter.md names to the agent (`with_world_kit`)
 WORLD_KIT = "/opt/moody-worlds/kit"
+# Where the workspace holds Moody's Blood kit, `blood/` as it stands, with its `moody-blood` commands, which the
+# blood skill names to the agent (`with_blood`). The compiler's pin is `blood/blood.lock`
+BLOOD_KIT = "/opt/moody-blood"
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
 
 # Where HyperFrames is installed in its image, and the log of its commands and its session's update, a file no
@@ -658,11 +661,11 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
     Python comes first among them, since it changes least, and on the Cut
     Room's image the proof that its skills run on that Python follows it
     (`with_skills_proven`), then the walkable-worlds kit with its own proof
-    (`with_world_kit`).
+    (`with_world_kit`), then Blood and its kit with theirs (`with_blood`).
     """
     image = with_studio_python(image)
     if app == "cutroom":
-        image = with_world_kit(with_skills_proven(image))
+        image = with_blood(with_world_kit(with_skills_proven(image)))
     return (
         image.add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
         .add_local_file(HERE / "run.sh", "/usr/local/bin/selkies-modal-run", copy=True)
@@ -1111,6 +1114,37 @@ def with_world_kit(image: modal.Image) -> modal.Image:
             f"RUN {install} kit {SHARE}/skills/world-kit.md {SHARE}/skills/world_kit.py {WORLD_KIT}",
             f"RUN {install} walk {WORLD_KIT} {HYPERFRAMES_ROOT}/chrome/chrome",
         )
+    )
+
+
+def with_blood(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with the studio's Python on it, with Blood and Moody's Blood kit at `BLOOD_KIT`, proven.
+
+    A Blood scene (moody/skills/blood) is compiled to WebAssembly on the
+    agent's workspace, so the image holds the compiler and everything a build
+    reads, and a build needs no network (`blood/install.sh` documents each
+    step):
+
+    - **Clang and wasm-ld,** from the distribution.
+    - **Blood,** the release `blood/blood.lock` pins by version and SHA-256,
+      with the standard library it was compiled with beside it.
+    - **The kit,** `blood/` as it stands, read-only, with `moody-blood` on
+      PATH.
+
+    The proof builds a template's scene as the session's user. These layers
+    are the topmost of the image's proofs, so a change to the kit rebuilds
+    the kit's own files and that build, and neither downloads Blood again nor
+    rebuilds anything under it.
+    """
+    folder = HERE / "blood"
+    install = f"sh {SHARE}/blood/install.sh"
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/blood/install.sh", copy=True)
+        .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "blood.lock", f"{SHARE}/blood/blood.lock", copy=True)
+        .dockerfile_commands(f"RUN {install} toolchain {SHARE}/blood/blood.lock")
+        .add_local_dir(folder, BLOOD_KIT, copy=True, ignore=["**/__pycache__", "tests"])
+        .dockerfile_commands(f"RUN {install} kit {BLOOD_KIT}", f"RUN {install} prove {BLOOD_KIT}")
     )
 
 

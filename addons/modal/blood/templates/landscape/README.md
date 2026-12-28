@@ -1,1 +1,1 @@
-`landscape`: a slow flight over a mountain lake at golden hour: ridges with snow and haze, clouds lit from below, a sun glitter path on waves that reflect it all; drag to look around.
+`landscape`: a slow flight along a lake between mountain ranges at golden hour: a height field baked at load and drawn in rings of detail with long shadows and haze, a baked sky with streak clouds, and water that mirrors it in wind ripples; drag to look around.
