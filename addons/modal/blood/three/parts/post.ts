@@ -141,22 +141,22 @@ void main() {
 /** The last pass, with the scene's own `look` where it has one. */
 function finish(custom: string, declared: string): string {
     return `
-uniform sampler2D tColor; uniform sampler2D tBloom; uniform float uBloom; uniform float uTime; uniform vec4 uGrade;
+uniform sampler2D tColor; uniform sampler2D tBloom; uniform float uBloom; uniform float uTime; uniform vec4 uTone;
 uniform vec3 uLift; uniform vec4 uFade; uniform float uWipe; varying vec2 vUv;
 ${declared}
 vec3 look(vec3 color, vec2 uv) { ${custom === '' ? 'return color;' : custom} }
 void main() {
     vec3 color = look(texture2D(tColor, vUv).rgb, vUv) + texture2D(tBloom, vUv).rgb * uBloom;
     float l = dot(color, vec3(0.2126, 0.7152, 0.0722));
-    color = max(vec3(0.0), mix(vec3(l), color, uGrade.y));
-    color = pow(color / 0.18, vec3(uGrade.x)) * 0.18;
+    color = max(vec3(0.0), mix(vec3(l), color, uTone.y));
+    color = pow(color / 0.18, vec3(uTone.x)) * 0.18;
     color += uLift * (1.0 - smoothstep(0.0, 0.5, l));
-    color *= 1.0 - uGrade.z * smoothstep(0.25, 0.85, length(vUv - 0.5));
+    color *= 1.0 - uTone.z * smoothstep(0.25, 0.85, length(vUv - 0.5));
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     float n = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-    gl_FragColor.rgb += n * (uGrade.w + 1.0 / 255.0);
+    gl_FragColor.rgb += n * (uTone.w + 1.0 / 255.0);
     float cover = uWipe > 0.5 ? smoothstep(0.0, 0.2, uFade.a * 1.2 - vUv.x) : uFade.a;
     gl_FragColor.rgb = mix(gl_FragColor.rgb, uFade.rgb, cover);
 }`;
@@ -273,7 +273,7 @@ export class Post {
         this.out?.dispose();
         this.out = pass(finish(glsl, declared), {
             tColor: { value: null }, tBloom: { value: null }, uBloom: { value: 0 }, uTime: { value: 0 },
-            uGrade: { value: new THREE.Vector4() }, uLift: { value: new THREE.Color() }, uFade: { value: new THREE.Vector4() },
+            uTone: { value: new THREE.Vector4() }, uLift: { value: new THREE.Color() }, uFade: { value: new THREE.Vector4() },
             uWipe: { value: 0 }, ...own,
         }, true);
         return this.out;
@@ -350,7 +350,7 @@ export class Post {
         set(out, 'uBloom', (e.bloom?.strength ?? 0.6) / Math.max(1, this.chain.length * 0.5));
         set(out, 'uTime', time);
         const g = e.grade;
-        uniform(out, 'uGrade', THREE.Vector4).set(g.contrast ?? 1.04, g.saturation ?? 1, g.vignette ?? 0.3, g.grain ?? 0.012);
+        uniform(out, 'uTone', THREE.Vector4).set(g.contrast ?? 1.04, g.saturation ?? 1, g.vignette ?? 0.3, g.grain ?? 0.012);
         uniform(out, 'uLift', THREE.Color).set(g.lift ?? 0x000000);
         uniform(out, 'uFade', THREE.Vector4).set(e.fadeColor.r, e.fadeColor.g, e.fadeColor.b, e.fade);
         set(out, 'uWipe', e.wipe ? 1 : 0);

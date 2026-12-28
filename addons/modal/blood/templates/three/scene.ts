@@ -19,8 +19,8 @@ import { contactShadow, ground, studio } from './parts/stage.ts';
 
 export default scene3d((s) => {
     studio(s, { top: '#1d2233', bottom: '#05060a', shadowArea: 4 });
-    ground(s, { y: -1.6, color: '#0c0d12', roughness: 0.35, metalness: 0.2 });
-    orbit(s, { fit: 2.1, elevation: 10, turn: 0.12, lift: 0.04 });
+    ground(s, { y: -1.6, color: '#08090d', roughness: 0.9, radius: 10 });
+    orbit(s, { fit: 2.3, elevation: 14, turn: 0.12, lift: 0.04 });
 
     const hero = new THREE.Group();
     const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.62, 0.21, 220, 36, 2, 3), iridescent('#cfd3e6', 0.16));
@@ -34,11 +34,11 @@ export default scene3d((s) => {
     contactShadow(s, hero, { y: -1.6, size: 4.5, height: 2.6 });
 
     const halo = s.world.particles({
-        count: s.count(9000, 3000), shape: 'ring', size: [1.75, 0.35], radius: [0.008, 0.03], drag: 0.9, hold: 2.2,
-        spin: 1.6, swirl: { strength: 0.9, scale: 0.55, drift: 0.25 }, pointer: { push: 9, reach: 0.7 }, sound: 1,
+        count: s.count(9000, 3500), shape: 'ring', size: [1.65, 0.3], radius: [0.006, 0.024], drag: 1.6, hold: 5,
+        spin: 0.9, swirl: { strength: 0.7, scale: 0.55, drift: 0.25 }, pointer: { push: 9, reach: 0.7 }, sound: 1,
     });
     const dust = drawParticles(THREE, halo, new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.6 }), {
-        colors: ['#46558c', '#9db4ff', '#ffc27a'], fast: 2.4, stretch: 0.9, longest: 5, glow: 2.2,
+        colors: ['#3b4a85', '#8aa2f0', '#ffc27a'], fast: 1.9, stretch: 0.8, longest: 4, glow: 1.6,
     });
     s.scene.add(dust.mesh);
 

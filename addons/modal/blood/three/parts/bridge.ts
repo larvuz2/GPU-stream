@@ -199,7 +199,8 @@ export class System<O extends object = object> {
     private readonly id: number;
     private readonly block: Block;
     private readonly world: World;
-    private readonly numbers: (options: O) => number[];
+    /** Written as a method so a system of particular options still counts as a system. */
+    private readonly rules: { numbers(options: O): number[] };
     /** The options it has now. */
     private options: O;
 
@@ -214,7 +215,7 @@ export class System<O extends object = object> {
         this.stride = stride;
         this.block = block;
         this.options = options;
-        this.numbers = numbers;
+        this.rules = { numbers };
     }
 
     /** The render buffer, `stride` floats each; only the first `count` are written. */
@@ -231,7 +232,7 @@ export class System<O extends object = object> {
     /** Takes new values for some options; `count` and the neighbor `reach` stay as they were. */
     configure(changed: Partial<O>): void {
         this.options = { ...this.options, ...changed };
-        this.world.configure(this.kind, this.id, this.numbers(this.options));
+        this.world.configure(this.kind, this.id, this.rules.numbers(this.options));
     }
 
     /** Drops a body system's bodies again. */
