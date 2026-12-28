@@ -12,10 +12,10 @@ disciplines: all
 
 # Blood scenes
 
-A Blood scene is one HTML page: a module compiled from the [Blood](https://github.com/anomalyco/blood)
-language to WebAssembly, drawn with WebGL2, with its files inside it. You write it in the project's
-folder, build and look at it on your workspace with `moody-blood`, and publish it with `artifact`.
-The person watches it live in Safari or Chrome, on a computer or a phone.
+A Blood scene is a web page: a module compiled from the [Blood](https://github.com/anomalyco/blood)
+language to WebAssembly, drawn with WebGL2. You write it in the project's folder, and build and look
+at it on your workspace with `moody-blood`. The person watches it live in Safari or Chrome, on a
+computer or a phone, as a published page or, for a large Three.js piece, as a site on their own host.
 
 Before the first line of a scene, read [references/scene.md](references/scene.md): where the kit's
 guide is on the workspace and how a sound reaches a scene.
@@ -42,13 +42,30 @@ Three.js asked for without Blood is not this skill's. For the second kind, read
 `/opt/moody-blood/three/GUIDE.md` on the workspace first: the table that opens it says which parts
 to combine. Say nothing about how fast it is beyond what that guide's measurements give.
 
+## A preview page, or a site
+
+| | What it is | For |
+|---|---|---|
+| The artifact | one page of at most 1 MiB, its files inside it | a preview, or a small piece |
+| A site (Three.js kind) | `moody-blood build NAME --site` writes a folder: `index.html`, the WebAssembly, and the assets, with no size limit | large models, many levels, or an address of its own |
+
+A site goes to a real host, the person's own; Moody does not serve it. Keep its source in the
+project's linked GitHub repository with `github_save`, which writes text files only, so the
+WebAssembly, models, and other binary files of a build do not go that way. Hand over the built
+folder as one zip file kept with `library_keep`, for the person to put on their host.
+
+Adding Blood to a Three.js game that exists follows the page about that in
+`/opt/moody-blood/three/GUIDE.md`, in the game's own repository (`github_read` to read it,
+`github_save` for the changed text files), never as a game rebuilt into an artifact. Say which
+binary files the person has to add, or their build has to make.
+
 ## The collaboration loop
 
 1. **Say the picture in a line**: the subject, the framing, the light, what moves, what answers the
    sound. A request that says this much is enough: start.
 2. **Start from the nearest template** (below), rewrite the scene, check, build, and look.
 3. **Judge every picture as an art director** and fix what you see before you show it.
-4. **Publish** and deliver as the `studio` skill says. Changes go into the scene's files, are
+4. **Publish** (or build the site) and deliver as the `studio` skill says. Changes go into the scene's files, are
    built and looked at, and are published again under the same `name`, which updates the page.
 
 Ask with `ask_user` only what only the person can answer, one question a turn, after a first look:
@@ -80,7 +97,7 @@ plan and make it. Bring a library file to the page as [references/scene.md](refe
 says. On the page the visitor presses play (a browser starts no sound by itself), may drop a track
 of their own on it, and drags to look around.
 
-Phones: the page starts a phone at a lower quality and measures its way from there, and a scene looks
+Phones: a Blood scene's page starts a phone at a lower quality and measures its way from there, and a scene looks
 like itself at every level. It needs WebGL2, and Safari 16 or later. A page that is hidden or off
 screen draws nothing.
 
@@ -107,9 +124,9 @@ change, check, build, and look is a few minutes at most. There is no engine to s
 
 - **Blood is before 1.0.** The workspace pins one release, and a scene keeps its own copy of the kit,
   so a published page keeps working whatever the language does later.
-- **One page, at most 1 MB.** Forms are built in code: no large model or texture files.
-- **WebGL2 only, and one thread.** No WebGPU, no workers, no request from the page: what it needs is in
-  it or among its `media`.
+- **The artifact is one page of at most 1 MiB** that requests nothing: what it needs is in it or among
+  its `media`, so large models and textures belong to a site.
+- **WebGL2 only, and one thread.** No WebGPU and no workers.
 - **A video file** of the scene is not written by these commands. For a clip, use the `shaders` skill's
   render or `cutroom motion`, and say which.
 - **Speed on their device is not measured here.** The look runs without their graphics card; how it
@@ -119,7 +136,7 @@ change, check, build, and look is a few minutes at most. There is no engine to s
 
 - **In.** A library sound through `artifact`'s `media`. A picture made with `generate_image` reaches
   the workspace with `engine_import` (`engine_id: "workspace"`).
-- **Out.** The page, kept in the library under Artifacts. A picture worth keeping goes there with
+- **Out.** The page, kept in the library under Artifacts, or a site's zip and source. A picture worth keeping goes there with
   `library_keep` (`engine_id: "workspace"`).
 
 ## Show your work

@@ -3750,8 +3750,13 @@ A 3D scene, shader piece, or visual that moves to sound, written in the
   `/opt/moody-blood` (`with_blood` in `addons/modal/sandbox.py`), so a build
   needs no network. A scene's files are in the project's folder under
   `scenes/NAME/`, with its own copy of the kit.
-- **How it is shown.** The build writes one self-contained page, published with
-  `artifact` by its path, and a sound of the library is the artifact's `media`.
+- **How it is shown.** The build writes one self-contained page of at most
+  1 MiB, published with `artifact` by its path, and a sound of the library is
+  the artifact's `media`. A larger Three.js piece is built as a site instead
+  (`moody-blood build NAME --site`), a folder for the person's own host, which
+  Moody does not serve: its source goes to the linked repository with
+  `github_save`, which writes text files only, and the built folder is handed
+  over as a zip in the library.
 - **The page's policy.** The artifact frame's, which lets WebAssembly the page
   carries compile (`'wasm-unsafe-eval'`, in `genui.artifact_frame_policy` and
   the studio's `policy`). A card's and a game's frames do not, and `eval` is
