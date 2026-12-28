@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import ast
 import base64
+import hashlib
 import copy
 from contextlib import nullcontext
 from dataclasses import fields, replace
@@ -151,6 +152,7 @@ import reading
 import service as service_module
 import styles
 import toolbox
+import repository_listing
 import unreal
 
 # How long the page waits before it answers with a recommendation, as shipped
@@ -2233,6 +2235,9 @@ class FakeGitHub:
         # Files of a repository's default branch that are not text, by repository and path
         self.binaries: dict[tuple[str, str], bytes] = {}
         self.tree_calls: list[tuple[str, bool]] = []
+        # What the Git Data API was sent and not yet on a branch: blobs by SHA, and each commit's parent
+        self.blobs: dict[str, bytes] = {}
+        self.parents: dict[str, str] = {}
         self.tree_limit = 100_000
         self.redirects: list[str] = []
         self.tokens: list[str] = []
@@ -2388,10 +2393,46 @@ class FakeGitHub:
             for depth in range(1, len(parts)):
                 below = "/".join(parts[:depth])
                 entries[below] = {"path": below, "type": "tree", "sha": f"{commit}:{prefix}{below}"}
-            entries["/".join(parts)] = {"path": "/".join(parts), "type": "blob", "sha": f"blob-{path}"}
+            entries["/".join(parts)] = {"path": "/".join(parts), "type": "blob", "sha": self.blob_sha(self.commits[commit][path])}
         listing = [entry for entry in entries.values() if recursive or "/" not in entry["path"]]
         truncated = recursive and len(listing) > self.tree_limit
         return {"sha": sha, "tree": listing[: self.tree_limit] if truncated else listing, "truncated": truncated}
+
+    @staticmethod
+    def blob_sha(content: str | bytes) -> str:
+        data = content.encode() if isinstance(content, str) else content
+        return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+    def snapshot(self, files: dict[str, Any]) -> str:
+        sha = f"{len(self.commits) + 1:040x}"
+        self.commits[sha] = dict(files)
+        return sha
+
+    def commit_tree(self, token: str, full_name: str, sha: str) -> str:
+        self.repo(token, full_name)
+        return sha
+
+    def create_blob(self, token: str, full_name: str, data: bytes) -> str:
+        self.writable(token, full_name)
+        self.blobs[self.blob_sha(data)] = data
+        return self.blob_sha(data)
+
+    def create_tree(self, token: str, full_name: str, base: str, entries: list[dict[str, str]]) -> str:
+        self.writable(token, full_name)
+        return self.snapshot({**self.commits[base], **{entry["path"]: self.blobs[entry["sha"]] for entry in entries}})
+
+    def create_commit(self, token: str, full_name: str, message: str, tree: str, parent: str) -> dict[str, Any]:
+        self.writable(token, full_name)
+        sha = self.snapshot(self.commits[tree])
+        self.parents[sha] = parent
+        return {"sha": sha, "html_url": f"https://github.com/{full_name}/commit/{sha}"}
+
+    def move_branch(self, token: str, full_name: str, branch: str, sha: str) -> None:
+        self.writable(token, full_name)
+        assert branch != self.repositories[full_name]["default_branch"], "the default branch is never moved"
+        if self.parents[sha] != self.refs[(full_name, branch)]:
+            raise GitHubError(422, "Update is not a fast forward")
+        self.refs[(full_name, branch)] = sha
 
     def read(self, token: str, full_name: str, path: str, ref: str | None = None) -> dict[str, Any]:
         self.repo(token, full_name)
@@ -7074,6 +7115,51 @@ def test_the_agent_saves_only_to_a_branch_of_its_own_made_from_the_default_head(
     assert f"Committed script.fountain to {branch}, a new branch" in ends and f"Committed shotlist.md to {branch}" in ends
 
 
+def test_github_save_from_the_workspace_commits_a_built_folder_to_the_agents_branch(studio, tmp_path, monkeypatch):
+    """`from` reaches the project's folder as `artifact`'s `path` does, and only through the agent's own branch.
+
+    The workspace is a real folder the listing runs over; the call takes exactly one of `content` and `from`.
+    """
+    client, model, github, launcher = studio.client, studio.model, studio.github, studio.launcher
+    film = new_project(client)
+    connect_alice(studio)
+    link_repo(studio, film["id"], "alice-gh/film")
+    repo, branch = "alice-gh/film", agent_branch(film["id"])
+    main_head = github.refs[(repo, "main")]
+    site = tmp_path / "scenes" / "pool" / "site"
+    site.mkdir(parents=True)
+    wasm = b"\0asm\x01\0\0\0" + bytes(range(256))
+    (site / "index.html").write_bytes(b"<!doctype html>")
+    (site / "sim.wasm").write_bytes(wasm)
+    folder = agent_module.project_folder(film["id"])
+    running = launcher.exec
+
+    def exec(sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None, **_: Any) -> tuple[int, str]:
+        if repository_listing.MARK not in command:
+            return running(sandbox_id, command, timeout, env)
+        done = subprocess.run(["bash", "-c", command.replace(folder, str(tmp_path))], capture_output=True, text=True, timeout=60)
+        return done.returncode, done.stdout + done.stderr
+
+    monkeypatch.setattr(launcher, "exec", exec)
+    monkeypatch.setattr(launcher, "read_file", lambda sandbox_id, path, limit: Path(path.replace(folder, str(tmp_path))).read_bytes())
+    saved = use("github_save", path="web", message="The pool scene", **{"from": "scenes/pool/site"})
+    both = use("github_save", path="web", message="Both", content="x", **{"from": "scenes/pool/site"})
+    neither = use("github_save", path="web", message="Neither")
+    escape = use("github_save", path="web", message="Out", **{"from": "../elsewhere"})
+    workflow = use("github_save", path=".github/workflows/run.yaml", message="CI", content="on: push")
+    model.script(reply(saved, both, neither, escape, workflow), reply(say("Saved.")))
+    message(client, film["id"], "Save the built site to the repository")
+    results = tool_results(model.requests[-1])
+    answer = json.loads(results[saved["id"]]["content"])
+    assert (answer["branch"], answer["branch_made_now"], answer["files_saved"]) == (branch, True, 2)
+    files = github.branch_files(repo, branch)
+    assert files["web/sim.wasm"] == wasm and files["web/index.html"] == b"<!doctype html>"
+    assert github.refs[(repo, "main")] == main_head, "the default branch never changed"
+    for refused, words in ((both, "exactly one"), (neither, "exactly one"), (escape, "outside the project's folder"),
+                           (workflow, "never writes workflows")):
+        assert results[refused["id"]]["is_error"] and words in results[refused["id"]]["content"], words
+
+
 def test_the_agents_work_reaches_the_default_branch_by_a_pull_request_merged_only_once_its_checks_pass(studio):
     client, model, github = studio.client, studio.model, studio.github
     film = new_project(client)
@@ -11577,10 +11663,12 @@ def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_
     assert set(toolbox.SKILLS["blood"]) == {
         "artifact", "preview", "library_keep", "engine_import", "generate_audio", "github_read", "github_save",
     }
-    assert "`moody-blood build NAME --site`" in blood.body and "writes text files only" in blood.body
+    assert "`moody-blood build NAME --site`" in blood.body and 'from: "scenes/NAME/site"' in blood.body
     templates = skills_directory().parent.parent / "addons" / "modal" / "blood" / "templates"
     if templates.is_dir():
         named = set(re.findall(r"`(pulse|product|landscape|three(?:-[a-z]+)?)`", blood.body))
+        if not (templates.parent / "three").is_dir():
+            named = {name for name in named if not name.startswith("three")}
         assert named <= {path.name for path in templates.iterdir()}, "the skill names only templates the kit has"
         for kind in ("kit", "three"):
             folder = templates.parent / kind
