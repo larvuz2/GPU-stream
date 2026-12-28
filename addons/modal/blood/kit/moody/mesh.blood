@@ -1,0 +1,336 @@
+/// Meshes built in code: smooth normals and tangents, counterclockwise triangles seen from outside.
+///
+/// A vertex is 12 floats: position, normal, tangent with the sign of the bitangent, and a texture coordinate. Most
+/// round forms are a [`lathe`] of a profile, so their edges round and their normals agree with no seams to stitch.
+namespace moody
+
+/// The floats of one vertex.
+pub const VERTEX_FLOATS: u64 = 12
+
+/// Vertices and triangle indices.
+pub struct Mesh {
+    pub verts: Vec<f32> = []
+    pub idx: Vec<u32> = []
+}
+
+pub fn Mesh.vertex_count(m: Mesh) -> u64 { m.verts.len() / VERTEX_FLOATS }
+
+/// The position of vertex `i`.
+pub fn Mesh.position(m: Mesh, i: u64) -> Vec3 {
+    let at = i * VERTEX_FLOATS
+    v3(m.verts[at], m.verts[at + 1], m.verts[at + 2])
+}
+
+/// The normal of vertex `i`.
+pub fn Mesh.normal(m: Mesh, i: u64) -> Vec3 {
+    let at = i * VERTEX_FLOATS + 3
+    v3(m.verts[at], m.verts[at + 1], m.verts[at + 2])
+}
+
+/// The radius of the smallest ball about the origin that holds the mesh.
+pub fn Mesh.radius(m: Mesh) -> f32 {
+    let r: f32 = 0.0
+    for i in 0..m.vertex_count() { r = r.max(m.position(i).length()) }
+    r
+}
+
+/// Appends a vertex and returns its index.
+pub fn Mesh.vertex(mut m: Mesh, p: Vec3, n: Vec3, t: Vec3, uv: Vec2) -> u32 {
+    let at = m.vertex_count().to_u32()
+    for f in [p.x, p.y, p.z, n.x, n.y, n.z, t.x, t.y, t.z, 1.0f32, uv.x, uv.y] { m.verts.push(f) }
+    at
+}
+
+/// Appends a triangle.
+pub fn Mesh.tri(mut m: Mesh, a: u32, b: u32, c: u32) {
+    m.idx.push(a)
+    m.idx.push(b)
+    m.idx.push(c)
+}
+
+/// The indices of a grid of `rows` by `cols` quads whose vertices start at `first`, row after row, where columns
+/// run to the right and rows run up as seen from the front.
+priv fn grid_indices(mut m: Mesh, first: u32, rows: u32, cols: u32) {
+    let stride = cols + 1
+    for i in 0..rows {
+        for j in 0..cols {
+            let a = first + i * stride + j
+            let b = a + 1
+            let d = a + stride
+            let c = d + 1
+            keep_tri(mut m, a, b, c)
+            keep_tri(mut m, a, c, d)
+        }
+    }
+}
+
+/// Appends the triangle unless two of its corners stand on one point, as the rows at a pole do.
+priv fn keep_tri(mut m: Mesh, a: u32, b: u32, c: u32) {
+    let pa = m.position(a.to_u64())
+    let pb = m.position(b.to_u64())
+    let pc = m.position(c.to_u64())
+    if pa.sub(pb).length() > 1.0e-6 && pb.sub(pc).length() > 1.0e-6 && pc.sub(pa).length() > 1.0e-6 {
+        m.tri(a, b, c)
+    }
+}
+
+/// A flat rectangle in the xz plane, facing +y, `width` by `depth`, cut into `nx` by `nz` quads.
+pub fn plane(width: f32, depth: f32, nx: u32, nz: u32) -> Mesh {
+    let m = Mesh {}
+    for i in 0..=nz {
+        let v = i.to_f32() / nz.to_f32()
+        for j in 0..=nx {
+            let u = j.to_f32() / nx.to_f32()
+            let _ = m.vertex(v3((u - 0.5) * width, 0.0, (0.5 - v) * depth), v3(0.0, 1.0, 0.0), v3(1.0, 0.0, 0.0),
+                v2(u, v))
+        }
+    }
+    grid_indices(mut m, 0, nz, nx)
+    m
+}
+
+/// The surface swept by turning a profile about +y.
+///
+/// Each profile point is `(radius, height)`, listed from the bottom of the outside to its top (a solid runs from the
+/// axis, out, up, and back to the axis; a vessel's inner wall continues downward and faces inward by the same rule).
+/// Normals are smooth along the profile; a point listed twice makes a hard edge there.
+pub fn lathe(profile: [Vec2], segments: u32) -> Mesh {
+    let m = Mesh {}
+    let n = profile.len()
+    if n < 2 { return m }
+    let total: f32 = 0.0
+    for i in 1..n { total += seg_len(profile[i - 1], profile[i]) }
+    let run: f32 = 0.0
+    for i in 0..n {
+        if i > 0 { run += seg_len(profile[i - 1], profile[i]) }
+        let before = if i > 0 { seg_normal(profile[i - 1], profile[i]) } else { v2(0.0, 0.0) }
+        let after = if i + 1 < n { seg_normal(profile[i], profile[i + 1]) } else { v2(0.0, 0.0) }
+        let nx = before.x + after.x
+        let ny = before.y + after.y
+        let l = (nx * nx + ny * ny).sqrt()
+        let flat = l <= 1.0e-6
+        let px = if flat { 0.0f32 } else { nx / l }
+        let py = if flat { 1.0f32 } else { ny / l }
+        let p = profile[i]
+        for j in 0..=segments {
+            let u = j.to_f32() / segments.to_f32()
+            let a = u * TAU
+            // The last column repeats the first exactly, so the surface closes.
+            let c = if j == segments { 1.0f32 } else { a.cos() }
+            let s = if j == segments { 0.0f32 } else { a.sin() }
+            let _ = m.vertex(v3(p.x * c, p.y, 0.0 - p.x * s), v3(px * c, py, 0.0 - px * s), v3(0.0 - s, 0.0, 0.0 - c),
+                v2(u, run / total.max(1.0e-6)))
+        }
+    }
+    grid_indices(mut m, 0, (n - 1).to_u32(), segments)
+    m
+}
+
+priv fn seg_len(a: Vec2, b: Vec2) -> f32 {
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    (dx * dx + dy * dy).sqrt()
+}
+
+/// The unit normal of a profile segment, turned outward; zero for a segment with no length.
+priv fn seg_normal(a: Vec2, b: Vec2) -> Vec2 {
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let l = (dx * dx + dy * dy).sqrt()
+    if l > 1.0e-7 { v2(dy / l, 0.0 - dx / l) } else { v2(0.0, 0.0) }
+}
+
+/// Appends the arc of a profile about `(cx, cy)` from angle `a0` to `a1` (radians, 0 pointing outward, a quarter
+/// turn pointing up) in `steps` steps.
+pub fn arc(mut profile: Vec<Vec2>, cx: f32, cy: f32, radius: f32, a0: f32, a1: f32, steps: u32) {
+    for i in 0..=steps {
+        let a = mix_f(a0, a1, i.to_f32() / steps.to_f32())
+        profile.push(v2((cx + radius * a.cos()).max(0.0), cy + radius * a.sin()))
+    }
+}
+
+/// A ball of `radius` with `segments` around and half as many from pole to pole.
+pub fn sphere(radius: f32, segments: u32) -> Mesh {
+    let p: Vec<Vec2> = []
+    arc(mut p, 0.0, 0.0, radius, PI * -0.5, PI * 0.5, std.num.max(segments / 2, 4u32))
+    lathe(p.view_of(), segments)
+}
+
+/// An upright cylinder of `radius` and `height` about the origin, its two rims rounded by `bevel`.
+pub fn cylinder(radius: f32, height: f32, bevel: f32, segments: u32) -> Mesh {
+    let b = bevel.min(radius).min(height * 0.5).max(0.001)
+    let h = height * 0.5
+    let p: Vec<Vec2> = []
+    p.push(v2(0.0, 0.0 - h))
+    arc(mut p, radius - b, b - h, b, PI * -0.5, 0.0, 6)
+    arc(mut p, radius - b, h - b, b, 0.0, PI * 0.5, 6)
+    p.push(v2(0.0, h))
+    lathe(p.view_of(), segments)
+}
+
+/// An upright capsule: a cylinder of `height` between two half balls of `radius`.
+pub fn capsule(radius: f32, height: f32, segments: u32) -> Mesh {
+    let h = height * 0.5
+    let p: Vec<Vec2> = []
+    arc(mut p, 0.0, 0.0 - h, radius, PI * -0.5, 0.0, std.num.max(segments / 4, 3u32))
+    arc(mut p, 0.0, h, radius, 0.0, PI * 0.5, std.num.max(segments / 4, 3u32))
+    lathe(p.view_of(), segments)
+}
+
+/// A ring of radius `major` about +y whose tube has radius `minor`.
+pub fn torus(major: f32, minor: f32, segments: u32, sides: u32) -> Mesh {
+    let m = Mesh {}
+    for i in 0..=sides {
+        let v = i.to_f32() / sides.to_f32()
+        let b = if i == sides { 0.0f32 } else { v * TAU }
+        for j in 0..=segments {
+            let u = j.to_f32() / segments.to_f32()
+            let a = if j == segments { 0.0f32 } else { u * TAU }
+            let out = v3(a.cos(), 0.0, 0.0 - a.sin())
+            let n = out.scale(b.cos()).add(v3(0.0, b.sin(), 0.0))
+            let p = out.scale(major).add(n.scale(minor))
+            let _ = m.vertex(p, n, v3(0.0 - a.sin(), 0.0, 0.0 - a.cos()), v2(u, v))
+        }
+    }
+    grid_indices(mut m, 0, sides, segments)
+    m
+}
+
+/// A box of `size` with its edges and corners rounded by `radius`, `steps` quads across each rounding.
+pub fn rounded_box(size: Vec3, radius: f32, steps: u32) -> Mesh {
+    let m = Mesh {}
+    let h = size.scale(0.5)
+    let r = radius.min(h.x).min(h.y).min(h.z).max(0.001)
+    let k = std.num.max(steps, 1u32)
+    for face in 0..6 {
+        let axis = face / 2
+        let dir = if face % 2 == 0 { 1.0f32 } else { -1.0f32 }
+        let n_axis = axis_vec(axis, dir)
+        let u_axis = if axis == 0 { v3(0.0, 0.0, 0.0 - dir) } else if axis == 1 { v3(1.0, 0.0, 0.0) } else { v3(dir, 0.0, 0.0) }
+        let v_axis = n_axis.cross(u_axis)
+        let us = box_ticks(u_axis.mul(h).length(), r, k)
+        let vs = box_ticks(v_axis.mul(h).length(), r, k)
+        let depth = n_axis.mul(h).length()
+        let first = m.vertex_count().to_u32()
+        for i in 0..vs.len() {
+            for j in 0..us.len() {
+                let flat = n_axis.scale(depth).add(u_axis.scale(us[j])).add(v_axis.scale(vs[i]))
+                let inner = v3(flat.x.clamp(r - h.x, h.x - r), flat.y.clamp(r - h.y, h.y - r),
+                    flat.z.clamp(r - h.z, h.z - r))
+                let n = flat.sub(inner).norm()
+                let t = u_axis.sub(n.scale(n.dot(u_axis))).norm()
+                let _ = m.vertex(inner.add(n.scale(r)), n, t,
+                    v2(j.to_f32() / (us.len() - 1).to_f32(), i.to_f32() / (vs.len() - 1).to_f32()))
+            }
+        }
+        grid_indices(mut m, first, (vs.len() - 1).to_u32(), (us.len() - 1).to_u32())
+    }
+    m
+}
+
+priv fn axis_vec(axis: u64, dir: f32) -> Vec3 {
+    if axis == 0 { v3(dir, 0.0, 0.0) } else if axis == 1 { v3(0.0, dir, 0.0) } else { v3(0.0, 0.0, dir) }
+}
+
+/// Where the grid lines of one box face stand along one side of half length `h`: close together across the two
+/// roundings, one quad across the flat.
+priv fn box_ticks(h: f32, r: f32, k: u32) -> Vec<f32> {
+    let t: Vec<f32> = []
+    for i in 0..=k {
+        // Spaced by the tangent of the angle, so the rounding is cut into equal angles.
+        let a = (i.to_f32() / k.to_f32()) * PI * 0.25
+        t.push(0.0 - h + r - r * (PI * 0.25 - a).tan())
+    }
+    for i in 0..=k {
+        let a = (i.to_f32() / k.to_f32()) * PI * 0.25
+        t.push(h - r + r * a.tan())
+    }
+    t
+}
+
+/// A ball of evenly spread triangles: an icosahedron split `splits` times (0 to 6). Best for displacement.
+pub fn icosphere(radius: f32, splits: u32) -> Mesh {
+    let t: f32 = 1.618034
+    let pts: Vec<Vec3> = []
+    for p in [
+        v3(-1.0, t, 0.0), v3(1.0, t, 0.0), v3(-1.0, -1.618034, 0.0), v3(1.0, -1.618034, 0.0),
+        v3(0.0, -1.0, t), v3(0.0, 1.0, t), v3(0.0, -1.0, -1.618034), v3(0.0, 1.0, -1.618034),
+        v3(t, 0.0, -1.0), v3(t, 0.0, 1.0), v3(-1.618034, 0.0, -1.0), v3(-1.618034, 0.0, 1.0),
+    ] {
+        pts.push(p.norm())
+    }
+    let faces: Vec<u32> = []
+    for f in [
+        0u32, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+        3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1,
+    ] {
+        faces.push(f)
+    }
+    for _ in 0..std.num.min(splits, 6u32) {
+        let mids: Map<u64, u32> = Map.new()
+        let next: Vec<u32> = Vec.with_capacity<u32>(faces.len() * 4)
+        for f in 0..faces.len() / 3 {
+            let a = faces[f * 3]
+            let b = faces[f * 3 + 1]
+            let c = faces[f * 3 + 2]
+            let ab = midpoint(mut pts, mut mids, a, b)
+            let bc = midpoint(mut pts, mut mids, b, c)
+            let ca = midpoint(mut pts, mut mids, c, a)
+            for i in [a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca] { next.push(i) }
+        }
+        faces = next
+    }
+    let m = Mesh {}
+    for p in pts {
+        let side = if p.y.abs() < 0.99 { v3(0.0, 1.0, 0.0) } else { v3(1.0, 0.0, 0.0) }
+        let u = fract_f(p.z.atan2(p.x) / TAU + 1.0)
+        let _ = m.vertex(p.scale(radius), p, side.cross(p).norm(), v2(u, p.y.asin() / PI + 0.5))
+    }
+    for f in 0..faces.len() / 3 { m.tri(faces[f * 3], faces[f * 3 + 1], faces[f * 3 + 2]) }
+    m
+}
+
+/// The index of the point halfway along the edge `a`, `b` on the unit ball, made once per edge.
+priv fn midpoint(mut pts: Vec<Vec3>, mut mids: Map<u64, u32>, a: u32, b: u32) -> u32 {
+    let key = if a < b { (a.to_u64() << 32) | b.to_u64() } else { (b.to_u64() << 32) | a.to_u64() }
+    if mids.lookup(key) is .Some(i) { return i }
+    let i = pts.len().to_u32()
+    let p = pts[a.to_u64()].add(pts[b.to_u64()]).norm()
+    pts.push(p)
+    mids.insert(key, i)
+    i
+}
+
+/// A tube of `radius` along the points of a curve, with `sides` around it. A curve that ends where it starts closes
+/// the tube.
+pub fn tube(points: [Vec3], radius: f32, sides: u32) -> Mesh {
+    let m = Mesh {}
+    let n = points.len()
+    if n < 2 { return m }
+    let closed = points[0].sub(points[n - 1]).length() < 1.0e-5
+    let tangent = tube_tangent(points, 0, closed)
+    let seed = if tangent.y.abs() < 0.9 { v3(0.0, 1.0, 0.0) } else { v3(1.0, 0.0, 0.0) }
+    let side = tangent.cross(seed).norm()
+    for i in 0..n {
+        let t = tube_tangent(points, i, closed)
+        // Parallel transport: the frame turns only as much as the curve does.
+        side = side.sub(t.scale(t.dot(side))).norm()
+        let up = t.cross(side).norm()
+        for j in 0..=sides {
+            let a = if j == sides { 0.0f32 } else { j.to_f32() / sides.to_f32() * TAU }
+            let normal = side.scale(a.cos()).add(up.scale(a.sin()))
+            let _ = m.vertex(points[i].add(normal.scale(radius)), normal, t,
+                v2(i.to_f32() / (n - 1).to_f32(), j.to_f32() / sides.to_f32()))
+        }
+    }
+    // Columns go around the tube and rows along it.
+    grid_indices(mut m, 0, (n - 1).to_u32(), sides)
+    m
+}
+
+priv fn tube_tangent(points: [Vec3], i: u64, closed: bool) -> Vec3 {
+    let n = points.len()
+    let prev = if i > 0 { i - 1 } else if closed { n - 2 } else { 0 }
+    let next = if i + 1 < n { i + 1 } else if closed { 1 } else { n - 1 }
+    points[next].sub(points[prev]).norm()
+}
