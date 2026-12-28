@@ -9,7 +9,8 @@
  *
  * - `new NAME [--from TEMPLATE]` makes `./scenes/NAME` from a template, `pulse` unless another is named.
  * - `check NAME` runs `blood check`, `blood lint`, and `blood test`.
- * - `build NAME` compiles the scene and writes `dist/index.html`.
+ * - `build NAME` compiles the scene and writes `dist/index.html`; with `--site`, a static folder `site/` instead, for
+ *   a kind that has one (`three`).
  * - `look NAME [--at 1,3,6] [--sound beat|quiet|sweep] [--out DIR] [--stride S]` pictures the built page.
  *
  * `NAME` is a folder under `./scenes`, or a path to a scene's folder. Templates are the folders of `templates`, and
@@ -28,7 +29,7 @@ import { PAGE_LIMIT, type SceneFile, page } from './page.ts';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = `usage: moody-blood new NAME [--from TEMPLATE]
        moody-blood check NAME
-       moody-blood build NAME
+       moody-blood build NAME [--site]
        moody-blood look NAME [--at 1,3,6] [--sound beat|quiet|sweep] [--out DIR] [--stride SECONDS]`;
 
 /** The folder of the scene `name`. */
@@ -137,6 +138,10 @@ function parse(args: string[]): { name: string | undefined; flags: Map<string, s
             name = arg;
             continue;
         }
+        if (arg === '--site') {
+            flags.set('site', '');
+            continue;
+        }
         const value = args[i + 1];
         if (value === undefined) throw new Refusal(`${arg} needs a value`);
         flags.set(arg.slice(2), value);
@@ -149,7 +154,7 @@ function parse(args: string[]): { name: string | undefined; flags: Map<string, s
 async function main(): Promise<void> {
     const [verb, ...rest] = process.argv.slice(2);
     const { name, flags } = parse(rest);
-    const known = new Map([['new', ['from']], ['check', []], ['build', []], ['look', ['at', 'sound', 'out', 'stride']]]);
+    const known = new Map([['new', ['from']], ['check', []], ['build', ['site']], ['look', ['at', 'sound', 'out', 'stride']]]);
     const allowed = known.get(verb ?? '');
     if (allowed === undefined || [...flags.keys()].some((flag) => !allowed.includes(flag))) throw new Refusal(USAGE);
     if (verb === 'new') {
@@ -159,6 +164,12 @@ async function main(): Promise<void> {
     const folder = sceneFolder(name);
     if (verb === 'check') {
         check(folder);
+        return;
+    }
+    if (flags.has('site')) {
+        const site = kindOf(folder).site;
+        if (site === undefined) throw new Refusal('this kind of scene is one page only');
+        console.log(await site(ROOT, folder, settings(folder)));
         return;
     }
     const file = await build(folder);

@@ -15,7 +15,8 @@ import { cpSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hostScript } from './bundle.ts';
 import { TOOLCHAIN, compile } from './compiler.ts';
-import type { Bundle } from './page.ts';
+import type { Bundle, SceneFile } from './page.ts';
+import * as three from './three.ts';
 
 /** How one kind of scene is made and built. */
 export interface Kind {
@@ -23,6 +24,8 @@ export interface Kind {
     prepare: (root: string, folder: string) => void;
     /** Compiles the scene in `folder`. */
     build: (root: string, folder: string) => Bundle | Promise<Bundle>;
+    /** Writes the scene as a static site and returns its folder; a kind without it is one page only. */
+    site?: (root: string, folder: string, settings: SceneFile) => Promise<string>;
 }
 
 /** A Blood module that draws and simulates, over the wire. */
@@ -38,4 +41,4 @@ const blood: Kind = {
 };
 
 /** The kinds by the name `scene.json` gives. */
-export const KINDS = new Map<string, Kind>([['blood', blood]]);
+export const KINDS = new Map<string, Kind>([['blood', blood], ['three', three]]);

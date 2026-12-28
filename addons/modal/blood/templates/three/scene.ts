@@ -1,0 +1,55 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The starter: a studio, an orbiting camera, one hero object of physically based materials, a halo of lit particles
+ * that Blood swirls and the sound drives, and bloom. Change the object, the colors, and the parts.
+ * @module
+ */
+
+import * as THREE from 'three';
+import { drawParticles } from './parts/adapter.ts';
+import { orbit } from './parts/camera.ts';
+import { scene3d } from './parts/core.ts';
+import { glow, iridescent, metal } from './parts/materials.ts';
+import { contactShadow, ground, studio } from './parts/stage.ts';
+
+export default scene3d((s) => {
+    studio(s, { top: '#1d2233', bottom: '#05060a', shadowArea: 4 });
+    ground(s, { y: -1.6, color: '#0c0d12', roughness: 0.35, metalness: 0.2 });
+    orbit(s, { fit: 2.1, elevation: 10, turn: 0.12, lift: 0.04 });
+
+    const hero = new THREE.Group();
+    const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.62, 0.21, 220, 36, 2, 3), iridescent('#cfd3e6', 0.16));
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 3), glow('#ff9a4a', 5));
+    const band = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.012, 12, 160), metal('#f2d6a2', 0.18));
+    band.rotation.x = Math.PI * 0.42;
+    knot.castShadow = true;
+    knot.receiveShadow = true;
+    hero.add(knot, core, band);
+    s.scene.add(hero);
+    contactShadow(s, hero, { y: -1.6, size: 4.5, height: 2.6 });
+
+    const halo = s.world.particles({
+        count: s.count(9000, 3000), shape: 'ring', size: [1.75, 0.35], radius: [0.008, 0.03], drag: 0.9, hold: 2.2,
+        spin: 1.6, swirl: { strength: 0.9, scale: 0.55, drift: 0.25 }, pointer: { push: 9, reach: 0.7 }, sound: 1,
+    });
+    const dust = drawParticles(THREE, halo, new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.6 }), {
+        colors: ['#46558c', '#9db4ff', '#ffc27a'], fast: 2.4, stretch: 0.9, longest: 5, glow: 2.2,
+    });
+    s.scene.add(dust.mesh);
+
+    s.effects.bloom = { strength: 0.75, threshold: 1 };
+    s.effects.ao = { radius: 0.3 };
+    s.onFrame(({ time, sound }) => {
+        const beat = sound.beat * sound.presence;
+        knot.rotation.set(time * 0.11, time * 0.17, 0);
+        band.rotation.z = time * 0.09;
+        hero.position.y = Math.sin(time * 0.7) * 0.05;
+        core.scale.setScalar(1 + beat * 0.5);
+    });
+    s.onSync(() => { dust.sync(); });
+});

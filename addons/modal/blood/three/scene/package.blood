@@ -1,8 +1,8 @@
-/// The simulation module a Three.js scene carries.
+/// The simulation module a Three.js scene carries: add exports of the scene's own beside these.
 Package {
-    name: "app"
+    name: "scene"
     src: "."
-    entry: "app.root"
+    entry: "scene.root"
     deps: [Dep { name: "moody", caps: [] }, Dep { name: "sim", caps: [] }]
     caps: []
     test_caps: []

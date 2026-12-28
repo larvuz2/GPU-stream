@@ -12,7 +12,7 @@
  * @module
  */
 
-import { say } from '../../host/say.ts';
+import { say } from 'moody-host/say.ts';
 
 /** True in a `--site` build; the bundler sets it. */
 declare const __SITE__: boolean;
