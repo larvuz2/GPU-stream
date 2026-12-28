@@ -131,7 +131,7 @@ export async function build(root: string, folder: string): Promise<Bundle> {
 function headers(module: string, code: string): string {
     const policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; "
         + "img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' data: blob:; "
-        + "worker-src 'self' blob:; font-src 'self' data:";
+        + "font-src 'self' data:";
     return `/*
   Content-Security-Policy: ${policy}
   X-Content-Type-Options: nosniff
@@ -158,10 +158,6 @@ export async function site(root: string, folder: string, settings: SceneFile): P
     writeFileSync(join(out, module), wasm);
     writeFileSync(join(out, name), `window.__moodyMedia = ${JSON.stringify(media(folder))};\n${code}`);
     if (existsSync(join(folder, 'assets'))) cpSync(join(folder, 'assets'), join(out, 'assets'), { recursive: true });
-    for (const [decoder, from] of [['draco', 'draco/gltf'], ['basis', 'basis']] as const) {
-        const found = modules().map((base) => join(base, 'three', 'examples', 'jsm', 'libs', from)).find((path) => existsSync(path));
-        if (found !== undefined && code.includes(`decoders/${decoder}/`)) cpSync(found, join(out, 'decoders', decoder), { recursive: true });
-    }
     const html = page(root, settings, { script: '__APP__', wasm: new Uint8Array() })
         .replace('<script>__APP__</script>', `<script src="./${name}"></script>`);
     writeFileSync(join(out, 'index.html'), html);

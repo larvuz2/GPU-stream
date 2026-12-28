@@ -527,7 +527,7 @@ export class World {
 }
 
 /** An instance's exports in the shape `World` takes. */
-function exported(instance: WebAssembly.Instance): Wasm {
+export function exported(instance: WebAssembly.Instance): Wasm {
     const { memory } = instance.exports;
     if (!(memory instanceof WebAssembly.Memory)) throw new Error('the module exports no memory');
     const call: Wasm['call'] = (name) => {

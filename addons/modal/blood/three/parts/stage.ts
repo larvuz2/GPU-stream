@@ -189,18 +189,19 @@ export function night(s: Stage3D, o: { moon?: THREE.ColorRepresentation; fog?: n
     const moon = o.moon ?? '#9db8ff';
     const direction = new THREE.Vector3(-0.45, 0.5, -0.74).normalize();
     const disc = new THREE.Vector4(direction.x, direction.y, direction.z, 0.9996);
-    s.scene.add(backdrop('#02030a', '#0b1226', 90, disc, new THREE.Color(moon).multiplyScalar(0.35), 1));
+    s.scene.add(backdrop('#050a1c', '#1d2c56', 90, disc, new THREE.Color(moon).multiplyScalar(0.35), 1));
     environment(s, () => {
         const room = new THREE.Scene();
-        room.add(backdrop('#04061a', '#1a2448', 30, disc, moon));
+        room.add(backdrop('#1a2652', '#40548c', 30, disc, moon));
+        room.add(panel(moon, 4, 6, 6, new THREE.Vector3(-6, 8, -6)));
         room.add(panel('#ffb066', 3, 3, 1.5, new THREE.Vector3(8, 0, 4)));
         return room;
-    }, 0.8);
-    if (o.fog !== 0) s.scene.fog = new THREE.FogExp2('#0a1022', o.fog ?? 0.025);
-    const key = sunLight(s, moon, 1.6, direction, o.shadowArea ?? 12);
+    }, 1.2);
+    if (o.fog !== 0) s.scene.fog = new THREE.FogExp2('#131d38', o.fog ?? 0.025);
+    const key = sunLight(s, moon, 2.8, direction, o.shadowArea ?? 12);
     const rim = new THREE.DirectionalLight('#ff9a55', 0.8);
     rim.position.set(6, 2, 3);
-    const fill = new THREE.HemisphereLight('#3a4a7a', '#0a0806', 0.35);
+    const fill = new THREE.HemisphereLight('#6478b8', '#1a1410', 1);
     s.scene.add(rim, fill);
     return { key, rim, fill };
 }
