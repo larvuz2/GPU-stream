@@ -1,0 +1,187 @@
+/// The environments, drawn once into a cube at load: every reflection and all ambient light come from them.
+///
+/// Each is `vec3 environment(vec3 dir)` in linear light, with values far above 1 where a lamp or the sun is, which
+/// is what gives metal and glass their highlights. A scene may give its own.
+namespace moody
+
+/// Helpers for drawing environments: a soft rectangular lamp seen from the origin.
+pub const GLSL_ENV_LIB: str = """
+    /* A rectangle of half size w by h (as tangents of the angle) facing the origin from direction l. */
+    float lamp(vec3 d, vec3 l, vec2 size, float soft) {
+        l = normalize(l);
+        vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), l) + vec3(1e-4, 0.0, 0.0));
+        vec3 b = cross(l, a);
+        float f = dot(d, l);
+        if (f <= 0.05) return 0.0;
+        vec2 q = abs(vec2(dot(d, a), dot(d, b)) / f) - size;
+        float out_dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+        return 1.0 - smoothstep(-soft, soft, out_dist);
+    }
+    """
+
+/// A photographer's studio: a dim room, a wide overhead softbox, two tall strips, and a low fill.
+pub const GLSL_ENV_STUDIO: str = """
+    vec3 environment(vec3 d) {
+        vec3 c = mix(vec3(0.018, 0.019, 0.022), vec3(0.09, 0.093, 0.1), smoothstep(-0.25, 0.9, d.y));
+        c += vec3(0.16, 0.15, 0.14) * smoothstep(0.05, -0.75, d.y);
+        float top = lamp(d, vec3(0.1, 1.0, 0.25), vec2(0.75, 0.42), 0.14);
+        c += vec3(5.2, 5.05, 4.85) * top * (1.0 - 0.45 * smoothstep(0.0, 1.0, abs(d.x)));
+        c += vec3(7.5, 7.0, 6.4) * lamp(d, vec3(-0.95, 0.22, 0.32), vec2(0.09, 0.72), 0.04);
+        c += vec3(3.2, 3.7, 4.6) * lamp(d, vec3(0.93, 0.18, -0.34), vec2(0.16, 0.85), 0.07);
+        c += vec3(1.5, 1.45, 1.4) * lamp(d, vec3(0.35, 0.05, 0.95), vec2(0.5, 0.16), 0.22);
+        c += vec3(3.0) * lamp(d, vec3(0.05, 0.35, -1.0), vec2(0.9, 0.035), 0.02);
+        return c;
+    }
+    """
+
+/// A clear evening: a deep blue zenith, a warm band on the horizon, the low sun, and dark ground.
+pub const GLSL_ENV_SUNSET: str = """
+    vec3 environment(vec3 d) {
+        vec3 sun = normalize(vec3(-0.45, 0.16, -0.88));
+        float y = d.y;
+        vec3 sky = mix(vec3(0.9, 0.42, 0.2), vec3(0.22, 0.24, 0.42), smoothstep(0.0, 0.3, y));
+        sky = mix(sky, vec3(0.035, 0.075, 0.2), smoothstep(0.22, 0.85, y));
+        float s = max(dot(d, sun), 0.0);
+        sky += vec3(1.4, 0.55, 0.16) * pow(s, 8.0) + vec3(4.0, 2.0, 0.7) * pow(s, 90.0);
+        sky += vec3(60.0, 34.0, 14.0) * smoothstep(0.9993, 0.9997, s);
+        vec3 ground = vec3(0.05, 0.032, 0.028) + vec3(0.18, 0.08, 0.035) * pow(s, 3.0) * (1.0 + y);
+        return mix(ground, sky, smoothstep(-0.03, 0.015, y));
+    }
+    """
+
+/// A city at night: a dark sky and neon strips around the horizon.
+pub const GLSL_ENV_NIGHT: str = """
+    vec3 environment(vec3 d) {
+        vec3 c = mix(vec3(0.012, 0.01, 0.024), vec3(0.002, 0.004, 0.012), smoothstep(0.0, 0.8, d.y));
+        c += vec3(0.07, 0.022, 0.06) * exp(-abs(d.y) * 6.0);
+        c += vec3(7.0, 0.6, 3.2) * lamp(d, vec3(-0.9, 0.12, 0.25), vec2(0.035, 0.5), 0.02);
+        c += vec3(0.3, 3.6, 6.5) * lamp(d, vec3(0.88, 0.2, -0.2), vec2(0.05, 0.62), 0.025);
+        c += vec3(6.0, 2.6, 0.5) * lamp(d, vec3(0.3, 0.04, -0.95), vec2(0.6, 0.012), 0.008);
+        c += vec3(1.8, 0.7, 4.2) * lamp(d, vec3(-0.4, 0.55, -0.7), vec2(0.5, 0.02), 0.015);
+        c += vec3(0.9, 1.1, 1.6) * lamp(d, vec3(0.1, 1.0, 0.3), vec2(0.35, 0.35), 0.25);
+        float a = atan(d.z, d.x) * 24.0;
+        float cell = hash1(uint(int(floor(a)) + 200) * 7u + uint(int(floor(d.y * 60.0)) + 200) * 1913u);
+        c += step(0.93, cell) * exp(-abs(d.y - 0.03) * 22.0) * vec3(1.4, 0.9, 0.5);
+        c *= mix(1.0, 0.35, smoothstep(0.0, -0.3, d.y));
+        return c;
+    }
+    """
+
+/// A bright overcast day: soft white sky, gray ground.
+pub const GLSL_ENV_OVERCAST: str = """
+    vec3 environment(vec3 d) {
+        vec3 sky = mix(vec3(0.62, 0.66, 0.72), vec3(1.25, 1.3, 1.42), smoothstep(0.0, 0.9, d.y));
+        sky *= 1.0 + 0.22 * fbm(d * 2.7 / (abs(d.y) + 0.45), 4);
+        sky += vec3(2.2, 2.1, 1.95) * pow(max(dot(d, normalize(vec3(-0.3, 0.75, 0.4))), 0.0), 24.0);
+        vec3 ground = vec3(0.16, 0.145, 0.13) * (1.0 + 0.4 * d.y);
+        return mix(ground, sky, smoothstep(-0.06, 0.03, d.y));
+    }
+    """
+
+/// Draws one face of a cube from `environment`.
+pub const GLSL_CUBE_FACE: str = """
+    in vec2 v_uv;
+    uniform int u_face;
+    out vec4 o_color;
+    vec3 face_dir(int face, vec2 uv) {
+        vec2 p = uv * 2.0 - 1.0;
+        if (face == 0) return normalize(vec3(1.0, -p.y, -p.x));
+        if (face == 1) return normalize(vec3(-1.0, -p.y, p.x));
+        if (face == 2) return normalize(vec3(p.x, 1.0, p.y));
+        if (face == 3) return normalize(vec3(p.x, -1.0, -p.y));
+        if (face == 4) return normalize(vec3(p.x, -p.y, 1.0));
+        return normalize(vec3(-p.x, -p.y, -1.0));
+    }
+    """
+
+/// The face drawn straight from `environment`.
+pub const GLSL_ENV_MAIN: str = """
+    void main() { o_color = vec4(min(environment(face_dir(u_face, v_uv)), vec3(64.0)), 1.0); }
+    """
+
+/// One mip of the reflection cube: GGX importance sampling of the source cube at a roughness, each sample read from
+/// the mip whose texels match its spread, so bright lamps do not speckle.
+pub const GLSL_PREFILTER: str = """
+    uniform samplerCube u_source;
+    uniform vec4 u_params; /* roughness, source size, samples, irradiance flag */
+    void main() {
+        vec3 n = face_dir(u_face, v_uv);
+        vec3 up = abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        vec3 tx = normalize(cross(up, n));
+        vec3 ty = cross(n, tx);
+        float a = max(u_params.x * u_params.x, 0.002);
+        int count = int(u_params.z);
+        float texel = 4.0 * PI / (6.0 * u_params.y * u_params.y);
+        vec3 sum = vec3(0.0);
+        float weight = 0.0;
+        for (int i = 0; i < 128; i++) {
+            if (i >= count) break;
+            float u = (float(i) + 0.5) / float(count);
+            float v = float(bitfield_reverse(uint(i))) * 2.3283064365386963e-10;
+            float phi = TAU * v;
+            if (u_params.w > 0.5) {
+                /* Cosine weighted: the sum is the irradiance over PI. */
+                float r = sqrt(u);
+                vec3 l = tx * (r * cos(phi)) + ty * (r * sin(phi)) + n * sqrt(max(1.0 - u, 0.0));
+                float pdf = max(dot(n, l), 1e-3) / PI;
+                float mip = 0.5 * log2(1.0 / (float(count) * pdf * texel)) + 1.0;
+                sum += textureLod(u_source, l, mip).rgb;
+                weight += 1.0;
+            } else {
+                float ct = sqrt((1.0 - u) / (1.0 + (a * a - 1.0) * u));
+                float st = sqrt(max(1.0 - ct * ct, 0.0));
+                vec3 h = tx * (st * cos(phi)) + ty * (st * sin(phi)) + n * ct;
+                vec3 l = 2.0 * dot(n, h) * h - n;
+                float nl = dot(n, l);
+                if (nl <= 0.0) continue;
+                float d = a * a / (PI * sq(ct * ct * (a * a - 1.0) + 1.0));
+                float pdf = d * 0.25;
+                float mip = max(0.5 * log2(1.0 / (float(count) * pdf * texel)) + 1.0, 0.0);
+                sum += textureLod(u_source, l, mip).rgb * nl;
+                weight += nl;
+            }
+        }
+        o_color = vec4(sum / max(weight, 1e-4), 1.0);
+    }
+    """
+
+/// Reverses the bits of a word, which GLSL ES 3.00 has no builtin for.
+pub const GLSL_BIT_REVERSE: str = """
+    uint bitfield_reverse(uint b) {
+        b = (b << 16u) | (b >> 16u);
+        b = ((b & 0x55555555u) << 1u) | ((b & 0xAAAAAAAAu) >> 1u);
+        b = ((b & 0x33333333u) << 2u) | ((b & 0xCCCCCCCCu) >> 2u);
+        b = ((b & 0x0F0F0F0Fu) << 4u) | ((b & 0xF0F0F0F0u) >> 4u);
+        b = ((b & 0x00FF00FFu) << 8u) | ((b & 0xFF00FF00u) >> 8u);
+        return b;
+    }
+    """
+
+/// The split-sum table: for a view angle (x) and a roughness (y), the scale and bias of the Fresnel term.
+pub const GLSL_BRDF: str = """
+    in vec2 v_uv;
+    out vec4 o_color;
+    void main() {
+        float nv = max(v_uv.x, 1e-3);
+        float a = sq(max(v_uv.y, 0.02));
+        vec3 v = vec3(sqrt(1.0 - nv * nv), 0.0, nv);
+        float scale = 0.0, bias = 0.0;
+        for (int i = 0; i < 128; i++) {
+            float u = (float(i) + 0.5) / 128.0;
+            float phi = TAU * float(bitfield_reverse(uint(i))) * 2.3283064365386963e-10;
+            float ct = sqrt((1.0 - u) / (1.0 + (a * a - 1.0) * u));
+            float st = sqrt(max(1.0 - ct * ct, 0.0));
+            vec3 h = vec3(st * cos(phi), st * sin(phi), ct);
+            float vh = max(dot(v, h), 0.0);
+            vec3 l = 2.0 * vh * h - v;
+            float nl = l.z;
+            if (nl <= 0.0) continue;
+            float vis = 0.5 / max(nl * sqrt(nv * nv * (1.0 - a * a) + a * a) + nv * sqrt(nl * nl * (1.0 - a * a) + a * a), 1e-5);
+            float g = 4.0 * vis * nl * vh / max(ct, 1e-4);
+            float fc = pow(1.0 - vh, 5.0);
+            scale += (1.0 - fc) * g;
+            bias += fc * g;
+        }
+        o_color = vec4(scale / 128.0, bias / 128.0, 0.0, 1.0);
+    }
+    """

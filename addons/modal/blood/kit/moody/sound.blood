@@ -1,0 +1,322 @@
+/// What a sound is doing, from the last 2048 samples of it: bands, level, beats, and tempo.
+///
+/// Each frame the samples are windowed and transformed. The spectrum is read as [`BANDS`] bands spaced by ratio from
+/// 35 Hz to 16 kHz, tilted up by 3 dB an octave so that music's quiet highs show, and scaled by a gain that follows
+/// the loudest band, so a quiet track moves the picture as much as a loud one. Bands rise fast and fall slowly. An
+/// onset is a rise of the spectrum (flux, weighted toward the bass) that stands out from the last second's rises; the
+/// tempo is the interval most onsets agree on, and the beat phase is pulled toward each onset.
+///
+/// Where nothing plays, the values drift slowly on their own, so the picture is never dead, and `presence` says how
+/// much of what is read is sound.
+namespace moody
+
+/// The samples one reading takes.
+pub const WINDOW: u64 = 2048
+/// The bands of [`Audio.bands`].
+pub const BANDS: u64 = 64
+
+/// The reading of one frame. Every value is 0 to 1 unless said otherwise.
+@derive(Copy)
+pub struct Audio {
+    /// Level by frequency, low to high.
+    pub bands: [f32; 64]
+    /// Below 200 Hz.
+    pub bass: f32
+    /// 200 Hz to 2.5 kHz.
+    pub mid: f32
+    /// Above 2.5 kHz.
+    pub treble: f32
+    /// The overall loudness.
+    pub level: f32
+    /// A slow average of `level`, for moods that change over seconds.
+    pub energy: f32
+    /// 1 where sound is playing, 0 in silence, eased between.
+    pub presence: f32
+    /// Rises within 60 ms on a beat and falls over a quarter second; never retriggers within 340 ms, so what it
+    /// lights cannot flash more than three times a second.
+    pub beat: f32
+    /// True on the one frame a beat is found, at the same pace limit.
+    pub kick: bool
+    /// Where in the beat this moment is, 0 to 1.
+    pub phase: f32
+    /// The tempo, beats a minute (not 0 to 1); 0 until one is found.
+    pub bpm: f32
+    /// Beats found since the start (a count).
+    pub beats: u32
+}
+
+/// The analysis's state. Everything it needs is allocated once, in [`Sound.new`].
+pub struct Sound {
+    pub out: Audio
+    priv re: Vec<f32>
+    priv im: Vec<f32>
+    priv cos: Vec<f32>
+    priv sin: Vec<f32>
+    priv hann: Vec<f32>
+    priv previous: Vec<f32>
+    priv history: [f32; 64] = [0.0f32; 64]
+    priv history_at: u64 = 0
+    priv seen: u32 = 0
+    priv onsets: [f32; 16] = [-100.0f32; 16]
+    priv onset_count: u32 = 0
+    priv period: f32 = 0.0
+    priv clock_phase: f32 = 0.0
+    priv peak_db: f32 = -30.0
+    priv level_peak: f32 = -20.0
+    priv pulse: f32 = 0.0
+    priv since_beat: f32 = 10.0
+    priv presence_hold: f32 = 0.0
+    priv now: f32 = 0.0
+}
+
+pub fn Sound.new() -> Sound {
+    let n = WINDOW
+    let cos = Vec.with_capacity<f32>(n / 2)
+    let sin = Vec.with_capacity<f32>(n / 2)
+    for i in 0..n / 2 {
+        let a = 0.0 - TAU * i.to_f32() / n.to_f32()
+        cos.push(a.cos())
+        sin.push(a.sin())
+    }
+    let hann = Vec.with_capacity<f32>(n)
+    for i in 0..n { hann.push(0.5 - 0.5 * (TAU * i.to_f32() / n.to_f32()).cos()) }
+    Sound {
+        out: Audio {
+            bands: [0.0f32; 64], bass: 0.0, mid: 0.0, treble: 0.0, level: 0.0, energy: 0.0, presence: 0.0, beat: 0.0,
+            kick: false, phase: 0.0, bpm: 0.0, beats: 0,
+        },
+        re: Vec.filled<f32>(n, 0.0), im: Vec.filled<f32>(n, 0.0), cos, sin, hann,
+        previous: Vec.filled<f32>(n / 2, 0.0),
+    }
+}
+
+/// The lowest frequency of band `i`, in hertz; `i = BANDS` gives the top of the last.
+pub fn band_edge(i: u64) -> f32 { 35.0 * (16000.0f32 / 35.0).pow(i.to_f32() / BANDS.to_f32()) }
+
+/// Reads one frame. `samples` is the last [`WINDOW`] mono samples, or empty where nothing plays; `rate` is their
+/// sample rate, `dt` the seconds since the last reading, and `time` the seconds since the start.
+pub fn Sound.hear(mut s: Sound, samples: [f32], rate: f32, dt: f32, time: f32) {
+    s.now += dt
+    let heard = samples.len() >= WINDOW && rate > 1000.0
+    let rms: f32 = 0.0
+    if heard {
+        let from = samples.len() - WINDOW
+        for i in 0..WINDOW {
+            let x = samples[from + i]
+            rms += x * x
+            s.re[i] = x * s.hann[i]
+            s.im[i] = 0.0
+        }
+        rms = (rms / WINDOW.to_f32()).sqrt()
+        s.fft()
+        // A sine of amplitude 1 reads 1 at its peak.
+        for i in 0..WINDOW / 2 {
+            s.re[i] = (s.re[i] * s.re[i] + s.im[i] * s.im[i]).sqrt() * (4.0 / WINDOW.to_f32())
+        }
+    } else {
+        for i in 0..WINDOW / 2 { s.re[i] = 0.0 }
+    }
+
+    let playing = rms > 0.0015
+    s.presence_hold = if playing { 0.6 } else { (s.presence_hold - dt).max(0.0) }
+    let want = if s.presence_hold > 0.0 { 1.0f32 } else { 0.0f32 }
+    s.out.presence = mix_f(s.out.presence, want, damp(if want > 0.5 { 4.0 } else { 0.8 }, dt))
+
+    s.bands(if heard { rate } else { 44100.0 }, dt, time)
+    s.loudness(rms, dt)
+    s.beats(if heard { rate } else { 44100.0 }, playing, dt)
+}
+
+/// The radix-2 transform of `re` and `im` in place.
+priv fn Sound.fft(mut s: Sound) {
+    let n = WINDOW
+    let j: u64 = 0
+    for i in 1..n {
+        let bit = n >> 1
+        while (j & bit) != 0 {
+            j ^= bit
+            bit >>= 1
+        }
+        j ^= bit
+        if i < j {
+            let a = s.re[i]
+            s.re[i] = s.re[j]
+            s.re[j] = a
+            let b = s.im[i]
+            s.im[i] = s.im[j]
+            s.im[j] = b
+        }
+    }
+    let len: u64 = 2
+    while len <= n {
+        let half = len / 2
+        let step = n / len
+        for start in 0..n / len {
+            let base = start * len
+            for k in 0..half {
+                let wr = s.cos[k * step]
+                let wi = s.sin[k * step]
+                let a = base + k
+                let b = a + half
+                let tr = s.re[b] * wr - s.im[b] * wi
+                let ti = s.re[b] * wi + s.im[b] * wr
+                s.re[b] = s.re[a] - tr
+                s.im[b] = s.im[a] - ti
+                s.re[a] += tr
+                s.im[a] += ti
+            }
+        }
+        len *= 2
+    }
+}
+
+/// The band levels, and the three ranges drawn from them.
+priv fn Sound.bands(mut s: Sound, rate: f32, dt: f32, time: f32) {
+    let bin = rate / WINDOW.to_f32()
+    let loudest: f32 = -120.0
+    let db = [-120.0f32; 64]
+    for b in 0..BANDS {
+        // A band narrower than a bin still covers one, so the low bands move.
+        let lo = band_edge(b) / bin
+        let hi = (band_edge(b + 1) / bin).max(lo + 1.0)
+        let power: f32 = 0.0
+        let i = lo.floor().to_u64()
+        while i.to_f32() < hi && i < WINDOW / 2 {
+            let cover = (hi.min(i.to_f32() + 1.0) - lo.max(i.to_f32())).clamp(0.0, 1.0)
+            power += s.re[i] * s.re[i] * cover
+            i += 1
+        }
+        let tilt = 3.0 * (band_edge(b) / 250.0).log2()
+        db[b] = 10.0 * (power + 1.0e-12).log10() + tilt
+        loudest = loudest.max(db[b])
+    }
+    // The gain jumps up to a louder sound and lets go slowly; the floor keeps a hiss from filling the picture.
+    s.peak_db = (s.peak_db - 5.0 * dt).max(loudest).max(-42.0)
+    let low: f32 = 0.0
+    let mid: f32 = 0.0
+    let high: f32 = 0.0
+    let lows: f32 = 0.0
+    let mids: f32 = 0.0
+    let highs: f32 = 0.0
+    for b in 0..BANDS {
+        let raw = sat((db[b] - s.peak_db + 40.0) / 40.0)
+        let live = raw * sat(raw * 0.5 + 0.55)
+        let fi = b.to_f32()
+        let idle = 0.13 + 0.09 * (time * 0.9 + fi * 0.19).sin() * (time * 0.37 - fi * 0.083).sin()
+            + 0.05 * (time * 0.23 + fi * 0.51).sin()
+        let target = mix_f(idle, live, s.out.presence)
+        let k = damp(if target > s.out.bands[b] { 38.0 } else { 7.0 }, dt)
+        s.out.bands[b] = mix_f(s.out.bands[b], target, k)
+        let v = s.out.bands[b]
+        if band_edge(b) < 200.0 {
+            low += v
+            lows += 1.0
+        } else if band_edge(b) < 2500.0 {
+            mid += v
+            mids += 1.0
+        } else {
+            high += v
+            highs += 1.0
+        }
+    }
+    s.out.bass = low / lows.max(1.0)
+    s.out.mid = mid / mids.max(1.0)
+    s.out.treble = high / highs.max(1.0)
+}
+
+priv fn Sound.loudness(mut s: Sound, rms: f32, dt: f32) {
+    let db = 20.0 * (rms + 1.0e-6).log10()
+    s.level_peak = (s.level_peak - 3.0 * dt).max(db).max(-36.0)
+    let live = sat((db - s.level_peak + 30.0) / 30.0)
+    let idle = 0.18 + 0.06 * (s.now * 0.8).sin()
+    let target = mix_f(idle, live, s.out.presence)
+    s.out.level = mix_f(s.out.level, target, damp(if target > s.out.level { 25.0 } else { 5.0 }, dt))
+    s.out.energy = mix_f(s.out.energy, s.out.level, damp(0.5, dt))
+}
+
+/// Onsets, the tempo they agree on, and the pulse the picture follows.
+priv fn Sound.beats(mut s: Sound, rate: f32, playing: bool, dt: f32) {
+    let bin = rate / WINDOW.to_f32()
+    let flux: f32 = 0.0
+    for i in 1..WINDOW / 2 {
+        let v = (1.0 + 60.0 * s.re[i]).ln()
+        let rise = (v - s.previous[i]).max(0.0)
+        s.previous[i] = v
+        flux += if i.to_f32() * bin < 180.0 { rise * 5.0 } else { rise * 0.4 }
+    }
+    let mean: f32 = 0.0
+    for f in s.history { mean += f }
+    mean /= 64.0
+    let spread: f32 = 0.0
+    for f in s.history { spread += (f - mean) * (f - mean) }
+    spread = (spread / 64.0).sqrt()
+    s.history[s.history_at] = flux
+    s.history_at = (s.history_at + 1) % 64
+    s.seen += 1
+
+    s.since_beat += dt
+    s.out.kick = false
+    let strong = playing && s.seen > 4 && flux > mean + 1.6 * spread && flux > mean * 1.4 + 4.0
+    if strong && s.since_beat >= 0.34 {
+        s.since_beat = 0.0
+        s.out.kick = true
+        s.out.beats += 1
+        s.note_onset()
+        if s.period > 0.0 {
+            let early = s.clock_phase - s.clock_phase.round()
+            if early.abs() < 0.3 { s.clock_phase -= early * 0.5 }
+        } else {
+            s.clock_phase = 0.0
+        }
+    }
+    // The pulse snaps to 1 and decays; `beat` follows it quickly but never in one step.
+    s.pulse = if s.out.kick { 1.0 } else { s.pulse * (1.0 - damp(5.5, dt)) }
+    s.out.beat = mix_f(s.out.beat, s.pulse, damp(if s.pulse > s.out.beat { 40.0 } else { 14.0 }, dt))
+    let period = if s.period > 0.0 { s.period } else { 2.0f32 }
+    s.clock_phase += dt / period
+    s.out.phase = fract_f(s.clock_phase + 1.0)
+}
+
+/// Records an onset and takes the tempo from the intervals between the recent ones, each folded into 70 to 180
+/// beats a minute.
+priv fn Sound.note_onset(mut s: Sound) {
+    for i in 0..15 { s.onsets[15 - i] = s.onsets[14 - i] }
+    s.onsets[0] = s.now
+    s.onset_count += 1
+    let gaps = [0.0f32; 48]
+    let n: u64 = 0
+    for i in 0..15 {
+        for j in 1..4 {
+            if i + j > 15 || n >= 48 { break }
+            let gap = s.onsets[i] - s.onsets[i + j]
+            if gap > 3.0 || gap <= 0.0 { continue }
+            for _ in 0..4 {
+                if gap > 0.857 { gap *= 0.5 }
+                if gap < 0.333 { gap *= 2.0 }
+            }
+            gaps[n] = gap
+            n += 1
+        }
+    }
+    if n < 3 { return }
+    let best: f32 = 0.0
+    let votes: u32 = 0
+    for i in 0..n {
+        let sum: f32 = 0.0
+        let count: u32 = 0
+        for k in 0..n {
+            if (gaps[k] - gaps[i]).abs() < gaps[i] * 0.07 {
+                sum += gaps[k]
+                count += 1
+            }
+        }
+        if count > votes {
+            votes = count
+            best = sum / count.to_f32()
+        }
+    }
+    if votes >= 3 {
+        s.period = if s.period > 0.0 && (best - s.period).abs() < s.period * 0.1 { mix_f(s.period, best, 0.3) } else { best }
+        s.out.bpm = 60.0 / s.period
+    }
+}

@@ -1,0 +1,265 @@
+/// What a scene draws in one frame, and what it sets up once.
+///
+/// A scene is a type implementing [`Stage`]. `make` builds its meshes, shaders, and world; `step` moves it; `draw`
+/// lists what is in the picture. The kit owns every pass.
+namespace moody
+
+/// What a scene is. `make` runs once, then every frame `step` and `draw`.
+pub trait Stage {
+    fn make(mut k: Setup) -> Self;
+    fn step(mut s: Self, mut w: World, t: Tick);
+    fn draw(s: Self, mut f: Frame);
+}
+
+/// What one step knows.
+@derive(Copy)
+pub struct Tick {
+    /// Seconds since the start, and since the last frame (at most 0.1).
+    pub time: f32
+    pub dt: f32
+    pub audio: Audio
+    pub input: Input
+    /// The drawing buffer's width over its height: below 1 is a phone held upright.
+    pub aspect: f32
+}
+
+/// The kinds of particles.
+@derive(Copy, Eq)
+pub enum Kind {
+    /// Drifting motes in a ball of `radius`; `speed` is how fast they rise.
+    Dust
+    /// Sparks thrown from a ball of `radius` on each beat.
+    Sparks
+    /// Embers circling in a ring of `radius`.
+    Orbit
+}
+
+/// A system of particles, drawn as added light.
+@derive(Copy)
+pub struct Particles {
+    pub kind: Kind = .Dust
+    /// At the highest tier; lower tiers draw a part.
+    pub count: u32 = 2000
+    pub center: Vec3 = .{}
+    pub radius: f32 = 2.0
+    pub color: Vec3 = .{ x: 1.0, y: 0.8, z: 0.6 }
+    pub intensity: f32 = 1.0
+    /// The size of one in world units.
+    pub size: f32 = 0.012
+    pub speed: f32 = 1.0
+    /// How far each is drawn out along its motion, 0 round.
+    pub stretch: f32 = 0.6
+    /// Fades where it comes within this distance of a surface.
+    pub softness: f32 = 0.15
+}
+
+/// One thing to draw.
+@derive(Copy)
+priv struct Item {
+    mesh: u32
+    material: Material
+    model: Mat4
+    /// Instances: 0 for a single draw, else the count of a swarm.
+    swarm: u32 = 0
+}
+
+/// Floats of one instance: the matrix, then the tint and glow.
+priv const INSTANCE_FLOATS: u64 = 20
+
+priv struct Batch {
+    mesh: u32
+    material: Material
+    capacity: u32
+    data: Vec<f32>
+    built: bool = false
+}
+
+priv struct MeshData {
+    mesh: Mesh
+    radius: f32
+}
+
+/// The scene's own GLSL.
+priv struct Shader {
+    vertex: str
+    fragment: str
+}
+
+/// What `make` builds the scene with.
+pub struct Setup {
+    pub world: World
+    /// A seed that differs from one visit to the next.
+    pub seed: u32
+    priv meshes: Vec<MeshData>
+    priv batches: Vec<Batch>
+    priv shaders: Vec<Shader>
+    priv passes: Vec<str>
+    priv environment: str = ""
+    priv sky: str = ""
+    priv ground: str = ""
+    priv grade: str = ""
+}
+
+/// Uploads a mesh.
+pub fn Setup.mesh(mut k: Setup, move m: Mesh) -> MeshId {
+    let radius = m.radius()
+    k.meshes.push(MeshData { mesh: m, radius })
+    MeshId { id: (k.meshes.len() - 1).to_u32() }
+}
+
+/// A shader of the scene's own: `vertex` defines `vec3 displace(vec3 p, vec3 n, vec2 uv, int id)` and `fragment`
+/// defines `void surface(inout Surface s)`; either may be empty.
+pub fn Setup.shader(mut k: Setup, vertex: str, fragment: str) -> ShaderId {
+    k.shaders.push(Shader { vertex: vertex.clone(), fragment: fragment.clone() })
+    ShaderId { id: k.shaders.len().to_u32() }
+}
+
+/// A group of up to `capacity` copies of a mesh drawn at once, each with its own transform, tint, and glow.
+pub fn Setup.batch(mut k: Setup, mesh: MeshId, material: Material, capacity: u32) -> BatchId {
+    k.batches.push(Batch { mesh: mesh.id, material, capacity,
+        data: Vec.with_capacity<f32>(capacity.to_u64() * INSTANCE_FLOATS) })
+    BatchId { id: (k.batches.len() - 1).to_u32() }
+}
+
+/// A full-screen pass of the scene's own, `vec4 shade(vec3 ro, vec3 rd, inout float dist)`, sorted against the
+/// meshes by the distance it sets.
+pub fn Setup.pass(mut k: Setup, glsl: str) -> PassId {
+    k.passes.push(glsl.clone())
+    PassId { id: (k.passes.len() - 1).to_u32() }
+}
+
+/// The environment that lights and reflects, `vec3 environment(vec3 dir)`: one of `GLSL_ENV_STUDIO`,
+/// `GLSL_ENV_SUNSET`, `GLSL_ENV_NIGHT`, `GLSL_ENV_OVERCAST`, or the scene's own.
+pub fn Setup.environment(mut k: Setup, glsl: str) { k.environment = glsl.clone() }
+
+/// A backdrop of the scene's own, `vec3 sky(vec3 dir)`, drawn every frame, so it may move.
+pub fn Setup.sky(mut k: Setup, glsl: str) { k.sky = glsl.clone() }
+
+/// The floor's hook, `void ground(vec3 p, inout vec3 color, inout float roughness, inout vec3 emission)`.
+pub fn Setup.ground(mut k: Setup, glsl: str) { k.ground = glsl.clone() }
+
+/// A last change of color, `vec3 grade(vec3 color, vec2 uv)`, on the tone-mapped linear picture.
+pub fn Setup.grade(mut k: Setup, glsl: str) { k.grade = glsl.clone() }
+
+/// The list of one frame.
+pub struct Frame {
+    pub time: f32
+    pub audio: Audio
+    /// The drawing buffer's width over its height.
+    pub aspect: f32
+    priv items: Vec<Item>
+    priv systems: Vec<Particles>
+    priv runs: Vec<(u32, Vec3)>
+    priv batches: Vec<Batch>
+}
+
+/// Draws a mesh once.
+pub fn Frame.draw(mut f: Frame, mesh: MeshId, material: Material, model: Mat4) {
+    f.items.push(Item { mesh: mesh.id, material, model })
+}
+
+/// Draws `count` copies of a mesh (fewer on low tiers) that the scene's vertex hook places by `id`.
+pub fn Frame.swarm(mut f: Frame, mesh: MeshId, material: Material, model: Mat4, count: u32) {
+    f.items.push(Item { mesh: mesh.id, material, model, swarm: std.num.max(count, 1u32) })
+}
+
+/// Runs a full-screen pass, with three numbers it reads as `u_param`.
+pub fn Frame.pass(mut f: Frame, id: PassId, param: Vec3) { f.runs.push((id.id, param)) }
+
+/// Adds a system of particles.
+pub fn Frame.particles(mut f: Frame, p: Particles) { f.systems.push(p) }
+
+/// Adds one instance to a batch this frame, with a tint multiplied into the material's color and emission and a
+/// `glow` that scales the emission. Instances beyond the batch's capacity are dropped. A batch starts each frame
+/// empty.
+pub fn Frame.instance(mut f: Frame, batch: BatchId, model: Mat4, tint: Vec3, glow: f32) {
+    let i = batch.id.to_u64()
+    if i >= f.batches.len() { return }
+    if f.batches[i].data.len() >= f.batches[i].capacity.to_u64() * INSTANCE_FLOATS { return }
+    for x in model.m { f.batches[i].data.push(x) }
+    f.batches[i].data.push(tint.x)
+    f.batches[i].data.push(tint.y)
+    f.batches[i].data.push(tint.z)
+    f.batches[i].data.push(glow)
+}
+
+/// Changes a batch's material from this frame on.
+pub fn Frame.style(mut f: Frame, batch: BatchId, material: Material) {
+    let i = batch.id.to_u64()
+    if i < f.batches.len() { f.batches[i].material = material }
+}
+
+/// Empties the frame's lists and keeps their room.
+priv fn Frame.clear(mut f: Frame) {
+    f.items.clear()
+    f.systems.clear()
+    f.runs.clear()
+    for i in 0..f.batches.len() { f.batches[i].data.clear() }
+}
+
+/// What a handle holds between calls.
+pub struct Runtime<S: std.Storable> {
+    state: S
+    setup: Setup
+    frame: Frame
+    sound: Sound
+    renderer: Renderer
+}
+
+/// Makes a scene and returns its handle.
+pub fn open<S: Stage + std.Storable>(seed: u32) -> u64 {
+    let k = Setup { world: World {}, seed, meshes: [], batches: [], shaders: [], passes: [] }
+    let state = Stage.make<S>(mut k)
+    let batches = std.mem.take(mut k.batches)
+    let frame = Frame { time: 0.0, audio: Sound.new().out, aspect: 1.0, items: [], systems: [], runs: [], batches }
+    std.hot.box_new<Runtime<S>>(Runtime<S> { state, setup: k, frame, sound: Sound.new(), renderer: Renderer.new() })
+}
+
+/// Advances the scene by the frame the host describes in `input`, draws it, and writes its commands into `out`.
+/// Returns the words written, or the room needed where `out` is too short.
+pub fn frame<S: Stage + std.Storable>(handle: u64, input: [f32], sound: [f32], mut out: [u32]) -> u32 {
+    if input.len() < 18 { return 0 }
+    let .Some(r) = std.hot.try_box_take<Runtime<S>>(handle) else { return 0 }
+    let time = input[0]
+    let dt = input[1].clamp(0.0, 0.1)
+    let width = std.num.max(input[2].to_u32(), 1u32)
+    let height = std.num.max(input[3].to_u32(), 1u32)
+    let tier = Tier.of(input[5].to_u32())
+    let pointer = Input { x: input[7], y: input[8], down: input[9] > 0.5, drag_x: input[10], drag_y: input[11],
+        wheel: input[12], coarse: input[13] > 0.5, reduced_motion: input[14] > 0.5 }
+    let aspect = width.to_f32() / height.to_f32()
+    if input[15] > 0.5 { r.sound.hear(sound, input[16], dt, time) } else { r.sound.hear([], 0.0, dt, time) }
+    let audio = r.sound.out
+    Stage.step<S>(mut r.state, mut r.setup.world, Tick { time, dt, audio, input: pointer, aspect })
+    r.setup.world.rig.advance(r.setup.world.camera, pointer, dt, time)
+    r.frame.clear()
+    r.frame.time = time
+    r.frame.audio = audio
+    r.frame.aspect = aspect
+    Stage.draw<S>(r.state, mut r.frame)
+    r.renderer.render(mut r.setup, r.frame, Screen { width, height, tier, time, dt })
+    let n = r.renderer.gl.copy_to(mut out)
+    let _ = std.hot.try_box_put<Runtime<S>>(handle, move r)
+    n
+}
+
+/// Writes the last frame's commands again, with no time passing.
+pub fn redraw<S: Stage + std.Storable>(handle: u64, mut out: [u32]) -> u32 {
+    let .Some(r) = std.hot.try_box_take<Runtime<S>>(handle) else { return 0 }
+    let n = r.renderer.gl.copy_to(mut out)
+    let _ = std.hot.try_box_put<Runtime<S>>(handle, move r)
+    n
+}
+
+/// Forgets everything on the GPU after a lost context, so the next frame uploads it again.
+pub fn restore<S: Stage + std.Storable>(handle: u64) -> u32 {
+    let .Some(r) = std.hot.try_box_take<Runtime<S>>(handle) else { return 0 }
+    r.renderer.lost()
+    let _ = std.hot.try_box_put<Runtime<S>>(handle, move r)
+    1
+}
+
+/// Frees the scene.
+pub fn close<S: Stage + std.Storable>(handle: u64) -> u32 {
+    if std.hot.try_box_take<Runtime<S>>(handle) is .Some(_) { 1 } else { 0 }
+}

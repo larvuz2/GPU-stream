@@ -1,0 +1,14 @@
+/// The tiers only ever add.
+namespace moody
+
+test "each tier costs at least what the one below it costs" {
+    for level in 1u32..4 {
+        let a = Tier.of(level - 1)
+        let b = Tier.of(level)
+        assert b.shadow_size >= a.shadow_size && b.samples >= a.samples && b.env_size >= a.env_size
+        assert b.bloom_levels >= a.bloom_levels && b.ao_taps >= a.ao_taps && b.reflection >= a.reflection
+        assert b.density >= a.density && b.steps >= a.steps
+    }
+    assert Tier.of(9).level == 3
+    assert Tier.of(0).count(3) >= 1 && Tier.of(0).count(0) == 0
+}
