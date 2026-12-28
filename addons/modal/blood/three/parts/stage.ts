@@ -142,6 +142,9 @@ export function studio(s: Stage3D, o: StudioOptions = {}): Lights {
         room.add(panel(o.rim ?? '#ffffff', 5, 10, 1.2, new THREE.Vector3(-2, 4, -9)));
         room.add(panel('#ffffff', 2.5, 8, 8, new THREE.Vector3(0, 11, -1)));
         room.add(panel('#ffd9b0', 0.8, 2, 7, new THREE.Vector3(9, 1, -4)));
+        // Two narrow strips, which read as softboxes along anything glossy.
+        room.add(panel(o.rim ?? '#ffffff', 9, 0.5, 10, new THREE.Vector3(8, 3, -2)));
+        room.add(panel(o.fill ?? '#ffffff', 7, 0.5, 10, new THREE.Vector3(-6, 3, 7)));
         return room;
     }, o.environment ?? 0.9);
     const key = sunLight(s, o.key ?? '#fff1e0', o.keyIntensity ?? 2.4, new THREE.Vector3(...(o.keyFrom ?? [4, 7, 4])), o.shadowArea ?? 6);
@@ -216,6 +219,43 @@ export interface GroundOptions {
     metalness?: number;
     /** How much of the scene it mirrors, 0 to 1. */
     reflect?: number;
+    /** How soft the mirrored picture is, as a part of its width. */
+    blur?: number;
+}
+
+const MIRROR = {
+    name: 'moody-mirror',
+    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uLook: { value: null } },
+    vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv; varying vec2 vLocal;
+void main() { vUv = textureMatrix * vec4(position, 1.0); vLocal = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 uLook; varying vec4 vUv; varying vec2 vLocal;
+void main() {
+    vec2 at = vUv.xy / vUv.w;
+    float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+    vec4 sum = vec4(0.0);
+    for (int i = 0; i < 24; i++) {
+        float a = turn + float(i) * 2.39996;
+        sum += texture2D(tDiffuse, at + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 24.0) * uLook.x);
+    }
+    gl_FragColor = vec4(min(sum.rgb / 24.0, vec3(4.0)), uLook.y * (1.0 - smoothstep(0.25, 1.0, length(vLocal) / uLook.z)));
+}`,
+};
+
+/** A soft mirror laid over a floor: the scene drawn again from below, blurred, and faded out toward the edge. */
+function mirror(s: Stage3D, y: number, radius: number, reflect: number, blur: number): void {
+    const made = new Reflector(new THREE.CircleGeometry(radius, 48), { textureWidth: 512, textureHeight: 512, multisample: 0, shader: MIRROR });
+    const material = made.material;
+    if (material instanceof THREE.ShaderMaterial) {
+        material.transparent = true;
+        material.depthWrite = false;
+        material.uniforms['uLook'] = { value: new THREE.Vector3(blur, reflect, radius) };
+    }
+    made.rotation.x = -Math.PI / 2;
+    made.position.y = y + 0.002;
+    made.renderOrder = 12;
+    s.scene.add(made);
+    s.onResize((w, h) => { made.getRenderTarget().setSize(Math.round(w / 2), Math.round(h / 2)); });
+    s.onTier((tier) => { made.visible = tier >= 2; });
 }
 
 /** A round floor that fades out at its edge, receives shadows, and may mirror. */
@@ -243,17 +283,7 @@ export function ground(s: Stage3D, o: GroundOptions = {}): THREE.Mesh {
     floor.renderOrder = 11;
     s.scene.add(floor);
     const reflect = o.reflect ?? 0;
-    if (reflect > 0) {
-        const mirror = new Reflector(new THREE.CircleGeometry(radius * 0.7, 48), { textureWidth: 512, textureHeight: 512, color: 0x808080, multisample: 0 });
-        mirror.rotation.x = -Math.PI / 2;
-        mirror.position.y = y - 0.002;
-        s.scene.add(mirror);
-        s.onResize((w, h) => { mirror.getRenderTarget().setSize(Math.round(w / 2), Math.round(h / 2)); });
-        s.onTier((tier) => {
-            mirror.visible = tier >= 2;
-            material.opacity = tier >= 2 ? 1 - reflect : 1;
-        });
-    }
+    if (reflect > 0) mirror(s, y, radius * 0.7, reflect, o.blur ?? 0.02);
     return floor;
 }
 

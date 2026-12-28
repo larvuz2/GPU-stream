@@ -35,7 +35,7 @@ export interface Look {
     /** Two or three colors mixed along `by`. */
     colors: readonly THREE.ColorRepresentation[];
     /** What picks the color: how fast it moves, or its age (a fixed random number where it lives for ever). */
-    by?: 'speed' | 'age';
+    by?: 'speed' | 'age' | 'around';
     /** The speed at which the last color is reached. */
     fast?: number;
     /** How far the shape is drawn out along its motion, per unit of speed, and at most. */
@@ -43,6 +43,11 @@ export interface Look {
     longest?: number;
     /** Light of its own, for the last color only, which bloom picks up. */
     glow?: number;
+    /**
+     * A light across the form as a whole, which gives a mass of small things a lit and a dark side: the ring the form
+     * is wound about (0 for a ball), the direction to the light, and how dark the far side is, 0 to 1.
+     */
+    form?: { ring: number; light: readonly [number, number, number]; depth: number };
 }
 
 const ROTATE = 'vec3 moodyTurn(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }\n';
@@ -139,10 +144,11 @@ export function drawParticles(
     const uniforms = {
         moodyA: { value: first }, moodyB: { value: colors[1] ?? first }, moodyC: { value: colors[2] ?? colors[1] ?? first },
         moodyShape: {
-            value: [look.fast ?? 4, look.stretch ?? 0.15, look.longest ?? 4, look.glow ?? 0, look.by === 'age' ? 1 : 0],
+            value: [look.fast ?? 4, look.stretch ?? 0.15, look.longest ?? 4, look.glow ?? 0, look.by === 'age' ? 1 : look.by === 'around' ? 2 : 0],
         },
+        moodyForm: { value: [look.form?.ring ?? 0, look.form?.depth ?? 0, ...(look.form?.light ?? [0, 1, 0])] },
     };
-    const head = `attribute vec4 iPlace; attribute vec4 iMove; uniform float moodyShape[5];
+    const head = `attribute vec4 iPlace; attribute vec4 iMove; uniform float moodyShape[5]; uniform float moodyForm[5];
 uniform vec3 moodyA; uniform vec3 moodyB; uniform vec3 moodyC; varying vec3 vMoody; varying float vMoodyHot;
 vec3 moodyAlong() { float s = length(iMove.xyz); return s > 1e-4 ? iMove.xyz / s : vec3(0.0, 1.0, 0.0); }
 float moodyLong() { return 1.0 + min(length(iMove.xyz) * moodyShape[1], moodyShape[2] - 1.0); }`;
@@ -151,9 +157,15 @@ float moodyLong() { return 1.0 + min(length(iMove.xyz) * moodyShape[1], moodySha
 transformed *= iPlace.w / sqrt(long_);
 transformed += a * dot(transformed, a) * (long_ - 1.0);
 transformed += iPlace.xyz;
-float t = moodyShape[4] > 0.5 ? iMove.w : clamp(length(iMove.xyz) / moodyShape[0] + (iMove.w - 0.5) * 0.25, 0.0, 1.0);
+float t = moodyShape[4] > 1.5 ? 0.5 - 0.5 * cos(atan(iPlace.z, iPlace.x) + (iMove.w - 0.5) * 0.3)
+    : moodyShape[4] > 0.5 ? iMove.w : clamp(length(iMove.xyz) / moodyShape[0] + (iMove.w - 0.5) * 0.25, 0.0, 1.0);
 vMoody = t < 0.5 ? mix(moodyA, moodyB, t * 2.0) : mix(moodyB, moodyC, t * 2.0 - 1.0);
-vMoodyHot = smoothstep(0.55, 1.0, t) * moodyShape[3]; }`;
+vMoodyHot = smoothstep(0.55, 1.0, t) * moodyShape[3];
+vec3 core = moodyForm[0] > 0.0 ? normalize(vec3(iPlace.x, 0.0, iPlace.z)) * moodyForm[0] : vec3(0.0);
+vec3 light = normalize(vec3(moodyForm[2], moodyForm[3], moodyForm[4]));
+float lit = mix(1.0 - moodyForm[1], 1.0, smoothstep(-0.6, 0.8, dot(normalize(iPlace.xyz - core), light)));
+vMoody *= lit;
+vMoodyHot *= lit * lit; }`;
     return {
         mesh: mesh(three, geometry, material, 'moody-particles', uniforms, { head, normal, position }, {
             head: 'varying vec3 vMoody; varying float vMoodyHot;',

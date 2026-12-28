@@ -18,8 +18,15 @@ import { glow, iridescent, metal } from './parts/materials.ts';
 import { contactShadow, ground, studio } from './parts/stage.ts';
 
 export default scene3d((s) => {
-    studio(s, { top: '#1d2233', bottom: '#05060a', shadowArea: 4 });
-    ground(s, { y: -1.6, color: '#08090d', roughness: 0.9, radius: 10 });
+    studio(s, { top: '#221c3a', bottom: '#07060d', key: '#ffd9b4', fill: '#45c8ff', rim: '#ff5fa2', shadowArea: 4 });
+    ground(s, { y: -1.6, color: '#0d0b16', roughness: 0.42, metalness: 0.35, radius: 11, reflect: 0.55, blur: 0.018 });
+    // Pools of colored light on the floor: warm under the core, rose behind, cyan to the side.
+    const pools: [THREE.ColorRepresentation, number, number, number][] = [['#ff8a3c', 0, -1, 0.3], ['#ff3f8e', -2.6, -0.9, -2.4], ['#2fc4ff', 2.8, -0.9, -0.8]];
+    for (const [color, x, y, z] of pools) {
+        const lamp = new THREE.PointLight(color, 7, 7, 2);
+        lamp.position.set(x, y, z);
+        s.scene.add(lamp);
+    }
     orbit(s, { fit: 2.3, elevation: 14, turn: 0.12, lift: 0.04 });
 
     const hero = new THREE.Group();

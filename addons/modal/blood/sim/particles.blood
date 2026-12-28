@@ -6,9 +6,11 @@
 ///
 /// A configuration is [`CONFIG`] numbers, by index: 0 capacity (fixed at open), 1 emission a second (0 starts all of
 /// them), 2 and 3 life in seconds from and to (0 lives forever), 4 shape (0 ball, 1 sphere shell, 2 disc, 3 box, 4
-/// ring), 5 to 7 size of the shape (5 the radius; for a ring 6 is the tube's), 8 to 10 its center, 11 speed at birth,
+/// ring, 5 braid), 5 to 7 size of the shape (5 the radius; for a ring or a braid 6 is the tube's, for a braid 7 is a
+/// strand's thickness), 8 to 10 its center, 11 speed at birth,
 /// 12 and 13 size from and to, 14 gravity, 15 drag, 16 swirl strength, 17 swirl scale, 18 swirl drift, 19 pull to the
-/// center, 20 pull to the shape's surface, 21 spin about the vertical axis, 22 to 24 wind, 25 pointer strength
+/// center, 20 pull to the shape's surface (a braid's particles each follow a point running along a strand), 21 spin about
+/// the vertical axis (a braid's flow, in radians around its ring a second), 22 to 24 wind, 25 pointer strength
 /// (negative pushes away), 26 pointer reach, 27 separation, 28 alignment, 29 cohesion, 30 neighbor reach, 31 speed
 /// limit, 32 fluid stiffness, 33 fluid rest density, 34 the floor's height (below -1000 none), 35 bounce, 36 how
 /// much sound drives it, 37 planar (1 keeps them on the floor, for a crowd).
@@ -83,6 +85,14 @@ pub fn Particles.configure(mut p: Particles, cfg: [f32]) {
 
 priv fn Particles.center(p: Particles) -> moody.Vec3 { moody.v3(p.cfg[8], p.cfg[9], p.cfg[10]) }
 
+/// A point of the braid: seven strands wound three times around a ring of radius `r` in a tube of radius `tube`,
+/// `u` radians along the ring on strand `k` (0 to 1 around the tube).
+priv fn braid(u: f32, k: f32, r: f32, tube: f32) -> moody.Vec3 {
+    let v = k * moody.TAU + u * 3.0
+    let out = r + v.cos() * tube
+    moody.v3(u.cos() * out, v.sin() * tube, u.sin() * out)
+}
+
 /// A point of the emitting shape.
 priv fn Particles.place(mut p: Particles) -> moody.Vec3 {
     let shape = p.cfg[4]
@@ -100,6 +110,9 @@ priv fn Particles.place(mut p: Particles) -> moody.Vec3 {
     } else if shape < 3.5 {
         let rz = p.cfg[7]
         c.add(moody.v3(p.rng.span(-rx, rx), p.rng.span(-ry, ry), p.rng.span(-rz, rz)))
+    } else if shape > 4.5 {
+        let k = (p.rng.next() * 7.0).floor() / 7.0
+        c.add(braid(p.rng.span(0.0, moody.TAU), k, rx, ry)).add(p.rng.ball().scale(p.cfg[7]))
     } else {
         let a = p.rng.span(0.0, moody.TAU)
         let t = p.rng.ball().scale(ry)
@@ -122,9 +135,9 @@ priv fn Particles.spawn(mut p: Particles, i: u64) {
     p.age[i] = 0.0
     let forever = p.cfg[3] <= 0.0
     p.life[i] = if forever { 0.0 } else { p.rng.span(p.cfg[2], p.cfg[3]).max(0.05) }
-    // Cubed, so most are small and a few are large.
+    // The fifth power: nearly all are fine dust and a few are large grains.
     let s = p.rng.next()
-    p.size[i] = moody.mix_f(p.cfg[12], p.cfg[13], s * s * s)
+    p.size[i] = moody.mix_f(p.cfg[12], p.cfg[13], s * s * s * s * s)
     p.tint[i] = p.rng.next()
 }
 
@@ -188,7 +201,16 @@ priv fn Particles.fields(mut p: Particles, o: Outside, swirl: Swirl, time: f32) 
         let d = at.sub(c)
         if center != 0.0 { a = a.sub(d.scale(center)) }
         if form != 0.0 {
-            if shape > 3.5 {
+            if shape > 4.5 {
+                // Each particle chases its own point of a strand, which runs around the ring.
+                let key = i.to_u32() * 3
+                let own = moody.v3(moody.hash01(key) - 0.5, moody.hash01(key + 1) - 0.5, moody.hash01(key + 2) - 0.5)
+                let strand = (moody.hash01(key + 7) * 7.0).floor() / 7.0
+                let u = p.tint[i] * moody.TAU + time * p.cfg[21]
+                // Cubed, so a strand has a dense cord and a thin dust around it.
+                let to = braid(u, strand, rx, p.cfg[6]).add(own.scale(own.dot(own) * p.cfg[7] * 8.0))
+                a = a.sub(d.sub(to).scale(form))
+            } else if shape > 3.5 {
                 let flat = (d.x * d.x + d.z * d.z).sqrt().max(1.0e-4)
                 let on = moody.v3(d.x / flat * rx, 0.0, d.z / flat * rx)
                 let off = d.sub(on)
@@ -199,7 +221,7 @@ priv fn Particles.fields(mut p: Particles, o: Outside, swirl: Swirl, time: f32) 
                 a = a.sub(d.scale((l - rx) / l * form))
             }
         }
-        if spin != 0.0 {
+        if spin != 0.0 && shape < 4.5 {
             let flat = (d.x * d.x + d.z * d.z).sqrt() + 0.6
             a = a.add(moody.v3(0.0 - d.z, 0.0, d.x).scale(spin / flat))
         }

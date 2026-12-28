@@ -46,7 +46,7 @@ export interface ParticleOptions {
     rate?: number;
     /** Seconds each lives, from and to; `[0, 0]` for ever. */
     life?: readonly [number, number];
-    shape?: 'ball' | 'shell' | 'disc' | 'box' | 'ring';
+    shape?: 'ball' | 'shell' | 'disc' | 'box' | 'ring' | 'braid';
     /** The shape's size: a radius (and, for a ring, the tube's; for a box, three half sizes). */
     size?: number | readonly [number, number] | Vec;
     center?: Vec;
@@ -248,7 +248,7 @@ function fields(length: number, entries: [number, number | undefined][]): number
     return out;
 }
 
-const SHAPES = { ball: 0, shell: 1, disc: 2, box: 3, ring: 4 } as const;
+const SHAPES = { ball: 0, shell: 1, disc: 2, box: 3, ring: 4, braid: 5 } as const;
 const PINS = { corners: 0, top: 1, none: 2, left: 3 } as const;
 
 function isList(value: number | readonly number[]): value is readonly number[] {
