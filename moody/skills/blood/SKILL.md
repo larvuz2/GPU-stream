@@ -36,7 +36,7 @@ and say in a line that Blood the language is there if they meant it.
 | Kind | Choose it when | Start from |
 |---|---|---|
 | A Blood scene: Blood draws and moves everything | one striking visual made of light, form, and shaders, or a visual that moves to sound | `pulse` (moves to sound), `product` (an object on a stage), `landscape` |
-| Three.js with Blood: Three.js draws, a Blood module simulates | they name Three.js with Blood, or the piece needs what Three.js brings (models, 3D text, a product with hotspots or switches, a walk, a scroll story, many combined parts) or heavy simulation | `three` (the base for any 3D web experience); finished examples `three-particles`, `three-physics`, `three-product` |
+| Three.js with Blood: Three.js draws, a Blood module simulates | they name Three.js with Blood, or the piece needs what Three.js brings (models, 3D text, a product with hotspots or switches, a walk, a scroll story, many combined parts) or heavy simulation | `three`, the base for any 3D web experience, or the finished example nearest the request among the other templates named `three-` something (`ls /opt/moody-blood/templates`) |
 
 Three.js asked for without Blood is not this skill's. For the second kind, read
 `/opt/moody-blood/three/GUIDE.md` on the workspace first: the table that opens it says which parts
@@ -47,11 +47,11 @@ to combine. Say nothing about how fast it is beyond what that guide's measuremen
 | | What it is | For |
 |---|---|---|
 | The artifact | one page of at most 1 MiB, its files inside it | a preview, or a small piece |
-| A site (Three.js kind) | `moody-blood build NAME --site` writes a folder: `index.html`, the WebAssembly, and the assets, with no size limit | large models, many levels, or an address of its own |
+| A site (Three.js kind) | `moody-blood build NAME --site` writes `scenes/NAME/site/`: `index.html`, the script, the WebAssembly, the assets, and a `_headers` file saying what a server should send, with no size limit | large models, many levels, or an address of its own |
 
 A site goes to a real host, the person's own; Moody does not serve it. Keep its source in the
 project's linked GitHub repository with `github_save`, which writes text files only, so the
-WebAssembly, models, and other binary files of a build do not go that way. Hand over the built
+WebAssembly, models, and other binary files of a build do not go that way. Hand over that
 folder as one zip file kept with `library_keep`, for the person to put on their host.
 
 Adding Blood to a Three.js game that exists follows the page about that in
@@ -77,14 +77,17 @@ question is about in the reply before it, and recommend with `recommended`.
 Every command runs with `workspace`, from the project's folder. `NAME` is lowercase letters, digits,
 and hyphens, and is also the artifact's `name`.
 
-1. `moody-blood new NAME --from TEMPLATE` makes `scenes/NAME/` with its own copy of the kit.
-2. Rewrite `scenes/NAME/scene/scene.blood` and `scenes/NAME/scene.json` (title, background, sound).
-   The kit's guide, `/opt/moody-blood/kit/GUIDE.md`, gives the calls.
-3. `moody-blood check NAME` compiles without building. Fix what it prints, each with its file and
-   line. Blood is young and may not read as the language you expect: `blood guide` and `blood show`
+1. `moody-blood new NAME --from TEMPLATE` makes `scenes/NAME/` with its own copy of what it builds on.
+2. Rewrite what is in the picture and `scenes/NAME/scene.json` (title, background, sound): a Blood
+   scene's `scene/scene.blood`, or a Three.js one's `scene.ts` and `scene/*.blood`. The kind's guide
+   (`/opt/moody-blood/kit/GUIDE.md`, or `three/GUIDE.md`) gives the calls.
+3. `moody-blood check NAME` compiles, lints, and runs the scene's tests without building. Fix what
+   it prints, each with its file and line. Blood is young and may not read as the language you expect: `blood guide` and `blood show`
    on the workspace answer for the pinned version.
-4. `moody-blood build NAME` writes `scenes/NAME/dist/index.html`.
-5. `moody-blood look NAME` plays the page in Chrome and writes pictures. Show them to yourself with
+4. `moody-blood build NAME` writes `scenes/NAME/dist/index.html` and prints its size.
+5. `moody-blood look NAME` builds, plays the page in Chrome at 1 and 3 seconds (`--at 2,8` for
+   others) on a wide screen and a phone, with a test beat for sound, and writes the pictures to
+   `scenes/NAME/dist/look/` (`landscape-1s.png`, `phone-1s.png`, and so on). Show them to yourself with
    `preview` (`engine_id: "workspace"`, `look: true`) and judge them: composition, light, scale,
    edges, the phone view, and any error it printed.
 6. `artifact` with `title`, `path: "scenes/NAME/dist/index.html"`, `name: "NAME"`, and, for a sound
@@ -98,7 +101,7 @@ says. On the page the visitor presses play (a browser starts no sound by itself)
 of their own on it, and drags to look around.
 
 Phones: a Blood scene's page starts a phone at a lower quality and measures its way from there, and a scene looks
-like itself at every level. It needs WebGL2, and Safari 16 or later. A page that is hidden or off
+like itself at every level. It needs WebGL2, and Safari 16.4 or later. A page that is hidden or off
 screen draws nothing.
 
 ## Taste

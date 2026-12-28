@@ -255,6 +255,7 @@ def test_the_blood_compiler_is_pinned_once_by_version_and_checksum_and_checked_b
     assert script.index("sha256sum -c") < script.index("tar -xzf"), "the checksum is checked before anything is unpacked"
     version = pins[0].split()[0]
     assert version not in script, "the version is read from the lock"
+    assert f"TOOLCHAIN = '{version}';" in (folder / "cli" / "compiler.ts").read_text(), "new scenes pin the installed release"
     for manifest in folder.rglob("workspace.blood"):
         assert "toolchain" not in manifest.read_text() or version in manifest.read_text(), f"{manifest} pins another compiler"
 

@@ -11572,7 +11572,7 @@ def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_
     assert {"workspace", "preview", "artifact", "ask_user", "engine_import", "library_keep"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
     assert '`path: "scenes/NAME/dist/index.html"`' in blood.body
-    for kind in ("`three` (the base", "three-particles", "three-physics", "three-product", "/opt/moody-blood/kit/GUIDE.md", "/opt/moody-blood/three/GUIDE.md"):
+    for kind in ("`three`, the base", "named `three-`", "/opt/moody-blood/kit/GUIDE.md", "/opt/moody-blood/three/GUIDE.md"):
         assert kind in text, kind
     assert set(toolbox.SKILLS["blood"]) == {
         "artifact", "preview", "library_keep", "engine_import", "generate_audio", "github_read", "github_save",
@@ -11582,6 +11582,9 @@ def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_
     if templates.is_dir():
         named = set(re.findall(r"`(pulse|product|landscape|three(?:-[a-z]+)?)`", blood.body))
         assert named <= {path.name for path in templates.iterdir()}, "the skill names only templates the kit has"
+        for kind in ("kit", "three"):
+            folder = templates.parent / kind
+            assert not folder.is_dir() or (folder / "GUIDE.md").is_file(), f"the skill points at {kind}/GUIDE.md"
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 

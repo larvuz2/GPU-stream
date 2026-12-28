@@ -32,7 +32,7 @@ PROVENANCE="/opt/cutroom/provenance.txt"
 # The oldest Clang Blood builds with
 CLANG=16
 # The templates `prove` builds, one of each kind of scene
-SCENES="pulse"
+SCENES="pulse three"
 
 fail() {
   echo "blood: $*" >&2

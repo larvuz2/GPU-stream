@@ -18,12 +18,26 @@ For Three.js with Blood, read `/opt/moody-blood/three/GUIDE.md` instead.
 
 ## A scene's folder
 
+A Blood scene:
+
 ```text
 scenes/NAME/
   scene/scene.blood    what is in the picture: the part you write
-  scene.json           {title, background, sound: {media?: name}, poster_at: seconds}
+  scene.json           {title, background, sound?: {media?: name}}
   kit/                 the scene's copy of the kit; leave it as it is
   dist/index.html      what build writes: the page to publish
+  dist/look/           the pictures look writes
+```
+
+A Three.js with Blood scene has the same `scene.json`, `dist/`, and:
+
+```text
+scenes/NAME/
+  scene.ts             what Three.js draws
+  scene/*.blood        what Blood simulates
+  parts/, sim/         the scene's copies of the parts and the simulation library
+  assets/              its models and textures, where it has any
+  site/                what build --site writes
 ```
 
 ## A sound from the library
