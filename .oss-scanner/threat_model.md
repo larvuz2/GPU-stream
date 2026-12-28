@@ -604,6 +604,15 @@
   from the skill's `kit.md` (`with_world_kit`, `addons/modal/skills/world_kit.py`), root's and read-only; the agent
   copies it into the project and runs it as any of the account's commands, and its build reads `three` and `esbuild`
   from the same pinned lock.
+- WebAssembly in an artifact (`genui.artifact_frame_policy`, `policy` in `moody/web/src/studio/ui/sandbox.ts`): a
+  published page, alone among what the agent makes, has `'wasm-unsafe-eval'` in `script-src`. Its inline script
+  already runs there, in an opaque origin with no network, so compiling bytes it carries reaches nothing that script
+  could not; `eval` stays refused, and a card's and a game's frames compile nothing. A Blood scene (`blood` skill) is
+  such a page: the workspace's image (`with_blood`) holds the Blood compiler at the release `addons/modal/blood/blood.lock`
+  pins by version and SHA-256, checked before it is unpacked, the distribution's Clang and LLD, and Moody's kit at
+  `/opt/moody-blood`, all root's and read-only. A scene is source the model writes, which what it read can steer:
+  compiling it runs as any of the account's commands on their workspace does, with their reach and no more, and the
+  page it makes runs only in the artifact frame.
 - Blender on the workspace (`addons/modal/blender`, in the Cut Room's image through `with_blender_tools`) runs
   Python that may be anyone's: a script the person attached or pasted is run as written by
   `selkies-modal-blender-tool run`, on the person's own workspace, with the reach of any command of theirs there, the
