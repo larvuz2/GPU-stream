@@ -1,0 +1,496 @@
+/// The shaders of a surface: the standard material, its shadow and contact passes, the sky, and the floor.
+///
+/// A scene's own GLSL joins at two points. The vertex hook is `vec3 displace(vec3 p, vec3 n, vec2 uv, int id)`, in
+/// the mesh's own space; the kit calls it three times a vertex and takes the normal from the three results, so a
+/// displaced surface is lit as the shape it became. The fragment hook is `void surface(inout Surface s)`.
+namespace moody
+
+/// The vertex stage of a surface and of its depth passes.
+pub const GLSL_SURFACE_VS: str = """
+    in vec3 a_position;
+    in vec3 a_normal;
+    in vec4 a_tangent;
+    in vec2 a_uv;
+    #ifdef INSTANCED
+    in vec4 i_col0;
+    in vec4 i_col1;
+    in vec4 i_col2;
+    in vec4 i_col3;
+    in vec4 i_color;
+    #else
+    uniform mat4 u_model;
+    #endif
+    uniform vec4 u_mat[7];
+    #ifdef DEPTH_PASS
+    uniform mat4 u_depth_vp;
+    uniform vec4 u_depth_range; /* floor height, contact height, 0, 0 */
+    #endif
+    out vec3 v_world;
+    out vec3 v_normal;
+    out vec3 v_tangent;
+    out vec3 v_local;
+    out vec2 v_uv;
+    out vec4 v_color;
+    flat out int v_id;
+    vec3 param() { return u_mat[5].xyz; }
+    """
+
+/// The body of the vertex stage, after the scene's hook.
+pub const GLSL_SURFACE_VS_MAIN: str = """
+    void main() {
+        vec3 p = a_position;
+        vec3 n = a_normal;
+        vec3 t = a_tangent.xyz;
+        v_id = gl_InstanceID;
+        v_local = a_position;
+        v_uv = a_uv;
+    #ifdef DISPLACED
+        vec3 b = cross(n, t);
+        float e = max(u_mat[6].w, 0.002);
+        vec3 p0 = displace(p, n, a_uv, gl_InstanceID);
+        vec3 p1 = displace(p + t * e, safe_normalize(n), a_uv, gl_InstanceID);
+        vec3 p2 = displace(p + b * e, safe_normalize(n), a_uv, gl_InstanceID);
+        vec3 moved = cross(p1 - p0, p2 - p0);
+        n = dot(moved, moved) > 1e-18 ? normalize(moved) : n;
+        t = safe_normalize(p1 - p0);
+        p = p0;
+    #endif
+    #ifdef INSTANCED
+        mat4 model = mat4(i_col0, i_col1, i_col2, i_col3);
+        v_color = i_color;
+    #else
+        mat4 model = u_model;
+        v_color = vec4(1.0);
+    #endif
+        vec4 world = model * vec4(p, 1.0);
+        mat3 m = mat3(model);
+        /* The inverse transpose for a matrix of orthogonal columns, which every transform of the kit is. */
+        vec3 s = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]));
+        v_normal = m * (n / max(s, vec3(1e-8)));
+        v_tangent = m * t;
+        v_world = world.xyz;
+    #ifdef DEPTH_PASS
+        gl_Position = u_depth_vp * world;
+    #else
+        gl_Position = u_view_proj * world;
+    #endif
+    }
+    """
+
+/// The shadow map's fragment stage, and the contact map's, which keeps how close to the floor the surface is.
+pub const GLSL_DEPTH_FS: str = """
+    in vec3 v_world;
+    uniform vec4 u_depth_range;
+    out vec4 o_color;
+    void main() {
+        float h = u_depth_range.y > 0.0 ? sat((v_world.y - u_depth_range.x) / u_depth_range.y) : 1.0;
+        o_color = vec4(sq(1.0 - h), 0.0, 0.0, 1.0);
+    }
+    """
+
+/// The lighting every lit surface shares: the environment, the shadowed key light, and the point lights.
+pub const GLSL_LIGHT: str = """
+    uniform samplerCube u_env_map;
+    uniform samplerCube u_irradiance;
+    uniform sampler2D u_brdf;
+    uniform sampler2DShadow u_shadow;
+
+    vec3 env_light(vec3 dir, float roughness) {
+        return textureLod(u_env_map, rot_y(dir, u_env.x), roughness * u_env.w).rgb * u_env.y;
+    }
+    vec3 env_diffuse(vec3 n) { return texture(u_irradiance, rot_y(n, u_env.x)).rgb * u_env.y; }
+
+    float shadow_at(vec3 world, vec3 n, float receive) {
+        if (receive <= 0.0 || u_key_dir.w <= 0.0) return 1.0;
+        float texel = 1.0 / float(textureSize(u_shadow, 0).x);
+        float nl = dot(n, u_key_dir.xyz);
+        /* Offsetting along the normal hides acne without detaching the shadow from its caster. */
+        vec4 q = u_shadow_mat * vec4(world + n * (u_fog.w * (2.0 - sat(nl))), 1.0);
+        vec3 p = q.xyz / q.w * 0.5 + 0.5;
+        if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) return 1.0;
+        float spin = ign(gl_FragCoord.xy) * TAU;
+        float spread = max(u_key_color.w, 1.0) * texel * float(textureSize(u_shadow, 0).x) / 1024.0;
+        int taps = u_quality.y < 0.5 ? 4 : (u_quality.y < 1.5 ? 8 : 16);
+        float sum = 0.0;
+        for (int i = 0; i < 16; i++) {
+            if (i >= taps) break;
+            float r = sqrt((float(i) + 0.5) / float(taps)) * spread;
+            float a = float(i) * 2.39996 + spin;
+            sum += texture(u_shadow, vec3(p.xy + vec2(cos(a), sin(a)) * r, p.z - 0.0004));
+        }
+        return mix(1.0, sum / float(taps), receive);
+    }
+
+    float d_ggx(float nh, float a) {
+        float a2 = a * a;
+        float f = (nh * a2 - nh) * nh + 1.0;
+        return a2 / max(PI * f * f, 1e-7);
+    }
+    float v_smith(float nv, float nl, float a) {
+        float a2 = a * a;
+        float gv = nl * sqrt(nv * nv * (1.0 - a2) + a2);
+        float gl = nv * sqrt(nl * nl * (1.0 - a2) + a2);
+        return 0.5 / max(gv + gl, 1e-6);
+    }
+    vec3 f_schlick(float vh, vec3 f0) { return f0 + (1.0 - f0) * pow(1.0 - vh, 5.0); }
+    float v_aniso(float at, float ab, float tv, float bv, float tl, float bl, float nv, float nl) {
+        float gv = nl * length(vec3(at * tv, ab * bv, nv));
+        float gl = nv * length(vec3(at * tl, ab * bl, nl));
+        return 0.5 / max(gv + gl, 1e-6);
+    }
+    float d_aniso(float nh, float th, float bh, float at, float ab) {
+        float a2 = at * ab;
+        vec3 f = vec3(ab * th, at * bh, a2 * nh);
+        float b2 = a2 / max(dot(f, f), 1e-9);
+        return a2 * b2 * b2 / PI;
+    }
+
+    /* The colors of a film `thickness` nanometers thick: the phase between the two reflections at three
+       wavelengths. */
+    vec3 thin_film(float cos_i, float thickness) {
+        float cos_t = sqrt(max(1.0 - (1.0 - cos_i * cos_i) / (1.45 * 1.45), 0.0));
+        vec3 phase = 4.0 * PI * 1.45 * thickness * cos_t / vec3(650.0, 540.0, 450.0);
+        return 0.5 - 0.5 * cos(phase);
+    }
+    """
+
+/// The inputs of the fragment stage and the description of a point of a surface, which the fragment hook may
+/// change.
+pub const GLSL_SURFACE_TYPES: str = """
+    in vec3 v_world;
+    in vec3 v_normal;
+    in vec3 v_tangent;
+    in vec3 v_local;
+    in vec2 v_uv;
+    in vec4 v_color;
+    flat in int v_id;
+    uniform vec4 u_mat[7];
+
+    struct Surface {
+        vec3 base;                  /* linear color */
+        float alpha;
+        float metallic;
+        float roughness;
+        vec3 normal;                /* world, unit */
+        vec3 tangent;               /* world, unit: the brushing direction of anisotropy */
+        vec3 emission;              /* linear, may exceed 1 */
+        float clearcoat;
+        float clearcoat_roughness;
+        float anisotropy;           /* -1 to 1 */
+        float sheen;
+        float iridescence;          /* 0 to 1 */
+        float film;                 /* thickness in nanometers */
+        float transmission;         /* 0 opaque, 1 glass */
+        float ior;
+        float thickness;            /* of glass, world units */
+        float ao;                   /* occlusion of ambient light, 1 open */
+    };
+
+    vec3 param() { return u_mat[5].xyz; }
+    """
+
+/// The standard material, after the scene's hook.
+pub const GLSL_SURFACE_FS_MAIN: str = """
+    uniform sampler2D u_behind;
+    out vec4 o_color;
+    void main() {
+        if (u_quality.w > 0.5 && v_world.y < u_floor.x - 0.001) discard;
+        vec3 geom = safe_normalize(v_normal);
+        vec3 view = safe_normalize(u_eye.xyz - v_world);
+        if (dot(geom, view) < 0.0 && !gl_FrontFacing) geom = -geom;
+
+        Surface s;
+        s.base = u_mat[0].rgb * v_color.rgb;
+        s.alpha = u_mat[0].a;
+        s.metallic = u_mat[1].x;
+        s.roughness = u_mat[1].y;
+        s.clearcoat = u_mat[1].z;
+        s.clearcoat_roughness = u_mat[1].w;
+        s.sheen = u_mat[2].x;
+        s.anisotropy = u_mat[2].y;
+        s.iridescence = u_mat[2].z;
+        s.film = u_mat[2].w;
+        s.emission = u_mat[3].rgb * v_color.rgb * v_color.a;
+        s.transmission = u_mat[3].w;
+        s.ior = u_mat[4].x;
+        s.thickness = u_mat[4].y;
+        s.ao = 1.0;
+        s.normal = geom;
+        s.tangent = safe_normalize(v_tangent - geom * dot(v_tangent, geom));
+    #ifdef SURFACE
+        surface(s);
+    #endif
+        vec3 n = safe_normalize(s.normal);
+        float nv = clamp(abs(dot(n, view)), 1e-3, 1.0);
+
+        /* Highlights on fine curvature would shimmer: the spread of the normal across the pixel adds roughness. */
+        vec3 dx = dFdx(geom), dy = dFdy(geom);
+        float variance = min(0.5 * (dot(dx, dx) + dot(dy, dy)), 0.18);
+        float rough = sqrt(sat(s.roughness * s.roughness + variance));
+        rough = clamp(rough, 0.035, 1.0);
+        float a = rough * rough;
+
+        vec3 f0 = mix(vec3(sq((s.ior - 1.0) / (s.ior + 1.0))), s.base, s.metallic);
+        if (s.iridescence > 0.0) {
+            vec3 film = thin_film(nv, s.film);
+            f0 = mix(f0, mix(film * 0.9, film * (0.35 + 0.65 * s.base), s.metallic), s.iridescence);
+        }
+        vec3 diffuse = s.base * (1.0 - s.metallic);
+
+        vec3 t = safe_normalize(s.tangent - n * dot(s.tangent, n));
+        vec3 bt = cross(n, t);
+        vec3 r = reflect(-view, n);
+        if (abs(s.anisotropy) > 0.001) {
+            vec3 axis = s.anisotropy >= 0.0 ? bt : t;
+            vec3 bent = cross(cross(axis, view), axis);
+            vec3 an = safe_normalize(mix(n, bent, abs(s.anisotropy) * (1.0 - sq(1.0 - rough * 3.0 * 0.5))));
+            r = reflect(-view, an);
+        }
+        r = safe_normalize(mix(r, n, a * a));
+        /* A reflection that would pass under the surface sees the surface itself. */
+        float horizon = sat(1.0 + 1.3 * dot(r, geom));
+
+        vec2 dfg = texture(u_brdf, vec2(nv, rough)).rg;
+        float ess = max(dfg.x + dfg.y, 1e-3);
+        vec3 fss = f0 * dfg.x + dfg.y;
+        vec3 favg = f0 + (1.0 - f0) / 21.0;
+        vec3 fms = fss * favg / (1.0 - favg * (1.0 - ess));
+        vec3 radiance = env_light(r, rough) * horizon * horizon;
+        vec3 irradiance = env_diffuse(n);
+        vec3 spec_ibl = fss * radiance + fms * (1.0 - ess) * irradiance;
+        vec3 diff_ibl = diffuse * (1.0 - fss - fms * (1.0 - ess)) * irradiance;
+        /* Hollows are darker to the sky and keep less of the rim's reflection. */
+        spec_ibl *= sat(pow(nv + s.ao, exp2(-16.0 * rough - 1.0)) - 1.0 + s.ao);
+
+        vec3 direct_diff = vec3(0.0);
+        vec3 direct_spec = vec3(0.0);
+        float shadow = shadow_at(v_world, geom, u_mat[4].z);
+        for (int i = -1; i < 4; i++) {
+            vec3 l;
+            vec3 radiant;
+            float size = 0.0;
+            if (i < 0) {
+                l = u_key_dir.xyz;
+                radiant = u_key_color.rgb * u_key_dir.w * shadow;
+                size = 0.02 * u_key_color.w;
+            } else {
+                if (u_point_pos[i].w <= 0.0) continue;
+                vec3 to = u_point_pos[i].xyz - v_world;
+                float d2 = max(dot(to, to), 1e-4);
+                l = to * inversesqrt(d2);
+                float window = sq(sat(1.0 - sq(d2 / sq(u_point_pos[i].w))));
+                radiant = u_point_color[i].rgb * window / (d2 + 0.05);
+                size = 0.08;
+            }
+            float nl = dot(n, l);
+            if (nl <= 0.0) continue;
+            vec3 h = safe_normalize(view + l);
+            float nh = sat(dot(n, h));
+            float vh = sat(dot(view, h));
+            float al = sat(a + size * 0.5);
+            vec3 fr = f_schlick(vh, f0);
+            if (s.iridescence > 0.0) fr = mix(fr, f0, s.iridescence);
+            float dv;
+            if (abs(s.anisotropy) > 0.001) {
+                float at = max(al * (1.0 + s.anisotropy), 0.002);
+                float ab = max(al * (1.0 - s.anisotropy), 0.002);
+                dv = d_aniso(nh, dot(t, h), dot(bt, h), at, ab)
+                    * v_aniso(at, ab, dot(t, view), dot(bt, view), dot(t, l), dot(bt, l), nv, nl);
+            } else {
+                dv = d_ggx(nh, al) * v_smith(nv, nl, al);
+            }
+            direct_spec += radiant * nl * dv * fr * (1.0 + f0 * (1.0 / ess - 1.0));
+            direct_diff += radiant * nl * diffuse * (1.0 - fr) / PI;
+        }
+
+        vec3 ambient_scale = vec3(s.ao);
+        vec3 color;
+        if (s.transmission > 0.0) {
+            /* Glass: the scene behind, seen along the refracted ray and blurred by the roughness. */
+            vec3 behind = vec3(0.0);
+            float levels = float(textureSize(u_behind, 0).x);
+            float lod = log2(levels) * rough * sat(s.ior * 2.0 - 2.0) * 0.75;
+            for (int c = 0; c < 3; c++) {
+                float ior = s.ior + (float(c) - 1.0) * 0.012 * (s.ior - 1.0) * 2.0;
+                vec3 ray = refract(-view, n, 1.0 / ior);
+                vec3 exit = v_world + ray * s.thickness;
+                vec4 clip = u_view_proj * vec4(exit, 1.0);
+                vec2 uv = clip.xy / max(clip.w, 1e-4) * 0.5 + 0.5;
+                vec3 seen = textureLod(u_behind, clamp(uv, 0.002, 0.998), lod).rgb;
+                if (c == 0) behind.r = seen.r;
+                else if (c == 1) behind.g = seen.g;
+                else behind.b = seen.b;
+            }
+            vec3 absorb = exp(-(1.0 - s.base) * (1.0 - s.base) * s.thickness * 3.0);
+            vec3 through = behind * absorb * (1.0 - fss);
+            color = mix(diff_ibl * ambient_scale + direct_diff, through, s.transmission);
+            color += spec_ibl + direct_spec;
+        } else {
+            color = diff_ibl * ambient_scale + direct_diff + spec_ibl + direct_spec;
+        }
+
+        if (s.sheen > 0.0) {
+            float rim = pow(1.0 - nv, 3.0);
+            color += s.sheen * mix(s.base, vec3(1.0), 0.35) * (irradiance * rim
+                + u_key_color.rgb * u_key_dir.w * shadow * rim * sat(dot(n, u_key_dir.xyz) * 0.5 + 0.5) / PI);
+        }
+        if (s.clearcoat > 0.0) {
+            float cv = clamp(abs(dot(geom, view)), 1e-3, 1.0);
+            float cr = clamp(sqrt(sq(s.clearcoat_roughness) + variance), 0.03, 1.0);
+            float fc = (0.04 + 0.96 * pow(1.0 - cv, 5.0)) * s.clearcoat;
+            vec3 rr = reflect(-view, geom);
+            vec3 coat = env_light(rr, cr) * fc;
+            vec3 l = u_key_dir.xyz;
+            float nl = sat(dot(geom, l));
+            vec3 h = safe_normalize(view + l);
+            coat += u_key_color.rgb * u_key_dir.w * shadow * nl * d_ggx(sat(dot(geom, h)), cr * cr + 0.004)
+                * v_smith(cv, max(nl, 1e-3), cr * cr) * fc;
+            color = color * (1.0 - fc) + coat;
+        }
+        color += s.emission;
+        float dist = length(u_eye.xyz - v_world);
+        float fog = 1.0 - exp(-sq(dist * u_fog.x));
+        color = mix(color, u_bg_bottom.rgb, fog);
+        o_color = vec4(min(color, vec3(200.0)), s.alpha);
+    }
+    """
+
+/// What is behind everything. A scene's own `vec3 sky(vec3 dir)` takes its place where it is given.
+pub const GLSL_BACKDROP: str = """
+    vec3 backdrop(vec3 dir) {
+        vec3 c;
+    #ifdef CUSTOM_SKY
+        c = sky(dir);
+    #else
+        if (u_env.z > 0.5) {
+            c = textureLod(u_env_map, rot_y(dir, u_env.x), u_bg_top.a * u_env.w).rgb * u_env.y;
+        } else {
+            c = mix(u_bg_bottom.rgb, u_bg_top.rgb, smoothstep(-0.05, 0.65, dir.y));
+            /* A pool of light on the wall behind the subject keeps the middle of the frame bright. */
+            vec3 ahead = -normalize(vec3(u_view[0][2], 0.0, u_view[2][2]));
+            float pool = max(dot(dir, normalize(ahead + vec3(0.0, 0.08, 0.0))), 0.0);
+            c += u_bg_top.rgb * u_bg_top.a * pow(pool, 14.0);
+        }
+    #endif
+        return c;
+    }
+    """
+
+/// The sky pass: the backdrop along the ray of each pixel not yet covered.
+pub const GLSL_SKY_MAIN: str = """
+    in vec2 v_uv;
+    out vec4 o_color;
+    void main() {
+        vec4 far = u_inv_view_proj * vec4(v_uv * 2.0 - 1.0, 1.0, 1.0);
+        vec3 dir = safe_normalize(far.xyz / far.w - u_eye.xyz);
+        o_color = vec4(min(backdrop(dir), vec3(200.0)), 1.0);
+    }
+    """
+
+/// The sky's vertex stage, at the far plane so that only uncovered pixels are shaded.
+pub const GLSL_SKY_VS: str = """
+    out vec2 v_uv;
+    void main() {
+        vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+        v_uv = p;
+        gl_Position = vec4(p * 2.0 - 1.0, 1.0, 1.0);
+    }
+    """
+
+/// The floor: a square around its center, sized by its radius.
+pub const GLSL_FLOOR_VS: str = """
+    out vec3 v_world;
+    uniform vec4 u_center;
+    void main() {
+        int i = gl_VertexID;
+        vec2 q = vec2((i == 1 || i == 2 || i == 4) ? 1.0 : -1.0, (i == 2 || i == 4 || i == 5) ? -1.0 : 1.0);
+        v_world = vec3(u_center.x + q.x * u_floor.y, u_floor.x, u_center.z + q.y * u_floor.y);
+        gl_Position = u_view_proj * vec4(v_world, 1.0);
+    }
+    """
+
+/// The floor's surface: its color under the lights, the mirror image blurred by roughness, the contact shadow under
+/// whatever stands on it, and a fade into the backdrop, so it has no edge. A scene's hook is
+/// `void ground(vec3 p, inout vec3 color, inout float roughness, inout vec3 emission)`.
+pub const GLSL_FLOOR_MAIN: str = """
+    in vec3 v_world;
+    uniform sampler2D u_reflection;
+    uniform sampler2D u_contact;
+    uniform vec4 u_center;
+    out vec4 o_color;
+    void main() {
+        vec3 view = safe_normalize(u_eye.xyz - v_world);
+        vec3 n = vec3(0.0, 1.0, 0.0);
+        vec3 base = u_floor_color.rgb;
+        float rough = u_floor.w;
+        vec3 emission = vec3(0.0);
+    #ifdef GROUND
+        ground(v_world, base, rough, emission);
+    #endif
+        float nv = clamp(view.y, 1e-3, 1.0);
+        float shadow = shadow_at(v_world, n, 1.0);
+        float nl = sat(u_key_dir.y);
+        vec3 light = env_diffuse(n) + u_key_color.rgb * u_key_dir.w * nl * shadow / PI;
+        vec3 color = base * light;
+        for (int i = 0; i < 4; i++) {
+            if (u_point_pos[i].w <= 0.0) continue;
+            vec3 to = u_point_pos[i].xyz - v_world;
+            float d2 = max(dot(to, to), 1e-4);
+            vec3 l = to * inversesqrt(d2);
+            float window = sq(sat(1.0 - sq(d2 / sq(u_point_pos[i].w))));
+            color += base * u_point_color[i].rgb * window * sat(l.y) / ((d2 + 0.05) * PI);
+        }
+        float contact = 0.0;
+        if (u_floor_color.w > 0.0) {
+            vec2 cuv = (v_world.xz - u_center.xz) / (2.0 * u_center.w) + 0.5;
+            if (all(greaterThan(cuv, vec2(0.0))) && all(lessThan(cuv, vec2(1.0)))) {
+                contact = texture(u_contact, cuv).r;
+            }
+        }
+        float occlude = 1.0 - sat(contact * u_floor_color.w);
+        color *= occlude;
+        float fres = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+        vec3 mirror = vec3(0.0);
+        if (u_floor.z > 0.0) {
+    #ifdef NO_REFLECTION
+            mirror = env_light(vec3(-view.x, view.y, -view.z), max(rough, 0.3)) * 0.6;
+    #else
+            vec2 uv = gl_FragCoord.xy * u_screen.zw;
+            float levels = log2(float(textureSize(u_reflection, 0).y));
+            float lod = rough * levels * 0.8;
+            vec2 texel = exp2(lod) / vec2(textureSize(u_reflection, 0));
+            float spin = ign(gl_FragCoord.xy) * TAU;
+            for (int i = 0; i < 6; i++) {
+                float a = float(i) * 2.39996 + spin;
+                vec2 off = vec2(cos(a), sin(a) * 2.0) * sqrt(float(i) / 6.0) * texel * 1.5;
+                mirror += textureLod(u_reflection, uv + off, lod).rgb;
+            }
+            mirror /= 6.0;
+    #endif
+            color += mirror * u_floor.z * mix(fres, 1.0, 0.18) * mix(1.0, occlude, 0.7);
+        }
+        color += emission;
+        float away = length(v_world.xz - u_center.xz) / u_floor.y;
+        float fade = smoothstep(0.25, 0.98, away);
+        color = mix(color, backdrop(-view), fade);
+        float dist = length(u_eye.xyz - v_world);
+        color = mix(color, u_bg_bottom.rgb, (1.0 - exp(-sq(dist * u_fog.x))) * (1.0 - fade));
+        o_color = vec4(min(color, vec3(200.0)), 1.0);
+    }
+    """
+
+/// A scene's own full-screen pass: `vec4 shade(vec3 ro, vec3 rd, inout float dist)` returns a color and sets how far
+/// along the ray it is, so it sorts against the meshes. Leaving `dist` puts it behind everything.
+pub const GLSL_PASS_MAIN: str = """
+    in vec2 v_uv;
+    out vec4 o_color;
+    void main() {
+        vec4 far = u_inv_view_proj * vec4(v_uv * 2.0 - 1.0, 1.0, 1.0);
+        vec3 ro = u_eye.xyz;
+        vec3 rd = safe_normalize(far.xyz / far.w - ro);
+        float dist = u_clip.y * 2.0;
+        o_color = shade(ro, rd, dist);
+        vec4 clip = u_view_proj * vec4(ro + rd * min(dist, u_clip.y * 2.0), 1.0);
+        gl_FragDepth = dist >= u_clip.y ? 0.99999 : clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+    }
+    """

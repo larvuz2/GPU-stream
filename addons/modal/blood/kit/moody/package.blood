@@ -1,8 +1,0 @@
-/// `moody`: the rendering kit of a Blood scene: meshes, camera, materials, light, the passes, and what a sound is
-/// doing.
-Package {
-    name: "moody"
-    src: "."
-    caps: []
-    test_caps: []
-}
