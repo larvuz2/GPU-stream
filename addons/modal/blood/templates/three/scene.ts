@@ -18,16 +18,17 @@ import { glow, iridescent, metal } from './parts/materials.ts';
 import { contactShadow, ground, studio } from './parts/stage.ts';
 
 export default scene3d((s) => {
-    studio(s, { top: '#221c3a', bottom: '#07060d', key: '#ffd9b4', fill: '#45c8ff', rim: '#ff5fa2', shadowArea: 4 });
-    ground(s, { y: -1.6, color: '#0d0b16', roughness: 0.42, metalness: 0.35, radius: 11, reflect: 0.55, blur: 0.018 });
+    const lights = studio(s, { top: '#221c3a', bottom: '#07060d', key: '#ffd9b4', fill: '#45c8ff', rim: '#ff5fa2', shadowArea: 4 });
+    lights.rim.intensity = 0.8;
+    ground(s, { y: -1.3, color: '#0d0b16', roughness: 0.68, metalness: 0.1, radius: 13, reflect: 0.7, blur: 0.014 });
     // Pools of colored light on the floor: warm under the core, rose behind, cyan to the side.
-    const pools: [THREE.ColorRepresentation, number, number, number][] = [['#ff8a3c', 0, -1, 0.3], ['#ff3f8e', -2.6, -0.9, -2.4], ['#2fc4ff', 2.8, -0.9, -0.8]];
+    const pools: [THREE.ColorRepresentation, number, number, number][] = [['#ff8a3c', 0, -0.8, 0.3], ['#ff3f8e', -2.8, -0.7, -1.6], ['#2fc4ff', 2.8, -0.7, -0.8]];
     for (const [color, x, y, z] of pools) {
-        const lamp = new THREE.PointLight(color, 7, 7, 2);
+        const lamp = new THREE.PointLight(color, s.phone ? 1.2 : 2.2, 6, 2);
         lamp.position.set(x, y, z);
         s.scene.add(lamp);
     }
-    orbit(s, { fit: 2.3, elevation: 14, turn: 0.12, lift: 0.04 });
+    orbit(s, { target: [0, -0.22, 0], fit: 2.45, elevation: 15, turn: 0.12, lift: 0.04 });
 
     const hero = new THREE.Group();
     const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.62, 0.21, 220, 36, 2, 3), iridescent('#cfd3e6', 0.16));
@@ -38,7 +39,7 @@ export default scene3d((s) => {
     knot.receiveShadow = true;
     hero.add(knot, core, band);
     s.scene.add(hero);
-    contactShadow(s, hero, { y: -1.6, size: 4.5, height: 2.6 });
+    contactShadow(s, hero, { y: -1.3, size: 4.5, height: 2.6 });
 
     const halo = s.world.particles({
         count: s.count(9000, 3500), shape: 'ring', size: [1.65, 0.3], radius: [0.006, 0.024], drag: 1.6, hold: 5,

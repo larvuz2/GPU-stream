@@ -9,8 +9,8 @@
  * Every environment is drawn by shaders and made into reflections by three's PMREM, so no picture is downloaded.
  *
  * On a phone: an environment costs its making once; the key light's shadow is one more pass of every caster;
- * a contact shadow is one small pass and two blurs; reflections draw the whole scene twice and are dropped below
- * tier 2.
+ * a contact shadow is one small pass and two blurs; reflections draw the whole scene twice, at half size (a third on a
+ * phone), and are dropped at tier 0.
  * @module
  */
 
@@ -233,11 +233,11 @@ void main() {
     vec2 at = vUv.xy / vUv.w;
     float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
     vec4 sum = vec4(0.0);
-    for (int i = 0; i < 24; i++) {
+    for (int i = 0; i < 40; i++) {
         float a = turn + float(i) * 2.39996;
-        sum += texture2D(tDiffuse, at + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 24.0) * uLook.x);
+        sum += texture2D(tDiffuse, at + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 40.0) * uLook.x);
     }
-    gl_FragColor = vec4(min(sum.rgb / 24.0, vec3(4.0)), uLook.y * (1.0 - smoothstep(0.25, 1.0, length(vLocal) / uLook.z)));
+    gl_FragColor = vec4(min(sum.rgb / 40.0, vec3(2.5)), uLook.y * (1.0 - smoothstep(0.25, 1.0, length(vLocal) / uLook.z)));
 }`,
 };
 
@@ -254,8 +254,9 @@ function mirror(s: Stage3D, y: number, radius: number, reflect: number, blur: nu
     made.position.y = y + 0.002;
     made.renderOrder = 12;
     s.scene.add(made);
-    s.onResize((w, h) => { made.getRenderTarget().setSize(Math.round(w / 2), Math.round(h / 2)); });
-    s.onTier((tier) => { made.visible = tier >= 2; });
+    const part = s.phone ? 3 : 2;
+    s.onResize((w, h) => { made.getRenderTarget().setSize(Math.round(w / part), Math.round(h / part)); });
+    s.onTier((tier) => { made.visible = tier >= 1; });
 }
 
 /** A round floor that fades out at its edge, receives shadows, and may mirror. */
