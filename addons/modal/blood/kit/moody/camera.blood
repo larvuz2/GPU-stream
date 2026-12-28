@@ -45,6 +45,8 @@ pub struct Camera {
     pub drag: bool = true
     /// A shift of the picture up (positive) as a part of its height, so a subject can sit above a caption.
     pub lift: f32 = 0.0
+    /// How far the camera sees; 0 takes twenty times its distance and a hundred more, which suits a subject.
+    pub far: f32 = 0.0
 }
 
 /// Where a camera is on its way: the person's turning and zooming, and the pose easing toward the goal. The kit
@@ -123,7 +125,7 @@ pub fn Rig.view(r: Rig, c: Camera, aspect: f32) -> View {
     let eye = r.target.add(off.scale(d))
     let view = look_at(eye, r.target, v3(0.0, 1.0, 0.0))
     let near = (d * 0.05).max(0.05)
-    let far = d * 20.0 + 100.0
+    let far = if c.far > 0.0 { c.far } else { d * 20.0 + 100.0 }
     let proj = perspective(fov, aspect, near, far)
     proj.m[9] = 0.0 - c.lift * 2.0
     View { eye, view, proj, view_proj: proj.mul(view), near, far, fov, focus: d }

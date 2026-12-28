@@ -97,6 +97,7 @@ pub struct Setup {
     priv environment: str = ""
     priv sky: str = ""
     priv ground: str = ""
+    priv haze: str = ""
     priv grade: str = ""
 }
 
@@ -137,6 +138,10 @@ pub fn Setup.sky(mut k: Setup, glsl: str) { k.sky = glsl.clone() }
 
 /// The floor's hook, `void ground(vec3 p, inout vec3 color, inout float roughness, inout vec3 emission)`.
 pub fn Setup.ground(mut k: Setup, glsl: str) { k.ground = glsl.clone() }
+
+/// The air between the eye and every surface and the floor, `vec3 haze(vec3 color, vec3 world)`, in place of the
+/// fog.
+pub fn Setup.haze(mut k: Setup, glsl: str) { k.haze = glsl.clone() }
 
 /// A last change of color, `vec3 grade(vec3 color, vec2 uv)`, on the tone-mapped linear picture.
 pub fn Setup.grade(mut k: Setup, glsl: str) { k.grade = glsl.clone() }
