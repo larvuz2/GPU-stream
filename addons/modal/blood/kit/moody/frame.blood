@@ -152,6 +152,8 @@ pub struct Frame {
     pub audio: Audio
     /// The drawing buffer's width over its height.
     pub aspect: f32
+    /// The person asked for less motion: bursts of sparks are left out.
+    priv calm: bool = false
     priv items: Vec<Item>
     priv systems: Vec<Particles>
     priv runs: Vec<(u32, Vec3)>
@@ -172,7 +174,10 @@ pub fn Frame.swarm(mut f: Frame, mesh: MeshId, material: Material, model: Mat4, 
 pub fn Frame.pass(mut f: Frame, id: PassId, param: Vec3) { f.runs.push((id.id, param)) }
 
 /// Adds a system of particles.
-pub fn Frame.particles(mut f: Frame, p: Particles) { f.systems.push(p) }
+pub fn Frame.particles(mut f: Frame, p: Particles) {
+    if f.calm && p.kind == .Sparks { return }
+    f.systems.push(p)
+}
 
 /// Adds one instance to a batch this frame, with a tint multiplied into the material's color and emission and a
 /// `glow` that scales the emission. Instances beyond the batch's capacity are dropped. A batch starts each frame
@@ -209,6 +214,8 @@ pub struct Runtime<S: std.Storable> {
     frame: Frame
     sound: Sound
     renderer: Renderer
+    /// Seconds the scene's clock is behind the host's, from running slowly under reduced motion.
+    lag: f32 = 0.0
 }
 
 /// Makes a scene and returns its handle.
@@ -234,15 +241,22 @@ pub fn frame<S: Stage + std.Storable>(handle: u64, input: [f32], sound: [f32], m
         wheel: input[12], coarse: input[13] > 0.5, reduced_motion: input[14] > 0.5 }
     let aspect = width.to_f32() / height.to_f32()
     if input[15] > 0.5 { r.sound.hear(sound, input[16], dt, time) } else { r.sound.hear([], 0.0, dt, time) }
-    let audio = r.sound.out
-    Stage.step<S>(mut r.state, mut r.setup.world, Tick { time, dt, audio, input: pointer, aspect })
+    // Reduced motion, for every scene: its clock runs at a third, and it hears less. The camera keeps the real step, so
+    // a drag still answers at once.
+    let calm = pointer.reduced_motion
+    let audio = if calm { r.sound.out.calm() } else { r.sound.out }
+    let step = if calm { dt * 0.35 } else { dt }
+    r.lag += dt - step
+    let shown = time - r.lag
+    Stage.step<S>(mut r.state, mut r.setup.world, Tick { time: shown, dt: step, audio, input: pointer, aspect })
     r.setup.world.rig.advance(r.setup.world.camera, pointer, dt, time)
     r.frame.clear()
-    r.frame.time = time
+    r.frame.time = shown
+    r.frame.calm = calm
     r.frame.audio = audio
     r.frame.aspect = aspect
     Stage.draw<S>(r.state, mut r.frame)
-    r.renderer.render(mut r.setup, r.frame, Screen { width, height, tier, time, dt })
+    r.renderer.render(mut r.setup, r.frame, Screen { width, height, tier, time: shown, dt: step })
     let n = r.renderer.gl.copy_to(mut out)
     let _ = std.hot.try_box_put<Runtime<S>>(handle, move r)
     n
