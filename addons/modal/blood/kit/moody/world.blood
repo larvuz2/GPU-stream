@@ -97,6 +97,7 @@ pub struct Post {
 /// Everything that lasts between frames.
 pub struct World {
     pub camera: Camera = .{}
+    pub rig: Rig = .{}
     pub sun: Sun = .{}
     pub lights: [Light; 4] = [Light {}, Light {}, Light {}, Light {}]
     pub backdrop: Backdrop = .{}

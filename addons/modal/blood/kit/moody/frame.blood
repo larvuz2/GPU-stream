@@ -231,7 +231,7 @@ pub fn frame<S: Stage + std.Storable>(handle: u64, input: [f32], sound: [f32], m
     if input[15] > 0.5 { r.sound.hear(sound, input[16], dt, time) } else { r.sound.hear([], 0.0, dt, time) }
     let audio = r.sound.out
     Stage.step<S>(mut r.state, mut r.setup.world, Tick { time, dt, audio, input: pointer, aspect })
-    r.setup.world.camera.advance(pointer, dt, time)
+    r.setup.world.rig.advance(r.setup.world.camera, pointer, dt, time)
     r.frame.clear()
     r.frame.time = time
     r.frame.audio = audio

@@ -45,15 +45,21 @@ pub struct Camera {
     pub drag: bool = true
     /// A shift of the picture up (positive) as a part of its height, so a subject can sit above a caption.
     pub lift: f32 = 0.0
-    priv user_yaw: f32 = 0.0
-    priv user_pitch: f32 = 0.0
-    priv zoom: f32 = 1.0
-    priv eased_yaw: f32 = 0.0
-    priv eased_pitch: f32 = 0.0
-    priv eased_zoom: f32 = 1.0
-    priv eased_target: Vec3 = .{}
-    priv idle: f32 = 0.0
-    priv started: bool = false
+}
+
+/// Where a camera is on its way: the person's turning and zooming, and the pose easing toward the goal. The kit
+/// keeps it, so a scene writes a [`Camera`] as a plain value.
+@derive(Copy)
+pub struct Rig {
+    pub user_yaw: f32 = 0.0
+    pub user_pitch: f32 = 0.0
+    pub zoom: f32 = 1.0
+    pub yaw: f32 = 0.0
+    pub pitch: f32 = 0.0
+    pub eased_zoom: f32 = 1.0
+    pub target: Vec3 = .{}
+    pub idle: f32 = 0.0
+    pub started: bool = false
 }
 
 /// What the passes need of a camera for one frame.
@@ -70,26 +76,31 @@ pub struct View {
     pub focus: f32
 }
 
-/// Moves the camera by `dt` seconds under the person's input.
-pub fn Camera.advance(mut c: Camera, input: Input, dt: f32, time: f32) {
+/// Moves the rig toward `c` by `dt` seconds under the person's input.
+pub fn Rig.advance(mut r: Rig, c: Camera, input: Input, dt: f32, time: f32) {
     if c.drag {
-        c.user_yaw -= input.drag_x * 0.006
-        c.user_pitch = (c.user_pitch + input.drag_y * 0.004).clamp(c.pitch_min - c.pitch, c.pitch_max - c.pitch)
-        c.zoom = (c.zoom * (1.0 + input.wheel * 0.001).clamp(0.8, 1.25)).clamp(0.6, 1.8)
+        r.user_yaw -= input.drag_x * 0.006
+        r.user_pitch = (r.user_pitch + input.drag_y * 0.004).clamp(c.pitch_min - c.pitch, c.pitch_max - c.pitch)
+        r.zoom = (r.zoom * (1.0 + input.wheel * 0.001).clamp(0.8, 1.25)).clamp(0.6, 1.8)
     }
-    if input.down || input.drag_x != 0.0 { c.idle = 0.0 } else { c.idle += dt }
+    if input.down || input.drag_x != 0.0 { r.idle = 0.0 } else { r.idle += dt }
     let drift = if input.reduced_motion { 0.0f32 } else { c.drift }
     // Two incommensurate sways, so the path does not visibly repeat.
     let sway_yaw = drift * ((time * 0.11).sin() + 0.5 * (time * 0.047).sin())
     let sway_pitch = drift * 0.35 * (time * 0.083).sin()
-    let want_yaw = c.yaw + c.user_yaw + sway_yaw
-    let want_pitch = (c.pitch + c.user_pitch + sway_pitch).clamp(c.pitch_min, c.pitch_max)
-    let k = if c.started { damp(6.0, dt) } else { 1.0f32 }
-    c.started = true
-    c.eased_yaw = mix_f(c.eased_yaw, want_yaw, k)
-    c.eased_pitch = mix_f(c.eased_pitch, want_pitch, k)
-    c.eased_zoom = mix_f(c.eased_zoom, c.zoom, k)
-    c.eased_target = c.eased_target.lerp(c.target, k)
+    let want_yaw = c.yaw + r.user_yaw + sway_yaw
+    let want_pitch = (c.pitch + r.user_pitch + sway_pitch).clamp(c.pitch_min, c.pitch_max)
+    let k = if r.started { damp(6.0, dt) } else { 1.0f32 }
+    r.started = true
+    r.yaw = mix_f(r.yaw, want_yaw, k)
+    r.pitch = mix_f(r.pitch, want_pitch, k)
+    r.eased_zoom = mix_f(r.eased_zoom, r.zoom, k)
+    r.target = r.target.lerp(c.target, k)
+}
+
+/// The vertical field of view for a screen of `aspect`: wider on a portrait one.
+pub fn Camera.fov_for(c: Camera, aspect: f32) -> f32 {
+    if aspect >= 1.0 { c.fov } else { c.fov * (1.0 + 0.45 * (1.0 - aspect)) }
 }
 
 /// How far the eye stands for the subject to fit a screen of `aspect` (width over height).
@@ -97,25 +108,20 @@ pub fn Camera.advance(mut c: Camera, input: Input, dt: f32, time: f32) {
 /// The field of view widens on a portrait screen before the eye steps back, so a phone's subject stays large without
 /// the flattening of a long lens held far away.
 pub fn Camera.distance(c: Camera, aspect: f32) -> f32 {
-    let fovy = Camera.fov_for(c, aspect)
+    let fovy = c.fov_for(aspect)
     let fovx = 2.0 * ((fovy * 0.5).tan() * aspect).atan()
     // A landscape screen keeps a margin above and below; a portrait one lets the sides come closer.
-    let need = (c.radius / (fovy * 0.5).sin()).max(c.radius / (fovx * 0.5).sin() * 0.92)
-    need * c.eased_zoom
-}
-
-priv fn Camera.fov_for(c: Camera, aspect: f32) -> f32 {
-    if aspect >= 1.0 { c.fov } else { c.fov * (1.0 + 0.45 * (1.0 - aspect)) }
+    (c.radius / (fovy * 0.5).sin()).max(c.radius / (fovx * 0.5).sin() * 0.92)
 }
 
 /// The view of one frame for a screen of `aspect`.
-pub fn Camera.view(c: Camera, aspect: f32) -> View {
+pub fn Rig.view(r: Rig, c: Camera, aspect: f32) -> View {
     let fov = c.fov_for(aspect)
-    let d = c.distance(aspect)
-    let cp = c.eased_pitch.cos()
-    let off = v3(c.eased_yaw.sin() * cp, c.eased_pitch.sin(), c.eased_yaw.cos() * cp)
-    let eye = c.eased_target.add(off.scale(d))
-    let view = look_at(eye, c.eased_target, v3(0.0, 1.0, 0.0))
+    let d = c.distance(aspect) * r.eased_zoom
+    let cp = r.pitch.cos()
+    let off = v3(r.yaw.sin() * cp, r.pitch.sin(), r.yaw.cos() * cp)
+    let eye = r.target.add(off.scale(d))
+    let view = look_at(eye, r.target, v3(0.0, 1.0, 0.0))
     let near = (d * 0.05).max(0.05)
     let far = d * 20.0 + 100.0
     let proj = perspective(fov, aspect, near, far)

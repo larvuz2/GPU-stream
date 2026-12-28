@@ -147,7 +147,7 @@ pub fn Renderer.render(mut r: Renderer, mut k: Setup, f: Frame, screen: Screen) 
     r.exposure += (w.exposure - r.exposure).clamp(0.0 - screen.dt * 0.8, screen.dt * 0.8)
     r.bloom += (w.bloom - r.bloom).clamp(0.0 - screen.dt * 0.15, screen.dt * 0.15)
 
-    let view = k.world.camera.view(screen.width.to_f32() / screen.height.to_f32())
+    let view = k.world.rig.view(k.world.camera, screen.width.to_f32() / screen.height.to_f32())
     let floor = k.world.floor
     let mirror = floor.on && floor.reflect > 0.0 && screen.tier.reflection > 0.0 && view.eye.y > floor.y
     r.fill_block(k, f, screen, view, false)
@@ -174,7 +174,8 @@ priv fn Renderer.create(mut r: Renderer, k: Setup, tier: Tier) {
     r.gl.buffer_empty(UBO_MIRROR, BUF_UNIFORM, USAGE_DYNAMIC, (BLOCK_FLOATS * 4).to_u32())
     r.gl.texture(TEX_DUMMY, TEX_2D, FMT_RGBA8, 1, 1, 1, 1)
     r.gl.texture_u8(TEX_DUMMY, 0, 0, 0, 0, 1, 1, 1, [0u8, 0, 0, 0])
-    r.gl.vertex_array(0, 0, 0)
+    // A std140 block counts as used by every program that declares it, so one is bound before the first draw.
+    r.gl.bind_uniform(0, UBO_MAIN, 0, 0)
 
     let sky_defines = if k.sky.is_empty() { "" } else { "#define CUSTOM_SKY\n" }
     let sky = source([GLSL_HEAD, sky_defines.clone(), GLSL_COMMON, GLSL_LIGHT, k.sky.clone(), GLSL_BACKDROP, GLSL_SKY_MAIN])

@@ -460,12 +460,12 @@ pub const GLSL_FLOOR_MAIN: str = """
             float lod = rough * levels * 0.8;
             vec2 texel = exp2(lod) / vec2(textureSize(u_reflection, 0));
             float spin = ign(gl_FragCoord.xy) * TAU;
-            for (int i = 0; i < 6; i++) {
-                float a = float(i) * 2.39996 + spin;
-                vec2 off = vec2(cos(a), sin(a) * 2.0) * sqrt(float(i) / 6.0) * texel * 1.5;
+            for (int i = 0; i < 8; i++) {
+                float a = float(i) * 2.39996 + spin * 0.3;
+                vec2 off = vec2(cos(a), sin(a) * 1.8) * sqrt((float(i) + 0.3) / 8.0) * texel;
                 mirror += textureLod(u_reflection, uv + off, lod).rgb;
             }
-            mirror /= 6.0;
+            mirror /= 8.0;
     #endif
             color += mirror * u_floor.z * mix(fres, 1.0, 0.18) * mix(1.0, occlude, 0.7);
         }
