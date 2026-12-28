@@ -31,7 +31,7 @@ const blood: Kind = {
         cpSync(join(root, 'kit'), join(folder, 'kit'), { recursive: true });
         const workspace = join(folder, 'workspace.blood');
         if (!existsSync(workspace)) {
-            writeFileSync(workspace, `Workspace {\n    members: ["kit", "scene"]\n    toolchain: "${TOOLCHAIN}"\n}\n`);
+            writeFileSync(workspace, `Workspace {\n    members: ["kit/moody", "scene"]\n    toolchain: "${TOOLCHAIN}"\n}\n`);
         }
     },
     build: (root, folder) => ({ wasm: compile(folder), script: hostScript(root) }),

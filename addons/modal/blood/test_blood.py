@@ -48,7 +48,7 @@ def test_the_encoder_frames_its_commands(tmp_path: Path) -> None:
     if blood is None:
         pytest.skip("the Blood compiler is not installed")
     shutil.copytree(ROOT / "kit", tmp_path / "kit")
-    (tmp_path / "workspace.blood").write_text('Workspace {\n    members: ["kit"]\n}\n')
+    (tmp_path / "workspace.blood").write_text('Workspace {\n    members: ["kit/moody"]\n}\n')
     result = subprocess.run([blood, "test"], cwd=tmp_path, capture_output=True, text=True, timeout=300)
     assert result.returncode == 0, result.stdout + result.stderr
 

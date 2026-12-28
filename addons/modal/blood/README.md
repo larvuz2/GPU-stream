@@ -46,7 +46,7 @@ compiler on any scene with a `workspace.blood`.
 
 ```text
 scenes/NAME/
-  workspace.blood     members kit and scene, with the compiler's version pinned
+  workspace.blood     members kit/moody and scene, with the compiler's version pinned
   kit/                a copy of the kit, so a scene still builds after the kit moves on
   scene/              package.blood and scene.blood
   scene.json          {kind?, title, background, sound?: {media?: name}, seed?, poster_at?: seconds}

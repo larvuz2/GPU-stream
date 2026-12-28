@@ -1,7 +1,0 @@
-/// Moody's rendering kit: the wire a scene draws through and what is built on it.
-Package {
-    name: "moody"
-    src: "."
-    caps: []
-    test_caps: []
-}
