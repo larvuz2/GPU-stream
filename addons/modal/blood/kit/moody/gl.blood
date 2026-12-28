@@ -1,0 +1,816 @@
+//! The wire: a frame as the list of WebGL2 commands the host runs, and the encoder that writes it.
+//!
+//! A frame is little-endian 32-bit words read in place from the module's memory. Each command is a header word,
+//! `op | (words after the header << 8)`, then its words. A float is its bits. Text and bytes are a length in bytes,
+//! then the bytes padded with zeros to a word. Every object is named by a small number the scene chooses, from 1,
+//! in a space of its own for each kind (programs, buffers, vertex arrays, textures, renderbuffers, targets); 0 is
+//! none, and target 0 is the canvas. The canvas has no depth buffer and no multisampling: a scene draws into a
+//! target and copies the result to it. `host/host.ts` holds the same table of numbers, and a test reads both files.
+//!
+//! The host sets no state a command does not name, so the state of one frame carries into the next, and it skips a
+//! command that sets what is already set. A frame therefore names all the state its draws depend on. A clear obeys
+//! the depth write and color masks and the scissor, as WebGL does.
+//!
+//! An encoder keeps its words until the next `reset`, so a frame the host had no room for is copied out again with
+//! no time passing.
+namespace moody
+
+
+/// Commands. A header word is `op | (words after it << 8)`.
+pub const OP_PROGRAM: u32 = 1
+pub const OP_BLOCK: u32 = 2
+pub const OP_UNIFORM_NAME: u32 = 3
+pub const OP_UNIFORM: u32 = 4
+pub const OP_USE: u32 = 5
+pub const OP_BUFFER: u32 = 6
+pub const OP_BUFFER_SUB: u32 = 7
+pub const OP_VAO: u32 = 8
+pub const OP_BIND_VAO: u32 = 9
+pub const OP_TEXTURE: u32 = 10
+pub const OP_SAMPLER: u32 = 11
+pub const OP_TEXTURE_DATA: u32 = 12
+pub const OP_MIPMAPS: u32 = 13
+pub const OP_BIND_TEXTURE: u32 = 14
+pub const OP_RENDERBUFFER: u32 = 15
+pub const OP_TARGET: u32 = 16
+pub const OP_BIND_TARGET: u32 = 17
+pub const OP_BLIT: u32 = 18
+pub const OP_INVALIDATE: u32 = 19
+pub const OP_BIND_UNIFORM: u32 = 20
+pub const OP_VIEWPORT: u32 = 21
+pub const OP_SCISSOR: u32 = 22
+pub const OP_CLEAR: u32 = 23
+pub const OP_CLEAR_ATTACHMENT: u32 = 24
+pub const OP_DEPTH: u32 = 25
+pub const OP_CULL: u32 = 26
+pub const OP_BLEND: u32 = 27
+pub const OP_COLOR_MASK: u32 = 28
+pub const OP_POLYGON_OFFSET: u32 = 29
+pub const OP_DRAW: u32 = 30
+pub const OP_DRAW_ELEMENTS: u32 = 31
+pub const OP_DELETE: u32 = 32
+
+/// Texture and renderbuffer formats. The eight-bit ones take bytes, the floating-point ones take `f32` values.
+pub const FMT_R8: u32 = 1
+pub const FMT_RG8: u32 = 2
+pub const FMT_RGBA8: u32 = 3
+pub const FMT_SRGB8_ALPHA8: u32 = 4
+pub const FMT_R16F: u32 = 5
+pub const FMT_RG16F: u32 = 6
+pub const FMT_RGBA16F: u32 = 7
+pub const FMT_R11F_G11F_B10F: u32 = 8
+pub const FMT_R32F: u32 = 9
+pub const FMT_RGBA32F: u32 = 10
+pub const FMT_DEPTH16: u32 = 11
+pub const FMT_DEPTH24: u32 = 12
+pub const FMT_DEPTH32F: u32 = 13
+pub const FMT_DEPTH24_STENCIL8: u32 = 14
+
+/// Texture shapes.
+pub const TEX_2D: u32 = 0
+pub const TEX_CUBE: u32 = 1
+pub const TEX_3D: u32 = 2
+pub const TEX_ARRAY: u32 = 3
+
+/// Sampling filters; a magnification filter is `FILTER_NEAREST` or `FILTER_LINEAR`.
+pub const FILTER_NEAREST: u32 = 0
+pub const FILTER_LINEAR: u32 = 1
+pub const FILTER_NEAREST_MIP_NEAREST: u32 = 2
+pub const FILTER_LINEAR_MIP_NEAREST: u32 = 3
+pub const FILTER_LINEAR_MIP_LINEAR: u32 = 4
+pub const FILTER_NEAREST_MIP_LINEAR: u32 = 5
+
+/// Texture coordinate wrapping.
+pub const WRAP_CLAMP: u32 = 0
+pub const WRAP_REPEAT: u32 = 1
+pub const WRAP_MIRROR: u32 = 2
+
+/// Depth and comparison functions; `FUNC_NONE` turns a sampler's comparison off.
+pub const FUNC_NEVER: u32 = 0
+pub const FUNC_LESS: u32 = 1
+pub const FUNC_EQUAL: u32 = 2
+pub const FUNC_LEQUAL: u32 = 3
+pub const FUNC_GREATER: u32 = 4
+pub const FUNC_NOTEQUAL: u32 = 5
+pub const FUNC_GEQUAL: u32 = 6
+pub const FUNC_ALWAYS: u32 = 7
+pub const FUNC_NONE: u32 = 8
+
+/// Primitive modes, WebGL's own numbers.
+pub const MODE_POINTS: u32 = 0
+pub const MODE_LINES: u32 = 1
+pub const MODE_LINE_STRIP: u32 = 3
+pub const MODE_TRIANGLES: u32 = 4
+pub const MODE_TRIANGLE_STRIP: u32 = 5
+
+/// Vertex attribute component types; `ELEM_U16` and `ELEM_U32` are also the index types.
+pub const ELEM_F32: u32 = 0
+pub const ELEM_U8: u32 = 1
+pub const ELEM_I8: u32 = 2
+pub const ELEM_U16: u32 = 3
+pub const ELEM_I16: u32 = 4
+pub const ELEM_U32: u32 = 5
+pub const ELEM_I32: u32 = 6
+pub const ELEM_F16: u32 = 7
+
+/// How an attribute reads: scaled to 0..1 or -1..1, or as an integer in the shader.
+pub const ATTR_NORMALIZED: u32 = 1
+pub const ATTR_INTEGER: u32 = 2
+
+/// What a buffer is bound as.
+pub const BUF_VERTEX: u32 = 0
+pub const BUF_INDEX: u32 = 1
+pub const BUF_UNIFORM: u32 = 2
+
+/// How often a buffer changes.
+pub const USAGE_STATIC: u32 = 0
+pub const USAGE_DYNAMIC: u32 = 1
+pub const USAGE_STREAM: u32 = 2
+
+/// Uniform types; the matrices are column-major.
+pub const UNI_F1: u32 = 1
+pub const UNI_F2: u32 = 2
+pub const UNI_F3: u32 = 3
+pub const UNI_F4: u32 = 4
+pub const UNI_I1: u32 = 5
+pub const UNI_I2: u32 = 6
+pub const UNI_I3: u32 = 7
+pub const UNI_I4: u32 = 8
+pub const UNI_M3: u32 = 9
+pub const UNI_M4: u32 = 10
+pub const UNI_U1: u32 = 11
+
+/// Blend factors.
+pub const BLEND_ZERO: u32 = 0
+pub const BLEND_ONE: u32 = 1
+pub const BLEND_SRC_COLOR: u32 = 2
+pub const BLEND_ONE_MINUS_SRC_COLOR: u32 = 3
+pub const BLEND_SRC_ALPHA: u32 = 4
+pub const BLEND_ONE_MINUS_SRC_ALPHA: u32 = 5
+pub const BLEND_DST_ALPHA: u32 = 6
+pub const BLEND_ONE_MINUS_DST_ALPHA: u32 = 7
+pub const BLEND_DST_COLOR: u32 = 8
+pub const BLEND_ONE_MINUS_DST_COLOR: u32 = 9
+
+/// Blend equations.
+pub const EQUATION_ADD: u32 = 0
+pub const EQUATION_SUBTRACT: u32 = 1
+pub const EQUATION_REVERSE_SUBTRACT: u32 = 2
+pub const EQUATION_MIN: u32 = 3
+pub const EQUATION_MAX: u32 = 4
+
+/// Which faces are culled.
+pub const CULL_NONE: u32 = 0
+pub const CULL_BACK: u32 = 1
+pub const CULL_FRONT: u32 = 2
+
+/// What a render target attaches.
+pub const ATTACH_TEXTURE: u32 = 0
+pub const ATTACH_RENDERBUFFER: u32 = 1
+pub const ATTACH_NONE: u32 = 2
+
+/// Parts of a target, as bits, for clears and blits.
+pub const PART_COLOR: u32 = 1
+pub const PART_DEPTH: u32 = 2
+pub const PART_STENCIL: u32 = 4
+
+/// Attachments an invalidation drops, as bits: color attachment `i` is `1 << i`.
+pub const DROP_COLOR0: u32 = 1
+pub const DROP_COLOR1: u32 = 2
+pub const DROP_COLOR2: u32 = 4
+pub const DROP_COLOR3: u32 = 8
+pub const DROP_DEPTH: u32 = 16
+pub const DROP_STENCIL: u32 = 32
+
+/// The kinds `OP_DELETE` names.
+pub const KIND_PROGRAM: u32 = 0
+pub const KIND_BUFFER: u32 = 1
+pub const KIND_VAO: u32 = 2
+pub const KIND_TEXTURE: u32 = 3
+pub const KIND_RENDERBUFFER: u32 = 4
+pub const KIND_TARGET: u32 = 5
+
+/// The encoder of one frame. `words` is what the host runs.
+pub struct Gl {
+    pub words: Vec<u32>
+    priv open: u64
+}
+
+/// An encoder with room for an ordinary frame, so that a warm one allocates nothing.
+pub fn Gl.new() -> Gl { Gl { words: Vec.with_capacity<u32>(16384), open: 0 } }
+
+/// Empties the encoder for the next frame and keeps its room.
+pub fn Gl.reset(mut g: Gl) {
+    g.words.clear()
+    g.open = 0
+}
+
+/// Copies the frame into `out` and returns its length in words; where `out` is shorter, nothing is copied and the
+/// length says how much room `moody_redraw` needs.
+pub fn Gl.copy_to(g: Gl, mut out: [u32]) -> u32 {
+    let n = g.words.len()
+    if n <= out.len() {
+        for i in 0..n {
+            out[i] = g.words[i]
+        }
+    }
+    n.to_u32()
+}
+
+/// One word.
+pub fn Gl.u(mut g: Gl, v: u32) { g.words.push(v) }
+
+/// One signed word, as its bits.
+pub fn Gl.i(mut g: Gl, v: i32) { g.words.push(v.to_u32()) }
+
+/// One float, as its bits.
+pub fn Gl.f(mut g: Gl, v: f32) { g.words.push(std.f32.to_bits(v)) }
+
+/// Floats with no length before them.
+priv fn Gl.floats(mut g: Gl, data: [f32]) {
+    for x in data {
+        g.words.push(std.f32.to_bits(x))
+    }
+}
+
+/// Text: its length in bytes, then the bytes padded to a word.
+pub fn Gl.text(mut g: Gl, s: str) {
+    let n = s.len()
+    g.words.push(n.to_u32())
+    let word: u32 = 0
+    for i in 0..n {
+        let shift = (i % 4).to_u32() * 8
+        word |= s.byte(i).to_u32() << shift
+        if shift == 24 {
+            g.words.push(word)
+            word = 0
+        }
+    }
+    if n % 4 != 0 { g.words.push(word) }
+}
+
+/// Bytes: their number, then the bytes padded to a word.
+pub fn Gl.bytes(mut g: Gl, data: [u8]) {
+    let n = data.len()
+    g.words.push(n.to_u32())
+    let word: u32 = 0
+    for i in 0..n {
+        let shift = (i % 4).to_u32() * 8
+        word |= data[i].to_u32() << shift
+        if shift == 24 {
+            g.words.push(word)
+            word = 0
+        }
+    }
+    if n % 4 != 0 { g.words.push(word) }
+}
+
+/// Floats as bytes: the length in bytes, then the values.
+pub fn Gl.f32s(mut g: Gl, data: [f32]) {
+    g.words.push(data.len().to_u32() * 4)
+    g.floats(data)
+}
+
+/// Words as bytes: the length in bytes, then the values.
+pub fn Gl.u32s(mut g: Gl, data: [u32]) {
+    g.words.push(data.len().to_u32() * 4)
+    for x in data {
+        g.words.push(x)
+    }
+}
+
+/// Halfwords as bytes: the length in bytes, then the values padded to a word.
+pub fn Gl.u16s(mut g: Gl, data: [u16]) {
+    let n = data.len()
+    g.words.push(n.to_u32() * 2)
+    let word: u32 = 0
+    for i in 0..n {
+        if i % 2 == 0 {
+            word = data[i].to_u32()
+        } else {
+            g.words.push(word | (data[i].to_u32() << 16))
+        }
+    }
+    if n % 2 != 0 { g.words.push(word) }
+}
+
+/// Opens a command whose length is known only once its words are written; `end` fills it in. Commands do not nest.
+pub fn Gl.begin(mut g: Gl, op: u32) {
+    g.open = g.words.len()
+    g.words.push(op)
+}
+
+/// Closes the command `begin` opened.
+pub fn Gl.end(mut g: Gl) {
+    let at = g.open
+    let n = (g.words.len() - at - 1).to_u32()
+    g.words[at] = g.words[at] | (n << 8)
+}
+
+/// Writes the header of a command of `n` words.
+priv fn Gl.head(mut g: Gl, op: u32, n: u32) { g.words.push(op | (n << 8)) }
+
+/// Compiles and links a program. `label` names the pass in a compile error; each source starts with
+/// `#version 300 es` on its first line; `attribs` name the attributes bound to locations 0, 1, and so on.
+pub fn Gl.program(mut g: Gl, id: u32, label: str, vertex: str, fragment: str, attribs: [str]) {
+    g.begin(OP_PROGRAM)
+    g.u(id)
+    g.text(label)
+    g.text(vertex)
+    g.text(fragment)
+    g.u(attribs.len().to_u32())
+    for a in attribs {
+        g.text(a)
+    }
+    g.end()
+}
+
+/// Binds the uniform block `name` of a program to the binding point `binding`.
+pub fn Gl.block(mut g: Gl, program: u32, name: str, binding: u32) {
+    g.begin(OP_BLOCK)
+    g.u(program)
+    g.u(binding)
+    g.text(name)
+    g.end()
+}
+
+/// Gives the uniform `name` of a program the number `slot`, which the uniform commands use. An array is named
+/// without `[0]`. A name the program does not have makes the slot write nothing.
+pub fn Gl.uniform_name(mut g: Gl, program: u32, slot: u32, name: str) {
+    g.begin(OP_UNIFORM_NAME)
+    g.u(program)
+    g.u(slot)
+    g.text(name)
+    g.end()
+}
+
+/// Makes `program` the one the uniform and draw commands act on.
+pub fn Gl.use_program(mut g: Gl, program: u32) {
+    g.head(OP_USE, 1)
+    g.u(program)
+}
+
+/// The header of a uniform command of `n` value words.
+priv fn Gl.uniform(mut g: Gl, slot: u32, kind: u32, n: u32) {
+    g.head(OP_UNIFORM, n + 2)
+    g.u(slot)
+    g.u(kind)
+}
+
+/// A `float` uniform of the program in use.
+pub fn Gl.uniform_1f(mut g: Gl, slot: u32, x: f32) {
+    g.uniform(slot, UNI_F1, 1)
+    g.f(x)
+}
+
+/// A `vec2` uniform.
+pub fn Gl.uniform_2f(mut g: Gl, slot: u32, x: f32, y: f32) {
+    g.uniform(slot, UNI_F2, 2)
+    g.f(x)
+    g.f(y)
+}
+
+/// A `vec3` uniform.
+pub fn Gl.uniform_3f(mut g: Gl, slot: u32, x: f32, y: f32, z: f32) {
+    g.uniform(slot, UNI_F3, 3)
+    g.f(x)
+    g.f(y)
+    g.f(z)
+}
+
+/// A `vec4` uniform.
+pub fn Gl.uniform_4f(mut g: Gl, slot: u32, x: f32, y: f32, z: f32, w: f32) {
+    g.uniform(slot, UNI_F4, 4)
+    g.f(x)
+    g.f(y)
+    g.f(z)
+    g.f(w)
+}
+
+/// An `int`, `bool`, or sampler uniform.
+pub fn Gl.uniform_1i(mut g: Gl, slot: u32, x: i32) {
+    g.uniform(slot, UNI_I1, 1)
+    g.i(x)
+}
+
+/// A `uint` uniform.
+pub fn Gl.uniform_1u(mut g: Gl, slot: u32, x: u32) {
+    g.uniform(slot, UNI_U1, 1)
+    g.u(x)
+}
+
+/// A float uniform or array of them: `kind` is one of `UNI_F1` to `UNI_F4`, `UNI_M3`, or `UNI_M4`, and `data`
+/// holds every element in turn.
+pub fn Gl.uniform_floats(mut g: Gl, slot: u32, kind: u32, data: [f32]) {
+    g.uniform(slot, kind, data.len().to_u32())
+    g.floats(data)
+}
+
+/// An integer uniform array: `kind` is one of `UNI_I1` to `UNI_I4`.
+pub fn Gl.uniform_ints(mut g: Gl, slot: u32, kind: u32, data: [i32]) {
+    g.uniform(slot, kind, data.len().to_u32())
+    for x in data {
+        g.i(x)
+    }
+}
+
+/// The header of a buffer upload, followed by the data.
+priv fn Gl.buffer_head(mut g: Gl, id: u32, target: u32, usage: u32, size: u32) {
+    g.begin(OP_BUFFER)
+    g.u(id)
+    g.u(target)
+    g.u(usage)
+    g.u(size)
+}
+
+/// Creates or replaces a buffer of `size` bytes with no contents, for `buffer_sub` to fill.
+pub fn Gl.buffer_empty(mut g: Gl, id: u32, target: u32, usage: u32, size: u32) {
+    g.buffer_head(id, target, usage, size)
+    g.u(0)
+    g.end()
+}
+
+/// Creates or replaces a buffer holding `data`.
+pub fn Gl.buffer_f32(mut g: Gl, id: u32, target: u32, usage: u32, data: [f32]) {
+    g.buffer_head(id, target, usage, data.len().to_u32() * 4)
+    g.f32s(data)
+    g.end()
+}
+
+/// An index or vertex buffer of halfwords.
+pub fn Gl.buffer_u16(mut g: Gl, id: u32, target: u32, usage: u32, data: [u16]) {
+    g.buffer_head(id, target, usage, data.len().to_u32() * 2)
+    g.u16s(data)
+    g.end()
+}
+
+/// An index or vertex buffer of words.
+pub fn Gl.buffer_u32(mut g: Gl, id: u32, target: u32, usage: u32, data: [u32]) {
+    g.buffer_head(id, target, usage, data.len().to_u32() * 4)
+    g.u32s(data)
+    g.end()
+}
+
+/// A buffer of bytes.
+pub fn Gl.buffer_u8(mut g: Gl, id: u32, target: u32, usage: u32, data: [u8]) {
+    g.buffer_head(id, target, usage, data.len().to_u32())
+    g.bytes(data)
+    g.end()
+}
+
+/// Writes floats into a buffer from `offset` bytes on.
+pub fn Gl.buffer_sub_f32(mut g: Gl, id: u32, offset: u32, data: [f32]) {
+    g.begin(OP_BUFFER_SUB)
+    g.u(id)
+    g.u(offset)
+    g.f32s(data)
+    g.end()
+}
+
+/// Writes words into a buffer from `offset` bytes on.
+pub fn Gl.buffer_sub_u32(mut g: Gl, id: u32, offset: u32, data: [u32]) {
+    g.begin(OP_BUFFER_SUB)
+    g.u(id)
+    g.u(offset)
+    g.u32s(data)
+    g.end()
+}
+
+/// Creates or replaces a vertex array reading the index buffer `indices` (0 for none). Follow it with one
+/// `attribute` for each of its `count` attributes.
+pub fn Gl.vertex_array(mut g: Gl, id: u32, indices: u32, count: u32) {
+    g.head(OP_VAO, 3 + count * 8)
+    g.u(id)
+    g.u(indices)
+    g.u(count)
+}
+
+/// One attribute of the vertex array being written: `size` components of type `elem` at `location`, read from
+/// `buffer` every `stride` bytes from `offset`, advancing once per `divisor` instances (0: once per vertex).
+/// `flags` are `ATTR_NORMALIZED` and `ATTR_INTEGER`, or 0.
+pub fn Gl.attribute(
+    mut g: Gl,
+    buffer: u32,
+    location: u32,
+    size: u32,
+    elem: u32,
+    flags: u32,
+    stride: u32,
+    offset: u32,
+    divisor: u32,
+) {
+    g.u(buffer)
+    g.u(location)
+    g.u(size)
+    g.u(elem)
+    g.u(flags)
+    g.u(stride)
+    g.u(offset)
+    g.u(divisor)
+}
+
+/// Binds a vertex array, 0 for none; a draw that reads no attribute needs none.
+pub fn Gl.bind_vertex_array(mut g: Gl, id: u32) {
+    g.head(OP_BIND_VAO, 1)
+    g.u(id)
+}
+
+/// Creates or replaces a texture's storage: `depth` is the slices of a 3D texture or the layers of an array and 1
+/// otherwise, and `levels` is the number of mips, 0 for the whole chain. It starts sampled linearly and clamped, or
+/// by nearest texel where the format cannot be filtered.
+pub fn Gl.texture(mut g: Gl, id: u32, shape: u32, format: u32, width: u32, height: u32, depth: u32, levels: u32) {
+    g.head(OP_TEXTURE, 7)
+    g.u(id)
+    g.u(shape)
+    g.u(format)
+    g.u(width)
+    g.u(height)
+    g.u(depth)
+    g.u(levels)
+}
+
+/// How a texture is sampled. `anisotropy` 1 is off and a larger one is clamped to what the device has;
+/// `compare` is a `FUNC_` for a depth texture read through a shadow sampler, or `FUNC_NONE`.
+pub fn Gl.sampler(mut g: Gl, id: u32, min: u32, mag: u32, wrap_s: u32, wrap_t: u32, wrap_r: u32, anisotropy: u32, compare: u32) {
+    g.head(OP_SAMPLER, 8)
+    g.u(id)
+    g.u(min)
+    g.u(mag)
+    g.u(wrap_s)
+    g.u(wrap_t)
+    g.u(wrap_r)
+    g.u(anisotropy)
+    g.u(compare)
+}
+
+/// The header of a texture upload, followed by the texels.
+priv fn Gl.texels(mut g: Gl, id: u32, level: u32, x: u32, y: u32, z: u32, width: u32, height: u32, depth: u32) {
+    g.begin(OP_TEXTURE_DATA)
+    g.u(id)
+    g.u(level)
+    g.u(x)
+    g.u(y)
+    g.u(z)
+    g.u(width)
+    g.u(height)
+    g.u(depth)
+}
+
+/// Uploads texels of an eight-bit format into a box of one mip level. `z` is the face of a cube (+x, -x, +y, -y,
+/// +z, -z) or the first slice or layer; `depth` is how many slices or layers, and 1 for 2D and cube.
+pub fn Gl.texture_u8(
+    mut g: Gl,
+    id: u32,
+    level: u32,
+    x: u32,
+    y: u32,
+    z: u32,
+    width: u32,
+    height: u32,
+    depth: u32,
+    data: [u8],
+) {
+    g.texels(id, level, x, y, z, width, height, depth)
+    g.bytes(data)
+    g.end()
+}
+
+/// `texture_u8` for a floating-point format, one `f32` per channel (three for `FMT_R11F_G11F_B10F`).
+pub fn Gl.texture_f32(
+    mut g: Gl,
+    id: u32,
+    level: u32,
+    x: u32,
+    y: u32,
+    z: u32,
+    width: u32,
+    height: u32,
+    depth: u32,
+    data: [f32],
+) {
+    g.texels(id, level, x, y, z, width, height, depth)
+    g.f32s(data)
+    g.end()
+}
+
+/// Fills every mip of a texture from its first level.
+pub fn Gl.mipmaps(mut g: Gl, id: u32) {
+    g.head(OP_MIPMAPS, 1)
+    g.u(id)
+}
+
+/// Binds a texture to a texture unit, 0 to unbind.
+pub fn Gl.bind_texture(mut g: Gl, unit: u32, id: u32) {
+    g.head(OP_BIND_TEXTURE, 2)
+    g.u(unit)
+    g.u(id)
+}
+
+/// Creates or replaces a renderbuffer; `samples` above 1 is multisampled, clamped to what the device has.
+pub fn Gl.renderbuffer(mut g: Gl, id: u32, format: u32, width: u32, height: u32, samples: u32) {
+    g.head(OP_RENDERBUFFER, 5)
+    g.u(id)
+    g.u(format)
+    g.u(width)
+    g.u(height)
+    g.u(samples)
+}
+
+/// Creates or replaces a render target of `colors` color attachments (up to 4). Follow it with one `attach` for
+/// each color and then one for depth, `ATTACH_NONE` where it has none.
+pub fn Gl.target(mut g: Gl, id: u32, colors: u32) {
+    g.head(OP_TARGET, 2 + (colors + 1) * 4)
+    g.u(id)
+    g.u(colors)
+}
+
+/// One attachment of the target being written: a mip `level` of a texture, with `layer` the cube face, slice, or
+/// layer, or a renderbuffer.
+pub fn Gl.attach(mut g: Gl, kind: u32, id: u32, level: u32, layer: u32) {
+    g.u(kind)
+    g.u(id)
+    g.u(level)
+    g.u(layer)
+}
+
+/// Makes a target the one draws and clears write, 0 for the canvas.
+pub fn Gl.bind_target(mut g: Gl, id: u32) {
+    g.head(OP_BIND_TARGET, 1)
+    g.u(id)
+}
+
+/// Copies between targets, which is how a multisampled one is resolved. Color goes from attachment `from_color`
+/// of `from` to attachment `to_color` of `to`; `parts` are `PART_` bits. A resolve needs equal sizes and
+/// `FILTER_NEAREST` or `FILTER_LINEAR`, and depth needs nearest. The bound target stays the bound one.
+pub fn Gl.blit(
+    mut g: Gl,
+    from: u32,
+    from_color: u32,
+    to: u32,
+    to_color: u32,
+    parts: u32,
+    from_width: u32,
+    from_height: u32,
+    to_width: u32,
+    to_height: u32,
+    filter: u32,
+) {
+    g.head(OP_BLIT, 10)
+    g.u(from)
+    g.u(from_color)
+    g.u(to)
+    g.u(to_color)
+    g.u(parts)
+    g.u(from_width)
+    g.u(from_height)
+    g.u(to_width)
+    g.u(to_height)
+    g.u(filter)
+}
+
+/// Says the bound target's contents named by `DROP_` bits are not needed again, which saves a phone from writing
+/// them back to memory.
+pub fn Gl.invalidate(mut g: Gl, drops: u32) {
+    g.head(OP_INVALIDATE, 1)
+    g.u(drops)
+}
+
+/// Binds `size` bytes of a uniform buffer from `offset` to a binding point; `size` 0 is the whole buffer.
+pub fn Gl.bind_uniform(mut g: Gl, binding: u32, buffer: u32, offset: u32, size: u32) {
+    g.head(OP_BIND_UNIFORM, 4)
+    g.u(binding)
+    g.u(buffer)
+    g.u(offset)
+    g.u(size)
+}
+
+/// The viewport, in pixels from the bottom left. Binding a target does not set it.
+pub fn Gl.viewport(mut g: Gl, x: u32, y: u32, width: u32, height: u32) {
+    g.head(OP_VIEWPORT, 4)
+    g.u(x)
+    g.u(y)
+    g.u(width)
+    g.u(height)
+}
+
+/// The scissor box; a `width` of 0 turns scissoring off.
+pub fn Gl.scissor(mut g: Gl, x: u32, y: u32, width: u32, height: u32) {
+    g.head(OP_SCISSOR, 4)
+    g.u(x)
+    g.u(y)
+    g.u(width)
+    g.u(height)
+}
+
+/// Clears the parts named by `PART_` bits of the bound target, every color attachment to the same color.
+pub fn Gl.clear(mut g: Gl, parts: u32, r: f32, green: f32, b: f32, a: f32, depth: f32) {
+    g.head(OP_CLEAR, 6)
+    g.u(parts)
+    g.f(r)
+    g.f(green)
+    g.f(b)
+    g.f(a)
+    g.f(depth)
+}
+
+/// Clears one color attachment of the bound target.
+pub fn Gl.clear_attachment(mut g: Gl, index: u32, r: f32, green: f32, b: f32, a: f32) {
+    g.head(OP_CLEAR_ATTACHMENT, 5)
+    g.u(index)
+    g.f(r)
+    g.f(green)
+    g.f(b)
+    g.f(a)
+}
+
+/// The depth test (`enabled` 0 or 1), whether it writes (`write` 0 or 1), and its function.
+pub fn Gl.depth(mut g: Gl, enabled: u32, write: u32, func: u32) {
+    g.head(OP_DEPTH, 3)
+    g.u(enabled)
+    g.u(write)
+    g.u(func)
+}
+
+/// Face culling; front faces are counterclockwise.
+pub fn Gl.cull(mut g: Gl, face: u32) {
+    g.head(OP_CULL, 1)
+    g.u(face)
+}
+
+/// Blending on, with separate factors and equations for color and alpha.
+pub fn Gl.blend(
+    mut g: Gl,
+    src_color: u32,
+    dst_color: u32,
+    src_alpha: u32,
+    dst_alpha: u32,
+    color_equation: u32,
+    alpha_equation: u32,
+) {
+    g.head(OP_BLEND, 7)
+    g.u(1)
+    g.u(src_color)
+    g.u(dst_color)
+    g.u(src_alpha)
+    g.u(dst_alpha)
+    g.u(color_equation)
+    g.u(alpha_equation)
+}
+
+/// Blending off.
+pub fn Gl.blend_off(mut g: Gl) {
+    g.head(OP_BLEND, 7)
+    for _ in 0..7 {
+        g.u(0)
+    }
+}
+
+/// Ordinary transparency over a color that is not premultiplied.
+pub fn Gl.blend_alpha(mut g: Gl) {
+    g.blend(BLEND_SRC_ALPHA, BLEND_ONE_MINUS_SRC_ALPHA, BLEND_ONE, BLEND_ONE_MINUS_SRC_ALPHA, EQUATION_ADD, EQUATION_ADD)
+}
+
+/// Light added to light.
+pub fn Gl.blend_add(mut g: Gl) { g.blend(BLEND_ONE, BLEND_ONE, BLEND_ONE, BLEND_ONE, EQUATION_ADD, EQUATION_ADD) }
+
+/// Which channels draws and clears write, as 0 or 1 each.
+pub fn Gl.color_mask(mut g: Gl, r: u32, green: u32, b: u32, a: u32) {
+    g.head(OP_COLOR_MASK, 4)
+    g.u(r)
+    g.u(green)
+    g.u(b)
+    g.u(a)
+}
+
+/// Offsets the depth of drawn polygons, for shadow maps; two zeros turn it off.
+pub fn Gl.polygon_offset(mut g: Gl, factor: f32, units: f32) {
+    g.head(OP_POLYGON_OFFSET, 2)
+    g.f(factor)
+    g.f(units)
+}
+
+/// Draws `count` vertices from `first`, `instances` times (1 for an ordinary draw).
+pub fn Gl.draw(mut g: Gl, mode: u32, first: u32, count: u32, instances: u32) {
+    g.head(OP_DRAW, 4)
+    g.u(mode)
+    g.u(first)
+    g.u(count)
+    g.u(instances)
+}
+
+/// Draws `count` indices of type `ELEM_U16` or `ELEM_U32` from the bound vertex array, starting `offset` bytes in.
+pub fn Gl.draw_elements(mut g: Gl, mode: u32, count: u32, elem: u32, offset: u32, instances: u32) {
+    g.head(OP_DRAW_ELEMENTS, 5)
+    g.u(mode)
+    g.u(count)
+    g.u(elem)
+    g.u(offset)
+    g.u(instances)
+}
+
+/// Frees the object `id` of a `KIND_`; the number can be used again.
+pub fn Gl.delete(mut g: Gl, kind: u32, id: u32) {
+    g.head(OP_DELETE, 2)
+    g.u(kind)
+    g.u(id)
+}
