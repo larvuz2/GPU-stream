@@ -98,6 +98,7 @@ pub struct Renderer {
     /// Which variants of each surface shader are compiled, a bit each.
     priv compiled: Vec<u32>
     priv uploaded: u64 = 0
+    priv batch_arrays: u64 = 0
     priv env_levels: u32 = 1
     priv env_size: u32 = 0
     priv bloom_levels: u32 = 1
@@ -117,6 +118,7 @@ pub fn Renderer.lost(mut r: Renderer) {
     r.width = 0
     r.level = 99
     r.uploaded = 0
+    r.batch_arrays = 0
     r.compiled.clear()
 }
 
@@ -424,7 +426,7 @@ priv fn Renderer.upload_mesh(mut r: Renderer, k: Setup, at: u64) {
     r.mesh_attributes(id)
 }
 
-/// Each batch has a buffer of instances and a vertex array reading it beside its mesh.
+/// Uploads the meshes the scene made.
 priv fn Renderer.batches_create(mut r: Renderer, k: Setup) {
     for i in 0..k.meshes.len() {
         r.upload_mesh(k, i)
@@ -432,6 +434,9 @@ priv fn Renderer.batches_create(mut r: Renderer, k: Setup) {
     r.uploaded = k.meshes.len()
 }
 
+/// Each batch has a buffer of instances and a vertex array reading it beside its mesh. The array is made once: the
+/// buffer keeps its name when its storage is replaced, so a frame uploads the instances and nothing else. A bit of
+/// `batch_arrays` marks a batch that has one; past 64 batches the array is made again every frame.
 priv fn Renderer.upload_batches(mut r: Renderer, k: Setup, f: Frame) {
     for i in 0..f.batches.len() {
         if f.batches[i].data.len() == 0 { continue }
@@ -440,6 +445,9 @@ priv fn Renderer.upload_batches(mut r: Renderer, k: Setup, f: Frame) {
         let buffer = batch_buffer(i)
         r.gl.bind_vertex_array(0)
         r.gl.buffer_f32(buffer, BUF_VERTEX, USAGE_STREAM, f.batches[i].data.view_of())
+        let bit = if i < 64 { 1u64 << i } else { 0u64 }
+        if r.batch_arrays & bit != 0 { continue }
+        r.batch_arrays |= bit
         r.gl.vertex_array(vao, mesh_ibo(mesh), 9)
         r.mesh_attributes(mesh)
         let stride = (INSTANCE_FLOATS * 4).to_u32()

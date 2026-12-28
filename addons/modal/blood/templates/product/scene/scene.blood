@@ -160,7 +160,7 @@ impl moody.Stage for State {
         f.draw(s.body, glass, moody.translate(moody.v3(0.0, 1.012, 0.0)).mul(turn))
         f.draw(s.collar, gold, moody.translate(moody.v3(0.0, 1.8, 0.0)).mul(turn))
         f.draw(s.cap, lacquer, moody.translate(moody.v3(0.0, 2.06, 0.0)).mul(turn))
-        f.draw(s.pearl, pearl, moody.translate(moody.v3(0.66, 0.47, 0.42)))
+        f.draw(s.pearl, pearl, moody.translate(moody.v3(0.8, 0.47, 0.36)))
         f.particles(moody.Particles { kind: .Dust, count: 260, center: moody.v3(-0.8, 1.5, 0.3), radius: 1.8,
             color: moody.v3(1.0, 0.85, 0.6), intensity: 0.5, size: 0.006, speed: 0.7, stretch: 0.0 })
     }

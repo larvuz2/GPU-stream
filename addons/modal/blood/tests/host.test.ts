@@ -87,7 +87,8 @@ const DESKTOP = { coarse: false, side: 1080, cores: 8, renderer: 'Apple GPU' };
 
 test('a phone starts no higher than medium and a software renderer starts low', () => {
     const phone = guess({ coarse: true, side: 390, cores: 6, renderer: 'Apple GPU' });
-    assert.deepEqual(phone, { tier: 1, most: 1, ratio: 2 });
+    assert.deepEqual(phone, { tier: 1, most: 2, ratio: 2 });
+    assert.equal(guess({ coarse: true, side: 390, cores: 8, renderer: 'Mali-G57' }).most, 1);
     assert.equal(guess({ ...DESKTOP, renderer: 'ANGLE (SwiftShader Device)' }).tier, 0);
     assert.equal(guess(DESKTOP).tier, 2);
     assert.equal(guess({ ...DESKTOP, renderer: 'NVIDIA GeForce RTX 4080' }).tier, 3);
@@ -104,6 +105,15 @@ test('a fast device climbs to the best rung and stays', () => {
     run(m, 6000, () => 8);
     assert.equal(m.at, 0);
     assert.equal(run(m, 6000, () => 8), 0);
+});
+
+test('a strong phone earns high, and one that cannot hold it goes back to medium once', () => {
+    const strong = meter(guess({ coarse: true, side: 390, cores: 6, renderer: 'Apple GPU' }));
+    run(strong, 6000, () => 9);
+    assert.equal(strong.rungs[strong.at]?.tier, 2);
+    const weaker = meter(guess({ coarse: true, side: 390, cores: 6, renderer: 'Apple GPU' }));
+    assert.equal(run(weaker, 30000, (tier) => (tier > 1 ? 40 : 10)), 2);
+    assert.equal(weaker.rungs[weaker.at]?.tier, 1);
 });
 
 test('a slow device settles on a rung it can hold and does not pump', () => {

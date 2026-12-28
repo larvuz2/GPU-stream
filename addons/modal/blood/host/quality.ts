@@ -38,7 +38,7 @@ export interface Guess {
 /**
  * The starting tier of a device.
  * @param device What it says about itself.
- * @returns A phone starts at most at medium and draws at most two pixels per CSS pixel.
+ * @returns A phone starts at most at medium, may climb to high where it holds the frame rate, and draws at most two pixels per CSS pixel.
  */
 export function guess(device: Device): Guess {
     const name = device.renderer.toLowerCase();
@@ -46,7 +46,7 @@ export function guess(device: Device): Guess {
     const weak = /mali-[4t]|mali-g[35]\d\b|adreno \(tm\) [345]\d\d|powervr|videocore/.test(name)
         || (device.cores > 0 && device.cores <= 2);
     if (software) return { tier: 0, most: 1, ratio: 1 };
-    if (device.coarse && device.side < 600) return { tier: weak ? 0 : 1, most: 1, ratio: 2 };
+    if (device.coarse && device.side < 600) return { tier: weak ? 0 : 1, most: weak ? 1 : 2, ratio: 2 };
     if (device.coarse) return { tier: weak ? 0 : 1, most: 2, ratio: 2 };
     if (weak) return { tier: 0, most: 2, ratio: 1.5 };
     if (/rtx|radeon (rx|pro)|geforce gtx 1[06-9]|arc\(?t?m?\)? a\d|apple m\d/.test(name)) return { tier: 3, most: 3, ratio: 2 };
