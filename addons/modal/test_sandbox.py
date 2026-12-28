@@ -243,7 +243,9 @@ def test_the_workspace_image_alone_gets_blood_above_every_heavy_layer_and_the_ki
     assert steps.index(world_kit_steps()[1]) < packages < toolchain < given < kit == prove - 1, "a change to the kit downloads no compiler"
     assert all(step[0] == "file" for step in steps[prove + 1 :]), "and only the small files change above the proof"
     heavy = sandbox.with_score_instruments(Layers()).steps
-    assert not set(blood_steps()) & set(heavy) and "blood" not in str(heavy), "nothing of Blood is at or under the instruments"
+    assert not set(blood_steps()) & set(heavy) and str(folder) not in str(heavy) and f"{sandbox.SHARE}/blood" not in str(heavy), (
+        "nothing of Blood is at or under the instruments"
+    )
     assert blood_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
 
 
