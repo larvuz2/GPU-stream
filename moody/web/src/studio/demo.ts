@@ -2468,6 +2468,12 @@ const MOVIE_SKILL: SkillInfo = {
   description: 'A film from idea to cut: the story, the cast, and the art style first, then shots, then the edit.',
 };
 
+/** The skill a project's agent reads in the demo where the person asks for the Blood language. */
+const BLOOD_SKILL: SkillInfo = {
+  name: 'blood',
+  description: 'A 3D scene, shader piece, or visual that moves to sound, written in the Blood language, where the person asks for Blood by name.',
+};
+
 /** What the skill of each engine that has one teaches, by the engine's app. */
 const ENGINE_SKILLS: Readonly<Record<string, string | undefined>> = {
   filmcraft: 'Cutting, color, sound, titles, and export in FilmCraft.',
@@ -3770,6 +3776,7 @@ export function createDemoControlPlane(
       agents: film ? MOVIE_AGENTS : MOVIE_AGENTS.filter((agent) => agent.name === 'research'),
       skills: [
         STUDIO_SKILL,
+        BLOOD_SKILL,
         ...(film ? [MOVIE_SKILL] : []),
         ...engines.flatMap((engine) => {
           const description = ENGINE_SKILLS[engine];

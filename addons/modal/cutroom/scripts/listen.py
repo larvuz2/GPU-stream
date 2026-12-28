@@ -1000,7 +1000,7 @@ def framed(page: str, media: dict[str, str]) -> str:
     """
     files = " ".join(media.values())
     policy = "; ".join((
-        "default-src 'none'", f"script-src 'unsafe-inline' {SCRIPTS}", f"style-src 'unsafe-inline' {SCRIPTS} https://fonts.googleapis.com",
+        "default-src 'none'", f"script-src 'unsafe-inline' 'wasm-unsafe-eval' {SCRIPTS}", f"style-src 'unsafe-inline' {SCRIPTS} https://fonts.googleapis.com",
         f"img-src data: blob: {files}", f"media-src data: blob: {files}", f"font-src data: https://fonts.gstatic.com {LIBRARIES}",
         "frame-src 'none'", "form-action 'none'", "base-uri 'none'",
     ))
