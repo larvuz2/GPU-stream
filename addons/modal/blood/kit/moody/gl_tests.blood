@@ -1,0 +1,53 @@
+//! The encoder's framing: what the host relies on to read a frame.
+namespace moody
+
+test "a header holds the op and the words after it" {
+    let g = Gl.new()
+    g.viewport(0, 0, 4, 3)
+    assert g.words.len() == 5
+    assert g.words[0] == (OP_VIEWPORT | (4 << 8))
+}
+
+test "text is its length in bytes and then the bytes padded to a word" {
+    let g = Gl.new()
+    g.text("abcde")
+    assert g.words.len() == 3
+    assert g.words[0] == 5
+    assert g.words[1] == 0x64636261
+    assert g.words[2] == 0x65
+}
+
+test "halfwords pack two to a word, the first in the low half" {
+    let g = Gl.new()
+    let data: [u16; 3] = [1, 2, 3]
+    g.u16s(data)
+    assert g.words.len() == 3
+    assert g.words[0] == 6
+    assert g.words[1] == 0x00020001
+    assert g.words[2] == 3
+}
+
+test "a command closed after its words counts them" {
+    let g = Gl.new()
+    g.uniform_name(1, 0, "grow")
+    assert g.words.len() == 5
+    assert g.words[0] == (OP_UNIFORM_NAME | (4 << 8))
+}
+
+test "a frame longer than the room is measured and not copied" {
+    let g = Gl.new()
+    g.viewport(0, 0, 1, 1)
+    let small: [u32; 2] = [7, 7]
+    assert g.copy_to(mut small) == 5
+    assert small[0] == 7
+    let room: [u32; 8] = [0; 8]
+    assert g.copy_to(mut room) == 5
+    assert room[3] == 1
+}
+
+test "reset empties the frame" {
+    let g = Gl.new()
+    g.cull(CULL_BACK)
+    g.reset()
+    assert g.words.len() == 0
+}

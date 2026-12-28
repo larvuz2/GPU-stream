@@ -103,7 +103,8 @@ formats are uploaded as `f32` values.
 
 One file of at most 1 MiB; `build` prints its size and fails over it. The module is in it as base64 of its raw
 DEFLATE stream and is decompressed by the page's own code, so nothing depends on `DecompressionStream`. The host is
-written as erasable TypeScript and stripped at build.
+written as erasable TypeScript and stripped at build. The module uses WebAssembly SIMD, so the oldest Safari that runs
+a scene is 16.4; an older one reads the sentence that says so.
 
 The sound is the scene's `sound.media` (in the page as `moody-media://NAME`, which Moody replaces with an address),
 a file the person picks or drops, the built-in loop where the scene brings neither, or the microphone where the page

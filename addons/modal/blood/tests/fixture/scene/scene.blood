@@ -171,6 +171,7 @@ fn upload(mut g: moody.Gl) {
     g.texture(1, moody.TEX_2D, moody.FMT_SRGB8_ALPHA8, 4, 4, 1, 0)
     g.texture_u8(1, 0, 0, 0, 0, 4, 4, 1, texels(16, 255, 150))
     g.mipmaps(1)
+    g.levels(1, 0, 2)
     g.sampler(1, moody.FILTER_LINEAR_MIP_LINEAR, moody.FILTER_LINEAR, moody.WRAP_REPEAT, moody.WRAP_REPEAT, moody.WRAP_REPEAT, 8, moody.FUNC_NONE)
     g.texture(2, moody.TEX_3D, moody.FMT_RGBA8, 2, 2, 2, 1)
     g.texture_u8(2, 0, 0, 0, 0, 2, 2, 2, texels(8, 255, 200))

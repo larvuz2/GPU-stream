@@ -74,7 +74,10 @@ export function controls(
         press(play, () => { made.press(); });
         const file = element('file', HTMLButtonElement);
         file.hidden = false;
-        press(file, () => { pick.click(); });
+        press(file, () => {
+            made.unlock();
+            pick.click();
+        });
         pick.addEventListener('change', () => {
             const chosen = pick.files?.[0];
             if (chosen !== undefined) made.load(chosen);

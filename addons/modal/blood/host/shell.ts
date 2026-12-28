@@ -20,7 +20,7 @@
 import { controls, element } from './controls.ts';
 import { follow, spend } from './input.ts';
 import { type Device, type Meter, guess, measure, meter, rest } from './quality.ts';
-import { Refused, STOPPED, UNDRAWN, say } from './say.ts';
+import { Refused, STOPPED, UNDRAWN, UNSUPPORTED, say } from './say.ts';
 import { type Named, signal } from './signal.ts';
 
 /** One frame's inputs, the same for every kind of scene. */
@@ -171,7 +171,8 @@ export async function start(driver: Driver): Promise<void> {
     try {
         drawing = await driver(canvas, config);
     } catch (error) {
-        fail(error instanceof Refused ? error.sentence : STOPPED, error);
+        const lacking = error instanceof WebAssembly.CompileError;
+        fail(error instanceof Refused ? error.sentence : lacking ? UNSUPPORTED : STOPPED, error);
         return;
     }
     const { gl } = drawing;
@@ -312,12 +313,16 @@ export async function start(driver: Driver): Promise<void> {
         update();
     });
 
+    let gone = 0;
     canvas.addEventListener('webglcontextlost', (event) => {
         event.preventDefault();
+        gone = window.setTimeout(() => { say(UNDRAWN); }, 8000);
         lost = true;
         update();
     });
     canvas.addEventListener('webglcontextrestored', () => {
+        window.clearTimeout(gone);
+        say('');
         try {
             drawing.restore();
         } catch (error) {

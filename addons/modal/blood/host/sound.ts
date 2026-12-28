@@ -115,6 +115,11 @@ export class Player {
         return context;
     }
 
+    /** Makes and resumes the context inside a press whose sound starts later, as a file's does. */
+    unlock(): void {
+        void this.wake().resume();
+    }
+
     /** Stops whatever feeds the analyser. */
     private silence(): void {
         this.element?.pause();
