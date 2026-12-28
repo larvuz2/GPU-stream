@@ -49,15 +49,16 @@ to combine. Say nothing about how fast it is beyond what that guide's measuremen
 | The artifact | one page of at most 1 MiB, its files inside it | a preview, or a small piece |
 | A site (Three.js kind) | `moody-blood build NAME --site` writes `scenes/NAME/site/`: `index.html`, the script, the WebAssembly, the assets, and a `_headers` file saying what a server should send, with no size limit | large models, many levels, or an address of its own |
 
-A site goes to a real host, the person's own; Moody does not serve it. Keep its source in the
-project's linked GitHub repository with `github_save`, which writes text files only, so the
-WebAssembly, models, and other binary files of a build do not go that way. Hand over that
-folder as one zip file kept with `library_keep`, for the person to put on their host.
+A site goes to a real host, the person's own; Moody does not serve it. Save it to the project's
+linked GitHub repository with `github_save`: `from: "scenes/NAME/site"` and the folder it goes to
+as `path`, WebAssembly and models included, in one commit on your own branch. Save the source files
+you wrote the same way. Their host serves it from that branch, or from the default one once they
+have you merge a pull request.
 
 Adding Blood to a Three.js game that exists follows the page about that in
 `/opt/moody-blood/three/GUIDE.md`, in the game's own repository (`github_read` to read it,
-`github_save` for the changed text files), never as a game rebuilt into an artifact. Say which
-binary files the person has to add, or their build has to make.
+`github_save` for changed files, with `from` for the built module and other binary files), never as
+a game rebuilt into an artifact.
 
 ## The collaboration loop
 
@@ -140,7 +141,7 @@ change, check, build, and look is a few minutes at most. There is no engine to s
 
 - **In.** A library sound through `artifact`'s `media`. A picture made with `generate_image` reaches
   the workspace with `engine_import` (`engine_id: "workspace"`).
-- **Out.** The page, kept in the library under Artifacts, or a site's zip and source. A picture worth keeping goes there with
+- **Out.** The page, kept in the library under Artifacts, or a site and its source in the linked repository. A picture worth keeping goes there with
   `library_keep` (`engine_id: "workspace"`).
 
 ## Show your work

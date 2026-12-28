@@ -430,6 +430,17 @@ A project links up to eight repositories; each GitHub tool takes `repo`, one of
 them, and acts on the main one without it. The agent's branch has the same
 name in each repository it saves to, with a pull request of its own in each.
 
+`github_save` takes a text (`content`) or, instead, `from`: a file or a folder
+of the project's folder on the workspace, saved at `path` as one commit, binary
+files included (`repository_save.py`). The workspace lists it first
+(`repository_listing.py`): a path or link that leads out of the project's folder
+refuses the save, as does a file that looks like a credential; `.git` is left
+out; and more than 1,000 files, a file over 25 MB, or 100 MB in all is refused
+with the largest named, for Git LFS or the person's own push. A file the branch
+already holds is not sent again, nothing in the repository is deleted (the
+result names what the folder no longer has), and a head that moved is built
+over once more, never forced. Workflows are never written.
+
 An Unreal engine of a project linked to a repository clones its main one (the
 first it links) as it starts: the control plane mints the person's token afresh (refreshing it where it has
 less than seven hours left) and hands it to the machine in an ephemeral Secret
@@ -3754,9 +3765,8 @@ A 3D scene, shader piece, or visual that moves to sound, written in the
   1 MiB, published with `artifact` by its path, and a sound of the library is
   the artifact's `media`. A larger Three.js piece is built as a site instead
   (`moody-blood build NAME --site`), a folder for the person's own host, which
-  Moody does not serve: its source goes to the linked repository with
-  `github_save`, which writes text files only, and the built folder is handed
-  over as a zip in the library.
+  Moody does not serve: the folder and its source go to the linked repository
+  with `github_save`'s `from`.
 - **The page's policy.** The artifact frame's, which lets WebAssembly the page
   carries compile (`'wasm-unsafe-eval'`, in `genui.artifact_frame_policy` and
   the studio's `policy`). A card's and a game's frames do not, and `eval` is
