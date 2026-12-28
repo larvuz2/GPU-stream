@@ -2150,7 +2150,7 @@ def artifact_description(catalog: genui.UiCatalog) -> str:
         "publishing under it updates that artifact in place. With no name, a new page is published. What a page may do: it is a self-contained page, its own markup, inline styles, and "
         f"inline script. Scripts may also load from these hosts and no other: {hosts['scripts']}; style sheets from "
         f"{hosts['styles']}; font files from {hosts['fonts']}. Pictures, video, and sound: data: addresses, or library "
-        "files through media. No other address loads. No requests (fetch, sockets), no frames, no form posts, no "
+        "files through media. No other address loads. WebAssembly the page carries compiles. No requests (fetch, sockets), no frames, no form posts, no "
         "pop-ups (alert, confirm, and prompt do nothing), and no navigation away: a link to a place in the page "
         '(href="#pricing") scrolls there, and any other link goes nowhere, so a site of several pages is one page with '
         "sections or views its own script switches. Web MIDI works, so a page can be played from the person's keyboard "

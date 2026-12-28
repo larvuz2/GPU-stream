@@ -757,7 +757,8 @@ GET    /v1/card-frame                      the document an `html` card's frame i
                                            makes for the card is given `allow="midi"`, so a card may use Web MIDI
 GET    /v1/artifact-frame                  the same document, for an artifact's page, with the card's policy
                                            widened to the hosts `ui.json`'s `artifact` lists for scripts, style
-                                           sheets, and fonts; no credential, the same for everyone
+                                           sheets, and fonts, and with `'wasm-unsafe-eval'`; no credential, the
+                                           same for everyone
 GET    /v1/game-frame                      the document a Three.js game runs in, with a policy that lets it reach
                                            no network; no credential, the same for everyone, cached for five
                                            minutes as the card's
@@ -2010,7 +2011,8 @@ every step re-reads the whole session; the next turn resumes from the summary.
   library files as a card's `media` does, which it addresses as
   `moody-media://<name>`; a page that addresses a file `media` does not give
   is refused. Its scripts, style sheets, and fonts load from the hosts
-  `ui.json`'s `artifact` lists and no other (`/v1/artifact-frame`). It may use
+  `ui.json`'s `artifact` lists and no other (`/v1/artifact-frame`), and
+  WebAssembly it carries compiles there ("Contract: a Blood scene"). It may use
   the browser's Web MIDI, so a person plays it from their own keyboard or
   controller. The viewer's "Open in a new tab" opens it at the studio's address
   with `project` and `page` parameters.
@@ -3727,6 +3729,38 @@ names such an app; no kind's name is written in the page's code.
   for a restyle, the character untouched), a ready-made model from the shelf
   with `catalog_search` and `catalog_add` before a model with `game_prop`, rules
   with `game_script` (`references/game-scripts.md`), and tuning.
+
+## Contract: a Blood scene
+
+A 3D scene, shader piece, or visual that moves to sound, written in the
+[Blood](https://github.com/anomalyco/blood) language and published as one page.
+
+- **Who may choose it.** The person, by naming Blood, or a project that already
+  has a scene under `scenes/`. The agent never chooses or suggests it: the
+  `blood` skill's description says so, and no other skill and no way of
+  `approaches.json` leads to it. The composer's "Blood" toggle, off as the page
+  opens, adds "Use Blood to build this." as the next message's last line, which
+  the person sees, and goes off with it (`bloodAsk.ts`); nothing else travels or
+  is stored.
+- **Two kinds.** A Blood scene, where Blood draws and moves everything, and
+  Three.js with Blood, where Three.js draws and a Blood module simulates
+  (`moody-blood new NAME --from three` and its examples).
+- **Where it is built.** On the agent's workspace, whose image holds Blood at
+  the pin of `addons/modal/blood/blood.lock` and Moody's kit at
+  `/opt/moody-blood` (`with_blood` in `addons/modal/sandbox.py`), so a build
+  needs no network. A scene's files are in the project's folder under
+  `scenes/NAME/`, with its own copy of the kit.
+- **How it is shown.** The build writes one self-contained page of at most
+  1 MiB, published with `artifact` by its path, and a sound of the library is
+  the artifact's `media`. A larger Three.js piece is built as a site instead
+  (`moody-blood build NAME --site`), a folder for the person's own host, which
+  Moody does not serve: its source goes to the linked repository with
+  `github_save`, which writes text files only, and the built folder is handed
+  over as a zip in the library.
+- **The page's policy.** The artifact frame's, which lets WebAssembly the page
+  carries compile (`'wasm-unsafe-eval'`, in `genui.artifact_frame_policy` and
+  the studio's `policy`). A card's and a game's frames do not, and `eval` is
+  refused in all of them.
 
 ## Contract: a new Unreal game in one call
 

@@ -150,6 +150,7 @@ import browser
 import reading
 import service as service_module
 import styles
+import toolbox
 import unreal
 
 # How long the page waits before it answers with a recommendation, as shipped
@@ -2887,11 +2888,14 @@ def test_the_frame_an_artifact_runs_in_lets_the_shared_hosts_load_while_the_card
     card_policy = dict(part.split(" ", 1) for part in card.headers["content-security-policy"].split("; "))
     hosts = genui.catalog().data["artifact"]
     for directive, group in (("script-src", "scripts"), ("style-src", "styles"), ("font-src", "fonts")):
-        assert policy[directive] == " ".join([card_policy[directive], *(f"https://{host}" for host in hosts[group])]), directive
+        compiled = ["'wasm-unsafe-eval'"] if directive == "script-src" else []
+        assert policy[directive] == " ".join([card_policy[directive], *compiled, *(f"https://{host}" for host in hosts[group])]), directive
     assert {key: value for key, value in policy.items() if key not in ("script-src", "style-src", "font-src")} == {
         key: value for key, value in card_policy.items() if key not in ("script-src", "style-src", "font-src")
     }, "nothing else is let in: no fetch, no frame, no form post"
     assert card_policy["script-src"] == "'unsafe-inline'" and card_policy["font-src"] == "data:", "the card frame is as it was"
+    assert "'unsafe-eval'" not in frame.headers["content-security-policy"], "WebAssembly compiles, and eval stays refused"
+    assert "wasm" not in client.get("/v1/game-frame").headers["content-security-policy"], "a game compiles none"
 
 
 def test_an_unconfigured_service_answers_health_and_refuses_the_rest():
@@ -11537,6 +11541,50 @@ def test_the_walkable_worlds_skill_is_read_under_its_disciplines_links_every_ref
     assert {"workspace", "preview", "artifact", "ask_user", "generate_image", "engine_import", "library_keep"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
     assert "cp -r --no-preserve=mode /opt/moody-worlds/kit worlds/NAME" in worlds.body and '`path: "worlds/NAME/dist/index.html"`' in worlds.body
+    assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
+
+
+def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_names_blood():
+    """Blood is a choice the person makes by name, so the rule is in the one part the agent always reads.
+
+    It is offered to every project, says in its description that it is opened only when named or where a
+    scene is already in Blood, keeps Three.js without Blood where it goes, and tells the language from the
+    word; no other skill and no way of `approaches.json` leads to it. It works only through tools the agent
+    has, publishes the built file by its path, and links only what it holds.
+    """
+    skills = read_skills(skills_directory())
+    for discipline in CATALOG.disciplines:
+        assert "blood" in {skill.name for skill in skills_for(skills, CATALOG, discipline)}, discipline
+    blood = next(skill for skill in skills if skill.name == "blood")
+    for rule in ('ONLY when the person names Blood in this conversation ("use Blood", "in Blood", "with the Blood language")',
+                 "already has a scene under scenes/", "Never choose it or suggest it otherwise", "Three.js with Blood",
+                 "is not the language"):
+        assert rule in blood.description, rule
+    for other in skills:
+        if other.name != "blood":
+            assert "`blood` skill" not in other.body + other.description, f"{other.name} leads to the blood skill"
+    assert '"skill": "blood"' not in (skills_directory().parent / "control" / "approaches.json").read_text()
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", blood.body))
+    references = sorted((blood.directory / "references").glob("*.md"))
+    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    text = "\n".join([blood.body, *(path.read_text() for path in references)])
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|preview|workspace|artifact)[`(]", text))
+    assert {"workspace", "preview", "artifact", "ask_user", "engine_import", "library_keep"} <= named
+    assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    assert '`path: "scenes/NAME/dist/index.html"`' in blood.body
+    for kind in ("`three` (the base", "`three-particles`", "`three-physics`", "`three-product`", "/opt/moody-blood/kit/GUIDE.md", "/opt/moody-blood/three/GUIDE.md"):
+        assert kind in text, kind
+    assert set(toolbox.SKILLS["blood"]) == {
+        "artifact", "preview", "library_keep", "engine_import", "generate_audio", "github_read", "github_save",
+    }
+    assert "`moody-blood build NAME --site`" in blood.body and "writes text files only" in blood.body
+    templates = skills_directory().parent.parent / "addons" / "modal" / "blood" / "templates"
+    if templates.is_dir():
+        named = set(re.findall(r"`(pulse|product|landscape|three(?:-[a-z]+)?)`", blood.body))
+        assert named <= {path.name for path in templates.iterdir()}, "the skill names only templates the kit has"
+        for kind in ("kit", "three"):
+            folder = templates.parent / kind
+            assert not folder.is_dir() or (folder / "GUIDE.md").is_file(), f"the skill points at {kind}/GUIDE.md"
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 

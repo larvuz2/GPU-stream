@@ -9,7 +9,8 @@
  * (`sandbox.ts`), which run under Node with no page.
  *
  * They hold what a plausible change could break unseen. The card's frame is delegated Web MIDI, and
- * stays sandboxed to scripts alone. A page drawn small runs `beSmall` ahead of its own scripts, and
+ * stays sandboxed to scripts alone. A published page may compile WebAssembly, and a card may not,
+ * and neither may `eval`. A page drawn small runs `beSmall` ahead of its own scripts, and
  * a page at its own size has none of it. With that script the page draws 24 frames a second whatever
  * the screen's rate, asked for from inside the last frame as animations ask; its frames can be
  * canceled, by one of the same frame too; one that fails takes none of the others with it; a slow
@@ -26,7 +27,7 @@
  * A failure throws, so the run exits with an error.
  * @module
  */
-import { beSmall, pageDocument, shellDocument, type SmallPage } from './sandbox';
+import { beSmall, pageDocument, policy, shellDocument, type SmallPage } from './sandbox';
 
 /**
  * Fails unless a condition holds.
@@ -224,6 +225,12 @@ function animate(draw: () => void = () => undefined): number[] {
 const frame = /<iframe [^>]*>/.exec(shellDocument('<p></p>', "default-src 'none'", 'Pads'))?.[0] ?? '';
 check(frame.includes(' allow="midi" '), "the card's frame is delegated MIDI");
 check(frame.includes(' sandbox="allow-scripts" '), "the card's frame is sandboxed to scripts alone");
+
+const scripts = (csp: string): string => /script-src [^;]*/.exec(csp)?.[0] ?? '';
+const published = scripts(policy([], { scripts: ['cdn.example'], styles: [], fonts: [] }));
+check(published === "script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.example", "a published page compiles WebAssembly");
+check(scripts(policy([])) === "script-src 'unsafe-inline'", 'a card compiles none');
+check(!`${policy([])}${policy([], { scripts: [], styles: [], fonts: [] })}`.includes("'unsafe-eval'"), 'neither may eval');
 
 const SMALL: SmallPage = { ratio: 0.3, still: false };
 const written = '<script>const ratio = devicePixelRatio;</script>';

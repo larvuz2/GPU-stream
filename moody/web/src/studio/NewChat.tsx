@@ -288,6 +288,8 @@ export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, o
         autoFocus
         filled={filled}
         placeholder="Describe what you want to make"
+        // Every project's agent has the blood skill, and no project is read here to ask
+        blood
       />
       <ComingDialog
         shortcut={coming}
