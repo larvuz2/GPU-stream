@@ -184,6 +184,7 @@ pub const GLSL_SURFACE_TYPES: str = """
         float ior;
         float thickness;            /* of glass, world units */
         float ao;                   /* occlusion of ambient light, 1 open */
+        vec3 transmit;              /* what of the light behind glass comes through, beyond its tint */
     };
 
     vec3 param() { return u_mat[5].xyz; }
@@ -215,6 +216,7 @@ pub const GLSL_SURFACE_FS_MAIN: str = """
         s.ior = u_mat[4].x;
         s.thickness = u_mat[4].y;
         s.ao = 1.0;
+        s.transmit = vec3(1.0);
         s.normal = geom;
         s.tangent = safe_normalize(v_tangent - geom * dot(v_tangent, geom));
     #ifdef SURFACE
@@ -309,20 +311,20 @@ pub const GLSL_SURFACE_FS_MAIN: str = """
             /* Glass: the scene behind, seen along the refracted ray and blurred by the roughness. */
             vec3 behind = vec3(0.0);
             float levels = float(textureSize(u_behind, 0).x);
-            float lod = log2(levels) * rough * sat(s.ior * 2.0 - 2.0) * 0.75;
+            float mip = log2(levels) * rough * sat(s.ior * 2.0 - 2.0) * 0.75;
             for (int c = 0; c < 3; c++) {
                 float ior = s.ior + (float(c) - 1.0) * 0.012 * (s.ior - 1.0) * 2.0;
                 vec3 ray = refract(-view, n, 1.0 / ior);
                 vec3 exit = v_world + ray * s.thickness;
                 vec4 clip = u_view_proj * vec4(exit, 1.0);
                 vec2 uv = clip.xy / max(clip.w, 1e-4) * 0.5 + 0.5;
-                vec3 seen = textureLod(u_behind, clamp(uv, 0.002, 0.998), lod).rgb;
+                vec3 seen = textureLod(u_behind, clamp(uv, 0.002, 0.998), mip).rgb;
                 if (c == 0) behind.r = seen.r;
                 else if (c == 1) behind.g = seen.g;
                 else behind.b = seen.b;
             }
             vec3 absorb = exp(-(1.0 - s.base) * (1.0 - s.base) * s.thickness * 3.0);
-            vec3 through = behind * absorb * (1.0 - fss);
+            vec3 through = behind * absorb * s.transmit * (1.0 - fss);
             color = mix(diff_ibl * ambient_scale + direct_diff, through, s.transmission);
             color += spec_ibl + direct_spec;
         } else {
@@ -451,23 +453,26 @@ pub const GLSL_FLOOR_MAIN: str = """
         color *= occlude;
         float fres = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
         vec3 mirror = vec3(0.0);
-        if (u_floor.z > 0.0) {
-    #ifdef NO_REFLECTION
+        /* A negative strength is a tier that draws no mirror image: the environment stands in for it. */
+        if (u_floor.z < 0.0) {
             mirror = env_light(vec3(-view.x, view.y, -view.z), max(rough, 0.3)) * 0.6;
-    #else
+        } else if (u_floor.z > 0.0) {
             vec2 uv = gl_FragCoord.xy * u_screen.zw;
             float levels = log2(float(textureSize(u_reflection, 0).y));
-            float lod = rough * levels * 0.8;
-            vec2 texel = exp2(lod) / vec2(textureSize(u_reflection, 0));
+            float mip = rough * levels * 0.8;
+            vec2 texel = exp2(mip) / vec2(textureSize(u_reflection, 0));
             float spin = ign(gl_FragCoord.xy) * TAU;
             for (int i = 0; i < 8; i++) {
                 float a = float(i) * 2.39996 + spin * 0.3;
                 vec2 off = vec2(cos(a), sin(a) * 1.8) * sqrt((float(i) + 0.3) / 8.0) * texel;
-                mirror += textureLod(u_reflection, uv + off, lod).rgb;
+                mirror += textureLod(u_reflection, uv + off, mip).rgb;
             }
             mirror /= 8.0;
-    #endif
-            color += mirror * u_floor.z * mix(fres, 1.0, 0.18) * mix(1.0, occlude, 0.7);
+        }
+        if (u_floor.z != 0.0) {
+            /* A mirror image belongs under what it mirrors: far from the subject it breaks into stray blobs. */
+            float under = 1.0 - smoothstep(0.7, 1.7, length(v_world.xz - u_center.xz) / max(u_center.w, 1e-3));
+            color += mirror * abs(u_floor.z) * mix(fres, 1.0, 0.18) * mix(1.0, occlude, 0.7) * under;
         }
         color += emission;
         float away = length(v_world.xz - u_center.xz) / u_floor.y;
@@ -477,6 +482,11 @@ pub const GLSL_FLOOR_MAIN: str = """
         color = mix(color, u_bg_bottom.rgb, (1.0 - exp(-sq(dist * u_fog.x))) * (1.0 - fade));
         o_color = vec4(min(color, vec3(200.0)), 1.0);
     }
+    """
+
+/// What a scene's own pass may read beside the frame: `u_param`, the value its `pass` call was drawn with.
+pub const GLSL_PASS_HEAD: str = """
+    uniform vec3 u_param;
     """
 
 /// A scene's own full-screen pass: `vec4 shade(vec3 ro, vec3 rd, inout float dist)` returns a color and sets how far

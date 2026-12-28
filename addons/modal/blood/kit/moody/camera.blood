@@ -15,7 +15,7 @@ pub struct Input {
     /// The drag since the last frame, in CSS pixels.
     pub drag_x: f32 = 0.0
     pub drag_y: f32 = 0.0
-    /// The wheel or pinch since the last frame; positive zooms out.
+    /// The wheel or pinch since the last frame, the natural logarithm of the zoom asked for: positive is closer.
     pub wheel: f32 = 0.0
     /// A finger rather than a mouse.
     pub coarse: bool = false
@@ -81,7 +81,7 @@ pub fn Rig.advance(mut r: Rig, c: Camera, input: Input, dt: f32, time: f32) {
     if c.drag {
         r.user_yaw -= input.drag_x * 0.006
         r.user_pitch = (r.user_pitch + input.drag_y * 0.004).clamp(c.pitch_min - c.pitch, c.pitch_max - c.pitch)
-        r.zoom = (r.zoom * (1.0 + input.wheel * 0.001).clamp(0.8, 1.25)).clamp(0.6, 1.8)
+        r.zoom = (r.zoom * (0.0 - input.wheel.clamp(-0.5, 0.5)).exp()).clamp(0.6, 1.8)
     }
     if input.down || input.drag_x != 0.0 { r.idle = 0.0 } else { r.idle += dt }
     let drift = if input.reduced_motion { 0.0f32 } else { c.drift }

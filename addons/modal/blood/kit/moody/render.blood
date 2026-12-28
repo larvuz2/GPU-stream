@@ -99,6 +99,7 @@ pub struct Renderer {
     priv compiled: Vec<u32>
     priv uploaded: u64 = 0
     priv env_levels: u32 = 1
+    priv env_size: u32 = 0
     priv bloom_levels: u32 = 1
     priv bursts: [f32; 32] = [0.0f32; 32]
     priv burst_at: u64 = 0
@@ -125,6 +126,9 @@ pub fn Renderer.render(mut r: Renderer, mut k: Setup, f: Frame, screen: Screen) 
     if r.fresh {
         r.create(k, screen.tier)
         r.fresh = false
+    } else if screen.tier.env_size > r.env_size {
+        // A device that earned a higher tier gets the finer environment, once.
+        r.bake(k, screen.tier)
     }
     while r.uploaded < k.meshes.len() {
         r.upload_mesh(k, r.uploaded)
@@ -183,8 +187,7 @@ priv fn Renderer.create(mut r: Renderer, k: Setup, tier: Tier) {
     r.sampler_units(PRG_SKY, ["u_env_map"], [0u32])
 
     let ground = if k.ground.is_empty() { "" } else { "#define GROUND\n" }
-    let flat_mirror = if tier.reflection > 0.0 { "" } else { "#define NO_REFLECTION\n" }
-    let floor = source([GLSL_HEAD, sky_defines.clone(), ground.clone(), flat_mirror.clone(), GLSL_COMMON, GLSL_LIGHT, k.sky.clone(), GLSL_BACKDROP, k.ground.clone(), GLSL_FLOOR_MAIN])
+    let floor = source([GLSL_HEAD, sky_defines.clone(), ground.clone(), GLSL_COMMON, GLSL_LIGHT, k.sky.clone(), GLSL_BACKDROP, k.ground.clone(), GLSL_FLOOR_MAIN])
     r.program(PRG_FLOOR, "floor", source([GLSL_HEAD, GLSL_COMMON, GLSL_FLOOR_VS]), floor, [])
     r.sampler_units(PRG_FLOOR, ["u_env_map", "u_irradiance", "u_shadow", "u_reflection", "u_contact"],
         [0u32, 1, 3, 5, 6])
@@ -192,7 +195,7 @@ priv fn Renderer.create(mut r: Renderer, k: Setup, tier: Tier) {
 
     for i in 0..k.passes.len() {
         let id = PRG_PASS + i.to_u32()
-        let fs = source([GLSL_HEAD, GLSL_COMMON, GLSL_LIGHT, k.passes[i].clone(), GLSL_PASS_MAIN])
+        let fs = source([GLSL_HEAD, GLSL_COMMON, GLSL_LIGHT, GLSL_PASS_HEAD, k.passes[i].clone(), GLSL_PASS_MAIN])
         r.program(id, "scene pass", source([GLSL_HEAD, GLSL_SCREEN_VS]), fs, [])
         r.sampler_units(id, ["u_env_map", "u_irradiance", "u_brdf", "u_shadow"], [0u32, 1, 2, 3])
         r.gl.uniform_name(id, 8, "u_param")
@@ -246,6 +249,9 @@ priv fn Renderer.create(mut r: Renderer, k: Setup, tier: Tier) {
 /// table beside it.
 priv fn Renderer.bake(mut r: Renderer, k: Setup, tier: Tier) {
     let size = tier.env_size
+    r.env_size = size
+    r.gl.bind_uniform(0, UBO_MAIN, 0, 0)
+    for unit in 0u32..8 { r.gl.bind_texture(unit, 0) }
     let custom = !k.environment.is_empty()
     let environment = if custom { k.environment.clone() } else { GLSL_ENV_STUDIO.clone() }
     let screen_vs = source([GLSL_HEAD, GLSL_SCREEN_VS])
@@ -589,8 +595,9 @@ priv fn Renderer.fill_block(mut r: Renderer, k: Setup, f: Frame, screen: Screen,
     r.put3(92, world.backdrop.bottom, 0.0)
     let offset = shadow_radius(world) * 2.0 / screen.tier.shadow_size.to_f32() * 1.5
     r.put(96, [world.fog, 0.0, 0.0, offset])
-    r.put(100, [world.floor.y, world.floor.radius, if world.floor.on { world.floor.reflect } else { 0.0 },
-        world.floor.roughness])
+    let reflect = if !world.floor.on { 0.0f32 } else if screen.tier.reflection > 0.0 { world.floor.reflect } else {
+        0.0 - world.floor.reflect }
+    r.put(100, [world.floor.y, world.floor.radius, reflect, world.floor.roughness])
     r.put3(104, world.floor.color, if world.floor.on { world.floor.contact } else { 0.0 })
     let a = f.audio
     r.put(108, [a.bass, a.mid, a.treble, a.level])

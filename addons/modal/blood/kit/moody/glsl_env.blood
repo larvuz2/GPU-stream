@@ -124,8 +124,8 @@ pub const GLSL_PREFILTER: str = """
                 float r = sqrt(u);
                 vec3 l = tx * (r * cos(phi)) + ty * (r * sin(phi)) + n * sqrt(max(1.0 - u, 0.0));
                 float pdf = max(dot(n, l), 1e-3) / PI;
-                float lod = 0.5 * log2(1.0 / (float(count) * pdf * texel)) + 1.0;
-                sum += textureLod(u_source, l, lod).rgb;
+                float mip = 0.5 * log2(1.0 / (float(count) * pdf * texel)) + 1.0;
+                sum += textureLod(u_source, l, mip).rgb;
                 weight += 1.0;
             } else {
                 float ct = sqrt((1.0 - u) / (1.0 + (a * a - 1.0) * u));
@@ -136,8 +136,8 @@ pub const GLSL_PREFILTER: str = """
                 if (nl <= 0.0) continue;
                 float d = a * a / (PI * sq(ct * ct * (a * a - 1.0) + 1.0));
                 float pdf = d * 0.25;
-                float lod = max(0.5 * log2(1.0 / (float(count) * pdf * texel)) + 1.0, 0.0);
-                sum += textureLod(u_source, l, lod).rgb * nl;
+                float mip = max(0.5 * log2(1.0 / (float(count) * pdf * texel)) + 1.0, 0.0);
+                sum += textureLod(u_source, l, mip).rgb * nl;
                 weight += nl;
             }
         }
