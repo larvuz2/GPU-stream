@@ -177,7 +177,9 @@ impl moody.Stage for State {
         for i in 0..BARS {
             let at = i.to_f32() / BARS.to_f32()
             let x = 1.0 - (at * 2.0 - 1.0).abs()
-            let level = a.bands[std.num.min((x * 60.0).to_u64(), 63u64)]
+            // In silence a slow wave keeps the ring alive.
+            let idle = (1.0 - a.presence) * 0.26 * (0.5 + 0.5 * (x * 11.0 - f.time * 1.4).sin())
+            let level = a.bands[std.num.min((x * 60.0).to_u64(), 63u64)].max(idle)
             let angle = at * moody.TAU + s.spin * 0.35
             let out = moody.v3(angle.sin(), 0.0, angle.cos())
             let tall = 0.06 + level * level * 1.15
