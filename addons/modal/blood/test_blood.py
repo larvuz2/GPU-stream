@@ -67,3 +67,16 @@ def test_no_template_flashes() -> None:
     if not browser():
         pytest.skip("Playwright with Chromium is not installed")
     node("--test", "tests/flash.test.ts")
+
+
+def test_the_three_kind_in_a_browser() -> None:
+    if compiler() is None:
+        pytest.skip("the Blood compiler is not installed")
+    found = subprocess.run(
+        ["node", "-e", "require.resolve('three'); require.resolve('esbuild')"], cwd=ROOT, capture_output=True, timeout=60,
+    )
+    if found.returncode != 0:
+        pytest.skip("three and esbuild are not on NODE_PATH")
+    if not browser():
+        pytest.skip("Playwright with Chromium is not installed")
+    node("--test", "--test-concurrency=1", "three/tests/page.test.ts", "three/tests/site.test.ts")

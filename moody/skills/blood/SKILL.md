@@ -1,6 +1,6 @@
 ---
 name: blood
-description: Build a 3D scene, shader piece, or visual that moves to sound in the Blood programming language, compiled to WebAssembly and published as one page that runs live in the person's browser. A pure Blood scene, or Three.js with Blood, where Three.js draws any 3D web experience (models, 3D text, a product, a walk, a scroll story) and Blood does its heavy simulation. Open it ONLY when the person names Blood in this conversation ("use Blood", "in Blood", "with the Blood language") or the project already has a scene under scenes/. Never choose it or suggest it otherwise - a 3D, shader, visualizer, particle, or Three.js request that does not name it goes to shaders, games, walkable-worlds, blender, or motion as always, and blood as a subject (gore, a horror picture, a blood cell, a blood moon) is not the language.
+description: Build a 3D scene, shader piece, or visual that moves to sound in the Blood programming language, compiled to WebAssembly and published as one page that runs live in the person's browser. A pure Blood scene, or Three.js with Blood, where Three.js draws any 3D web experience (models, a product, physics, a walk, a scroll story) and Blood does the simulation. Open it ONLY when the person names Blood in this conversation ("use Blood", "in Blood", "with the Blood language") or the project already has a scene under scenes/. Never choose it or suggest it otherwise - a 3D, shader, visualizer, particle, or Three.js request that does not name it goes to shaders, games, walkable-worlds, blender, or motion as always, and blood as a subject (gore, a horror picture, a blood cell, a blood moon) is not the language.
 disciplines: all
 ---
 
@@ -36,7 +36,7 @@ and say in a line that Blood the language is there if they meant it.
 | Kind | Choose it when | Start from |
 |---|---|---|
 | A Blood scene: Blood draws and moves everything | one striking visual made of light, form, and shaders, or a visual that moves to sound | `pulse` (moves to sound), `product` (an object on a stage), `landscape` |
-| Three.js with Blood: Three.js draws, a Blood module simulates | they name Three.js with Blood, or the piece needs what Three.js brings (models, 3D text, a product with hotspots or switches, a walk, a scroll story, many combined parts) or heavy simulation | `three` (the base for any 3D web experience); finished examples `three-particles`, `three-physics`, `three-product` |
+| Three.js with Blood: Three.js draws, a Blood module simulates | they name Three.js with Blood, or the piece needs what Three.js brings (models, physically based materials, a product with hotspots or switches, a walk, a scroll story, many combined parts) or things that collide, flock, or flow | `three` (the base for any 3D web experience); finished examples `three-particles`, `three-physics`, `three-product` |
 
 Three.js asked for without Blood is not this skill's. For the second kind, read
 `/opt/moody-blood/three/GUIDE.md` on the workspace first: the table that opens it says which parts

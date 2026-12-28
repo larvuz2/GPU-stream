@@ -42,6 +42,11 @@ returns the page's script and module. `cli/page.ts` puts them in `host/page.html
 folder, so a new template needs no code. `look` asks nothing of a page but `window.__moody`, and `check` runs the
 compiler on any scene with a `workspace.blood`.
 
+The `three` kind (`cli/three.ts`, `three/`, `sim/`) is Three.js drawing what a Blood module simulates, bundled with the
+machine's own three and esbuild. Its scene also holds `scene.ts`, its copy of `three/parts/`, `sim/`, and `assets/`, and
+`build --site` writes `site/`, a static folder with no size limit, beside the one page. `three/GUIDE.md` is its
+reference, and has what was measured of Blood against TypeScript.
+
 ## A scene
 
 ```text
