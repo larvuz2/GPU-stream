@@ -11572,7 +11572,7 @@ def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_
     assert {"workspace", "preview", "artifact", "ask_user", "engine_import", "library_keep"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
     assert '`path: "scenes/NAME/dist/index.html"`' in blood.body
-    for kind in ("`three`, the base", "named `three-`", "/opt/moody-blood/kit/GUIDE.md", "/opt/moody-blood/three/GUIDE.md"):
+    for kind in ("`three` (the base", "`three-particles`", "`three-physics`", "`three-product`", "/opt/moody-blood/kit/GUIDE.md", "/opt/moody-blood/three/GUIDE.md"):
         assert kind in text, kind
     assert set(toolbox.SKILLS["blood"]) == {
         "artifact", "preview", "library_keep", "engine_import", "generate_audio", "github_read", "github_save",

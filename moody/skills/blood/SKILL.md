@@ -36,7 +36,7 @@ and say in a line that Blood the language is there if they meant it.
 | Kind | Choose it when | Start from |
 |---|---|---|
 | A Blood scene: Blood draws and moves everything | one striking visual made of light, form, and shaders, or a visual that moves to sound | `pulse` (moves to sound), `product` (an object on a stage), `landscape` |
-| Three.js with Blood: Three.js draws, a Blood module simulates | they name Three.js with Blood, or the piece needs what Three.js brings (models, 3D text, a product with hotspots or switches, a walk, a scroll story, many combined parts) or heavy simulation | `three`, the base for any 3D web experience, or the finished example nearest the request among the other templates named `three-` something (`ls /opt/moody-blood/templates`) |
+| Three.js with Blood: Three.js draws, a Blood module simulates | they name Three.js with Blood, or the piece needs what Three.js brings (models, 3D text, a product with hotspots or switches, a walk, a scroll story, many combined parts) or heavy simulation | `three` (the base for any 3D web experience); finished examples `three-particles`, `three-physics`, `three-product` |
 
 Three.js asked for without Blood is not this skill's. For the second kind, read
 `/opt/moody-blood/three/GUIDE.md` on the workspace first: the table that opens it says which parts
@@ -82,7 +82,8 @@ and hyphens, and is also the artifact's `name`.
    scene's `scene/scene.blood`, or a Three.js one's `scene.ts` and `scene/*.blood`. The kind's guide
    (`/opt/moody-blood/kit/GUIDE.md`, or `three/GUIDE.md`) gives the calls.
 3. `moody-blood check NAME` compiles, lints, and runs the scene's tests without building. Fix what
-   it prints, each with its file and line. Blood is young and may not read as the language you expect: `blood guide` and `blood show`
+   it prints, each with its file and line. Shaders are compiled only when `look` runs, so look after
+   every change to one. Blood is young and may not read as the language you expect: `blood guide` and `blood show`
    on the workspace answer for the pinned version.
 4. `moody-blood build NAME` writes `scenes/NAME/dist/index.html` and prints its size.
 5. `moody-blood look NAME` builds, plays the page in Chrome at 1 and 3 seconds (`--at 2,8` for
