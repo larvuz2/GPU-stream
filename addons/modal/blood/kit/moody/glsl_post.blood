@@ -17,6 +17,10 @@ pub const GLSL_AO: str = """
     uniform vec4 u_params; /* radius, strength, taps, 0 */
     out vec4 o_color;
     vec3 view_at(vec2 uv) {
+        /* The point of a texel's center: a half-size pass lands between texels, and reading one while placing the
+           point at another turns a flat floor into rows of false hollows. */
+        vec2 size = vec2(textureSize(u_depth, 0));
+        uv = (floor(uv * size) + 0.5) / size;
         float z = linear_depth(uv);
         vec2 ndc = uv * 2.0 - 1.0;
         return vec3(ndc.x * u_clip.z * u_clip.w * z, ndc.y * u_clip.z * z, -z);
