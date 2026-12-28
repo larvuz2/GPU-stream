@@ -20,7 +20,9 @@
 #   notices) stay with them. Blood is compiled for x86-64-v3 (Haswell or newer).
 # - `kit`: KIT, this folder as the image was given it, made read-only, with `moody-blood` on PATH.
 # - `prove`: fails the build unless the session's user, whose home holds no cache and with no
-#   package registry to reach, can make a scene from a template and build its page.
+#   package registry to reach, can make a scene from each template `SCENES` names, one of each kind
+#   of scene, and build its page. What a kind builds with beside Blood, such as the Node.js
+#   packages on `NODE_PATH`, is the image's own, so the step that proves it adds none.
 #
 # What was installed is listed in /opt/cutroom/provenance.txt, which `cutroom versions` prints.
 set -eu
@@ -29,6 +31,8 @@ TOOLCHAIN="/opt/blood"
 PROVENANCE="/opt/cutroom/provenance.txt"
 # The oldest Clang Blood builds with
 CLANG=16
+# The templates `prove` builds, one of each kind of scene
+SCENES="pulse"
 
 fail() {
   echo "blood: $*" >&2
@@ -86,12 +90,13 @@ case "${1-}" in
     mkdir -p /tmp/blood-verify
     chmod 0777 "${work}" /tmp/blood-verify
     as_user="setpriv --reuid=1000 --regid=1000 --init-groups env HOME=/tmp/blood-verify BLOOD_OFFLINE=1"
-    (cd "${work}" && ${as_user} moody-blood new proof) || fail "moody-blood new made no scene"
-    (cd "${work}" && ${as_user} moody-blood build proof) || fail "the template's scene does not build"
-    [ -s "${work}/scenes/proof/dist/index.html" ] || fail "moody-blood build wrote no page"
-    size="$(wc -c < "${work}/scenes/proof/dist/index.html")"
+    for template in ${SCENES}; do
+      (cd "${work}" && ${as_user} moody-blood new "${template}" --from "${template}") || fail "moody-blood new made no ${template} scene"
+      (cd "${work}" && ${as_user} moody-blood build "${template}") || fail "the ${template} template's scene does not build"
+      [ -s "${work}/scenes/${template}/dist/index.html" ] || fail "moody-blood build wrote no page of ${template}"
+      record "Blood kit in ${kit}: the ${template} template builds into a page of $(wc -c < "${work}/scenes/${template}/dist/index.html") bytes"
+    done
     rm -rf "${work}" /tmp/blood-verify
-    record "Blood kit in ${kit}: the template's scene builds into a page of ${size} bytes"
     ;;
   *)
     echo "usage: install.sh packages | toolchain LOCK | kit KIT | prove KIT" >&2

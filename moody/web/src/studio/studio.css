@@ -2486,6 +2486,38 @@
     font-size: 0.75rem;
   }
 
+  /* The message box's toggle that asks for a scene in Blood: quiet until pressed. */
+  .blood-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.3rem;
+    height: 1.75rem;
+    padding: 0 0.65rem 0 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    color: var(--color-faint);
+    font-size: 0.75rem;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .blood-chip:hover:enabled:not([aria-pressed='true']) {
+    border-color: var(--color-line-strong);
+    color: var(--color-fg);
+  }
+
+  .blood-chip[aria-pressed='true'] {
+    border-color: var(--color-lime);
+    background: color-mix(in srgb, var(--color-lime) 12%, transparent);
+    color: var(--color-lime);
+  }
+
+  .blood-chip:disabled {
+    opacity: 0.5;
+  }
+
   /* A section that folds inside a panel: a small plain title, a hairline from the section above. */
   .fold-section + .fold-section {
     padding-top: 1rem;
