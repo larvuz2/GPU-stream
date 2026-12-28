@@ -1,7 +1,8 @@
 # Writing a scene with the `moody` kit
 
 Start from the closest template and rewrite its `scene/scene.blood`: `pulse` (audio-reactive, the default),
-`product` (an object in studio light), `landscape` (a ray-marched outdoor place). Leave `scene/exports.blood` and
+`product` (an object in studio light), `landscape` (an outdoor place: a height field made in `scene/land.blood`, baked light, water). A scene may span
+several `.blood` files in `scene/`. Leave `scene/exports.blood` and
 `scene/package.blood` as they are. `moody-blood check NAME` checks the Blood; only `moody-blood look NAME` compiles
 the GLSL, so look after every shader change and open the pictures.
 
@@ -47,6 +48,7 @@ Y is up, units are free (the templates use about 1 = the subject's half size), a
 | `k.environment(glsl)` | What lights and reflects: `moody.GLSL_ENV_STUDIO` (default), `_SUNSET`, `_NIGHT`, `_OVERCAST`, or yours. Baked once |
 | `k.sky(glsl)` | Your backdrop `vec3 sky(vec3 dir)`, drawn every frame |
 | `k.ground(glsl)` | The floor's hook |
+| `k.haze(glsl)` | `vec3 haze(vec3 color, vec3 world)` in place of the fog, on surfaces and floor |
 | `k.grade(glsl)` | `vec3 grade(vec3 color, vec2 uv)` on the finished linear picture |
 
 ## Frame, in `draw` (`f`)
@@ -70,6 +72,10 @@ ring); `count` 2000; `center`; `radius` 2.0; `color`; `intensity` 1.0; `size` 0.
 
 `t.time`, `t.dt` (seconds), `t.aspect`, `t.audio`, `t.input`: `x`, `y` (-1 to 1, y up), `down`, `drag_x`, `drag_y`
 (CSS pixels this frame), `wheel`, `coarse` (touch), `reduced_motion`.
+
+Reduced motion is the kit's to handle: the camera does not drift, `t.time`, `t.dt`, and `f.time` run at about a
+third, audio levels are under half with no `beat` or `kick`, and `.Sparks` are not drawn. Move things by those
+clocks, never by a frame count.
 
 Ease with `v += (goal - v) * moody.damp(rate, t.dt)`.
 
@@ -124,11 +130,16 @@ GLSL ES 3.00. Every hook may use: `TIME BASS MID TREBLE LEVEL BEAT PHASE PRESENC
 | Hook | Signature |
 |---|---|
 | vertex | `vec3 displace(vec3 p, vec3 n, vec2 uv, int id)`: object space; called three times for correct normals |
-| fragment | `void surface(inout Surface s)`: fields `base alpha metallic roughness normal tangent emission clearcoat clearcoat_roughness anisotropy sheen iridescence film transmission ior thickness ao transmit`; also `v_world`, `v_local`, `v_uv`, `v_id`, `v_color`, `param()` |
+| fragment | `void surface(inout Surface s)`: fields `base alpha metallic roughness normal tangent emission clearcoat clearcoat_roughness anisotropy sheen iridescence film transmission ior thickness ao transmit unlit`; also `v_world`, `v_local`, `v_uv`, `v_id`, `v_color`, `param()` |
 | sky | `vec3 sky(vec3 dir)` |
 | ground | `void ground(vec3 p, inout vec3 color, inout float roughness, inout vec3 emission)` |
 | pass | `vec4 shade(vec3 ro, vec3 rd, inout float dist)`: world ray; set `dist` to sort against meshes; `u_param`, `u_quality.x` (step scale), `u_quality.y` (tier), `u_screen`, `u_clip.z` (tan of half the field of view) |
 | environment | `vec3 environment(vec3 dir)`: also `lamp(dir, toward, half_size, softness)` for soft boxes |
+
+`s.unlit = true` shows `s.emission` as it is, with no lighting and no texture read: for a surface that works out its
+own light. A ground hook that starts with `#define OWN_FLOOR` and declares `vec3 floor_color(vec3 p, vec3 view)`
+shades the whole floor (water); `mirrored(dir, offset)` in it reads the mirror image, or the sky on a tier without
+one.
 
 ### Example: a form that breathes with the bass
 
@@ -204,6 +215,36 @@ A pass that fills the screen (a sky and a land) never sets `dist` for the far fi
 | Particles | Thousands are cheap when small; large overlapping ones are not |
 | Meshes and draw calls | Use a batch for anything repeated |
 
-The kit lowers resolution and drops passes by tier (low: no depth of field, occlusion, or reflection image, FXAA;
-medium: no depth of field or occlusion). A scene does not check the tier. The page is at most 1 MiB; the templates
-use under 200 KiB.
+The kit lowers resolution and drops passes by tier. A scene does not check the tier. The page is at most 1 MiB;
+the templates use under 200 KiB.
+
+## Passes and texture reads of the templates
+
+Tier 0 is a weak phone, 1 where a phone starts, 2 where a good one climbs to and a computer starts. Reads are texture
+samples a pixel of the part named, counted from the shaders, not measured; noise and hashes are arithmetic and come on
+top. The mirror image is the opaque scene and sky drawn again at half width and height (a quarter of the pixels).
+
+| | tier 0 | tier 1 | tier 2 |
+|---|---|---|---|
+| samples a pixel | 1 + FXAA | 4 | 4 |
+| `pulse` passes | shadow 1024, contact, main, particles, bloom 4, FXAA | shadow 1024, contact, mirror, main, particles, bloom 5 | shadow 2048, contact, mirror, main, particles, occlusion, depth of field, bloom 6 |
+| `pulse` reads: form / floor / bars | 3 / 7 / 7 | 3 / 18 / 11 | 3 / 26 / 19 |
+| `pulse` reads: full-screen work after the scene | ~18 | ~11 | ~43 |
+| `product` passes | shadow, contact, main, glass, particles, bloom, FXAA | shadow, contact, mirror, main, glass, particles, bloom | the same, plus occlusion and depth of field |
+| `product` reads: stone and metal / glass / floor | 7 / 10 / 7 | 11 / 14 / 18 | 19 / 22 / 26 |
+| `product` reads: full-screen work after the scene | ~16 | ~9 | ~39 |
+| `landscape` passes | main, bloom, FXAA | mirror, main, bloom | mirror, main, bloom |
+| `landscape` reads: land / water / sky | 0 / 2 / 1 | 0 / 2 / 1 | 0 / 2 / 1 |
+| `landscape` reads: full-screen work after the scene | ~16 | ~9 | ~9 |
+
+What to cut first when a phone is slow, in order of what it saves against what it shows:
+
+1. `post.aperture = 0.0` (depth of field: about 10 reads a pixel and two passes at tier 2).
+2. `post.occlusion = 0.0` (about 19 reads a pixel at tier 2; the contact shadow still grounds the subject).
+3. `floor.reflect = 0.0` (the whole scene a second time, and 8 reads a floor pixel).
+4. `receive_shadow: false` on what no shadow falls on (4 to 16 reads a pixel); `sun.radius` as small as the subject.
+5. `post.aberration = 0.0`, fewer particles, fewer meshes with `transmission`.
+6. In a scene's own shaders: fewer `noise` calls, then fewer `fbm` octaves.
+
+The `landscape` has nothing of 1 to 4 left to cut except its mirror image; its cost is noise a pixel, 7 calls on the
+water, 3 on the land, and 2 in the sky.
