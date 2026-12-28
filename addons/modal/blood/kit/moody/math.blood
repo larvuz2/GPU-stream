@@ -1,0 +1,274 @@
+/// Vectors, matrices and the few scalar helpers a scene needs.
+///
+/// Right handed: +x right, +y up, -z away from the viewer. Matrices are column major, the order the GPU reads them
+/// in, so a matrix's floats go into a uniform as they are.
+namespace moody
+
+/// Half a turn in radians.
+pub const PI: f32 = 3.14159265
+/// A whole turn in radians.
+pub const TAU: f32 = 6.2831853
+
+/// A point, a direction, a scale, or a color in linear light.
+@derive(Copy)
+pub struct Vec3 {
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+    pub z: f32 = 0.0
+}
+
+/// A point of a plane: a profile point, a texture coordinate.
+@derive(Copy)
+pub struct Vec2 {
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+}
+
+/// A 4 by 4 matrix, column major.
+@derive(Copy)
+pub struct Mat4 {
+    pub m: [f32; 16]
+}
+
+pub fn v3(x: f32, y: f32, z: f32) -> Vec3 { Vec3 { x, y, z } }
+pub fn v2(x: f32, y: f32) -> Vec2 { Vec2 { x, y } }
+/// The vector with all three components `s`.
+pub fn splat(s: f32) -> Vec3 { v3(s, s, s) }
+
+pub fn Vec3.add(a: Vec3, b: Vec3) -> Vec3 { v3(a.x + b.x, a.y + b.y, a.z + b.z) }
+pub fn Vec3.sub(a: Vec3, b: Vec3) -> Vec3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
+pub fn Vec3.scale(a: Vec3, s: f32) -> Vec3 { v3(a.x * s, a.y * s, a.z * s) }
+pub fn Vec3.mul(a: Vec3, b: Vec3) -> Vec3 { v3(a.x * b.x, a.y * b.y, a.z * b.z) }
+pub fn Vec3.dot(a: Vec3, b: Vec3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+pub fn Vec3.cross(a: Vec3, b: Vec3) -> Vec3 {
+    v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+}
+pub fn Vec3.length(a: Vec3) -> f32 { a.dot(a).sqrt() }
+/// The unit vector along `a`, or +y where `a` has no length.
+pub fn Vec3.norm(a: Vec3) -> Vec3 {
+    let l = a.length()
+    if l > 1.0e-8 { a.scale(1.0 / l) } else { v3(0.0, 1.0, 0.0) }
+}
+/// From `a` to `b` by `t` of the way.
+pub fn Vec3.lerp(a: Vec3, b: Vec3, t: f32) -> Vec3 { a.add(b.sub(a).scale(t)) }
+
+/// `x` clamped to 0 to 1.
+pub fn sat(x: f32) -> f32 { x.clamp(0.0, 1.0) }
+pub fn mix_f(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+/// The smooth step from 0 at `lo` to 1 at `hi`.
+pub fn smooth(lo: f32, hi: f32, x: f32) -> f32 {
+    let t = sat((x - lo) / (hi - lo))
+    t * t * (3.0 - 2.0 * t)
+}
+pub fn fract_f(x: f32) -> f32 { x - x.floor() }
+/// How far a value that approaches its target at `rate` per second gets in `dt` seconds: the same motion at any
+/// frame rate.
+pub fn damp(rate: f32, dt: f32) -> f32 { 1.0 - (0.0 - rate * dt).exp() }
+
+/// A repeatable number in 0 to 1 for an integer, for placing things.
+pub fn hash01(n: u32) -> f32 {
+    let x = mix_u32(n)
+    (x >> 8).to_f32() / 16777216.0
+}
+
+/// The integer mix behind [`hash01`] (the finalizer of MurmurHash3, whose arithmetic wraps by design).
+@overflow(wrap)
+pub fn mix_u32(n: u32) -> u32 {
+    let x = n + 0x9e37_79b9
+    x = (x ^ (x >> 16)) * 0x85eb_ca6b
+    x = (x ^ (x >> 13)) * 0xc2b2_ae35
+    x ^ (x >> 16)
+}
+
+/// A color given the way a design tool writes it (sRGB, 0xRRGGBB), in the linear light the kit works in.
+pub fn hex(rgb: u32) -> Vec3 {
+    v3(
+        srgb_to_linear(((rgb >> 16) & 255).to_f32() / 255.0),
+        srgb_to_linear(((rgb >> 8) & 255).to_f32() / 255.0),
+        srgb_to_linear((rgb & 255).to_f32() / 255.0),
+    )
+}
+
+/// One channel of an sRGB color in linear light.
+pub fn srgb_to_linear(c: f32) -> f32 {
+    if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).pow(2.4) }
+}
+
+pub fn Mat4.identity() -> Mat4 {
+    Mat4 { m: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0] }
+}
+
+/// The product `a * b`: `b` applies first.
+pub fn Mat4.mul(a: Mat4, b: Mat4) -> Mat4 {
+    let r = [0.0f32; 16]
+    for c in 0..4 {
+        for i in 0..4 {
+            r[c * 4 + i] = a.m[i] * b.m[c * 4] + a.m[4 + i] * b.m[c * 4 + 1] + a.m[8 + i] * b.m[c * 4 + 2]
+                + a.m[12 + i] * b.m[c * 4 + 3]
+        }
+    }
+    Mat4 { m: r }
+}
+
+/// The point `p` moved by the affine matrix `a`.
+pub fn Mat4.point(a: Mat4, p: Vec3) -> Vec3 {
+    v3(
+        a.m[0] * p.x + a.m[4] * p.y + a.m[8] * p.z + a.m[12],
+        a.m[1] * p.x + a.m[5] * p.y + a.m[9] * p.z + a.m[13],
+        a.m[2] * p.x + a.m[6] * p.y + a.m[10] * p.z + a.m[14],
+    )
+}
+
+/// The translation by `t`.
+pub fn translate(t: Vec3) -> Mat4 {
+    let r = Mat4.identity()
+    r.m[12] = t.x
+    r.m[13] = t.y
+    r.m[14] = t.z
+    r
+}
+
+/// The scale by `s` along each axis.
+pub fn scaling(s: Vec3) -> Mat4 {
+    let r = Mat4.identity()
+    r.m[0] = s.x
+    r.m[5] = s.y
+    r.m[10] = s.z
+    r
+}
+
+/// The turn by `a` radians about +x.
+pub fn rot_x(a: f32) -> Mat4 {
+    let r = Mat4.identity()
+    let c = a.cos()
+    let s = a.sin()
+    r.m[5] = c
+    r.m[6] = s
+    r.m[9] = 0.0 - s
+    r.m[10] = c
+    r
+}
+
+/// The turn by `a` radians about +y.
+pub fn rot_y(a: f32) -> Mat4 {
+    let r = Mat4.identity()
+    let c = a.cos()
+    let s = a.sin()
+    r.m[0] = c
+    r.m[2] = 0.0 - s
+    r.m[8] = s
+    r.m[10] = c
+    r
+}
+
+/// The turn by `a` radians about +z.
+pub fn rot_z(a: f32) -> Mat4 {
+    let r = Mat4.identity()
+    let c = a.cos()
+    let s = a.sin()
+    r.m[0] = c
+    r.m[1] = s
+    r.m[4] = 0.0 - s
+    r.m[5] = c
+    r
+}
+
+/// A transform built from a position, a turn about y then x then z (radians), and one scale for all axes.
+pub fn place(pos: Vec3, turn: Vec3, size: f32) -> Mat4 {
+    translate(pos).mul(rot_y(turn.y)).mul(rot_x(turn.x)).mul(rot_z(turn.z)).mul(scaling(splat(size)))
+}
+
+/// The matrix whose +y runs along `up` and whose origin is `pos`, scaled by `size`: for standing things on rings and
+/// surfaces.
+pub fn basis(pos: Vec3, up: Vec3, size: Vec3) -> Mat4 {
+    let y = up.norm()
+    let side = if y.z.abs() < 0.99 { v3(0.0, 0.0, 1.0) } else { v3(1.0, 0.0, 0.0) }
+    let x = y.cross(side).norm()
+    let z = x.cross(y)
+    Mat4 {
+        m: [
+            x.x * size.x, x.y * size.x, x.z * size.x, 0.0,
+            y.x * size.y, y.y * size.y, y.z * size.y, 0.0,
+            z.x * size.z, z.y * size.z, z.z * size.z, 0.0,
+            pos.x, pos.y, pos.z, 1.0,
+        ],
+    }
+}
+
+/// The view matrix of an eye at `eye` looking at `at`, with `up` upward.
+pub fn look_at(eye: Vec3, at: Vec3, up: Vec3) -> Mat4 {
+    let f = at.sub(eye).norm()
+    let s = f.cross(up).norm()
+    let u = s.cross(f)
+    Mat4 {
+        m: [
+            s.x, u.x, 0.0 - f.x, 0.0,
+            s.y, u.y, 0.0 - f.y, 0.0,
+            s.z, u.z, 0.0 - f.z, 0.0,
+            0.0 - s.dot(eye), 0.0 - u.dot(eye), f.dot(eye), 1.0,
+        ],
+    }
+}
+
+/// The perspective projection with a vertical field of view of `fovy` radians onto WebGL's -1 to 1 depth.
+pub fn perspective(fovy: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
+    let t = 1.0 / (fovy * 0.5).tan()
+    let r = [0.0f32; 16]
+    r[0] = t / aspect
+    r[5] = t
+    r[10] = (far + near) / (near - far)
+    r[11] = -1.0
+    r[14] = 2.0 * far * near / (near - far)
+    Mat4 { m: r }
+}
+
+/// The orthographic projection of the box `[-w, w] x [-h, h] x [near, far]` in view space.
+pub fn ortho(w: f32, h: f32, near: f32, far: f32) -> Mat4 {
+    let r = [0.0f32; 16]
+    r[0] = 1.0 / w
+    r[5] = 1.0 / h
+    r[10] = -2.0 / (far - near)
+    r[14] = 0.0 - (far + near) / (far - near)
+    r[15] = 1.0
+    Mat4 { m: r }
+}
+
+/// The inverse of `a`, or the identity where `a` has none.
+pub fn Mat4.inverse(a: Mat4) -> Mat4 {
+    let m = a.m
+    let s0 = m[0] * m[5] - m[4] * m[1]
+    let s1 = m[0] * m[6] - m[4] * m[2]
+    let s2 = m[0] * m[7] - m[4] * m[3]
+    let s3 = m[1] * m[6] - m[5] * m[2]
+    let s4 = m[1] * m[7] - m[5] * m[3]
+    let s5 = m[2] * m[7] - m[6] * m[3]
+    let c5 = m[10] * m[15] - m[14] * m[11]
+    let c4 = m[9] * m[15] - m[13] * m[11]
+    let c3 = m[9] * m[14] - m[13] * m[10]
+    let c2 = m[8] * m[15] - m[12] * m[11]
+    let c1 = m[8] * m[14] - m[12] * m[10]
+    let c0 = m[8] * m[13] - m[12] * m[9]
+    let det = s0 * c5 - s1 * c4 + s2 * c3 + s3 * c2 - s4 * c1 + s5 * c0
+    if det.abs() < 1.0e-20 { return Mat4.identity() }
+    let k = 1.0 / det
+    Mat4 {
+        m: [
+            (m[5] * c5 - m[6] * c4 + m[7] * c3) * k,
+            (0.0 - m[1] * c5 + m[2] * c4 - m[3] * c3) * k,
+            (m[13] * s5 - m[14] * s4 + m[15] * s3) * k,
+            (0.0 - m[9] * s5 + m[10] * s4 - m[11] * s3) * k,
+            (0.0 - m[4] * c5 + m[6] * c2 - m[7] * c1) * k,
+            (m[0] * c5 - m[2] * c2 + m[3] * c1) * k,
+            (0.0 - m[12] * s5 + m[14] * s2 - m[15] * s1) * k,
+            (m[8] * s5 - m[10] * s2 + m[11] * s1) * k,
+            (m[4] * c4 - m[5] * c2 + m[7] * c0) * k,
+            (0.0 - m[0] * c4 + m[1] * c2 - m[3] * c0) * k,
+            (m[12] * s4 - m[13] * s2 + m[15] * s0) * k,
+            (0.0 - m[8] * s4 + m[9] * s2 - m[11] * s0) * k,
+            (0.0 - m[4] * c3 + m[5] * c1 - m[6] * c0) * k,
+            (m[0] * c3 - m[1] * c1 + m[2] * c0) * k,
+            (0.0 - m[12] * s3 + m[13] * s1 - m[14] * s0) * k,
+            (m[8] * s3 - m[9] * s1 + m[10] * s0) * k,
+        ],
+    }
+}

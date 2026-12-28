@@ -1,0 +1,119 @@
+/// The GLSL every program of the kit starts from: the frame's uniform block and the helpers a scene's own shaders
+/// may call too. No hash here uses `sin`, whose precision differs between phone GPUs.
+namespace moody
+
+/// The version line and precision, which must be first.
+pub const GLSL_HEAD: str = """
+    #version 300 es
+    precision highp float;
+    precision highp int;
+    precision highp sampler2D;
+    precision highp samplerCube;
+    precision highp sampler2DShadow;
+    """
+
+/// The frame's uniform block and the helpers of every pass. The block's layout is what [`Uniforms`] writes.
+pub const GLSL_COMMON: str = """
+    layout(std140) uniform Frame {
+        mat4 u_view_proj;
+        mat4 u_view;
+        mat4 u_inv_view_proj;
+        mat4 u_shadow_mat;
+        vec4 u_eye;
+        vec4 u_screen;
+        vec4 u_clip;
+        vec4 u_key_dir;
+        vec4 u_key_color;
+        vec4 u_env;
+        vec4 u_bg_top;
+        vec4 u_bg_bottom;
+        vec4 u_fog;
+        vec4 u_floor;
+        vec4 u_floor_color;
+        vec4 u_sound;
+        vec4 u_beat;
+        vec4 u_quality;
+        vec4 u_point_pos[4];
+        vec4 u_point_color[4];
+        vec4 u_bands[16];
+        vec4 u_user[4];
+    };
+
+    #define TIME u_eye.w
+    #define BASS u_sound.x
+    #define MID u_sound.y
+    #define TREBLE u_sound.z
+    #define LEVEL u_sound.w
+    #define BEAT u_beat.x
+    #define PHASE u_beat.y
+    #define PRESENCE u_beat.z
+    #define ENERGY u_beat.w
+    #define PI 3.14159265
+    #define TAU 6.2831853
+
+    float sat(float x) { return clamp(x, 0.0, 1.0); }
+    vec3 sat(vec3 x) { return clamp(x, 0.0, 1.0); }
+    float sq(float x) { return x * x; }
+    float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+    vec3 safe_normalize(vec3 v) { return v * inversesqrt(max(dot(v, v), 1e-12)); }
+    mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+    vec3 rot_y(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, c * v.z - s * v.x); }
+
+    /* The level of the spectrum at x in 0 to 1, low to high. */
+    float band(float x) {
+        float f = clamp(x, 0.0, 1.0) * 63.0;
+        int i = int(f);
+        int j = min(i + 1, 63);
+        return mix(u_bands[i >> 2][i & 3], u_bands[j >> 2][j & 3], f - float(i));
+    }
+
+    uint hash_u(uint x) {
+        x ^= x >> 16u;
+        x *= 0x7feb352du;
+        x ^= x >> 15u;
+        x *= 0x846ca68bu;
+        x ^= x >> 16u;
+        return x;
+    }
+    float hash1(uint n) { return float(hash_u(n) >> 8u) * (1.0 / 16777216.0); }
+    vec3 hash3(uint n) { return vec3(hash1(n * 3u), hash1(n * 3u + 1u), hash1(n * 3u + 2u)); }
+    float hash_cell(ivec3 p) {
+        return hash1(uint(p.x) * 1597334673u ^ uint(p.y) * 3812015801u ^ uint(p.z) * 2798796415u);
+    }
+
+    /* Smooth value noise in -1 to 1. */
+    float noise(vec3 p) {
+        vec3 i = floor(p), f = p - i;
+        vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+        ivec3 c = ivec3(i);
+        float a = mix(hash_cell(c), hash_cell(c + ivec3(1, 0, 0)), u.x);
+        float b = mix(hash_cell(c + ivec3(0, 1, 0)), hash_cell(c + ivec3(1, 1, 0)), u.x);
+        float d = mix(hash_cell(c + ivec3(0, 0, 1)), hash_cell(c + ivec3(1, 0, 1)), u.x);
+        float e = mix(hash_cell(c + ivec3(0, 1, 1)), hash_cell(c + ivec3(1, 1, 1)), u.x);
+        return mix(mix(a, b, u.y), mix(d, e, u.y), u.z) * 2.0 - 1.0;
+    }
+    float fbm(vec3 p, int octaves) {
+        float sum = 0.0, amp = 0.5;
+        for (int i = 0; i < 6; i++) {
+            if (i >= octaves) break;
+            sum += amp * noise(p);
+            p = p.zxy * 2.03 + vec3(1.7, -2.3, 0.9);
+            amp *= 0.5;
+        }
+        return sum;
+    }
+    /* A repeatable per-pixel value in 0 to 1 whose neighbors differ evenly, for rotating sample kernels. */
+    float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+    /* A color ramp a + b * cos(TAU * (c * t + d)). */
+    vec3 palette(float t, vec3 a, vec3 b, vec3 c, vec3 d) { return a + b * cos(TAU * (c * t + d)); }
+    """
+
+/// The three corners of a triangle that covers the screen, from the vertex index alone.
+pub const GLSL_SCREEN_VS: str = """
+    out vec2 v_uv;
+    void main() {
+        vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+        v_uv = p;
+        gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+    }
+    """
