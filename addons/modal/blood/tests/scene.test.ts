@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -38,7 +38,11 @@ function command(...args: string[]): string {
 before(async () => {
     cpSync(ROOT, join(work, 'kit'), { recursive: true });
     cpSync(join(ROOT, 'tests', 'fixture'), join(work, 'kit', 'templates', 'wire'), { recursive: true });
+    execFileSync('chmod', ['-R', 'a-w', join(work, 'kit')]);
     command('new', 'wire', '--from', 'wire');
+    for (const file of ['scene/scene.blood', 'kit/moody/gl.blood']) {
+        assert.ok((statSync(join(work, 'scenes', 'wire', file)).mode & 0o200) !== 0, `${file} is read-only`);
+    }
     command('check', 'wire');
     command('build', 'wire');
     html = readFileSync(join(work, 'scenes', 'wire', 'dist', 'index.html'), 'utf8');
@@ -47,6 +51,7 @@ before(async () => {
 
 after(async () => {
     await browser.close();
+    execFileSync('chmod', ['-R', 'u+w', work]);
     rmSync(work, { recursive: true, force: true });
 });
 

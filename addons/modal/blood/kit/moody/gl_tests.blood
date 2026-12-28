@@ -51,3 +51,20 @@ test "reset empties the frame" {
     g.reset()
     assert g.words.len() == 0
 }
+
+/// One ordinary frame's worth of every kind of word.
+@budget(max_heap_allocs: 0)
+fn again(mut g: Gl) {
+    g.reset()
+    g.viewport(0, 0, 1, 1)
+    g.text("uniform")
+    let data: [f32; 4] = [1.0, 2.0, 3.0, 4.0]
+    g.buffer_sub_f32(1, 0, data)
+    g.attach(ATTACH_NONE, 0, 0, 0)
+}
+
+test "a warm encoder allocates nothing" {
+    let g = Gl.new()
+    again(mut g)
+    assert g.words.len() > 0
+}

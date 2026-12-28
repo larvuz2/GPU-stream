@@ -1,4 +1,4 @@
 Workspace {
-    members: ["kit", "scene"]
+    members: ["kit/moody", "scene"]
     toolchain: "0.0.26"
 }
