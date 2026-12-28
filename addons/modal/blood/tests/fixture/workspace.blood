@@ -1,0 +1,4 @@
+Workspace {
+    members: ["kit", "scene"]
+    toolchain: "0.0.26"
+}
