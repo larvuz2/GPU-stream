@@ -15,44 +15,75 @@ pub struct State {
     turned: f32
 }
 
-/// The liquid: the ray is bent into the glass, turned into the bottle's own frame, and crossed with the box the
-/// liquid fills; the longer the way, the deeper the amber. Its surface shows as a bright line.
+/// The glass and what is in it. The ray is bent at the face and crossed with the box the liquid fills, which stands
+/// inside thick walls and on a thicker foot: the way through gives the amber its depth, a ray that enters from above
+/// sees the liquid's surface as a lens with its meniscus, the liquid's edges turn dark where the light cannot leave,
+/// and toward the bottle's sides the face curves so that what stands behind shows bent and turned about.
 const GLASS_FS: str = """
     void surface(inout Surface s) {
         vec3 view = safe_normalize(u_eye.xyz - v_world);
-        vec3 ray = rot_y(refract(-view, s.normal, 1.0 / 1.45), -u_user[0].x);
+        float turn = u_user[0].x;
+        vec3 face = rot_y(s.normal, -turn);
         vec3 from = v_local;
-        vec3 lo = vec3(-0.5, -0.56, -0.19), hi = vec3(0.5, 0.26, 0.19);
-        vec3 inv = 1.0 / (ray + vec3(1e-5));
-        vec3 a = (lo - from) * inv, b = (hi - from) * inv;
+        float edge = smoothstep(0.34, 0.57, abs(from.x)) * step(0.3, abs(face.z));
+        s.normal = safe_normalize(s.normal + rot_y(vec3(sign(from.x), 0.0, 0.0), turn) * edge * 1.3);
+        s.thickness += 1.5 * edge;
+
+        vec3 ray = rot_y(refract(-view, safe_normalize(rot_y(face, turn)), 1.0 / 1.45), -turn);
+        ray += step(abs(ray), vec3(1e-4)) * 2e-4;
+        vec3 lo = vec3(-0.5, -0.52, -0.19), hi = vec3(0.5, 0.24, 0.19);
+        vec3 a = (lo - from) / ray, b = (hi - from) / ray;
         vec3 near = min(a, b), far = max(a, b);
         float t0 = max(max(near.x, near.y), max(near.z, 0.0));
         float t1 = min(far.x, min(far.y, far.z));
         float path = max(t1 - t0, 0.0);
-        float wet = smoothstep(0.0, 0.06, path);
-        /* Deeper toward the sides and the foot, where the way through is longest and the glass wall bends it. */
-        float side = smoothstep(0.2, 0.52, abs(from.x));
-        float low = smoothstep(0.1, -0.56, from.y);
-        float depth = path * (1.0 + 1.3 * side + 0.45 * low);
-        s.transmit = mix(vec3(1.0), exp(-depth * vec3(0.5, 2.3, 7.0)), wet);
-        /* The light the bottle gathers and throws into the lower middle of the liquid. */
-        float gather = exp(-sq((from.x - 0.08) * 4.0) - sq((from.y + 0.3) * 3.6));
-        s.emission += vec3(0.6, 0.17, 0.012) * wet * (0.03 + 0.55 * gather + 0.06 * low);
-        /* The meniscus, seen on the front face. */
-        float line = exp(-sq((from.y - 0.262) * 90.0)) * step(abs(from.x), 0.5) * step(0.2, abs(rot_y(s.normal, -u_user[0].x).z));
-        s.emission += vec3(1.0, 0.72, 0.36) * line * 0.45;
-        /* The heavy glass foot. */
-        float foot = smoothstep(-0.56, -0.7, from.y);
-        s.transmit *= 1.0 - 0.18 * foot;
+        float soft = max(fwidth(t1 - t0), 1e-4);
+        float wet = smoothstep(-soft, soft, t1 - t0);
+        vec3 hit = from + ray * t0;
+        float surface_seen = wet * step(near.x, near.y) * step(near.z, near.y) * step(0.0, near.y) * step(ray.y, 0.0);
+
+        float side = smoothstep(0.3, 0.5, abs(hit.x));
+        float low = smoothstep(0.0, -0.52, hit.y);
+        float depth = path * (1.0 + 1.6 * side + 0.5 * low);
+        s.transmit = mix(vec3(1.0), exp(-depth * vec3(0.55, 2.4, 7.0)), wet);
+        float gather = exp(-sq((hit.x - 0.1) * 3.4) - sq((hit.y + 0.34) * 3.8));
+        vec3 glow = vec3(0.6, 0.165, 0.01) * (0.025 + 0.6 * gather + 0.05 * low) * (1.0 - 0.75 * side);
+        /* The surface of the liquid, seen from above: a lighter disc that mirrors the room. */
+        glow = mix(glow, vec3(0.5, 0.2, 0.035) + vec3(0.25, 0.16, 0.08) * sat(-hit.z * 4.0), surface_seen);
+        s.emission += glow * wet;
+
+        /* The meniscus climbs the glass; the line below it is where the surface's edge hides the light. */
+        float front = step(0.4, abs(face.z)) * smoothstep(0.52, 0.49, abs(from.x));
+        float curve = from.y - 0.24 - 0.018 * smoothstep(0.38, 0.5, abs(from.x));
+        s.emission += vec3(1.3, 0.8, 0.35) * exp(-sq(curve / max(fwidth(curve) * 1.3, 0.004))) * front * 0.55;
+        s.transmit *= 1.0 - 0.6 * exp(-sq((curve + 0.014) * 120.0)) * front;
+        /* Where the liquid meets the wall, and the inside of the wall itself. */
+        float wall = abs(from.x) - 0.5;
+        float below = step(from.y, 0.25) * step(-0.53, from.y) * step(0.4, abs(face.z));
+        s.emission += vec3(0.9, 0.62, 0.36) * exp(-sq((wall - 0.012) * 150.0)) * below * 0.22;
+        /* Light that cannot leave through the side of a thick wall: a dark band with a bright line inside it. */
+        float wide = step(0.4, abs(face.z)) * step(-0.64, from.y) * smoothstep(0.42, 0.3, from.y);
+        s.transmit *= 1.0 - wide * (0.72 * exp(-sq((abs(from.x) - 0.535) * 55.0)));
+        s.emission += wide * vec3(0.9, 0.5, 0.2) * exp(-sq((abs(from.x) - 0.482) * 120.0)) * 0.3;
+        /* The heavy foot: a dark seat under the liquid and two bright folds in the solid glass below it. */
+        float foot = smoothstep(-0.52, -0.54, from.y) * step(0.4, abs(face.z));
+        s.thickness += 0.8 * foot;
+        float fold = exp(-sq((from.y + 0.625 + 0.035 * sq(from.x * 2.0)) * 70.0));
+        float seat = exp(-sq((from.y + 0.54) * 90.0));
+        s.emission += foot * smoothstep(0.55, 0.42, abs(from.x)) * (vec3(1.1, 0.55, 0.16) * fold * 1.3);
+        s.transmit *= 1.0 - foot * (0.8 * seat + 0.35 * fold);
     }
     """
 
 /// Fine scratches along the turning direction, which stretch the highlights into bands.
 const BRUSHED_FS: str = """
     void surface(inout Surface s) {
+        /* The collar's top lies in the shadow of the cap that stands on it. */
+        float under = smoothstep(0.01, 0.085, v_local.y);
         float line = noise(vec3(v_local.y * 260.0, atan(v_local.z, v_local.x) * 3.0, 0.5));
         s.roughness = clamp(s.roughness + line * 0.09, 0.05, 1.0);
-        s.base *= 1.0 + 0.05 * line;
+        s.base *= (1.0 + 0.05 * line) * (1.0 - 0.6 * under);
+        s.ao = 1.0 - 0.7 * under;
     }
     """
 
@@ -69,6 +100,16 @@ const STONE_FS: str = """
         vec3 bump = vec3(noise(p * 23.0), noise(p * 23.0 + 5.0), noise(p * 23.0 + 9.0));
         s.normal = normalize(s.normal + bump * 0.05 + pores * bump * 0.1);
         s.ao = 1.0 - 0.5 * pores;
+        /* What the bottle's liquid focuses onto the stone, away from the key: amber threads inside a soft pool. */
+        vec2 at = (v_local.xz - vec2(0.36, 0.42)) * vec2(2.1, 3.6);
+        at = mat2(0.93, -0.36, 0.36, 0.93) * at;
+        float pool = exp(-dot(at, at)) * step(0.14, v_local.y);
+        float thread = pow(1.0 - abs(noise(vec3(at * 2.6 + noise(vec3(at * 1.7, 2.0)), 0.0))), 6.0);
+        s.base *= 1.0 - 0.45 * pool;
+        s.emission += vec3(3.4, 1.15, 0.12) * pool * (0.1 + 1.6 * thread) * step(0.14, v_local.y);
+        /* The accent sphere's own contact. */
+        s.ao *= 1.0 - 0.8 * exp(-dot(v_local.xz - vec2(-0.66, 0.42), v_local.xz - vec2(-0.66, 0.42)) * 90.0);
+        s.base *= 1.0 - 0.6 * exp(-dot(v_local.xz - vec2(-0.66, 0.42), v_local.xz - vec2(-0.66, 0.42)) * 110.0);
     }
     """
 
@@ -85,6 +126,8 @@ const ENV: str = """
         c += vec3(3.6, 3.7, 3.9) * lamp(d, vec3(1.0, 0.12, -0.15), vec2(0.09, 0.9), 0.03);
         c += vec3(2.4, 2.3, 2.2) * lamp(d, vec3(0.1, 1.0, 0.1), vec2(0.7, 0.45), 0.25);
         c += vec3(1.6, 1.5, 1.4) * lamp(d, vec3(0.55, 0.25, 0.8), vec2(0.22, 0.3), 0.2);
+        c += vec3(14.0, 13.0, 11.5) * lamp(d, vec3(-0.93, 0.2, 0.32), vec2(0.07, 0.75), 0.006);
+        c += vec3(9.0, 9.2, 9.6) * lamp(d, vec3(0.9, 0.3, 0.32), vec2(0.05, 0.6), 0.006);
         return c;
     }
     """
@@ -100,6 +143,7 @@ const SKY: str = """
         vec3 c = mix(vec3(0.045, 0.023, 0.015), vec3(0.006, 0.004, 0.004), smoothstep(-0.02, 0.45, y));
         c += vec3(0.27, 0.12, 0.05) * exp(-sq((x - 0.1) * 3.6) - sq((y - 0.04) * 4.6)) * front;
         c += vec3(0.035, 0.015, 0.008) * exp(-sq((x + 0.05) * 1.6) - sq((y + 0.1) * 2.4)) * front;
+        c += vec3(0.2, 0.11, 0.055) * exp(-sq((x + 0.085) * 34.0)) * smoothstep(0.4, 0.05, y) * smoothstep(-0.25, -0.02, y) * front;
         c *= 1.0 - 0.4 * smoothstep(0.15, 0.8, abs(x));
         return c;
     }
@@ -149,18 +193,18 @@ impl moody.Stage for State {
         let turn = moody.rot_y(s.spin)
         let gold = moody.Material { color: moody.v3(1.0, 0.72, 0.36), metallic: 1.0, roughness: 0.27,
             anisotropy: 0.75, shader: s.brushed }
-        let glass = moody.Material { color: moody.v3(0.96, 0.98, 0.98), roughness: 0.015, transmission: 1.0,
-            ior: 1.5, thickness: 0.34, shader: s.glass }
+        let glass = moody.Material { color: moody.v3(0.96, 0.98, 0.98), roughness: 0.012, transmission: 1.0,
+            ior: 1.5, thickness: 0.3, shader: s.glass }
         let lacquer = moody.Material { color: moody.v3(0.012, 0.01, 0.009), roughness: 0.3, clearcoat: 1.0,
             clearcoat_roughness: 0.03 }
-        let stone = moody.Material { color: moody.v3(0.4, 0.31, 0.23), roughness: 0.6, shader: s.stone }
+        let stone = moody.Material { color: moody.v3(0.26, 0.2, 0.15), roughness: 0.6, shader: s.stone }
         let pearl = moody.Material { color: moody.v3(0.93, 0.66, 0.5), roughness: 0.13, metallic: 1.0 }
 
         f.draw(s.plinth, stone, moody.translate(moody.v3(0.0, 0.15, 0.0)))
         f.draw(s.body, glass, moody.translate(moody.v3(0.0, 1.012, 0.0)).mul(turn))
         f.draw(s.collar, gold, moody.translate(moody.v3(0.0, 1.8, 0.0)).mul(turn))
         f.draw(s.cap, lacquer, moody.translate(moody.v3(0.0, 2.06, 0.0)).mul(turn))
-        f.draw(s.pearl, pearl, moody.translate(moody.v3(0.8, 0.47, 0.36)))
+        f.draw(s.pearl, pearl, moody.translate(moody.v3(-0.66, 0.47, 0.42)))
         f.particles(moody.Particles { kind: .Dust, count: 260, center: moody.v3(-0.8, 1.5, 0.3), radius: 1.8,
             color: moody.v3(1.0, 0.85, 0.6), intensity: 0.5, size: 0.006, speed: 0.7, stretch: 0.0 })
     }

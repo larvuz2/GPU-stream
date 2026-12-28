@@ -148,12 +148,15 @@ impl moody.Stage for State {
         // The shader's clock runs faster when the music is loud.
         w.user[0] += t.dt * (0.55 + 1.1 * a.energy)
         // The camera breathes with the phrase.
-        // A phone held upright looks down a little more, which opens the ring and fills the tall frame.
-        w.camera.pitch = if t.aspect < 1.0 { 0.38 } else { 0.22 }
+        // A phone held upright looks down a little more, which opens the ring, and aims lower, which lifts the form and
+        // leaves the foot of the frame to its reflection.
+        w.camera.pitch = if t.aspect < 1.0 { 0.35 } else { 0.22 }
+        w.camera.target = moody.v3(0.0, if t.aspect < 1.0 { 0.68 } else { 1.05 }, 0.0)
         // Seconds since the last beat, for the wave on the floor.
         w.user[1] = if a.kick { 0.0 } else { w.user[1] + t.dt }
         w.camera.radius = 2.25 - 0.1 * a.energy + 0.04 * (t.time * 0.4).sin()
-        w.post.exposure = 1.0 + 0.08 * a.beat * a.presence
+        // Silence is a third brighter, so the still scene does not read as switched off.
+        w.post.exposure = 1.0 + 0.34 * (1.0 - a.presence) + 0.08 * a.beat * a.presence
         w.post.bloom = 0.075 + 0.05 * s.swell
         let cool = moody.hex(0x35b8ff)
         let warm = moody.hex(0xff3d7f)
@@ -178,7 +181,7 @@ impl moody.Stage for State {
             let at = i.to_f32() / BARS.to_f32()
             let x = 1.0 - (at * 2.0 - 1.0).abs()
             // In silence a slow wave keeps the ring alive.
-            let idle = (1.0 - a.presence) * 0.26 * (0.5 + 0.5 * (x * 11.0 - f.time * 1.4).sin())
+            let idle = (1.0 - a.presence) * 0.34 * (0.5 + 0.5 * (x * 11.0 - f.time * 1.4).sin())
             let level = a.bands[std.num.min((x * 60.0).to_u64(), 63u64)].max(idle)
             let angle = at * moody.TAU + s.spin * 0.35
             let out = moody.v3(angle.sin(), 0.0, angle.cos())

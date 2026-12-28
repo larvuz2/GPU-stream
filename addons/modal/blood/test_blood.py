@@ -59,3 +59,11 @@ def test_a_scene_in_a_browser() -> None:
     if not browser():
         pytest.skip("Playwright with Chromium is not installed")
     node("--test", "--test-concurrency=1", "tests/scene.test.ts")
+
+
+def test_no_template_flashes() -> None:
+    if compiler() is None:
+        pytest.skip("the Blood compiler is not installed")
+    if not browser():
+        pytest.skip("Playwright with Chromium is not installed")
+    node("--test", "tests/flash.test.ts")

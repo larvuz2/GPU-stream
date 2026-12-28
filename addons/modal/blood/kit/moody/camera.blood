@@ -41,10 +41,14 @@ pub struct Camera {
     pub pitch_max: f32 = 1.2
     /// The idle drift, radians a second of the sway's swing; 0 holds still.
     pub drift: f32 = 0.12
-    /// Whether the person can turn and zoom it.
+    /// Whether a drag turns it. A pinch and the wheel zoom either way.
     pub drag: bool = true
+    /// How far a drag may turn it to either side, in radians; 0 is without limit.
+    pub turn: f32 = 0.0
     /// A shift of the picture up (positive) as a part of its height, so a subject can sit above a caption.
     pub lift: f32 = 0.0
+    /// How far the camera sees; 0 takes twenty times its distance and a hundred more, which suits a subject.
+    pub far: f32 = 0.0
 }
 
 /// Where a camera is on its way: the person's turning and zooming, and the pose easing toward the goal. The kit
@@ -80,9 +84,10 @@ pub struct View {
 pub fn Rig.advance(mut r: Rig, c: Camera, input: Input, dt: f32, time: f32) {
     if c.drag {
         r.user_yaw -= input.drag_x * 0.006
+        if c.turn > 0.0 { r.user_yaw = r.user_yaw.clamp(0.0 - c.turn, c.turn) }
         r.user_pitch = (r.user_pitch + input.drag_y * 0.004).clamp(c.pitch_min - c.pitch, c.pitch_max - c.pitch)
-        r.zoom = (r.zoom * (0.0 - input.wheel.clamp(-0.5, 0.5)).exp()).clamp(0.6, 1.8)
     }
+    r.zoom = (r.zoom * (0.0 - input.wheel.clamp(-0.5, 0.5)).exp()).clamp(0.6, 1.8)
     if input.down || input.drag_x != 0.0 { r.idle = 0.0 } else { r.idle += dt }
     let drift = if input.reduced_motion { 0.0f32 } else { c.drift }
     // Two incommensurate sways, so the path does not visibly repeat.
@@ -123,7 +128,7 @@ pub fn Rig.view(r: Rig, c: Camera, aspect: f32) -> View {
     let eye = r.target.add(off.scale(d))
     let view = look_at(eye, r.target, v3(0.0, 1.0, 0.0))
     let near = (d * 0.05).max(0.05)
-    let far = d * 20.0 + 100.0
+    let far = if c.far > 0.0 { c.far } else { d * 20.0 + 100.0 }
     let proj = perspective(fov, aspect, near, far)
     proj.m[9] = 0.0 - c.lift * 2.0
     View { eye, view, proj, view_proj: proj.mul(view), near, far, fov, focus: d }

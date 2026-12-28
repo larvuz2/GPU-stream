@@ -84,7 +84,7 @@ Do not flash the whole screen: keep what a beat adds to `exposure` under 0.1.
 
 | Field (type) | Fields with defaults |
 |---|---|
-| `camera` (`moody.Camera`) | `target` origin, `radius` 1.5 (of the sphere to keep in frame), `yaw` 0, `pitch` 0.2, `pitch_min` -0.1, `pitch_max` 1.2, `fov` 0.6, `drift` 0.12 (idle sway), `drag` true, `lift` 0 (shift the picture up, in screen heights) |
+| `camera` (`moody.Camera`) | `target` origin, `radius` 1.5 (of the sphere to keep in frame), `yaw` 0, `pitch` 0.2, `pitch_min` -0.1, `pitch_max` 1.2, `fov` 0.6, `drift` 0.12 (idle sway), `drag` true (a drag turns it; a pinch zooms either way), `turn` 0 (the most a drag turns it to each side; 0 is no limit), `lift` 0 (shift the picture up, in screen heights), `far` 0 (0 is from the distance; set it for a wide land) |
 | `sun` (`moody.Sun`) | `direction` (toward the light), `color`, `intensity` 2 (0 off), `softness` 3 (shadow edge, 1 to 8), `radius` 0 (shadowed half width; set it to just cover the subject) |
 | `lights[0..4]` (`moody.Light`) | `position`, `color`, `intensity` (about `intensity / d²`), `range` (0 off) |
 | `backdrop` (`moody.Backdrop`) | `top`, `bottom` (also the fog's color), `glow` 3 (pool of light behind the subject), `environment` false (show the environment), `blur` 0.35 |
