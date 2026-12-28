@@ -1,0 +1,10 @@
+/// The simulation module a Three.js scene carries.
+Package {
+    name: "app"
+    src: "."
+    entry: "app.root"
+    deps: [Dep { name: "moody", caps: [] }, Dep { name: "sim", caps: [] }]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["moody_*"] }
+}

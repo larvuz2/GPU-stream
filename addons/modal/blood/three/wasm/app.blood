@@ -1,0 +1,210 @@
+/// The exports the bridge (`parts/bridge.ts`) calls. The module imports nothing.
+///
+/// A world holds every system of a page, stepped together on one clock. A system is added with a kind (0 particles,
+/// 1 bodies, 2 cloth) and its configuration (the docblocks of `sim`) and is named by the number it gets back within
+/// its kind. Buffers are the caller's, allocated once with `blood_alloc`.
+///
+/// `moody_step`'s input, by index: 0 the frame's seconds, 1 to 3 the pointer ray's origin, 4 to 6 its direction, 7
+/// whether the pointer is over the picture, 8 whether it is down, 9 bass, 10 mid, 11 treble, 12 level, 13 beat.
+namespace app
+
+struct World {
+    seed: u32
+    clock: sim.Clock
+    swirl: sim.Swirl
+    particles: Vec<sim.Particles>
+    bodies: Vec<sim.Bodies>
+    cloths: Vec<sim.Cloth>
+    colliders: Vec<f32>
+    surface: Vec<sim.Surface>
+    sound: moody.Sound
+}
+
+@export("moody_world_open")
+pub fn moody_world_open(seed: u32) -> u64 {
+    let w = World {
+        seed, clock: sim.Clock {}, swirl: sim.Swirl.new(seed), particles: [], bodies: [], cloths: [], colliders: [],
+        surface: [], sound: moody.Sound.new(),
+    }
+    std.hot.box_new<World>(move w)
+}
+
+@export("moody_world_close")
+pub fn moody_world_close(world: u64) {
+    let _ = std.hot.try_box_take<World>(world)
+}
+
+@export("moody_add")
+pub fn moody_add(world: u64, kind: u32, cfg: [f32]) -> u32 {
+    let .Some(w) = std.hot.try_box_take<World>(world) else { return std.u32.MAX }
+    let seed = w.seed + (w.particles.len() + w.bodies.len() * 17).to_u32() + 1
+    let id: u64 = 0
+    if kind == 0 {
+        id = w.particles.len()
+        w.particles.push(sim.Particles.new(cfg, seed))
+    } else if kind == 1 {
+        id = w.bodies.len()
+        w.bodies.push(sim.Bodies.new(cfg, seed))
+    } else {
+        id = w.cloths.len()
+        w.cloths.push(sim.Cloth.new(cfg))
+    }
+    let _ = std.hot.try_box_put<World>(world, move w)
+    id.to_u32()
+}
+
+@export("moody_config")
+pub fn moody_config(world: u64, kind: u32, id: u32, cfg: [f32]) {
+    let .Some(w) = std.hot.try_box_take<World>(world) else { return }
+    let i = id.to_u64()
+    if kind == 0 && i < w.particles.len() {
+        w.particles[i].configure(cfg)
+    } else if kind == 1 && i < w.bodies.len() {
+        w.bodies[i].configure(cfg)
+    } else if kind == 2 && i < w.cloths.len() {
+        w.cloths[i].configure(cfg)
+    }
+    let _ = std.hot.try_box_put<World>(world, move w)
+}
+
+/// Drops a body system's bodies again from above its pen.
+@export("moody_drop")
+pub fn moody_drop(world: u64, id: u32, seed: u32) {
+    let .Some(w) = std.hot.try_box_take<World>(world) else { return }
+    if id.to_u64() < w.bodies.len() { w.bodies[id.to_u64()].drop_all(seed) }
+    let _ = std.hot.try_box_put<World>(world, move w)
+}
+
+@export("moody_colliders")
+pub fn moody_colliders(world: u64, cs: [f32]) {
+    let .Some(w) = std.hot.try_box_take<World>(world) else { return }
+    w.colliders.clear()
+    for i in 0..cs.len() { w.colliders.push(cs[i]) }
+    let _ = std.hot.try_box_put<World>(world, move w)
+}
+
+/// The step's input as the simulation reads it.
+fn outside(input: [f32]) -> sim.Outside {
+    let v: [f32; 14] = [0.0f32; 14]
+    for i in 0..14u64 { v[i] = sim.param(input, i, 0.0) }
+    sim.Outside {
+        ro: moody.v3(v[1], v[2], v[3]), rd: moody.v3(v[4], v[5], v[6]).norm(), near: v[7] > 0.5, down: v[8] > 0.5,
+        bass: v[9], mid: v[10], treble: v[11], level: v[12], beat: v[13],
+    }
+}
+
+/// Runs the steps the frame's time allows and returns how many ran.
+@export("moody_step")
+pub fn moody_step(world: u64, input: [f32]) -> u32 {
+    let .Some(w) = std.hot.try_box_take<World>(world) else { return 0 }
+    let o = outside(input)
+    let due = w.clock.take(sim.param(input, 0, 0.0))
+    for _ in 0..due {
+        w.clock.tick()
+        for i in 0..w.particles.len() { w.particles[i].step(o, w.swirl, w.colliders, w.clock.time) }
+        for i in 0..w.bodies.len() { w.bodies[i].step(o, w.colliders) }
+        for i in 0..w.cloths.len() { w.cloths[i].step(o, w.colliders, w.clock.time) }
+    }
+    let _ = std.hot.try_box_put<World>(world, move w)
+    due
+}
+
+/// Writes a system's render buffer and returns how many it wrote: particles, bodies, or cloth points.
+@export("moody_draw")
+pub fn moody_draw(world: u64, kind: u32, id: u32, mut out: [f32]) -> u32 {
+    let .Some(w) = std.hot.try_box_take<World>(world) else { return 0 }
+    let i = id.to_u64()
+    let alpha = w.clock.alpha()
+    let n: u64 = 0
+    if kind == 0 && i < w.particles.len() {
+        n = w.particles[i].draw(mut out, alpha)
+    } else if kind == 1 && i < w.bodies.len() {
+        n = w.bodies[i].draw(mut out, alpha)
+    } else if kind == 2 && i < w.cloths.len() {
+        n = w.cloths[i].draw(mut out, alpha)
+    }
+    let _ = std.hot.try_box_put<World>(world, move w)
+    n.to_u32()
+}
+
+/// Reads the sound (`moody.Sound.hear`) and writes bass, mid, treble, level, energy, beat, phase, tempo, the beats so
+/// far, presence, two zeros, and the 64 bands: 76 numbers.
+@export("moody_hear")
+pub fn moody_hear(world: u64, samples: [f32], rate: f32, dt: f32, time: f32, mut out: [f32]) {
+    let .Some(w) = std.hot.try_box_take<World>(world) else { return }
+    w.sound.hear(samples, rate, dt, time)
+    if out.len() >= 76 {
+        let a = w.sound.out
+        out[0] = a.bass
+        out[1] = a.mid
+        out[2] = a.treble
+        out[3] = a.level
+        out[4] = a.energy
+        out[5] = a.beat
+        out[6] = a.phase
+        out[7] = a.bpm
+        out[8] = a.beats.to_f32()
+        out[9] = a.presence
+        for i in 0..64u64 { out[12 + i] = a.bands[i] }
+    }
+    let _ = std.hot.try_box_put<World>(world, move w)
+}
+
+@export("moody_terrain")
+pub fn moody_terrain(cfg: [f32], side: u32, mut out: [f32]) -> u32 {
+    sim.terrain(cfg, side.to_u64(), mut out).to_u32()
+}
+
+@export("moody_height")
+pub fn moody_height(cfg: [f32], x: f32, z: f32) -> f32 { sim.height_at(cfg, x, z) }
+
+@export("moody_blobs")
+pub fn moody_blobs(world: u64, balls: [f32], half: f32, cells: u32, mut out: [f32]) -> u32 {
+    let .Some(w) = std.hot.try_box_take<World>(world) else { return 0 }
+    if w.surface.len() == 0 { w.surface.push(sim.Surface.new(64)) }
+    let n = w.surface[0].blobs(balls, half, cells.to_u64(), mut out)
+    let _ = std.hot.try_box_put<World>(world, move w)
+    n.to_u32()
+}
+
+@export("moody_scatter")
+pub fn moody_scatter(width: f32, depth: f32, apart: f32, seed: u32, mut out: [f32]) -> u32 {
+    sim.scatter(width, depth, apart, seed, mut out).to_u32()
+}
+
+@export("moody_path")
+pub fn moody_path(blocked: [u8], w: u32, h: u32, from: u32, to: u32, mut out: [u32]) -> u32 {
+    sim.path(blocked, w.to_u64(), h.to_u64(), from.to_u64(), to.to_u64(), mut out).to_u32()
+}
+
+@export("moody_walk")
+pub fn moody_walk(mut walker: [f32], cfg: [f32], cs: [f32], move_x: f32, move_z: f32, jump: u32, dt: f32) {
+    if walker.len() >= sim.WALKER { sim.walk(mut walker, cfg, cs, move_x, move_z, jump != 0, dt) }
+}
+
+/// Reaches every export, for `check`, which follows the entry.
+@export("moody_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 7 {
+        let cfg: [f32; 4] = [8.0f32, 0.0, 0.0, 0.0]
+        let buf: [f32; 128] = [0.0f32; 128]
+        let cells: [u32; 4] = [0u32; 4]
+        let walls: [u8; 4] = [0u8; 4]
+        let w = moody_world_open(1)
+        let _ = moody_add(w, 0, cfg)
+        moody_config(w, 0, 0, cfg)
+        moody_drop(w, 0, 1)
+        moody_colliders(w, cfg)
+        let _ = moody_step(w, cfg)
+        let _ = moody_draw(w, 0, 0, mut buf)
+        moody_hear(w, cfg, 44100.0, 0.016, 0.0, mut buf)
+        let _ = moody_terrain(cfg, 2, mut buf)
+        let _ = moody_height(cfg, 0.0, 0.0)
+        let _ = moody_blobs(w, cfg, 1.0, 4, mut buf)
+        let _ = moody_scatter(1.0, 1.0, 0.5, 1, mut buf)
+        let _ = moody_path(walls, 2, 2, 0, 3, mut cells)
+        moody_walk(mut buf, cfg, cfg, 0.0, 0.0, 0, 0.016)
+        moody_world_close(w)
+    }
+    flag
+}

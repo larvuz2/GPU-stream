@@ -1,0 +1,101 @@
+/// The fixed step every system is stepped at, and what a step is told.
+///
+/// A frame's time goes into an accumulator that is spent in steps of [`STEP`] seconds, so motion is the same at 60 and
+/// 120 frames a second, and one seed with one sequence of inputs gives the same bytes. What is left over is `alpha`,
+/// the part of a step by which a render buffer is blended from the state before the last step toward the state after
+/// it. A frame takes at most [`MOST`] steps, so a stall slows the motion rather than throwing it.
+namespace sim
+
+pub const STEP: f32 = 0.016666668
+pub const MOST: u32 = 4
+
+/// The accumulator. `time` is the simulated time, a whole number of steps.
+@derive(Copy)
+pub struct Clock {
+    pub left: f32 = 0.0
+    pub time: f32 = 0.0
+    pub steps: u32 = 0
+}
+
+/// Takes in `dt` seconds and returns how many steps are due.
+pub fn Clock.take(mut c: Clock, dt: f32) -> u32 {
+    c.left += dt.clamp(0.0, 0.1)
+    let due: u32 = 0
+    // Half a millisecond of slack, so a 60 Hz display whose frames jitter around a step still takes one a frame.
+    while c.left >= STEP - 0.0005 && due < MOST {
+        c.left -= STEP
+        due += 1
+    }
+    if due == MOST { c.left = c.left.min(STEP) }
+    due
+}
+
+/// Counts one step as taken.
+pub fn Clock.tick(mut c: Clock) {
+    c.steps = c.steps.wrapping_add(1)
+    c.time += STEP
+}
+
+/// Where between the last two states a frame stands, 0 to 1.
+pub fn Clock.alpha(c: Clock) -> f32 { (c.left / STEP).clamp(0.0, 1.0) }
+
+/// What a step is told of the world outside: the pointer as a ray in the scene, and what the sound is doing.
+@derive(Copy)
+pub struct Outside {
+    /// The pointer's ray: origin and unit direction.
+    pub ro: moody.Vec3
+    pub rd: moody.Vec3
+    /// The pointer is over the picture.
+    pub near: bool
+    pub down: bool
+    pub bass: f32 = 0.0
+    pub mid: f32 = 0.0
+    pub treble: f32 = 0.0
+    pub level: f32 = 0.0
+    pub beat: f32 = 0.0
+}
+
+pub fn Outside.quiet() -> Outside {
+    Outside { ro: moody.v3(0.0, 0.0, 10.0), rd: moody.v3(0.0, 0.0, -1.0), near: false, down: false }
+}
+
+/// From the pointer's ray to `p`: the offset that leaves the ray at its nearest point.
+pub fn Outside.off_ray(o: Outside, p: moody.Vec3) -> moody.Vec3 {
+    let d = p.sub(o.ro)
+    let along = d.dot(o.rd).max(0.0)
+    d.sub(o.rd.scale(along))
+}
+
+/// A repeatable stream of numbers (xorshift), whose arithmetic wraps by design.
+@derive(Copy)
+pub struct Rng {
+    pub state: u32
+}
+
+pub fn Rng.new(seed: u32) -> Rng { Rng { state: moody.mix_u32(seed) | 1 } }
+
+/// The next number in 0 to 1.
+@overflow(wrap)
+pub fn Rng.next(mut r: Rng) -> f32 {
+    let x = r.state
+    x ^= x << 13
+    x ^= x >> 17
+    x ^= x << 5
+    r.state = x
+    (x >> 8).to_f32() / 16777216.0
+}
+
+/// A number from `lo` to `hi`.
+pub fn Rng.span(mut r: Rng, lo: f32, hi: f32) -> f32 { lo + (hi - lo) * r.next() }
+
+/// A point of the unit ball.
+pub fn Rng.ball(mut r: Rng) -> moody.Vec3 {
+    let z = r.span(-1.0, 1.0)
+    let a = r.span(0.0, moody.TAU)
+    let rad = r.next().pow(1.0 / 3.0)
+    let s = (1.0 - z * z).max(0.0).sqrt()
+    moody.v3(s * a.cos() * rad, z * rad, s * a.sin() * rad)
+}
+
+/// Entry `i` of a configuration, or `or` past its end.
+pub fn param(cfg: [f32], i: u64, or: f32) -> f32 { if i < cfg.len() { cfg[i] } else { or } }

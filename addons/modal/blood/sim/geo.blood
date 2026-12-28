@@ -1,0 +1,233 @@
+/// Meshes and layouts made from numbers: terrain, blobs, seeded scatter, and paths.
+namespace sim
+
+/// The height of the terrain at `(x, z)`. `cfg`: 0 side length, 1 height, 2 feature scale, 3 octaves, 4 seed, 5 the
+/// radius of a flat middle (0 none), 6 ridged (1 makes mountain crests).
+pub fn height_at(cfg: [f32], x: f32, z: f32) -> f32 {
+    let scale = param(cfg, 2, 0.08)
+    let octaves = param(cfg, 3, 5.0).clamp(1.0, 8.0).to_u32()
+    let seed = param(cfg, 4, 1.0).to_u32()
+    let v = fbm(x * scale, 0.37, z * scale, octaves, seed)
+    let h = if param(cfg, 6, 0.0) > 0.5 {
+        let ridge = 1.0 - v.abs() * 1.6
+        ridge * ridge - 0.45
+    } else {
+        v
+    }
+    let flat = param(cfg, 5, 0.0)
+    let rise = if flat > 0.0 { moody.smooth(flat, flat * 2.5, (x * x + z * z).sqrt()) } else { 1.0 }
+    h * param(cfg, 1, 4.0) * rise
+}
+
+/// Writes a `side` by `side` terrain: 6 numbers a vertex (position, normal), row by row. Returns the vertices.
+pub fn terrain(cfg: [f32], side: u64, mut out: [f32]) -> u64 {
+    let size = param(cfg, 0, 40.0)
+    let step = size / (side - 1).to_f32()
+    let n = std.num.min(side * side, out.len() / VERTEX)
+    for at in 0..n {
+        let x = (at % side).to_f32() * step - size * 0.5
+        let z = (at / side).to_f32() * step - size * 0.5
+        let e = step * 0.5
+        let nm = moody.v3(
+            height_at(cfg, x - e, z) - height_at(cfg, x + e, z), 2.0 * e,
+            height_at(cfg, x, z - e) - height_at(cfg, x, z + e)).norm()
+        let o = at * VERTEX
+        out[o] = x
+        out[o + 1] = height_at(cfg, x, z)
+        out[o + 2] = z
+        out[o + 3] = nm.x
+        out[o + 4] = nm.y
+        out[o + 5] = nm.z
+    }
+    n
+}
+
+/// The field of the blobs: each ball (x, y, z, radius) adds more the nearer a point is, and the surface is where the
+/// sum is 1.
+priv fn field(balls: [f32], p: moody.Vec3) -> f32 {
+    let sum: f32 = 0.0
+    loop (i: u64 = 0) {
+        if i + 3 >= balls.len() { break }
+        let dx = p.x - balls[i]
+        let dy = p.y - balls[i + 1]
+        let dz = p.z - balls[i + 2]
+        sum += balls[i + 3] * balls[i + 3] / (dx * dx + dy * dy + dz * dz + 1.0e-5)
+        continue(i + 4)
+    }
+    sum
+}
+
+/// The number of the lattice point `(i, j, k)` of a cube of `m` points a side.
+priv fn node(m: u64, i: u64, j: u64, k: u64) -> u64 { (k * m + j) * m + i }
+
+/// The memory [`Surface.blobs`] works in, for cubes of at most `most` cells a side.
+pub struct Surface {
+    priv most: u64
+    priv value: Vec<f32>
+    priv vertex: Vec<moody.Vec3>
+}
+
+pub fn Surface.new(most: u64) -> Surface {
+    let m = most + 1
+    Surface { most, value: Vec.filled<f32>(m * m * m, 0.0), vertex: Vec.filled<moody.Vec3>(m * m * m, moody.splat(0.0)) }
+}
+
+/// Meshes the blobs inside a cube of half side `half` with `cells` cells a side (surface nets): 6 numbers a vertex
+/// (position, normal), three vertices a triangle. Returns the vertices written, stopping where `out` is full.
+pub fn Surface.blobs(mut s: Surface, balls: [f32], half: f32, cells: u64, mut out: [f32]) -> u64 {
+    let n = std.num.min(cells, s.most)
+    let m = n + 1
+    let step = 2.0 * half / n.to_f32()
+    for k in 0..m {
+        for j in 0..m {
+            for i in 0..m {
+                let p = moody.v3(i.to_f32() * step - half, j.to_f32() * step - half, k.to_f32() * step - half)
+                s.value[node(m, i, j, k)] = field(balls, p) - 1.0
+            }
+        }
+    }
+    // One vertex in every cell the surface crosses: the mean of where it cuts the cell's edges.
+    for k in 0..n {
+        for j in 0..n {
+            for i in 0..n {
+                let sum = moody.splat(0.0)
+                let cuts: u32 = 0
+                for e in 0..12u64 {
+                    let axis = e / 4
+                    let u = e & 1
+                    let v = (e >> 1) & 1
+                    let a: [u64; 3] = [0u64; 3]
+                    a[(axis + 1) % 3] = u
+                    a[(axis + 2) % 3] = v
+                    let b: [u64; 3] = [a[0], a[1], a[2]]
+                    b[axis] = 1
+                    let fa = s.value[node(m, i + a[0], j + a[1], k + a[2])]
+                    let fb = s.value[node(m, i + b[0], j + b[1], k + b[2])]
+                    if (fa > 0.0) != (fb > 0.0) {
+                        let t = fa / (fa - fb)
+                        sum = sum.add(moody.v3(
+                            moody.mix_f(a[0].to_f32(), b[0].to_f32(), t),
+                            moody.mix_f(a[1].to_f32(), b[1].to_f32(), t),
+                            moody.mix_f(a[2].to_f32(), b[2].to_f32(), t)))
+                        cuts += 1
+                    }
+                }
+                if cuts > 0 {
+                    let c = sum.scale(1.0 / cuts.to_f32())
+                    s.vertex[node(m, i, j, k)] = moody.v3(
+                        (i.to_f32() + c.x) * step - half, (j.to_f32() + c.y) * step - half,
+                        (k.to_f32() + c.z) * step - half)
+                }
+            }
+        }
+    }
+    // A quad across every grid edge the surface crosses, joining the four cells around that edge.
+    let count: u64 = 0
+    let room = out.len() / VERTEX
+    let stride: [u64; 3] = [1, m, m * m]
+    for axis in 0..3u64 {
+        let along = stride[axis]
+        let u = stride[(axis + 1) % 3]
+        let v = stride[(axis + 2) % 3]
+        for k in 0..n {
+            for j in 0..n {
+                for i in 0..n {
+                    let ijk: [u64; 3] = [i, j, k]
+                    if ijk[(axis + 1) % 3] == 0 || ijk[(axis + 2) % 3] == 0 { continue }
+                    let here = node(m, i, j, k)
+                    let inside = s.value[here] > 0.0
+                    if inside == (s.value[here + along] > 0.0) { continue }
+                    if count + 6 > room { return count }
+                    let a = here - u - v
+                    let quad: [u64; 4] = [a, a + u, a + u + v, a + v]
+                    let order: [u64; 6] = if inside { [0, 1, 2, 0, 2, 3] } else { [0, 2, 1, 0, 3, 2] }
+                    for c in 0..6u64 {
+                        let p = s.vertex[quad[order[c]]]
+                        let e = step * 0.5
+                        let g = moody.v3(
+                            field(balls, p.add(moody.v3(0.0 - e, 0.0, 0.0))) - field(balls, p.add(moody.v3(e, 0.0, 0.0))),
+                            field(balls, p.add(moody.v3(0.0, 0.0 - e, 0.0))) - field(balls, p.add(moody.v3(0.0, e, 0.0))),
+                            field(balls, p.add(moody.v3(0.0, 0.0, 0.0 - e))) - field(balls, p.add(moody.v3(0.0, 0.0, e))))
+                            .norm()
+                        let o = count * VERTEX
+                        out[o] = p.x
+                        out[o + 1] = p.y
+                        out[o + 2] = p.z
+                        out[o + 3] = g.x
+                        out[o + 4] = g.y
+                        out[o + 5] = g.z
+                        count += 1
+                    }
+                }
+            }
+        }
+    }
+    count
+}
+
+/// Seeded points no nearer than `apart` in a `width` by `depth` rectangle around the origin, by dart throwing: 4
+/// numbers a point (x, z, a turn in radians, a size in 0 to 1). Returns the points written.
+pub fn scatter(width: f32, depth: f32, apart: f32, seed: u32, mut out: [f32]) -> u64 {
+    let rng = Rng.new(seed)
+    let room = out.len() / 4
+    let count: u64 = 0
+    let misses: u32 = 0
+    while count < room && misses < 400 {
+        let x = rng.span(-0.5, 0.5) * width
+        let z = rng.span(-0.5, 0.5) * depth
+        let free = for i in 0..count {
+            let dx = out[i * 4] - x
+            let dz = out[i * 4 + 1] - z
+            if dx * dx + dz * dz < apart * apart { break false }
+        } else { true }
+        if free {
+            out[count * 4] = x
+            out[count * 4 + 1] = z
+            out[count * 4 + 2] = rng.span(0.0, moody.TAU)
+            out[count * 4 + 3] = rng.next()
+            count += 1
+            misses = 0
+        } else {
+            misses += 1
+        }
+    }
+    count
+}
+
+/// The shortest way over a grid of `w` by `h` cells from `from` to `to`, moving to the four neighbors, where a cell of
+/// `blocked` that is not 0 cannot be entered. Writes the cells from `from` to `to` and returns how many, 0 where
+/// there is no way or `out` is too short.
+pub fn path(blocked: [u8], w: u64, h: u64, from: u64, to: u64, mut out: [u32]) -> u64 {
+    let n = w * h
+    if n == 0 || blocked.len() < n || from >= n || to >= n { return 0 }
+    // Breadth first from the goal, so walking down the parents leads from the start to it.
+    let parent = Vec.filled<u32>(n, std.u32.MAX)
+    let queue = Vec.with_capacity<u32>(n)
+    parent[to] = to.to_u32()
+    queue.push(to.to_u32())
+    let head: u64 = 0
+    while head < queue.len() && parent[from] == std.u32.MAX {
+        let c = queue[head].to_u64()
+        head += 1
+        let x = c % w
+        for d in 0..4u64 {
+            let ok = if d == 0 { x > 0 } else if d == 1 { x + 1 < w } else if d == 2 { c >= w } else { c + w < n }
+            if !ok { continue }
+            let next = if d == 0 { c - 1 } else if d == 1 { c + 1 } else if d == 2 { c - w } else { c + w }
+            if parent[next] == std.u32.MAX && blocked[next] == 0 {
+                parent[next] = c.to_u32()
+                queue.push(next.to_u32())
+            }
+        }
+    }
+    if parent[from] == std.u32.MAX { return 0 }
+    let c = from
+    let len: u64 = 0
+    while len < out.len() {
+        out[len] = c.to_u32()
+        len += 1
+        if c == to { return len }
+        c = parent[c].to_u64()
+    }
+    0
+}
