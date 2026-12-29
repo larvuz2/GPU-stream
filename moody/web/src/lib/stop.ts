@@ -24,6 +24,8 @@ interface Entry {
   type: string;
   /** What a stop stopped at. */
   limit?: StopLimit | null;
+  /** What a stopped turn leaves, where the control plane told it; how far a tool call is, in words. */
+  progress?: { left?: readonly string[] } | string | null;
 }
 
 /** What an entry a card stands for is. */
@@ -38,17 +40,34 @@ interface Standing {
  * The stop the conversation still stands at: the last one a card is shown for that the person has
  * said nothing after.
  *
+ * A step refused in the middle of a turn is not where the work stands once the agent said so, worked
+ * on, and left no step undone: a card there would ask it to go on with work that is finished. What a
+ * scheduled run did later says nothing of it, since that is another turn's.
+ *
  * @param items The conversation.
+ * @param plan The project's plan.
  * @returns The entry, or `null` where there is none.
  */
-export function standingStop<Item extends Entry>(items: readonly Item[]): (Item & Standing) | null {
+export function standingStop<Item extends Entry>(items: readonly Item[], plan: readonly PlanItem[]): (Item & Standing) | null {
+  // Read from the end back: whether a step was seen, and whether the agent's words were seen before it
+  let worked = false;
+  let wentOn = false;
   for (let index = items.length - 1; index >= 0; index -= 1) {
     const item = items[index];
     if (item === undefined || item.type === 'user') {
       return null;
     }
     if (isStanding(item)) {
-      return item;
+      const left = typeof item.progress === 'object' ? item.progress?.left : undefined;
+      return wentOn && nextStep(left, plan) === '' ? null : item;
+    }
+    if (item.type === 'scheduled') {
+      worked = false;
+      wentOn = false;
+    } else if (item.type === 'tool') {
+      worked = true;
+    } else if (item.type === 'agent') {
+      wentOn ||= worked;
     }
   }
   return null;
@@ -96,6 +115,7 @@ export function nextStep(left: readonly string[] | undefined, plan: readonly Pla
 
 /**
  * What one press sends to go on: where the rest of the credits is held for a video, the word to make it.
+ * It says which session it speaks of, since the agent knows the person's others too.
  *
  * @param limit What it stopped at.
  * @param step The step ({@link nextStep}).
@@ -105,5 +125,5 @@ export function goOnWords(limit: CardLimit, step: string): string {
   if (limit === 'video') {
     return 'Yes, show me it moving.';
   }
-  return step === '' ? 'Continue from where you stopped.' : `Continue from where you stopped: ${step}`;
+  return step === '' ? 'Continue this session from where you stopped.' : `Continue this session from where you stopped: ${step}`;
 }

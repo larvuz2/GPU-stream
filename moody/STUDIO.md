@@ -2597,7 +2597,9 @@ project's `Game`) is shown and named as it is, and only plays no game.
   or a turn's budget, steps, or time, and until the person says something, the
   page shows why, what was made and kept (with all of it as one download), the
   plan's next step, and one button: "Continue" where the account can go on, and
-  the way to a plan or a top-up where it cannot. Nothing resumes by itself.
+  the way to a plan or a top-up where it cannot. Nothing resumes by itself. A step
+  refused in the middle of a turn has no card once the agent worked on past it
+  and no step is left (`standingStop`), since nothing is left to go on with.
 - **A person who left work unfinished is offered it back.** A new conversation
   and an empty project offer "Continue: <name>" for the session last worked in
   that has a plan step not done or a question waiting; one press opens it and,
@@ -3749,10 +3751,7 @@ A 3D scene, shader piece, or visual that moves to sound, written in the
 - **Who may choose it.** The person, by naming Blood, or a project that already
   has a scene under `scenes/`. The agent never chooses or suggests it: the
   `blood` skill's description says so, and no other skill and no way of
-  `approaches.json` leads to it. The composer's "Blood" toggle, off as the page
-  opens, adds "Use Blood to build this." as the next message's last line, which
-  the person sees, and goes off with it (`bloodAsk.ts`); nothing else travels or
-  is stored.
+  `approaches.json` leads to it, and the page has no control for it.
 - **Two kinds.** A Blood scene, where Blood draws and moves everything, and
   Three.js with Blood, where Three.js draws and a Blood module simulates
   (`moody-blood new NAME --from three` and its examples).
@@ -4679,6 +4678,13 @@ session_bring  {session, tags}              copies entries and their files into 
   anything of one that took in outside content, as it stands once what they
   hand over is gathered, and hand over nothing where the mark cannot be
   written.
+- **This session's work comes first.** "Continue" means this session: where
+  nothing is left to do here, the agent says so, and goes on with another
+  session's work only where the person's words point to it or this one holds no
+  work yet. A session whose own turn is running is said to be at work wherever it
+  is listed or read, and `session_bring` answers 409 for it unless the person
+  named it here, by its name, its id, or its link, or answered a question that
+  names it (`pointed_at`): two agents never make one piece.
 - **Bringing.** Storage copies the files; a brought entry keeps its section,
   name, description, and what describes the piece, its `approved` status, and
   where it came from (`from_session`), takes `-2` and on where its tag is

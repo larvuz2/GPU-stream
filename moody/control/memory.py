@@ -245,7 +245,9 @@ BLOCK_ABOUT = (
     "one by its id rather than adding a near duplicate (`memory_list` gives the ids of what was learned too)."
 )
 LEARNED_HEADING = "What you have come to know of them, the surest first:"
-SESSIONS_HEADING = "Their other sessions, the last worked in first (`session_read` opens one):"
+SESSIONS_HEADING = (
+    "Their other sessions, each its own work with its own agent, the last worked in first (`session_read` opens one):"
+)
 # The line before the quoted preferences, and the one that ends them where they are cut to the block's bound
 PREFERENCES_HEADING = "How the person asks you to work with them, in their words:"
 PREFERENCES_CUT = "> (The rest of their preferences is cut here; they read it whole in Settings.)"

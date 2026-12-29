@@ -112,7 +112,7 @@ const NARROW = '(max-width: 1023.98px)';
 const SIDE_COLLAPSED = 'side-collapsed';
 
 /** What pressing "Continue" sends to the session left unfinished. */
-const CONTINUE = 'Continue where we left off.';
+const CONTINUE = 'Continue this session from where we left off.';
 
 /** Props of {@link Studio}. */
 interface StudioProps {
