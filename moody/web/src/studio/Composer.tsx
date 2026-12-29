@@ -47,18 +47,12 @@
  * place is read from the player as the message is sent (`pointing.ts`), never from the chip's
  * last reading. The chip's cross leaves the place out of the next message, and a press brings it
  * back; it never takes the focus from the field or stands in the way of typing.
- *
- * Where the project's agent has the `blood` skill, a quiet "Blood" toggle stands beside the attach
- * button, off as the page opens. On, the next message is sent with a line asking for Blood as its
- * last (`bloodAsk.ts`), and the toggle goes off with it, since the conversation goes on in Blood
- * from there.
  * @module
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { ArrowUp, Crosshair, Droplet, Plus, Square, X } from 'lucide-react';
+import { ArrowUp, Crosshair, Plus, Square, X } from 'lucide-react';
 import type { MessagePriority, ScreenPointer } from '../lib/api';
 import { AttachmentChips } from './Attachments';
-import { withBlood } from './bloodAsk';
 import { ErrorNotice, Notice } from './Notice';
 import { PASTED_TEXT_TYPE, pastedTextFile } from './pastedText';
 import { stamp } from './playerClock';
@@ -115,8 +109,6 @@ interface ComposerProps {
   placeholder?: string;
   /** Where the person is on the movie on the Screen, which a message carries; `null` where the page keeps none. */
   pointer?: PointerStore | null;
-  /** Whether the agent has the `blood` skill, so the toggle that asks for it is shown. */
-  blood?: boolean;
 }
 
 /**
@@ -141,7 +133,6 @@ export function Composer({
   filled = 0,
   placeholder,
   pointer = null,
-  blood = false,
 }: ComposerProps) {
   const fieldId = useId();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -151,9 +142,6 @@ export function Composer({
   // Whether the place on the movie is left out of the next message.
   const [unpointed, setUnpointed] = useState(false);
   const pointing = usePointing(pointer);
-  // Whether the next message asks for Blood.
-  const [bloodAsked, setBloodAsked] = useState(false);
-  const asking = blood && bloodAsked;
   const text = value.trim();
   // The field as it stands, for words handed back after a send that was refused.
   const current = useRef(value);
@@ -201,9 +189,8 @@ export function Composer({
   async function send(priority?: MessagePriority): Promise<void> {
     if (onHeld !== null) {
       if (text !== '') {
-        onHeld(asking ? withBlood(value) : value);
+        onHeld(value);
         onChange('');
-        setBloodAsked(false);
       }
       return;
     }
@@ -220,11 +207,9 @@ export function Composer({
       onChange('');
     }
     try {
-      const asked = asking ? withBlood(message) : message;
-      await onSend(asked, canSend ? attachments.ids : [], running ? priority : undefined, screen ?? undefined);
+      await onSend(message, canSend ? attachments.ids : [], running ? priority : undefined, screen ?? undefined);
       attachments.clear(sent);
       setUnpointed(false);
-      setBloodAsked(false);
     } catch (failure) {
       if (written !== '') {
         onChange(current.current.trim() === '' ? written : `${written}\n\n${current.current}`);
@@ -364,25 +349,6 @@ export function Composer({
           >
             <Plus aria-hidden="true" />
           </button>
-          {blood ? (
-            <button
-              type="button"
-              className="blood-chip"
-              aria-pressed={bloodAsked}
-              title="Build this in the Blood language, to run live in the browser"
-              disabled={blocked !== null}
-              onMouseDown={(event) => {
-                // The field keeps the focus, and a phone its keyboard
-                event.preventDefault();
-              }}
-              onClick={() => {
-                setBloodAsked(!bloodAsked);
-              }}
-            >
-              <Droplet className="size-3.5 flex-none" aria-hidden="true" />
-              Blood
-            </button>
-          ) : null}
           {pointing === null ? null : unpointed ? (
             <button
               type="button"

@@ -23,8 +23,7 @@ guide is on the workspace and how a sound reaches a scene.
 ## When this applies
 
 Only when the person asks for Blood by name, or the project already has a scene under `scenes/`
-and they are changing it. The composer's Blood toggle writes "Use Blood to build this." as the
-message's last line, which is such a request.
+and they are changing it.
 
 Tell the language from the word: "use Blood", "in Blood", "written in Blood lang", or a scene they
 already have in it. "A blood moon", "covered in blood", "a red blood cell", or a horror picture is a

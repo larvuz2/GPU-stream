@@ -16,6 +16,12 @@ and only its owner, naming it, is told why. The account's switch and this
 session's are read again with the rows, so either turned off in the middle
 of a turn closes the others at once. Nothing here writes in another session.
 
+**One session, one agent.** Two sessions of a person's run side by side, so
+one that goes on with what the other is making makes it twice, and shows
+its pictures as its own. A session whose turn is running is said to be at
+work wherever it is told (`described`), and nothing is brought from it
+unless the person named it here (`pointed_at`).
+
 **Outside content.** A session that took in outside content
 (`projects.outside_content`) may hold planted text. A list and a search hand
 on nothing past what the view `moody_shared_words` allows, with the
@@ -50,7 +56,7 @@ from service import LIBRARY_BUCKET, Refused, Sessions, normal_tag, own_path, saf
 
 LISTED = 20
 # What a list and a search tell of a session
-TOLD = "id,name,discipline,format,digest,memory,created_at,updated_at"
+TOLD = "id,name,discipline,format,digest,memory,created_at,updated_at,turn_id,turn_seen_at"
 # A search: its words, the passages the database is asked for, and the sessions and passages of each that are told
 WORDS_MOST, PASSAGES_READ, FOUND_MOST, PASSAGES_EACH = 8, 40, 12, 3
 # A page of `session_read`, the longest message in it, the least a long header leaves the conversation, and the
@@ -66,6 +72,11 @@ PRIVATE_SESSION = (
     "that session's menu, Use my memory in this project."
 )
 TURNED_OFF = "Memory was just turned off for this account or this session, so none of the person's other sessions is opened."
+AT_WORK = (
+    "Its own agent is at work on that session now, and the person has not named it here, so nothing of it is brought: "
+    "both sessions would make the same thing. Go on with what this session was asked for. If you think they want that "
+    "work here, ask them, with the session's name in the question."
+)
 NOT_BROUGHT = "Those files could not be copied just now, so nothing was brought. Try again."
 # What a brought entry's metadata says of where it came from
 FROM = "from_session"
@@ -173,14 +184,37 @@ def take_in(sessions: Sessions, turn: Any, other: dict[str, Any], tool: str) -> 
         turn.took_in(tool)
 
 
+def pointed_at(sessions: Sessions, here: str, other: dict[str, Any]) -> bool:
+    """Whether the person named another session in this one, by its name, its id, or a link, which holds the id.
+
+    A question of the agent's that names it counts once the person has
+    written after it, since their answer need not say the name again.
+    """
+    name = " ".join(plain(other["name"]).split())
+    rows = sessions.store.every(
+        "project_events", project_id=f"eq.{here}", kind="in.(user_message,ask)", order="id.desc", select="kind,data"
+    )
+    answered = False
+    for row in rows:
+        if row["kind"] == "user_message":
+            answered = True
+        elif not answered:
+            continue
+        words = " ".join(plain(str(row["data"].get("text") or row["data"].get("question") or "")).split())
+        if other["id"] in words or (name and name in words):
+            return True
+    return False
+
+
 def described(sessions: Sessions, row: dict[str, Any]) -> str:
-    """One session as a list tells it: its name, id, kind, dates, and line."""
+    """One session as a list tells it: its name, id, kind, dates, whether its agent is at work on it now, and line."""
     discipline = sessions.catalog.disciplines.get(row.get("discipline"), {}).get("name")
     kind = ", ".join(part for part in (discipline, row.get("format")) if part)
     line = said(row.get("digest"), 300)
+    now = "; its own agent is at work on it now" if sessions.turn_running(row) else ""
     return (
         f'"{said(row["name"])}" (id {row["id"]}){f", {kind}" if kind else ""}; started {memory.day(row["created_at"])}, '
-        f'last worked in {memory.day(row["updated_at"])}{f": {line}" if line else ""}'
+        f'last worked in {memory.day(row["updated_at"])}{now}{f": {line}" if line else ""}'
     )
 
 
@@ -246,7 +280,10 @@ def facts(sessions: Sessions, other: dict[str, Any], folder: str) -> list[str]:
         select="kind",
     )
     if ended and ended[0]["kind"] == "error":
-        lines.append("Its last turn stopped before it was done: go on from the plan's first step that is not done.")
+        lines.append(
+            "Its last turn stopped before it was done. Where the person asks for it to go on here, that is from the plan's "
+            "first step that is not done."
+        )
     if plan := other.get("plan"):
         lines += ["Plan:", *(f"- [{item['status']}] {said(item['title'])}" for item in plan[:PLAN_LISTED])]
     kit = other.get("brand")
@@ -407,10 +444,13 @@ def bring(
 
     Raises:
         Refused: 400 for no tag or past the bounds, 403 for a file outside that session's folder, 404 for a tag no
-            entry has, 502 where Storage would not copy, and as `take_in` and `Sessions.tagged_entry` do.
+            entry has, 409 where that session is at work and the person did not name it here, 502 where
+            Storage would not copy, and as `take_in` and `Sessions.tagged_entry` do.
     """
     project = turn.project
     user_id = project["user_id"]
+    if sessions.turn_running(other) and not pointed_at(sessions, project["id"], other):
+        raise Refused(409, AT_WORK)
     rows = list({row["id"]: row for row in sessions.assets_by_tags(other, tags)}.values())
     if not rows:
         raise Refused(400, "Name the entries to bring by their tags.")

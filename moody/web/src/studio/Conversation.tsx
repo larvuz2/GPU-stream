@@ -718,7 +718,7 @@ export function Conversation(props: ConversationProps) {
 
   const empty = items.length === 0 && data.pending === null;
   // The stop the conversation ends on is told by one card under it, not by its line in the middle.
-  const stop = data.running || data.pending !== null ? null : standingStop(items);
+  const stop = data.running || data.pending !== null ? null : standingStop(items, project.plan);
   // The style's question, once asked in this empty conversation, stays above what the person answers it with.
   const [askedStyle, setAskedStyle] = useState(false);
   if (!askedStyle && empty && props.styleId !== undefined && data.eventsStatus === 'ready') {
