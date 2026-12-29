@@ -78,6 +78,12 @@ in the docblocks of [`control/agent.py`](control/agent.py),
 [`control/loop.py`](control/loop.py), and
 [`control/service.py`](control/service.py).
 
+Where the person asks for it by name, the agent writes a 3D scene, a shader
+piece, or a visual that moves to sound in the Blood language, on its own or as
+the simulation under Three.js, and publishes it as a page that runs in the
+person's browser ([`skills/blood`](skills/blood/SKILL.md); the compiler and kit
+its workspace holds are in [`addons/modal/blood`](../addons/modal/blood)).
+
 ## Setting it up
 
 **What to configure.** Each part below says how; this is the whole list.

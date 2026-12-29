@@ -174,6 +174,8 @@ MODULES = (
     "frames.py",
     "shaders.py",
     "shader_inputs.py",
+    "repository_listing.py",
+    "repository_save.py",
     "reading.py",
     "seeing.py",
     "edits.py",

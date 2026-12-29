@@ -1957,6 +1957,16 @@ the page with the kit's browser check in the image's Chrome for Testing, and
 fails unless every step passes (`skills/install.sh kit` and `walk`). A change
 to `kit.md` rebuilds those layers alone.
 
+The `blood` skill's scenes are written in [Blood](https://github.com/anomalyco/blood) (MIT, Copyright (c) 2026
+Anomaly), which the image holds above that kit (`with_blood`): the Linux release `blood/blood.lock` pins by version
+and SHA-256, unpacked read-only into `/opt/blood` with its standard library, its license, and its third-party
+notices beside it, and `blood` on PATH; Clang and LLD (Apache-2.0 with LLVM exceptions) from the distribution, whose
+`wasm-ld` it links with; and Moody's kit, `blood/` as it stands, at `/opt/moody-blood`, with `moody-blood` on PATH.
+A scene that Three.js draws builds with the three and esbuild already on `NODE_PATH`. The build fails unless the
+session's user, with an empty cache and no registry to reach, makes a scene of each kind from its template and builds
+it (`blood/install.sh prove`). Blood is built for x86-64-v3 (Haswell or newer). A change under `blood/` rebuilds the
+kit's layer and that proof alone; a new pin also downloads the toolchain.
+
 A sync of upstream changes this layer, so it is built again like any change
 here: `addons/modal/selkies-modal modal deploy moody/control/app.py`, which
 carries the tree and its checker to the launcher, then

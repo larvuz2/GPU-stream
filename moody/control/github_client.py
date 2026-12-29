@@ -510,6 +510,29 @@ class GitHub:
             body["sha"] = sha
         return self._call("PUT", f"{API_URL}/repos/{full_name}/contents/{quote(path)}", token, json=body)["commit"]
 
+    def commit_tree(self, token: str, full_name: str, sha: str) -> str:
+        """The SHA of a commit's tree."""
+        return self._call("GET", f"{API_URL}/repos/{full_name}/git/commits/{sha}", token)["tree"]["sha"]
+
+    def create_blob(self, token: str, full_name: str, data: bytes) -> str:
+        """Store a file's bytes in a repository, in no commit yet; returns the blob's SHA."""
+        body = {"content": base64.b64encode(data).decode(), "encoding": "base64"}
+        return self._call("POST", f"{API_URL}/repos/{full_name}/git/blobs", token, json=body)["sha"]
+
+    def create_tree(self, token: str, full_name: str, base: str, entries: list[dict[str, str]]) -> str:
+        """A tree that is `base` with these entries added or replaced; returns its SHA."""
+        body = {"base_tree": base, "tree": entries}
+        return self._call("POST", f"{API_URL}/repos/{full_name}/git/trees", token, json=body)["sha"]
+
+    def create_commit(self, token: str, full_name: str, message: str, tree: str, parent: str) -> dict[str, Any]:
+        """A commit of a tree on a parent, on no branch yet: its `sha` and `html_url`."""
+        body = {"message": message, "tree": tree, "parents": [parent]}
+        return self._call("POST", f"{API_URL}/repos/{full_name}/git/commits", token, json=body)
+
+    def move_branch(self, token: str, full_name: str, branch: str, sha: str) -> None:
+        """Move a branch to a commit that follows its head; GitHub's 422 where the head is no longer behind it."""
+        self._call("PATCH", f"{API_URL}/repos/{full_name}/git/refs/heads/{quote(branch)}", token, json={"sha": sha, "force": False})
+
     def pulls(self, token: str, full_name: str, branch: str, state: str = "open") -> list[dict[str, Any]]:
         """The pull requests from one of the repository's own branches, newest first: open ones, or `all`."""
         owner = full_name.split("/", 1)[0]

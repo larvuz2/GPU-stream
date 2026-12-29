@@ -1,0 +1,112 @@
+/// Particles that live in the vertex stage: each one's place follows from its number and the time, so tens of
+/// thousands cost no copying.
+namespace moody
+
+/// One quad per instance. `u_p` is center and radius; color and intensity; kind, size, speed, and softness; and the
+/// count, the stretch along the motion, and two unused. `u_bursts` is the last eight beats: time and strength.
+pub const GLSL_PARTICLE_VS: str = """
+    uniform vec4 u_p[4];
+    uniform vec4 u_bursts[8];
+    out vec2 v_corner;
+    out vec4 v_color;
+    out float v_depth;
+
+    vec3 on_sphere(vec3 h) {
+        float z = h.x * 2.0 - 1.0;
+        float a = h.y * TAU;
+        float r = sqrt(max(1.0 - z * z, 0.0));
+        return vec3(r * cos(a), z, r * sin(a));
+    }
+
+    /* Where particle n of this system is at time t, and in w how bright. */
+    vec4 place(uint n, float t) {
+        vec3 h = hash3(n + 11u), g = hash3(n + 7919u);
+        int kind = int(u_p[2].x);
+        float radius = u_p[0].w;
+        if (kind == 0) {
+            /* Dust: a slow drift through a ball, wrapping at its edge. */
+            vec3 p = (h * 2.0 - 1.0) * radius;
+            p.y = (fract(h.y + t * u_p[2].z * 0.02 * (0.4 + g.x)) * 2.0 - 1.0) * radius;
+            p += 0.14 * radius * vec3(sin(t * 0.21 + g.x * TAU), sin(t * 0.17 + g.y * TAU), cos(t * 0.19 + g.z * TAU));
+            float edge = 1.0 - smoothstep(0.7, 1.0, abs(p.y) / radius);
+            float twinkle = 0.55 + 0.45 * sin(t * (0.7 + g.y * 1.6) + g.z * TAU);
+            return vec4(u_p[0].xyz + p, edge * twinkle);
+        }
+        if (kind == 1) {
+            /* Sparks: thrown from a ball on each beat, slowing and falling. */
+            int b = int(n & 7u);
+            float age = t - u_bursts[b].x;
+            float strength = u_bursts[b].y;
+            if (age < 0.0 || age > 2.6 || strength <= 0.0) return vec4(0.0);
+            vec3 dir = on_sphere(h);
+            dir.y *= 0.55;
+            dir = normalize(dir);
+            float speed = u_p[2].z * (0.25 + g.x * g.x * 1.4) * (0.5 + strength);
+            vec3 p = dir * (radius * (0.95 + 0.15 * g.y) + speed * (1.0 - exp(-2.2 * age)) / 2.2);
+            p += 0.12 * vec3(sin(age * 3.0 + g.y * TAU), sin(age * 2.3 + g.z * TAU), cos(age * 2.7 + g.x * TAU)) * age;
+            p.y -= 0.16 * age * age;
+            float life = 0.8 + g.z * 1.8;
+            float fade = smoothstep(0.0, 0.07, age) * sq(sat(1.0 - age / life));
+            return vec4(u_p[0].xyz + p, fade * strength);
+        }
+        /* Orbit: a swirl of embers in a flattened ring. */
+        float lane = h.x;
+        float a = h.y * TAU + t * u_p[2].z * (0.08 + 0.22 * (1.0 - lane)) + BASS * 0.15 * g.x;
+        float r = radius * (0.75 + 0.6 * lane * lane + 0.05 * sin(t * 0.6 + g.y * TAU));
+        float y = (h.z - 0.5) * radius * 0.35 * lane + sin(a * 3.0 + t * 0.4 + g.z * TAU) * radius * 0.06;
+        float tw = 0.5 + 0.5 * sin(t * (1.0 + g.x * 3.0) + g.y * TAU);
+        return vec4(u_p[0].xyz + vec3(cos(a) * r, y, sin(a) * r), 0.3 + 0.7 * tw * tw);
+    }
+
+    void main() {
+        uint n = uint(gl_InstanceID);
+        int i = gl_VertexID;
+        vec2 c = vec2((i == 1 || i == 2 || i == 4) ? 1.0 : -1.0, (i == 2 || i == 4 || i == 5) ? 1.0 : -1.0);
+        vec4 here = place(n, TIME);
+        if (here.w <= 0.001) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            return;
+        }
+        vec4 before = place(n, TIME - 0.035);
+        vec4 clip = u_view_proj * vec4(here.xyz, 1.0);
+        vec4 last = u_view_proj * vec4(before.xyz, 1.0);
+        float g = hash1(n * 5u + 3u);
+        float size = u_p[2].y * (0.4 + 1.6 * g * g);
+        /* Pixels across on screen; under one and a half it is widened and dimmed instead, so it does not crawl. */
+        float px = size * u_screen.y / (max(clip.w, 0.05) * 2.0 * u_clip.z);
+        float widen = max(1.0, 1.6 / max(px, 1e-3));
+        size *= widen;
+        float light = here.w / (widen * widen);
+        vec2 motion = (clip.xy / max(clip.w, 1e-4) - last.xy / max(last.w, 1e-4)) * vec2(u_screen.x, u_screen.y) * 0.5;
+        float speed = length(motion);
+        vec2 along = speed > 1e-3 ? motion / speed : vec2(1.0, 0.0);
+        float radius_px = max(size * u_screen.y / (max(clip.w, 0.05) * 2.0 * u_clip.z), 0.8);
+        float stretch = 1.0 + min(speed * u_p[3].y / radius_px, 7.0);
+        vec2 offset = along * c.x * radius_px * stretch + vec2(-along.y, along.x) * c.y * radius_px;
+        clip.xy += offset * 2.0 * u_screen.zw * clip.w;
+        gl_Position = clip;
+        v_corner = c;
+        v_depth = clip.w;
+        float warm = hash1(n * 9u + 1u);
+        v_color = vec4(u_p[1].rgb * u_p[1].w * (0.7 + 0.6 * warm), light / sqrt(stretch));
+    }
+    """
+
+/// A soft round dot that fades where it meets a surface.
+pub const GLSL_PARTICLE_FS: str = """
+    in vec2 v_corner;
+    in vec4 v_color;
+    in float v_depth;
+    uniform sampler2D u_depth;
+    uniform vec4 u_p[4];
+    out vec4 o_color;
+    void main() {
+        float d2 = dot(v_corner, v_corner);
+        if (d2 >= 1.0) discard;
+        float dot_shape = exp(-d2 * 4.0) - exp(-4.0);
+        float z = texture(u_depth, gl_FragCoord.xy * u_screen.zw).r * 2.0 - 1.0;
+        float scene = 2.0 * u_clip.x * u_clip.y / (u_clip.y + u_clip.x - z * (u_clip.y - u_clip.x));
+        float soft = sat((scene - v_depth) / max(u_p[2].w, 1e-3));
+        o_color = vec4(v_color.rgb * v_color.a * dot_shape * soft * 1.5, 0.0);
+    }
+    """

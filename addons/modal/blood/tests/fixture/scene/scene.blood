@@ -1,0 +1,392 @@
+//! A scene that runs every command of the wire: instanced cubes lit with a shadow map into a multisampled target,
+//! resolved and copied to the canvas, with textures of every shape, and a bar along the bottom as long as the sound
+//! is loud. It exists for the host's tests, which read the bar and compare frames.
+namespace scene
+
+/// What a handle holds between calls.
+pub struct Scene {
+    gl: moody.Gl
+    time: f32
+    level: f32
+    width: u32
+    height: u32
+    fresh: bool
+}
+
+const CUBE_VS: str = """
+    #version 300 es
+    precision highp float;
+    in vec3 position;
+    in vec3 normal;
+    in vec3 offset;
+    layout(std140) uniform Frame { mat4 view_projection; vec4 wave; };
+    uniform float grow[2];
+    out vec3 v_normal;
+    out vec3 v_world;
+    void main() {
+        float a = wave.x * 0.7 + offset.x;
+        mat3 spin = mat3(cos(a), 0.0, -sin(a), 0.0, 1.0, 0.0, sin(a), 0.0, cos(a));
+        v_world = spin * position * (grow[0] + grow[1] * wave.y) + offset;
+        v_normal = spin * normal;
+        gl_Position = view_projection * vec4(v_world, 1.0);
+    }
+    """
+
+const CUBE_FS: str = """
+    #version 300 es
+    precision highp float;
+    precision highp sampler3D;
+    precision highp sampler2DArray;
+    precision highp sampler2DShadow;
+    in vec3 v_normal;
+    in vec3 v_world;
+    uniform sampler2D checker;
+    uniform sampler3D volume;
+    uniform sampler2DArray layers;
+    uniform samplerCube sky;
+    uniform sampler2DShadow shadow;
+    uniform vec3 tint;
+    uniform mat3 turn;
+    uniform ivec2 flags;
+    layout(location = 0) out vec4 color;
+    void main() {
+        vec3 n = normalize(v_normal);
+        float light = max(dot(n, normalize(vec3(0.4, 0.8, 0.5))), 0.0);
+        vec3 base = texture(checker, v_world.xy).rgb * tint;
+        base *= texture(volume, v_world * 0.5 + 0.5).rgb;
+        base += texture(layers, vec3(v_world.xz, float(flags.x))).rgb * 0.1;
+        vec3 ambient = texture(sky, turn * n).rgb;
+        float lit = texture(shadow, vec3(v_world.xz * 0.2 + 0.5, 0.9)) * 0.5 + 0.5;
+        color = vec4(base * (ambient + light * lit * 2.0), 1.0);
+    }
+    """
+
+const DEPTH_FS: str = """
+    #version 300 es
+    precision highp float;
+    void main() {}
+    """
+
+const FULL_VS: str = """
+    #version 300 es
+    void main() {
+        vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+        gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+    }
+    """
+
+const FULL_FS: str = """
+    #version 300 es
+    precision highp float;
+    uniform sampler2D picture;
+    uniform uint frames;
+    uniform vec2 size;
+    uniform vec4 floor_color;
+    out vec4 color;
+    void main() {
+        vec2 uv = gl_FragCoord.xy / size;
+        vec3 c = texture(picture, uv).rgb;
+        c = c / (1.0 + c) + floor_color.rgb * (1.0 - uv.y) * float(frames);
+        color = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
+    }
+    """
+
+const CUBE_CORNERS: [f32; 36] = [
+    1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0,
+    -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0,
+    0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0,
+    0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+]
+
+/// Positions and normals of the six faces of a cube, four vertices each, and its indices.
+fn cube(mut vertices: Vec<f32>, mut indices: Vec<u16>) {
+    for face in 0..6 {
+        let axis = face / 2
+        let sign: f32 = if face % 2 == 0 { 1.0 } else { -1.0 }
+        for corner in 0..4 {
+            let u: f32 = if corner == 1 || corner == 2 { 1.0 } else { -1.0 }
+            let v: f32 = if corner >= 2 { 1.0 } else { -1.0 }
+            let p: [f32; 3] = [sign, u * sign, v]
+            for c in 0..3 {
+                vertices.push(p[(c + 3 - axis) % 3] * 0.6)
+            }
+            for c in 0..3 {
+                vertices.push(if c == axis { sign } else { 0.0 })
+            }
+        }
+        let base: [u16; 6] = [0, 1, 2, 0, 2, 3]
+        for i in 0..6 {
+            indices.push((face.to_u16() * 4) + base[i])
+        }
+    }
+}
+
+/// `count` texels of two alternating shades.
+fn texels(count: u64, a: u8, b: u8) -> Vec<u8> {
+    let out: Vec<u8> = []
+    for i in 0..count {
+        let shade = if (i + i / 4) % 2 == 0 { a } else { b }
+        out.push(shade)
+        out.push(shade)
+        out.push(shade)
+        out.push(255)
+    }
+    out
+}
+
+/// Creates everything that does not depend on the size.
+fn upload(mut g: moody.Gl) {
+    g.program(1, "cubes", CUBE_VS, CUBE_FS, ["position", "normal", "offset"])
+    g.program(2, "shadow", CUBE_VS, DEPTH_FS, ["position", "normal", "offset"])
+    g.program(3, "screen", FULL_VS, FULL_FS, [])
+    g.block(1, "Frame", 0)
+    g.block(2, "Frame", 0)
+    g.uniform_name(1, 0, "grow")
+    g.uniform_name(1, 1, "checker")
+    g.uniform_name(1, 2, "volume")
+    g.uniform_name(1, 3, "layers")
+    g.uniform_name(1, 4, "sky")
+    g.uniform_name(1, 5, "shadow")
+    g.uniform_name(1, 6, "tint")
+    g.uniform_name(1, 7, "turn")
+    g.uniform_name(1, 8, "flags")
+    g.uniform_name(2, 0, "grow")
+    g.uniform_name(3, 0, "picture")
+    g.uniform_name(3, 1, "frames")
+    g.uniform_name(3, 2, "size")
+    g.uniform_name(3, 3, "floor_color")
+
+    let vertices: Vec<f32> = []
+    let indices: Vec<u16> = []
+    cube(mut vertices, mut indices)
+    g.buffer_f32(1, moody.BUF_VERTEX, moody.USAGE_STATIC, vertices)
+    g.buffer_u16(2, moody.BUF_INDEX, moody.USAGE_STATIC, indices)
+    g.buffer_empty(3, moody.BUF_VERTEX, moody.USAGE_STREAM, 3 * 12)
+    g.buffer_empty(4, moody.BUF_UNIFORM, moody.USAGE_DYNAMIC, 80)
+    g.vertex_array(1, 2, 3)
+    g.attribute(1, 0, 3, moody.ELEM_F32, 0, 24, 0, 0)
+    g.attribute(1, 1, 3, moody.ELEM_F32, 0, 24, 12, 0)
+    g.attribute(3, 2, 3, moody.ELEM_F32, 0, 12, 0, 1)
+
+    g.texture(1, moody.TEX_2D, moody.FMT_SRGB8_ALPHA8, 4, 4, 1, 0)
+    g.texture_u8(1, 0, 0, 0, 0, 4, 4, 1, texels(16, 255, 150))
+    g.mipmaps(1)
+    g.levels(1, 0, 2)
+    g.sampler(1, moody.FILTER_LINEAR_MIP_LINEAR, moody.FILTER_LINEAR, moody.WRAP_REPEAT, moody.WRAP_REPEAT, moody.WRAP_REPEAT, 8, moody.FUNC_NONE)
+    g.texture(2, moody.TEX_3D, moody.FMT_RGBA8, 2, 2, 2, 1)
+    g.texture_u8(2, 0, 0, 0, 0, 2, 2, 2, texels(8, 255, 200))
+    g.texture(3, moody.TEX_ARRAY, moody.FMT_R11F_G11F_B10F, 1, 1, 2, 1)
+    let amber: [f32; 6] = [0.9, 0.5, 0.1, 0.1, 0.5, 0.9]
+    g.texture_f32(3, 0, 0, 0, 0, 1, 1, 2, amber)
+    g.texture(4, moody.TEX_CUBE, moody.FMT_RGBA16F, 1, 1, 1, 1)
+    for face in 0..6 {
+        let k: f32 = if face == 2 { 0.7 } else { 0.15 }
+        let texel: [f32; 4] = [k * 0.7, k * 0.8, k, 1.0]
+        g.texture_f32(4, 0, 0, 0, face.to_u32(), 1, 1, 1, texel)
+    }
+
+    g.texture(5, moody.TEX_2D, moody.FMT_DEPTH32F, 256, 256, 1, 1)
+    g.sampler(5, moody.FILTER_LINEAR, moody.FILTER_LINEAR, moody.WRAP_CLAMP, moody.WRAP_CLAMP, moody.WRAP_CLAMP, 1, moody.FUNC_LEQUAL)
+    g.target(3, 0)
+    g.attach(moody.ATTACH_TEXTURE, 5, 0, 0)
+}
+
+/// Creates the targets that are the drawing buffer's size.
+fn resize(mut g: moody.Gl, width: u32, height: u32) {
+    g.renderbuffer(1, moody.FMT_RGBA16F, width, height, 4)
+    g.renderbuffer(2, moody.FMT_DEPTH24, width, height, 4)
+    g.target(1, 1)
+    g.attach(moody.ATTACH_RENDERBUFFER, 1, 0, 0)
+    g.attach(moody.ATTACH_RENDERBUFFER, 2, 0, 0)
+    g.texture(6, moody.TEX_2D, moody.FMT_RGBA16F, width, height, 1, 1)
+    g.target(2, 1)
+    g.attach(moody.ATTACH_TEXTURE, 6, 0, 0)
+    g.attach(moody.ATTACH_NONE, 0, 0, 0)
+}
+
+/// The column-major matrix that looks at the origin from above and in front, for an aspect of width over height.
+fn view_projection(aspect: f32) -> [f32; 20] {
+    let zoom: f32 = if aspect < 1.0 { 1.6 * aspect } else { 1.6 }
+    let fx = zoom / aspect
+    let fy = zoom
+    let c: f32 = 0.894
+    let s: f32 = 0.447
+    let far: f32 = 20.0
+    let near: f32 = 0.5
+    let a = (far + near) / (near - far)
+    let b = 2.0 * far * near / (near - far)
+    let distance: f32 = -6.0
+    [
+        fx, 0.0, 0.0, 0.0,
+        0.0, fy * c, a * s, -s,
+        0.0, -fy * s, a * c, -c,
+        0.0, 0.0, a * distance + b, -distance,
+        0.0, 0.0, 0.0, 0.0,
+    ]
+}
+
+/// The cubes, drawn into whatever target and program are set.
+fn draw_cubes(mut g: moody.Gl) {
+    g.bind_vertex_array(1)
+    g.draw_elements(moody.MODE_TRIANGLES, 36, moody.ELEM_U16, 0, 3)
+}
+
+/// Writes the frame for a drawing buffer of `width` by `height`.
+fn draw(mut s: Scene, width: u32, height: u32) {
+    s.gl.reset()
+    if s.fresh {
+        upload(mut s.gl)
+        s.width = 0
+        s.fresh = false
+    }
+    if width != s.width || height != s.height {
+        resize(mut s.gl, width, height)
+        s.width = width
+        s.height = height
+    }
+    paint(mut s.gl, width, height, s.time, s.level)
+}
+
+/// The passes: the shadow map, the cubes into the multisampled target, the resolve, and the copy to the canvas.
+fn paint(mut g: moody.Gl, width: u32, height: u32, time: f32, level: f32) {
+    let block = view_projection(width.to_f32() / height.to_f32())
+    block[16] = time
+    block[17] = level
+    g.buffer_sub_f32(4, 0, block)
+    let places: [f32; 9] = [
+        -1.7, 0.0, 0.0,
+        0.0, level, 0.0,
+        1.7, 0.0, 0.0,
+    ]
+    g.buffer_sub_f32(3, 0, places)
+    g.bind_uniform(0, 4, 0, 0)
+
+    g.depth(1, 1, moody.FUNC_LESS)
+    g.cull(moody.CULL_NONE)
+    g.blend_off()
+    g.color_mask(1, 1, 1, 1)
+    g.scissor(0, 0, 0, 0)
+
+    g.bind_target(3)
+    g.viewport(0, 0, 256, 256)
+    g.clear(moody.PART_DEPTH, 0.0, 0.0, 0.0, 0.0, 1.0)
+    g.bind_texture(4, 0)
+    g.use_program(2)
+    let grow: [f32; 2] = [0.9, 0.8]
+    g.uniform_floats(0, moody.UNI_F1, grow)
+    g.polygon_offset(1.5, 2.0)
+    draw_cubes(mut g)
+    g.polygon_offset(0.0, 0.0)
+
+    g.bind_target(1)
+    g.viewport(0, 0, width, height)
+    g.clear(moody.PART_COLOR | moody.PART_DEPTH, 0.03, 0.035, 0.05, 1.0, 1.0)
+    g.clear_attachment(0, 0.03, 0.035, 0.05, 1.0)
+    g.use_program(1)
+    g.bind_texture(0, 1)
+    g.bind_texture(1, 2)
+    g.bind_texture(2, 3)
+    g.bind_texture(3, 4)
+    g.bind_texture(4, 5)
+    g.uniform_floats(0, moody.UNI_F1, grow)
+    g.uniform_1i(1, 0)
+    g.uniform_1i(2, 1)
+    g.uniform_1i(3, 2)
+    g.uniform_1i(4, 3)
+    g.uniform_1i(5, 4)
+    g.uniform_3f(6, 1.0, 0.65, 0.35)
+    let turn: [f32; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+    g.uniform_floats(7, moody.UNI_M3, turn)
+    let flags: [i32; 2] = [0, 1]
+    g.uniform_ints(8, moody.UNI_I2, flags)
+    g.cull(moody.CULL_BACK)
+    draw_cubes(mut g)
+    g.cull(moody.CULL_NONE)
+    g.blit(1, 0, 2, 0, moody.PART_COLOR, width, height, width, height, moody.FILTER_NEAREST)
+    g.invalidate(moody.DROP_COLOR0 | moody.DROP_DEPTH)
+
+    g.bind_target(0)
+    g.viewport(0, 0, width, height)
+    g.depth(0, 0, moody.FUNC_ALWAYS)
+    g.use_program(3)
+    g.bind_texture(0, 6)
+    g.uniform_1i(0, 0)
+    g.uniform_1u(1, 1)
+    g.uniform_2f(2, width.to_f32(), height.to_f32())
+    g.uniform_4f(3, 0.02, 0.02, 0.05, 1.0)
+    g.bind_vertex_array(0)
+    g.draw(moody.MODE_TRIANGLES, 0, 3, 1)
+
+    let bar = (width.to_f32() * std.f32.min(level, 1.0)).to_u32()
+    if bar > 0 {
+        g.scissor(0, 0, bar, height / 40 + 2)
+        g.clear(moody.PART_COLOR, 0.2, 1.0, 0.4, 1.0, 1.0)
+        g.scissor(0, 0, 0, 0)
+    }
+}
+
+/// The sound's loudness, the root of its mean square, scaled so that ordinary music fills the bar.
+pub fn loudness(sound: [f32]) -> f32 {
+    if sound.len() == 0 { return 0.0 }
+    let sum: f32 = 0.0
+    for x in sound {
+        sum += x * x
+    }
+    std.f32.sqrt(sum / sound.len().to_f32()) * 1.4
+}
+
+@export("moody_open")
+pub fn moody_open(seed: u32) -> u64 {
+    std.hot.box_new<Scene>(
+        Scene { gl: moody.Gl.new(), time: seed.to_f32() * 0.0, level: 0.0, width: 0, height: 0, fresh: true },
+    )
+}
+
+@export("moody_frame")
+pub fn moody_frame(handle: u64, input: [f32], sound: [f32], mut out: [u32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Scene>(handle) else { return 0 }
+    s.time = input[0]
+    s.level = loudness(sound)
+    let width = input[2].to_u32()
+    let height = input[3].to_u32()
+    draw(mut s, width, height)
+    let n = s.gl.copy_to(mut out)
+    let _ = std.hot.try_box_put<Scene>(handle, move s)
+    n
+}
+
+@export("moody_redraw")
+pub fn moody_redraw(handle: u64, mut out: [u32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Scene>(handle) else { return 0 }
+    let n = s.gl.copy_to(mut out)
+    let _ = std.hot.try_box_put<Scene>(handle, move s)
+    n
+}
+
+@export("moody_restore")
+pub fn moody_restore(handle: u64) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Scene>(handle) else { return 0 }
+    s.fresh = true
+    let _ = std.hot.try_box_put<Scene>(handle, move s)
+    1
+}
+
+@export("moody_close")
+pub fn moody_close(handle: u64) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Scene>(handle) else { return 0 }
+    1
+}
+
+@export("moody_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 7 {
+        let input: [f32; 24] = [0.0; 24]
+        let out: [u32; 8] = [0; 8]
+        let h = moody_open(1)
+        let _ = moody_frame(h, input, input, mut out)
+        let _ = moody_redraw(h, mut out)
+        let _ = moody_restore(h)
+        let _ = moody_close(h)
+    }
+    flag
+}

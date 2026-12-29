@@ -986,6 +986,7 @@ export function Workspace(props: WorkspaceProps) {
               agree={openQuestion(items)?.recommended ?? null}
               onSend={(text, attachments, priority, screen) => data.send(text, undefined, priority, attachments, screen)}
               pointer={pointer}
+              blood={data.environment?.skills.some((skill) => skill.name === 'blood') === true}
               onStop={data.stop}
               attachments={attaching}
               subagents={working.length}

@@ -144,6 +144,7 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
     "algorithmic-art": _SITE,
     "web-artifacts-builder": _SITE,
     "walkable-worlds": (*_SITE, "engine_import"),
+    "blood": (*_SITE, "engine_import", "generate_audio", "github_read", "github_save"),
     "docx": _DOCUMENT,
     "pdf": _DOCUMENT,
     "pptx": _DOCUMENT,

@@ -1,0 +1,8 @@
+/// `sim`: particles, solid bodies, cloth, fields, and spatial queries, stepped at a fixed rate from a seed.
+Package {
+    name: "sim"
+    src: "."
+    deps: [Dep { name: "moody", caps: [] }]
+    caps: []
+    test_caps: []
+}

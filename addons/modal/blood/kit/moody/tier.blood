@@ -1,0 +1,59 @@
+/// What each quality tier costs: the one table the renderer reads.
+///
+/// | | low | medium | high | ultra |
+/// |---|---|---|---|---|
+/// | shadow map | 1024 | 1024 | 2048 | 4096 |
+/// | samples a pixel | 1 + FXAA | 4 | 4 | 4 |
+/// | environment cube | 128 | 128 | 256 | 512 |
+/// | bloom levels | 4 | 5 | 6 | 7 |
+/// | ambient occlusion | off | off | 8 taps | 16 taps |
+/// | depth of field | off | off | on | on |
+/// | floor reflection | off | half size | half size | full size |
+/// | particles and swarm instances | 25% | 50% | 100% | 100% |
+/// | full-screen passes' step count ([`Tier.steps`]) | 40% | 60% | 100% | 140% |
+///
+/// A scene looks like itself at every tier: the tiers drop resolution and passes, never an object or a light.
+namespace moody
+
+/// The costs of one tier.
+@derive(Copy)
+pub struct Tier {
+    /// 0 low, 1 medium, 2 high, 3 ultra, as the host counts them.
+    pub level: u32
+    pub shadow_size: u32
+    /// Samples a pixel in the main pass; 1 means FXAA runs instead.
+    pub samples: u32
+    pub env_size: u32
+    pub bloom_levels: u32
+    /// Taps of the ambient occlusion pass, 0 for none.
+    pub ao_taps: u32
+    pub dof: bool
+    /// The floor reflection's size as a part of the frame, 0 for none.
+    pub reflection: f32
+    /// The part of a swarm's instances that are drawn.
+    pub density: f32
+    /// A factor for loop counts in a scene's own shaders (`u_quality`).
+    pub steps: f32
+}
+
+/// The tier the host's number names; an unknown number is the highest.
+pub fn Tier.of(level: u32) -> Tier {
+    if level == 0 {
+        Tier { level: 0, shadow_size: 1024, samples: 1, env_size: 128, bloom_levels: 4, ao_taps: 0, dof: false,
+            reflection: 0.0, density: 0.25, steps: 0.4 }
+    } else if level == 1 {
+        Tier { level: 1, shadow_size: 1024, samples: 4, env_size: 128, bloom_levels: 5, ao_taps: 0, dof: false,
+            reflection: 0.5, density: 0.5, steps: 0.6 }
+    } else if level == 2 {
+        Tier { level: 2, shadow_size: 2048, samples: 4, env_size: 256, bloom_levels: 6, ao_taps: 8, dof: true,
+            reflection: 0.5, density: 1.0, steps: 1.0 }
+    } else {
+        Tier { level: 3, shadow_size: 4096, samples: 4, env_size: 512, bloom_levels: 7, ao_taps: 16, dof: true,
+            reflection: 1.0, density: 1.0, steps: 1.4 }
+    }
+}
+
+/// How many of `count` instances this tier draws.
+pub fn Tier.count(t: Tier, count: u32) -> u32 {
+    std.num.max((count.to_f32() * t.density).to_u32(), std.num.min(count, 1u32))
+}

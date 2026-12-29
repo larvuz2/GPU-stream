@@ -1,0 +1,5 @@
+# The Blood toolchain the workspace image installs (install.sh): the release of
+# github.com/anomalyco/blood (MIT, Copyright (c) 2026 Anomaly) by its version and the SHA-256 of
+# blood-<version>-linux-x86_64.tar.gz, as that release's SHA256SUMS.txt lists it.
+# A scene pins the same version in its workspace.blood.
+0.0.26 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6

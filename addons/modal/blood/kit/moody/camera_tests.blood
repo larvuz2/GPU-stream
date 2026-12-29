@@ -1,0 +1,35 @@
+/// The camera keeps its subject in the picture on every screen.
+namespace moody
+
+/// Whether the ball of the camera's radius projects inside the screen.
+priv fn fits(c: Camera, aspect: f32) -> bool {
+    let r = Rig {}
+    r.advance(c, Input {}, 0.016, 0.0)
+    let v = r.view(c, aspect)
+    let side = v3(v.view.m[0], v.view.m[4], v.view.m[8])
+    let up = v3(v.view.m[1], v.view.m[5], v.view.m[9])
+    for p in [side, side.scale(-1.0), up, up.scale(-1.0)] {
+        let q = v.view_proj.point(c.target.add(p.scale(c.radius * 0.95)))
+        let w = v.view_proj.m[3] * p.x * c.radius * 0.95 + v.view_proj.m[7] * p.y * c.radius * 0.95
+            + v.view_proj.m[11] * p.z * c.radius * 0.95 + v.view_proj.m[15]
+        if (q.x / w).abs() > 1.05 || (q.y / w).abs() > 1.0 { return false }
+    }
+    true
+}
+
+test "the subject fits a wide screen, a square one, and a phone held upright" {
+    let c = Camera { radius: 2.0, drift: 0.0 }
+    assert fits(c, 1.777) && fits(c, 1.0) && fits(c, 0.46)
+    assert c.distance(0.46) > c.distance(1.777)
+}
+
+test "a drag turns the eye and the turn eases in" {
+    let c = Camera { drift: 0.0 }
+    let r = Rig {}
+    r.advance(c, Input {}, 0.016, 0.0)
+    let before = r.view(c, 1.0).eye
+    r.advance(c, Input { down: true, drag_x: 100.0 }, 0.016, 0.016)
+    let part = r.view(c, 1.0).eye.sub(before).length()
+    for _ in 0..200 { r.advance(c, Input {}, 0.016, 0.0) }
+    assert part > 0.0 && r.view(c, 1.0).eye.sub(before).length() > part * 2.0
+}

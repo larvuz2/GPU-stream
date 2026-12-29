@@ -1,0 +1,66 @@
+/// The analysis on signals whose answer is known.
+namespace moody
+
+priv const RATE: f32 = 48000.0
+
+/// The window ending at `end` samples of a signal made by `at`.
+priv fn window(mut buf: Vec<f32>, end: u64, at: fn(u64) -> f32) {
+    for i in 0..WINDOW {
+        buf[i] = if end + i >= WINDOW { at(end + i - WINDOW) } else { 0.0f32 }
+    }
+}
+
+priv fn sine(n: u64) -> f32 { 0.5 * (TAU * 1000.0 * fract_f(n.to_f32() / RATE)).sin() }
+
+/// A decaying 80 Hz thump every half second: 120 beats a minute.
+priv fn clicks(n: u64) -> f32 {
+    let t = (n % 24000).to_f32() / RATE
+    0.8 * (0.0 - t * 30.0).exp() * (TAU * 80.0 * t).sin()
+}
+
+priv fn run(at: fn(u64) -> f32, frames: u64) -> Sound {
+    let s = Sound.new()
+    let buf = Vec.filled<f32>(WINDOW, 0.0)
+    for f in 0..frames {
+        window(mut buf, (f + 1) * 800, at)
+        s.hear(buf.view_of(), RATE, 1.0 / 60.0, f.to_f32() / 60.0)
+    }
+    s
+}
+
+test "a sine shows in the band that holds its frequency" {
+    let s = run(sine, 120)
+    let best: u64 = 0
+    for b in 0..BANDS {
+        if s.out.bands[b] > s.out.bands[best] { best = b }
+    }
+    assert band_edge(best) <= 1050.0 && band_edge(best + 1) >= 950.0
+    assert s.out.mid > s.out.bass && s.out.mid > s.out.treble
+    assert s.out.presence > 0.9 && s.out.level > 0.5
+}
+
+test "a click track at 120 beats a minute is found within three percent" {
+    let s = run(clicks, 600)
+    assert (s.out.bpm - 120.0).abs() < 3.6
+    assert s.out.beats >= 17 && s.out.beats <= 21
+}
+
+priv fn silent(n: u64) -> f32 { 0.0 }
+
+test "silence moves gently and finds no beat" {
+    let s = run(silent, 240)
+    assert s.out.presence < 0.05 && s.out.beats == 0 && s.out.bpm == 0.0
+    let lo: f32 = 1.0
+    let hi: f32 = 0.0
+    for v in s.out.bands {
+        lo = lo.min(v)
+        hi = hi.max(v)
+    }
+    assert lo > 0.0 && hi > lo && hi < 0.4
+}
+
+test "nothing to hear reads like silence" {
+    let s = Sound.new()
+    for f in 0..60 { s.hear([], 0.0, 1.0 / 60.0, f.to_f32() / 60.0) }
+    assert s.out.presence < 0.05 && s.out.level > 0.05
+}
