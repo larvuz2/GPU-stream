@@ -14,7 +14,7 @@ It prints one line, `MARK` and a JSON object:
 - `{"missing": true}` where nothing is at the path.
 - `outside`: paths that lead out of the project's folder once their links are
   resolved, the path asked for among them. The caller saves nothing then.
-- `secrets`: files that look like credentials, by name (`secret_name`), the
+- `refused`: files that look like credentials, by name (`held_back`), the
   name a link points at among them, or by holding a private key's body.
 - `over`: past a limit, how many files and bytes there are and the largest of
   them, with nothing hashed.
@@ -44,27 +44,27 @@ MAX_TOTAL_BYTES = 100 * 1024 * 1024
 WALK_FILES = 20 * MAX_FILES
 # The most names each list of the answer carries
 NAMES = 20
-SECRET_NAMES = frozenset({
+HELD_BACK_NAMES = frozenset({
     ".netrc", ".npmrc", ".pypirc", ".git-credentials", ".dev.vars", "credentials", "credentials.json",
     "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519",
 })
-SECRET_ENDINGS = (".env", ".pem", ".key", ".p12", ".pfx", ".keystore", ".jks")
-SECRET_FOLDERS = frozenset({".ssh", ".aws", ".gnupg"})
+HELD_BACK_ENDINGS = (".env", ".pem", ".key", ".p12", ".pfx", ".keystore", ".jks")
+HELD_BACK_FOLDERS = frozenset({".ssh", ".aws", ".gnupg"})
 # The head and the start of a body, so code that only names the header is not a key
 PRIVATE_KEY = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----(?:\r?\n|\\n)[A-Za-z0-9+/]{40}")
 
 
-def secret_name(path: str) -> bool:
+def held_back(path: str) -> bool:
     """Whether a path, relative to the project's folder, is named the way a credential is.
 
     An `.env` file's `.example`, `.sample`, or `.template` copy is not one.
     """
     *folders, name = path.lower().split("/")
-    if SECRET_FOLDERS.intersection(folders):
+    if HELD_BACK_FOLDERS.intersection(folders):
         return True
     if name.startswith(".env."):
         return not name.endswith((".example", ".sample", ".template"))
-    return name in SECRET_NAMES or name.endswith(SECRET_ENDINGS) or (name.startswith("service-account") and name.endswith(".json"))
+    return name in HELD_BACK_NAMES or name.endswith(HELD_BACK_ENDINGS) or (name.startswith("service-account") and name.endswith(".json"))
 
 
 def blob(path: str, size: int) -> tuple[str, bool]:
@@ -102,7 +102,7 @@ def listing(folder: str, inside: str) -> dict:
         return {"outside": [inside or "."]}
     found: list[tuple[str, str, int, bool]] = []
     outside: list[str] = []
-    secrets: list[str] = []
+    refused: list[str] = []
     left: list[str] = []
     single = os.path.isfile(top)
 
@@ -119,8 +119,8 @@ def listing(folder: str, inside: str) -> dict:
             return
         if not stat.S_ISREG(about.st_mode) or of_git(real):
             left.append(shown(path))
-        elif secret_name(shown(path)) or secret_name(shown(real)):
-            secrets.append(shown(path))
+        elif held_back(shown(path)) or held_back(shown(real)):
+            refused.append(shown(path))
         else:
             found.append((relative, real, about.st_size, bool(about.st_mode & 0o100)))
 
@@ -143,8 +143,8 @@ def listing(folder: str, inside: str) -> dict:
                 break
     if outside:
         return {"outside": outside[:NAMES]}
-    if secrets:
-        return {"secrets": secrets[:NAMES]}
+    if refused:
+        return {"refused": refused[:NAMES]}
     total = sum(size for _, _, size, _ in found)
     if len(found) > MAX_FILES or total > MAX_TOTAL_BYTES or any(size > MAX_FILE_BYTES for _, _, size, _ in found):
         largest = sorted(found, key=lambda entry: -entry[2])[:5]
@@ -153,10 +153,10 @@ def listing(folder: str, inside: str) -> dict:
     for relative, real, size, executable in found:
         sha, key = blob(real, size)
         if key:
-            secrets.append(shown(real))
+            refused.append(shown(real))
         files_listed.append([relative, size, sha, executable])
-    if secrets:
-        return {"secrets": secrets[:NAMES]}
+    if refused:
+        return {"refused": refused[:NAMES]}
     return {"single": single, "files": files_listed, "left": left[:NAMES]}
 
 

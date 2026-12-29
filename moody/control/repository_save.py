@@ -99,10 +99,10 @@ def parsed(output: str, inside: str, where: str, size: Callable[[int], str]) -> 
         raise Unsaved(404, f"There is no {name} in the project's folder on the workspace.")
     if "outside" in found:
         raise Unsaved(400, f"Nothing was saved: these lead out of the project's folder, or into .git: {', '.join(found['outside'])}.")
-    if "secrets" in found:
+    if "refused" in found:
         raise Unsaved(
             400,
-            f"Nothing was saved: these look like secrets: {', '.join(found['secrets'])}. Move them out of what you save; "
+            f"Nothing was saved: these look like secrets: {', '.join(found['refused'])}. Move them out of what you save; "
             "a key belongs in the host's settings, never in a repository.",
         )
     if "over" in found:
