@@ -2,7 +2,7 @@
   "sources": {
     "anthropic": {
       "repository": "https://github.com/anthropics/skills",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
       "license": "Apache-2.0",
       "notices": "a8ff7a84dee9dfb42ab448de281784387ceafdf63881b7c070ee2de7f6ed865c",
       "upstream_skills": [
