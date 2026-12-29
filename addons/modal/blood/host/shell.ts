@@ -36,6 +36,11 @@ export interface Frame {
     sound: Float32Array<ArrayBuffer>;
     /** 0 where nothing plays. */
     samples: number;
+    /**
+     * False for a frame `step` passes on its way: the scene moves by it, and a driver whose motion does not come from
+     * its drawing may leave the drawing out.
+     */
+    seen: boolean;
 }
 
 /** A scene that can draw, whatever draws it. */
@@ -189,7 +194,7 @@ export async function start(driver: Driver): Promise<void> {
     const first = guess(device);
     pace = meter(first);
     const measuring = pace;
-    const frame: Frame = { input: new Float32Array(INPUTS), sound: new Float32Array(WINDOW), samples: 0 };
+    const frame: Frame = { input: new Float32Array(INPUTS), sound: new Float32Array(WINDOW), samples: 0, seen: true };
     const { player, show } = controls(config.sound, problem);
 
     let cssWidth = canvas.clientWidth;
@@ -292,6 +297,7 @@ export async function start(driver: Driver): Promise<void> {
         const steps = Math.max(1, Math.round(seconds / stride));
         for (let i = 0; i < steps; i += 1) {
             time += seconds / steps;
+            frame.seen = i === steps - 1;
             draw(seconds / steps);
         }
         const error = gl.getError();

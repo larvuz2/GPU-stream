@@ -155,7 +155,7 @@ export function scene3d(setup: (stage: Stage3D) => void | Promise<void>): Driver
         canvas.addEventListener('pointerup', (event) => { if (event.pointerType === 'touch') pointer.over = false; });
 
         const outside: Outside = {};
-        const draw = ({ input, sound, samples }: Frame): void => {
+        const draw = ({ input, sound, samples, seen }: Frame): void => {
             const [time = 0, dt = 0, w = 1, h = 1, , now = 1] = input;
             if (now !== tier) {
                 tier = now;
@@ -195,7 +195,7 @@ export function scene3d(setup: (stage: Stage3D) => void | Promise<void>): Driver
                 world.step(dt, outside);
             }
             for (const run of syncs) run(tick);
-            post.render(tier, time, width, height);
+            if (seen) post.render(tier, time, width, height);
         };
         return {
             gl,

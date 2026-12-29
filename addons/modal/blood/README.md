@@ -116,9 +116,9 @@ a file the person picks or drops, the built-in loop where the scene brings neith
 stands on its own. A scene without `sound` in `scene.json` has no sound controls. Nothing sounds before a press.
 
 `window.__moody` is what a check drives: `ready`, `tier`, `scale`, `fps`, `frames`, `gpu`, `problems`,
-`step(seconds, stride)` (freezes the clock and draws that much more), `run()`, `setTier(n, scale)`, and
-`setSound(samples or "beat", "quiet", "sweep", or null)`. Setting `window.__moodyFreeze` before the page's script
-starts it frozen.
+`step(seconds, stride)` (freezes the clock and moves the scene that much further; a `three` scene draws only the last
+of those frames), `run()`, `setTier(n, scale)`, and `setSound(samples or "beat", "quiet", "sweep", or null)`. Setting
+`window.__moodyFreeze` before the page's script starts it frozen.
 
 ## Quality
 
