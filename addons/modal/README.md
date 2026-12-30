@@ -1967,6 +1967,36 @@ session's user, with an empty cache and no registry to reach, makes a scene of e
 it (`blood/install.sh prove`). Blood is built for x86-64-v3 (Haswell or newer). A change under `blood/` rebuilds the
 kit's layer and that proof alone; a new pin also downloads the toolchain.
 
+Bloodshot ([anomalyco/bloodshot](https://github.com/anomalyco/bloodshot), MIT, Copyright (c) 2026 Anomaly), a film
+studio written in Blood that renders videos with sound, sits above Blood (`with_bloodshot`), in the folder
+`bloodshot/`, whose `README.md` holds the pins and the measurements. The image holds upstream's commit read-only at
+`/opt/bloodshot/engine`, with the Blood 0.0.23 compiler upstream pins beside it rather than on PATH, wgpu-native and
+FFmpeg 8 under `/opt/bloodshot/native`, where no other program finds them, and Moody's part at
+`/opt/moody-bloodshot`, with `moody-bloodshot` on PATH. A film is `bloodshot/NAME/` in the project; `check`, `look`,
+and `render` compile it in a working tree under `~/.cache/moody-bloodshot` and need no network. A first compile takes
+about a minute on 4 cores, and a path-traced 3D film minutes to hours, which `render` estimates before it starts. The
+build fails unless the session's user can make a film from a template, check it, and render its draft
+(`bloodshot/install.sh prove`). A change under `bloodshot/` rebuilds the kit's layer and that proof alone.
+
+Retina ([BenGFly/retina](https://github.com/BenGFly/retina), MIT with Apache-2.0 and BSD-3-Clause parts), a path
+tracer written in Blood for 3D films, sits above Bloodshot (`with_retina`), in the folder `retina/`, whose
+`GUIDE.md` is what the agent reads to write a film. It uses the Blood 0.0.23 compiler Bloodshot's engine brought
+rather than a second copy. `retina/retina.lock` pins upstream's commit, Intel Open Image Denoise 2.5.1, and the
+Vulkan SDK 1.4.370.0 whose glslang, spirv-opt, and spirv-val compile the 18 shaders as the image is built, each by
+URL and SHA-256. The image holds upstream's source with `retina/cpu.patch` applied, the shaders, the denoiser's
+core, CPU, and TBB libraries, the licenses, and the two Blood packages the engine depends on under `/opt/retina`
+(about 65 MB), and Moody's part at `/opt/moody-retina`, with `moody-retina` on PATH. The patch lets the renderer and
+the denoiser run on the processor through Mesa's lavapipe, which needs `VK_KHR_ray_query` (the build fails without
+it), and fixes a crash on a hidden object beside a bending mesh. A film is `retina/NAME/` in the project; frames are
+kept by a digest of the film, the engine, and the settings, so a stopped render resumes and `--from`/`--to` splits a
+film across machines. About 30,000 light samples a second a core: a 1280x720 frame at 16 samples is 2 minutes on 4
+cores. A film's first build takes about a minute on 4 cores and a rebuild after an edit seconds; Blood keys its
+cache by the source tree's path and file identity, so the image holds no warm one. A GPU tier is no faster: Modal
+mounts no graphics libraries, so the engine traces on the processor. The build fails unless the session's user can
+make a film from the `product` and `room` templates, check them, and render one (`retina/install.sh prove`); the
+`characters` template's check takes over a minute on 4 cores, so `retina/test_retina.py` holds it instead. A change under `retina/`
+rebuilds the kit's layer and that proof alone; a new pin or patch also the engine.
+
 A sync of upstream changes this layer, so it is built again like any change
 here: `addons/modal/selkies-modal modal deploy moody/control/app.py`, which
 carries the tree and its checker to the launcher, then

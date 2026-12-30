@@ -41,6 +41,12 @@ Three.js asked for without Blood is not this skill's. For the second kind, read
 `/opt/moody-blood/three/GUIDE.md` on the workspace first: the table that opens it says which parts
 to combine. Say nothing about how fast it is beyond what that guide's measurements give.
 
+## A video
+
+A person who named Blood and wants a video file, not a live page, gets one made with a film tool:
+open the `bloodshot` skill (2D, type, charts, any style, sound, and editing) or the `retina` skill
+(3D character and object films with path-traced light), and say in a line which and why.
+
 ## A preview page, or a site
 
 | | What it is | For |
@@ -131,8 +137,7 @@ change, check, build, and look is a few minutes at most. There is no engine to s
 - **The artifact is one page of at most 1 MiB** that requests nothing: what it needs is in it or among
   its `media`, so large models and textures belong to a site.
 - **WebGL2 only, and one thread.** No WebGPU and no workers.
-- **A video file** of the scene is not written by these commands. For a clip, use the `shaders` skill's
-  render or `cutroom motion`, and say which.
+- **A video file** of the scene is not written by these commands: see [A video](#a-video).
 - **Speed on their device is not measured here.** The look runs without their graphics card; how it
   runs on their computer or phone is theirs to report. State no frame rate.
 

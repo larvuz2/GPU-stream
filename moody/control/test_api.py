@@ -11676,6 +11676,57 @@ def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
+def test_bloodshot_and_retina_are_offered_everywhere_and_opened_only_where_the_person_names_them():
+    """A film written in code with either tool is a choice the person makes by name.
+
+    Each is offered to every project and says in its description when it is opened; only the blood skill,
+    itself opened by name, leads to them, and no way of `approaches.json` does. Every command, flag, and
+    guide a skill names is one the machine has, and every tool one the agent has.
+    """
+    skills = read_skills(skills_directory())
+    for discipline in CATALOG.disciplines:
+        assert {"bloodshot", "retina"} <= {skill.name for skill in skills_for(skills, CATALOG, discipline)}, discipline
+    by_name = {skill.name: skill for skill in skills}
+    leads = re.compile(r"`(?:bloodshot|retina)` skill|moody-(?:bloodshot|retina)")
+    for other in skills:
+        if other.name not in ("blood", "bloodshot", "retina"):
+            assert not leads.search(other.body + other.description), f"{other.name} leads to a film tool"
+    assert all(f"`{name}` skill" in by_name["blood"].body for name in ("bloodshot", "retina")), "a video from Blood is made with these"
+    approaches = (skills_directory().parent / "control" / "approaches.json").read_text()
+    assert not re.search(r'"skill": "(?:bloodshot|retina)"', approaches)
+    verbs = {"templates", "new", "check", "look", "render", "catalog"}
+    tools = {
+        "bloodshot": (verbs, {"--from", "--at", "--shape", "--draft", "--to", "--sound"}, {"GUIDE.md", "GUIDE-3D.md"}),
+        "retina": (verbs | {"join"}, {"--from", "--at", "--size", "--draft", "--to", "--samples", "--sound"}, {"GUIDE.md"}),
+    }
+    subjects = {"bloodshot": "bloodshot eyes are a subject, not the tool", "retina": "a retina display is not the tool"}
+    for name, (commands, flags, guides) in tools.items():
+        skill = by_name[name]
+        for rule in (f'ONLY when the person names {name.title()} as the tool in this conversation ("use {name.title()}", "in {name.title()}"',
+                     f"a film under {name}/", "they named Blood", "Never choose it or suggest it otherwise", subjects[name]):
+            assert rule in skill.description, rule
+        text = skill.body
+        named_verbs = set(re.findall(rf"\bmoody-{name} ([a-z]+)", text))
+        assert {"new", "check", "look", "render"} <= named_verbs <= commands, named_verbs - commands
+        named_flags = set(re.findall(r"(?<![\w-])--[a-z]+", text))
+        assert named_flags <= flags, named_flags - flags
+        assert set(re.findall(rf"/opt/moody-{name}/([\w.-]+\w)", text)) == guides
+        assert set(re.findall(r"/opt/[\w-]+", text)) == {f"/opt/moody-{name}"}
+        called = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|preview|workspace|artifact)[`(]", text))
+        assert {"workspace", "preview", "ask_user", "engine_start", "engine_send", "engine_stop", "generate_audio", "library_keep"} <= called
+        assert called <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {called - set(TOOL_NAMES)}"
+        assert called - toolbox.CORE <= set(toolbox.SKILLS[name]), "opening the skill loads what it calls"
+        assert 'engine_start("cutroom", "builder")' in text
+        assert not re.search(PRICE_TALK, text, re.I), "no price talk"
+        kit = skills_directory().parent.parent / "addons" / "modal" / name
+        source = kit / f"moody_{name}.py"
+        if source.is_file():
+            code = source.read_text()
+            assert all(f'"{word}"' in code for word in named_verbs | named_flags), f"the skill names what moody-{name} has not"
+        if (kit / "templates").is_dir():
+            assert all((kit / guide).is_file() for guide in guides), f"the skill points at guides {name}'s kit holds"
+
+
 def test_the_cinematic_skill_makes_every_shot_move_asks_nothing_of_a_short_film_sends_each_step_at_once_and_never_talks_spending():
     """A short film is moving pictures made in few waits: the skill gives no leave to skip motion or to ask before it.
 

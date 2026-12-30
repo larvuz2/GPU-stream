@@ -1,0 +1,468 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// Explainer: one drop of rain goes through three steps to a garden, and every contact sounds and changes something.
+namespace bloodshot.explainer
+
+// ── Edit here ──────────────────────────────────────────────────────────────────────────────────
+priv const TITLE: str = "Where the rain goes"
+priv const SUB_BEFORE: str = "One drop, from our roof to the courtyard"
+priv const SUB_AFTER: str = "Nothing poured down the drain"
+priv const NAMES: [str; 3] = ["Strain", "Settle", "Store"]
+priv const NOTES: [str; 3] = ["Leaves and grit", "Silt sinks to", "Clean water"]
+priv const NOTES_2: [str; 3] = ["stay on the mesh", "the bottom", "for a dry week"]
+// When the drop touches each step, when it leaves again, and when the garden drinks (ms).
+priv const START_MS: u64 = 450
+priv const HIT_MS: [u64; 3] = [1500, 2950, 4400]
+priv const LEAVE_MS: [u64; 3] = [2150, 3600, 5000]
+priv const GARDEN_MS: u64 = 5450
+priv const END_MS: u64 = 7500
+
+priv const PAPER: ui.Color = ui.Color.srgb(236u8, 241u8, 236u8, 1.0)
+priv const NAVY: ui.Color = ui.Color.srgb(18u8, 45u8, 62u8, 1.0)
+priv const SOFT: ui.Color = ui.Color.srgb(74u8, 98u8, 110u8, 1.0)
+priv const PIPE: ui.Color = ui.Color.srgb(188u8, 204u8, 200u8, 1.0)
+priv const VESSEL: ui.Color = ui.Color.srgb(255u8, 255u8, 252u8, 1.0)
+/// The accent dark enough for text on paper.
+priv const ACCENT_INK: ui.Color = ui.Color.srgb(164u8, 66u8, 28u8, 1.0)
+priv const ACCENT: ui.Color = ui.Color.srgb(232u8, 108u8, 62u8, 1.0)
+priv const MUD: ui.Color = ui.Color.srgb(148u8, 112u8, 70u8, 1.0)
+priv const MURK: ui.Color = ui.Color.srgb(92u8, 140u8, 132u8, 1.0)
+priv const WATER: ui.Color = ui.Color.srgb(28u8, 140u8, 206u8, 1.0)
+priv const LEAF: ui.Color = ui.Color.srgb(64u8, 138u8, 84u8, 1.0)
+priv const DRY_LEAF: ui.Color = ui.Color.srgb(176u8, 126u8, 46u8, 1.0)
+priv const SOIL: ui.Color = ui.Color.srgb(170u8, 138u8, 108u8, 1.0)
+priv const WET_SOIL: ui.Color = ui.Color.srgb(94u8, 68u8, 52u8, 1.0)
+
+// Noto Sans is SIL OFL 1.1.
+priv const TEXT: u8 = 16u8
+priv const BOLD: u8 = 17u8
+priv const TEXT_PATH: str = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
+priv const BOLD_PATH: str = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
+
+/// Advances of every line at 100 pt, measured once so the painter can center them.
+pub struct Widths {
+    title: f32
+    before: f32
+    after: f32
+    names: Vec<f32>
+    notes: Vec<f32>
+    notes_2: Vec<f32>
+}
+
+// ── Shapes ─────────────────────────────────────────────────────────────────────────────────────
+
+/// Antialiases the triangles queued since `from`: the Linux rasterizer takes one sample a pixel, so
+/// every outline edge gets a strip `width` points wide that fades from its ink to nothing.
+priv fn smooth(mut st: bloodshot.Stage, from: u64, width: f32 = 0.6) {
+    let end = st.tris.len()
+    for i in from..end {
+        let t = st.tris[i]
+        let flags = std.simd.u32x4.to_array(t.meta)[1u64]
+        let p = [std.simd.f32x2.to_array(t.a), std.simd.f32x2.to_array(t.b), std.simd.f32x2.to_array(t.c)]
+        let ink = [t.ink_a, t.ink_b, t.ink_c]
+        let bits = [ui.engine.TRI_SHARP_AB, ui.engine.TRI_SHARP_BC, ui.engine.TRI_SHARP_CA]
+        for e in 0..3 {
+            if (flags & bits[e]) != 0u32 { continue }
+            let j = (e + 1) % 3
+            let k = (e + 2) % 3
+            let dx = p[j][0u64] - p[e][0u64]
+            let dy = p[j][1u64] - p[e][1u64]
+            let len = std.f32.sqrt(dx * dx + dy * dy)
+            if len < 0.01 { continue }
+            let side: f32 = if dy * (p[k][0u64] - p[e][0u64]) - dx * (p[k][1u64] - p[e][1u64]) > 0.0 { -1.0 } else { 1.0 }
+            let nx = dy / len * side * width
+            let ny = -dx / len * side * width
+            let a = std.simd.f32x2.from_array([p[e][0u64], p[e][1u64]])
+            let b = std.simd.f32x2.from_array([p[j][0u64], p[j][1u64]])
+            let ao = std.simd.f32x2.from_array([p[e][0u64] + nx, p[e][1u64] + ny])
+            let bo = std.simd.f32x2.from_array([p[j][0u64] + nx, p[j][1u64] + ny])
+            let none = std.simd.f16x4.from_array([0.0, 0.0, 0.0, 0.0])
+            st.tri(ui.engine.TriInst { a, b, c: bo, ink_a: ink[e], ink_b: ink[j], ink_c: none, meta: t.meta })
+            st.tri(ui.engine.TriInst { a, b: bo, c: ao, ink_a: ink[e], ink_b: none, ink_c: none, meta: t.meta })
+        }
+    }
+}
+
+priv fn pt(x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt { x, y } }
+
+/// An ellipse of radii `rx`, `ry` turned by `turn` radians.
+priv fn oval(mut st: bloodshot.Stage, x: f32, y: f32, rx: f32, ry: f32, turn: f32, ink: ui.Color, alpha: f32) {
+    if rx <= 0.2 || ry <= 0.2 || alpha <= 0.003 { return }
+    let c = std.f32.cos(turn)
+    let n = std.f32.sin(turn)
+    let steps: u64 = if rx > 14.0 { 32 } else { 10 }
+    let pts: [ui.canvas.Pt; 40] = [pt(0.0, 0.0); 40]
+    for i in 0..steps {
+        let a = std.f32.PI * 2.0 * i.to_f32() / steps.to_f32()
+        let px = std.f32.cos(a) * rx
+        let py = std.f32.sin(a) * ry
+        pts[i] = pt(x + px * c - py * n, y + px * n + py * c)
+    }
+    let from = st.tris.len()
+    st.fill_polygon(pts[0..steps], ink, alpha)
+    smooth(mut st, from)
+}
+
+/// A water drop of radius `r`: a round belly drawn up into a point, squashed by `squash`.
+priv fn drop_shape(mut st: bloodshot.Stage, x: f32, y: f32, r: f32, squash: f32, ink: ui.Color) {
+    let pts: [ui.canvas.Pt; 33] = [pt(0.0, 0.0); 33]
+    let sx = r * (1.0 + squash)
+    let sy = r * (1.0 - squash)
+    for i in 0..32 {
+        // From one shoulder of the point, round the belly, to the other.
+        let a = -0.55 + (std.f32.PI + 1.10) * i.to_f32() / 31.0
+        pts[i] = pt(x + std.f32.cos(a) * sx, y + std.f32.sin(a) * sy)
+    }
+    pts[32] = pt(x, y - sy * 1.95)
+    let from = st.tris.len()
+    st.fill_polygon(pts[0..33], ink, 1.0)
+    smooth(mut st, from)
+    oval(mut st, x - sx * 0.38, y + sy * 0.10, r * 0.16, r * 0.30, 0.5, VESSEL, 0.75)
+}
+
+/// A ring that opens from `(x, y)` as `u` runs from 0 to 1.
+priv fn ripple(mut st: bloodshot.Stage, x: f32, y: f32, radius: f32, u: f32, ink: ui.Color) {
+    if u <= 0.0 || u >= 1.0 { return }
+    let r = radius * (0.35 + 0.65 * bloodshot.ease_at(bloodshot.Ease.snap(), u))
+    let thick = radius * 0.07 * (1.0 - u)
+    let a = (1.0 - u) * 0.9
+    let from = st.tris.len()
+    for i in 0..48 {
+        let a0 = std.f32.PI * 2.0 * i.to_f32() / 48.0
+        let a1 = std.f32.PI * 2.0 * (i + 1).to_f32() / 48.0
+        let p0 = pt(x + std.f32.cos(a0) * r, y + std.f32.sin(a0) * r)
+        let p1 = pt(x + std.f32.cos(a1) * r, y + std.f32.sin(a1) * r)
+        let q1 = pt(x + std.f32.cos(a1) * (r + thick), y + std.f32.sin(a1) * (r + thick))
+        let q0 = pt(x + std.f32.cos(a0) * (r + thick), y + std.f32.sin(a0) * (r + thick))
+        st.fill_quad_gradient([p0, p1, q1, q0], [ink, ink, ink, ink], a)
+    }
+    smooth(mut st, from)
+}
+
+priv fn panel(mut v: ui.View<bloodshot.PreviewMsg>, key: str, r: ui.Rect, radius: f32, fill: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key, r, bloodshot.PanelSpec { radius, fill })
+}
+
+/// A flat bar of triangles, for the parts whose length animates.
+priv fn bar(mut st: bloodshot.Stage, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    if w <= 0.1 || h <= 0.1 { return }
+    st.fill_quad_gradient([pt(x, y), pt(x + w, y), pt(x + w, y + h), pt(x, y + h)], [ink, ink, ink, ink])
+}
+
+priv fn say(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut st: bloodshot.Stage, key: str, s: str,
+    x: f32, y: f32, size: f32, face: u8, ink: ui.Color, alpha: f32,
+) {
+    if alpha <= 0.01 { return }
+    bloodshot.draw_text(mut v, mut st, key, s, bloodshot.TextSpec { x, y, size_pt: size, face, ink: bloodshot.with_alpha(ink, alpha) })
+}
+
+// ── Timing ─────────────────────────────────────────────────────────────────────────────────────
+
+/// 0 to 1 across `dur_ms` starting at `from_ms`.
+priv fn over(t: u64, from_ms: u64, dur_ms: u64) -> f32 { bloodshot.ramp(t, bloodshot.ms(from_ms), bloodshot.ms(dur_ms)) }
+
+/// How far the drop is between two places: speed builds all the way into the contact.
+priv fn approach(t: u64, from_ms: u64, to_ms: u64) -> f32 {
+    let u = over(t, from_ms, to_ms - from_ms)
+    u * u * (1.6 - 0.6 * u)
+}
+
+impl bloodshot.Painter for Widths {
+    fn draw(k: Widths, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let w = stage.canvas.w
+        let h = stage.canvas.h
+        let row = w >= h * 0.9
+        let unit = std.f32.min(w, h) / 540.0
+        let m = 40.0 * unit
+        // Station size and centers: a row across a wide or square frame, a column down a tall one.
+        let s = if row { std.f32.min(w * (if w > h * 1.3 { 0.23 } else { 0.25 }), h * 0.29) } else { h * 0.165 }
+        // In a column, the station and the longest line beside it are centered together.
+        let note_w = std.f32.max(std.f32.max(k.notes[0], k.notes[1]), std.f32.max(k.notes[2], k.notes_2[2]))
+        let column = std.f32.max(m + s * 0.5, (w - s - 30.0 * unit - note_w * 0.30 * unit) * 0.5 + s * 0.5)
+        let cx: [f32; 3] = if row { [w * 0.17, w * 0.49, w * 0.81] } else { [column, column, column] }
+        let cy: [f32; 3] = if row {
+            [h * 0.50, h * 0.50, h * 0.50]
+        } else {
+            [h * 0.30, h * 0.51, h * 0.72]
+        }
+        let soil_h = 22.0 * unit
+        let soil_y = h - m * 0.7 - soil_h
+
+        // The drop: where it is, how big, what color.
+        let r = s * 0.11
+        let sky = cy[0] - s * 0.5 - 14.0 * unit
+        let dx: f32 = cx[0]
+        let dy: f32 = sky
+        let squash: f32 = 0.0
+        if t < bloodshot.ms(HIT_MS[0]) {
+            dy = sky + (cy[0] - sky) * approach(t, START_MS, HIT_MS[0])
+        } else {
+            let at: u64 = if t >= bloodshot.ms(HIT_MS[2]) { 2 } else if t >= bloodshot.ms(HIT_MS[1]) { 1 } else { 0 }
+            dx = cx[at]
+            dy = cy[at]
+            squash = 0.34 * bloodshot.flash(t, bloodshot.ms(HIT_MS[at]), bloodshot.ms(260))
+            if at < 2 && t >= bloodshot.ms(LEAVE_MS[at]) {
+                let u = approach(t, LEAVE_MS[at], HIT_MS[at + 1])
+                dx = cx[at] + (cx[at + 1] - cx[at]) * u
+                dy = cy[at] + (cy[at + 1] - cy[at]) * u
+            }
+        }
+        let dirt_to_murk = over(t, HIT_MS[0], 250)
+        let murk_to_clear = over(t, HIT_MS[1], 450)
+        let water = bloodshot.mix_color(bloodshot.mix_color(MUD, MURK, dirt_to_murk), WATER, murk_to_clear)
+
+        let root_st = v.style(ui.Style { bg: .Some(PAPER) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            // Title block.
+            let title_size = std.f32.min(48.0 * unit, (w - 2.0 * m) / k.title * 100.0)
+            let sub_size = std.f32.min(23.0 * unit, (w - 2.0 * m) / k.before * 100.0)
+            let title_y = m * 0.65
+            say(mut v, mut stage, "title", TITLE, m, title_y, title_size, BOLD, NAVY, 1.0)
+            let sub_y = title_y + title_size * 1.3
+            // The line changes on the beat the garden drinks, and settles upward into place.
+            let drunk = t >= bloodshot.ms(GARDEN_MS + 250)
+            let settle = 9.0 * unit * (1.0 - bloodshot.snap_window(t, bloodshot.ms(GARDEN_MS + 250), bloodshot.ms(400)))
+            say(mut v, mut stage, "sub", if drunk { SUB_AFTER } else { SUB_BEFORE }, m, if drunk { sub_y + settle } else { sub_y }, sub_size, BOLD, if drunk { ACCENT_INK } else { SOFT }, 1.0)
+
+            // Pipes: a dry track first, filled with the drop's water behind it.
+            let pw = s * 0.085
+            for i in 0..2 {
+                let done = if t >= bloodshot.ms(LEAVE_MS[i]) { approach(t, LEAVE_MS[i], HIT_MS[i + 1]) } else { 0.0 }
+                let wet = bloodshot.mix_color(if i == 0 { MURK } else { WATER }, PIPE, 0.35)
+                // The water is drawn only between the stations, as far along as the drop has come.
+                if row {
+                    panel(mut v, "pipe$i", ui.Rect.new(cx[i], cy[i] - pw * 0.5, cx[i + 1] - cx[i], pw), pw * 0.5, PIPE)
+                    let from = cx[i] + s * 0.5
+                    let to = std.f32.min(cx[i] + (cx[i + 1] - cx[i]) * done, cx[i + 1] - s * 0.5)
+                    bar(mut stage, from, cy[i] - pw * 0.5, to - from, pw, wet)
+                } else {
+                    panel(mut v, "pipe$i", ui.Rect.new(cx[i] - pw * 0.5, cy[i], pw, cy[i + 1] - cy[i]), pw * 0.5, PIPE)
+                    let from = cy[i] + s * 0.5
+                    let to = std.f32.min(cy[i] + (cy[i + 1] - cy[i]) * done, cy[i + 1] - s * 0.5)
+                    bar(mut stage, cx[i] - pw * 0.5, from, pw, to - from, wet)
+                }
+            }
+            // The outlet leaves the tank for the soil: out to the side of a row (clear of the labels),
+            // straight down under a column.
+            let drain_x = if row { cx[2] + s * 0.5 + 15.0 * unit } else { cx[2] }
+            let drain_y = if row { cy[2] + s * 0.28 } else { cy[2] + s * 0.5 - 2.0 }
+            if row { panel(mut v, "spout", ui.Rect.new(cx[2], drain_y, drain_x - cx[2] + pw * 0.5, pw), pw * 0.5, PIPE) }
+            panel(mut v, "drain", ui.Rect.new(drain_x - pw * 0.5, drain_y, pw, soil_y - drain_y + 4.0), pw * 0.5, PIPE)
+            let pour = approach(t, LEAVE_MS[2], GARDEN_MS)
+            let drain_top = if row { drain_y } else { cy[2] + s * 0.5 }
+            bar(mut stage, drain_x - pw * 0.5, drain_top, pw, (soil_y - drain_top + 2.0) * pour, WATER)
+            if row && pour > 0.0 { bar(mut stage, cx[2] + s * 0.5, drain_y, drain_x - cx[2] - s * 0.5 + pw * 0.5, pw, WATER) }
+
+            // Stations.
+            for i in 0..3 {
+                let lit = t >= bloodshot.ms(HIT_MS[i])
+                let pulse = bloodshot.flash(t, bloodshot.ms(HIT_MS[i]), bloodshot.ms(420))
+                let grow = s * 0.035 * pulse
+                let rim = if lit { ACCENT } else { PIPE }
+                let bw = 4.0 * unit
+                panel(mut v, "rim$i", ui.Rect.new(cx[i] - s * 0.5 - grow, cy[i] - s * 0.5 - grow, s + grow * 2.0, s + grow * 2.0), s * 0.2, rim)
+                panel(mut v, "box$i", ui.Rect.new(cx[i] - s * 0.5 - grow + bw, cy[i] - s * 0.5 - grow + bw, s + (grow - bw) * 2.0, s + (grow - bw) * 2.0), s * 0.2 - bw, VESSEL)
+            }
+
+            // Step 1: a mesh, with the leaves that rode in staying on it.
+            let mesh_y = cy[0] + s * 0.17
+            for j in 0..9 {
+                let x = cx[0] - s * 0.36 + s * 0.09 * j.to_f32()
+                oval(mut stage, x, mesh_y, s * 0.018, s * 0.018, 0.0, NAVY, 1.0)
+            }
+            oval(mut stage, cx[0], mesh_y, s * 0.40, s * 0.008, 0.0, NAVY, 1.0)
+            let leaf_x: [f32; 3] = [-0.22, 0.03, 0.24]
+            let leaf_turn: [f32; 3] = [0.5, -0.2, -0.65]
+            for j in 0..3 {
+                let caught = over(t, HIT_MS[0], 220)
+                let ride_x = dx + s * leaf_x[j] * 0.5
+                let ride_y = dy - s * (0.17 + 0.05 * j.to_f32())
+                let x = if t < bloodshot.ms(HIT_MS[0]) { ride_x } else { ride_x + (cx[0] + s * leaf_x[j] - ride_x) * caught }
+                let y = if t < bloodshot.ms(HIT_MS[0]) { ride_y } else { ride_y + (mesh_y - s * 0.055 - ride_y) * caught }
+                if t > bloodshot.ms(START_MS - 200) {
+                    oval(mut stage, x, y, s * 0.085, s * 0.042, leaf_turn[j] + (1.0 - caught) * 0.8, DRY_LEAF, 1.0)
+                }
+            }
+            // Step 2: still water, and silt that sinks once the drop arrives.
+            let pool_top = cy[1] + s * 0.12
+            let pool_tint = bloodshot.mix_color(MURK, WATER, over(t, HIT_MS[1] + 300, 900))
+            panel(mut v, "pool", ui.Rect.new(cx[1] - s * 0.38, pool_top, s * 0.76, s * 0.29), s * 0.09, bloodshot.mix_color(pool_tint, VESSEL, 0.55))
+            for j in 0..11 {
+                let jf = j.to_f32()
+                let x = cx[1] - s * 0.30 + s * 0.06 * jf
+                let high = pool_top + s * (0.04 + 0.022 * ((j * 7) % 5).to_f32())
+                let low = pool_top + s * (0.235 + 0.008 * ((j * 3) % 4).to_f32())
+                let fall = bloodshot.smoother(over(t, HIT_MS[1] + 60 * (j % 5), 900))
+                let drift = std.f32.sin(bloodshot.secs(t) * 2.2 + jf * 1.9) * s * 0.008 * (1.0 - fall)
+                oval(mut stage, x + drift, high + (low - high) * fall, s * 0.017, s * 0.017, 0.0, MUD, 1.0)
+            }
+            // Step 3: the tank fills, then gives the water to the garden.
+            let fill = 0.14 + 0.62 * bloodshot.snap_window(t, bloodshot.ms(HIT_MS[2]), bloodshot.ms(700)) - 0.36 * over(t, LEAVE_MS[2], 900)
+            let tank_h = s * 0.82 * fill
+            panel(mut v, "level", ui.Rect.new(cx[2] - s * 0.38, cy[2] + s * 0.41 - tank_h, s * 0.76, tank_h), s * 0.09, bloodshot.mix_color(WATER, VESSEL, 0.45))
+
+            // The garden drinks: soil darkens outward from the pipe, then stems, leaves and blooms.
+            panel(mut v, "soil", ui.Rect.new(m * 0.6, soil_y, w - 1.2 * m, soil_h), soil_h * 0.5, SOIL)
+            let soak = bloodshot.snap_window(t, bloodshot.ms(GARDEN_MS), bloodshot.ms(800))
+            let wet_left = drain_x - (drain_x - m * 0.6) * soak
+            let wet_right = drain_x + (w - m * 0.6 - drain_x) * soak
+            if soak > 0.0 {
+                bar(mut stage, wet_left + soil_h * 0.3, soil_y, wet_right - wet_left - soil_h * 0.6, soil_h, WET_SOIL)
+            }
+            let plants: u64 = if row { 9 } else { 6 }
+            for j in 0..plants {
+                let x = m + (w - 2.0 * m) * (j.to_f32() + 0.5) / plants.to_f32()
+                if (x - drain_x).abs() < 16.0 * unit { continue }
+                let reach = (x - drain_x).abs() / w
+                let g = bloodshot.type_spring(bloodshot.secs(t) - (GARDEN_MS.to_f32() * 0.001 + 0.15 + reach * 0.55), 0.55, 0.75)
+                let tall = unit * (if row { 12.0 } else { 34.0 } + 6.0 * ((j * 5) % 3).to_f32())
+                let top = soil_y - tall * (0.18 + 0.82 * g)
+                oval(mut stage, x, (top + soil_y) * 0.5, 1.6 * unit, (soil_y - top) * 0.5 + 1.0, 0.0, LEAF, 1.0)
+                let leaf = unit * (5.0 + 9.0 * g)
+                oval(mut stage, x - leaf * 0.8, top + tall * 0.30, leaf, leaf * 0.42, 0.55, LEAF, 1.0)
+                oval(mut stage, x + leaf * 0.8, top + tall * 0.18, leaf, leaf * 0.42, -0.55, LEAF, 1.0)
+                if j % 2 == 0 && g > 0.05 {
+                    for p in 0..5 {
+                        let a = std.f32.PI * 2.0 * p.to_f32() / 5.0 - 1.57
+                        oval(mut stage, x + std.f32.cos(a) * 4.6 * unit * g, top + std.f32.sin(a) * 4.6 * unit * g, 3.8 * unit * g, 3.8 * unit * g, 0.0, ACCENT, 1.0)
+                    }
+                    oval(mut stage, x, top, 2.6 * unit * g, 2.6 * unit * g, 0.0, VESSEL, 1.0)
+                }
+            }
+
+            // Contacts, then the drop over everything.
+            for i in 0..3 {
+                ripple(mut stage, cx[i], cy[i], s * 0.62, over(t, HIT_MS[i], 620), ACCENT)
+            }
+            if t < bloodshot.ms(LEAVE_MS[2]) {
+                drop_shape(mut stage, dx, dy, r, squash, water)
+            }
+            // A cloud the first drop falls from.
+            let cloud_y = sky - r * 2.15
+            let drift = std.f32.sin(bloodshot.secs(t) * 1.4) * 3.0 * unit
+            let cloud = bloodshot.mix_color(PIPE, NAVY, 0.10)
+            let fade = 1.0 - over(t, HIT_MS[0] + 500, 500)
+            if fade > 0.0 {
+                oval(mut stage, cx[0] + drift, cloud_y, s * 0.30, s * 0.075, 0.0, cloud, fade)
+                oval(mut stage, cx[0] - s * 0.09 + drift, cloud_y - s * 0.05, s * 0.11, s * 0.10, 0.0, cloud, fade)
+                oval(mut stage, cx[0] + s * 0.08 + drift, cloud_y - s * 0.035, s * 0.09, s * 0.08, 0.0, cloud, fade)
+            }
+
+            // Step labels: quiet until the drop arrives, then named and explained.
+            let name_size = if row { std.f32.min(34.0 * unit, s * 0.21) } else { 46.0 * unit }
+            let note_size = if row { std.f32.min(22.0 * unit, s * 0.14) } else { 30.0 * unit }
+            for i in 0..3 {
+                let a = over(t, HIT_MS[i] + 60, 260)
+                let lift = 8.0 * (1.0 - bloodshot.ease_at(bloodshot.Ease.snap(), a))
+                let ink = bloodshot.mix_color(SOFT, NAVY, a)
+                if row {
+                    let top = cy[i] + s * 0.5 + 6.0 * unit
+                    say(mut v, mut stage, "name$i", NAMES[i], cx[i] - k.names[i] * name_size * 0.005, top, name_size, BOLD, ink, 1.0)
+                    say(mut v, mut stage, "note$i", NOTES[i], cx[i] - k.notes[i] * note_size * 0.005, top + name_size * 1.3 + lift, note_size, TEXT, NAVY, a)
+                    say(mut v, mut stage, "more$i", NOTES_2[i], cx[i] - k.notes_2[i] * note_size * 0.005, top + name_size * 1.3 + note_size * 1.3 + lift, note_size, TEXT, NAVY, a)
+                } else {
+                    let x = cx[i] + s * 0.5 + 30.0 * unit
+                    let top = cy[i] - (name_size * 1.25 + note_size * 2.6) * 0.5
+                    say(mut v, mut stage, "name$i", NAMES[i], x, top, name_size, BOLD, ink, 1.0)
+                    say(mut v, mut stage, "note$i", NOTES[i], x, top + name_size * 1.35 + lift, note_size, TEXT, NAVY, a)
+                    say(mut v, mut stage, "more$i", NOTES_2[i], x, top + name_size * 1.35 + note_size * 1.3 + lift, note_size, TEXT, NAVY, a)
+                }
+            }
+        }
+    }
+}
+
+/// Rain ticks, a swish for each run down the pipe, a different material and a rising note at each
+/// contact, and a chord as the garden drinks.
+priv fn soundtrack(path: str) -> Vec<bloodshot.AudioClip> needs { std.sys.Fs } fails { bloodshot.Error } {
+    let track = audio.sfx.Track.new(bloodshot.ms(END_MS), 48000u32)
+    track.chime(bloodshot.ms(0), 196.0, 1900.0, 0.2, -0.2, 0.22)
+    track.chime(bloodshot.ms(20), 293.66, 1900.0, 0.15, 0.2, 0.16)
+    let drips: [u64; 7] = [90, 260, 520, 730, 980, 1120, 1290]
+    for i in 0..7 {
+        track.ticker_tick(bloodshot.ms(drips[i]), 2.0 + 0.3 * ((i * 3) % 4).to_f64(), 0.16)
+    }
+    track.glide_tone(bloodshot.ms(START_MS), 1050.0, 880.0, 330.0, -0.5, -0.5, 0.14)
+    for i in 0..3 {
+        let pan: f32 = -0.5 + 0.5 * i.to_f32()
+        let at = bloodshot.ms(HIT_MS[i])
+        if i == 0 { track.stamp_thunk(at, pan, 0.55) } else if i == 1 { track.tab_switch(at, pan, 0.9) } else { track.modal_pop(at, 0.9) }
+        let notes: [f64; 3] = [392.0, 493.88, 587.33]
+        track.chime(at, notes[i], 850.0, 0.35, pan, 0.45)
+        track.sweep(bloodshot.ms(LEAVE_MS[i]), ((if i < 2 { HIT_MS[i + 1] } else { GARDEN_MS }) - LEAVE_MS[i]).to_f64(), 300.0, 1500.0, 1.6, pan, pan + 0.4, 0.22)
+    }
+    track.stamp_thunk(bloodshot.ms(GARDEN_MS), 0.4, 0.3)
+    let bloom: [f64; 5] = [392.0, 493.88, 587.33, 783.99, 987.77]
+    for i in 0..5 {
+        track.chime(bloodshot.ms(GARDEN_MS + 150 + 110 * i), bloom[i], 1300.0 - 120.0 * i.to_f64(), 0.2, 0.4 - 0.2 * i.to_f32(), 0.24)
+    }
+    // A quiet room floor, so the gaps between events are not dead air.
+    track.add_room_tone(-44.0)
+    bloodshot.write_wav_i16(path, track.master_clean(-18.0, -2.0))?
+    [bloodshot.AudioClip.single(path)]
+}
+
+priv fn width(s: str, face: u8) -> f32 needs { bloodshot.TextHost } { bloodshot.exact_advance(s, 100.0, face) }
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Widths> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let _ = bloodshot.register_font_file(TEXT_PATH, TEXT)
+    let _ = bloodshot.register_font_file(BOLD_PATH, BOLD)
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Fall")
+    for i in 0..3 {
+        seq.seek(bloodshot.ms(HIT_MS[i]))
+        let _ = seq.beat(NAMES[i])
+    }
+    seq.seek(bloodshot.ms(GARDEN_MS))
+    let _ = seq.beat("Garden")
+    seq.seek(bloodshot.ms(END_MS))
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => soundtrack(wav)?
+        .None => []
+    }
+    bloodshot.Scene<Widths> {
+        title: TITLE, duration_ns: bloodshot.ms(END_MS), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec.hd1080p60()
+        rig: Widths {
+            title: width(TITLE, BOLD)
+            before: width(SUB_BEFORE, BOLD)
+            after: width(SUB_AFTER, BOLD)
+            names: [width(NAMES[0], BOLD), width(NAMES[1], BOLD), width(NAMES[2], BOLD)]
+            notes: [width(NOTES[0], TEXT), width(NOTES[1], TEXT), width(NOTES[2], TEXT)]
+            notes_2: [width(NOTES_2[0], TEXT), width(NOTES_2[1], TEXT), width(NOTES_2[2], TEXT)]
+        }
+        auto_glide: true, audio: clips
+        fonts: [bloodshot.FontSpec { slot: TEXT, spec: TEXT_PATH }, bloodshot.FontSpec { slot: BOLD, spec: BOLD_PATH }]
+    }
+}
+
+/// Runs the film's command line, synthesizing the soundtrack only when the command uses audio.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let (pid, nonce) = std.sys.Fs.temp_seed("film-explainer")
+        let wav = std.path.join_in(std.path.host_flavor(), std.sys.temp_dir(), "bloodshot-explainer-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("explainer: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

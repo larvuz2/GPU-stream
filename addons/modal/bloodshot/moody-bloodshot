@@ -1,0 +1,5 @@
+#!/bin/sh
+# Films written in Bloodshot: new, check, look, and render. The commands are moody_bloodshot.py, from
+# wherever this kit is installed.
+here=$(dirname "$(readlink -f "$0")")
+exec python3 "$here/moody_bloodshot.py" "$@"

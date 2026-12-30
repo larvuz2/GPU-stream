@@ -84,6 +84,11 @@ _UNREAL = (
 _DOCUMENT = ("engine_import", "library_keep", "library_read", "preview")
 _CODE = ("preview", "library_keep", "video_styles")
 _SITE = ("artifact", "preview", "library_keep")
+# A film written in code, rendered on the workspace or on a larger engine, with its sound
+_FILM_CODE = (
+    "engine_start", "engine_exec", "engine_send", "engine_files", "engine_stop", "engine_import", "generate_audio",
+    "preview", "library_keep",
+)
 
 # The disciplines whose kinds each open with a card of their own (`opening_skill` in the catalog)
 OPENINGS = frozenset({"media", "games", "architecture"})
@@ -145,6 +150,8 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
     "web-artifacts-builder": _SITE,
     "walkable-worlds": (*_SITE, "engine_import"),
     "blood": (*_SITE, "engine_import", "generate_audio", "github_read", "github_save"),
+    "bloodshot": _FILM_CODE,
+    "retina": _FILM_CODE,
     "docx": _DOCUMENT,
     "pdf": _DOCUMENT,
     "pptx": _DOCUMENT,

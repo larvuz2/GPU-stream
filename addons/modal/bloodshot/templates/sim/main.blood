@@ -1,0 +1,331 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// Teaser: a silk sheet falls and settles over hidden shapes, path traced, and the announcement sets above it.
+namespace bloodshot.sim
+
+// ── Edit here ──────────────────────────────────────────────────────────────────────────────────
+priv const TITLE: str = "Under wraps"
+priv const LINE: str = "Something new arrives 21 September"
+priv const INK: ui.Color = ui.Color.srgb(246u8, 238u8, 228u8, 1.0)
+// Linear RGB, not sRGB: these go to the path tracer.
+priv const SILK: bloodshot.V3 = bloodshot.V3 { x: 0.46, y: 0.022, z: 0.026 }
+// The satin's grazing sheen.
+priv const SHEEN: bloodshot.V3 = bloodshot.V3 { x: 1.0, y: 0.36, z: 0.30 }
+priv const BACKDROP: bloodshot.V3 = bloodshot.V3 { x: 0.030, y: 0.028, z: 0.050 }
+// Seconds.
+priv const DURATION_MS: u64 = 7000
+priv const TITLE_S: f32 = 3.0
+priv const LINE_S: f32 = 3.7
+// How fast the fall plays; 1 is real time, less is a slower, weightier drop.
+priv const SPEED: f32 = 0.42
+// Seconds of the fall already over when the film opens, so the sheet is draping from the first frame.
+priv const PREROLL_S: f32 = 0.60
+// The sheet is SHEET metres square in CELLS cells a side, turned by TURN radians. Folds stay round
+// while a cell is small beside them and BEND low enough; more cells alone give teeth, not detail.
+priv const SHEET: f32 = 1.9
+priv const CELLS: u32 = 40u32
+// Bending compliance: smaller is stiffer, so folds are wider.
+priv const BEND: f32 = 5200.0
+// Radius of the rolled hem, in metres.
+priv const HEM: f32 = 0.0065
+priv const TURN: f32 = 0.74
+// Path tracer samples a pixel; `--spp` overrides it.
+priv const SPP: u32 = 24u32
+priv const FPS: u32 = 30u32
+
+// ── Fonts (SIL OFL 1.1) ────────────────────────────────────────────────────────────────────────
+priv const SERIF: u8 = 16u8
+priv const SANS: u8 = 17u8
+priv const SERIF_PATH: str = "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Regular.ttf"
+priv const SANS_PATH: str = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
+
+/// Film seconds after which the cloth is at rest and the last pose is held.
+priv const SETTLED_S: f32 = 3.4
+
+priv fn v3(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+
+/// `a` at length one, or zero where it has no direction.
+priv fn unit(a: bloodshot.V3) -> bloodshot.V3 {
+    let length = std.f32.sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
+    if length > 1.0e-9 { a.mul(1.0 / length) } else { v3(0.0, 0.0, 0.0) }
+}
+
+/// The vertices round the open edge of `m`, in order.
+priv fn boundary(m: bloodshot.Mesh3D) -> Vec<u64> {
+    let count = m.positions.len()
+    // Up to eight directed edges leave a vertex of a subdivided grid.
+    let out = Vec.filled<u64>(count * 8, count)
+    let used = Vec.filled<u64>(count, 0)
+    let edges = m.indices.len()
+    for e in 0..edges {
+        let a = m.indices[e].to_u64()
+        let b = m.indices[e - e % 3 + (e + 1) % 3].to_u64()
+        out[a * 8 + used[a]] = b
+        used[a] += 1
+    }
+    let next = Vec.filled<u64>(count, count)
+    let first = count
+    for a in 0..count {
+        for k in 0..used[a] {
+            let b = out[a * 8 + k]
+            let shared = false
+            for j in 0..used[b] {
+                if out[b * 8 + j] == a { shared = true }
+            }
+            if !shared {
+                next[a] = b
+                first = a
+            }
+        }
+    }
+    let ring: Vec<u64> = []
+    let at = first
+    while at < count && ring.len() < count {
+        ring.push(at)
+        at = next[at]
+        if at == first { break }
+    }
+    ring
+}
+
+/// Rolls a six-sided hem of radius `HEM` round the edge of `m`, so the sheet has an edge with body.
+priv fn hem(mut m: bloodshot.Mesh3D) {
+    let ring = boundary(m)
+    let n = ring.len()
+    if n < 3 { return }
+    let base = m.positions.len().to_u32()
+    for i in 0..n {
+        let v = ring[i]
+        let p = m.positions[v]
+        let along = unit(m.positions[ring[(i + 1) % n]].sub(m.positions[ring[(i + n - 1) % n]]))
+        let up = m.normals[v]
+        let side = unit(along.cross(up))
+        for k in 0..6 {
+            let angle = k.to_f32() * std.f32.PI / 3.0
+            let out = up.mul(std.f32.cos(angle)).add(side.mul(std.f32.sin(angle)))
+            m.positions.push(p.add(out.mul(HEM)))
+            m.normals.push(out)
+            m.uvs.push(m.uvs[v])
+        }
+    }
+    let count = n.to_u32()
+    for i in 0..count {
+        for k in 0..6u32 {
+            let a = base + i * 6 + k
+            let b = base + i * 6 + (k + 1) % 6
+            let c = base + ((i + 1) % count) * 6 + k
+            let d = base + ((i + 1) % count) * 6 + (k + 1) % 6
+            m.indices.push(a); m.indices.push(c); m.indices.push(b)
+            m.indices.push(b); m.indices.push(c); m.indices.push(d)
+        }
+    }
+}
+
+/// The surface to render for one pose of the simulated grid: a light Taubin pass takes out
+/// single-vertex noise, Loop subdivision rounds the folds and recomputes the normals, and the hem
+/// closes the edge. The simulation itself is left alone.
+priv fn surface(mut coarse: bloodshot.Mesh3D) -> bloodshot.Mesh3D {
+    bloodshot.taubin_smooth(mut coarse, 12u32, 0.6, -0.62)
+    let fine = bloodshot.mesh_subdiv_loop(coarse, 1u32)
+    hem(mut fine)
+    fine
+}
+
+/// Drops the sheet onto the hidden shapes and keeps one mesh per film frame until it rests. Each
+/// mesh carries its shutter-close positions, so a fast fold blurs along its own path.
+priv fn record(mut g: bloodshot.Geometry3D) -> Vec<bloodshot.MeshId> fails { bloodshot.Error } {
+    let world = bloodshot.XpbdWorld.new(bloodshot.XpbdConfig { substeps: 16u32, solver_iters: 2u32, damping: 0.9 })
+    // The floor and soft, round shapes: a tall post, a ball beside it, and a roll in front. Metres.
+    let _ = world.push_collider(bloodshot.XpbdCollider { shape: .Plane { normal: v3(0.0, 1.0, 0.0), offset: 0.0 }, friction: 0.7 })
+    let _ = world.push_collider(bloodshot.XpbdCollider { shape: .Capsule { radius: 0.17, half_height: 0.19 }, position: v3(0.10, 0.36, -0.08) })
+    let _ = world.push_collider(bloodshot.XpbdCollider { shape: .Sphere { radius: 0.25 }, position: v3(-0.23, 0.23, 0.02) })
+    let _ = world.push_collider(bloodshot.XpbdCollider {
+        shape: .Capsule { radius: 0.11, half_height: 0.13 }, position: v3(0.22, 0.11, 0.20)
+        rotation: bloodshot.RigidQuat.from_axis_angle(v3(0.45, 0.0, 0.9), std.f32.PI * 0.5)
+    })
+    let body = world.add_cloth_grid(bloodshot.ClothGridSpec {
+        center: v3(0.04, 1.02, 0.02), width: SHEET, depth: SHEET, cols: CELLS, rows: CELLS
+        // Turned, then tipped, so one corner leads and the rest follows it down.
+        rotation: bloodshot.RigidQuat.from_axis_angle(v3(1.0, 0.0, -0.6), 0.20)
+            .mul(bloodshot.RigidQuat.from_axis_angle(v3(0.0, 1.0, 0.0), TURN))
+    }, bloodshot.ClothMaterial {
+        // The collision margin, about half a cell: layers keep apart without locking the drape.
+        thickness: 0.022, bend_compliance: BEND, friction: 0.3, ..bloodshot.ClothMaterial.velvet()
+    })
+    let step = SPEED / FPS.to_f32()
+    let count = (SETTLED_S * FPS.to_f32()).to_u64()
+    for _ in 0..(PREROLL_S * 60.0).to_u64() {
+        let _ = world.step(1.0 / 60.0)
+    }
+    let meshes: Vec<bloodshot.MeshId> = []
+    for _ in 0..count {
+        let open = world.to_mesh(body)
+        let close = world.to_mesh(body)
+        close.positions = world.to_shutter_positions(body, step * 0.5)
+        let closed = surface(mut close)
+        meshes.push(g.shutter_mesh(surface(mut open), closed.positions, [])?)
+        let _ = world.step(step)
+    }
+    meshes
+}
+
+/// The recorded fall and the measurements the painter reads.
+pub struct Reveal {
+    priv poses: Vec<bloodshot.MeshId>
+    priv sweep: bloodshot.MeshId
+    priv card: bloodshot.MeshId
+    /// Advances of the title and line at 100 pt.
+    priv title_w: f32
+    priv line_w: f32
+}
+
+priv fn glide(u: f32) -> f32 { bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.3, y1: 0.0, x2: 0.15, y2: 1.0 }, u) }
+
+/// The camera at `t` seconds: a slow arc down and in that keeps the heap in the lower part of the
+/// frame, under the words, at any aspect.
+priv fn camera(t: f32, w: f32, h: f32) -> bloodshot.Camera3D {
+    let aspect = w / h
+    let u = glide(ui.clamp01(t / bloodshot.secs(bloodshot.ms(DURATION_MS))))
+    let azimuth: f32 = -0.34 + 0.50 * u
+    let elevation: f32 = 0.34 - 0.07 * u
+    // How much of the world the frame's height covers: the heap is about 1.5 m across.
+    let tall = if aspect > 1.3 { 2.2 } else if aspect > 0.8 { 2.45 } else { 2.15 / aspect }
+    let low: f32 = if aspect > 1.3 { 0.65 } else if aspect > 0.8 { 0.66 } else { 0.60 }
+    let distance = tall / 0.3692 * (1.10 - 0.10 * u)
+    let out = v3(std.f32.sin(azimuth) * std.f32.cos(elevation), std.f32.sin(elevation), std.f32.cos(azimuth) * std.f32.cos(elevation))
+    let aim = v3(0.0, 0.27 + (low - 0.5) * tall, 0.0)
+    // A 65 mm lens on a 24 mm sensor height.
+    bloodshot.Camera3D.photograph(aim.add(out.mul(distance)), aim, distance - 0.35, 0.24, 0.65, 2.8)
+}
+
+priv fn expose(r: Reveal, mut s: bloodshot.Scene3D, t: f32, open: bloodshot.Camera3D, close: bloodshot.Camera3D) {
+    s.begin_shutter(open, close, bloodshot.Trace3D {
+        spp: SPP, bounces: 5u32, sample_key: .Some(5u64)
+        denoise_passes: 3u32, coverage_filter: 0.6
+        environment: v3(0.028, 0.025, 0.042), exposure: 1.0
+    })
+    let frame = std.num.min<u64>((t * FPS.to_f32() + 0.5).to_u64(), r.poses.len() - 1)
+    s.instance(r.poses[frame], bloodshot.Transform3D {}, bloodshot.Material3D {
+        albedo: SILK, roughness: 0.44, metallic: 0.30
+        fuzz_color: SHEEN, fuzz_weight: 0.3, fuzz_roughness: 0.35
+    })
+    s.instance(r.sweep, bloodshot.Transform3D {}, bloodshot.Material3D { albedo: BACKDROP, roughness: 0.75 })
+    let up = v3(0.0, 1.0, 0.0)
+    let at = v3(0.0, 0.3, 0.0)
+    // A warm key from the left, a cool rim behind, and a highlight that travels across as the words land.
+    s.area_light(r.card, v3(-2.5, 1.9, 0.5), at, up, 0.9, 0.9, v3(72.0, 61.0, 52.0))
+    s.area_light(r.card, v3(1.7, 1.2, -1.5), at, up, 0.35, 1.8, v3(30.0, 36.0, 62.0))
+    let pass = bloodshot.smoother(ui.clamp01((t - 2.0) / 3.6))
+    s.area_light(r.card, v3(-1.6 + 3.6 * pass, 1.35, 2.1), at, up, 0.22, 1.6, v3(14.0, 11.0, 10.0))
+}
+
+/// One centered line that fades up into place, from `from_s`.
+priv fn settle(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
+    x: f32, y: f32, size: f32, face: u8, t: f32, from_s: f32, alpha: f32,
+) {
+    let a = bloodshot.smoother(ui.clamp01((t - from_s) / 0.8))
+    if a <= 0.0 { return }
+    bloodshot.draw_text(mut v, mut stage, key, text, bloodshot.TextSpec {
+        x, y: y + (1.0 - a) * size * 0.18, size_pt: size, face, ink: bloodshot.with_alpha(INK, a * alpha)
+    })
+    // Without it a line still rising snaps to whole pixels and steps.
+    stage.glide_last(v)
+}
+
+impl bloodshot.Painter for Reveal {
+    fn draw(r: Reveal, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        let w = stage.canvas.w
+        let h = stage.canvas.h
+        expose(r, mut stage.scene3d, t, camera(t, w, h), camera(t + stage.shutter_s, w, h))
+        stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+            log_contrast: 1.05, bloom_threshold: 1.35, bloom_intensity: 0.05, bloom_radius_px: 16.0, vignette: 0.22
+        })
+
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            let short = std.f32.min(w, h)
+            let column = w - short * 0.16
+            let title = std.f32.min(column / (r.title_w / 100.0), short * 0.17)
+            let line = std.f32.min(column / (r.line_w / 100.0), short * 0.047)
+            let y = if w / h < 0.8 { h * 0.17 } else { h * 0.07 }
+            settle(mut v, mut stage, "title", TITLE, (w - r.title_w * title / 100.0) * 0.5, y, title, SERIF, t, TITLE_S, 1.0)
+            settle(mut v, mut stage, "line", LINE, (w - r.line_w * line / 100.0) * 0.5, y + title * 1.38, line, SANS, t, LINE_S, 0.85)
+        }
+    }
+}
+
+/// A soft thud of cloth landing, then two chimes under the words.
+priv fn soundtrack(path: str) -> Vec<bloodshot.AudioClip> needs { std.sys.Fs } fails { bloodshot.Error } {
+    let track = audio.sfx.Track.new(bloodshot.ms(DURATION_MS), 48000u32)
+    let title = bloodshot.ms((TITLE_S * 1000.0).to_u64())
+    let line = bloodshot.ms((LINE_S * 1000.0).to_u64())
+    track.sub_lock(bloodshot.ms(900), 90.0, 40.0, 320.0, 0.30)
+    track.chime(bloodshot.ms(150), 196.0, 2400.0, 0.25, -0.2, 0.18)
+    track.chime(title, 293.66, 2800.0, 0.3, -0.15, 0.34)
+    track.chime(title + bloodshot.ms(120), 440.0, 2600.0, 0.3, 0.15, 0.22)
+    track.chime(line, 587.33, 2200.0, 0.25, 0.0, 0.18)
+    bloodshot.write_wav_i16(path, track.master_clean(-19.0, -2.0))?
+    [bloodshot.AudioClip.single(path)]
+}
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Reveal> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let _ = bloodshot.register_font_file(SERIF_PATH, SERIF)
+    let _ = bloodshot.register_font_file(SANS_PATH, SANS)
+    let g = bloodshot.Geometry3D {}
+    let poses = record(mut g)?
+    let reveal = Reveal {
+        poses: move poses
+        sweep: g.add(bloodshot.Mesh3D.cyclorama(60.0, 16.0, -7.0, 3.0, 24.0))
+        card: g.add(bloodshot.Mesh3D.panel())
+        title_w: bloodshot.exact_advance(TITLE, 100.0, SERIF)
+        line_w: bloodshot.exact_advance(LINE, 100.0, SANS)
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Fall")
+    seq.seek(bloodshot.ms((TITLE_S * 1000.0).to_u64()))
+    let _ = seq.beat("Title")
+    seq.seek(bloodshot.ms(DURATION_MS))
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => soundtrack(wav)?
+        .None => []
+    }
+    bloodshot.Scene<Reveal> {
+        title: TITLE, duration_ns: bloodshot.ms(DURATION_MS), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(FPS), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: move reveal, geometry: move g, audio: clips
+        fonts: [
+            bloodshot.FontSpec { slot: SERIF, spec: SERIF_PATH },
+            bloodshot.FontSpec { slot: SANS, spec: SANS_PATH },
+        ]
+    }
+}
+
+/// Runs the film's command line, synthesizing the soundtrack only when the command uses audio.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let (pid, nonce) = std.sys.Fs.temp_seed("film-sim")
+        let wav = std.path.join_in(std.path.host_flavor(), std.sys.temp_dir(), "bloodshot-sim-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("sim: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}
