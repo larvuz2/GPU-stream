@@ -683,7 +683,8 @@ def ffmpeg(home: Home, arguments: list[str]) -> None:
 def encode_arguments(store: Store, sound: Path | None, output: Path) -> list[str]:
     """FFmpeg's arguments for the video of a full set of frames, with `sound` cut or padded to its length.
 
-    The frames are full-range sRGB; the video is limited-range BT.709 and tagged so. Only the file protocol is
+    The frames are full-range sRGB; the video is limited-range BT.709 and tagged so, on its frames as well as the
+    encoder: FFmpeg 8 writes a frame's own tags, unknown ones included, over the encoder's. Only the file protocol is
     allowed, so a playlist given as a sound reads nothing over the network.
     """
     only_files = ["-protocol_whitelist", "file"]
@@ -695,7 +696,7 @@ def encode_arguments(store: Store, sound: Path | None, output: Path) -> list[str
         audio = ["-filter_complex", f"[1:a:0]apad,atrim=duration={length:.6f}[a]", "-map", "[a]", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
     return [
         *inputs, "-map", "0:v:0", *audio, "-frames:v", str(store.frames),
-        "-vf", "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p",
+        "-vf", "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
         "-c:v", "libx264", "-preset", "slow", "-crf", "17",
         "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
         "-movflags", "+faststart", "-f", "mp4", f"file:{output}",

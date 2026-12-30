@@ -183,10 +183,10 @@ def test_the_installer_leaves_the_images_blood_and_ffmpeg_alone() -> None:
 def test_the_packages_step_changes_nothing_the_image_already_holds() -> None:
     script = (ROOT / "install.sh").read_text()
     step = script.split("  packages)\n")[1].split(";;")[0]
-    assert step.index("apt-get install -s") < step.index('[ -z "${changes}" ] || fail') < step.index("-y ${wanted}")
+    assert step.index("apt-get install -s") < step.index('[ -z "${changes}" ] || fail') < step.index('-y "$@"')
     assert all("--no-upgrade" in line for line in step.splitlines() if "apt-get install" in line)
     headers = re.search(r'^HEADERS="(.*)"$', script, re.MULTILINE).group(1).split()
-    wanted = re.search(r'wanted="(.*?)"', step, re.DOTALL).group(1).replace("\\", " ").split()
+    wanted = re.search(r"set -- (.*?)\n    apt-get", step, re.DOTALL).group(1).replace("\\", " ").split()
     assert headers and not set(headers) & set(wanted), "their dependencies would upgrade the image's"
 
 

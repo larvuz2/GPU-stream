@@ -82,16 +82,18 @@ fetch() {
 
 case "${1-}" in
   packages)
-    wanted="ca-certificates curl git unzip xz-utils clang-20 lld-20 glslc mesa-vulkan-drivers libvulkan1 \
+    set -- ca-certificates curl git unzip xz-utils clang-20 lld-20 glslc mesa-vulkan-drivers libvulkan1 \
       libcairo2 libfontconfig1 libharfbuzz0b zlib1g-dev libfribidi-dev libfreetype-dev libpng-dev libexif-dev \
       libglu1-mesa-dev libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev \
-      fontconfig fonts-noto-core fonts-dejavu-core fonts-liberation2"
+      fontconfig fonts-noto-core fonts-dejavu-core fonts-liberation2
     apt-get update
-    changes="$(apt-get install -s --no-install-recommends --no-upgrade ${wanted} | grep -E '^(Inst [^ ]+ \[|Remv )' || true)"
+    changes="$(apt-get install -s --no-install-recommends --no-upgrade "$@" | grep -E '^(Inst [^ ]+ \[|Remv )' || true)"
     [ -z "${changes}" ] || fail "apt would change what the image already holds: ${changes}"
-    apt-get install --no-install-recommends --no-upgrade -y ${wanted}
+    apt-get install --no-install-recommends --no-upgrade -y "$@"
     mkdir -p "${DEBS}"
-    (cd "${DEBS}" && apt-get download ${HEADERS})
+    for package in ${HEADERS}; do
+      (cd "${DEBS}" && apt-get download "${package}")
+    done
     apt-get clean
     rm -rf /var/lib/apt/lists/*
     ;;
