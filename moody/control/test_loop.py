@@ -1786,11 +1786,12 @@ def test_the_program_is_interrupted_out_of_a_long_thought_told_to_act_and_then_a
 
 
 def test_the_program_is_started_with_the_most_output_the_turns_cap_pays_for_and_interrupted_at_it(studio):
+    """The reply is written slowly enough that what comes between the cap and the interrupt costs less than the bound allows."""
     client, model = studio.client, studio.model
     with_config(studio, agent_think_tokens=10**7, agent_think_seconds=10**6)
     assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": 0.15}).status_code == 200
     film = new_project(client)
-    model.script(AGENT, Reply([{"type": "thinking", "thinking": "Still writing the page. " * 8000}], delay=0.001))
+    model.script(AGENT, Reply([{"type": "thinking", "thinking": "Still writing the page. " * 8000}], delay=0.003))
     message(client, film["id"], "Make a page")
     log = events(client, film["id"])["events"]
     (usage,) = [e["data"] for e in log if e["kind"] == "usage"]
