@@ -380,6 +380,12 @@ WORLD_KIT = "/opt/moody-worlds/kit"
 # Where the workspace holds Moody's Blood kit, `blood/` as it stands, with its `moody-blood` commands, which the
 # blood skill names to the agent (`with_blood`). The compiler's pin is `blood/blood.lock`
 BLOOD_KIT = "/opt/moody-blood"
+# Where the workspace holds Moody's part of Bloodshot, `bloodshot/` as it stands, with its `moody-bloodshot` command
+# (`with_bloodshot`). The engine's pins are `bloodshot/bloodshot.lock`
+BLOODSHOT_KIT = "/opt/moody-bloodshot"
+# Where the workspace holds Moody's part of Retina, `retina/` as it stands, with its `moody-retina` command
+# (`with_retina`). The engine's pins are `retina/retina.lock`
+RETINA_KIT = "/opt/moody-retina"
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
 
 # Where HyperFrames is installed in its image, and the log of its commands and its session's update, a file no
@@ -661,11 +667,13 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
     Python comes first among them, since it changes least, and on the Cut
     Room's image the proof that its skills run on that Python follows it
     (`with_skills_proven`), then the walkable-worlds kit with its own proof
-    (`with_world_kit`), then Blood and its kit with theirs (`with_blood`).
+    (`with_world_kit`), then Blood and its kit with theirs (`with_blood`), then
+    Bloodshot and its kit with theirs (`with_bloodshot`), then Retina and its
+    kit with theirs (`with_retina`).
     """
     image = with_studio_python(image)
     if app == "cutroom":
-        image = with_blood(with_world_kit(with_skills_proven(image)))
+        image = with_retina(with_bloodshot(with_blood(with_world_kit(with_skills_proven(image)))))
     return (
         image.add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
         .add_local_file(HERE / "run.sh", "/usr/local/bin/selkies-modal-run", copy=True)
@@ -1132,9 +1140,9 @@ def with_blood(image: modal.Image) -> modal.Image:
       PATH.
 
     The proof builds a template's scene as the session's user. These layers
-    are the topmost of the image's proofs, so a change to the kit rebuilds
-    the kit's own files and that build, and neither downloads Blood again nor
-    rebuilds anything under it.
+    sit under Bloodshot's alone, so a change to the kit rebuilds the kit's
+    own files, that build, and Bloodshot's layers, and neither downloads Blood
+    again nor rebuilds anything under it.
     """
     folder = HERE / "blood"
     install = f"sh {SHARE}/blood/install.sh"
@@ -1145,6 +1153,79 @@ def with_blood(image: modal.Image) -> modal.Image:
         .dockerfile_commands(f"RUN {install} toolchain {SHARE}/blood/blood.lock")
         .add_local_dir(folder, BLOOD_KIT, copy=True, ignore=["**/__pycache__", "tests"])
         .dockerfile_commands(f"RUN {install} kit {BLOOD_KIT}", f"RUN {install} prove {BLOOD_KIT}")
+    )
+
+
+def with_bloodshot(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with Blood on it, with Bloodshot and Moody's part of it at `BLOODSHOT_KIT`, proven.
+
+    A Bloodshot film is a Blood program that renders a video with sound on the
+    agent's workspace, so the image holds everything a film's build and render
+    read, and neither needs a network (`bloodshot/install.sh` documents each
+    step):
+
+    - **Clang 20, LLD, glslc,** the headers a film links, the software Vulkan
+      driver, and fonts, from the distribution, with nothing already on the
+      image upgraded: a header package that would need that is unpacked into
+      the engine's libraries instead.
+    - **The engine and its libraries,** what `bloodshot/bloodshot.lock` pins:
+      upstream's commit with the Blood 0.0.23 compiler its own installer
+      brings, which stays inside it, and wgpu-native and FFmpeg 8 under
+      `/opt/bloodshot/native`, which no other program loads.
+    - **The kit,** `bloodshot/` as it stands, read-only, with `moody-bloodshot`
+      on PATH.
+
+    `/etc` is handed back to the session's user first, as the base keeps it: a
+    file Modal copies under it leaves it root's, and `ldconfig`, which the
+    packages' libraries trigger, then cannot write its cache under fakeroot.
+
+    The proof makes a film from a template as the session's user, checks it,
+    and renders its draft. These layers are the topmost of the image's proofs,
+    so a change to the kit downloads nothing again.
+    """
+    folder = HERE / "bloodshot"
+    install = f"sh {SHARE}/bloodshot/install.sh"
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/bloodshot/install.sh", copy=True)
+        .dockerfile_commands("RUN chown 1000:1000 /etc", f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "cc.sh", f"{SHARE}/bloodshot/cc.sh", copy=True)
+        .add_local_file(folder / "bloodshot.lock", f"{SHARE}/bloodshot/bloodshot.lock", copy=True)
+        .dockerfile_commands(f"RUN {install} engine {SHARE}/bloodshot/bloodshot.lock")
+        .add_local_dir(folder, BLOODSHOT_KIT, copy=True, ignore=["**/__pycache__", "test_bloodshot.py"])
+        .dockerfile_commands(f"RUN {install} kit {BLOODSHOT_KIT}", f"RUN {install} prove {BLOODSHOT_KIT}")
+    )
+
+
+def with_retina(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with Bloodshot on it, with Retina and Moody's part of it at `RETINA_KIT`, proven.
+
+    Retina is a path tracer written in Blood, which renders 3D films on the
+    processor through Mesa's software Vulkan (`retina/install.sh` documents
+    each step):
+
+    - **Clang 20 and the software Vulkan driver,** from the distribution. The
+      compiler is the Blood 0.0.23 that Bloodshot's engine brought, so this
+      step comes after `with_bloodshot`.
+    - **The engine,** what `retina/retina.lock` pins: upstream's commit with
+      `retina/cpu.patch`, its shaders compiled here by Vulkan SDK tools that
+      are then dropped, Open Image Denoise's CPU libraries, and the licenses,
+      under `/opt/retina`.
+    - **The kit,** `retina/` as it stands, read-only, with `moody-retina` on
+      PATH. The step fails unless lavapipe offers ray queries.
+
+    The proof makes a film from each template as the session's user, checks
+    it, and renders one.
+    """
+    folder = HERE / "retina"
+    install = f"sh {SHARE}/retina/install.sh"
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/retina/install.sh", copy=True)
+        .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "cpu.patch", f"{SHARE}/retina/cpu.patch", copy=True)
+        .add_local_file(folder / "retina.lock", f"{SHARE}/retina/retina.lock", copy=True)
+        .dockerfile_commands(f"RUN {install} engine {SHARE}/retina/retina.lock")
+        .add_local_dir(folder, RETINA_KIT, copy=True, ignore=["**/__pycache__", "test_retina.py"])
+        .dockerfile_commands(f"RUN {install} kit {RETINA_KIT}", f"RUN {install} prove {RETINA_KIT}")
     )
 
 

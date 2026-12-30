@@ -3771,6 +3771,47 @@ A 3D scene, shader piece, or visual that moves to sound, written in the
   the studio's `policy`). A card's and a game's frames do not, and `eval` is
   refused in all of them.
 
+## Contract: a Bloodshot film
+
+A video written in the Blood language with
+[Bloodshot](https://github.com/anomalyco/bloodshot), in any style, rendered to
+an mp4 with its sound.
+
+- **Who may choose it.** The person, by naming Bloodshot, a project that already
+  has a film under `bloodshot/`, or the `blood` skill where the person who named
+  Blood wants a video. The agent never chooses or suggests it otherwise, no
+  other skill and no way of `approaches.json` leads to it, and the page has no
+  control for it.
+- **Where it is made.** On the agent's workspace, or a Cut Room engine, which
+  runs the same image: `moody-bloodshot` (`templates`, `new`, `check`, `look`,
+  `render`, `catalog`), the engine at `/opt/bloodshot`, and its guides
+  `GUIDE.md` and `GUIDE-3D.md` in `/opt/moody-bloodshot`
+  (`addons/modal/bloodshot`). A film's files are in the project's folder under
+  `bloodshot/NAME/`, and what is rendered under `bloodshot/NAME/out/`.
+- **The machine.** It draws on the processor. A long render may take a Cut Room
+  engine on the `builder` tier (`engine_start("cutroom", "builder")`), where the
+  deployment and the account allow it; a GPU tier renders it no faster.
+- **How it is shown.** As any video: looked at with `preview`, delivered on a
+  card, and kept with `library_keep`, under the `studio` skill's sound standard.
+
+## Contract: a Retina film
+
+A 3D film of characters or objects written in the Blood language and path traced
+by Retina, rendered to an mp4.
+
+- **Who may choose it.** As a Bloodshot film: the person by naming Retina, a
+  project with a film under `retina/`, or the `blood` skill for a video.
+- **Where it is made.** As a Bloodshot film, with `moody-retina` (`templates`,
+  `new`, `check`, `look`, `render`, `join`, `catalog`) and the guide
+  `/opt/moody-retina/GUIDE.md`. A film's files are under `retina/NAME/`.
+- **Time.** About 30,000 light samples a second on each processor core, a
+  frame's samples being width x height x samples per pixel, so the agent says
+  the estimate before a long render. Drawn frames are kept and a render resumes,
+  `--from` and `--to` draw a part, and `join` makes the video. No GPU tier
+  speeds it up: the cloud's GPU machines mount no NVIDIA graphics libraries.
+- **Sound and delivery.** Retina draws pictures only; the sound is made as the
+  `studio` skill says and laid with `--sound`. Delivery is a Bloodshot film's.
+
 ## Contract: a new Unreal game in one call
 
 A person who asks for a game ("make me a racing game", "I want an adventure

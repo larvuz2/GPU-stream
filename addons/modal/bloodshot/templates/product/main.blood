@@ -1,0 +1,292 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// Product hero: a path-traced ceramic speaker under soft boxes, a slow arc with a focus pull, and a serif title.
+namespace bloodshot.product
+
+// ── Edit here ──────────────────────────────────────────────────────────────────────────────────
+priv const TITLE: str = "Ember"
+priv const LINE: str = "A speaker, thrown by hand."
+priv const DETAIL: str = "AVAILABLE 14 MARCH"
+priv const INK: ui.Color = ui.Color.srgb(250u8, 242u8, 230u8, 1.0)
+// Linear RGB, not sRGB: these go to the path tracer.
+priv const GLAZE: bloodshot.V3 = bloodshot.V3 { x: 0.80, y: 0.73, z: 0.62 }
+priv const BRASS: bloodshot.V3 = bloodshot.V3 { x: 0.78, y: 0.52, z: 0.22 }
+priv const BACKDROP: bloodshot.V3 = bloodshot.V3 { x: 0.30, y: 0.085, z: 0.04 }
+// Seconds.
+priv const DURATION_MS: u64 = 6000
+priv const FOCUS_FROM_S: f32 = 0.2
+priv const FOCUS_TO_S: f32 = 1.7
+priv const LAMP_S: f32 = 2.0
+priv const TITLE_S: f32 = 2.5
+priv const LINE_S: f32 = 3.0
+priv const DETAIL_S: f32 = 3.5
+// Path tracer samples a pixel; `--spp` overrides it.
+priv const SPP: u32 = 32u32
+priv const FPS: u32 = 30u32
+
+// ── Fonts (SIL OFL 1.1) ────────────────────────────────────────────────────────────────────────
+priv const SERIF: u8 = 16u8
+priv const SANS: u8 = 17u8
+priv const BOLD: u8 = 18u8
+priv const SERIF_PATH: str = "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Regular.ttf"
+priv const SANS_PATH: str = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
+priv const BOLD_PATH: str = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
+
+priv fn v3(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+priv fn p(radius: f32, height: f32) -> bloodshot.Profile3D { bloodshot.profile3d(radius, height) }
+
+/// Height of the speaker's middle; one unit is 100 mm.
+priv const MIDDLE: f32 = 0.78
+
+/// The fluted foot: ribs run from just above the floor to the brass seam.
+priv fn body() -> bloodshot.Mesh3D {
+    bloodshot.Mesh3D.lathe_scalloped([
+        p(0.0, 0.02), p(0.56, 0.02), p(0.60, 0.0), p(0.66, 0.0), p(0.70, 0.02)
+        p(0.722, 0.07), p(0.722, 0.12), p(0.722, 0.80), p(0.722, 0.845), p(0.705, 0.88)
+        p(0.66, 0.89), p(0.0, 0.89)
+    ], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.016, 0.016, 0.0, 0.0, 0.0, 0.0], bloodshot.ScallopOptions {
+        segments: 384u32, flutes: 48u32, shape_power: 0.7, crease_deg: 50.0
+    })
+}
+
+/// The smooth glazed head that carries the grille.
+priv fn head() -> bloodshot.Mesh3D {
+    bloodshot.Mesh3D.lathe([
+        p(0.0, 0.93), p(0.66, 0.93), p(0.70, 0.935), p(0.718, 0.955), p(0.724, 0.99)
+        p(0.724, 1.40), p(0.716, 1.455), p(0.692, 1.497), p(0.648, 1.527), p(0.56, 1.548)
+        p(0.34, 1.560), p(0.0, 1.564)
+    ], 192)
+}
+
+/// Rows of punched holes across the front of the head, staggered, as one mesh.
+priv fn grille() -> bloodshot.Mesh3D {
+    let holes = bloodshot.Mesh3D {}
+    let dot = bloodshot.Mesh3D.sphere(0.0185, 2)
+    let rows: u64 = 9
+    let columns: u64 = 27
+    for row in 0..rows {
+        let y = 1.045 + row.to_f32() * 0.040
+        let shift: f32 = if row % 2 == 0 { 0.0 } else { 0.5 }
+        for column in 0..columns {
+            let a = (column.to_f32() + shift - columns.to_f32() * 0.5 + 0.25) * 0.066
+            let at = v3(std.f32.sin(a) * 0.712, y, std.f32.cos(a) * 0.712)
+            holes.push_mesh(dot, bloodshot.Transform3D.at(at))
+        }
+    }
+    holes
+}
+
+/// The measurements and meshes the painter reads; all made once.
+pub struct Studio {
+    priv body: bloodshot.MeshId
+    priv head: bloodshot.MeshId
+    priv grille: bloodshot.MeshId
+    priv seam: bloodshot.MeshId
+    priv dial: bloodshot.MeshId
+    priv lamp: bloodshot.MeshId
+    priv sweep: bloodshot.MeshId
+    priv card: bloodshot.MeshId
+    /// Advances at 100 pt of the title, line, and detail.
+    priv title_w: f32
+    priv line_w: f32
+    priv detail_w: f32
+}
+
+/// Where the speaker sits in the frame, as fractions of it, and how much of the world a frame covers.
+@derive(Copy)
+priv struct Frame {
+    u: f32
+    v: f32
+    height: f32
+}
+
+/// Wide frames hold the speaker right of the title; upright and square ones hold it below.
+priv fn frame_for(w: f32, h: f32) -> Frame {
+    let aspect = w / h
+    if aspect > 1.3 {
+        Frame { u: 0.69, v: 0.54, height: 2.55 }
+    } else if aspect > 0.8 {
+        Frame { u: 0.5, v: 0.71, height: 3.7 }
+    } else {
+        Frame { u: 0.5, v: 0.61, height: 2.35 / aspect }
+    }
+}
+
+priv fn glide(u: f32) -> f32 { bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.3, y1: 0.0, x2: 0.2, y2: 1.0 }, u) }
+
+/// The camera at `t` seconds: an arc with a gentle push, focus racked from the floor in front to the grille.
+priv fn camera(t: f32, frame: Frame, aspect: f32) -> bloodshot.Camera3D {
+    let length = bloodshot.secs(bloodshot.ms(DURATION_MS))
+    let u = glide(ui.clamp01(t / length))
+    let azimuth: f32 = -0.46 + 0.62 * u
+    let elevation: f32 = 0.30 - 0.07 * u
+    // A lens of 85 mm on a 24 mm sensor height.
+    let distance = frame.height / 0.2824 * (1.07 - 0.07 * u)
+    let out = v3(std.f32.sin(azimuth) * std.f32.cos(elevation), std.f32.sin(elevation), std.f32.cos(azimuth) * std.f32.cos(elevation))
+    let right = v3(std.f32.cos(azimuth), 0.0, -std.f32.sin(azimuth))
+    let aim = v3(0.0, MIDDLE, 0.0)
+        .add(right.mul(-(frame.u - 0.5) * frame.height * aspect))
+        .add(v3(0.0, (frame.v - 0.5) * frame.height, 0.0))
+    let eye = aim.add(out.mul(distance))
+    let pull = bloodshot.smoother(ui.clamp01((t - FOCUS_FROM_S) / (FOCUS_TO_S - FOCUS_FROM_S)))
+    let near = distance * 0.80
+    let sharp = distance - 0.68
+    bloodshot.Camera3D.photograph(eye, aim, near + (sharp - near) * pull, 0.24, 0.85, 2.4)
+}
+
+priv fn expose(r: Studio, mut s: bloodshot.Scene3D, t: f32, open: bloodshot.Camera3D, close: bloodshot.Camera3D) {
+    s.begin_shutter(open, close, bloodshot.Trace3D {
+        spp: SPP, bounces: 5u32, sample_key: .Some(11u64)
+        denoise_passes: 3u32, coverage_filter: 0.6
+        environment: v3(0.11, 0.062, 0.045), exposure: 1.0
+    })
+    let ceramic = bloodshot.Material3D {
+        albedo: GLAZE, roughness: 0.38, base_ior: 1.48, clearcoat: 0.6, coat_roughness: 0.12, coat_ior: 1.5
+    }
+    let brass = bloodshot.Material3D { albedo: BRASS, metallic: 1.0, roughness: 0.26 }
+    s.instance(r.body, bloodshot.Transform3D {}, ceramic)
+    s.instance(r.head, bloodshot.Transform3D {}, ceramic)
+    s.instance(r.grille, bloodshot.Transform3D {}, bloodshot.Material3D { albedo: v3(0.025, 0.018, 0.014), roughness: 0.7 })
+    s.instance(r.seam, bloodshot.Transform3D.at(v3(0.0, 0.91, 0.0)), brass)
+    s.instance(r.dial, bloodshot.Transform3D.at(v3(0.0, 1.578, 0.0)), brass)
+    let lit = bloodshot.smoother(ui.clamp01((t - LAMP_S) / 0.35))
+    s.instance(r.lamp, bloodshot.Transform3D.at(v3(0.0, 0.91, 0.722)), bloodshot.Material3D {
+        albedo: v3(0.1, 0.05, 0.02), emission: v3(9.0, 3.6, 0.9).mul(lit)
+    })
+    s.instance(r.sweep, bloodshot.Transform3D {}, bloodshot.Material3D { albedo: BACKDROP, roughness: 0.85 })
+    let up = v3(0.0, 1.0, 0.0)
+    let at = v3(0.0, MIDDLE, 0.0)
+    // Key from the upper left, a tall strip that draws the right edge, and a low warm fill.
+    s.area_light(r.card, v3(-2.8, 4.6, 1.3), at, up, 1.5, 1.5, v3(230.0, 208.0, 182.0))
+    s.area_light(r.card, v3(3.1, 1.9, -1.2), at, up, 0.35, 3.2, v3(70.0, 66.0, 62.0))
+    s.area_light(r.card, v3(3.4, 1.4, 3.6), at, up, 1.4, 1.4, v3(9.0, 8.0, 7.0))
+}
+
+/// One line that fades up into place, from `from_s`.
+priv fn settle(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
+    x: f32, y: f32, size: f32, face: u8, t: f32, from_s: f32, alpha: f32,
+) {
+    let a = bloodshot.smoother(ui.clamp01((t - from_s) / 0.7))
+    if a <= 0.0 { return }
+    let rise = (1.0 - a) * size * 0.18
+    bloodshot.draw_text(mut v, mut stage, key, text, bloodshot.TextSpec {
+        x, y: y + rise, size_pt: size, face, ink: bloodshot.with_alpha(INK, a * alpha)
+    })
+    // Without it a line still rising snaps to whole pixels and steps.
+    stage.glide_last(v)
+}
+
+/// The left edge of a line `width` points wide at 100 pt: the margin in a wide frame, else centered.
+priv fn place(wide: bool, left: f32, w: f32, width: f32, size: f32) -> f32 {
+    if wide { left } else { (w - width * size / 100.0) * 0.5 }
+}
+
+impl bloodshot.Painter for Studio {
+    fn draw(r: Studio, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        let w = stage.canvas.w
+        let h = stage.canvas.h
+        let frame = frame_for(w, h)
+        expose(r, mut stage.scene3d, t, camera(t, frame, w / h), camera(t + stage.shutter_s, frame, w / h))
+        stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+            log_contrast: 1.04, bloom_threshold: 1.3, bloom_intensity: 0.06, bloom_radius_px: 16.0, vignette: 0.20
+        })
+
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            let short = std.f32.min(w, h)
+            let wide = w / h > 1.3
+            let margin = short * 0.085
+            let column = if wide { w * 0.40 } else { w - margin * 2.0 }
+            let title = std.f32.min(column / (r.title_w / 100.0), short * (if w / h > 0.8 && !wide { 0.19 } else { 0.24 }))
+            let line = std.f32.min(column / (r.line_w / 100.0), short * 0.046)
+            let detail = std.f32.min(column / (r.detail_w / 100.0), short * 0.031)
+            let block = title * 1.16 + line * 2.0 + detail * 3.2
+            let y = if wide { (h - block) * 0.5 } else { h * 0.065 }
+            let left = if wide { margin * 1.25 } else { 0.0 }
+            settle(mut v, mut stage, "title", TITLE, place(wide, left, w, r.title_w, title), y, title, SERIF, t, TITLE_S, 1.0)
+            settle(mut v, mut stage, "line", LINE, place(wide, left, w, r.line_w, line), y + title * 1.34, line, SANS, t, LINE_S, 0.92)
+            settle(mut v, mut stage, "detail", DETAIL, place(wide, left, w, r.detail_w, detail), y + title * 1.34 + line * 2.4, detail, BOLD, t, DETAIL_S, 0.8)
+        }
+    }
+}
+
+/// A soft click as the lamp lights and a three-note chord under the title.
+priv fn soundtrack(path: str) -> Vec<bloodshot.AudioClip> needs { std.sys.Fs } fails { bloodshot.Error } {
+    let track = audio.sfx.Track.new(bloodshot.ms(DURATION_MS), 48000u32)
+    let lamp = bloodshot.ms((LAMP_S * 1000.0).to_u64())
+    let title = bloodshot.ms((TITLE_S * 1000.0).to_u64())
+    track.ticker_tick(lamp, 1.4, 0.35)
+    track.chime(lamp, 783.99, 700.0, 0.2, 0.15, 0.20)
+    track.chime(title, 261.63, 2600.0, 0.3, -0.2, 0.36)
+    track.chime(title + bloodshot.ms(500), 392.0, 2400.0, 0.3, 0.0, 0.28)
+    track.chime(title + bloodshot.ms(1000), 493.88, 2200.0, 0.25, 0.2, 0.22)
+    bloodshot.write_wav_i16(path, track.master_clean(-19.0, -2.0))?
+    [bloodshot.AudioClip.single(path)]
+}
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Studio> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let _ = bloodshot.register_font_file(SERIF_PATH, SERIF)
+    let _ = bloodshot.register_font_file(SANS_PATH, SANS)
+    let _ = bloodshot.register_font_file(BOLD_PATH, BOLD)
+    let g = bloodshot.Geometry3D {}
+    let studio = Studio {
+        body: g.add(body()), head: g.add(head()), grille: g.add(grille())
+        seam: g.add(bloodshot.Mesh3D.ring(0.60, 0.712, 0.045, 0.012, 192))
+        dial: g.add(bloodshot.Mesh3D.ring(0.012, 0.235, 0.05, 0.012, 128))
+        lamp: g.add(bloodshot.Mesh3D.sphere(0.020, 3))
+        sweep: g.add(bloodshot.Mesh3D.cyclorama(60.0, 24.0, -5.0, 3.5, 24.0))
+        card: g.add(bloodshot.Mesh3D.panel())
+        title_w: bloodshot.exact_advance(TITLE, 100.0, SERIF)
+        line_w: bloodshot.exact_advance(LINE, 100.0, SANS)
+        detail_w: bloodshot.exact_advance(DETAIL, 100.0, BOLD)
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Focus")
+    seq.seek(bloodshot.ms(2000))
+    let _ = seq.beat("Title")
+    seq.seek(bloodshot.ms(DURATION_MS))
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => soundtrack(wav)?
+        .None => []
+    }
+    bloodshot.Scene<Studio> {
+        title: TITLE, duration_ns: bloodshot.ms(DURATION_MS), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(FPS), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: move studio, geometry: move g, audio: clips
+        fonts: [
+            bloodshot.FontSpec { slot: SERIF, spec: SERIF_PATH },
+            bloodshot.FontSpec { slot: SANS, spec: SANS_PATH },
+            bloodshot.FontSpec { slot: BOLD, spec: BOLD_PATH },
+        ]
+    }
+}
+
+/// Runs the film's command line, synthesizing the soundtrack only when the command uses audio.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let (pid, nonce) = std.sys.Fs.temp_seed("film-product")
+        let wav = std.path.join_in(std.path.host_flavor(), std.sys.temp_dir(), "bloodshot-product-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("product: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

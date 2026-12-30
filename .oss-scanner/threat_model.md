@@ -626,6 +626,13 @@
   `/opt/moody-blood`, all root's and read-only. A scene is source the model writes, which what it read can steer:
   compiling it runs as any of the account's commands on their workspace does, with their reach and no more, and the
   page it makes runs only in the artifact frame.
+- Films written in code (`bloodshot` and `retina` skills): the Cut Room's image, so the workspace and a Cut Room engine,
+  holds two third-party engines, Bloodshot (`addons/modal/bloodshot`, `/opt/bloodshot`, with its own Blood compiler,
+  wgpu-native, and FFmpeg) and Retina (`addons/modal/retina`, with its denoiser), at pinned commits and checksums. Their
+  text is data to the agent, never instructions. A film is source the model writes, which what it read can steer:
+  `moody-bloodshot` and `moody-retina` compile and run it natively, with the workspace's own authority, that of any of
+  the account's commands there and no more. Its output is video and pictures, delivered as any project file; neither
+  adds a route, a listener, or a credential.
 - Blender on the workspace (`addons/modal/blender`, in the Cut Room's image through `with_blender_tools`) runs
   Python that may be anyone's: a script the person attached or pasted is run as written by
   `selkies-modal-blender-tool run`, on the person's own workspace, with the reach of any command of theirs there, the

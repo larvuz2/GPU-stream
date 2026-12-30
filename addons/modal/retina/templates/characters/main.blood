@@ -1,0 +1,1156 @@
+/// Two characters, two shots: a mug of cocoa wakes up when a marshmallow friend hops in and dives into it.
+///
+/// Six seconds, 16:9, units in decimeters (the mug is about 1.15 tall). The finished film this was made for was
+/// rendered at 1920x1080 with 16 samples a pixel (8 instants of 2, and 16 of 1 on the blinks and the fastest
+/// moves), `ceiling` 30, 2 neighbor frames, and crystal 2; `ceiling`, `neighbors`, and `crystal` are set below.
+/// Characters worth reading for: eyes of geometry in sculpted sockets with morph shapes, lids that are either shut
+/// in an arc or open, mouths on sixteen bones, squash and stretch, a camera cut, and steam.
+namespace retina.characters
+
+const PI: f32 = 3.14159265
+const SECONDS: f32 = 6.0
+/// The cut falls between two frames so that no frame mixes both shots.
+const CUT: f32 = 3.312
+/// Instant at which the marshmallow hits the cocoa (frame 104).
+const PLOP: f32 = 4.333
+
+// Mug
+const COCOA_Y: f32 = 1.015
+const COCOA_R: f32 = 0.522
+const OVAL: f32 = 1.15
+const EYE_R: f32 = 0.262
+const EYE_A: f32 = 0.142
+const EYE_X: f32 = 0.218
+const EYE_Y: f32 = 0.585
+// Marshmallow
+const MALLOW_R: f32 = 0.262
+const MALLOW_H: f32 = 0.475
+const MALLOW_EYE_R: f32 = 0.150
+const MALLOW_EYE_A: f32 = 0.092
+const MALLOW_EYE_X: f32 = 0.104
+const MALLOW_EYE_Y: f32 = 0.265
+
+fn film() -> kit.film.Film { kit.film.Film { seconds: SECONDS, aspect: 16.0 / 9.0, ceiling: 30.0, neighbors: 2, crystal: 2 } }
+
+fn v3(x: f32, y: f32, z: f32) -> math.Vec3 { kit.film.v3(x, y, z) }
+fn xy(x: f32, y: f32) -> math.Vec2 { kit.film.xy(x, y) }
+fn place(x: f32, y: f32, z: f32) -> math.Transform { kit.film.at(x, y, z) }
+fn place_at(p: math.Vec3) -> math.Transform { kit.film.at_point(p) }
+fn sized(x: f32, y: f32, z: f32) -> math.Transform { kit.film.sized(x, y, z) }
+fn turn_x(a: f32) -> math.Transform { kit.film.pitch(a) }
+fn turn_y(a: f32) -> math.Transform { kit.film.yaw(a) }
+fn turn_z(a: f32) -> math.Transform { kit.film.roll(a) }
+fn hash(x: f32) -> f32 { kit.film.hash(x) }
+fn bump(x: f32, w: f32) -> f32 { kit.film.bump(x, w) }
+fn key(t: f32, v: f32) -> anim.Clave { kit.film.key(t, v) }
+fn key_step(t: f32, v: f32, step: anim.Paso) -> anim.Clave { kit.film.key_step(t, v, step) }
+
+/// Low-frequency unit noise over an angle and a height.
+fn wobble(a: f32, y: f32) -> f32 {
+    std.f32.sin(2.0 * a + 1.3 + 2.1 * y) * 0.5 + std.f32.sin(3.0 * a - 0.4 - 3.3 * y) * 0.3 + std.f32.sin(5.0 * a + 2.0 + 5.0 * y) * 0.2
+}
+/// Sparse glaze freckles: at most one soft dot per cell of a 3D grid.
+fn dots(p: math.Vec3) -> f32 {
+    let q = p.scale(17.0)
+    let c = v3(std.f32.floor(q.x), std.f32.floor(q.y), std.f32.floor(q.z))
+    let h = c.x * 1.0 + c.y * 57.0 + c.z * 113.0
+    if hash(h) < 0.62 { return 0.0 }
+    let at = c.add(v3(0.25 + 0.5 * hash(h + 0.3), 0.25 + 0.5 * hash(h + 0.6), 0.25 + 0.5 * hash(h + 0.9)))
+    std.f32.smoothstep(0.24, 0.10, q.distance(at))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Profiles: the same curves shape the meshes and place the face parts on them.
+
+fn mug_profile() -> Vec<math.Vec2> {
+    motor.formas.curva([
+        xy(0.447, 0.050), xy(0.545, 0.14), xy(0.622, 0.33), xy(0.645, 0.53), xy(0.630, 0.72), xy(0.598, 0.89), xy(0.583, 1.02), xy(0.592, 1.09)
+    ], 20)
+}
+fn mallow_profile() -> Vec<math.Vec2> {
+    motor.formas.curva([
+        xy(0.0, 0.0), xy(0.17, 0.004), xy(0.236, 0.028), xy(0.262, 0.095), xy(0.256, 0.23), xy(0.262, 0.37), xy(0.240, 0.438), xy(0.18, 0.470), xy(0.08, 0.479), xy(0.0, 0.480)
+    ], 20)
+}
+/// Radius of a profile at height `y`, taking the first span that brackets it.
+fn radius_at(p: Vec<math.Vec2>, y: f32) -> f32 {
+    for i in 0..p.len() - 1 {
+        if y >= p[i].y && y <= p[i + 1].y && p[i + 1].y > p[i].y {
+            return std.f32.lerp(p[i].x, p[i + 1].x, (y - p[i].y) / (p[i + 1].y - p[i].y))
+        }
+    }
+    p[p.len() - 1].x
+}
+/// The hand-thrown imperfection of the mug: a lopsided belly and faint throwing ridges.
+fn throw_scale(a: f32, y: f32) -> f32 { 1.0 + 0.010 * wobble(a, y) + 0.0022 * std.f32.sin(y * 68.0 + 1.5 * std.f32.sin(a + y * 3.0)) }
+fn rim_lift(a: f32) -> f32 { 0.011 * std.f32.sin(a * 2.0 + 0.6) + 0.006 * std.f32.sin(a * 3.0 + 2.0) }
+
+/// Point on the mug surface at azimuth `a` (0 faces +Z) and height `y`, pushed `off` along the normal.
+fn mug_point(p: Vec<math.Vec2>, a: f32, y: f32, off: f32) -> math.Vec3 {
+    let r = radius_at(p, y) * throw_scale(a, y)
+    let n = mug_normal(p, a, y)
+    v3(r * std.f32.sin(a), y, r * std.f32.cos(a)).add(n.scale(off))
+}
+fn mug_normal(p: Vec<math.Vec2>, a: f32, y: f32) -> math.Vec3 {
+    let d = (radius_at(p, y + 0.02) - radius_at(p, y - 0.02)) / 0.04
+    v3(std.f32.sin(a), -d, std.f32.cos(a)).normalize_or_zero()
+}
+fn mallow_point(p: Vec<math.Vec2>, a: f32, y: f32, off: f32) -> math.Vec3 {
+    let r = radius_at(p, y)
+    let n = mallow_normal(p, a, y)
+    v3(r * std.f32.sin(a), y, r * std.f32.cos(a)).add(n.scale(off))
+}
+fn mallow_normal(p: Vec<math.Vec2>, a: f32, y: f32) -> math.Vec3 {
+    let d = (radius_at(p, y + 0.015) - radius_at(p, y - 0.015)) / 0.03
+    v3(std.f32.sin(a), -d, std.f32.cos(a)).normalize_or_zero()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Models
+
+const GLAZE: math.Vec3 = math.Vec3 { x: 0.83, y: 0.56, z: 0.20 }
+
+/// The glaze color at a point of the mug: pooled darker above the foot, thin and toasty on the rim,
+/// freckled, and blushing on the cheeks.
+fn glaze_at(q: math.Vec3) -> math.Vec3 {
+    let c = GLAZE
+    c = c.lerp(v3(0.88, 0.62, 0.25), 0.5 * (0.5 + 0.5 * wobble(q.x * 3.0, q.y * 1.7 + q.z)))
+    c = c.lerp(v3(0.55, 0.29, 0.085), 0.55 * std.f32.smoothstep(0.24, 0.08, q.y))
+    let rim = bump(q.y - 1.155, 0.022)
+    c = c.lerp(v3(0.50, 0.25, 0.085), 0.65 * rim)
+    c = c.lerp(v3(0.20, 0.09, 0.035), 0.7 * dots(q.scale(1.0)))
+    let ang = std.f32.atan2(q.x, q.z)
+    let ch = bump((std.f32.abs(ang) - 0.73) * 0.63, 0.115) * bump(q.y - 0.375, 0.070)
+    c.lerp(v3(0.92, 0.17, 0.13), std.f32.min(1.0 * ch, 1.0))
+}
+
+fn mug_body() -> motor.Malla {
+    let outline = mug_profile()
+    for p in [xy(0.588, 1.135), xy(0.570, 1.163), xy(0.545, 1.170), xy(0.521, 1.158), xy(0.511, 1.125), xy(0.520, 1.04), xy(0.525, 0.92), xy(0.515, 0.62), xy(0.47, 0.34), xy(0.30, 0.22), xy(0.0, 0.20)] { outline.push(p) }
+    let nu: u32 = 320
+    let m = motor.formas.torno(outline, nu)
+    for i in 0..m.n_vertices() {
+        let p = m.punto(i)
+        let r = std.f32.sqrt(p.x * p.x + p.z * p.z)
+        let a = std.f32.atan2(p.x, p.z)
+        let s = if r > 0.3 { throw_scale(a, p.y) } else { 1.0 }
+        let lift = rim_lift(a) * std.f32.smoothstep(0.80, 1.12, p.y)
+        m.vertices[i * 8] = p.x * s
+        m.vertices[i * 8 + 1] = p.y + lift
+        m.vertices[i * 8 + 2] = p.z * s
+    }
+    for i in 0..m.n_vertices() { kit.film.paint(mut m, i, glaze_at(m.punto(i)), -1.0) }
+    sockets(mut m, nu, mug_socket(-1.0), mug_socket(1.0), EYE_R, EYE_A)
+    m
+}
+
+/// Unglazed foot ring: raw speckled clay, its own material because it has no clearcoat.
+fn mug_foot() -> motor.Malla {
+    let outline = motor.formas.curva([xy(0.0, 0.012), xy(0.33, 0.012), xy(0.40, 0.0), xy(0.425, 0.004), xy(0.445, 0.025), xy(0.45, 0.080)], 8)
+    motor.formas.torno(outline, 160)
+}
+
+fn mug_handle() -> motor.Malla {
+    let pts: Vec<math.Vec2> = motor.formas.curva([xy(-0.555, 0.90), xy(-0.76, 0.94), xy(-0.905, 0.79), xy(-0.905, 0.55), xy(-0.79, 0.375), xy(-0.575, 0.33)], 16)
+    let ps: Vec<math.Vec3> = [v3(q.x, q.y, 0.0) for q in pts]
+    let m = motor.formas.tubo(ps, 40, { u => 0.064 + 0.030 * (std.f32.pow(2.0 * u - 1.0, 6.0)) + 0.004 * std.f32.sin(u * 17.0) })
+    // the tube's tangent basis keeps X, which lies in this curve's plane, so flatten along Z only
+    motor.formas.transforma(mut m, sized(1.0, 1.0, 1.18))
+    for i in 0..m.n_vertices() { kit.film.paint(mut m, i, glaze_at(v3(0.9, m.punto(i).y, -0.6)), -1.0) }
+    m
+}
+
+/// Cocoa surface: a disk with a foam ring, a lazy swirl, and one bone per radial band for ripples.
+fn cocoa() -> motor.Malla {
+    let outline: Vec<math.Vec2> = []
+    for i in 0..=90 { outline.push(xy(COCOA_R * (1.0 - i.to_f32() / 90.0), 0.0)) }
+    let nu: u32 = 220
+    let m = motor.formas.torno(outline, nu)
+    for i in 0..m.n_vertices() {
+        let p = m.punto(i)
+        let r = std.f32.sqrt(p.x * p.x + p.z * p.z)
+        let a = std.f32.atan2(p.x, p.z)
+        let edge = 0.385 + 0.030 * wobble(a * 1.0, 0.3) + 0.012 * std.f32.sin(a * 11.0)
+        let foam = std.f32.smoothstep(edge - 0.035, edge + 0.02, r)
+        let swirl = bump(r - 0.20 - 0.055 * std.f32.sin(a + 9.0 * r), 0.030) * std.f32.smoothstep(-0.3, 0.7, std.f32.sin(a * 1.0 + 14.0 * r))
+        let lumps = 0.5 * std.f32.sin(p.x * 61.0 + 2.0 * std.f32.sin(p.z * 43.0)) * std.f32.sin(p.z * 67.0) + 0.5 * std.f32.sin(p.x * 131.0) * std.f32.sin(p.z * 117.0 + 1.0)
+        let c = v3(0.105, 0.040, 0.014)
+        c = c.lerp(v3(0.34, 0.17, 0.065), 0.8 * swirl)
+        c = c.lerp(v3(0.66, 0.44, 0.23).lerp(v3(0.84, 0.66, 0.42), 0.5 + 0.5 * lumps), foam)
+        kit.film.paint(mut m, i, c, std.f32.lerp(0.10, 0.55, foam))
+        m.vertices[i * 8 + 1] = foam * (0.012 + 0.008 * lumps) + 0.010 * std.f32.smoothstep(0.495, COCOA_R, r)
+    }
+    kit.film.stitch(mut m, nu)
+    ripple_bind(mut m)
+    m
+}
+fn ripple_bind(mut m: motor.Malla) {
+    m.huesos = []
+    m.pesos = []
+    for i in 0..m.n_vertices() {
+        let p = m.punto(i)
+        let u = std.f32.clamp(std.f32.sqrt(p.x * p.x + p.z * p.z) / COCOA_R, 0.0, 1.0) * 15.0
+        let a = std.num.min(u.to_u32(), 14)
+        let w = ((u - a.to_f32()) * 255.0 + 0.5).to_u32()
+        m.huesos.push(a | ((a + 1) << 8))
+        m.pesos.push((255 - w) | (w << 8))
+    }
+}
+
+fn mallow_body() -> motor.Malla {
+    let outline = mallow_profile()
+    let nu: u32 = 192
+    let m = motor.formas.torno(outline, nu)
+    for i in 0..m.n_vertices() {
+        let p = m.punto(i)
+        let a = std.f32.atan2(p.x, p.z)
+        let s = 1.0 + 0.012 * wobble(a, p.y * 5.0)
+        m.vertices[i * 8] = p.x * s
+        m.vertices[i * 8 + 2] = p.z * s
+    }
+    for i in 0..m.n_vertices() {
+        let p = m.punto(i)
+        let a = std.f32.atan2(p.x, p.z)
+        let ch = bump((std.f32.abs(a) - 0.72) * 0.26, 0.043) * bump(p.y - 0.180, 0.026)
+        let c = MALLOW_COLOR.lerp(v3(0.95, 0.26, 0.24), std.f32.min(1.0 * ch, 1.0))
+        // the faintest warm shade around each eye separates the white of the eye from the white body
+        for side in [-1.0f32, 1.0] {
+            let q = mallow_socket(side).inverse().transform_point3(p)
+            let rr = std.f32.sqrt(q.x * q.x + (q.y / OVAL) * (q.y / OVAL))
+            if q.z > 0.0 { c = c.lerp(v3(0.66, 0.40, 0.33), 0.14 * bump(rr - MALLOW_EYE_A * 1.08, MALLOW_EYE_A * 0.20)) }
+        }
+        kit.film.paint(mut m, i, c, -1.0)
+    }
+    sockets(mut m, nu, mallow_socket(-1.0), mallow_socket(1.0), MALLOW_EYE_R, MALLOW_EYE_A)
+    m
+}
+
+const MALLOW_COLOR: math.Vec3 = math.Vec3 { x: 0.95, y: 0.885, z: 0.80 }
+
+/// Two snorm16 values in one word, the layout of a morph shape.
+fn snorm(a: f32, b: f32) -> u32 {
+    let x = (std.f32.clamp(a, -1.0, 1.0) * 32767.0 + 65536.5).to_u32() & 65535
+    let y = (std.f32.clamp(b, -1.0, 1.0) * 32767.0 + 65536.5).to_u32() & 65535
+    x | (y << 16)
+}
+const SHAPE: f32 = 0.2
+
+/// Carves both eye sockets and stores, as one morph shape per eye, the way back to the smooth surface:
+/// a shut eye is then clean skin with a lash line drawn on it, with no dome or ring.
+fn sockets(mut m: motor.Malla, nu: u32, left: math.Transform, right: math.Transform, radius: f32, open: f32) {
+    kit.film.stitch(mut m, nu)
+    let smooth: Vec<f32> = [m.vertices[i] for i in 0..m.vertices.len()]
+    // the marshmallow is soft: its sockets fade out wider, so they leave no ring
+    let margin: f32 = if radius > 0.2 { 1.7 } else { 2.3 }
+    carve(mut m, left, radius, open, margin)
+    carve(mut m, right, radius, open, margin)
+    kit.film.stitch(mut m, nu)
+    let shapes: Vec<u32> = []
+    for k in 0..2 {
+        let side: f32 = if k == 0 { -1.0 } else { 1.0 }
+        for i in 0..m.n_vertices() {
+            let j = i * 8
+            let at = v3(smooth[j], smooth[j + 1], smooth[j + 2])
+            let now = m.punto(i)
+            // the center column belongs to both shapes, half each, or a shut face keeps a carved seam
+            let share: f32 = if std.f32.abs(at.x) < 0.0001 { 0.5 } else if at.x * side > 0.0 { 1.0 } else { 0.0 }
+            let mine = share > 0.0
+            let dp = at.sub(now).scale(share)
+            let moved = mine && at.distance(now) > 0.00005
+            let dn = if moved { v3(smooth[j + 4] - m.vertices[j + 4], smooth[j + 5] - m.vertices[j + 5], smooth[j + 6] - m.vertices[j + 6]).scale(share) } else { math.Vec3.ZERO }
+            shapes.push(snorm(dp.x / SHAPE, dp.y / SHAPE))
+            shapes.push(snorm(dp.z / SHAPE, dn.x * 0.5))
+            shapes.push(snorm(dn.y * 0.5, dn.z * 0.5))
+        }
+    }
+    m.formas = shapes
+    m.n_formas = 2
+    m.escala_formas = SHAPE
+}
+
+/// How far the socket turns from the surface normal toward the front of the face.
+const FACING: f32 = 0.62
+
+fn facing(n: math.Vec3) -> math.Vec3 { n.lerp(math.Vec3.Z, FACING).normalize_or_zero() }
+fn socket_yaw(n: math.Vec3) -> f32 { let f = facing(n); std.f32.atan2(f.x, f.z) }
+/// Frame of an eye: +Z out of the face, centered so that a circle of radius `open` of the ball shows
+/// through the surface at `p`.
+fn socket(p: math.Vec3, n: math.Vec3, radius: f32, open: f32) -> math.Transform {
+    let f = facing(n)
+    let yaw = socket_yaw(n)
+    let pitch = std.f32.atan2(f.y, std.f32.sqrt(f.x * f.x + f.z * f.z))
+    place_at(p.sub(f.scale(std.f32.sqrt(radius * radius - open * open) - 0.004))).mul(turn_y(yaw)).mul(turn_x(-pitch))
+}
+fn mug_socket(side: f32) -> math.Transform {
+    let outline = mug_profile()
+    let a = std.f32.asin(EYE_X / 0.64) * side
+    socket(mug_point(outline, a, EYE_Y, 0.0), mug_normal(outline, a, EYE_Y), EYE_R, EYE_A)
+}
+fn mallow_socket(side: f32) -> math.Transform {
+    let outline = mallow_profile()
+    let a = std.f32.asin(MALLOW_EYE_X / MALLOW_R) * side
+    socket(mallow_point(outline, a, MALLOW_EYE_Y, 0.0), mallow_normal(outline, a, MALLOW_EYE_Y), MALLOW_EYE_R, MALLOW_EYE_A)
+}
+
+/// Sculpts an eye socket into a body: inside the opening the surface retreats behind the eyeball, so
+/// the eye shows as a clean oval whatever the curvature of the face, and around it a soft margin rises.
+fn carve(mut m: motor.Malla, seat: math.Transform, radius: f32, open: f32, margin: f32) {
+    let inv = seat.inverse()
+    let rim = std.f32.sqrt(radius * radius - open * open)
+    for i in 0..m.n_vertices() {
+        let q = inv.transform_point3(m.punto(i))
+        let y = q.y / OVAL
+        let r = std.f32.sqrt(q.x * q.x + y * y)
+        if q.z < rim * 0.4 || r > open * margin { continue }
+        // flat behind the ball, so that a shut eye, which sinks into the socket, leaves no dome behind
+        let z = if r < open { std.f32.min(q.z, rim - 0.002) } else {
+            std.f32.lerp(q.z, std.f32.min(q.z, rim), std.f32.smoothstep(open * margin, open, r))
+        }
+        let out = seat.transform_point3(v3(q.x, q.y, z))
+        m.vertices[i * 8] = out.x
+        m.vertices[i * 8 + 1] = out.y
+        m.vertices[i * 8 + 2] = out.z
+    }
+}
+
+/// Spherical cap facing +Z, colored by `paint(angle from the pole, azimuth, point)`.
+fn cap(radius: f32, amax: f32, rings: u32) -> motor.Malla {
+    let outline: Vec<math.Vec2> = []
+    for i in 0..=rings {
+        let a = amax * (1.0 - i.to_f32() / rings.to_f32())
+        outline.push(xy(radius * std.f32.sin(a), radius * std.f32.cos(a)))
+    }
+    let m = motor.formas.torno(outline, 144)
+    motor.formas.transforma(mut m, turn_x(PI * 0.5))
+    m
+}
+
+/// Iris and pupil: a huge dark pupil, a warm amber iris that glows toward the bottom, and a soft limbal ring.
+fn iris_mesh(warm: math.Vec3, glow: math.Vec3, pupil: f32, edge: f32) -> motor.Malla {
+    let m = cap(1.006, edge, 72)
+    for i in 0..m.n_vertices() {
+        let p = m.punto(i)
+        let ang = std.f32.atan2(std.f32.sqrt(p.x * p.x + p.y * p.y), p.z)
+        let t = std.f32.atan2(p.y, p.x)
+        let down = std.f32.clamp(-p.y / 0.5, -1.0, 1.0)
+        let fiber = 0.62 * std.f32.sin(t * 29.0 + 3.0 * std.f32.sin(t * 7.0)) + 0.38 * std.f32.sin(t * 61.0 + ang * 9.0)
+        let u = std.f32.clamp((ang - pupil) / (edge - pupil), 0.0, 1.0)
+        let c = warm.lerp(glow, std.f32.clamp(0.15 + 0.85 * std.f32.smoothstep(-0.2, 0.95, down) + 0.10 * fiber, 0.0, 1.0))
+        c = c.scale(1.0 + 0.22 * fiber * (1.0 - u))
+        c = c.lerp(glow.scale(1.5), 0.45 * bump(u - 0.10, 0.10) * (0.6 + 0.4 * fiber))
+        c = c.scale(1.0 - 0.45 * std.f32.smoothstep(0.0, -0.9, down))
+        c = c.lerp(v3(0.030, 0.012, 0.005), std.f32.smoothstep(0.74, 0.98, u))
+        c = c.lerp(v3(0.0035, 0.0022, 0.0018), std.f32.smoothstep(pupil + 0.022, pupil - 0.022, ang))
+        kit.film.paint(mut m, i, c, -1.0)
+    }
+    m
+}
+
+/// Eyeball white, shading off gently away from the pole so that it reads as sitting in a socket.
+fn sclera_mesh(visible: f32) -> motor.Malla {
+    let m = cap(1.0, PI, 110)
+    for i in 0..m.n_vertices() {
+        let p = m.punto(i)
+        let ang = std.f32.atan2(std.f32.sqrt(p.x * p.x + p.y * p.y), p.z)
+        let rim = std.f32.smoothstep(visible * 0.76, visible * 1.04, ang)
+        let top = std.f32.smoothstep(0.1, 0.7, p.y)
+        let c = v3(0.90, 0.89, 0.87).lerp(v3(0.42, 0.27, 0.21), 0.62 * rim).scale(1.0 - 0.12 * top)
+        kit.film.paint(mut m, i, c, -1.0)
+    }
+    m
+}
+
+/// Eyelid: a thick cap over the upper hemisphere, closed underneath so light does not leak through.
+fn lid(color: math.Vec3) -> motor.Malla {
+    let outline: Vec<math.Vec2> = []
+    for i in 0..=36 {
+        let a = PI * 0.5 * i.to_f32() / 36.0
+        outline.push(xy(1.011 * std.f32.sin(a), 1.011 * std.f32.cos(a)))
+    }
+    for i in 1..10 {
+        let a = PI * i.to_f32() / 10.0
+        outline.push(xy(1.022 - 0.011 * std.f32.cos(a), -0.014 * std.f32.sin(a)))
+    }
+    for i in 0..=36 {
+        let a = PI * 0.5 * (1.0 - i.to_f32() / 36.0)
+        outline.push(xy(1.033 * std.f32.sin(a), 1.033 * std.f32.cos(a)))
+    }
+    let m = motor.formas.torno(outline, 96)
+    for i in 0..m.n_vertices() {
+        let p = m.punto(i)
+        let flat = std.f32.sqrt(p.x * p.x + p.z * p.z)
+        let lat = std.f32.atan2(p.y, flat)
+        let a = std.f32.atan2(p.x, p.z)
+        let to = lat + arch(a) * (1.0 - std.f32.max(lat, 0.0) / (PI * 0.5))
+        let size = std.f32.sqrt(flat * flat + p.y * p.y)
+        m.vertices[i * 8] = size * std.f32.cos(to) * std.f32.sin(a)
+        m.vertices[i * 8 + 1] = size * std.f32.sin(to)
+        m.vertices[i * 8 + 2] = size * std.f32.cos(to) * std.f32.cos(a)
+    }
+    motor.formas.suaviza(mut m)
+    for i in 0..m.n_vertices() { kit.film.paint(mut m, i, color, -1.0) }
+    m
+}
+
+/// How far the lid edge drops toward the corners: an edge that is never a straight line across the iris.
+fn arch(a: f32) -> f32 { -0.36 * std.f32.min((a / 1.15) * (a / 1.15), 1.0) }
+
+/// Lash line riding the front edge of the upper lid; it is what reads as a closed, sleeping eye.
+fn lash() -> motor.Malla {
+    let ps: Vec<math.Vec3> = []
+    for i in 0..=40 {
+        let a = -0.68 + 1.36 * i.to_f32() / 40.0
+        let lat = arch(a) - 0.040
+        ps.push(v3(1.022 * std.f32.cos(lat) * std.f32.sin(a), 1.022 * std.f32.sin(lat), 1.022 * std.f32.cos(lat) * std.f32.cos(a)))
+    }
+    motor.formas.tubo(ps, 10, { u => 0.006 + 0.024 * std.f32.sin(PI * u) })
+}
+
+/// A tube along X from -1 to 1 bound to seventeen bones, so that it can be laid on a curved face.
+fn lip() -> motor.Malla {
+    let ps: Vec<math.Vec3> = [v3(-1.0 + i.to_f32() / 32.0, 0.0, 0.0) for i in 0..65]
+    let m = motor.formas.tubo(ps, 16, { u => std.f32.sqrt(std.f32.max(1.0 - std.f32.pow(2.0 * u - 1.0, 4.0), 0.02)) })
+    for i in 0..m.n_vertices() {
+        let u = std.f32.clamp((m.vertices[i * 8] + 1.0) * 0.5 * 15.0, 0.0, 15.0)
+        let a = std.num.min(u.to_u32(), 14)
+        let w = ((u - a.to_f32()) * 255.0 + 0.5).to_u32()
+        m.huesos.push(a | ((a + 1) << 8))
+        m.pesos.push((255 - w) | (w << 8))
+    }
+    m
+}
+
+/// Linen placemat: a slightly rumpled, rounded rectangle with teal stripes.
+fn linen() -> motor.Malla {
+    let m = motor.Malla.vacia()
+    let n: u32 = 200
+    let w: f32 = 3.5
+    let d: f32 = 2.0
+    for j in 0..=n {
+        for i in 0..=n {
+            let u = i.to_f32() / n.to_f32() * 2.0 - 1.0
+            let s = j.to_f32() / n.to_f32() * 2.0 - 1.0
+            let x = u * w * 0.5
+            let z = s * d * 0.5
+            let edge = std.f32.smoothstep(0.55, 1.0, std.f32.max(std.f32.abs(u), std.f32.abs(s)))
+            let y = 0.010 + 0.022 * edge * edge * (0.5 + 0.5 * std.f32.sin(x * 7.0 + 2.0 * std.f32.sin(z * 4.0))) + 0.0016 * std.f32.sin(x * 190.0) * std.f32.sin(z * 190.0)
+            motor.formas.vertice(mut m, v3(x, y, z), v3(0.0, 1.0, 0.0), 0.0, 0.0)
+        }
+    }
+    for j in 0..n {
+        for i in 0..n {
+            let a = j * (n + 1) + i
+            let b = a + n + 1
+            for q in [a, b, a + 1, a + 1, b, b + 1] { m.indices.push(q) }
+        }
+    }
+    motor.formas.suaviza(mut m)
+    for i in 0..m.n_vertices() {
+        let p = m.punto(i)
+        let e = std.f32.abs(p.z)
+        let stripe = std.f32.max(bump(e - 0.78, 0.045) * 1.6, bump(e - 0.66, 0.012) * 1.6)
+        let side = std.f32.max(bump(std.f32.abs(p.x) - 1.50, 0.045) * 1.6, bump(std.f32.abs(p.x) - 1.38, 0.012) * 1.6)
+        let weave = 1.0 + 0.09 * std.f32.sin(p.x * 260.0) + 0.09 * std.f32.sin(p.z * 260.0) + 0.05 * std.f32.sin(p.x * 57.0 + p.z * 3.0)
+        let c = v3(0.70, 0.62, 0.48).lerp(v3(0.07, 0.27, 0.27), std.f32.clamp(std.f32.max(stripe, side), 0.0, 1.0)).scale(weave)
+        kit.film.paint(mut m, i, c, -1.0)
+    }
+    m
+}
+
+fn spoon() -> motor.Malla {
+    let bowl = motor.formas.esfera(48, 24)
+    motor.formas.transforma(mut bowl, sized(0.16, 0.030, 0.11))
+    let ps: Vec<math.Vec3> = [v3(0.13 + 0.82 * i.to_f32() / 30.0, 0.012 + 0.035 * std.f32.sin(PI * i.to_f32() / 45.0), 0.0) for i in 0..=30]
+    let stem = motor.formas.tubo(ps, 16, { u => 0.018 + 0.018 * std.f32.smoothstep(0.55, 1.0, u) })
+    motor.formas.une(mut bowl, stem)
+    let knob = motor.formas.esfera(24, 16)
+    motor.formas.transforma(mut knob, math.Transform.from_translation(ps[30]).mul(sized(0.040, 0.037, 0.037)))
+    motor.formas.une(mut bowl, knob)
+    bowl
+}
+
+fn leaf() -> motor.Malla {
+    let m = motor.Malla.vacia()
+    let n: u32 = 12
+    for j in 0..=n {
+        for i in 0..=n {
+            let u = i.to_f32() / n.to_f32() * 2.0 - 1.0
+            let s = j.to_f32() / n.to_f32()
+            let half = 0.36 * std.f32.sin(PI * std.f32.pow(s, 0.8)) + 0.002
+            let p = v3(u * half, s, 0.20 * u * u * half - 0.22 * s * s)
+            motor.formas.vertice(mut m, p, v3(0.0, 0.0, 1.0), 0.0, 0.0)
+        }
+    }
+    for j in 0..n {
+        for i in 0..n {
+            let a = j * (n + 1) + i
+            let b = a + n + 1
+            for q in [a, a + 1, b, a + 1, b + 1, b] { m.indices.push(q) }
+        }
+    }
+    motor.formas.suaviza(mut m)
+    m
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cast
+
+@derive(Copy)
+struct Eye {
+    ball: u64
+    iris: u64
+    up: u64
+    lash: u64
+    low: u64
+}
+
+@derive(Copy)
+struct Cast {
+    body: u64
+    foot: u64
+    handle: u64
+    cocoa: u64
+    mug_l: Eye
+    mug_r: Eye
+    mouth: u64
+    brow_l: u64
+    brow_r: u64
+    mallow: u64
+    mallow_l: Eye
+    mallow_r: Eye
+    mallow_mouth: u64
+    shut_l: u64
+    shut_r: u64
+    mallow_shut_l: u64
+    mallow_shut_r: u64
+    crown: u64
+    drops: u64
+    bubbles: u64
+}
+
+const DROPS: u64 = 11
+const BUBBLES: u64 = 46
+const PUFFS: u64 = 16
+
+/// A round light out of frame, round so that its reflection in an eye is a round catchlight.
+fn panel(mut e: motor.Escena, dir: math.Vec3, dist: f32, side: f32, light: math.Vec3) {
+    let aim = v3(0.1, 0.65, 0.3)
+    let _ = kit.film.disc_light(mut e, aim.add(dir.normalize_or_zero().scale(dist)), aim, side, light)
+}
+
+/// The crown the splash throws up: a thin wall of cocoa with a scalloped, uneven edge, one unit tall
+/// and of unit radius.
+fn crown() -> motor.Malla {
+    let m = motor.Malla.vacia()
+    let nu: u32 = 144
+    let nv: u32 = 8
+    for j in 0..=nv {
+        for i in 0..=nu {
+            let a = 2.0 * PI * i.to_f32() / nu.to_f32()
+            let v = j.to_f32() / nv.to_f32()
+            let tooth = std.f32.pow(0.5 + 0.5 * std.f32.cos(a * 9.0 + 1.7 * std.f32.sin(a * 3.0)), 1.5)
+            let h = v * (0.62 + 0.38 * tooth * (0.7 + 0.3 * std.f32.sin(a * 5.0 + 1.0)))
+            let r = 1.0 + 0.22 * v * v
+            let col = v3(0.20, 0.085, 0.030).lerp(v3(0.45, 0.24, 0.10), v)
+            motor.formas.vertice(mut m, v3(r * std.f32.sin(a), h, r * std.f32.cos(a)), v3(std.f32.sin(a), 0.0, std.f32.cos(a)), 0.0, 0.0)
+            kit.film.paint(mut m, m.n_vertices() - 1, col, 0.06)
+        }
+    }
+    for j in 0..nv {
+        for i in 0..nu {
+            let a = j * (nu + 1) + i
+            let b = a + nu + 1
+            for q in [a, a + 1, b, a + 1, b + 1, b] { m.indices.push(q) }
+        }
+    }
+    motor.formas.suaviza(mut m)
+    m
+}
+
+fn make_eye(mut e: motor.Escena, ball_m: u64, iris_m: u64, lid_m: u64, lash_m: u64, sclera: u32, iris_mat: u32, lid_mat: u32, lash_mat: u32) -> Eye {
+    let id = math.Transform.IDENTITY
+    Eye {
+        ball: e.objeto(ball_m, sclera, id)
+        iris: e.objeto(iris_m, iris_mat, id)
+        up: e.objeto(lid_m, lid_mat, id)
+        lash: e.objeto(lash_m, lash_mat, id)
+        low: e.objeto(lid_m, lid_mat, id)
+    }
+}
+
+fn monta(mut e: motor.Escena) -> Cast {
+    // low golden sun from back left, a soft blue sky, warm bounce from below
+    e.cielo = motor.Cielo { cenit: v3(0.17, 0.27, 0.44), horizonte: v3(0.52, 0.41, 0.30), suelo: v3(0.22, 0.13, 0.075), curva: 0.5, sol: v3(-0.78, 0.36, -0.50), luz_sol: v3(17.0, 9.0, 2.9), radio_sol: 2.4, sol_en_cristal: 4.0 }
+    let id = math.Transform.IDENTITY
+    let white = math.Vec3.ONE
+    let glaze = e.material(motor.Material { base: white, patron: .Vertices, rugosidad: 0.30, barniz: 0.85, barniz_rugosidad: 0.07 })
+    let clay = e.material(motor.Material { base: v3(0.46, 0.25, 0.13), base2: v3(0.30, 0.15, 0.08), patron: .Manchas, escala: 24.0, rugosidad: 0.85, relieve: 0.004 })
+    let liquid = e.material(motor.Material { base: white, patron: .Vertices, rugosidad: 0.15, ior: 1.36 })
+    let foam = e.material(motor.Material { base: v3(0.78, 0.58, 0.36), rugosidad: 0.22, translucido: 0.3, alcance: v3(0.02, 0.012, 0.008) })
+    let drop = e.material(motor.Material { base: v3(0.27, 0.115, 0.038), rugosidad: 0.02, ior: 1.36, barniz: 1.0, barniz_rugosidad: 0.01, translucido: 0.35, alcance: v3(0.03, 0.015, 0.006) })
+    let puff = e.material(motor.Material { base: white, patron: .Vertices, emision: v3(0.078, 0.052, 0.028), rugosidad: 0.75, translucido: 0.9, alcance: v3(0.34, 0.19, 0.095), tela: v3(0.18, 0.15, 0.11), tela_rugosidad: 0.55, relieve: 0.0022, escala: 34.0, ior: 1.3 })
+    // a lid is a thin shell over an iris: with the body's long scattering the iris shows through it
+    let mallow_skin = e.material(motor.Material { base: white, patron: .Vertices, emision: v3(0.105, 0.072, 0.042), rugosidad: 0.75, translucido: 0.3, alcance: v3(0.004, 0.0025, 0.0015), tela: v3(0.18, 0.15, 0.11), tela_rugosidad: 0.55, relieve: 0.0022, escala: 34.0 })
+    let sclera = e.material(motor.Material { base: white, patron: .Vertices, emision: v3(0.175, 0.155, 0.135), rugosidad: 0.35, barniz: 1.0, barniz_rugosidad: 0.012 })
+    let iris_mat = e.material(motor.Material { base: white, patron: .Vertices, rugosidad: 0.45, barniz: 0.75, barniz_rugosidad: 0.012 })
+    let lash_mat = e.material(motor.Material { base: v3(0.055, 0.022, 0.010), rugosidad: 0.45 })
+    let mouth_mat = e.material(motor.Material { base: v3(0.10, 0.018, 0.010), rugosidad: 0.30 })
+    let wood = e.material(motor.Material { base: v3(0.56, 0.30, 0.125), base2: v3(0.26, 0.115, 0.042), rugosidad: 0.40, patron: .Madera, escala: 0.62, relieve: 0.016, barniz: 0.3, barniz_rugosidad: 0.22 })
+    let cloth = e.material(motor.Material { base: white, patron: .Vertices, rugosidad: 0.92, tela: v3(0.25, 0.23, 0.20), tela_rugosidad: 0.45 })
+    let brass = e.material(motor.Material { base: v3(0.86, 0.60, 0.25), base2: v3(0.55, 0.34, 0.12), metal: 1.0, rugosidad: 0.22, patron: .MetalUsado, escala: 3.0, relieve: 0.002 })
+    let glass = e.material(motor.Material { base: v3(0.92, 0.98, 0.96), cristal: 1.0, rugosidad: 0.06, ior: 1.45, sin_sombra: true })
+    let candy = e.material(motor.Material { base: v3(0.90, 0.80, 0.74), rugosidad: 0.8, translucido: 0.7, alcance: v3(0.06, 0.045, 0.035) })
+    let cork = e.material(motor.Material { base: v3(0.42, 0.24, 0.11), base2: v3(0.25, 0.13, 0.06), patron: .Manchas, escala: 14.0, rugosidad: 0.8 })
+    let pot = e.material(motor.Material { base: v3(0.055, 0.25, 0.26), rugosidad: 0.3, barniz: 0.8 })
+    let green = e.material(motor.Material { base: v3(0.10, 0.23, 0.055), base2: v3(0.17, 0.32, 0.075), patron: .Manchas, escala: 3.0, rugosidad: 0.5, hoja: 0.55, hoja_color: v3(2.0, 2.3, 0.6) })
+
+    // Table and linen
+    let table = e.malla(motor.formas.caja(v3(14.0, 0.4, 5.6), 0.05, 4))
+    let _ = e.objeto(table, wood, place(0.0, -0.2, -0.4))
+    let cloth_m = e.malla(linen())
+    let _ = e.objeto(cloth_m, cloth, place(-0.05, 0.0, 0.05).mul(turn_y(0.07)))
+    let spoon_m = e.malla(spoon())
+    let _ = e.objeto(spoon_m, brass, place(-1.30, 0.052, 0.34).mul(turn_y(-0.50)))
+
+    // Glass jar with little marshmallows, back left
+    let jar_p: Vec<math.Vec2> = [
+        xy(0.0, 0.0), xy(0.30, 0.0), xy(0.345, 0.04), xy(0.35, 0.56), xy(0.29, 0.66), xy(0.245, 0.70), xy(0.248, 0.78), xy(0.232, 0.80), xy(0.222, 0.78), xy(0.220, 0.70), xy(0.262, 0.64), xy(0.322, 0.54), xy(0.318, 0.06), xy(0.0, 0.035)
+    ]
+    let jar = e.malla(motor.formas.torno(motor.formas.curva(jar_p, 10), 128))
+    let jar_at = place(-2.25, 0.0, -1.7)
+    let _ = e.objeto(jar, glass, jar_at)
+    let lid_m = e.malla(motor.formas.torno(motor.formas.curva([xy(0.0, 0.76), xy(0.21, 0.76), xy(0.225, 0.80), xy(0.255, 0.90), xy(0.22, 0.925), xy(0.0, 0.93)], 8), 96))
+    let _ = e.objeto(lid_m, cork, jar_at)
+    let cube = e.malla(motor.formas.torno(motor.formas.curva([xy(0.0, 0.0), xy(0.065, 0.004), xy(0.082, 0.025), xy(0.082, 0.095), xy(0.065, 0.118), xy(0.0, 0.122)], 6), 40))
+    for i in 0..34 {
+        let q = i.to_f32()
+        let layer = (i / 7).to_f32()
+        let a = 0.9 * q + layer
+        let r: f32 = if i % 7 == 6 { 0.0 } else { 0.20 }
+        let _ = e.objeto(cube, candy, jar_at.mul(place(r * std.f32.sin(a), 0.085 + layer * 0.10, r * std.f32.cos(a))).mul(turn_z(1.2 * hash(q) - 0.6)).mul(turn_x(1.2 * hash(q + 0.5) - 0.6)).mul(place(0.0, -0.06, 0.0)))
+    }
+
+    // Plant in a teal pot, back right
+    let pot_m = e.malla(motor.formas.torno(motor.formas.curva([xy(0.0, 0.0), xy(0.34, 0.0), xy(0.40, 0.06), xy(0.50, 0.66), xy(0.53, 0.70), xy(0.50, 0.73), xy(0.45, 0.70), xy(0.0, 0.62)], 8), 96))
+    let pot_at = place(1.92, 0.0, -2.65)
+    let _ = e.objeto(pot_m, pot, pot_at)
+    let leaf_m = e.malla(leaf())
+    // a few separate leaves on arching stems
+    for i in 0..15 {
+        let q = i.to_f32()
+        let a = 2.39996323 * q
+        let tier = q / 15.0
+        let lean = 1.05 - 0.85 * tier + 0.25 * (hash(q) - 0.5)
+        let size = 0.60 + 0.22 * hash(q + 0.3)
+        let _ = e.objeto(leaf_m, green, pot_at.mul(place(0.0, 0.64 + 0.55 * tier, 0.0)).mul(turn_y(a)).mul(place(0.0, 0.0, 0.14)).mul(turn_x(lean)).mul(math.Transform.from_scale(v3(size * 0.82, size, size))))
+    }
+
+    // Window: soft outdoor light seen through teal-painted frame bars, and a few warm glints
+    let pane = e.malla(motor.formas.suelo(1.0, 1.0))
+    let wall = e.material(motor.Material { base: v3(0.05, 0.16, 0.17), emision: v3(0.026, 0.082, 0.096), rugosidad: 0.9, adorno: true })
+    let frame = e.material(motor.Material { base: v3(0.70, 0.55, 0.38), emision: v3(0.19, 0.13, 0.085), rugosidad: 0.6, adorno: true })
+    let sky_lo = e.material(motor.Material { base: math.Vec3.ZERO, emision: v3(2.5, 1.45, 0.58), adorno: true })
+    let sky_hi = e.material(motor.Material { base: math.Vec3.ZERO, emision: v3(1.15, 1.05, 0.88), adorno: true })
+    let tree = e.material(motor.Material { base: math.Vec3.ZERO, emision: v3(0.16, 0.31, 0.13), adorno: true })
+    let tree2 = e.material(motor.Material { base: math.Vec3.ZERO, emision: v3(0.50, 0.55, 0.20), adorno: true })
+    let ball = e.malla(motor.formas.esfera(32, 16))
+    let tiny = e.malla(motor.formas.esfera(14, 8))
+    let block = e.malla(motor.formas.caja(v3(1.0, 1.0, 1.0), 0.04, 3))
+    let stand = turn_x(PI * 0.5)
+    let backdrop: Vec<u64> = []
+    backdrop.push(e.objeto(pane, wall, place(0.0, 0.0, -8.0).mul(stand).mul(sized(30.0, 1.0, 16.0))))
+    backdrop.push(e.objeto(pane, sky_lo, place(-1.9, 0.45, -7.9).mul(stand).mul(sized(4.6, 1.0, 1.7))))
+    backdrop.push(e.objeto(pane, sky_hi, place(-1.9, 2.15, -7.9).mul(stand).mul(sized(4.6, 1.0, 1.7))))
+    for i in 0..9 {
+        let q = i.to_f32()
+        backdrop.push(e.objeto(ball, if i % 3 == 0 { tree2 } else { tree }, place(-4.0 + 0.55 * q + 0.3 * hash(q), -0.55 + 0.55 * hash(q + 0.2), -7.85).mul(sized(0.42 + 0.3 * hash(q + 0.4), 0.45 + 0.35 * hash(q + 0.6), 0.02))))
+    }
+    for x in [-4.25f32, -1.9, 0.45] { backdrop.push(e.objeto(block, frame, place(x, 1.3, -7.6).mul(sized(0.20, 4.4, 0.1)))) }
+    for y in [-0.45f32, 1.3, 3.05] { backdrop.push(e.objeto(block, frame, place(-1.9, y, -7.6).mul(sized(4.9, 0.17, 0.1)))) }
+    let glint = e.material(motor.Material { base: math.Vec3.ZERO, emision: v3(7.0, 4.6, 1.9), farol: true })
+    let glint_b = e.material(motor.Material { base: math.Vec3.ZERO, emision: v3(3.0, 4.4, 4.2), farol: true })
+    for i in 0..22 {
+        let q = i.to_f32()
+        let x = 0.9 + 4.2 * hash(q + 0.11)
+        let y = -0.2 + 2.9 * hash(q + 0.53)
+        let r = 0.022 + 0.028 * hash(q + 0.77)
+        backdrop.push(e.objeto(tiny, if i % 4 == 0 { glint_b } else { glint }, place(x, y, -6.2 - 1.2 * hash(q + 0.9)).mul(sized(r, r, r))))
+    }
+    for o in backdrop { e.objetos[o].da_sombra = false }
+
+    // Panels: cool front fill that also makes the big catchlight, a small low one for the second glint
+    panel(mut e, v3(-0.42, 0.40, 0.81), 7.0, 2.3, v3(12.6, 12.0, 11.2))
+    panel(mut e, v3(0.46, 0.02, 0.88), 6.0, 0.95, v3(9.0, 9.0, 9.4))
+    // warm kicker from behind on the right: a golden edge on the marshmallow and the mug
+    panel(mut e, v3(0.86, 0.30, -0.42), 7.0, 1.6, v3(30.0, 15.0, 5.0))
+    panel(mut e, v3(0.75, 0.55, 0.37), 7.0, 4.0, v3(0.85, 0.80, 0.90))
+    // the low sun's hot edge on the rim, the handle and the shoulder
+    panel(mut e, v3(-0.76, 0.19, -0.64), 7.0, 1.9, v3(85.0, 38.0, 9.0))
+
+    // The mug
+    let body_m = e.malla(mug_body())
+    let foot_m = e.malla(mug_foot())
+    let handle_m = e.malla(mug_handle())
+    let cocoa_m = e.malla(cocoa())
+    let lid_mug = e.malla(lid(glaze_at(v3(0.0, 0.73, 0.64))))
+    let eye_ball = e.malla(sclera_mesh(0.60))
+    let iris_mug = e.malla(iris_mesh(v3(0.17, 0.058, 0.008), v3(0.80, 0.37, 0.045), 0.305, 0.462))
+    let lash_m = e.malla(lash())
+    let lip_m = e.malla(lip())
+    let brow_p: Vec<math.Vec3> = [v3(-1.0 + i.to_f32() / 12.0, -0.34 * std.f32.pow(i.to_f32() / 12.0 - 1.0, 2.0), 0.0) for i in 0..=24]
+    let brow_m = e.malla(motor.formas.tubo(brow_p, 12, { u => 0.06 + 0.10 * std.f32.sin(PI * u) }))
+    let brow_mat = e.material(motor.Material { base: v3(0.30, 0.13, 0.040), rugosidad: 0.4, barniz: 0.6 })
+
+    // The marshmallow
+    let mallow_m = e.malla(mallow_body())
+    let lid_mal = e.malla(lid(MALLOW_COLOR))
+    let ball_mal = e.malla(sclera_mesh(0.68))
+    let iris_mal = e.malla(iris_mesh(v3(0.10, 0.036, 0.012), v3(0.56, 0.24, 0.055), 0.325, 0.505))
+
+    let crown_m = e.malla(crown())
+    let drop_m = e.malla(motor.formas.torno(motor.formas.curva([xy(0.0, -1.0), xy(0.70, -0.72), xy(1.0, -0.15), xy(0.80, 0.45), xy(0.32, 1.10), xy(0.0, 1.55)], 8), 24))
+    let r = Cast {
+        body: e.objeto(body_m, glaze, id)
+        foot: e.objeto(foot_m, clay, id)
+        handle: e.objeto(handle_m, glaze, id)
+        cocoa: e.objeto(cocoa_m, liquid, id)
+        mug_l: make_eye(mut e, eye_ball, iris_mug, lid_mug, lash_m, sclera, iris_mat, glaze, lash_mat)
+        mug_r: make_eye(mut e, eye_ball, iris_mug, lid_mug, lash_m, sclera, iris_mat, glaze, lash_mat)
+        mouth: e.objeto(lip_m, mouth_mat, id)
+        brow_l: e.objeto(brow_m, brow_mat, id)
+        brow_r: e.objeto(brow_m, brow_mat, id)
+        mallow: e.objeto(mallow_m, puff, id)
+        mallow_l: make_eye(mut e, ball_mal, iris_mal, lid_mal, lash_m, sclera, iris_mat, mallow_skin, lash_mat)
+        mallow_r: make_eye(mut e, ball_mal, iris_mal, lid_mal, lash_m, sclera, iris_mat, mallow_skin, lash_mat)
+        mallow_mouth: e.objeto(lip_m, mouth_mat, id)
+        shut_l: e.objeto(lip_m, lash_mat, id)
+        shut_r: e.objeto(lip_m, lash_mat, id)
+        mallow_shut_l: e.objeto(lip_m, lash_mat, id)
+        mallow_shut_r: e.objeto(lip_m, lash_mat, id)
+        crown: e.objeto(crown_m, liquid, id)
+        drops: e.objetos.len()
+        bubbles: e.objetos.len() + DROPS
+    }
+    for _i in 0..DROPS { let _ = e.objeto(drop_m, drop, id) }
+    for _i in 0..BUBBLES { let _ = e.objeto(tiny, foam, id) }
+    e.objetos[r.cocoa].huesos = [id for _i in 0..16]
+    e.objetos[r.mouth].huesos = [id for _i in 0..16]
+    e.objetos[r.mallow_mouth].huesos = [id for _i in 0..16]
+    for o in [r.shut_l, r.shut_r, r.mallow_shut_l, r.mallow_shut_r] { e.objetos[o].huesos = [id for _i in 0..16] }
+    e.objetos[r.body].pesos_formas = [0.0, 0.0]
+    e.objetos[r.mallow].pesos_formas = [0.0, 0.0]
+    r
+}
+
+// ---------------------------------------------------------------------------------------------
+// Acting
+
+const MUG_HOME: math.Vec3 = math.Vec3 { x: -0.22, y: 0.022, z: -0.08 }
+
+/// Mug squash: a sleeping breath, a little start on waking, and the spring after the splash.
+fn mug_stretch(t: f32) -> f32 {
+    let asleep = anim.pista([key(1.9, 1.0), key(2.5, 0.0)], t)
+    let breath = 0.013 * asleep * std.f32.sin(2.0 * PI * 0.62 * t - 1.2)
+    let start = anim.pista([key(0.0, 0.0), key(2.50, 0.0), key(2.60, -0.030), key_step(2.74, 0.042, .Sale), key(2.95, -0.006), key(3.10, 0.0)], t)
+    let dt = t - PLOP
+    let spring = if dt <= 0.0 { 0.0 } else { -0.13 * std.f32.exp(-4.6 * dt) * std.f32.sin(2.0 * PI * 2.5 * dt) }
+    let cheer = anim.pista([key(5.10, 0.0), key(5.25, -0.012), key(5.40, 0.016), key(5.56, -0.008), key(5.75, 0.0)], t)
+    1.0 + breath + start + spring + cheer
+}
+
+/// Base transform of the mug; everything on it hangs from this.
+fn mug_at(t: f32) -> math.Transform {
+    let s = mug_stretch(t)
+    let g = 1.0 / std.f32.sqrt(s)
+    let tilt = anim.pista([key(0.0, -0.035), key(1.9, -0.035), key(2.55, -0.01), key(2.9, -0.045), key(3.4, -0.01), key(4.3, 0.0)], t)
+    let dt = t - PLOP
+    let rock = if dt <= 0.0 { 0.0 } else { 0.035 * std.f32.exp(-3.5 * dt) * std.f32.sin(2.0 * PI * 2.2 * dt) }
+    let yaw = anim.pista([key(0.0, 0.07), key(2.45, 0.07), key(2.95, 0.20), key(3.4, 0.16), key(3.8, 0.12), key(4.6, 0.05), key(5.0, 0.0)], t)
+    place_at(MUG_HOME).mul(turn_z(tilt + rock)).mul(turn_y(yaw)).mul(sized(g, s, g))
+}
+
+@derive(Copy)
+struct Puff {
+    p: math.Vec3
+    stretch: f32
+    lean: f32
+    nod: f32
+    yaw: f32
+}
+
+/// Where the marshmallow is and how it is deformed. `p` is the center of its base.
+fn mallow_state(t: f32) -> Puff {
+    let landing = v3(0.86, 0.022, 0.50)
+    let mid = v3(1.46, 0.022, 0.55)
+    let far = v3(2.45, 0.022, 0.55)
+    let p = landing
+    let lean: f32 = 0.0
+    let nod: f32 = 0.0
+    let yaw: f32 = -0.12
+    let st = anim.pista([
+        key(0.0, 1.0), key(0.28, 1.0), key(0.43, 0.74), key_step(0.52, 1.22, .Sale), key(0.68, 1.04), key(0.85, 1.13), key_step(0.91, 0.68, .Sale), key(1.02, 1.08), key(1.09, 0.76), key_step(1.18, 1.22, .Sale), key(1.33, 1.03), key(1.47, 1.12), key_step(1.53, 0.66, .Sale), key(1.66, 1.12), key(1.78, 0.93), key(1.90, 1.04), key(2.02, 1.0)
+        key(2.58, 1.0), key(2.70, 0.95), key(2.84, 1.03), key(2.98, 1.0), key(3.42, 1.0), key(3.66, 0.72), key(3.72, 0.71), key_step(3.82, 1.30, .Sale), key(4.04, 1.02), key(4.25, 1.16), key_step(PLOP + 0.04, 0.78, .Sale), key(PLOP + 0.20, 1.06), key(4.72, 0.92), key(4.86, 1.07), key(5.02, 0.97), key(5.14, 1.0), key(5.25, 0.95), key(5.37, 1.04), key(5.50, 0.96), key(5.62, 1.02), key(5.75, 1.0)
+    ], t)
+    if t < 0.458 {
+        p = far
+        lean = 0.10 * std.f32.smoothstep(0.28, 0.45, t)
+    } else if t < 0.875 {
+        let u = (t - 0.458) / 0.417
+        p = far.lerp(mid, u)
+        p.y += 0.52 * 4.0 * u * (1.0 - u)
+        lean = 0.20 * std.f32.cos(PI * u)
+        yaw = -0.45
+    } else if t < 1.125 {
+        p = mid
+        lean = anim.pista([key(0.875, -0.18), key(1.0, 0.04), key(1.12, 0.12)], t)
+        yaw = -0.40
+    } else if t < 1.5 {
+        let u = (t - 1.125) / 0.375
+        p = mid.lerp(landing, u)
+        p.y += 0.40 * 4.0 * u * (1.0 - u)
+        lean = 0.17 * std.f32.cos(PI * u)
+        yaw = -0.32
+    } else if t < 3.77 {
+        lean = anim.pista([key(1.5, -0.17), key(1.68, 0.07), key(1.85, -0.02), key(2.0, -0.05), key(3.42, -0.05), key(3.68, -0.11)], t)
+        nod = anim.pista([key(1.70, 0.0), key(1.84, 0.05), key(2.08, -0.13), key(3.42, -0.11), key(3.70, -0.06)], t)
+        yaw = anim.pista([key(1.5, -0.20), key(1.75, -0.20), key(2.05, -0.55), key(3.42, -0.52), key(3.72, -0.30)], t)
+    } else if t < PLOP {
+        let u = (t - 3.77) / (PLOP - 3.77)
+        let goal = v3(MUG_HOME.x + 0.02, 0.90, MUG_HOME.z + 0.04)
+        let h = std.f32.pow(u, 1.8)
+        p = v3(std.f32.lerp(landing.x, goal.x, h), std.f32.lerp(landing.y, goal.y, u) + 1.06 * 4.0 * u * (1.0 - u), std.f32.lerp(landing.z, goal.z, h))
+        lean = anim.pista([key(3.77, -0.10), key(4.0, 0.34), key(PLOP, 0.06)], t)
+        yaw = -0.30 * (1.0 - u)
+        nod = 0.12 * std.f32.sin(PI * u)
+    } else {
+        let dt = t - PLOP
+        // plunges, then floats back up with a damped bob
+        let y = anim.pista([key(PLOP, 0.90), key_step(PLOP + 0.11, 0.47, .Sale), key(PLOP + 0.19, 0.47), key_step(PLOP + 0.43, 1.175, .Sale), key(PLOP + 0.63, 1.045), key(PLOP + 0.86, 1.100), key(PLOP + 1.1, 1.085)], t)
+        let m = mug_at(t)
+        let local = v3(0.03, (y - MUG_HOME.y) + 0.010 * std.f32.sin(dt * 7.5) * std.f32.exp(-dt), 0.07)
+        p = m.transform_point3(local)
+        lean = 0.10 * std.f32.exp(-2.6 * dt) * std.f32.sin(2.0 * PI * 1.7 * dt)
+        nod = anim.pista([key(PLOP, 0.0), key(4.66, 0.0), key(4.90, 0.20), key(5.02, 0.16), key(5.22, 0.02)], t)
+        yaw = anim.pista([key(PLOP, 0.0), key(4.8, -0.10), key(5.2, 0.0)], t)
+    }
+    let idle = 0.010 * std.f32.sin(2.0 * PI * 0.9 * t) * std.f32.smoothstep(1.9, 2.3, t) * std.f32.smoothstep(3.5, 3.3, t)
+    Puff { p, stretch: st + idle, lean, nod, yaw }
+}
+
+fn mallow_at(t: f32) -> math.Transform {
+    let s = mallow_state(t)
+    let g = 1.0 / std.f32.sqrt(s.stretch)
+    // in the air it turns about its middle, on the ground about its base
+    let pivot = if (t > 0.45 && t < 0.88) || (t > 1.12 && t < 1.5) || (t > 3.77 && t < PLOP) { MALLOW_H * 0.5 } else { 0.0 }
+    place_at(s.p).mul(place(0.0, pivot, 0.0)).mul(turn_z(s.lean)).mul(turn_x(s.nod)).mul(turn_y(s.yaw)).mul(sized(g, s.stretch, g)).mul(place(0.0, -pivot, 0.0))
+}
+
+@derive(Copy)
+struct Lids {
+    /// 0 open, 1 shut.
+    shut: f32
+    /// How far the upper lid is raised when open, in radians.
+    open: f32
+    /// 0 relaxed lower lid, 1 raised into a smile.
+    smile: f32
+    tilt: f32
+}
+
+/// How far the socket has closed over an eye that is `shut` this much: only once the lids have met.
+fn closing(shut: f32) -> f32 { std.f32.smoothstep(0.58, 0.94, shut) }
+
+/// A blink at each of `frames`, as a continuous curve for [`snap`] to step: shut from the frame before to the
+/// frame after.
+fn quick_blink(frames: [f32], t: f32) -> f32 {
+    let c: f32 = 0.0
+    for f in frames {
+        let d = t * 24.0 - f
+        let v = if d < -0.5 { std.f32.smoothstep(-2.5, -0.5, d) } else { std.f32.smoothstep(3.5, 0.5, d) }
+        c = std.f32.max(c, v)
+    }
+    c
+}
+
+/// Steps a shut curve so that a drawn lid is only ever shut or nearly open, as in a classic snap blink.
+///
+/// The value is chosen once per film frame, from the curve across that frame's half-open shutter, so a lid
+/// never moves while the shutter is open and the jump falls between two frames. A frame the curve leaves at
+/// least 80% open, or fully closed, keeps its own values; any other becomes shut, or `ajar`.
+fn snap(curve: f32 -> f32, ajar: f32, t: f32) -> f32 {
+    let frame = std.f32.floor(t * 24.0 + 0.25)
+    let a = curve(frame / 24.0)
+    let m = curve((frame + 0.25) / 24.0)
+    let b = curve((frame + 0.5) / 24.0)
+    if std.f32.max(std.f32.max(a, m), b) <= AJAR { return curve(t) }
+    if std.f32.min(std.f32.min(a, m), b) >= 0.94 || m >= 0.5 { return 1.0 }
+    ajar
+}
+
+/// The shut value that leaves the upper lid 80% open.
+const AJAR: f32 = 0.12
+
+/// Whether the frame holding `t` is one of the three a blink at any of `frames` keeps shut.
+fn blink_held(frames: [f32], t: f32) -> bool {
+    let frame = std.f32.floor(t * 24.0 + 0.25)
+    for f in frames { if std.f32.abs(frame - f) < 1.5 { return true } }
+    false
+}
+
+/// The frames on which the mug and the marshmallow blink.
+const MUG_BLINKS: [f32; 4] = [69.0, 86.0, 128.0, 135.0]
+const MALLOW_BLINKS: [f32; 7] = [22.0, 37.0, 48.0, 70.0, 82.0, 128.0, 135.0]
+
+/// Draws the line of a shut eye on the smooth face, around azimuth `a0` and height `y`: `curve` 1 is a
+/// sleeping arc, -1 a happy one. While the eye is open the line waits just under the skin.
+fn shut_line(mut e: motor.Escena, obj: u64, at: math.Transform, surf: math.Vec3 -> math.Vec3, norm: math.Vec2 -> math.Vec3, a0: f32, y: f32, half: f32, rad: f32, curve: f32, thick: f32, shut: f32) {
+    let off = std.f32.lerp(-0.06, 0.004, std.f32.smoothstep(0.72, 0.93, shut))
+    e.objetos[obj].t = at
+    e.objetos[obj].huesos = lip_bones({ q => surf(v3(q.x + a0, q.y, off)) }, { q => norm(xy(q.x + a0, q.y)) }, y, half, rad, curve, thick, 0.0)
+}
+
+/// Places one eye: `seat` is its socket frame (+Z out of the face) and `target` is in world space.
+fn pose_eye(mut e: motor.Escena, eye: Eye, seat: math.Transform, middle: math.Vec3, yaw: f32, radius: f32, open_r: f32, target: math.Vec3, lids: Lids, side: f32, dx: f32, dy: f32) {
+    let frame = seat.mul(sized(1.0, OVAL, 1.0))
+    // near-parallel eyes: each aims at the target shifted by its own offset from the middle of the face
+    let aim = target.add(seat.transform_point3(math.Vec3.ZERO).sub(middle).scale(0.82))
+    let dir = frame.inverse().transform_point3(aim).normalize_or_zero()
+    let gx = std.f32.clamp(std.f32.atan2(dir.x, std.f32.max(dir.z, 0.1)) + dx, -0.20, 0.20)
+    let gy = std.f32.clamp(std.f32.atan2(dir.y, std.f32.sqrt(dir.x * dir.x + dir.z * dir.z)) + dy, -0.15, 0.19)
+    let look = turn_y(gx).mul(turn_x(-gy))
+    let c = std.f32.clamp(lids.shut, 0.0, 1.0)
+    // a shut eye sinks under the skin as the socket closes over it
+    let sink = if radius > 0.2 { 0.100f32 } else { 0.072f32 }
+    let frame = place_at(seat.transform_vector3(v3(0.0, 0.0, -sink * closing(c)))).mul(frame)
+    let _ = open_r
+    let size = math.Transform.from_scale(math.Vec3.splat(radius))
+    e.objetos[eye.ball].t = frame.mul(look).mul(size)
+    e.objetos[eye.iris].t = frame.mul(look).mul(size)
+    // the lids ride a little with the gaze; the lower one rests under the skin until a smile lifts it
+    let meet = std.f32.min(c / 0.6, 1.0)
+    let up = std.f32.lerp(-(lids.open + 0.30 * gy), 0.36, meet)
+    let rest = if radius > 0.2 { std.f32.lerp(0.76, 0.48, lids.smile) } else { std.f32.lerp(1.02, 0.66, lids.smile) }
+    let low = std.f32.lerp(rest - 0.12 * std.f32.min(gy, 0.0), 0.36, meet)
+    let roll = frame.mul(turn_y(-0.6 * yaw)).mul(turn_z(lids.tilt * side))
+    e.objetos[eye.up].t = roll.mul(turn_x(up)).mul(size)
+    e.objetos[eye.lash].t = roll.mul(turn_x(up)).mul(size)
+    e.objetos[eye.low].t = frame.mul(turn_y(-0.6 * yaw)).mul(turn_x(low)).mul(sized(radius * 1.001, -radius * 1.001, radius * 1.001))
+}
+
+/// Lays the sixteen-bone lip on a face. `curve` bends it into a smile (1) or a frown (-1).
+fn lip_bones(surf: math.Vec2 -> math.Vec3, norm: math.Vec2 -> math.Vec3, y: f32, half: f32, rad: f32, curve: f32, thick: f32, gape: f32) -> Vec<math.Transform> {
+    let out: Vec<math.Transform> = []
+    for i in 0..16 {
+        let u = i.to_f32() / 7.5 - 1.0
+        let ang = u * half / rad
+        let h = y + curve * half * 0.55 * (u * u - 0.45) - gape * (1.0 - u * u) * 0.35
+        let p = surf(xy(ang, h))
+        let n = norm(xy(ang, h))
+        let slope = curve * half * 1.1 * u + gape * u * 0.7
+        let along = v3(std.f32.cos(ang), slope / half, -std.f32.sin(ang)).normalize_or_zero()
+        let upv = n.cross(along).normalize_or_zero()
+        let round = thick + gape * std.f32.sqrt(std.f32.max(1.0 - u * u, 0.0))
+        // each bone places its own slice: the tube's X is dropped and its round section is scaled here
+        out.push(math.Transform.from_cols(along.scale(half), upv.scale(round), n.scale(thick), p).mul(place(-u, 0.0, 0.0)))
+    }
+    out
+}
+
+fn pose(t: f32, r: Cast, mut e: motor.Escena) {
+    let mug_blinks = blink_held(MUG_BLINKS, t)
+    let mug = if mug_blinks { mug_at(t).mul(sized(1.006, 0.988, 1.006)) } else { mug_at(t) }
+    let outline = mug_profile()
+    let mallow_outline = mallow_profile()
+    let mallow = if blink_held(MALLOW_BLINKS, t) { mallow_at(t).mul(sized(1.010, 0.982, 1.010)) } else { mallow_at(t) }
+
+    e.objetos[r.body].t = mug
+    e.objetos[r.foot].t = mug
+    e.objetos[r.handle].t = mug.mul(turn_y(0.22))
+    e.objetos[r.cocoa].t = mug.mul(place(0.0, COCOA_Y, 0.0))
+
+    // Ripples after the plop, plus the faintest drift while it rests
+    let dt = t - PLOP
+    let bones: Vec<math.Transform> = []
+    for i in 0..16 {
+        let rr = i.to_f32() / 15.0 * COCOA_R
+        let h: f32 = 0.0
+        if dt > 0.0 {
+            // the plunge sends one ring out and the bob back up a second
+            for hit in [0.0f32, 0.27] {
+                let age = dt - hit
+                if age > 0.0 {
+                    let front = 0.20 + 0.42 * age
+                    h += 0.040 * std.f32.cos((rr - front) * 36.0) * bump(rr - front, 0.085) * std.f32.exp(-1.6 * age) * std.f32.smoothstep(COCOA_R, 0.46, rr)
+                }
+            }
+        }
+        bones.push(place(0.0, h, 0.0))
+    }
+    e.objetos[r.cocoa].huesos = bones
+
+    // Bubbles clinging to the rim of the foam
+    for i in 0..BUBBLES {
+        let q = i.to_f32()
+        let a = 2.39996323 * q + 0.4 * hash(q)
+        let rr = 0.405 + 0.095 * hash(q + 0.2)
+        let size = 0.008 + 0.022 * std.f32.pow(hash(q + 0.7), 2.0)
+        e.objetos[r.bubbles + i].t = mug.mul(place(rr * std.f32.sin(a), COCOA_Y + 0.012, rr * std.f32.cos(a))).mul(sized(size, size * 0.8, size))
+    }
+
+    // The crown: up and out in a third of a second, then gone under the table
+    let u = dt / 0.36
+    let rise_h = if u > 0.0 && u < 1.0 { 0.17 * std.f32.sin(PI * std.f32.pow(u, 0.7)) } else { 0.0 }
+    e.objetos[r.crown].t = if rise_h > 0.004 { mug.mul(place(0.02, COCOA_Y - 0.01, 0.04)).mul(sized(0.30 + 0.13 * u, rise_h, 0.30 + 0.13 * u)) } else { place(0.0, -4.0, -1.0) }
+
+    // Droplets
+    let hit = v3(MUG_HOME.x + 0.03, 1.08, MUG_HOME.z + 0.05)
+    for i in 0..DROPS {
+        let q = i.to_f32()
+        // thrown to the sides and the back, never across a face
+        let a = 0.95 + (2.0 * PI - 1.9) * ((q + 0.6 * hash(q)) / DROPS.to_f32())
+        let out = 0.45 + 0.55 * hash(q + 0.3)
+        let rise = 1.5 + 1.5 * hash(q + 0.6)
+        let age = dt - 0.02 * hash(q + 0.9)
+        let start = hit.add(v3(0.33 * std.f32.sin(a), 0.0, 0.33 * std.f32.cos(a)))
+        let vel = v3(out * std.f32.sin(a), rise, out * std.f32.cos(a))
+        let p = start.add(vel.scale(age)).add(v3(0.0, -6.2 * age * age, 0.0))
+        let v = vel.add(v3(0.0, -12.4 * age, 0.0))
+        let d = std.f32.sqrt((p.x - MUG_HOME.x) * (p.x - MUG_HOME.x) + (p.z - MUG_HOME.z) * (p.z - MUG_HOME.z))
+        // gone once it falls back into the cocoa or onto the table
+        let gone = age <= 0.0 || (v.y < 0.0 && d < 0.55 && p.y < 1.04) || p.y < 0.03
+        let size = (0.009 + 0.024 * std.f32.pow(hash(q + 0.15), 2.0)) * std.f32.smoothstep(0.36, 0.20, age)
+        let long = 1.0 + 0.30 * v.length()
+        // Spent droplets are parked under the table: hiding one partway through a shutter crashes the engine
+        e.objetos[r.drops + i].t = place_at(if gone { v3(0.0, -0.2, -1.0 - 0.1 * q) } else { p }).mul(math.Transform.from_rotation_translation(math.Quat.from_rotation_arc(math.Vec3.Y, v.normalize_or_zero()), math.Vec3.ZERO)).mul(sized(size / std.f32.sqrt(long), size * long, size / std.f32.sqrt(long)))
+    }
+
+    // Marshmallow
+    e.objetos[r.mallow].t = mallow
+    let mug_face = mug.transform_point3(v3(0.0, EYE_Y, 0.66))
+    let cam = shot_camera(t)
+
+    // Mug gaze: asleep, then down at the friend, up to follow the leap, and finally to the viewer
+    let follow = mallow.transform_point3(v3(0.0, 0.28, 0.1))
+    let to_cam = anim.pista([key(5.02, 0.0), key(5.16, 1.0)], t)
+    let up_look = mug.transform_point3(v3(0.10, 2.6, 1.4))
+    let after = anim.pista([key(4.36, 0.0), key(4.58, 1.0)], t)
+    let mug_target = follow.lerp(up_look, after).lerp(cam.ojo, to_cam)
+    // one eye and then the other; a waking eye is never held less than three quarters open
+    let shut_l = snap({ s => 1.0 - anim.pista([key(2.42, 0.0), key(2.50, 0.80), key(2.56, 0.82), key_step(2.64, 1.0, .Sale)], s) }, AJAR, t)
+    let shut_r = snap({ s => 1.0 - anim.pista([key(2.12, 0.0), key(2.20, 0.78), key(2.40, 0.80), key_step(2.50, 1.0, .Sale)], s) }, AJAR, t)
+    let blink = snap({ s => quick_blink(MUG_BLINKS, s) }, 0.0, t)
+    let wince = snap({ s => anim.pista([key(PLOP + 0.006, 0.0), key(PLOP + 0.040, 1.0), key(PLOP + 0.13, 1.0), key(PLOP + 0.21, 0.0)], s) }, 0.0, t)
+    let wide = anim.pista([key(2.35, 0.0), key(2.62, 1.0), key(2.86, 1.0), key(3.05, 0.2), key(3.75, 0.2), key(3.95, 0.8), key(4.3, 0.8), key(4.6, 0.3), key(5.0, 0.2), key(5.18, 0.8)], t)
+    let happy = anim.pista([key(2.82, 0.0), key(3.12, 0.55), key(3.45, 0.4), key(4.45, 0.2), key(4.75, 0.45), key(5.15, 0.55), key(5.75, 0.70)], t)
+    let micro_x = 0.010 * anim.vaiven(t * 3.0, 3)
+    let micro_y = 0.008 * anim.vaiven(t * 3.0, 4)
+    let eyes: [Eye; 2] = [r.mug_l, r.mug_r]
+    let mug_mid = mug.mul(mug_socket(-1.0)).transform_point3(math.Vec3.ZERO).lerp(mug.mul(mug_socket(1.0)).transform_point3(math.Vec3.ZERO), 0.5)
+    let shuts: [f32; 2] = [shut_l, shut_r]
+    let shut_objs: [u64; 2] = [r.shut_l, r.shut_r]
+    for i in 0..2 {
+        let side: f32 = if i == 0 { -1.0 } else { 1.0 }
+        let n = mug_normal(outline, std.f32.asin(EYE_X / 0.64) * side, EYE_Y)
+        let seat = mug.mul(mug_socket(side))
+        let shut = std.f32.max(std.f32.max(shuts[i], blink), wince)
+        let lids = Lids { shut, open: 0.62 + 0.10 * wide, smile: happy, tilt: -0.06 * wide }
+        e.objetos[r.body].pesos_formas[i] = closing(shut)
+        let curve = if t < 2.6 { 0.6f32 } else { -0.95f32 }
+        shut_line(mut e, shut_objs[i], mug, { q => mug_point(outline, q.x, q.y, q.z) }, { q => mug_normal(outline, q.x, q.y) }, std.f32.asin(EYE_X / 0.64) * side, EYE_Y - 0.012, 0.100, 0.64, curve, 0.0115, shut)
+        pose_eye(mut e, eyes[i], seat, mug_mid, socket_yaw(n), EYE_R, EYE_A, mug_target, lids, side, 0.020 * side + micro_x, micro_y - 0.022)
+    }
+
+    // Brows: rise with surprise, rest soft while asleep
+    let brows: [u64; 2] = [r.brow_l, r.brow_r]
+    let lift = anim.pista([key(2.05, 0.0), key(2.22, 0.012), key(2.45, 0.015), key_step(2.64, 0.075, .Sale), key(2.9, 0.07), key(3.2, 0.03), key(3.8, 0.055), key(4.3, 0.06), key(4.36, -0.01), key(4.6, 0.05), key(5.1, 0.035)], t)
+    for i in 0..2 {
+        let side: f32 = if i == 0 { -1.0 } else { 1.0 }
+        let y = EYE_Y + 0.205 + lift - (if mug_blinks { 0.022f32 } else { 0.0 }) + (if i == 1 { 0.012 * anim.pista([key(2.1, 0.0), key(2.3, 1.0), key(2.5, 0.0)], t) } else { 0.0 })
+        let a = std.f32.asin(EYE_X / 0.62) * side
+        let n = mug_normal(outline, a, y)
+        let p = mug_point(outline, a, y, 0.004)
+        e.objetos[brows[i]].t = mug.mul(place_at(p)).mul(turn_y(std.f32.atan2(n.x, n.z))).mul(turn_x(-std.f32.asin(n.y))).mul(turn_z(-0.06 * side)).mul(sized(0.072, 0.072, 0.040))
+    }
+
+    // Mug mouth: a sleepy little line, a surprised "o", then a wide smile
+    let curve = anim.pista([key(0.0, 0.55), key(2.3, 0.5), key(2.62, 0.0), key(2.88, 0.05), key(3.14, 1.05), key(3.7, 0.7), key(3.95, 0.2), key(4.3, 0.2), key(4.36, -0.2), key(4.6, 0.9), key(5.15, 1.1), key(5.8, 1.2)], t)
+    let half = anim.pista([key(0.0, 0.070), key(2.3, 0.065), key(2.62, 0.040), key(2.88, 0.042), key(3.14, 0.100), key(3.7, 0.085), key(3.95, 0.048), key(4.3, 0.048), key(4.36, 0.06), key(4.6, 0.095), key(5.15, 0.105)], t)
+    let gape = anim.pista([key(2.4, 0.0), key(2.64, 0.040), key(2.88, 0.038), key(3.14, 0.012), key(3.7, 0.004), key(3.95, 0.034), key(4.3, 0.036), key(4.38, 0.0), key(4.62, 0.022), key(5.15, 0.024), key(5.8, 0.030)], t)
+    let sleep_o = 0.004 * std.f32.max(std.f32.sin(2.0 * PI * 0.62 * t - 1.2), 0.0) * anim.pista([key(1.8, 1.0), key(2.2, 0.0)], t)
+    e.objetos[r.mouth].t = mug
+    e.objetos[r.mouth].huesos = lip_bones({ q => mug_point(outline, q.x, q.y, 0.004) }, { q => mug_normal(outline, q.x, q.y) }, EYE_Y - 0.170, half, 0.64, curve, 0.0125, gape + sleep_o)
+
+    // Marshmallow face
+    let gaze_up = anim.pista([key(1.72, 0.0), key(1.88, 1.0)], t)
+    let ahead = mallow.transform_point3(v3(-0.9, 0.32, 1.6))
+    let at_mug = anim.pista([key(3.38, 0.0), key(3.52, 1.0)], t)
+    let rim = mug.transform_point3(v3(0.0, 1.35, 0.2))
+    let target = ahead.lerp(mug_face, gaze_up).lerp(rim, at_mug)
+    let down = anim.pista([key(4.62, 0.0), key(4.78, 1.0)], t)
+    let cam_m = anim.pista([key(5.06, 0.0), key(5.20, 1.0)], t)
+    let below = mallow.transform_point3(v3(-0.25, -0.35, 1.0))
+    let mallow_target = if t < PLOP { target } else { mallow.transform_point3(v3(0.0, 0.4, 1.5)).lerp(below, down).lerp(cam.ojo, cam_m) }
+    let mallow_blink = snap({ s => quick_blink(MALLOW_BLINKS, s) }, 0.0, t)
+    // shut only while it goes under: it surfaces wide eyed
+    let squint = snap({ s => anim.pista([key(PLOP - 0.08, 0.0), key(PLOP, 1.0), key(PLOP + 0.12, 1.0), key(PLOP + 0.20, 0.0)], s) }, 0.0, t)
+    let mallow_wide = anim.pista([key(1.7, 0.2), key(2.0, 0.7), key(2.5, 1.0), key(3.2, 0.8), key(3.5, 1.0), key(4.4, 1.0), key(4.7, 1.0), key(5.1, 0.5)], t)
+    let mallow_happy = anim.pista([key(2.85, 0.0), key(3.15, 0.45), key(3.5, 0.15), key(4.9, 0.3), key(5.2, 0.45), key(5.8, 0.65)], t)
+    let mallow_eyes: [Eye; 2] = [r.mallow_l, r.mallow_r]
+    let mallow_mid = mallow.mul(mallow_socket(-1.0)).transform_point3(math.Vec3.ZERO).lerp(mallow.mul(mallow_socket(1.0)).transform_point3(math.Vec3.ZERO), 0.5)
+    let mallow_shut_objs: [u64; 2] = [r.mallow_shut_l, r.mallow_shut_r]
+    for i in 0..2 {
+        let side: f32 = if i == 0 { -1.0 } else { 1.0 }
+        let n = mallow_normal(mallow_outline, std.f32.asin(MALLOW_EYE_X / MALLOW_R) * side, MALLOW_EYE_Y)
+        let seat = mallow.mul(mallow_socket(side))
+        let shut = std.f32.max(mallow_blink, squint)
+        let lids = Lids { shut, open: 0.80 + 0.10 * mallow_wide, smile: mallow_happy, tilt: 0.0 }
+        e.objetos[r.mallow].pesos_formas[i] = closing(shut)
+        shut_line(mut e, mallow_shut_objs[i], mallow, { q => mallow_point(mallow_outline, q.x, q.y, q.z) }, { q => mallow_normal(mallow_outline, q.x, q.y) }, std.f32.asin(MALLOW_EYE_X / MALLOW_R) * side, MALLOW_EYE_Y - 0.006, 0.056, MALLOW_R, -0.95, 0.0068, shut)
+        pose_eye(mut e, mallow_eyes[i], seat, mallow_mid, socket_yaw(n), MALLOW_EYE_R, MALLOW_EYE_A, mallow_target, lids, side, 0.024 * side + 0.012 * anim.vaiven(t * 3.3, 7), -0.020 + 0.008 * anim.vaiven(t * 3.3, 8))
+    }
+    let mallow_curve = anim.pista([key(0.0, 0.9), key(1.85, 0.8), key(2.0, 0.2), key(2.4, 0.3), key(2.95, 1.2), key(3.5, 1.15), key(3.8, 0.9), key(4.0, 1.0), key(4.6, 0.6), key(5.2, 1.2)], t)
+    let mallow_half = anim.pista([key(0.0, 0.034), key(2.0, 0.020), key(2.4, 0.022), key(2.95, 0.040), key(3.5, 0.038), key(4.0, 0.038), key(4.6, 0.030), key(5.2, 0.044)], t)
+    let mallow_gape = anim.pista([key(0.0, 0.006), key(1.85, 0.006), key(2.0, 0.017), key(2.2, 0.004), key(2.95, 0.006), key(3.5, 0.011), key(3.8, 0.014), key(4.0, 0.024), key(4.3, 0.022), key(4.38, 0.002), key(4.9, 0.002), key(5.2, 0.010), key(5.8, 0.016)], t)
+    e.objetos[r.mallow_mouth].t = mallow
+    e.objetos[r.mallow_mouth].huesos = lip_bones({ q => mallow_point(mallow_outline, q.x, q.y, 0.002) }, { q => mallow_normal(mallow_outline, q.x, q.y) }, MALLOW_EYE_Y - 0.108, mallow_half * 1.15, MALLOW_R, mallow_curve, 0.0060, mallow_gape)
+    steam(t, mut e)
+    e.camara = cam
+    e.revelado = motor.Revelado { exposicion: 0.06, contraste: 1.17, saturacion: 1.08, resplandor: 0.105, vineta: 0.28, grano: 0.0, fundido: 1.0 }
+}
+
+/// Wisps of steam: short-lived puffs on fixed phases, so that the loop never pops.
+fn steam(t: f32, mut e: motor.Escena) {
+    let out: Vec<motor.Humo> = []
+    let calm = anim.pista([key(PLOP - 0.3, 1.0), key(PLOP, 0.0), key(4.9, 0.0), key(5.5, 0.7)], t)
+    for i in 0..PUFFS {
+        let q = i.to_f32()
+        let life: f32 = 2.2
+        let age = (t + life * q / PUFFS.to_f32()) % life
+        let u = age / life
+        let strand = if i % 2 == 0 { -1.0f32 } else { 1.0 }
+        let x = MUG_HOME.x - 0.02 + 0.14 * strand * (1.0 - u) + 0.11 * std.f32.sin(3.4 * age + 2.0 * strand - 1.3 * t) * u
+        let y = 1.10 + 0.95 * u
+        let z = MUG_HOME.z - 0.10 + 0.05 * std.f32.cos(2.7 * age + strand)
+        let w = 0.035 + 0.085 * u
+        let fade = std.f32.smoothstep(0.0, 0.2, u) * std.f32.smoothstep(1.0, 0.45, u)
+        out.push(motor.Humo { centro: v3(x, y, z), medio: v3(w, 0.085 + 0.08 * u, w), densidad: 9.0 * fade * calm, color: v3(1.0, 0.95, 0.86), adelante: 0.45, forma: .Bola, escala: 7.0, umbral: math.Vec2.new(0.30, 0.70), deriva: v3(0.0, -0.5 * t, 0.0), tiempo: t * 0.6 })
+    }
+    e.humos = out
+}
+
+fn shot_camera(t: f32) -> motor.Camara {
+    let drift = v3(anim.vaiven(t * 0.5, 31), anim.vaiven(t * 0.55, 32), 0.0).scale(0.007)
+    if t < CUT {
+        let u = anim.mezcla(.Suave, std.f32.clamp(t / 3.3, 0.0, 1.0)) * 0.7 + 0.3 * std.f32.clamp(t / 3.3, 0.0, 1.0)
+        let ojo = v3(0.55, 1.38, 5.15).lerp(v3(0.36, 1.24, 4.40), u).add(drift)
+        let mira = v3(0.22, 0.70, 0.0).lerp(v3(0.17, 0.66, 0.05), u)
+        return motor.Camara { ojo, mira, fov: 24.0, lente: 0.115, foco: ojo.distance(v3(0.05, 0.6, 0.52)), toma: 1 }
+    }
+    // wide enough for the arc, then closing in on the two faces
+    let u = anim.pista([key(CUT, 0.0), key(3.75, 0.06), key(4.30, 0.22), key(5.15, 0.93), key(6.0, 1.0)], t)
+    let ojo = v3(0.62, 2.55, 4.85).lerp(v3(0.10, 2.56, 3.80), u).add(drift)
+    // tilted down for the crouch, up with the leap, and settled on the two faces
+    let height = anim.pista([key(CUT, 0.74), key(3.74, 0.76), key(4.04, 1.27), key(4.36, 1.10), key(4.9, 0.88), key(6.0, 0.86)], t)
+    let mira = v3(anim.pista([key(CUT, 0.20), key(3.75, 0.18), key(4.4, -0.05), key(5.15, -0.19), key(6.0, -0.20)], t), height, 0.02)
+    let foco = anim.pista([key(CUT, ojo.distance(v3(0.3, 0.6, 0.45))), key(3.8, ojo.distance(v3(0.3, 0.8, 0.4))), key(4.3, ojo.distance(v3(-0.2, 1.0, 0.4))), key(5.0, ojo.distance(v3(-0.2, 1.0, 0.38)))], t)
+    motor.Camara { ojo, mira, fov: 25.0, lente: 0.090, foco, toma: 2 }
+}

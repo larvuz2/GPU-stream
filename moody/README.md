@@ -84,6 +84,11 @@ the simulation under Three.js, and publishes it as a page that runs in the
 person's browser ([`skills/blood`](skills/blood/SKILL.md); the compiler and kit
 its workspace holds are in [`addons/modal/blood`](../addons/modal/blood)).
 
+By name too, it makes a video written in that language: with Bloodshot in any
+style ([`skills/bloodshot`](skills/bloodshot/SKILL.md)), or with Retina, a path
+tracer, for 3D character and object films
+([`skills/retina`](skills/retina/SKILL.md)).
+
 ## Setting it up
 
 **What to configure.** Each part below says how; this is the whole list.
