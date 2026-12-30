@@ -19,9 +19,8 @@ docblock, which also lists what is not yet observed).
   - The owner's decisions: what a connected ad account costs a client, and whether connecting one asks for a plan.
     Pipeboard charges about $10 a month for each.
 - **Still to see on a real account:**
-  1. Connect one real Meta Ads and one real Google Ads account from a project. See where the person lands after
-     signing in, what each listing tool answers, and whether the partner key opens the MCP servers, and settle those
-     entries of the docblock.
+  1. Connect one real Google Ads account from a project, and see what its listing tool answers. See where the person
+     lands after signing in, on either platform. Settle those entries of the docblock.
   2. Read a campaign, and make one paused change through the approval card.
   3. Set an ads plan, ask for the ads specialist's report, and see that the figures it keeps are the platform's: the
      campaign, the span, and the unit are its word (`control/ads_plan.py`).
