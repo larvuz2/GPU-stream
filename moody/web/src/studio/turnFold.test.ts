@@ -157,7 +157,7 @@ test('the progress line counts down a step of known length and draws its bar', (
   expect(early.words === 'Generating a video' && early.time === 'about 8 min left', `${early.words} / ${early.time}`);
   expect(early.fraction !== null && Math.abs(early.fraction - 60 / 540) < 0.001, 'bar');
   const late = progressOf(items, started, begun + 700_000);
-  expect(late.time === 'taking longer than usual' && late.fraction === 0.96, late.time);
+  expect(late.time === 'longer than usual' && late.fraction === 0.96, late.time);
 });
 
 test('with no known length the progress line says the plan step, its share done, and how long the turn ran', () => {

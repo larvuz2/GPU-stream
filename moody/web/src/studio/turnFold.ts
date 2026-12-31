@@ -189,9 +189,9 @@ export function turnStarted(events: readonly StudioEvent[]): number | null {
  */
 function leftText(left: number): string {
   if (left <= 0) {
-    return 'taking longer than usual';
+    return 'longer than usual';
   }
-  return left < 60 ? 'less than a minute left' : `about ${String(Math.ceil(left / 60))} min left`;
+  return left < 60 ? 'under 1 min left' : `about ${String(Math.ceil(left / 60))} min left`;
 }
 
 /**

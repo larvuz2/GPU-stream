@@ -90,10 +90,10 @@ export function secondsLeft(deadline: number, now: number): number {
  *
  * @param what The answer that will be sent, in the person's words.
  * @param left The seconds left.
- * @returns Text such as `Using Cut to black in 42 s`.
+ * @returns Text such as `Using “Cut to black” in 42 s`.
  */
 export function countdownText(what: string, left: number): string {
-  return `Using ${what} in ${left} s`;
+  return `Using “${what}” in ${left} s`;
 }
 
 /**

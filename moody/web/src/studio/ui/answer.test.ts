@@ -110,7 +110,7 @@ check('a look locked in reads as its question and its parts, with no name of the
 
 check('the countdown’s live region is emptied between sayings', () => {
   const first = 60;
-  expect(countdownText('Cut to black', 42) === 'Using Cut to black in 42 s', 'the count names exactly what will be used');
+  expect(countdownText('Cut to black', 42) === 'Using “Cut to black” in 42 s', 'the count names exactly what will be used');
   expect(spokenText('the end card', first, first) === countdownText('the end card', first), 'the count is said as it starts');
   expect(spokenText('the end card', first - 5, first) === '', 'the said count does not stay beside the one on screen');
   expect(spokenText('the end card', SAY_AGAIN_SECONDS, first) === countdownText('the end card', SAY_AGAIN_SECONDS), 'the count is said again near the end');
