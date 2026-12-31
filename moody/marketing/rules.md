@@ -27,3 +27,9 @@ Source of truth: owner-supplied Moody-Brand-Guidelines.pdf v1.0 (December 2026),
 
 - Default to on (queue_approved=true, skip=false) for eligible videos, including new arrivals. This is queue approval, separate from authority to publish. Never grant release permission from a switch or broaden the fixed scope.
 - Check the newest @queue-skips at intake, before selection, before each send and before saving @release-queue. Exclude matches by ID or full hash and any row marked skip, skipped or queue_approved=false. Keep the row skipped with release_authorized=false. Never reset a skip on refresh; only explicit owner restoration after safety checks may undo it. If data is missing, inconsistent or changing, stop and reconcile first. Continue in order with the next eligible cut only within the regular schedule.
+
+## New Moody originals after #46 — everyday fun facts
+
+- “for next ones change stories! no more years! only things people le relate toand fun facts”
+- Replace historical stories and name/year openings with familiar everyday moments and a surprising, verified fun fact. No years in narration, visuals, captions, titles or post copy. Show the recognizable situation immediately; reveal the explanation through a playful visual payoff. Vary subjects and hooks.
+- Keep the existing three-hour originals schedule and release safeguards. Earlier batch scopes are closed. Do not restore held or rejected stories or retry previous posts.
