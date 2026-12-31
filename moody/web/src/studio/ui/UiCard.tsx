@@ -26,9 +26,10 @@
  * - **Locked**: the controls show what was locked in and take no change, and the card lists it.
  *
  * A card that asks nothing (`asksAnything`), such as a delivery shown beside the voices and
- * pictures made for it, is none of these: it is there to look at and play, so it has no label
- * above its title, which is its heading, and no foot at all, neither a button nor a line about
- * locking in, and never counts down.
+ * pictures made for it, is none of these: it is there to look at and play, so it is drawn as plain
+ * content, with no frame, state, header, or foot, its title a caption under it, and it never
+ * counts down. A card of many choices (a look, pick, or gallery) shows its first ones and "More"
+ * where it would be taller than about 60% of the screen (`TallFold.tsx`).
  *
  * A card that names a game's templates (`unreal_templates`) is drawn as the one instant pick it
  * reads as (`unrealTemplates.ts`), and keeps its own kind on the frame for the stylesheet.
@@ -46,8 +47,8 @@
  * the card holds the choice and takes no second one; while it cannot be answered, its choices
  * cannot be pressed.
  *
- * A card that carries `decide_seconds` and is the newest thing asked counts down to how it opened,
- * in a line directly above its lock-in button (`Countdown.tsx`), and at zero locks in the card's
+ * A card that carries `decide_seconds`, has one thing to choose besides free text, and is the newest thing asked counts down to how it opened,
+ * in a line directly above its lock-in button that names what it will send and offers to wait (`Countdown.tsx`), and at zero locks in the card's
  * starting state, as pressing the button on the untouched card would. A pointer down, a key, or the
  * focus moving anywhere in the card stops it for good, and so does typing in the composer.
  *
@@ -69,10 +70,17 @@ import { useSending } from './hooks';
 import { HtmlCard } from './HtmlCard';
 import { LockBar } from './LockBar';
 import { NodeView } from './NodeView';
+import { TallFold } from './TallFold';
 import type { Playing } from './oneSound';
-import { instantOf, readTree, type UiData, type UiMedia } from './tree';
+import { instantOf, readTree, walk, type UiData, type UiMedia } from './tree';
 import { cardOf } from './unrealTemplates';
 import './ui.css';
+
+/**
+ * The components whose cards of many choices fold where they are too tall (`TallFold.tsx`); a
+ * look, style, or showcase card is cut by the showcase itself (`fold` in `showcase/rows.ts`).
+ */
+const TALL_TYPES: ReadonlySet<string> = new Set(['gallery', 'pick']);
 
 /** Props of {@link UiCard}. */
 export interface UiCardProps {
@@ -137,9 +145,16 @@ export function UiCard({ ui: given, remember, locked, live, onSubmit, draft, onU
       setTouches((count) => count + 1);
     }
   };
+  // A card that asks nothing is content: its media and words, with no frame, header, or state.
+  const show = !asks && locked === null;
+  const heading = (
+    <h3 id={title} className="ui-card-title">
+      {ui.title}
+    </h3>
+  );
   return (
     <section
-      className="ai-card ui-card"
+      className={show ? 'ui-card ui-show' : 'ai-card ui-card'}
       onPointerDownCapture={touch}
       onKeyDownCapture={touch}
       onFocusCapture={touch}
@@ -148,12 +163,12 @@ export function UiCard({ ui: given, remember, locked, live, onSubmit, draft, onU
       data-locked={locked !== null}
       data-ui={ui.ui_id}
     >
-      <header className="ui-card-head">
-        {state === null ? null : <p className="ai-label">{state}</p>}
-        <h3 id={title} className="ui-card-title">
-          {ui.title}
-        </h3>
-      </header>
+      {show ? null : (
+        <header className="ui-card-head">
+          {state === null ? null : <p className="ai-label">{state}</p>}
+          {heading}
+        </header>
+      )}
       {ui.kind === 'html' ? (
         <HtmlCard ui={ui} locked={locked} live={live} onSubmit={onSubmit} />
       ) : (
@@ -169,6 +184,7 @@ export function UiCard({ ui: given, remember, locked, live, onSubmit, draft, onU
           decide={decide === undefined ? undefined : { ...decide, touches: decide.touches + touches }}
         />
       )}
+      {show ? heading : null}
     </section>
   );
 }
@@ -260,11 +276,23 @@ function ComponentsCard({ ui, remember, locked, live, onSubmit, draft, onUpload,
   // A card with no input asks nothing, so it has no button to press and nothing to count down to.
   const button = instant || inputs.size === 0 ? null : ui.submit;
   // The card goes ahead on how it opened only where that is an answer its button would send.
-  const ready = !frozen && button !== null && missing(root, inputs, start) === null;
+  // Only a simple card, with one thing to choose besides free text, goes ahead on its own.
+  const choices = [...inputs].filter(([, node]) => node.type !== 'field');
+  const ready = !frozen && button !== null && choices.length === 1 && missing(root, inputs, start) === null;
+  const going = summarize(root, inputs, start)
+    .filter((line) => choices.some(([id]) => id === line.id))
+    .map((line) => line.words)
+    .join(', ');
   return (
     <CardContext value={card}>
       <div className="ui-body">
-        <NodeView node={root} />
+        {walk(root).some((node) => TALL_TYPES.has(node.type)) ? (
+          <TallFold>
+            <NodeView node={root} />
+          </TallFold>
+        ) : (
+          <NodeView node={root} />
+        )}
       </div>
       <LockBar
         label={button}
@@ -285,6 +313,7 @@ function ComponentsCard({ ui, remember, locked, live, onSubmit, draft, onUpload,
           decide === undefined ? null : (
             <Countdown
               seconds={ui.decide_seconds ?? null}
+              what={going === '' ? 'the choice shown' : going}
               clock={{ ...decide, armed: decide.armed && live && ready && !sending && Object.keys(holds).length === 0 }}
               onDecide={() => {
                 send();

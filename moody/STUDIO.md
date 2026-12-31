@@ -14,7 +14,7 @@ The app is three panes, the layout of a coding agent's workspace:
 | Pane | Holds |
 | --- | --- |
 | Left sidebar | New project (an empty conversation, ready to type into), **Create** (the short list of things to start, which is `catalog.json`'s `shortcuts`: each starts a project of a discipline, with a format where it means one, and one that is not available yet shows what is coming instead), **Pinned** and **Recent** projects with search opened from the Recent row, the account (**Settings**, the balance, sign out; Settings is a dialog of tabs: Profile, Billing, Agent, Video editing, Connections, API keys) |
-| Center | The project's conversation with the agent: messages, tool activity, the agent's plan as a checklist under the turn's work, the agent's questions as choices, generated images and videos inline, a faint icon by each file the agent shows that downloads it, the composer |
+| Center | The project's conversation with the agent: messages, one progress line while the agent works (its steps, helpers, and plan behind it, and behind "Worked for" once it ends), the agent's questions as choices, generated images and videos inline, one menu by each file the agent shows that opens and downloads it, the composer |
 | Right pane | Modular panels the project shows as it needs them, each folded and unfolded by a quiet arrow: **Screen** (what the project is working on, always in view: the live stream of an engine while one is on it, else the piece itself, whatever it is, as the project was left or as the agent is making it; a click opens it in full), **Latest** (while an engine has the Screen, the newest version of the piece, to play, to open full screen, and to download, with the versions before it), **Environment** (the engines running, start and stop, **Connect GitHub**, and, for Unreal Engine listed as `byol` alone, **Connect Epic**), **Library** (the project's characters, environments, props, products, or whatever sections the project has) |
 
 The agent's words are GitHub Flavored Markdown, drawn as the things they describe
@@ -2394,6 +2394,10 @@ ui               {ui_id, title, kind: "components" | "html" | "unreal_templates"
                                             `genui.sendable_as_shown`) and that is not `public` and
                                             has no `approves`: the
                                             page counts down and, untouched, locks it in as it opened.
+                                            The page counts only a card with one thing to choose
+                                            besides free text, says what it will send, and offers
+                                            "Wait", which stops that card's clock for good in that
+                                            browser
                                             Nothing on the control plane answers on its own: with no
                                             page open, a question waits
 artifact         {name, title, path, url, tag, media: [{name, kind, url, thumb_url?}]}

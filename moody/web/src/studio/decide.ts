@@ -17,10 +17,15 @@
  * - A page never answers sooner than {@link LATE_SECONDS} after it first showed the question. One
  *   opened after the deadline (or just before it) counts down a fresh ten seconds, rather than
  *   answering at once for someone who has only just looked.
+ * - Only a simple question counts down: a question, or a card with one thing to choose besides
+ *   free text. A card with more to set waits for the person.
  * - Only the newest question or card of a turn that has ended counts down, and only while nothing
  *   answered it and nothing the person sent is on its way.
- * - Anything the person does with it (a pointer down, a key, focus moving inside it) or typing in
- *   the composer stops it for good, for that question; it then waits for them, saying so.
+ * - Anything the person does with it (a pointer down, a key, focus moving inside it), pressing
+ *   Wait, or typing in the composer stops it for good, for that question; it then waits for them,
+ *   saying so. The stop is kept in this browser, so a reload or another tab does not start it again.
+ *   Only the page acts on the count (the control plane sends nothing by itself), so a page on
+ *   another device that was open already still counts.
  * - At zero the page reads the log afresh and answers only if the question is still open: what it
  *   sends is exactly what pressing the recommended answer, or the untouched card's button, sends.
  *   Two pages open on the same session both reach zero at once; the fresh read keeps a page from
@@ -81,13 +86,14 @@ export function secondsLeft(deadline: number, now: number): number {
 }
 
 /**
- * Says the time left in words.
+ * Says exactly what will be used, and the time left.
  *
+ * @param what The answer that will be sent, in the person's words.
  * @param left The seconds left.
- * @returns Text such as `Going with the recommended in 42 s`.
+ * @returns Text such as `Using Cut to black in 42 s`.
  */
-export function countdownText(left: number): string {
-  return `Going with the recommended in ${left} s`;
+export function countdownText(what: string, left: number): string {
+  return `Using ${what} in ${left} s`;
 }
 
 /**
@@ -96,11 +102,12 @@ export function countdownText(left: number): string {
  * sentence stands for {@link SPOKEN_SECONDS} and the region is then emptied, which says nothing,
  * so the page never holds a count other than the one on screen.
  *
+ * @param what The answer that will be sent.
  * @param left The seconds left now.
  * @param first The seconds left when the count started on this page.
  * @returns The sentence the live region holds, or the empty string between sayings.
  */
-export function spokenText(left: number, first: number): string {
+export function spokenText(what: string, left: number, first: number): string {
   const said = left <= SAY_AGAIN_SECONDS && first > SAY_AGAIN_SECONDS ? SAY_AGAIN_SECONDS : first;
-  return said - left < SPOKEN_SECONDS ? countdownText(said) : '';
+  return said - left < SPOKEN_SECONDS ? countdownText(what, said) : '';
 }
