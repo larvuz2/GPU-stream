@@ -32,7 +32,8 @@ from agent import SPECS
 from agent_tools import TOOL_NAMES
 from api import create_app
 from github_client import read_state, sign_state, unseal
-from service import MAX_SOCIALS, Sessions
+from service import Sessions
+from service_socials import MAX_SOCIALS
 from test_api import (
     ALICE, CATALOG, SECRET, SITE, FakeLauncher, FakeStore, InlineJobs, answering, auth, config, events,
     message, new_project, reply, said, say, studio, tool_results, use,

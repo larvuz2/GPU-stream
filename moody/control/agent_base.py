@@ -39,7 +39,8 @@ if TYPE_CHECKING:
     from agent import Agent
 
 # Where a charge that failed, or a balance that could not be read, is told, at WARNING
-log = logging.getLogger(__name__)
+# The one logger of every module split from `agent.py`, under its name
+log = logging.getLogger("agent")
 # The status the machine's MCP client ends with where the editor's MCP server does not answer
 UNREAL_MCP_CLOSED = 3
 # Why a video asked for without a take is refused where the person asks first

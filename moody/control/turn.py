@@ -258,7 +258,7 @@ VIDEO_KEPT = {"message": "The rest of your free credits is kept for a glimpse of
 # What the page is shown, once a turn that goes on, of a call refused at a balance of nothing and of a cloud engine or
 # a video refused to an account without a plan or credits bought or granted (`service.Sessions.paid_for`), named in
 # `limit` so the page offers the way on (`agent.Agent.limited`); the second's words are also what a route refusing
-# the same answers (`service.PLAN_NEEDED`)
+# the same answers (`service_payments.PLAN_NEEDED`)
 CREDITS_NEEDED = {"message": "This step needs more credits.", "limit": "credits"}
 PLAN_STOPPED = {
     "message": "This step opens with a plan or with credits added to your account. What you have made is kept.",

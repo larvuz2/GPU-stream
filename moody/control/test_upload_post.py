@@ -28,7 +28,8 @@ from fastapi.testclient import TestClient
 import socials
 import uploadpost
 from api import create_app
-from service import MAX_SOCIALS, Sessions
+from service import Sessions
+from service_socials import MAX_SOCIALS
 from test_api import (
     CATALOG, SECRET, SITE, FakeLauncher, FakeStore, InlineJobs, answering, auth, config, events, message, new_project,
     reply, said, say, studio, tool_results, use,

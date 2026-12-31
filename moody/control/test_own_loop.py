@@ -52,7 +52,8 @@ from scripted_loop import REQUEST_COST, Reply, ScriptedLoop
 from scripted_provider import REPLY_MARK, ScriptedProvider, failing
 from scripted_provider import reply as scripted
 from github_client import unseal
-from service import CHATGPT_TOKENS, Sessions
+from service import Sessions
+from service_chatgpt import CHATGPT_TOKENS
 from test_models import NEWER, NEWER_USD, with_a_newer_claude
 from test_api import (
     all_at_once,

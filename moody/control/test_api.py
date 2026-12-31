@@ -148,6 +148,8 @@ import agent_services
 import agent_unreal
 import gates
 import service
+import service_chatgpt
+import service_payments
 import memory as memory_module
 import chatgpt_plan
 import guide_openai
@@ -157,7 +159,11 @@ from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, sea
 from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
 from test_models import NEWER, with_a_newer_claude
-from service import MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key, moody_capabilities, spending_item
+from service import (
+    MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Config, OwnCopy, Refused, Sessions, Store, Taken,
+    User, hash_key, moody_capabilities, spending_item,
+)
+from service_github import Clone
 from memory import MEMORIES_MOST, SKILLS_MOST
 import admin
 import billing
@@ -4447,7 +4453,7 @@ def test_a_checkout_naming_an_old_version_or_an_ended_promotion_is_refused_412_a
     promotion = promote(offering)
     for body in ({"plan": "lite", "version": 2}, {"plan": "lite", "promotion": None}, {"plan": "lite", "promotion": str(uuid.uuid4())}):
         refused = offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json=body)
-        assert refused.status_code == 412 and refused.json()["detail"] == service_module.OFFER_CHANGED, body
+        assert refused.status_code == 412 and refused.json()["detail"] == service_payments.OFFER_CHANGED, body
     offering.store.tables["promotions"][promotion]["ended_at"] = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
     offering.sessions.forget_offers()
     ended = offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite", "promotion": promotion})
@@ -5051,7 +5057,7 @@ def test_a_list_price_change_remakes_the_fixed_coupon_and_a_plan_at_or_under_its
     assert (months["plus"]["promotion"], months["plus"]["display_per_month_cents"], months["plus"]["compare_at"]) == (None, 10000, None)
     assert months["lite"]["promotion"]["prices"] == {"lite": 2000, "ultra": 20000}
     named = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "plus", "promotion": promotion})
-    assert named.status_code == 412 and named.json()["detail"] == service_module.OFFER_CHANGED
+    assert named.status_code == 412 and named.json()["detail"] == service_payments.OFFER_CHANGED
     plain = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "plus", "promotion": None})
     assert plain.status_code == 200 and "discounts[0][coupon]" not in list(offering.stripe.checkouts.values())[-1]["sent"]
     join(offering, "lite", token="bob-token", version=3, promotion=promotion)
@@ -8782,7 +8788,7 @@ def plan_row(studio: SimpleNamespace, user: User = ALICE) -> dict[str, Any]:
 def plan_tokens(studio: SimpleNamespace, user: User = ALICE) -> dict[str, str] | None:
     """The tokens a connection keeps, unsealed under their own purpose, or none."""
     sealed = plan_row(studio, user)["credentials_encrypted"]
-    return json.loads(unseal(SECRET, sealed, service_module.CHATGPT_TOKENS)) if sealed else None
+    return json.loads(unseal(SECRET, sealed, service_chatgpt.CHATGPT_TOKENS)) if sealed else None
 
 
 def plan_status(studio: SimpleNamespace, token: str = "alice-token") -> dict[str, Any]:
@@ -8884,7 +8890,7 @@ def test_each_refused_finish_stores_no_credentials(plan):
     started = plan.sessions.chatgpt_clock()
     plan.sessions.chatgpt_clock = lambda: started + chatgpt_plan.SIGN_IN_SECONDS + 5
     late = finish(pasted)
-    assert late.status_code == 400 and late.json()["detail"] == service_module.CHATGPT_START_AGAIN
+    assert late.status_code == 400 and late.json()["detail"] == service_chatgpt.CHATGPT_START_AGAIN
     plan.sessions.chatgpt_clock = time.time
     plan.chatgpt.reachable = False
     assert finish(plan.chatgpt.browse(sign_in(plan).json()["url"])).status_code == 502
@@ -13841,7 +13847,7 @@ def test_an_admins_margin_replaces_the_catalogs_default_for_the_next_charge(oper
     assert sessions.charge(ALICE.id, "images", 0.1) == 120 - 12.5, "the container that took the change charges at it at once"
     assert elsewhere.margin("images") == 40, "another goes on at what it read for a short while"
     later = time.monotonic() + MARGIN_SECONDS + 1
-    monkeypatch.setattr("service.time", SimpleNamespace(monotonic=lambda: later))
+    monkeypatch.setattr("service_payments.time", SimpleNamespace(monotonic=lambda: later))
     assert elsewhere.margin("images") == 25, "and charges at the admin's margin once that has passed"
     assert admin_get(client, "pricing")["items"][1]["percent"] == 25
 

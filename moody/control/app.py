@@ -120,6 +120,13 @@ DEFINITIONS = ("skills", "skills-upstream", "agents")
 COST_STUDY = HERE.parent / "catalog" / "fal_costs.json"
 MODULES = (
     "service.py",
+    # What `Sessions` is put together from (`service.py`)
+    "service_base.py",
+    "service_payments.py",
+    "service_chatgpt.py",
+    "service_github.py",
+    "service_socials.py",
+    "service_ads.py",
     "made_with.py",
     "account_secrets.py",
     "approval.py",

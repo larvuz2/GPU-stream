@@ -123,7 +123,8 @@ import offers
 import signup_source
 from fal_queue import OUTAGE_CATEGORIES
 from models import ANTHROPIC, ROLES, Models
-from service import FUNDED, Catalog, Refused, Sessions, Store, is_id
+from service import Catalog, Refused, Sessions, Store, is_id
+from service_payments import FUNDED
 from turn import STOPPED
 
 # The periods a report covers, in whole UTC days, today's included
@@ -1384,7 +1385,7 @@ class Reports:
         It is bounded here, before anything is written: an item the catalog
         names, and a percent from 0 to 100, kept to the hundredth the table
         holds. Every container of the control plane charges at it within
-        `service.MARGIN_SECONDS`.
+        `service_payments.MARGIN_SECONDS`.
 
         Raises:
             Refused: 404 for an item the catalog does not have, 400 for a percent outside 0 to 100.
