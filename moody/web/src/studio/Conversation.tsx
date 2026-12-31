@@ -1105,6 +1105,8 @@ interface TakeEntryProps {
   onLock: ConversationProps['onLock'];
   /** What the card asks the control plane, or `null`. */
   services: TakeServices | null;
+  /** The files the person is attaching to their next message. */
+  attachments: Attaching;
 }
 
 /**
@@ -1113,7 +1115,7 @@ interface TakeEntryProps {
  * @param props The component's props.
  * @returns The card.
  */
-function TakeEntry({ ui, remember, locked, live, again, onLock, services }: TakeEntryProps) {
+function TakeEntry({ ui, remember, locked, live, again, onLock, services, attachments }: TakeEntryProps) {
   const [error, setError] = useState<unknown>(null);
   return (
     <TakeServicesContext value={services}>
@@ -1123,9 +1125,10 @@ function TakeEntry({ ui, remember, locked, live, again, onLock, services }: Take
         locked={locked}
         live={live}
         again={again}
-        onSubmit={(value) => {
+        attachments={attachments}
+        onSubmit={(value, attached) => {
           setError(null);
-          onLock(ui, value).catch((failure: unknown) => {
+          onLock(ui, value, attached).catch((failure: unknown) => {
             setError(failure);
           });
         }}
@@ -1397,6 +1400,7 @@ function Entry({
               again={locked !== null && canSend && !data.running && data.pending === null}
               onLock={onLock}
               services={takeServices ?? null}
+              attachments={attachments}
             />
           </AgentRow>
         );
@@ -1518,6 +1522,7 @@ function Entry({
                   again={standing.locked !== null && canSend && !data.running && data.pending === null}
                   onLock={onLock}
                   services={takeServices ?? null}
+                  attachments={attachments}
                 />
               )
             }

@@ -722,3 +722,49 @@
     resize: vertical;
   }
 }
+
+/* The folded card: the look in one row, then what is seen, each a line or two. */
+.take-look-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+
+.take-look-picture {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+.take-look-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.take-lines {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.take-lines li {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.take-when {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}

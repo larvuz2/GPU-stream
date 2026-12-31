@@ -39,6 +39,7 @@ import {
   type FastFirst,
   type ShownTake,
   type TakeFields,
+  type TakeLook,
   type TakePreview,
   type TakeStanding,
   type TurnId,
@@ -48,6 +49,7 @@ import {
 import { SECOND, type Scheduled, type Script } from "./demoKit";
 import {
   answerWords,
+  choiceWords,
   fieldsOf,
   paragraphOf,
   readAnswer,
@@ -745,12 +747,14 @@ export function firstShotCard(uiId: string, library: readonly Asset[]): UiData {
  * @param uiId The card's identifier.
  * @param takes The takes.
  * @param library The project's library.
+ * @param look The look the takes are written in: the one recommended, or one picked on the card before.
  * @returns The card.
  */
 function takeCard(
   uiId: string,
   takes: readonly TakeFields[],
   library: readonly Asset[],
+  look: TakeLook = { id: "mf-hyperreal", name: "Hyper-realistic", source: "recommended", scene: "person" },
 ): UiData {
   const tags = [
     ...new Set(
@@ -783,6 +787,7 @@ function takeCard(
     standing: STANDING,
     roles: ROLES,
     aspects: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+    look,
     submit: "Generate",
     waits: true,
     media,
@@ -920,7 +925,12 @@ export function takeReply(
           event: {
             turn_id: turn,
             kind: "text",
-            data: { text: `Revised: ${answer.note} Here it is again.` },
+            data: {
+              text:
+                answer.look === null
+                  ? `Revised: ${answer.note} Here it is again.`
+                  : `Written again as ${choiceWords(answer.look)}. Here it is.`,
+            },
           },
         },
         {
@@ -928,7 +938,19 @@ export function takeReply(
           event: {
             turn_id: turn,
             kind: "ui",
-            data: takeCard(`${answered.ui_id}-r`, takes, library),
+            data: takeCard(
+              `${answered.ui_id}-r`,
+              takes,
+              library,
+              answer.look === null
+                ? answered.look
+                : {
+                    id: "id" in answer.look ? answer.look.id : "",
+                    name: "own" in answer.look ? answer.look.own : answer.look.name,
+                    source: "words",
+                    scene: "person",
+                  },
+            ),
           },
         },
         {
