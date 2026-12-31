@@ -149,9 +149,8 @@ named here.
 
 ## The opening
 
-- **The person has their say three times**: the look, the film on one card (its story, its key
-  picture, and its faces), and the take on its card (in short shots,
-  every clip on one card). Everything else is shown as it lands, and nothing waits.
+- **The person has their say twice**: the film on one card (its story, its key picture, its
+  faces, and its look), and the take on its card (in short shots, every clip on one card). Everything else is shown as it lands, and nothing waits.
 - **The art style is the one chosen**: on the film card, in the person's words, as the project's
   video style, by a picture they posted, or, on the direct route, by you. The style `mf-photoreal`
   is photoreal because it says so. It is kept as `@style` and written once as the look line
