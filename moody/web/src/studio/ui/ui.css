@@ -72,8 +72,8 @@
 
   /* A card of many choices taller than about 60% of the screen shows its first ones. */
   .ui-tall:not([data-open]) {
-    max-height: max(16rem, calc(60vh - 9rem));
-    max-height: max(16rem, calc(60dvh - 9rem));
+    max-height: max(14rem, calc(60vh - 15rem));
+    max-height: max(14rem, calc(60dvh - 15rem));
     overflow: clip;
   }
 
