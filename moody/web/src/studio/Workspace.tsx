@@ -145,6 +145,7 @@ import {
   type Reveal,
 } from './transcript';
 import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
+import type { PageShareCalls } from './pageShare';
 import type { WebLinkCalls } from './webLink';
 import { useBrowserEngines } from './useBrowserEngine';
 import { useGameEngine, type GameView } from './useGameEngine';
@@ -377,6 +378,15 @@ export function Workspace(props: WorkspaceProps) {
       publish: () => connected(client).publishWeb(projectId),
       share: () => connected(client).shareGame(projectId),
       stop: () => connected(client).stopSharingGame(projectId),
+    }),
+    [client, projectId],
+  );
+  // And for who may open the project's published pages.
+  const pageShareCalls = useMemo<PageShareCalls>(
+    () => ({
+      read: (name) => connected(client).readPageShare(projectId, name),
+      share: (name) => connected(client).sharePage(projectId, name),
+      stop: (name) => connected(client).stopSharingPage(projectId, name),
     }),
     [client, projectId],
   );
@@ -1208,6 +1218,7 @@ export function Workspace(props: WorkspaceProps) {
           {viewed === undefined || viewing === null ? null : (
             <ArtifactViewer
               version={viewed}
+              shareCalls={pageShareCalls}
               expanded={expanded}
               tabAddress={
                 pageInAddress(window.location.href, project.id) === viewing.name

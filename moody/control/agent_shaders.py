@@ -15,7 +15,7 @@ import shader_inputs
 import shaders
 from service import LIBRARY_BUCKET, MEGABYTE, Refused
 from agent_base import ARTIFACT_MARK, Result, readable_size, sounds_of
-from agent_tools import ARTIFACT_BYTES
+from agent_tools import ARTIFACT_BYTES, public_words
 
 if TYPE_CHECKING:
     from typing import Any
@@ -135,7 +135,7 @@ class ShaderTools:
         addresses = {item["tag"]: (f"moody-media://{item['name']}", "sound" if item["kind"] == "audio" else "video" if item["kind"] == "video" else "picture")
                      for item in media}
         page = shaders.player_page(checked, " ".join(str(title).split()), first, addresses, inputs.analysis)
-        title, name, tag, created = self.published_page(turn, str(title), page, name, media)
+        title, name, tag, created, link = self.published_page(turn, str(title), page, name, media)
         answer |= {
             "shown" if created else "updated": title,
             "name": name,
@@ -143,6 +143,7 @@ class ShaderTools:
             "note": "The person sees a card for it in the conversation, and it runs live beside the chat. Say in a line what "
             "it is and what to watch for; do not paste its code. Offer a still or a clip of it (shader.render "
             "with this name). To change it, check it again with show and this name.",
+            **public_words(link),
         }
         blocks: list[dict[str, Any]] = [{"type": "text", "text": drawn}]
         if first is not None:

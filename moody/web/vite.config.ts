@@ -22,14 +22,14 @@
  * Each public page's script is an entry of its own, as is the studio (`app/index.html`), so a
  * visitor to the site downloads none of the studio, and no public page's script carries the
  * registry's copy: a page's own record reaches it in its document (`src/site/data.ts`). Beside them
- * are the play page a shared game's link opens (`play/index.html`, which carries none of the studio
- * either), the pages nothing links to (the card gallery, the operator's admin page), and the pages
+ * are the pages a share link opens, a shared game's (`play/index.html`) and a public page's
+ * (`page/index.html`), which carry none of the studio either, the pages nothing links to (the card gallery, the operator's admin page), and the pages
  * the apps that run in the browser are framed in.
  *
- * The play page answers every path under `/play/`, the last part of which names the game: the
- * host rewrites them to it (`netlify.toml`), and {@link playPaths} does the same for `vite` and
- * `vite preview`. A build gives it a content policy of its own, narrower than the site's
- * ({@link playPolicy}).
+ * Each page a link opens answers every path under its prefix (`/play/`, `/page/`), the last part of
+ * which names the link: the host rewrites them to it (`netlify.toml`), and {@link linkPaths} does
+ * the same for `vite` and `vite preview`. A build gives each a content policy of its own, narrower
+ * than the site's ({@link linkPolicy}).
  *
  * The catalog beside this package (`../catalog.json`) names the product, so the static HTML of the
  * pages that are not prerendered carries a `%BRAND%` token that {@link catalogHtml} fills from it
@@ -203,17 +203,18 @@ function sitePages(): Plugin {
   };
 }
 
-/** Where the play page is served, the share link's identifier following. */
-const PLAY_PREFIX = '/play/';
+/** Where the pages share links open are served, the link's identifier following: the play page and the public page. */
+const LINK_PREFIXES: readonly string[] = ['/play/', '/page/'];
 
 /**
- * Serves the play page for every path under `/play/` in development and preview, as the host does.
+ * Serves each page a link opens for every path under its prefix in development and preview, as the
+ * host does.
  *
  * @returns The Vite plugin.
  */
-function playPaths(): Plugin {
+function linkPaths(): Plugin {
   /**
-   * Points a request for a game's address at the play page.
+   * Points a request for a link's address at its page.
    *
    * @param request The request, whose `url` is rewritten in place.
    * @param request.url Its path and query.
@@ -221,12 +222,13 @@ function playPaths(): Plugin {
   const rewrite = (request: { url?: string | undefined }): void => {
     const url = request.url ?? '';
     const path = url.split('?')[0] ?? '';
-    if (path.startsWith(PLAY_PREFIX) && path !== PLAY_PREFIX && !path.includes('.')) {
-      request.url = `${PLAY_PREFIX}index.html`;
+    const prefix = LINK_PREFIXES.find((one) => path.startsWith(one) && path !== one && !path.includes('.'));
+    if (prefix !== undefined) {
+      request.url = `${prefix}index.html`;
     }
   };
   return {
-    name: 'play-paths',
+    name: 'link-paths',
     configureServer: (server) => {
       server.middlewares.use((request, _response, next) => {
         rewrite(request);
@@ -258,29 +260,30 @@ function originOf(value: unknown): string | null {
 }
 
 /**
- * The play page's own content policy, which a built page carries in a `meta` element ahead of
- * everything else in its head.
+ * The content policy of a page a link opens, which the built page carries in a `meta` element ahead
+ * of everything else in its head.
  *
  * The site's policy (`netlify.toml`) lets every page frame and reach any HTTPS origin, which the
  * studio needs for the machines' screens and which the build's settings cannot narrow there. The
- * play page needs far less: it frames the control plane's game document, reads one route of the
- * control plane, and downloads the game's files at the storage they are signed at (the Supabase
- * project's), besides its own scripts, style, and the game's program from the site. A page
- * enforces every policy it is given, so this one narrows the site's for this page alone, and a
- * game whose script navigates its frame anywhere else is refused. The origins come from the same
- * build settings the page's code reads (`src/lib/env.ts`), so the address is written down once.
- * A build without a control plane frames nothing and reaches nothing but the site.
+ * play page and the public page need far less: each frames a document of the control plane's (the
+ * game's, or a published page's shell), reads one route of the control plane, and downloads what it
+ * shows at the storage it is signed at (the Supabase project's), besides its own scripts, style,
+ * and, for a game, the game's program from the site. A page enforces every policy it is given, so
+ * this one narrows the site's for these pages alone, and a game or a page whose script navigates its
+ * frame anywhere else is refused. The origins come from the same build settings the pages' code
+ * reads (`src/lib/env.ts`), so the address is written down once. A build without a control plane
+ * frames nothing and reaches nothing but the site.
  *
  * Only a build gets it: the development server's own client reaches its socket, which a policy
  * written for the deployed page would refuse.
  *
  * @returns The Vite plugin.
  */
-function playPolicy(): Plugin {
+function linkPolicy(): Plugin {
   let api: string | null = null;
   let storage: string | null = null;
   return {
-    name: 'play-policy',
+    name: 'link-policy',
     apply: 'build',
     configResolved: (config) => {
       const env: Record<string, unknown> = config.env;
@@ -288,7 +291,7 @@ function playPolicy(): Plugin {
       storage = originOf(env.VITE_SUPABASE_URL);
     },
     transformIndexHtml: (_html, context) => {
-      if (context.path !== `${PLAY_PREFIX}index.html`) {
+      if (!LINK_PREFIXES.some((prefix) => context.path === `${prefix}index.html`)) {
         return [];
       }
       const reached = ["'self'", api, storage].filter((origin) => origin !== null).join(' ');
@@ -312,7 +315,7 @@ function playPolicy(): Plugin {
 const shared: UserConfig = {
   // A path that is no page is a 404, not the landing page.
   appType: 'mpa',
-  plugins: [catalogHtml(), sitePages(), playPaths(), playPolicy(), react(), tailwindcss()],
+  plugins: [catalogHtml(), sitePages(), linkPaths(), linkPolicy(), react(), tailwindcss()],
   // The Three.js game's program is one self-contained classic script the game frame runs inline
   // (`src/games/program.ts`), and a worker entry built as an IIFE is exactly that.
   worker: { format: 'iife' },
@@ -368,6 +371,8 @@ function clientBuild(): UserConfig {
           studio: path.resolve(root, 'app/index.html'),
           // The page a shared game's link opens, for anyone (`src/play/main.ts`).
           play: path.resolve(root, 'play/index.html'),
+          // The page a public page's link opens, for anyone (`src/page/main.ts`).
+          page: path.resolve(root, 'page/index.html'),
           // The development gallery of the agent's interactive cards, which nothing links to.
           cards: path.resolve(root, 'app/cards/index.html'),
           // The operator's admin page, which nothing links to either (`src/admin/main.tsx`).

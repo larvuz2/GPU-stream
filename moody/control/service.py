@@ -460,9 +460,10 @@ GAME_FILES = ("image", "model")
 # What of a game's manifest only its newest `game` event is served with: the page plays the highest `rev` it has, so
 # an older event's world, scripts, and files would only weigh down every reading of the log
 GAME_HEAVY = ("world", "scripts", "files")
-# A shared game's link id (`Sessions.share_game`): 16 random bytes in URL-safe base64, which no one guesses
-GAME_SHARE = re.compile(r"[A-Za-z0-9_-]{22}")
-GAME_SHARE_BYTES = 16
+# A shared link's id, a game's (`Sessions.share_game`) or a public page's (`Sessions.share_page`): 16 random bytes in
+# URL-safe base64, which no one guesses
+SHARE_ID = re.compile(r"[A-Za-z0-9_-]{22}")
+SHARE_ID_BYTES = 16
 # The path of the site's page a shared game plays on, after the site's address
 PLAY_PATH = "/play/"
 # How long a shared link's answer is kept and reused, and how many shared links' answers are kept at once, in each
@@ -471,11 +472,18 @@ PLAY_CACHE_SECONDS = 20.0
 PLAY_CACHE_LINKS = 512
 # How long a link's expired answer is still given while one caller reads it afresh, so a link costs one read at a time
 PLAY_REFRESH_SECONDS = 5.0
-# How many reads of the database one client address may cause through the play route a minute, in each container:
-# a link that plays no game is never kept, so made-up ids are bounded by this rather than by the cache
+# How many reads of the database one client address may cause through the shared links a minute (the play route, the
+# page route, and the play site), in each container: a link that answers nothing is never kept, so made-up ids are
+# bounded by this rather than by the cache
 PLAY_LOOKUPS_PER_MINUTE = 30
 # What a link that plays no game is answered with, whatever the reason: no one learns whether it ever did
 GAME_UNSHARED = "This game is no longer shared."
+# The path of the site's page a public page is opened on, after the site's address
+PAGE_PATH = "/page/"
+# What a public page's link that opens nothing is answered with, whatever the reason
+PAGE_UNSHARED = "This page is no longer shared."
+# What the owner is told of a name no page of the project was published under, or whose library entry is gone
+NO_PAGE = "There is no such page in this project."
 # Where an Unreal project's published builds lie in its owner's directory of the workspace Volume, which is the
 # machine's workspace: `web/<project id>/<build id>/`, a build's id being the UTC time of its publish (`publish_web`)
 WEB_FOLDER = "web"
@@ -564,6 +572,8 @@ LIMITS = ("turn_budget_usd", "turn_limit")
 AGENT_LOOP_SETTING = "agent_loop"
 # The catalog's setting of the model a person's agent runs on, beside the loop's
 AGENT_MODEL_SETTING = "agent_model"
+# An entry's `page_share` is left out on purpose: the log keeps copies of an entry (`Sessions.kept_asset`), and a
+# copy would go on naming a link after its page was made private. The viewer asks for it (`Sessions.page_share`).
 ASSET_FIELDS = ("id", "section", "name", "tag", "description", "metadata", "created_at", "updated_at")
 EVENT_FIELDS = ("id", "turn_id", "kind", "data", "created_at")
 # The most events one reading of a project's log returns, and how many of the newest its end starts from
@@ -663,7 +673,7 @@ class SharedLinks:
 
     A shared link is read by anyone, signed in or not, so what a flood costs
     is bounded in each container, and only there: Modal runs as many
-    containers as the load needs. An id not shaped as one (`GAME_SHARE`) is
+    containers as the load needs. An id not shaped as one (`SHARE_ID`) is
     never looked up. A link that answers is answered from this container's
     copy for `PLAY_CACHE_SECONDS`, for at most `PLAY_CACHE_LINKS` links, so
     requests for real links cost one read a link in that time. A refusal is
@@ -673,7 +683,7 @@ class SharedLinks:
     is in front. Once a kept answer expires, the first caller past it reads
     the link afresh and the others are given the expired answer for up to
     `PLAY_REFRESH_SECONDS` meanwhile, so a page loading many files at once,
-    or players behind one address, cost one read rather than a read each
+    or visitors behind one address, cost one read rather than a read each
     and are not refused for it. A lock keeps the threads that answer
     requests from losing an answer.
     """
@@ -690,7 +700,7 @@ class SharedLinks:
         Raises:
             Refused: 429 for a client past its reads this minute.
         """
-        if not GAME_SHARE.fullmatch(share):
+        if not SHARE_ID.fullmatch(share):
             return None
         now = time.monotonic()
         with self.lock:
@@ -1981,10 +1991,12 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
         # Each account's sign-ins to a ChatGPT plan begun in the last hour (`chatgpt_sign_in`)
         self.chatgpt_tries = Tally(CHATGPT_SIGN_INS_PER_HOUR, 3600, "Too many sign-ins. Try again in an hour.")
         # Each client address's reads of the database through a shared link this minute, and each link's answer
-        # lately given: what the play route answers (`played`), and the build folder the play site serves (`shared_web`)
+        # lately given: what the play route answers (`played`), the build folder the play site serves (`shared_web`),
+        # and what the page route answers (`public_page`)
         self.play_lookups = Tally(PLAY_LOOKUPS_PER_MINUTE, 60, "Too many requests. Try again in a minute.")
         self._played = SharedLinks(self.play_lookups)
         self._served = SharedLinks(self.play_lookups)
+        self._paged = SharedLinks(self.play_lookups)
         # When each person's page last had a turn's worker started ahead of their message (`warm_agent`)
         self._warmed: dict[str, float] = {}
         # When each person's presence was last written here
@@ -4460,21 +4472,22 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
             raise Refused(409, "Only a game can be shared to play: a Three.js game, or an Unreal project.")
         if self.catalog.unreal_project(project):
             self.unreal_license_needed(user.id)
-        share = self.share_id(project)
+        share = self.share_id("projects", "game_share", project)
         return {"share": share, "url": self.play_link(share)}
 
-    def share_id(self, project: dict[str, Any]) -> str:
-        """The id of the project's shared link, made and kept on the project (`projects.game_share`) if it has none.
+    def share_id(self, table: str, column: str, row: dict[str, Any]) -> str:
+        """The id of a row's shared link, made and kept in `column` of the row if it has none.
 
-        The id is `GAME_SHARE_BYTES` random bytes (`secrets`), so a link is
-        found only by being given. It is written only where none is, so two
-        callers at once agree on one.
+        A project keeps its game's (`projects.game_share`), a library entry
+        its page's (`assets.page_share`). The id is `SHARE_ID_BYTES` random
+        bytes (`secrets`), so a link is found only by being given. It is
+        written only where none is, so two callers at once agree on one.
         """
-        share = project.get("game_share")
+        share = row.get(column)
         if not share:
-            made = secrets.token_urlsafe(GAME_SHARE_BYTES)
-            written = self.store.update("projects", {"game_share": made}, id=f"eq.{project['id']}", game_share="is.null")
-            share = made if written else (self.store.rows("projects", id=f"eq.{project['id']}") or [{}])[0].get("game_share") or made
+            made = secrets.token_urlsafe(SHARE_ID_BYTES)
+            written = self.store.update(table, {column: made}, id=f"eq.{row['id']}", **{column: "is.null"})
+            share = made if written else (self.store.rows(table, id=f"eq.{row['id']}") or [{}])[0].get(column) or made
         return share
 
     def play_link(self, share: str) -> str:
@@ -4501,8 +4514,8 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
     def played(self, share: str, client: str = "") -> dict[str, Any]:
         """A shared game for anyone with its link, signed in or not: `{name, game, web, unreal, now}`, and nothing else of the project.
 
-        This is the one read of a project's content through the API that
-        takes no credential, so it gives exactly the project's name and how
+        This read of a project's content through the API takes no credential,
+        as a public page's does (`public_page`), so it gives exactly the project's name and how
         its game plays: a Three.js game as its page plays it (`game_read`),
         the manifest, its files under links signed for this reading, and only
         the files the manifest names within the project's own folder of the
@@ -4542,6 +4555,144 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
             web = f"{self.config.play_url.rstrip('/')}/{share}/" if live else None
             return {"name": found[0]["name"], "game": None, "web": web, "unreal": True}
         return None
+
+    # A published page's public link: the pages the agent publishes (`artifact`), kept in the library
+
+    def newest_artifact(self, project_id: str, field: str, condition: str) -> dict[str, Any] | None:
+        """The project's newest `artifact` event whose `field` meets `condition`, or nothing."""
+        query = {"project_id": f"eq.{project_id}", "kind": "eq.artifact", field: condition, "order": "id.desc", "limit": "1"}
+        found = self.store.rows("project_events", **query)
+        return found[0] if found else None
+
+    def named_artifact(self, project_id: str, name: str) -> dict[str, Any] | None:
+        """The library entry a published page is kept in, by the page's name, or nothing where none was or its entry is gone.
+
+        A name is what the page's `artifact` events carry and the viewer
+        holds. The entry is the one whose folder the newest of them keeps its
+        file in (`<user>/<project>/<entry id>/<file>`), never the one tagged
+        with the name, since the person can change a tag.
+        """
+        newest = self.newest_artifact(project_id, "data->>name", f"eq.{name}")
+        path = newest["data"].get("path") if newest else None
+        folders = PurePosixPath(path).parts if own_path(project_id, path) else ()
+        if len(folders) < 4 or not is_id(folders[2]):
+            return None
+        found = self.store.rows("assets", id=f"eq.{folders[2]}", project_id=f"eq.{project_id}")
+        return found[0] if found else None
+
+    def artifact_entry(self, user: User, project_id: str, name: str) -> dict[str, Any]:
+        """The library entry a published page of the user's project is kept in (`named_artifact`).
+
+        Raises:
+            Refused: 404 for a project that is not the user's, and `NO_PAGE` for a name no page was
+                published under, or one whose entry is gone.
+        """
+        found = self.named_artifact(self.owned_project(user, project_id)["id"], name)
+        if found is None:
+            raise Refused(404, NO_PAGE)
+        return found
+
+    def page_sharing(self, share: str | None) -> dict[str, str | None]:
+        """A page's sharing as its owner reads it: `{share, url}`, both nothing while it is private.
+
+        `url` is the site's page the link opens, which the person hands out:
+        `<site>/page/<id>`.
+        """
+        return {"share": share, "url": f"{self.config.site_url.rstrip('/')}{PAGE_PATH}{share}" if share else None}
+
+    def page_share(self, user: User, project_id: str, name: str) -> dict[str, str | None]:
+        """Whether a published page of the user's project is public, and by which link (`page_sharing`).
+
+        Raises:
+            Refused: as `artifact_entry` does.
+        """
+        return self.page_sharing(self.artifact_entry(user, project_id, name).get("page_share"))
+
+    def share_page(self, user: User, project_id: str, name: str) -> dict[str, str | None]:
+        """Make a published page public: the link anyone opens it by, made if it has none (`share_id`).
+
+        Only the owner's own request reaches this. No tool of the agent does,
+        so nothing the agent read can make a page public.
+
+        Raises:
+            Refused: as `artifact_entry` does.
+        """
+        entry = self.artifact_entry(user, project_id, name)
+        return self.page_sharing(self.share_id("assets", "page_share", entry))
+
+    def stop_sharing_page(self, user: User, project_id: str, name: str) -> None:
+        """Make a published page private: its link answers as unknown from now on, and going public again makes a new one.
+
+        This container forgets the page route's answer at once; another keeps
+        its own for `PLAY_CACHE_SECONDS` at most. Links signed for an earlier
+        reading go on naming their files until they expire
+        (`SIGNED_URL_SECONDS`).
+
+        Raises:
+            Refused: as `artifact_entry` does.
+        """
+        entry = self.artifact_entry(user, project_id, name)
+        share = entry.get("page_share")
+        if share:
+            self.store.update("assets", {"page_share": None}, id=f"eq.{entry['id']}")
+            self._paged.forget(share)
+
+    def public_page(self, share: str, client: str = "") -> dict[str, Any]:
+        """A public page for anyone with its link, signed in or not: `{title, url, media}`, and nothing else of the project.
+
+        It is read without a credential, so it gives exactly what the owner's
+        viewer shows of the page: the title it was published with, a link to
+        the page's HTML, and the library files the page itself shows, each
+        `{name, kind, url, thumb_url?}`, all signed for this reading. It writes
+        nothing and starts no job, so it signs for itself rather than through
+        `shown_events`, which asks a job for the pictures files lack. Its
+        answers and reads are bounded as every shared link's are
+        (`SharedLinks`).
+
+        Raises:
+            Refused: 404, `PAGE_UNSHARED`, for an id no entry has, one whose page was made private, and a
+                page whose entry or file is gone; 429 for a client past its reads this minute.
+        """
+        answer = self._paged.answer(share, client, self.shared_page)
+        if answer is None:
+            raise Refused(404, PAGE_UNSHARED)
+        return answer
+
+    def shared_page(self, share: str) -> dict[str, Any] | None:
+        """What a public page's link opens, read now, or nothing where it opens nothing.
+
+        The page is the newest `artifact` event whose file lies in the folder
+        of the entry that holds the link, so it follows each update the agent
+        publishes, whatever the entry is tagged by then, and never a file of
+        the entry the agent did not publish. Only paths in the project's own
+        folder are signed (`own_path`), and a media file that is gone is left
+        out.
+        """
+        found = self.store.rows("assets", page_share=f"eq.{share}", limit="1")
+        if not found:
+            return None
+        entry = found[0]
+        project_id = entry["project_id"]
+        owners = self.store.rows("projects", id=f"eq.{project_id}", limit="1")
+        if not owners:
+            return None
+        folder = f"{owners[0]['user_id']}/{project_id}/{entry['id']}"
+        newest = self.newest_artifact(project_id, "data->>path", f"like.{folder}/*")
+        if newest is None:
+            return None
+        data = newest["data"]
+        media = [item for item in data.get("media", []) if own_path(project_id, item.get("path"))]
+        # Every path the event holds, a file's kept picture's too, is signed only in the project's folder
+        paths = [path for path in (data["path"], *media_paths(media)) if own_path(project_id, path)]
+        links = self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS)
+        if data["path"] not in links:
+            return None
+        shown = [
+            {"name": item["name"], "kind": item["kind"], "url": links[item["path"]]} | thumb_link(item, links)
+            for item in media
+            if item["path"] in links
+        ]
+        return {"title": data["title"], "url": links[data["path"]], "media": shown}
 
     # An Unreal project's game on the web: published from its machine, served by the play site
 
@@ -4764,7 +4915,7 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
             if output:
                 log.debug("the publish of project %s ended with: %s", project_id, output[-2000:])
         if self.end_publish(project_id, record["started"], ended) and ended["state"] == "live" and not if_changed:
-            self.share_id(project)
+            self.share_id("projects", "game_share", project)
         rows = self.store.rows("projects", id=f"eq.{project_id}")
         return self.web_answer(rows[0] if rows else project)
 
@@ -5744,7 +5895,8 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
         An entry that holds a voice of the account's own deletes that voice
         first, at its service and from the account's records (`forget_held`),
         so removing it from the library is a way to delete the voice that
-        needs no turn and so works at any balance.
+        needs no turn and so works at any balance. A public page the entry holds
+        goes with it, and this container forgets the link's answer at once.
 
         Raises:
             Refused: 404 for a project or an entry that is not the user's; 503 (`VOICE_NOT_DELETED`) where
@@ -5758,6 +5910,8 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
         if paths:
             self.store.remove(LIBRARY_BUCKET, paths)
         self.store.delete("assets", id=f"eq.{row['id']}", project_id=f"eq.{project['id']}")
+        if row.get("page_share"):
+            self._paged.forget(row["page_share"])
         self.touch(project["id"])
 
     def clear_media(self, project: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:

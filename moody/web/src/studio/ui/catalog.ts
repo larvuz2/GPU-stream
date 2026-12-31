@@ -95,9 +95,6 @@ export interface UiCatalog {
 /** The catalog. */
 export const CATALOG: UiCatalog = raw;
 
-/** The hosts a published page may load from. */
-export const ARTIFACT_HOSTS: ArtifactHosts = CATALOG.artifact ?? { scripts: [], styles: [], fonts: [] };
-
 /** A component's name. */
 export type ComponentType = keyof typeof raw.components;
 

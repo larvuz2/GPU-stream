@@ -6,8 +6,7 @@
 
 /**
  * What Moody offers now: the plans, their prices on each interval, the running promotion, and the
- * perks, as the control plane's `GET /v1/offers` answers them, and the hook every page reads them
- * through.
+ * perks, as the control plane's `GET /v1/offers` answers them, and where a page reads them from.
  *
  * The control plane computes every figure a page shows: the price charged, the crossed-out
  * reference and what it is, the saving, the months an annual price saves, what is paid today and
@@ -22,16 +21,17 @@
  * page counts. When a countdown reaches zero the page reads the offers again, and the promotion is
  * gone from the new answer.
  *
- * {@link useOffers} reads the answer through the source it is given: the studio's control plane
- * (signed in, the account's fields included), or on a public page {@link publicOffersSource}: the
- * demo's offers (`demoOffers.ts`) on a page opened with `?demo`, else the public route
- * ({@link fetchOffers}, signed in when the visitor is), else the demo's offers on the development
- * server without a control plane. On a build with none of these it reads nothing, and the public
- * page keeps the plans the build wrote ({@link catalogOffers}). The module reads no build setting
- * itself, so the checks that run under Node load it as they load `lib/api.ts`.
+ * Every page reads the answer through `useOffers` (`useOffers.ts`), which reads it through the source
+ * it is given: the studio's control plane (signed in, the account's fields included), or on a
+ * public page {@link publicOffersSource}: the demo's offers (`demoOffers.ts`) on a page opened with
+ * `?demo`, else the public route ({@link fetchOffers}, signed in when the visitor is), else the
+ * demo's offers on the development server without a control plane. On a build with none of these it
+ * reads nothing, and the public page keeps the plans the build wrote ({@link catalogOffers}). The
+ * module reads no build setting itself, so the checks that run under Node load it as they load
+ * `lib/api.ts`, and it imports no React, so a page a link opens, which loads the control plane's
+ * reads, loads none either.
  * @module
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { demoOffers } from './demoOffers';
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, recordOf, type Guard } from './narrow';
 
@@ -676,10 +676,10 @@ export function withoutPlanChoice(address: URL): URL {
   return next;
 }
 
-/** Reads the offers once: what {@link useOffers} is given to read them with. */
+/** Reads the offers once: what `useOffers` is given to read them with. */
 export type OffersSource = () => Promise<Offers>;
 
-/** What {@link useOffers} gives a page. */
+/** What `useOffers` gives a page. */
 export interface OffersState {
   /** The offers, or `null` until the first answer. */
   offers: Offers | null;
@@ -733,64 +733,4 @@ export function publicOffersSource(
     return async () => fetchOffers(baseUrl, await token().catch(() => null));
   }
   return development ? () => Promise.resolve().then(() => demoOffers(null)) : null;
-}
-
-/**
- * Reads the offers for a page and keeps them current.
- *
- * The first render has nothing (so a prerendered page hydrates the markup it was written with), and
- * the read starts once the page is mounted. Each answer stamps the skew between the control plane's
- * clock and this device's, which {@link OffersState.serverNow} applies. A failed read keeps the
- * last answer and says why; {@link OffersState.refresh} reads again, which is also what a countdown
- * calls at zero and what a checkout refused with 412 calls.
- *
- * @param source How the page reads them: the studio's control plane (`ControlPlane.offers`), or
- *   {@link publicOffersSource} on a public page; `null` reads nothing. It is read again whenever it
- *   changes, so a caller keeps it stable (`useMemo`).
- * @returns The offers and their state.
- */
-export function useOffers(source: OffersSource | null): OffersState {
-  const [offers, setOffers] = useState<Offers | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [reads, setReads] = useState(0);
-  const request = useMemo(() => ({ source, reads }), [source, reads]);
-  const [answered, setAnswered] = useState<object | null>(null);
-  const skew = useRef(0);
-
-  useEffect(() => {
-    const read = request.source;
-    if (read === null) {
-      return;
-    }
-    let live = true;
-    read().then(
-      (answer) => {
-        if (!live) {
-          return;
-        }
-        skew.current = Date.parse(answer.now) - Date.now();
-        setOffers(answer);
-        setError(null);
-        setAnswered(request);
-      },
-      (failure: unknown) => {
-        if (!live) {
-          return;
-        }
-        setError(failure);
-        setAnswered(request);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [request]);
-
-  const serverNow = useCallback(() => Date.now() + skew.current, []);
-  const refresh = useCallback(() => {
-    setReads((count) => count + 1);
-  }, []);
-  const loading = source !== null && answered !== request;
-
-  return { offers, error, loading, serverNow, refresh };
 }

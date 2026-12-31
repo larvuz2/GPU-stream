@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+<!-- The public page a shared link opens, served for every path under /page/ (netlify.toml): a page the agent published,
+     filling the window above a slim strip, for anyone, with no sign-in. Its script names the tab after the page once it
+     is read. The brand token is filled from the catalog at build time (vite.config.ts). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%BRAND%</title>
+    <meta name="description" content="A page made with %BRAND%." />
+    <!-- A public page is for those it was sent to, not for a search engine. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#080808" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <main id="page" class="page">
+      <div class="page-view"></div>
+      <!-- Under the page's frame, never over it, so it covers nothing of the page and takes none of its taps. -->
+      <footer class="page-strip" hidden><a href="/">Made with %BRAND%</a></footer>
+      <div class="page-message" role="status" hidden>
+        <p class="page-words"></p>
+        <button type="button" class="page-action" hidden>Try again</button>
+        <a href="/">Made with %BRAND%</a>
+      </div>
+    </main>
+    <noscript>
+      <p style="padding: 2rem; font-family: system-ui, sans-serif; color: #ffffff; background: #000000">
+        This page needs JavaScript to open.
+      </p>
+    </noscript>
+    <script type="module" src="/src/page/main.ts"></script>
+  </body>
+</html>

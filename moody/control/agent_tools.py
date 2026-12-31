@@ -344,6 +344,16 @@ ARTIFACT_NAME_CHARACTERS = TAG_CHARACTERS
 ARTIFACT_BYTES = MEGABYTE
 
 
+def public_words(link: str | None) -> dict[str, str]:
+    """What a publish of a page adds to its answer where the page is public at `link`, and nothing where it is private."""
+    if link is None:
+        return {}
+    return {
+        "public_link": link,
+        "public": "This page is public: anyone with this link sees this version from now on. Tell the person so, with the link.",
+    }
+
+
 def artifact_description(catalog: genui.UiCatalog) -> str:
     """What the model is told of `artifact`: when to publish one, how it is given and kept, and what its page may do.
 
@@ -364,8 +374,9 @@ def artifact_description(catalog: genui.UiCatalog) -> str:
         "out again. A page that draws, moves, or is worked on in steps is a file on your workspace: see it before the "
         "person does with `cutroom look FILE` there (a laptop and a phone side by side, --click for what opens, and its "
         "errors), look at that picture with preview, and publish the file by path. It is kept in the library under Artifacts, tagged @ and its name: library_list lists them, and "
-        "library_read reads a page back to change it (one from a file: change the file). To change a page already published, give its name: "
-        "publishing under it updates that artifact in place. With no name, a new page is published. What a page may do: it is a self-contained page, its own markup, inline styles, and "
+        "library_read reads a page back to change it (one from a file: change the file). "
+        "Pages are private. To share one, the person presses Private atop the page, then Public, for a link anyone opens, "
+        "always the newest version; you cannot, so say where. What a page may do: it is a self-contained page, its own markup, inline styles, and "
         f"inline script. Scripts load from these hosts and no other: {hosts['scripts']}; style sheets from "
         f"{hosts['styles']}; fonts from {hosts['fonts']}. Pictures, video, and sound: data: addresses, or library "
         "files through media. WebAssembly compiles. No requests (fetch, sockets), no frames, no form posts, no "

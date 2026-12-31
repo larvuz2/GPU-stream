@@ -34,13 +34,13 @@ import { creditCount, usd } from '../lib/format';
 import {
   catalogOffers,
   publicOffersSource,
-  useOffers,
   withPlanChoice,
   type OfferPlan,
   type OfferPrice,
 } from '../lib/offers';
 import { accessToken, DASHBOARD_PATH } from '../lib/supabase';
 import type { AuthState } from '../lib/useAuth';
+import { useOffers } from '../lib/useOffers';
 import { SectionHeading } from './SectionHeading';
 import { choiceFormat, CREATE_HASH } from './studio';
 

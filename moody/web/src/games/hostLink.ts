@@ -10,7 +10,7 @@
  * under it (`netlify.toml`), so the identifier is the address's last part.
  * @module
  */
-import { isShareId } from '../lib/api';
+import { shareAddress, shareIn } from '../lib/shareAddress';
 
 /** Where the play page is served, on the site's own origin. */
 const PLAY_PATH = '/play/';
@@ -22,7 +22,7 @@ const PLAY_PATH = '/play/';
  * @returns The address.
  */
 export function playAddress(share: string): string {
-  return new URL(`${PLAY_PATH}${encodeURIComponent(share)}`, window.location.origin).href;
+  return shareAddress(PLAY_PATH, share);
 }
 
 /**
@@ -32,10 +32,5 @@ export function playAddress(share: string): string {
  * @returns The identifier, or `null` for a path that names none.
  */
 export function shareOf(pathname: string): string | null {
-  if (!pathname.startsWith(PLAY_PATH)) {
-    return null;
-  }
-  // An identifier is never escaped, so the path's own text is checked as it stands.
-  const share = pathname.slice(PLAY_PATH.length).replace(/\/+$/, '');
-  return isShareId(share) ? share : null;
+  return shareIn(PLAY_PATH, pathname);
 }

@@ -53,7 +53,7 @@ from agent_base import (
     ARTIFACT_MARK, LOOK_SOURCE_BYTES, MEDIA_KINDS, NO_SUCH_PATH, PREVIEW_SCRATCH, Result, Shown, file_of, folder_path, made_with_mark, media_kind, media_stream, plays_in_browser, project_folder,
     readable_size, sounds_of,
 )
-from agent_tools import ARTIFACT_BYTES, ARTIFACT_NAME_CHARACTERS, EXEC_SECONDS
+from agent_tools import ARTIFACT_BYTES, ARTIFACT_NAME_CHARACTERS, EXEC_SECONDS, public_words
 
 if TYPE_CHECKING:
     from typing import Any
@@ -719,7 +719,7 @@ class PreviewTools:
                 "folder on your workspace.",
             )
         page = html if path is None else self.page_on_workspace(turn, path)
-        title, name, tag, created = self.published_page(turn, title, page, name, media)
+        title, name, tag, created, link = self.published_page(turn, title, page, name, media)
         change = (
             "read it back with library_read and publish it again with this name"
             if path is None
@@ -732,6 +732,7 @@ class PreviewTools:
             "note": "The person sees a card for it in the conversation, and it opens beside the chat. Say in a line what "
             f"it is; do not paste the page's code into your reply. To change it, {change}; with no name, a new "
             "artifact is published.",
+            **public_words(link),
         }
         return Result(json.dumps(answer), f"{'Published' if created else 'Updated'} {title}"[:200])
 
@@ -776,16 +777,23 @@ class PreviewTools:
 
     def published_page(
         self, turn: Turn, title: str, html: str, name: str | None, media: list[dict[str, Any]] | None
-    ) -> tuple[str, str, str, bool]:
-        """Publish a page the person opens beside the chat as the newest file of its library entry: its title, name, tag, and whether it is new.
+    ) -> tuple[str, str, str, bool, str | None]:
+        """Publish a page the person opens beside the chat as the newest file of its library entry: its title, name, tag, whether it is new, and its public link.
+
+        The link is nothing while the page is private, as a new one is; only the
+        owner makes a page public (`Sessions.share_page`), and a public one shows
+        each version published here to anyone who has its link.
 
         An artifact is the entry of the section `ARTIFACTS` tagged with its
         name, marked as one in its metadata (`ARTIFACT_MARK`), so the library's
         own tools list it and read it back, and the person's Library panel
         shows and downloads it, with nothing kept anywhere else. Publishing a
         name again stores the page as that entry's newest file and retitles
-        the entry. A name left out is made from the title and then made free
-        of every entry's tag by `-2`, `-3`, and so on, within
+        the entry, and one whose tag the person changed since is found by the
+        name itself (`Sessions.named_artifact`) and keeps the person's tag, so
+        a page stays one entry and its public link its newest version. A name
+        left out is made from the title and then made free of every entry's
+        tag and every page's name by `-2`, `-3`, and so on, within
         `ARTIFACT_NAME_CHARACTERS`: titles slug alike ("Launch page",
         "Launch Page!"), and every title without ASCII letters slugs to
         `page`, so a derived name that updated would silently replace a
@@ -847,19 +855,22 @@ class PreviewTools:
         files = [self.library_file(turn, catalog, request) for request in asked]
         entries = {row["tag"]: row for row in self.sessions.project_assets(turn.project)}
         stem, count = name, 1
-        while derived and f"@{name}" in entries:
+        while (held := entries.get(f"@{name}") or self.sessions.named_artifact(turn.project["id"], name)) and derived:
             count += 1
             suffix = f"-{count}"
             name = stem[: ARTIFACT_NAME_CHARACTERS - len(suffix)].rstrip("-") + suffix
-        tag = f"@{name}"
-        held = entries.get(tag)
-        if held is not None and not held["metadata"].get(ARTIFACT_MARK):
-            raise Refused(409, f"{tag} is another library entry's tag, not an artifact's. Publish under another name.")
-        row, created = self.sessions.upsert_asset(turn.project, ARTIFACTS, title, tag, None, {ARTIFACT_MARK: True})
+        if f"@{name}" in entries and not held["metadata"].get(ARTIFACT_MARK):
+            raise Refused(409, f"@{name} is another library entry's tag, not an artifact's. Publish under another name.")
+        tag = held["tag"] if held and held["tag"] else f"@{name}"
+        if held:
+            changes = {"section": ARTIFACTS, "name": title, "tag": tag, "metadata": {**held["metadata"], ARTIFACT_MARK: True}}
+            row = self.sessions.change_asset(turn.project, held, changes)
+        else:
+            row = self.sessions.new_asset(turn.project, ARTIFACTS, title, tag, "", {ARTIFACT_MARK: True})
         row = self.sessions.store_media(turn.project, row, page, "text/html", f"{name}.html")
         turn.event("library", {"asset": self.sessions.kept_asset(row)})
         turn.event("artifact", {"name": name, "title": title, "path": row["media"][0]["path"], "tag": tag, "media": files})
-        return title, name, tag, created
+        return title, name, tag, held is None, self.sessions.page_sharing(row.get("page_share"))["url"]
 
     def keeping_in(self, turn: Turn, save_to: dict[str, Any]) -> dict[str, Any] | None:
         """The entry `library_keep` keeps a file in, as far as it is known before the file is read.

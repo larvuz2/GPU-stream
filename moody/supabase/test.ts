@@ -753,6 +753,22 @@ check("a link is shared", (await refused("update projects set game_share=$1 wher
 check("no two projects share one link", /duplicate key/.test(await refused("update projects set game_share=$1 where id=$2", [link, pb.id]) ?? ""));
 check("stopping it leaves no link, as every unshared project has none", (await refused("update projects set game_share=null where id=$1", [pa.id])) === null
   && (await one("select count(*)::int n from projects where game_share is not null")).n === 0);
+// A public page's link, kept on the library entry that holds the page: none until made public, one shape, never two
+// entries', and gone with its entry.
+const paged = async () => (await one("insert into assets (project_id,section,name) values ($1,'Artifacts','Launch') returning id", [pa.id])).id;
+const [launchPage, otherPage] = [await paged(), await paged()];
+check("a page starts private", (await one("select page_share from assets where id=$1", [launchPage])).page_share === null);
+check("a page's link is 22 characters of URL-safe base64, and nothing shorter or stranger",
+  /check/.test(await refused("update assets set page_share='short' where id=$1", [launchPage]) ?? "")
+  && /check/.test(await refused("update assets set page_share='Ab3_-x9QzRt7LmN2pK8wY/' where id=$1", [launchPage]) ?? ""));
+check("a page is made public", (await refused("update assets set page_share=$1 where id=$2", [link, launchPage])) === null
+  && (await one("select id from assets where page_share=$1", [link])).id === launchPage);
+check("no two entries share one page link", /duplicate key/.test(await refused("update assets set page_share=$1 where id=$2", [link, otherPage]) ?? ""));
+check("making it private leaves no link, as every private page has none", (await refused("update assets set page_share=null where id=$1", [launchPage])) === null
+  && (await one("select count(*)::int n from assets where page_share is not null")).n === 0);
+await db.query("update assets set page_share=$1 where id=$2", [link, launchPage]);
+await db.query("delete from assets where id=any($1)", [[launchPage, otherPage]]);
+check("a deleted entry takes its page's link with it", (await one("select count(*)::int n from assets where page_share=$1", [link])).n === 0);
 // An Unreal project's web build: none until published, a record of its states, and a build id that names no other folder.
 const live = { state: "live", id: "20261206-181500", at: "2026-12-06T18:18:32Z", started: "2026-12-06T18:15:00Z", seconds: 212.4, bytes: 310123456 };
 check("a project starts with nothing published", (await one("select web_build from projects where id=$1", [pa.id])).web_build === null);

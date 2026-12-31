@@ -11,8 +11,9 @@
  * The viewer takes the right column's place (`studio.css`, `.artifact-view`), sliding in from the
  * right, while the conversation stays where it is; on a narrow screen, and expanded, it fills the
  * window. The workspace keeps the right column mounted under it, inert, so a stream there goes on.
- * Its header is the app's, the same for every page: the title, that the page is private, and
- * Download, Open in a new tab, Expand, and Close. Escape closes it too, and focus goes back where
+ * Its header is the app's, the same for every page: the title, who may open the page (private, or
+ * public through a link, which its button changes: `SharePage.tsx`), and Download, Open in a new
+ * tab, Expand, and Close. Escape closes it too, and focus goes back where
  * it was before it opened. The new tab is the studio's own, on this project with this page named in
  * its address (`artifactTab.ts`), so it is a link, which a middle click follows; the tab the
  * address opened shows no such link, since it would open the same thing.
@@ -23,11 +24,13 @@
  * @module
  */
 import { useEffect, useRef, useState } from 'react';
-import { AppWindow, Download, ExternalLink, Lock, Maximize2, Minimize2, X } from 'lucide-react';
+import { AppWindow, Download, ExternalLink, Maximize2, Minimize2, X } from 'lucide-react';
 import type { ArtifactData } from '../lib/api';
 import { artifactFrameUrl } from '../lib/env';
 import { FileLink } from './FileLink';
+import type { PageShareCalls } from './pageShare';
 import { pageFile, usePublishedPage } from './publishedPage';
+import { SharePage } from './SharePage';
 import type { ArtifactVersion } from './transcript';
 import { useShellHandoff } from './ui/frame';
 import { PAGE_ALLOW } from './ui/sandbox';
@@ -70,6 +73,8 @@ export function ArtifactCard({ artifact, onOpen }: ArtifactCardProps) {
 interface ArtifactViewerProps {
   /** The version shown: the newest of the page. */
   version: ArtifactVersion;
+  /** What reads and changes who may open the project's pages. */
+  shareCalls: PageShareCalls;
   /** Whether it fills the window. */
   expanded: boolean;
   /** The studio's address that opens this page in a tab of its own, or `null` where this tab is that one. */
@@ -97,7 +102,7 @@ function reducedMotion(): boolean {
  * @param props The component's props.
  * @returns The viewer.
  */
-export function ArtifactViewer({ version, expanded, tabAddress, onExpand, takeFocus, leaving, onLeave, onClose }: ArtifactViewerProps) {
+export function ArtifactViewer({ version, shareCalls, expanded, tabAddress, onExpand, takeFocus, leaving, onLeave, onClose }: ArtifactViewerProps) {
   const { artifact } = version;
   const root = useRef<HTMLElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -168,13 +173,10 @@ export function ArtifactViewer({ version, expanded, tabAddress, onExpand, takeFo
         }
       }}
     >
-      <header className="flex min-h-14 flex-none items-center gap-2 border-b border-[var(--studio-line)] py-2 pr-2 pl-4">
+      <header className="relative flex min-h-14 flex-none items-center gap-2 border-b border-[var(--studio-line)] py-2 pr-2 pl-4">
         <AppWindow className="size-4 flex-none text-muted" aria-hidden="true" />
         <h2 className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tracking-tight">{artifact.title}</h2>
-        <span className="artifact-private" title="Only you can open this" aria-label="Private: only you can open this">
-          <Lock className="size-3.5" aria-hidden="true" />
-          <span aria-hidden="true">Private</span>
-        </span>
+        <SharePage key={artifact.name} calls={shareCalls} name={artifact.name} />
         <FileLink download={pageFile(artifact)} className="icon-btn" aria-label="Download" title="Download">
           <Download aria-hidden="true" />
         </FileLink>
