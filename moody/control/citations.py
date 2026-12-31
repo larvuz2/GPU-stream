@@ -23,10 +23,11 @@ where none names it, the mark is gone, and with it a space that would double or
 stand before punctuation. An `entity` mark holds a word of the sentence, which
 stays.
 
-`cleaned` does the same to a whole text, and also takes out the form whose
-private characters were lost (`citeturn0search1`) outside code; that form
-cannot be told from a word while it streams, and the page cleans it where it
-shows words (`web/src/studio/citations.ts`, the same rules).
+The form whose private characters were lost (`citeturn0search1`) goes too,
+outside code, as it streams (`Lost`) and from a whole text (`cleaned`). While
+it streams, only the end of what has come that could still grow into one is
+held, so ordinary words are not delayed. The page cleans the same forms where
+it shows words (`web/src/studio/citations.ts`).
 """
 
 from __future__ import annotations
@@ -46,10 +47,24 @@ BRACKET = re.compile(r"【\d+(?::\d+)?†[^【】\n]*】")
 # What may still become a bracketed mark: `【`, a number, and, once the dagger came, anything but its end
 BEGUN = re.compile(r"【(\d+(:\d*)?(†[^【】\n]*)?)?")
 # The mark as it reads once its private characters are lost: a name, then ids of the search, with line ranges
+NAMES = ("filecite", "cite", "navlist", "video", "entity", "i")
+KINDS = ("search", "view", "news", "image", "file", "fetch", "product", "sports", "finance", "forecast", "academia",
+         "reddit", "video", "maps", "ref")
+BEFORE = r"(?<![A-Za-z0-9_/.-])"
 LOST = re.compile(
-    r"[ \t]*(?<![A-Za-z0-9_/.-])(?:filecite|cite|navlist|video|entity|i)"
-    r"(?:turn\d+(?:search|view|news|image|file|fetch|product|sports|finance|forecast|academia|reddit|video|maps|ref)\d+)+"
-    r"(?:L\d+(?:-L\d+)?)?"
+    rf"[ \t]*{BEFORE}(?:{'|'.join(NAMES)})(?:turn\d+(?:{'|'.join(KINDS)})\d+)+(?:L\d+(?:-L\d+)?)?"
+)
+
+
+def beginnings(*words: str) -> str:
+    """A pattern for any beginning of any of some words, the whole word included."""
+    return "|".join(sorted({word[:end] for word in words for end in range(1, len(word) + 1)}, key=len, reverse=True))
+
+
+# An end of a text that may still grow into the lost form, or into a longer one
+GROWING = re.compile(
+    rf"[ \t]*{BEFORE}(?:(?:{'|'.join(NAMES)})(?:turn\d+(?:{'|'.join(KINDS)})\d+)*"
+    rf"(?:{beginnings('turn')}|turn\d+(?:{beginnings(*KINDS)})?|L(?:\d+(?:-(?:L\d*)?)?)?)?|{beginnings(*NAMES)})\Z"
 )
 # A fenced block or a code span, which the lost form is left alone in
 CODE = re.compile(r"(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`)")
@@ -86,14 +101,47 @@ def named(mark: str) -> str:
     return ""
 
 
+def in_code(text: str, place: int) -> bool:
+    """Whether a place of a text that may still be growing is in code: a fence left open, or a code span only opened."""
+    # The letter stands for what comes at the place: an open fence takes it, and nothing is left after the fence
+    last = CODE.split(text[:place] + "x")[-1]
+    return not last or bool(last[last.rfind("\n") + 1 :].count("`") % 2)
+
+
+class Lost:
+    """The lost form taken out of a text as it streams; `feed` and `flush` give what may now be shown."""
+
+    def __init__(self) -> None:
+        self.whole = ""
+        self.done = 0
+
+    def feed(self, piece: str, over: bool = False) -> str:
+        """The part of the text that may be shown now that this piece has come, or all of it where it is `over`."""
+        self.whole += piece
+        held = None if over else GROWING.search(self.whole, max(self.done, len(self.whole) - LONGEST))
+        end = held.start() if held else len(self.whole)
+        out, at = [], self.done
+        for found in LOST.finditer(self.whole, self.done):
+            if found.start() >= end:
+                break
+            if not in_code(self.whole, found.start()):
+                out.append(self.whole[at : found.start()])
+                at = found.end()
+        out.append(self.whole[at:end])
+        self.done = max(at, end)
+        return "".join(out)
+
+
 class Marks:
     """One text of a reply as it streams (the module's docblock).
 
     `feed` takes the next piece and `flush` ends the text; both give what may
     now be shown. `source` takes an annotation the API sent for this text.
+    `lost` also takes out the form without its private characters.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, lost: bool = True) -> None:
+        self.lost = Lost() if lost else None
         self.held = ""
         self.spaces = ""
         # The finished mark waiting for its source: the mark, and where it starts in the text as written
@@ -123,7 +171,8 @@ class Marks:
         for character in piece:
             self.take(character, out)
             self.read += 1
-        return "".join(out)
+        said = "".join(out)
+        return self.lost.feed(said) if self.lost else said
 
     def flush(self) -> str:
         """The rest of the text at its end: a hold given back unless it is a private-use mark that never closed."""
@@ -137,7 +186,8 @@ class Marks:
         elif not self.removed:
             out.append(self.spaces)
         self.spaces = ""
-        return "".join(out)
+        said = "".join(out)
+        return self.lost.feed(said, over=True) if self.lost else said
 
     def settle(self, out: list[str]) -> None:
         """Turn the finished mark that waits into what it leaves: its links, its words, or nothing."""
@@ -217,7 +267,7 @@ def cleaned(text: str, annotations: Any = (), *, lost: bool = True) -> str:
     `lost` also takes out the form without its private characters, outside code.
     """
     if STRAY.search(text) or "†" in text:
-        marks = Marks()
+        marks = Marks(lost=False)
         for annotation in annotations or ():
             marks.source(annotation)
         text = marks.feed(text) + marks.flush()
