@@ -853,7 +853,7 @@ def test_a_first_video_turn_asks_its_look_in_one_request_with_the_skills_listed_
             in told
         )
         video = next(s for s in read_skills(skills_directory()) if s.name == "video")
-        assert "- video: Start and steer any video project." in told, (
+        assert "- video: Any video: choose how to make it" in told, (
             "the skills are listed by name and a line"
         )
         assert video.body.strip()[:200] not in told.replace("\\n", "\n"), (

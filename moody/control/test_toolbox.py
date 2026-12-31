@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import re
 import json
 from typing import Any
 
@@ -63,8 +64,8 @@ def test_every_kind_starts_light_and_is_told_it_can_make_sound_video_3d_and_publ
     assert sum(map(size, carried)) + len(listed) <= MOST_START
     start = carried
     for name in ("generate_audio", "voice", "generate_video", "game_world", "engine_start", "social_post", "artifact", "unreal_publish"):
-        assert name in start or f"\n- {name}: " in listed, name
-    assert "Never say you lack one of these or ask for a plugin" in listed
+        assert name in start or re.search(rf"(\n|, ){name}\b", listed), name
+    assert "Never say you lack one or ask for a plugin" in listed
 
 
 def test_a_new_project_starts_with_the_routes_tools_and_no_shaders_or_unreal_and_each_kind_has_its_own():
@@ -218,7 +219,7 @@ def test_the_takes_standard_is_in_the_tool_its_refusal_and_what_a_film_skill_han
     assert all(number in TAKE_STANDARD for number in STANDARD)
     described = SPECS["show_take"]["description"]
     assert TAKE_STANDARD in described and CLIP_STANDARD in described and "shot-writing.md" in FILM_HOW
-    for skill in ("video", "cinematic", "movie", "animated-short", "previs-film"):
+    for skill in ("video", "cinematic", "movie", "previs-film"):
         assert "show_take" in toolbox.SKILLS[skill]
         handed = toolbox.written(
             (PREFIX + name, DEFINED[name]["description"], DEFINED[name]["input_schema"]) for name in carried_names(toolbox.SKILLS[skill])

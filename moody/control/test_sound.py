@@ -481,16 +481,13 @@ def test_every_turn_is_told_that_sound_is_made_here_and_that_nothing_has_to_be_a
         assert said in state, said
 
 
-def test_the_instructions_of_every_discipline_give_each_video_sound_ask_for_no_plug_in_and_never_end_on_a_bare_no():
+def test_the_instructions_of_every_discipline_give_each_video_sound_once_and_leave_plug_ins_and_a_bare_no_to_the_corrections():
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
-        for said_once in ("Every video, animation, and moving page has sound, planned with its pictures: voice, music, effects, ambience",
-                          "Silent only if they ask; ready once heard", "not another assistant's app: all you have is on",
-                          "Never ask for a plug-in or what you can make (music, a voice)",
-                          "Never a bare no: find another route and take it",
-                          "two or three ways to the same end, your pick first and why"):
-            assert flat.count(said_once) == 1, (discipline, said_once)
+        assert flat.count("have sound, planned with the pictures, unless they ask for silence") == 1, discipline
+        assert "plug-in" not in flat and "bare no" not in flat, discipline
+    assert "there is no plug-in or add-on" in PLUGIN_NOTE and "two or three ways" in BARE_NOTE
 
 
 def test_a_project_of_any_discipline_is_offered_the_guide_to_making_music_and_the_composer():

@@ -104,6 +104,7 @@ from definitions import (
     opening_card,
     operators,
     read_agents,
+    moved_skills,
     read_skills,
     Skill,
     skills_directory,
@@ -5535,7 +5536,7 @@ def test_a_project_made_without_its_kind_opens_on_the_card_that_asks_it_and_lock
     monkeypatch.setitem(CATALOG.disciplines["architecture"], "opening_skill", "studio-basics")
     model.script(reply(say("Hello.")))
     message(client, plain["id"], "And now?")
-    assert "The `studio-basics` skill holds what follows" in " ".join(model.requests[-1]["system"][0]["text"].split()), (
+    assert "the `studio-basics` guide holds what follows" in " ".join(model.requests[-1]["system"][0]["text"].split()), (
         "a turn's prompt names the skill where the project is offered it"
     )
 
@@ -10667,27 +10668,22 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     assert len(offered) >= 2 and not any(skill.body[:200] in prompt for skill in offered)
     assert len(prompt) < 12600 < sum(len(skill.body) for skill in offered), "the prompt is a fraction of what the skills' texts were in it"
     flat = " ".join(prompt.split())
-    for said_once in ("none starts unless the work needs it or the person asked", "The person approves the steps", "Agent tool",
-                      "Skill tool", "<project_state>", "mcp__moody__<name>", "the Moody agent",
-                      "With a question, say which way you would go",
-                      "`ask_user`'s `recommended`", "Keep interactive cards clean",
-                      "The message that ends a piece of work leads with the outcome",
-                      "After a long job (many steps, subagents, or minutes of work) they pick it up from that message alone",
-                      "Your job is to keep the project moving", "never leave them at an empty box",
-                      "A short exchange gets a short answer, with no headings"):
+    for said_once in ("start one only when the work needs it or they ask", "The person approves what others see done in their name",
+                      "the Agent tool", "the Skill tool", "<project_state>", "mcp__moody__<name>", "the Moody agent",
+                      "with your proposal or a few options", "A long task ends on the outcome first",
+                      "End on one clear result and the next step"):
         assert flat.count(said_once) == 1, said_once
     assert "recap" not in flat and "Keep messages short" not in flat, "how to close is said once, by the kind of work it closes"
 
     # An engine that also runs in the person's browser is marked, its tier is listed, and when to use which is said once
-    assert "(can be started; also runs in the person's browser)" in next(line for line in prompt.splitlines() if line.startswith("- `filmcraft`"))
-    assert "also runs" not in next(line for line in prompt.splitlines() if line.startswith("- `photocraft`"))
-    assert flat.count("- `browser`, the person's own browser tab: no machine and no credits") == 1
-    for said_once in ("starts in their own tab with tier `browser` and costs nothing", "answers only while their Moody tab is in front",
-                      "prefer it while the person is there and watching",
-                      "use a cloud machine when they are away or the tab is in the background", browser.MEASURED["filmcraft"]):
+    assert "(also in their browser)" in next(line for line in prompt.splitlines() if line.startswith("- `filmcraft`"))
+    assert "in their browser" not in next(line for line in prompt.splitlines() if line.startswith("- `photocraft`"))
+    assert flat.count("- `browser`, their own browser tab.") == 1
+    for said_once in ("starts in their tab (tier `browser`), costs nothing", "answers only while their Moody tab is in front",
+                      "prefer it while they are there watching, else a machine"):
         assert flat.count(said_once) == 1, said_once
-    assert "also runs in the person's browser)" in next(
-        line for line in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"})).splitlines() if line.startswith("- `filmcraft`"))
+    assert browser.MEASURED["filmcraft"] not in flat, "what an app does in a tab is told when it starts there"
+    assert "`filmcraft` (also in their browser)" in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"}))
     start = SPECS["engine_start"]
     assert "costs nothing and answers only while that tab is in front" in start["description"] and "browser" in start["input_schema"]["properties"]["tier"]["description"]
     assert SPECS["engine_send"]["input_schema"]["required"] == ["from_engine_id", "to_engine_id"], "from an engine in the browser no path is named"
@@ -10695,21 +10691,18 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
 
     # A project's first turn answers with its kind's card from its state at once, and opens the skill the catalog names
     # only past it, where the project has that skill; no skill is opened before a turn's first words
-    assert CATALOG.disciplines["media"]["opening_skill"] == "video" and "holds that kind's opening" not in flat
+    assert CATALOG.disciplines["media"]["opening_skill"] == "video" and "holds its kind's opening" not in flat
     opened = " ".join(system_prompt(CATALOG, project, frozenset({"cpu"}), ["studio", "video"]).split())
-    assert opened.count("the first turn's state holds that kind's opening: answer at once, yourself, as it says. The `video` skill "
-                        "holds what follows; open it when the work goes past the opening") == 1
-    assert flat.count("write a turn's first words before it, in the same step") == 1
-    assert "holds that kind's opening" not in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"}), ["studio", "video"])
+    assert opened.count("A first turn whose state holds its kind's opening does as it says, at once; the `video` guide holds "
+                        "what follows.") == 1
+    assert flat.count("Say what you are making in your first words and call for it in the same step") == 1
+    assert "holds its kind's opening" not in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"}), ["studio", "video"])
     building = {**project, "discipline": "architecture", "format": "Building"}
     designed = " ".join(system_prompt(CATALOG, building, frozenset({"cpu"}), ["studio", "architecture"]).split())
-    assert designed.count("The `architecture` skill holds what follows; open it when the work goes past the opening") == 1
+    assert designed.count("the `architecture` guide holds what follows") == 1
     assert "Its kinds: Building, Interior, Product" in designed
-
-    # What an app does in a tab is told for the discipline's own engines; any other app says it when it starts there
-    assert designed.count(browser.MEASURED["cadcraft"]) == 1 and browser.MEASURED["filmcraft"] not in designed
-    assert not any(browser.MEASURED[app] in flat for app in browser.MEASURED if app != "filmcraft")
-    assert "Starting one there tells you what its app does and does not do in a tab." in designed
+    assert not any(browser.MEASURED[app] in designed for app in browser.MEASURED)
+    assert "Starting one there says what it cannot do in a tab." in designed
 
 
 def test_every_kind_hands_its_first_turn_an_opening_card_and_no_skill_asks_to_be_read_before_the_first_reply():
@@ -10742,52 +10735,44 @@ def test_the_prompt_tells_the_agent_to_end_a_delivery_with_a_card_to_look_at_a_s
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
-        assert flat.count("A delivery (a video, pictures, a document) ends on:") == 1, discipline
-        for said in ("nothing on it to choose", "a brief paragraph of what you did",
-                     "the changes offered in a line, or for long work the next steps in `ask_user`, no `recommended`"):
+        assert flat.count("A delivery ends on at most a card with nothing to choose") == 1, discipline
+        for said in ("a brief paragraph, and the changes offered in a line", "next steps in `ask_user`, no `recommended`",
+                     "a revision, fix, or answer ends on its result"):
             assert said in flat, (discipline, said)
-    # The tools say it too: long work's next steps wait for the person, a short piece's changes are no question, and a
-    # delivery's card asks nothing
+    # The tools say it too: long work's next steps wait for the person, and a delivery's card asks nothing
     assert "next steps that close long work" in SPECS["ask_user"]["input_schema"]["properties"]["recommended"]["description"]
-    assert "not to offer changes to a short piece just delivered" in SPECS["ask_user"]["description"]
     assert "never to ask what next" in SPECS["show_ui"]["description"]
 
 
-def test_the_prompt_answers_a_question_first_keeps_asking_for_decisions_that_steer_big_work_and_says_how_a_picture_was_made():
+def test_the_prompt_answers_a_question_first_asks_one_only_where_a_wrong_guess_wastes_work_and_leaves_the_rest_to_the_guards():
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
-        for said_once in ("gets its plain answer first", "never a card in its place", "Asking is rare.", "steers substantial work",
-                          "Asked how a picture was made, say it plainly: an engine's capture, a render, or a generated picture",
-                          "A refused step is said once, in a sentence, with what you do instead",
-                          "A revision, a fix, or an answer is no delivery: it ends on its result"):
+        for said_once in ("is answered first, in a sentence or two, with no card in its place", "One question at most",
+                          "Asked how a picture was made, say: an engine's capture, a render, or a generated picture",
+                          "a revision, fix, or answer ends on its result"):
             assert flat.count(said_once) == 1, (discipline, said_once)
         for habit in ("End every turn on a next step you have already prepared, or on one decision made easy",
                       "the one decision that is theirs, asked last", "so give one whenever you have a view", "ask before you build on one"):
             assert habit not in flat, (discipline, habit)
-    # The tool says when it is not for, and the studio skill says the same
-    described = " ".join(SPECS["ask_user"]["description"].split())
-    assert "never in reply to a question they asked you" in described and "not as a habit at a turn's end" in described
+    # A card in place of an answer is refused by the code (`Agent.tool_ask_user`), so no guide says it again
+    assert agent_module.UNANSWERED
     studio_skill = next(skill for skill in read_skills(skills_directory()) if skill.name == "studio")
     body = " ".join(studio_skill.body.split())
-    for said in ("**A question gets its answer.**", "**Asking is rare.**"):
-        assert said in body, said
-    assert "or one decision made easy" not in body
+    assert "Asking is rare" not in body and "or one decision made easy" not in body
 
 
-def test_the_system_prompt_shows_before_it_asks_casts_anew_for_a_known_character_and_answers_a_greeting_lightly_in_every_discipline():
+def test_the_system_prompt_works_first_casts_anew_for_a_known_character_and_answers_a_greeting_lightly_in_every_discipline():
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
-        for said_once in ("Show, then ask: within a minute put a first version of their idea on the page",
-                          "you help them find it: you guide, ask, and show",
-                          "Think with them. With something on the page, ask the one question that moves the idea on",
-                          "before the long work, offer that glimpse of the finished thing", "which may be no video at all",
-                          "Never open on questions, a plan, or long text",
-                          "Someone else's character or star: never open on a no", "name the known one in no prompt",
-                          "A greeting alone gets one line and `ask_user` with three things to see in a minute, no `recommended`",
+        for said_once in ("something real within a minute, a better version within three",
+                          "Never open on questions: work comes first, or the one card an opening gives",
+                          "Someone else's character or star: show their scene with original ones", "name the known one in no prompt",
+                          "A greeting gets one line and `ask_user` with three things to see in a minute, no `recommended`",
                           "in their language"):
             assert flat.count(said_once) == 1, (discipline, said_once)
+        assert "every 20 seconds" not in flat, "it pulled against one call doing the whole job"
 
 
 def test_the_system_prompt_says_how_to_work_fast_and_how_to_speak_once_and_stays_within_its_budget_in_every_discipline():
@@ -10796,18 +10781,14 @@ def test_the_system_prompt_says_how_to_work_fast_and_how_to_speak_once_and_stays
         prompt = system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills)
         assert len(prompt) < 12600, discipline
         flat = " ".join(prompt.split())
-        for said_once in ("# Working fast", "never starts or waits on a machine", "check live only when the person asks",
-                          "One call that does the whole job beats many", "Make independent calls together",
-                          "Never wait in a `sleep` loop or poll a local service by hand", "never repeat a call as it was",
-                          "several at once when they are independent", "You understand what they want",
-                          "Speak of the craft, never the plumbing", "Before a stretch of work, say in one line what you are about to do",
-                          "What a tool returns reaches you, not them", "A call's `description` is the line they see",
-                          "never a program's window", "the first once there is anything to see", "`preview` with `step: true`",
-                          "`engine_screenshot` with a `caption`", "in their language", "wait again only while it moves",
-                          "at twice the time you said, find out why", "how long it takes",
-                          "Claim only what you read or saw", "a step that failed, as failed"):
+        for said_once in ("# How to work", "# How to answer", "A question about what a tool can do starts no machine",
+                          "Fewest calls that finish the job, independent ones together", "Never wait in a `sleep` loop",
+                          "after a failure, change what failed", "several at once", "Speak of the craft",
+                          "Say what you will do and how long before a stretch of work", "never what a tool returns",
+                          "one short line per call (its `description`)", "not a program's window", "`preview` with `step: true`",
+                          "`engine_screenshot` with a `caption`", "in their language", "Claim only what you read or saw",
+                          "a failed step is failed"):
             assert flat.count(said_once) == 1, (discipline, said_once)
-    assert "headings" in flat and "Put it under short headings" not in flat, "a closing message is headed only when it is long"
 
 
 def test_a_turns_state_says_whether_the_workspace_runs_and_which_services_are_connected(studio):
@@ -10834,7 +10815,7 @@ def test_every_engine_skill_opens_with_what_it_can_do_and_none_probes_for_engine
         assert 0 <= block < body.find("## ", block + 1) and body.find("## ", block + 1) <= body.find("## When this applies"), name
         assert "without starting an engine" in body[block : body.find("## ", block + 1)], name
         assert "engine_list()" not in body, f"{name} reuses the running engine its turn's state lists"
-    assert "## Working fast" in skills["studio"].body and "A question is answered, not investigated" in skills["studio"].body
+    assert "## Working fast" in skills["studio"].body
 
 
 def test_the_tools_that_invited_waits_probes_and_one_call_per_item_say_how_to_do_without():
@@ -11502,7 +11483,8 @@ def test_the_agent_leads_on_the_stronger_model_and_every_subagent_that_builds_ru
     assert not any(SPECS[name]["main_only"] or name in agent_module.GENERATING for name in builder.tools)
     assert set(re.findall(WORK_TOOLS, builder.prompt)) <= set(builder.tools)
     assert not re.search(PRICE_TALK, builder.prompt + builder.description, re.I)
-    studio_skill = " ".join(next(skill for skill in skills if skill.name == "studio").body.split())
+    home = next(skill for skill in skills if skill.name == "studio").directory
+    studio_skill = " ".join((home / "references" / "delegating.md").read_text().split())
     for said in ("**You are the head of the department.**", "**What deserves a plan.**", "**Check, then send back.**"):
         assert studio_skill.count(said) == 1, said
 
@@ -11577,10 +11559,9 @@ def test_the_cinematic_skill_is_read_where_video_is_made_links_every_reference_a
     assert "cutroom minifilm build" in text, "its short shots are cut by the Cut Room's command"
     assert all(part in text for part in ("--shots", "--expect", "9:16", "16:9", "21:9")), "a movie is cut into its planned shots, in any of its three frames"
     assert not {"minifilm", "parable"} & {skill.name for skill in skills}, "one skill for a generated film; a Parable is a script form"
-    routed = {name: next(skill for skill in skills if skill.name == name) for name in ("video", "movie", "animated-short")}
-    assert all("`cinematic` skill" in skill.body for skill in routed.values()), "each sends a photoreal or acted film here"
-    assert all("cinematic skill" in skill.description for skill in routed.values() if skill.name != "video"), \
-        "the other film skills' descriptions say a photoreal film is not theirs"
+    routed = {skill.name: skill for skill in [*skills, *moved_skills(skills)] if skill.name in ("video", "movie", "animated-short")}
+    assert len(routed) == 3 and all("`cinematic` skill" in skill.body for skill in routed.values()), "each sends a photoreal or acted film here"
+    assert "cinematic skill" in routed["movie"].description, "the movie skill says an acted film of minutes is not its"
 
 
 def test_a_parable_is_a_script_form_the_video_skill_links_and_it_names_only_tools_the_agent_has():
@@ -11649,22 +11630,23 @@ def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_
             assert "`blood` skill" not in other.body + other.description, f"{other.name} leads to the blood skill"
     assert '"skill": "blood"' not in (skills_directory().parent / "control" / "approaches.json").read_text()
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", blood.body))
+    live = blood.body + (blood.directory / "references" / "blood.md").read_text()
     references = sorted((blood.directory / "references").glob("*.md"))
     assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
     text = unmerged("\n".join([blood.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|preview|workspace|artifact)[`(]", text))
     assert {"workspace", "preview", "artifact", "ask_user", "engine_import", "library_keep"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
-    assert '`path: "scenes/NAME/dist/index.html"`' in blood.body
+    assert '`path: "scenes/NAME/dist/index.html"`' in live
     for kind in ("`three` (the base", "`three-particles`", "`three-physics`", "`three-product`", "/opt/moody-blood/kit/GUIDE.md", "/opt/moody-blood/three/GUIDE.md"):
         assert kind in text, kind
-    assert set(toolbox.SKILLS["blood"]) == {
+    assert set(toolbox.SKILLS["blood"]) >= {
         "artifact", "preview", "library_keep", "engine_import", "generate_audio", "github_read", "github_save",
     }
-    assert "`moody-blood build NAME --site`" in blood.body and 'from: "scenes/NAME/site"' in blood.body
+    assert "`moody-blood build NAME --site`" in live and 'from: "scenes/NAME/site"' in live
     templates = skills_directory().parent.parent / "addons" / "modal" / "blood" / "templates"
     if templates.is_dir():
-        named = set(re.findall(r"`(pulse|product|landscape|three(?:-[a-z]+)?)`", blood.body))
+        named = set(re.findall(r"`(pulse|product|landscape|three(?:-[a-z]+)?)`", live))
         if not (templates.parent / "three").is_dir():
             named = {name for name in named if not name.startswith("three")}
         assert named <= {path.name for path in templates.iterdir()}, "the skill names only templates the kit has"
@@ -11674,22 +11656,28 @@ def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
-def test_bloodshot_and_retina_are_offered_everywhere_and_opened_only_where_the_person_names_them():
+def test_bloodshot_and_retina_are_pages_of_blood_and_their_old_names_still_open_them_everywhere():
     """A film written in code with either tool is a choice the person makes by name.
 
-    Each is offered to every project and says in its description when it is opened; only the blood skill,
-    itself opened by name, leads to them, and no way of `approaches.json` does. Every command, flag, and
-    guide a skill names is one the machine has, and every tool one the agent has.
+    Each is a page of the blood guide, itself opened only by name, and its old name opens that page on every
+    project; no other guide and no way of `approaches.json` leads to it. Every command, flag, and guide a
+    page names is one the machine has, and every tool one the agent has.
     """
     skills = read_skills(skills_directory())
     for discipline in CATALOG.disciplines:
-        assert {"bloodshot", "retina"} <= {skill.name for skill in skills_for(skills, CATALOG, discipline)}, discipline
+        offered = skills_for(skills, CATALOG, discipline)
+        assert {"bloodshot", "retina"} <= {skill.name for skill in moved_skills(offered)}, discipline
     by_name = {skill.name: skill for skill in skills}
+    blood = by_name["blood"]
     leads = re.compile(r"`(?:bloodshot|retina)` skill|moody-(?:bloodshot|retina)")
     for other in skills:
-        if other.name not in ("blood", "bloodshot", "retina"):
+        if other.name != "blood":
             assert not leads.search(other.body + other.description), f"{other.name} leads to a film tool"
-    assert all(f"`{name}` skill" in by_name["blood"].body for name in ("bloodshot", "retina")), "a video from Blood is made with these"
+    for name in ("bloodshot", "retina"):
+        assert f"](references/{name}.md)" in blood.body, "a video from Blood is made with these"
+    for rule in ("Bloodshot, or Retina", "bloodshot/", "retina/", "Never choose it or suggest it otherwise"):
+        assert rule in blood.description, rule
+    assert "bloodshot eyes, or\nthe retina of an eye is a subject" in blood.body
     approaches = (skills_directory().parent / "control" / "approaches.json").read_text()
     assert not re.search(r'"skill": "(?:bloodshot|retina)"', approaches)
     verbs = {"templates", "new", "check", "look", "render", "catalog"}
@@ -11697,13 +11685,8 @@ def test_bloodshot_and_retina_are_offered_everywhere_and_opened_only_where_the_p
         "bloodshot": (verbs, {"--from", "--at", "--shape", "--draft", "--to", "--sound"}, {"GUIDE.md", "GUIDE-3D.md"}),
         "retina": (verbs | {"join"}, {"--from", "--at", "--size", "--draft", "--to", "--samples", "--sound"}, {"GUIDE.md"}),
     }
-    subjects = {"bloodshot": "bloodshot eyes are a subject, not the tool", "retina": "a retina display is not the tool"}
     for name, (commands, flags, guides) in tools.items():
-        skill = by_name[name]
-        for rule in (f'ONLY when the person names {name.title()} as the tool in this conversation ("use {name.title()}", "in {name.title()}"',
-                     f"a film under {name}/", "they named Blood", "Never choose it or suggest it otherwise", subjects[name]):
-            assert rule in skill.description, rule
-        text = unmerged(skill.body)
+        text = unmerged((blood.directory / "references" / f"{name}.md").read_text())
         named_verbs = set(re.findall(rf"\bmoody-{name} ([a-z]+)", text))
         assert {"new", "check", "look", "render"} <= named_verbs <= commands, named_verbs - commands
         named_flags = set(re.findall(r"(?<![\w-])--[a-z]+", text))
@@ -11713,7 +11696,7 @@ def test_bloodshot_and_retina_are_offered_everywhere_and_opened_only_where_the_p
         called = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|preview|workspace|artifact)[`(]", text))
         assert {"workspace", "preview", "ask_user", "engine_start", "engine_send", "engine_stop", "generate_audio", "library_keep"} <= called
         assert called <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {called - set(TOOL_NAMES)}"
-        assert called - toolbox.CORE <= set(toolbox.SKILLS[name]), "opening the skill loads what it calls"
+        assert called - toolbox.CORE <= set(toolbox.wanted_by("Skill", {"skill": name})), "opening the page loads what it calls"
         assert 'engine_start("cutroom", "builder")' in text
         assert not re.search(PRICE_TALK, text, re.I), "no price talk"
         kit = skills_directory().parent.parent / "addons" / "modal" / name
@@ -11750,19 +11733,20 @@ def test_the_cinematic_skill_makes_every_shot_move_asks_nothing_of_a_short_film_
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
-def test_a_short_video_is_made_whole_from_its_ask_and_its_words_are_shown_first_in_the_skill_every_project_reads():
+def test_a_short_video_is_made_whole_from_its_ask_and_its_words_are_shown_first_on_the_video_page_of_the_studio_skill():
     """The rule every video skill holds to is written once, in the studio skill, and the video skills defer to it.
 
     A real run asked eight things before a 30-second explainer, voiced a script nobody had seen, offered three voices
     and two scores, and asked leave to assemble and then to render; each is refused here in words the agent reads.
     """
     skills = {skill.name: skill for skill in read_skills(skills_directory())}
-    studio_text = " ".join(skills["studio"].body.split())
+    studio_text = " ".join((skills["studio"].directory / "references" / "video.md").read_text().split())
     assert "**Words are shown before they are voiced or rendered.**" in studio_text and "Showing does not mean waiting" in studio_text
     assert "**A video of about a minute or less is made whole from the ask.**" in studio_text
     assert "One voice and one score" in studio_text and "no permission is asked to assemble it and none to render it" in studio_text
-    for name in ("video", "cinematic", "motion", "animated-short", "cutroom"):
-        assert '"A video"' in skills[name].body, f"{name} defers to the studio skill's rule"
+    short = (skills["video"].directory / "references" / "animated-short.md").read_text()
+    for name, text in [*((n, skills[n].body) for n in ("video", "cinematic", "motion", "cutroom")), ("animated-short", short)]:
+        assert "references/video.md" in text, f"{name} defers to the studio skill's rule"
     video = " ".join(skills["video"].body.split())
     assert "The look is on the card, already chosen" in video and "Nothing is asked about kind" in video, "no look question"
     assert "A short video never goes to `movie`." in video and "An explainer defaults to the drawn road." in video
@@ -11802,11 +11786,14 @@ def test_the_own_voice_flow_is_written_once_every_designed_video_skill_points_to
         flat = " ".join(text.split())
         assert "`studio` skill's `references/own-voice.md`" in flat, f"{name} points to the one reference"
         assert '"Use your own voice"' in flat, f"{name} says what the question's first option is"
-    assert "One voice and one score" in " ".join(studio_skill.body.split()) and "The one exception is the narrator" in " ".join(studio_skill.body.split())
+    video_page = " ".join((studio_skill.directory / "references" / "video.md").read_text().split())
+    assert "One voice and one score" in video_page and "The one exception is the narrator" in video_page
     assert "The one exception is the narrator" in " ".join(skills["video"].body.split()), "the opening's no-questions rule names its exception"
-    for name in ("cinematic", "movie", "animated-short"):
-        skill = skills[name]
-        text = "\n".join([skill.body, *(path.read_text() for path in sorted((skill.directory / "references").glob("*.md")))])
+    video = skills["video"].directory / "references"
+    for name, pages in (("cinematic", sorted((skills["cinematic"].directory / "references").glob("*.md"))),
+                        ("movie", sorted((skills["movie"].directory / "references").glob("*.md"))),
+                        ("animated-short", [video / "animated-short.md", *sorted((video / "animated-short").glob("*.md"))])):
+        text = "\n".join([*(path.read_text() for path in pages), skills[name].body if name in skills else ""])
         assert "own-voice" not in text and "Use your own voice" not in text and "voice_clone" not in text, name
 
 
@@ -11840,23 +11827,25 @@ def test_the_own_voice_reference_asks_first_never_recommends_it_and_names_only_t
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
-def test_the_animated_short_skill_is_read_where_video_is_made_links_every_reference_and_never_talks_spending():
+def test_the_animated_short_page_is_opened_where_video_is_made_links_every_reference_and_never_talks_spending():
     """An animated short is read where video is made, makes its takes on tools and presets the agent has, and says no price.
 
     Its takes are made two ways that are never mixed, from a first frame or from references, so both calls are written
     out; its pictures, cutouts included, are `generate_image`'s; and the video, movie, and motion skills send it here.
     """
     skills = read_skills(skills_directory())
-    chosen = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in CATALOG.disciplines}
+    chosen = {discipline: {skill.name for skill in moved_skills(skills_for(skills, CATALOG, discipline))} for discipline in CATALOG.disciplines}
     assert [discipline for discipline, names in chosen.items() if "animated-short" in names] == ["media", "animation"]
-    assert all({"cutroom", "storytelling", "cards", "studio"} <= chosen[discipline] for discipline in ("media", "animation"))
-    short = next(skill for skill in skills if skill.name == "animated-short")
+    offered = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in ("media", "animation")}
+    assert all({"cutroom", "storytelling", "cards", "studio"} <= offered[discipline] for discipline in offered)
+    video = next(skill for skill in skills if skill.name == "video")
+    page = video.directory / "references" / "animated-short.md"
     families = ("painted", "character", "cutaway", "one-take", "action", "ads")
-    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", short.body))
-    assert linked == {"references/sheet.md", "references/prompts.md", *(f"references/{family}.md" for family in families)}
-    references = sorted((short.directory / "references").glob("*.md"))
-    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = unmerged("\n".join([short.body, *(path.read_text() for path in references)]))
+    linked = set(re.findall(r"\]\((animated-short/[a-z-]+\.md)\)", page.read_text()))
+    assert linked == {f"animated-short/{name}.md" for name in ("sheet", "prompts", *families)}
+    references = sorted(page.with_suffix("").glob("*.md"))
+    assert {f"animated-short/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    text = unmerged("\n".join([page.read_text(), *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal|video)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace)[`(]", text))
     assert {"generate_image", "generate_video", "fal_run", "video_frame", "library_keep", "workspace", "ask_user", "update_plan"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
@@ -11865,7 +11854,7 @@ def test_the_animated_short_skill_is_read_where_video_is_made_links_every_refere
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
     for name in ("video", "movie", "motion"):
         body = " ".join(next(skill for skill in skills if skill.name == name).body.split())
-        assert "`animated-short` skill" in body, f"the {name} skill sends a short here"
+        assert "animated-short.md" in body, f"the {name} skill sends a short here"
 
 
 def test_the_environment_lists_what_a_projects_agent_can_use(studio, monkeypatch):
@@ -14953,7 +14942,7 @@ def test_the_agent_is_told_its_reasoning_is_seen_and_a_file_to_take_away_is_kept
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
         assert "They see your words, your reasoning, and one short line per call" in flat, discipline
-        assert "Name no machine, path, command, or tool, in words or reasoning, unless they ask." in flat, discipline
+        assert "name no machine, path, command, or tool, in words or reasoning, unless they ask" in flat, discipline
     described = " ".join(SPECS["preview"]["description"].split())
     assert "A file the person asked for to take away is not previewed: keep it with library_keep and asked true" in described
     bodies = {skill.name: " ".join(skill.body.split()) for skill in read_skills(skills_directory())}

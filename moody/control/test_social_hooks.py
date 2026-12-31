@@ -98,23 +98,29 @@ def test_a_post_is_a_story_an_ad_is_an_ad_and_footage_is_cut(request_words, way)
 
 
 def page(name: str, reference: str = "") -> str:
-    """A skill's body, or one of its references, on one line, so a sentence is found however it wraps."""
-    path = SKILLS / name / (f"references/{reference}.md" if reference else "SKILL.md")
+    """A skill's body, or one of its references, on one line, so a sentence is found however it wraps.
+
+    A skill that is now a page of another is read where it went.
+    """
+    home, moved = toolbox.MOVED.get(name, (name, ""))
+    inside = f"references/{name}/{reference}.md" if moved else f"references/{reference}.md"
+    path = SKILLS / home / (inside if reference else moved or "SKILL.md")
     return " ".join(path.read_text(encoding="utf-8").split())
 
 
 @pytest.mark.parametrize("name", TREND_SKILLS)
 def test_a_skill_told_to_read_what_is_trending_loads_the_tool_that_reads_it(name):
-    assert "treg_call" in toolbox.SKILLS[name]
+    assert "treg_call" in toolbox.wanted_by("Skill", {"skill": name})
 
 
 @pytest.mark.parametrize("name", FEED_SKILLS)
 def test_an_animation_for_a_feed_pays_at_once_and_takes_its_hook_from_a_trend_it_read(name):
-    assert "first three seconds" in description(name) and "trending" in description(name)
     body = page(name)
+    said = page("video") if name in toolbox.MOVED else description(name)
+    assert "first three seconds" in said.lower() and "trending" in said
     section = body[body.index("## Made for a feed"):body.index(" ## ", body.index("## Made for a feed") + 1)]
     for target, heading in (("first-seconds.md", "The payoff comes at once"), ("radar.md", "What is trending now, for a hook")):
-        assert f"](../video/references/{target})" in section and heading in section
+        assert f"]({target if name in toolbox.MOVED else '../video/references/' + target})" in section and heading in section
         assert f"## {heading}" in (SKILLS / "video" / "references" / target).read_text(encoding="utf-8")
     assert "never say something trends that you did not read" in section
     assert "do not make them again" in section, "one job reads once"

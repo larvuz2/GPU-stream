@@ -106,7 +106,7 @@ def test_a_turn_that_goes_on_a_long_conversation_is_not_cut_short_for_reading_it
     film = new_project(moody.client)
     model = script(moody, MOODY, Reply([say("Read.")]))
     model.script(Reply([say("And again.")]))
-    assert message(moody.client, film["id"], "A storm at sea. " * 12_000).status_code == 202
+    assert message(moody.client, film["id"], "A storm at sea. " * 12_200).status_code == 202
     assert message(moody.client, film["id"], "Go on").status_code == 202
     first, second = model.requests
     assert first.max_tokens == LEAST_REPLY_TOKENS, "the first reading is written to the cache, which takes most of the cap"

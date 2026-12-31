@@ -22,7 +22,7 @@ import media_route
 import styles
 import takes
 import video_look
-from agent import LOOK_HELD, picked_style_line, system_prompt
+from agent import SPECS, LOOK_HELD, picked_style_line, system_prompt
 from definitions import kind_reference, opening_card, read_skills, skills_directory
 from test_api import (
     ALICE, CATALOG, attached, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio,
@@ -327,10 +327,11 @@ def test_a_first_turn_of_a_film_kind_carries_the_film_cards_picker_and_every_art
         assert f'"scene": "{offered(state)["scene"]}"' in card, (kind_reference(kind), "the picker agrees with the card's text")
 
 
-def test_a_first_turn_with_no_discipline_known_is_told_that_the_look_is_on_the_take_card():
+def test_a_first_turn_with_no_discipline_known_leaves_the_look_to_the_take_card_that_shows_it_chosen():
     prompt = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": "", "format": ""}, frozenset({"cpu"}), ["studio", "video"]).split())
-    assert prompt.count("a video's look is chosen on its `show_take` card, already filled in, which waits there for Generate") == 1
-    assert len(prompt) < 12000
+    assert "look_picker" not in prompt and "choose the look" not in prompt
+    assert "The card shows its look chosen" in SPECS["show_take"]["description"]
+    assert len(prompt) < 6000
 
 
 def test_the_agent_looks_up_one_set_of_styles_by_its_kind_and_a_kind_there_is_not_is_refused(studio):
