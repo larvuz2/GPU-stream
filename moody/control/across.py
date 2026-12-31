@@ -325,7 +325,7 @@ def read(
     """One page of another session: what it is where `before` is not given, then its conversation, oldest first.
 
     The conversation is what a session's recap tells of it: `line_of` and
-    `filters` are the recap's own (`agent.said_line`, `agent.SAID_ROWS`). A
+    `filters` are the recap's own (`agent_library.said_line`, `agent_library.SAID_ROWS`). A
     page takes the newest events before `before` while their lines fit, and
     ends with the id that reads the page before it, so the pages meet with no
     gap and no line twice.

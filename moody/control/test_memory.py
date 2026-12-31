@@ -29,7 +29,10 @@ import memory
 import scripted_fal
 import seeing
 from api import create_app
-from agent import EARLIER_OUTSIDE, MEMORY_TOOLS, OUTSIDE_TOOLS, REMEMBERING, SPECS, Agent, answers_in_words, system_prompt
+from agent import MEMORY_TOOLS, OUTSIDE_TOOLS, SPECS, Agent, system_prompt
+from agent_base import EARLIER_OUTSIDE
+from agent_generation import answers_in_words
+from agent_prompt import REMEMBERING
 from definitions import account_skill
 from loop import PREFIX
 from scripted_fal import TEXT_TO_3D

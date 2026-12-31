@@ -10,7 +10,8 @@ from typing import Any
 import pytest
 
 import media_edit
-from agent import TAKE_MADE, Result, Turn
+from agent import Result, Turn
+from agent_video import TAKE_MADE
 from generation import Fal, Schema, Unfit, checked, schema_of
 from models import CLAUDE_SDK, MOODY
 from scripted_fal import ENDPOINTS, FILE, FILES, PROMPT, REFERENCE_URLS, ScriptedFal, openapi

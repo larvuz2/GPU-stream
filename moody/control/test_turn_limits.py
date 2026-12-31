@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-import agent as agent_module
+import agent_base
 import turn as turn_module
 from agent import Turn
 from models import CLAUDE_SDK, MOODY
@@ -153,7 +153,7 @@ def test_what_a_stopped_turn_says_is_saved_and_left():
 
 @pytest.mark.parametrize("loop", LOOPS)
 def test_a_running_commands_last_line_is_shown_and_leaves_nothing_in_the_log(moody, loop, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(agent_module, "PROGRESS_SECONDS", 0.0)
+    monkeypatch.setattr(agent_base, "PROGRESS_SECONDS", 0.0)
     shown: list[dict[str, Any]] = []
     written = Turn.event
 

@@ -27,7 +27,9 @@ from typing import Any
 
 import pytest
 
-from agent import GAME_VIEW, NO_PICTURE_NOTE, SPECS, UNREAL_VIEW
+from agent import SPECS
+from agent_unreal import NO_PICTURE_NOTE
+from service import GAME_VIEW, UNREAL_VIEW
 from playsite import create_site
 from service import (
     HANDOVER_PUBLISH,

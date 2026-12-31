@@ -18,7 +18,7 @@ import json
 import re
 from pathlib import Path
 
-from agent import TOOL_NAMES
+from agent_tools import TOOL_NAMES
 from definitions import moved_skills, read_skills, skills_directory, skills_for
 from service import Catalog
 

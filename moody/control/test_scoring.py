@@ -13,7 +13,7 @@ import pytest
 
 import loop
 import scoring
-from agent import AUDIO_WAIT_SECONDS
+from agent_generation import AUDIO_WAIT_SECONDS
 from proving import PLUGIN_NOTE, next_call
 from scripted_provider import failing
 from scripted_provider import reply as answered

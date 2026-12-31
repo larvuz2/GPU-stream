@@ -76,7 +76,11 @@ a social post), never about spending, and keeps the conversation as
 a session in the database, so a turn resumes on any machine. The mechanism is
 in the docblocks of [`control/agent.py`](control/agent.py),
 [`control/loop.py`](control/loop.py), and
-[`control/service.py`](control/service.py).
+[`control/service.py`](control/service.py). The agent's tools are in the
+`control/agent_*.py` modules, one per concern, and its holds before a paid or
+public action are in [`control/gates.py`](control/gates.py). Payments, the
+ChatGPT and GitHub connections, socials, and ads are the service's
+`control/service_*.py` modules.
 
 Where the person asks for it by name, the agent writes a 3D scene, a shader
 piece, or a visual that moves to sound in the Blood language, on its own or as

@@ -26,7 +26,8 @@ from fastapi.testclient import TestClient
 
 import pipeboard
 from api import create_app
-from service import MAX_AD_ACCOUNTS, Refused, Sessions
+from service import Refused, Sessions
+from service_ads import MAX_AD_ACCOUNTS
 from test_api import ALICE, BOB, CATALOG, SITE, FakeLauncher, FakeStore, InlineJobs, auth, config, new_project, studio
 
 # The backend a test runs on, which pytest finds by name in this module

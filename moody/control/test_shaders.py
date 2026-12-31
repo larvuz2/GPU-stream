@@ -26,7 +26,8 @@ import pytest
 
 import shader_inputs
 import shaders
-from agent import ARTIFACT_MARK, SPECS
+from agent import SPECS
+from agent_base import ARTIFACT_MARK
 from definitions import read_skills, skills_directory, skills_for
 from test_api import CATALOG, TOOL_NAMES, unmerged, events, handed, kinds, message, new_project, reply, say, studio, tool_charges, tool_results, use
 

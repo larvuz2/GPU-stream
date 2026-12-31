@@ -22,7 +22,7 @@ import hashlib
 import re
 from pathlib import Path
 
-from agent import TOOL_NAMES
+from agent_tools import TOOL_NAMES
 from definitions import read_skills, skills_directory, skills_for
 from service import Catalog
 

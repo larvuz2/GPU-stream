@@ -120,7 +120,8 @@ from launcher import origin
 from models import Model
 from providers import Provider
 from sketching import Sketches
-from service import MEDIA_LIMIT_BYTES, MISSING, Catalog, Config, Refused, Sessions, User, is_id, moody_capabilities
+from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User, is_id, moody_capabilities
+from service_payments import MISSING
 from turn import PRIORITIES
 
 if TYPE_CHECKING:

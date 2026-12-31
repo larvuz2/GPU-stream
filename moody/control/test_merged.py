@@ -17,7 +17,8 @@ import agent as agent_module
 import merged
 import test_api
 import test_own_loop
-from agent import OFFERED_NAMES, SPECS, Agent, offered_tools
+from agent import SPECS, Agent, offered_tools
+from agent_tools import OFFERED_NAMES
 from loop import CLAUDE_SDK
 from service import PLAN_NEEDED_CALL
 from test_api import ALICE, answering, events, message, new_project, reply, say, tool_results, use

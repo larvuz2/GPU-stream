@@ -70,7 +70,8 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import OFFERED_NAMES, SPECS, Agent
+from agent import SPECS, Agent
+from agent_tools import OFFERED_NAMES
 from api import create_app
 from controls import CORE_TOOLS, DIALS_BY_KEY
 from definitions import (
@@ -1845,3 +1846,13 @@ def test_the_program_is_started_with_the_most_output_the_turns_cap_pays_for_and_
     assert [e["data"]["limit"] for e in log if e["kind"] == "error"] == ["budget"]
     assert usage["cost_usd"] < 0.15 / 1.2 + 0.04
     assert model.asked(AGENT)[0]["max_tokens"] < 7_000
+
+
+def test_the_programs_own_retries_and_its_switch_to_the_fallback_model_are_counted_in_the_turns_usage(studio):
+    client, model = studio.client, studio.model
+    with_config(studio, agent_fallback_model="claude-sonnet-5-6")
+    film = new_project(client)
+    model.script(AGENT, *[Reply([], error="overloaded")] * 3, reply(say("Done.")))
+    message(client, film["id"], "Hello")
+    (usage,) = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "usage"]
+    assert usage["nets"] == {"retry": 2, "fallback": 1}

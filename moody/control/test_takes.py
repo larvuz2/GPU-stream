@@ -22,7 +22,11 @@ import pytest
 
 import styles
 import takes
-from agent import CLIP_STANDARD, DETAIL_HELD, MADE_ITEMS, TAKE_FIRST, TAKE_MADE, TAKE_SETTING, TAKE_STANDARD, credits_said, replace_tags
+from agent_base import MADE_ITEMS, TAKE_FIRST, credits_said
+from agent_generation import replace_tags
+from agent_prompt import CLIP_STANDARD, TAKE_STANDARD
+from agent_video import DETAIL_HELD, TAKE_MADE
+from gates import TAKE_SETTING
 from generation import KLING, VIDEO_MODELS, VIDEO_PRESETS
 from guide_spec import WRITTEN_CAMERA
 from test_api import ALICE, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio, tool_results, use

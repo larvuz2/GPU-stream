@@ -932,7 +932,9 @@ class OwnTurn(BaseTurn):
         if not self.nudged:
             self.nudged = True
             engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
-            notes += [engines_note(engines)] if engines else []
+            if engines:
+                self.turn.netted("engines_note")
+                notes.append(engines_note(engines))
         if not notes:
             return False
         await self.keep(actor, [user([text_part("\n\n".join(notes))])])
@@ -965,6 +967,7 @@ class OwnTurn(BaseTurn):
                 tries += 1
                 wait = self.backoff_seconds * 2 ** (tries - 1) if error.retry_after is None else error.retry_after
                 if tries < TRIES and wait <= LONGEST_WAIT_SECONDS:
+                    self.turn.netted("retry")
                     await anyio.sleep(wait)
                     continue
                 fallback = self.settings.fallback
@@ -972,6 +975,7 @@ class OwnTurn(BaseTurn):
                     raise Unanswered(error.kind) from error
                 # One try on the fallback, which the rest of the turn keeps where it answers
                 fell_back, tries, actor.model = True, TRIES - 1, fallback
+                self.turn.netted("fallback")
                 continue
             await self.spent(actor, model, ended)
             if ended.stop == "context":
@@ -1135,6 +1139,8 @@ class OwnTurn(BaseTurn):
         usage = ended.usage
         named = ended.message.get("model") or model.id
         wrote = model if named == model.id else self.known(named) or model
+        if wrote.id != model.id:
+            self.turn.netted("fallback")
         read = self.count(wrote, usage)
         actor.requests += 1
         actor.tokens += read + usage.output_tokens
@@ -1201,6 +1207,7 @@ class OwnTurn(BaseTurn):
                 wait = self.backoff_seconds * 2 ** (tries - 1) if error.retry_after is None else error.retry_after
                 if error.kind not in RETRIED or tries >= TRIES or wait > LONGEST_WAIT_SECONDS:
                     raise Unanswered(error.kind) from error
+                self.turn.netted("retry")
                 await anyio.sleep(wait)
         self.count(model, ended.usage)
         summary = words(ended.message["parts"]).strip()
