@@ -28,7 +28,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import socials
-from agent import SPECS, TOOL_NAMES
+from agent import SPECS
+from agent_tools import TOOL_NAMES
 from api import create_app
 from github_client import read_state, sign_state, unseal
 from service import MAX_SOCIALS, Sessions

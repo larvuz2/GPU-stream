@@ -20,7 +20,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import game
-from agent import OFFERED_NAMES, system_prompt
+from agent import system_prompt
+from agent_tools import OFFERED_NAMES
 from definitions import opening_card, read_skills, skills_directory
 from generation import GenerationStopped
 from genui import GAME_FRAME, GAME_FRAME_POLICY

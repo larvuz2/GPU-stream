@@ -15,7 +15,10 @@ import pytest
 import genui
 import merged
 import toolbox
-from agent import CLIP_STANDARD, FILM_HOW, OFFERED_NAMES, SPECS, TAKE_STANDARD, offered_tools
+from agent import SPECS, offered_tools
+from agent_prompt import CLIP_STANDARD, TAKE_STANDARD
+from agent_tools import OFFERED_NAMES
+from agent_video import FILM_HOW
 import test_api as api
 from test_api import CATALOG
 from definitions import deployed_skills

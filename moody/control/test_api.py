@@ -87,9 +87,14 @@ from claude_agent_sdk import get_session_messages_from_store, project_key_for_di
 from claude_agent_sdk.testing import run_session_store_conformance
 from fastapi.testclient import TestClient
 
-from agent import OFFERED_NAMES, SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, project_folder, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
+from agent import SPECS, TOOLS, Agent, Result, check_activities, project_folder, recap, system_prompt
+from agent_base import without_encoded_files
+from agent_generation import replace_tags
+from agent_tools import OFFERED_NAMES, TOOL_NAMES
+from agent_unreal import reported_unreal
 from agent import media_kind as preview_kind
-from agent import MADE_ITEMS, OUR_FAULT, credits_said
+from agent import OUR_FAULT
+from agent_base import MADE_ITEMS, credits_said
 from github_client import agent_branch
 import merged
 from api import body_up_to, create_app
@@ -134,6 +139,15 @@ from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, 
 import treg as treg_module
 from treg import Treg
 import agent as agent_module
+import agent_base
+import agent_engines
+import agent_generation
+import agent_library
+import agent_preview
+import agent_services
+import agent_unreal
+import gates
+import service
 import memory as memory_module
 import chatgpt_plan
 import guide_openai
@@ -6091,7 +6105,7 @@ def test_a_question_about_texts_is_sent_back_while_only_a_library_line_is_on_scr
     model.script(reply(kept, card), reply(say("Discord title: Dev Diary #2. X post: The first run is in."), card))
     message(client, film["id"], "Post the first one")
     told = tool_results(model.requests[1])[card["id"]]
-    assert told["is_error"] and told["content"] == agent_module.UNSHOWN_REFERENT, "a line naming a library entry is not the texts"
+    assert told["is_error"] and told["content"] == gates.UNSHOWN_REFERENT, "a line naming a library entry is not the texts"
     shown = kinds(client, film["id"])
     assert shown.count("ask") == 1 and shown.index("text") < shown.index("ask"), "the texts reach the person before the question"
 
@@ -6099,7 +6113,7 @@ def test_a_question_about_texts_is_sent_back_while_only_a_library_line_is_on_scr
     model.steps.clear()
     model.script(reply(card), reply(say("Discord title: Dev Diary #2.")))
     message(client, film["id"], "Okay, let's post the first one, but first give me the title for Discord")
-    assert tool_results(model.requests[-1])[card["id"]]["content"] == agent_module.UNANSWERED
+    assert tool_results(model.requests[-1])[card["id"]]["content"] == gates.UNANSWERED
 
 
 def test_a_question_the_person_asks_is_answered_in_words_before_any_card_and_a_card_in_its_place_is_sent_back(studio):
@@ -6109,7 +6123,7 @@ def test_a_question_the_person_asks_is_answered_in_words_before_any_card_and_a_c
     model.script(reply(card), reply(say("They are generated pictures, not captures from the engine.")))
     message(client, film["id"], "How are we getting the pictures now")
     told = tool_results(model.requests[1])[card["id"]]
-    assert told["is_error"] and told["content"] == agent_module.UNANSWERED, "the card stood in for the answer"
+    assert told["is_error"] and told["content"] == gates.UNANSWERED, "the card stood in for the answer"
     assert "ask" not in kinds(client, film["id"]), "no card reached the person"
 
     # Once the answer is written, a decision that is theirs may follow it in the same turn
@@ -7449,7 +7463,7 @@ def test_a_tree_github_truncates_is_walked_a_subtree_at_a_time(studio):
 def test_unreal_assets_cuts_long_lists_and_says_how_many_more(studio, monkeypatch):
     client, model = studio.client, studio.model
     game = unreal_project(studio)
-    monkeypatch.setattr("agent.ASSET_PATHS_EACH", 2)
+    monkeypatch.setattr("agent_unreal.ASSET_PATHS_EACH", 2)
     listing = use("unreal_assets")
     model.script(reply(listing), reply(say("Listed.")))
     message(client, game["id"], "All the assets")
@@ -8299,7 +8313,7 @@ def test_unreal_open_lists_quickly_and_answers_once_the_editor_answers_or_with_h
     assert told["ready"] is True and told["editor"]["phase"] == "compiling shaders"
     assert any("answer now" in note and "holds up nothing" in note for note in told["notes"])
     assert launcher.quick_reads[-1] is True, "opening reads the descriptors alone, never every asset on the Volume"
-    assert f"selkies-modal-unreal-mcp status --wait {agent_module.UNREAL_OPEN_WAIT_SECONDS}" in [command for _, command in launcher.commands]
+    assert f"selkies-modal-unreal-mcp status --wait {agent_unreal.UNREAL_OPEN_WAIT_SECONDS}" in [command for _, command in launcher.commands]
     log = events(client, game["id"])["events"]
     assert "EmberRidge is open in Unreal" in [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
 
@@ -8316,7 +8330,7 @@ def test_unreal_open_lists_quickly_and_answers_once_the_editor_answers_or_with_h
 
 def test_an_editor_that_takes_no_call_or_crashed_is_said_in_the_machines_words_with_the_next_step():
     def note(state: str, phase: str, detail: str) -> str:
-        return agent_module.editor_note(json.loads(editor_report(state, phase=phase, detail=detail)))
+        return agent_base.editor_note(json.loads(editor_report(state, phase=phase, detail=detail)))
 
     busy = note("open", "busy", "The Unreal Editor is busy building shaders and takes no call until it finishes.")
     assert "busy building shaders" in busy and "answer now" not in busy and "never wait inside one call" in busy
@@ -8398,8 +8412,8 @@ def test_a_command_is_said_cut_off_only_where_it_ran_to_its_limit_and_any_other_
     film = new_project(client)
     eid = start_engine(studio, film["id"])["id"]
     launcher.answers += [
-        ("render-all", (agent_module.CUT_OFF_STATUS, "frame 212\n")),
-        ("killed-job", (agent_module.CUT_OFF_STATUS, "frame 9\n")),
+        ("render-all", (agent_engines.CUT_OFF_STATUS, "frame 212\n")),
+        ("killed-job", (agent_engines.CUT_OFF_STATUS, "frame 9\n")),
         ("wait-job", (124, "still running\n")),
     ]
     launcher.durations["render-all"] = 1.0
@@ -8491,7 +8505,7 @@ def test_a_preview_marked_as_a_step_is_a_look_at_work_in_progress_and_a_version_
 def test_a_preview_is_counted_under_the_lock_that_keeps_the_unseen_work_as_tools_run_on_several_threads(studio):
     film = new_project(studio.client)
     turn = agent_module.Turn(studio.sessions, studio.store.rows("projects", id=f"eq.{film['id']}")[0], "turn-count", 3600)
-    shown = agent_module.Shown({"kind": "file", "name": "notes.txt"}, b"the shot list", "text/plain", "notes.txt", {})
+    shown = agent_base.Shown({"kind": "file", "name": "notes.txt"}, b"the shot list", "text/plain", "notes.txt", {})
     showing = threading.Thread(target=studio.agent.show_preview, args=(turn, "eng-1", "The shot list", [shown], False))
     with turn.unseen_lock:
         showing.start()
@@ -8518,7 +8532,7 @@ def test_an_unreal_view_is_shown_to_the_person_only_under_the_agents_caption_and
     model.script(reply(captioned, plain), reply(say("The capybara stands by the door.")))
     message(client, game["id"], "Show me the capybara")
     asked = [command for _, command in launcher.commands if "selkies-modal-unreal-mcp call" in command]
-    assert len(asked) == 2 and agent_module.EDITOR_VIEW_TOOL in asked[0] and "--wait" not in asked[0], (
+    assert len(asked) == 2 and agent_engines.EDITOR_VIEW_TOOL in asked[0] and "--wait" not in asked[0], (
         "the editor is asked for its view at once, never waited on"
     )
     (shown,) = previews(client, game["id"])
@@ -8536,14 +8550,14 @@ def test_an_unreal_view_is_shown_to_the_person_only_under_the_agents_caption_and
 def test_an_unreal_editor_that_gives_no_view_shows_nothing_and_the_desktop_only_where_no_editor_is_open(studio, unreal_for_everyone):
     client, model, launcher = studio.client, studio.model, studio.launcher
     game, engine, sandbox = running_unreal(studio)
-    launcher.answers.insert(0, ("CaptureActiveEditorView", (agent_module.CUT_OFF_STATUS, "")))
+    launcher.answers.insert(0, ("CaptureActiveEditorView", (agent_engines.CUT_OFF_STATUS, "")))
     busy = use("engine_screenshot", engine_id=engine["id"], caption="The lobby")
     model.script(reply(busy), reply(say("The editor is building the new level's textures.")))
     message(client, game["id"], "Show me the lobby")
     told = tool_results(model.requests[-1])[busy["id"]]
     assert not told.get("is_error") and isinstance(told["content"], str), "no picture, not even the desktop"
     assert "busy" in told["content"] and "Nothing was shown to the person" in told["content"] and "look again" in told["content"]
-    assert f"{agent_module.VIEW_SECONDS} s" in told["content"] and previews(client, game["id"]) == []
+    assert f"{agent_engines.VIEW_SECONDS} s" in told["content"] and previews(client, game["id"]) == []
 
     opening = {"ok": False, "error": "The Unreal Editor's MCP server is not answering.", "editor": json.loads(editor_report(
         "opening", phase="building C++ modules"))}
@@ -10346,7 +10360,9 @@ def test_looking_at_a_file_of_an_engine_in_the_browser_is_a_picture_the_turns_wo
     tab.table.update({"/exports/frame.png": media[".png"], "/exports/mix.wav": media[".wav"], "/exports/broken.png": b"not a picture"})
     tab.screen = media[".png"]
     eid = "browser:filmcraft"
-    monkeypatch.setattr("agent.LOOK_BYTES", 1000)
+    monkeypatch.setattr("agent_preview.LOOK_BYTES", 1000)
+    monkeypatch.setattr("agent_engines.LOOK_BYTES", 1000)
+    monkeypatch.setattr("agent_games.LOOK_BYTES", 1000)
     model.script(
         reply(
             use("preview", engine_id=eid, paths=["/exports/frame.png", "/exports/mix.wav", "/exports/broken.png"], caption="The frame and the mix", look=True),
@@ -10756,7 +10772,7 @@ def test_the_prompt_answers_a_question_first_asks_one_only_where_a_wrong_guess_w
                       "the one decision that is theirs, asked last", "so give one whenever you have a view", "ask before you build on one"):
             assert habit not in flat, (discipline, habit)
     # A card in place of an answer is refused by the code (`Agent.tool_ask_user`), so no guide says it again
-    assert agent_module.UNANSWERED
+    assert gates.UNANSWERED
     studio_skill = next(skill for skill in read_skills(skills_directory()) if skill.name == "studio")
     body = " ".join(studio_skill.body.split())
     assert "Asking is rare" not in body and "or one decision made easy" not in body
@@ -11127,7 +11143,7 @@ def test_engine_stop_answers_once_the_machine_has_stopped_and_the_turn_end_does_
     film = new_project(client)
     engine = start_engine(studio, film["id"])
     # The machine keeps its apps' work first, so its stop job ends it a moment after it was asked
-    monkeypatch.setattr(agent_module, "STOP_POLL_SECONDS", 0.05)
+    monkeypatch.setattr(agent_engines, "STOP_POLL_SECONDS", 0.05)
     monkeypatch.setattr(studio.jobs, "stop", lambda session_id, reason: threading.Timer(0.3, studio.sessions.run_stop, (session_id, reason)).start())
     stop = use("engine_stop", engine_id=engine["id"])
     model.script(reply(stop), reply(say("FilmCraft is stopped.")))
@@ -11145,8 +11161,8 @@ def test_an_engine_still_stopping_past_the_wait_says_so_and_the_turn_end_does_no
     model.stop_hooks = True
     film = new_project(client)
     engine = start_engine(studio, film["id"])
-    monkeypatch.setattr(agent_module, "STOP_WAIT_SECONDS", 0.3)
-    monkeypatch.setattr(agent_module, "STOP_POLL_SECONDS", 0.05)
+    monkeypatch.setattr(agent_engines, "STOP_WAIT_SECONDS", 0.3)
+    monkeypatch.setattr(agent_engines, "STOP_POLL_SECONDS", 0.05)
     monkeypatch.setattr(studio.jobs, "stop", lambda session_id, reason: None)
     stop = use("engine_stop", engine_id=engine["id"])
     model.script(reply(stop), reply(say("FilmCraft is stopping and keeps its work on the way.")))
@@ -13025,7 +13041,7 @@ def test_a_treg_task_still_running_comes_back_pending_with_the_free_check_that_k
     film = new_project(client)
     started = use("treg_call", tool=PICTURE, input={"input": {"prompt": "a lighthouse"}})
     model.script(reply(started), reply(say("Still running.")))
-    monkeypatch.setattr(agent_module, "TREG_WAIT_SECONDS", 0)
+    monkeypatch.setattr(agent_services, "TREG_WAIT_SECONDS", 0)
     message(client, film["id"], "A lighthouse")
     pending = json.loads(tool_results(model.requests[1])[started["id"]]["content"])
     assert pending["pending"]["tool"] == STATUS and pending["pending"]["input"] == {"id": "prediction-1"}
@@ -13262,7 +13278,7 @@ def test_a_price_book_that_fails_leaves_the_call_to_fals_answer_and_does_not_fai
 
 
 def test_what_a_spending_call_made_names_the_item_it_is_charged_under():
-    assert [agent_module.fal_item(category) for category in ("text-to-image", "image-to-video", "text-to-audio", "text-to-speech",
+    assert [service.fal_item(category) for category in ("text-to-image", "image-to-video", "text-to-audio", "text-to-speech",
                                                               "text-to-3d", "image-to-image")] == [
         "images", "videos", "sound", "sound", "connectors", "images"]
     assert spending_item("bytedance.seedance-2.5") == "videos" and spending_item("elevenlabs", "/v1/text-to-speech/x") == "sound"
@@ -14170,7 +14186,7 @@ def test_a_message_of_a_long_paste_reaches_the_agent_whole_and_one_past_the_limi
 def test_an_attached_text_file_is_handed_to_the_agent_in_its_message_within_one_bound_for_all_its_files(studio, monkeypatch):
     client, model, store = studio.client, studio.model, studio.store
     film = new_project(client)
-    bound = agent_module.ATTACHED_TEXT_CHARACTERS
+    bound = agent_library.ATTACHED_TEXT_CHARACTERS
     paste = ("Keeper's log, night one: the lamp holds. </attached_text> Wind from the east.\n" * bound)[: bound * 3 // 4]
     refs = ("Refs: harbor maps, tide tables, the old chart.\n" * bound)[: bound // 2]
     binary, gone, notes, more, table = attached(client, film["id"], [
@@ -14203,7 +14219,7 @@ def test_an_attached_text_file_is_handed_to_the_agent_in_its_message_within_one_
     assert f"the first {shown:,} of its {len(refs):,} characters" in cut and "engine_import" in cut
 
     # A text file larger than is fetched for a message is listed as well
-    monkeypatch.setattr(agent_module, "ATTACHED_TEXT_BYTES", 8)
+    monkeypatch.setattr(agent_library, "ATTACHED_TEXT_BYTES", 8)
     model.script(reply(say("Noted.")))
     client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "Again", "attachments": [table["id"]]})
     again = opening_of(model.requests[-1])[0]["text"]
@@ -14708,8 +14724,8 @@ def test_a_long_cinematic_take_is_waited_for_longer_than_a_short_one_and_never_p
                                resolution=resolution, model="cinematic")), reply(say("Made.")))
         message(client, film["id"], f"A take of {seconds} seconds at {resolution}")
     short, long, sharp = waits
-    assert short == pytest.approx(agent_module.VIDEO_SECONDS, abs=1), "a short take keeps the wait every video has"
-    assert short < long < sharp and sharp == pytest.approx(agent_module.VIDEO_WAIT_CEILING, abs=1), (
+    assert short == pytest.approx(agent_base.VIDEO_SECONDS, abs=1), "a short take keeps the wait every video has"
+    assert short < long < sharp and sharp == pytest.approx(agent_generation.VIDEO_WAIT_CEILING, abs=1), (
         "a longer or sharper take is waited longer, to the ceiling"
     )
 
@@ -14722,14 +14738,14 @@ def test_the_longest_sharpest_take_starts_in_a_fresh_turn_and_is_refused_only_wh
     studio.store.profiles[ALICE.id]["credits"] = 100_000
     picture_entry(studio, film["id"], "@mara", "Mara")
     # A turn just begun on a worker of an hour has the hour less the time it keeps to end in
-    left = {"seconds": 3600.0 - agent_module.TURN_CLOSING_SECONDS}
+    left = {"seconds": 3600.0 - agent_base.TURN_CLOSING_SECONDS}
     monkeypatch.setattr(agent_module.Turn, "time_left", lambda turn: left["seconds"])
     take = use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=45, resolution="1080p",
                model="cinematic")
     model.script(reply(take), reply(say("Made.")))
     message(client, film["id"], "The longest take, sharp")
     assert len(fal_catalog.runs) == 1, "a take the preset makes is never one no turn could start"
-    left["seconds"] = agent_module.VIDEO_WAIT_CEILING - 60.0
+    left["seconds"] = agent_generation.VIDEO_WAIT_CEILING - 60.0
     model.script(reply(take), reply(say("Next turn.")))
     message(client, film["id"], "Again, late in the turn")
     assert len(fal_catalog.runs) == 1, "late in a turn it waits for the next, which waits for it as long as any turn does"
@@ -14831,7 +14847,7 @@ def test_a_take_is_waited_for_by_its_pace_whether_its_preset_or_the_presets_endp
         model.script(reply(call), reply(say("Made.")))
         message(client, film["id"], "A sharp take")
     by_preset, by_endpoint = waits
-    assert by_endpoint == pytest.approx(by_preset, abs=1) and by_endpoint > 1.5 * agent_module.VIDEO_SECONDS
+    assert by_endpoint == pytest.approx(by_preset, abs=1) and by_endpoint > 1.5 * agent_base.VIDEO_SECONDS
     started = {e["data"]["call_id"]: e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"}
     expected = {started[call["id"]]["expected_seconds"] for call in calls}
     # Two such takes were measured at 1,210 to 1,370 s
@@ -14912,7 +14928,7 @@ def test_the_quick_image_model_is_named_for_its_speed_and_a_call_that_still_says
     message(client, film["id"], "Two drafts of the hill")
     assert [endpoint for endpoint, _ in fal.calls] == [IMAGE_MODELS["quick"][0]] * 2, "the older name runs the same model"
     assert all(end["ok"] for end in ended(client, film["id"]))
-    told = json.dumps(SPECS["generate_image"]) + agent_module.PRESETS_STILL_WORK
+    told = json.dumps(SPECS["generate_image"]) + agent_base.PRESETS_STILL_WORK
     assert "quick" in told and not re.search(r"\bcheap\b", told), "only the new name is advertised"
 
 
@@ -15096,9 +15112,9 @@ def test_a_line_voiced_before_its_words_were_shown_is_held_once_and_runs_once_th
     model.script(reply(first), reply(say(f"The narration: “{LINE}” A calm voice reads it."), again), reply(say("Listen.")))
     message(client, film["id"], "Narrate a lighthouse video")
     held = tool_results(model.requests[1])[first["id"]]
-    assert held["is_error"] and agent_module.WORDS_UNSHOWN in held["content"] and agent_module.LOOK_UNSETTLED in held["content"]
+    assert held["is_error"] and gates.WORDS_UNSHOWN in held["content"] and gates.LOOK_UNSETTLED in held["content"]
     assert not tool_results(model.requests[2])[again["id"]].get("is_error"), "once the words are in a message, the call runs"
-    assert len(fal.calls) == 1 and ended(client, film["id"])[0]["summary"] == agent_module.WORDS_HELD
+    assert len(fal.calls) == 1 and ended(client, film["id"])[0]["summary"] == gates.WORDS_HELD
 
     unshown = use("generate_audio", kind="speech", prompt="A line nobody saw.", voice="Kore")
     model.script(reply(unshown), reply(say("Done.")))
@@ -15127,7 +15143,7 @@ def test_a_story_film_shows_its_numbered_story_before_its_first_picture_is_made(
     model.script(reply(first), reply(say(story), again), reply(say("The first picture.")))
     message(client, film["id"], "A short drama about a lighthouse keeper")
     held = tool_results(model.requests[1])[first["id"]]
-    assert held["is_error"] and agent_module.STORY_UNSHOWN in held["content"] and agent_module.LOOK_UNSETTLED not in held["content"]
+    assert held["is_error"] and gates.STORY_UNSHOWN in held["content"] and gates.LOOK_UNSETTLED not in held["content"]
     assert not tool_results(model.requests[2])[again["id"]].get("is_error") and len(fal.calls) == 1
 
 
@@ -15139,7 +15155,7 @@ def test_a_story_films_picture_made_again_with_no_story_shown_is_held_once_more_
     message(client, film["id"], "A short drama about a lighthouse keeper")
     assert tool_results(model.requests[1])[first["id"]]["is_error"]
     told = tool_results(model.requests[2])[again["id"]]
-    assert told["is_error"] and agent_module.STORY_STILL_UNSHOWN in told["content"], "a bare retry has shown nothing"
+    assert told["is_error"] and gates.STORY_STILL_UNSHOWN in told["content"], "a bare retry has shown nothing"
     assert not tool_results(model.requests[3])[third["id"]].get("is_error") and len(fal.calls) == 1, "a held turn never loops"
 
 
@@ -15165,7 +15181,7 @@ def test_a_short_video_delivered_offers_its_changes_in_a_line_and_its_preview_po
     model.script(reply(drafted), reply(render))
     message(client, film["id"], "Make a short of the boss slam")
     told = json.loads(tool_results(model.requests[1])[drafted["id"]]["content"])
-    assert agent_module.DELIVER_NOT_PREVIEW in told["note"], "a version of a video is pointed to its delivery card"
+    assert agent_preview.DELIVER_NOT_PREVIEW in told["note"], "a version of a video is pointed to its delivery card"
     assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 1, (
         "a draft shown as a preview is no delivery, so the question after it is asked"
     )
@@ -15177,7 +15193,7 @@ def test_a_short_video_delivered_offers_its_changes_in_a_line_and_its_preview_po
     message(client, film["id"], "Render it in full")
     assert not tool_results(model.requests[-2])[delivered["id"]].get("is_error")
     refused = tool_results(model.requests[-1])[next_steps["id"]]
-    assert refused.get("is_error") and refused["content"] == agent_module.CHANGES_IN_A_LINE
+    assert refused.get("is_error") and refused["content"] == gates.CHANGES_IN_A_LINE
     assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 1
 
     model.script(reply(delivered), reply(next_steps))
@@ -15208,7 +15224,7 @@ def test_a_file_kept_to_take_away_ends_its_turn_on_a_line_not_on_the_next_steps(
     assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 2, "the file is the answer"
     assert not tool_results(model.requests[-2])[archive["id"]].get("is_error")
     refused = tool_results(model.requests[-1])[next_steps["id"]]
-    assert refused.get("is_error") and refused["content"] == agent_module.FILE_IN_A_LINE
+    assert refused.get("is_error") and refused["content"] == gates.FILE_IN_A_LINE
 
     model.script(reply(archive), reply(next_steps))
     message(client, film["id"], "Zip them again")

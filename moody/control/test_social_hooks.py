@@ -22,7 +22,8 @@ import pytest
 
 import approaches
 import toolbox
-from agent import OUTPUT_LIMIT, SPECS
+from agent import SPECS
+from agent_base import OUTPUT_LIMIT
 from definitions import read_skills, skills_directory
 from media_route import GUIDE_SECONDS, resolve
 from test_cinematic_opening import PAGE, whole_calls

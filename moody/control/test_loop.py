@@ -70,7 +70,8 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import OFFERED_NAMES, SPECS, Agent
+from agent import SPECS, Agent
+from agent_tools import OFFERED_NAMES
 from api import create_app
 from controls import CORE_TOOLS, DIALS_BY_KEY
 from definitions import (

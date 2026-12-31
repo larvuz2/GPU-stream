@@ -37,7 +37,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import own_loop
-from agent import OFFERED_NAMES, Agent, Result, deployed_providers, plan_token, reported_unreal
+from agent import Agent, Result, deployed_providers, plan_token
+from agent_tools import OFFERED_NAMES
+from agent_unreal import reported_unreal
 from api import create_app
 from definitions import operators, read_agents, read_skills
 from history import COMPACTION, PROJECT_KEY, SUMMARIZED, UNFINISHED, shaped
@@ -97,6 +99,7 @@ from test_api import (
 )
 from admin import Reports
 import agent as agent_module
+import agent_base
 import fal_queue
 import outage
 from controls import DIALS_BY_KEY
@@ -1105,7 +1108,7 @@ def test_a_turn_that_runs_out_its_time_ends_its_generation_and_tells_the_person_
     moody.store.profiles[ALICE.id]["credits"] = 100
     running = moody.agent.run
     # A turn with half a second of its own, as an hour's worker leaves one of an hour less its closing time
-    monkeypatch.setattr(moody.agent, "run", lambda project_id, turn_id: running(project_id, turn_id, agent_module.TURN_CLOSING_SECONDS + 0.5))
+    monkeypatch.setattr(moody.agent, "run", lambda project_id, turn_id: running(project_id, turn_id, agent_base.TURN_CLOSING_SECONDS + 0.5))
 
     def run(model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float) -> tuple[dict[str, Any], None]:
         deadline = time.monotonic() + 10

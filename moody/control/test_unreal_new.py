@@ -16,14 +16,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from agent import (
-    SPECS,
-    UNREAL_TEMPLATES_KIND,
-    UNREAL_VIEW,
-    default_unreal_template,
-    reported_unreal,
-    unreal_templates,
-)
+from agent import SPECS, UNREAL_TEMPLATES_KIND
+from agent_tools import default_unreal_template, unreal_templates
+from agent_unreal import reported_unreal
+from service import UNREAL_VIEW
 from test_api import (
     ALICE,
     auth,

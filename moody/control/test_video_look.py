@@ -22,7 +22,8 @@ import media_route
 import styles
 import takes
 import video_look
-from agent import SPECS, LOOK_HELD, picked_style_line, system_prompt
+from agent import SPECS, picked_style_line, system_prompt
+from gates import LOOK_HELD
 from definitions import kind_reference, opening_card, read_skills, skills_directory
 from test_api import (
     ALICE, CATALOG, attached, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio,

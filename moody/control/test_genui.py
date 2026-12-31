@@ -29,13 +29,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import (
-    TOOL_NAMES,
-    TOOLS,
-    Agent,
-    Turn,
-    skills_for,
-)
+from agent import TOOLS, Agent, Turn, skills_for
+from agent_tools import TOOL_NAMES
 from api import create_app
 from definitions import read_skills, skills_directory
 import styles

@@ -27,7 +27,8 @@ import pytest
 import across
 import memory
 import voices
-from agent import MEMORY_TOOLS, REMEMBERING, SPECS, Agent, project_folder
+from agent import MEMORY_TOOLS, SPECS, Agent, project_folder
+from agent_prompt import REMEMBERING
 from models import CLAUDE_SDK, MOODY
 from loop import PREFIX
 from test_api import all_at_once, ALICE, auth, events, looks, message, new_project, reply, say, studio, tool_results, use

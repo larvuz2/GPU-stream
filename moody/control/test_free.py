@@ -15,7 +15,8 @@ import pytest
 
 import board
 import free
-from agent import CLIP_OPENS, TAKE_FIRST
+from agent import CLIP_OPENS
+from agent_base import TAKE_FIRST
 from definitions import read_skills, skills_directory
 from service import PLAN_NEEDED_CALL, Refused, User
 from scripted_fal import H3_FRAME, KLING

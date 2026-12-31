@@ -7,7 +7,7 @@
 A request carries each definition it has, so five tools that share their
 fields cost five times what one does. Each tool of `MERGED` is offered in the
 place of the operations it names. An operation is what a tool was before: it
-keeps its own definition (`agent.SPECS`), and everything that decides about a
+keeps its own definition (`agent_tools.SPECS`), and everything that decides about a
 call (approval, spending, plans, roles, the operator's settings, the project's
 `always`, the events the page draws, and the admin reports) reads the
 operation's name, never the merged one. A merged tool therefore has no rights

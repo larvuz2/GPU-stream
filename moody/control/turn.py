@@ -274,7 +274,7 @@ TIME_REACHED = {
 # admin reports read (`admin.TurnFacts.outcome`)
 STOPPED = "Stopped"
 # What a call is answered that takes a file an earlier call of its message was to keep and did not, and the longest it
-# waits for one, past the longest a tool waits on its provider (`agent.RUN_SECONDS`)
+# waits for one, past the longest a tool waits on its provider (`agent_base.RUN_SECONDS`)
 NOT_MADE = (
     "This call did not run, and nothing was spent on it: {tags} {was} not made, because the call of this message that was "
     "to keep {it} there failed or did not run. Make {it} again, or make this call without {it}."
@@ -298,7 +298,7 @@ class BuiltIn:
     """One of the loop's own tools the agent keeps: its name there, how it looks while it runs, and its title.
 
     `outside` says a call brings content from outside Moody into the turn, as
-    a Moody tool's definition says it (`agent.tool`): the turn is told as
+    a Moody tool's definition says it (`agent_tools.tool`): the turn is told as
     the call starts (`BaseTurn.start_call`, `agent.Turn.took_in`).
     """
 

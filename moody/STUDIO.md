@@ -1564,7 +1564,7 @@ default, at least 100,000), keeping its latest messages word for word, since
 every step re-reads the whole session; the next turn resumes from the summary.
 
 - **Tools.** Moody's tools (`TOOLS` and `Agent.tool_<name>` in
-  `moody/control/agent.py`) are served to the loop in process, which names
+  `moody/control/agent_tools.py`) are served to the loop in process, which names
   each `mcp__moody__<name>`, and the loop's own file and shell tools are off:
   the agent reaches nothing of the machine its turn runs on. Of the loop's
   own tools four are on beside the one that starts a subagent, and the events
@@ -1740,7 +1740,7 @@ every step re-reads the whole session; the next turn resumes from the summary.
   references in, the counts and limits an endpoint states only in its
   documentation, and its measured pace (`CatalogPreset.pace`). A call is waited
   for twice what its pace says, at least 20 minutes and at most 45
-  (`CatalogPreset.wait_seconds` and `agent.VIDEO_WAIT_CEILING`), and never past
+  (`CatalogPreset.wait_seconds` and `agent_generation.VIDEO_WAIT_CEILING`), and never past
   the time the turn has left (Time, above). A take's text is bounded as a whole,
   by the 25,000 characters Happy Wan's schema takes as a prompt
   (`takes.PROMPT_CHARACTERS`) and by what its model takes where that is less
@@ -2130,7 +2130,7 @@ every step re-reads the whole session; the next turn resumes from the summary.
   credits play no part.
 - **Time.** A turn's worker runs it for at most an hour
   (`app.AGENT_TURN_SECONDS`), and the turn ends itself two minutes before
-  that (`agent.TURN_CLOSING_SECONDS`), as the person's stop ends it: its
+  that (`agent_base.TURN_CLOSING_SECONDS`), as the person's stop ends it: its
   calls on fal are canceled at their next look and charged nothing, the
   agent's own commands on a machine run no further than that end
   (`Turn.within`), and it
@@ -3860,7 +3860,7 @@ they play.
   `template`, `variant`, `default`, and `words` (lowercase hint words). The
   machine's command reads it in place; the control plane's image carries the
   same file as `/root/unreal_templates.json` (`app.carried`), and
-  `agent.unreal_templates` reads it there, or from its home in a checkout.
+  `agent_tools.unreal_templates` reads it there, or from its home in a checkout.
   The ids are `third-person` (the default), `top-down`, `racing`, `shooter`,
   `platformer`, and `side-scroller`. `unreal_new`'s schema enumerates them and
   its description carries each one's `line` and `words`.
@@ -4069,7 +4069,7 @@ for every model, and for subagents.
   reference's `note`. A paragraph or note given empty is emptied. The model is
   not copied: a take that names none is settled on the model of the take it is
   like, where that takes what this one gives, else on what does
-  (`agent.settled_takes`), with a line that says why, and the resolution follows
+  (`agent_video.settled_takes`), with a line that says why, and the resolution follows
   only where the model stays the same. Beats left out are that take's, and those
   that begin at or after the new length go; in a revision a beat takes the place
   of the one at its start, keeping what it leaves out, unless the beats given
@@ -4182,7 +4182,7 @@ for every model, and for subagents.
   shows, or makes one already approved. Person-directed redos
   (`shot_redo`, `shot_dialogue`) are not held to it.
 - **Once it is made.** The result of every generated or edited video ends on what the
-  agent does with it (`agent.TAKE_MADE`): say it is ready, name at most one flaw worth
+  agent does with it (`agent_video.TAKE_MADE`): say it is ready, name at most one flaw worth
   fixing, in one line with an offer, and repair only what the person asks for. The work
   they approved goes on: the other takes, the edit that joins them, and their sound.
 - **The setting.** `video_without_asking` (catalog `settings`, a toggle, off
@@ -4615,7 +4615,7 @@ How the agent writes it, with four tools kept to the agent itself:
   message attaches, a picture's reading handed to the agent (the readings of
   the pictures a message carries or the person uploaded, and `library_look`
   handing a kept reading), a fal endpoint that answers in words (a
-  transcription, a description), and the tools marked `outside` in `agent.py`:
+  transcription, a description), and the tools marked `outside` in `agent_tools.py`:
   `http_request`, `connector_call`, `treg_search`, `treg_tool`, `treg_call`,
   `ads`, `brand_kit`, `github_read`, `github_checks`, `github_import`,
   `library_read`, `workspace` and `engine_exec` (what a command prints), and

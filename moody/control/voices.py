@@ -270,7 +270,8 @@ def sources_of(agent: Agent, turn: Turn, samples: list[str]) -> tuple[list[dict[
         Refused: 404 for a tag no entry has, 409 for an entry with no sound or video, 400 for a path outside the
             project folder or a link that is not https.
     """
-    from agent import folder_path, project_folder
+    from agent import project_folder
+    from agent_base import folder_path
 
     folder = project_folder(turn.project_id)
     sources: list[dict[str, Any]] = []

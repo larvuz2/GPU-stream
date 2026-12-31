@@ -162,7 +162,7 @@ GENERATION_COST = re.compile(r"(?<!under )\$(\d+(?:\.\d+)?)")
 # The connector of the tools that drive an engine without naming its app
 ENGINES = "engine"
 # The outside service each of the agent's tools reaches, by the name its `tool_start` gives it (Moody's names:
-# `agent.TOOLS`, `turn.BUILT_INS`). A tool not named here reaches nothing outside Moody: the plan, the library, a
+# `agent_tools.TOOLS`, `turn.BUILT_INS`). A tool not named here reaches nothing outside Moody: the plan, the library, a
 # skill, a card, a question. An engine's tools reach the engine, by its app where the tool is that app's own.
 CONNECTORS: dict[str, str] = {
     **{name: "fal" for name in (*GENERATORS, "fal_models", "fal_model")},

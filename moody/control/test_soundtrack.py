@@ -20,7 +20,7 @@ import pytest
 import away
 import reading
 import soundtrack
-from agent import SILENCE_HELD
+from agent_base import SILENCE_HELD
 from generation import MODEL_NAMES
 from models import CLAUDE_SDK
 from proving import UNHEARD_NOTE
