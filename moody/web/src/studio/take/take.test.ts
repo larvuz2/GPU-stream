@@ -559,3 +559,18 @@ console.log(
     "Change the look of The knock to 3D animated.",
   );
 }
+
+{
+  // A long line stops at a clause or a word, never mid-word and never on a comma or "and".
+  const said = (action: string): string =>
+    shotLines([{ ...TAKE, references: [], beats: [{ start: 0, end: 5, camera: "", action, sound: "" }] }]).lines[0]?.seen ?? "";
+  same(
+    said("Mara stands at the door of the glasshouse at blue hour, coat buttoned to the chin, and lifts her hand."),
+    "Mara stands at the door of the glasshouse at blue hour",
+  );
+  same(said("She knocks three times and waits, breath fogging; her eyes go to the dark panes."), "She knocks three times and waits, breath fogging");
+  same(
+    said("The slow grey tide carries every one of the little painted wooden boats past the old harbor wall"),
+    "The slow grey tide carries every one of the little painted wooden boats…",
+  );
+}

@@ -944,26 +944,48 @@ export function choiceWords(choice: LookChoice): string {
 /** The most lines the folded card says of what is seen. */
 export const MOST_LINES = 3;
 
-/** The longest one such line runs, in characters. */
-const LINE_CHARACTERS = 90;
+/** The longest one such line runs, in characters: about two lines of the card on a phone. */
+const LINE_CHARACTERS = 72;
+
+/** The words a line is never left ending on, since each says that more was coming. */
+const DANGLING = /(?:[\s,;:—–-]+(?:and|or|but|with|as|while|then|the|a|an|to|of|in|on|at|from|into|her|his|its|their))*[\s,;:—–-]*$/i;
+
+/** Where a clause ends, so a line may stop there as though it were the whole of it. */
+const CLAUSE_END = /[,;:—]|\s(?=(?:and|while|as|then|before|until)\s)/g;
+
+/** The shortest clause worth stopping at, in characters. */
+const CLAUSE_CHARACTERS = 24;
 
 /**
  * A line short enough to read at a glance: the first sentence of what is written, its tags said as
- * names, cut at a word.
+ * names; a longer one stops at the end of its last clause that fits, else at a word, never on a
+ * comma or a joining word.
  *
  * @param words What is written.
  * @param nameOf The name of a tag, or `undefined`.
  * @returns The line.
  */
 function glance(words: string, nameOf: (tag: string) => string | undefined): string {
-  const said = words.replace(/@[\w-]+/g, (tag) => nameOf(tag.toLowerCase()) ?? tag.slice(1)).trim();
+  const said = words
+    .replace(/@[\w-]+/g, (tag, at: number) => {
+      const name = nameOf(tag.toLowerCase()) ?? tag.slice(1);
+      return at === 0 ? name : name.replace(/^The /, "the ");
+    })
+    .trim();
   const text = said.charAt(0).toUpperCase() + said.slice(1);
   const sentence = /^.*?[.!?](?=\s|$)/s.exec(text)?.[0] ?? text;
   if (sentence.length <= LINE_CHARACTERS) {
     return sentence;
   }
-  const cut = sentence.slice(0, LINE_CHARACTERS);
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 1)).replace(/[,;:]$/, "")}…`;
+  const head = sentence.slice(0, LINE_CHARACTERS + 1);
+  const clause = [...head.matchAll(CLAUSE_END)]
+    .map((found) => found.index)
+    .filter((at) => at >= CLAUSE_CHARACTERS)
+    .at(-1);
+  if (clause !== undefined) {
+    return head.slice(0, clause).replace(DANGLING, "");
+  }
+  return `${head.slice(0, Math.max(head.lastIndexOf(" "), 1)).replace(DANGLING, "")}…`;
 }
 
 /** One line of what a card will make: when it is, and what is seen. */
