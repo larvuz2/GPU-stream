@@ -7,16 +7,15 @@
 /**
  * A preview: work in progress the agent shows in the conversation (`preview` in `moody/STUDIO.md`).
  *
- * The card is the intelligence's, so it is lavender (`.ai-card`, `.ai-label`), compact, and
- * labeled "Work in progress": it must never read as a deliverable, which is the plain bordered
- * tile a tool's finished media gets. It shows whatever the agent chose to render, of any kind
- * and length: a picture that opens larger in the studio's media viewer (`viewer/`), sound and
- * video that play in place, a video opening larger by its corner button, a before and after pair,
- * a PDF as a row that opens it in the viewer, and any other file as a row that opens it in a tab. Every file of a card can be kept while it
- * shows: a faint icon ({@link SaveLink}) ends a row, and sits under the corner of a picture or a
- * video. A frame is as tall as a preview may be at most, so a vertical video is narrower than the
- * card: on a phone, where a card's media spans the card, it stands in the card's middle
- * ({@link framed}).
+ * It is drawn as every file the conversation shows is (`MediaBlock.tsx`): the media, one line with
+ * its caption, and one menu. Its line starts with the word `Draft`, so it never reads as the result,
+ * and it names the engine it came from where that is known. It shows whatever the agent chose to
+ * render, of any kind and length: a picture that opens larger in the studio's media viewer
+ * (`viewer/`), sound and video that play in place, a video opening larger by its corner button, a
+ * before and after pair, a PDF as a row that opens it in the viewer, and any other file as a row
+ * that opens it in a tab. A frame is as tall as a preview may be at most, so a vertical video is
+ * narrower than the block: on a phone, where a block's media spans the column, it stands in the
+ * middle ({@link framed}).
  *
  * A long turn can show many previews, and each address is a signed one fetched on demand, so the
  * card stays light. A picture loads lazily. Sound and video are given their address only once
@@ -30,10 +29,10 @@
  * works by pointer, touch, and the arrow keys with no handler of its own. A pair of anything
  * else sits side by side under "Before" and "After".
  *
- * A preview that is a `step`, a look at the work under way such as a screenshot, is no card: it is
- * a medium thumbnail in the flow with its caption in one small line ({@link StepPictures}), several
- * in a row where they follow each other, since it shows the way and not the result, which is also
- * why it carries no icon to keep it by.
+ * A preview that is a `step`, a look at the work under way such as a screenshot, is no block: it is
+ * a medium thumbnail with its caption in one small line ({@link StepPictures}), several in a row
+ * where they follow each other, since it shows the way and not the result, which is also why it has
+ * no menu.
  * @module
  */
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
@@ -41,8 +40,8 @@ import { FileText, ImageOff, Maximize2, Music } from 'lucide-react';
 import type { PreviewItem } from '../lib/api';
 import { cx } from '../lib/cx';
 import type { Picture } from './calls';
-import { FileLink, SaveLink } from './FileLink';
-import { MadeWithButton } from './MadeWith';
+import { FileLink } from './FileLink';
+import { MediaBlock } from './MediaBlock';
 import { LiveAudio } from './LiveAudio';
 import { useNearView } from './nearView';
 import { VideoPlayer } from './VideoPlayer';
@@ -105,10 +104,11 @@ interface PreviewCardProps {
 }
 
 /**
- * Renders one preview as a work-in-progress card.
+ * Renders one preview: its files and, under them, one line with the caption and the menu
+ * (`MediaBlock.tsx`), the caption's first word saying it is a draft.
  *
  * @param props The component's props.
- * @returns The card.
+ * @returns The block.
  */
 export function PreviewCard({ caption, files, compare, engine }: PreviewCardProps) {
   const [before, after] = files;
@@ -116,41 +116,36 @@ export function PreviewCard({ caption, files, compare, engine }: PreviewCardProp
   const pictures = files.filter((file) => file.kind === 'image');
   const others = files.filter((file) => file.kind !== 'image');
   return (
-    <figure className="ai-card preview-card max-w-lg rounded-2xl p-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="ai-label">Work in progress</p>
-        {engine === null ? null : <span className="mono truncate text-[0.6875rem] text-faint">{engine}</span>}
-      </div>
-      <figcaption className="mt-1.5 text-sm leading-snug text-fg/90">{caption}</figcaption>
+    <MediaBlock className="preview-card max-w-lg" caption={caption} facts={engine ?? undefined} draft files={files}>
       {files.length === 0 ? (
         <Gone name="This preview" />
       ) : pair && before.kind === 'image' && after.kind === 'image' ? (
         <ComparePictures key={`${before.url} ${after.url}`} before={before} after={after} />
       ) : pair ? (
-        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Side label="Before">
-            <PreviewFile key={before.url} file={before} save />
+            <PreviewFile key={before.url} file={before} />
           </Side>
           <Side label="After">
-            <PreviewFile key={after.url} file={after} save />
+            <PreviewFile key={after.url} file={after} />
           </Side>
         </div>
       ) : (
-        <div className="mt-2.5 grid grid-cols-1 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           {pictures.length === 0 ? null : (
             <div className={cx('grid gap-2', pictures.length > 1 ? 'preview-shared grid-cols-2' : 'grid-cols-1')}>
               {pictures.map((file, index) => (
                 // A preview's files never reorder, and two of them may share an address.
-                <PreviewFile key={`${index}:${file.url}`} file={file} save />
+                <PreviewFile key={`${index}:${file.url}`} file={file} />
               ))}
             </div>
           )}
           {others.map((file, index) => (
-            <PreviewFile key={`${index}:${file.url}`} file={file} save />
+            <PreviewFile key={`${index}:${file.url}`} file={file} />
           ))}
         </div>
       )}
-    </figure>
+    </MediaBlock>
   );
 }
 
@@ -237,8 +232,6 @@ function Gone({ name }: GoneProps) {
 interface PreviewFileProps {
   /** The file. */
   file: PreviewItem;
-  /** Whether it carries the icon that hands it to the person to keep, as a card's files do. */
-  save?: boolean;
 }
 
 /**
@@ -248,14 +241,14 @@ interface PreviewFileProps {
  * @param props The component's props.
  * @returns The file's view.
  */
-function PreviewFile({ file, save = false }: PreviewFileProps) {
+function PreviewFile({ file }: PreviewFileProps) {
   switch (file.kind) {
     case 'image':
-      return <PreviewPicture file={file} save={save} />;
+      return <PreviewPicture file={file} />;
     case 'audio':
-      return <PreviewSound file={file} save={save} />;
+      return <PreviewSound file={file} />;
     case 'video':
-      return <PreviewVideo file={file} save={save} />;
+      return <PreviewVideo file={file} />;
     case 'file': {
       const pdf = viewerItem(file);
       if (pdf !== null) {
@@ -266,12 +259,6 @@ function PreviewFile({ file, save = false }: PreviewFileProps) {
               <span className="min-w-0 flex-1 truncate">{file.name}</span>
               <span className="text-xs text-faint">Open</span>
             </Viewable>
-            {save ? (
-              <>
-                <MadeWithButton media={file} quiet />
-                <SaveLink media={file} />
-              </>
-            ) : null}
           </div>
         );
       }
@@ -288,12 +275,6 @@ function PreviewFile({ file, save = false }: PreviewFileProps) {
             <span className="min-w-0 flex-1 truncate">{file.name}</span>
             <span className="text-xs text-faint">Open</span>
           </FileLink>
-          {save ? (
-            <>
-              <MadeWithButton media={file} quiet />
-              <SaveLink media={file} />
-            </>
-          ) : null}
         </div>
       );
     }
@@ -306,7 +287,7 @@ function PreviewFile({ file, save = false }: PreviewFileProps) {
  * @param props The component's props.
  * @returns The picture, or its placeholder once it fails to load.
  */
-function PreviewPicture({ file, save }: PreviewFileProps) {
+function PreviewPicture({ file }: PreviewFileProps) {
   const [failed, setFailed] = useState(false);
   const items = useMemo(() => {
     const item = viewerItem(file, file.name, file.width === undefined || file.height === undefined ? undefined : `${file.width} × ${file.height}`);
@@ -332,12 +313,6 @@ function PreviewPicture({ file, save }: PreviewFileProps) {
           <Maximize2 className="size-3" aria-hidden="true" />
         </span>
       </Viewable>
-      {save ? (
-        <div className="mt-2 flex justify-end">
-          <MadeWithButton media={file} quiet />
-          <SaveLink media={file} />
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -348,7 +323,7 @@ function PreviewPicture({ file, save }: PreviewFileProps) {
  * @param props The component's props.
  * @returns The player, or its placeholder once the file fails to load.
  */
-function PreviewSound({ file, save }: PreviewFileProps) {
+function PreviewSound({ file }: PreviewFileProps) {
   const [frame, near] = useNearView<HTMLDivElement>();
   const [failed, setFailed] = useState(false);
   if (failed) {
@@ -360,12 +335,6 @@ function PreviewSound({ file, save }: PreviewFileProps) {
         <Music className="size-4 flex-none text-lavender" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{file.name}</span>
         {file.seconds === undefined ? null : <span className="mono text-xs text-faint">{clock(file.seconds)}</span>}
-        {save ? (
-          <>
-            <MadeWithButton media={file} quiet />
-            <SaveLink media={file} />
-          </>
-        ) : null}
       </span>
       <LiveAudio
         src={near ? file.url : undefined}
@@ -388,7 +357,7 @@ function PreviewSound({ file, save }: PreviewFileProps) {
  * @param props The component's props.
  * @returns The player, or its placeholder once the file fails to load.
  */
-function PreviewVideo({ file, save }: PreviewFileProps) {
+function PreviewVideo({ file }: PreviewFileProps) {
   const [frame, near] = useNearView<HTMLDivElement>();
   const [failed, setFailed] = useState(false);
   const shape = useVideoShape(file.url, aspectOf(file.width, file.height));
@@ -419,12 +388,6 @@ function PreviewVideo({ file, save }: PreviewFileProps) {
           }
         />
       </div>
-      {save ? (
-        <div className="mt-2 flex justify-end">
-          <MadeWithButton media={file} quiet />
-          <SaveLink media={file} />
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -454,7 +417,7 @@ function ComparePictures({ before, after }: ComparePicturesProps) {
   };
   return (
     <>
-      <div className="preview-frame relative mt-2.5 select-none" style={framed(after)}>
+      <div className="preview-frame relative select-none" style={framed(after)}>
         <img src={after.url} alt={`After: ${after.name}`} loading="lazy" decoding="async" className="size-full object-contain" onError={fail} />
         <img
           src={before.url}
@@ -483,16 +446,6 @@ function ComparePictures({ before, after }: ComparePicturesProps) {
             setSplit(event.target.valueAsNumber);
           }}
         />
-      </div>
-      <div className="mt-2 flex justify-between">
-        <span className="flex">
-          <MadeWithButton media={before} quiet />
-          <SaveLink media={before} />
-        </span>
-        <span className="flex">
-          <MadeWithButton media={after} quiet />
-          <SaveLink media={after} />
-        </span>
       </div>
     </>
   );
