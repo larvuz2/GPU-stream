@@ -3896,7 +3896,10 @@ and where none is known yet:
   line), and the agent writes every shot again and shows the take.
 - **On the film card.** A film is locked once before its take: its story, key
   picture, faces, and a `look_picker` on one card. Its light and colors are the
-  film's look ("Contract: a scene's look is fixed once").
+  film's look ("Contract: a scene's look is fixed once"). The pictures on the
+  card are drawn in the style the picker opens on, so a lock with another
+  approves the story and the look and none of them (`approval.restyled`); the
+  agent draws them again and locks them once before any sheet.
 - **A look card of its own** (`video_look.card`) is for a person who asks to
   compare looks; a video drawn in code, which has no take card, asks its drawn
   styles on a `style_picker`. A pick's style becomes the project's video style,

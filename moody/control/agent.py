@@ -4440,6 +4440,12 @@ LOOK_UNSETTLED = (
     "No look is settled for this video: name the look you take in a line (a generated video's take card shows it, with a "
     "Change control), or, for one drawn in code, show a `style_picker` of drawn styles."
 )
+# What follows a film card locked in with another look than the one its pictures were drawn in (`approval.restyled`)
+REDRAW = (
+    "That is another look than the key picture and the faces were drawn in, so none of them is approved: the story and the look "
+    "are. Draw the key picture and each face again in the picked look, to the same tags, and show them once on a card that "
+    "locks them, with no look picker, before any sheet."
+)
 WORDS_HELD = "Shown to the person first"
 # The summary a take held for its open look leaves in the log (`Agent.tool_show_take`)
 LOOK_HELD = "The take needs a look"
@@ -6809,10 +6815,13 @@ class Agent:
             elif (look := genui.look_answer(card, value)) is not None:
                 line = "\n".join(filter(None, (picked_style_line(title, genui.style_answer(card, value)), picked_look_line(title, look))))
                 # A film's one card asks its look beside its story and faces, which its other values lock in
-                if len(value) > 1:
+                redraw = bool(card.get("approves")) and approval.restyled(card, value)
+                if len(value) > 1 or card.get("approves"):
                     approved = approval.approved_whole(card, value)
                     line += (f"\n[The person locked in the card {title} (ui_id {locked['ui_id']}) with these values: "
                              f"{json.dumps(value)}{'; this approved ' + ', '.join(approved) if approved else ''}]")
+                if redraw:
+                    line += f"\n[{REDRAW}]"
             elif (styled := picked_style_line(title, genui.style_answer(card, value))) is not None:
                 line = styled
             else:

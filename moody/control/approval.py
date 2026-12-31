@@ -37,7 +37,10 @@ status is stored in one vocabulary whoever wrote it:
   `approves` list, and its one button approves them all
   (`approved_whole`), unless the person wrote in one of its text fields: a
   card locked in with "make the dog older" has agreed to nothing yet. The
-  agent can always set a status again.
+  agent can always set a status again. A film's card asks its look beside its
+  pictures, which were drawn in the style its picker opened on: locked in with
+  another, it locks the story and the look and approves none of them
+  (`restyled`), since they are drawn again.
 
 A value that is none of these is left as it was written: metadata is the
 agent's own to fill, and a `status` meaning something else to another skill
@@ -153,13 +156,35 @@ def pick_statuses(card: Mapping[str, Any], value: Any, tags: Collection[str]) ->
     return {tag: STATUSES[0] if tag in chosen_anywhere else status for tag, status in marks.items()}
 
 
+def restyled(card: Mapping[str, Any], value: Any) -> bool:
+    """Whether a card locked in picks another look than its look picker opened on, the one its pictures are drawn in.
+
+    The picker opens on the first style it offers. Another style, or one of the
+    person's own, is another look; a pick for one scene alone (`for`) changes
+    none of the card's pictures.
+    """
+    if not isinstance(value, Mapping):
+        return False
+    for node in nodes(card.get("spec"), "look_picker"):
+        given, offered = value.get(node.get("id")), node.get("styles")
+        if "for" in node or not offered or not isinstance(given, Mapping):
+            continue
+        if isinstance(given.get("own"), Mapping):
+            return True
+        picked = given.get("style")
+        if isinstance(picked, Mapping) and picked.get("id") != offered[0]:
+            return True
+    return False
+
+
 def approved_whole(card: Mapping[str, Any], value: Any) -> list[str]:
     """The tags of a card's `approves` list, as the card locked in with `value` approves them: all, or none.
 
     None where the answer asks for a change in words: a text field (`field`)
-    that holds any, other than those the card opened it with.
+    that holds any, other than those the card opened it with, or picks another
+    look than the card's pictures are drawn in (`restyled`).
     """
-    if not isinstance(value, Mapping):
+    if not isinstance(value, Mapping) or restyled(card, value):
         return []
     for node in nodes(card.get("spec"), "field"):
         words = value.get(node.get("id"))

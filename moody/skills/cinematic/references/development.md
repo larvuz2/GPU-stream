@@ -174,12 +174,13 @@ that character alone, in Archive as `@edda-a`, `-b`, `-c`, differing in build, a
 that face (`"options": [{"value": "@edda-a", "label": "A", "image": "a"}, ...]`, `@edda` left out of `approves`); the
 one picked is kept with `library_upsert(section="Cast", name="Edda", tag="@edda", media_from="@edda-b",
 status="approved")`. **The style** (another pick on the picker, or "warmer", "less outline") is `@style` again with the look line
-changed, and every face from it, before any sheet.
+changed, and every face from it, shown once on the card with no picker and locked before any sheet.
 
 ## The references and the film
 
 The lock starts it, and no approval stops it until the take card. Where another style was picked than the key
-picture's, make the key picture and the faces again in it first. One message (casting.md has each recipe) with: a
+picture's, that lock approved no picture: make the key picture and the faces again in it first, show them once on the
+card with no picker, and lock that before any sheet. One message (casting.md has each recipe) with: a
 character sheet for each lead; one picture of each place; any prop a hand holds close; the score, for a film of several
 takes alone; `cast.md`, voices in words; the film written out to read, a short line a shot with its seconds and dialogue
 (story.md); and the plan again:

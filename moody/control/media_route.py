@@ -117,7 +117,7 @@ DEVELOPMENT = ("Read the cinematic skill's references/development.md and nothing
                f"read, one picture of their story in it (its strongest moment, kept as {STYLE_TAG} with a one-sentence look "
                f"line, resolution 1K, no model named), the leads' faces, one each, with {STYLE_TAG} attached, and one card "
                "with the story, that picture, the faces, and the look picker with the picture's art style chosen, which locks them "
-               "all. Where they pick another style, draw the picture and the faces again in it before any sheet; where they named the "
+               "all. Where they pick another style, draw the picture and the faces again in it and show them once to lock before any sheet; where they named the "
                "style, draw in it and leave the picker out. Then plan "
                "again with developed=true and their tags by role, the style picture as style. Where one short clip with sound "
                "is held for them, that clip is made from the key picture before any sheet. A message that already holds the "

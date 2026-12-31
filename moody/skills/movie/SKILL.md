@@ -159,7 +159,7 @@ Skip what they already told you:
    chose a look. Each character's sentence becomes their description in the library. The light and the colors picked
    are fixed for the film and travel with every picture and shot; a scene lit differently is fixed under its own name
    with `scene_look` and named as `scene` in its calls. Another face, or options, when they ask; another look picked
-   means the key picture and faces again in it.
+   means the key picture and faces again in it, shown once and locked before any sheet.
    Their own story in several looks, only when they ask, is one message of yours too.
 
    The look's one sentence is the film's **style line**, the description of `@look`, which every later
