@@ -150,6 +150,7 @@ MODULES = (
     "providers.py",
     "provider_anthropic.py",
     "citations.py",
+    "outage.py",
     "provider_openrouter.py",
     "provider_chatgpt.py",
     "chatgpt_plan.py",

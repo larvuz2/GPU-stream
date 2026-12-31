@@ -43,6 +43,11 @@ What the loop is given:
   skills' folder of the turn's working directory (`turn.inside`). A fetch is
   refused where its address is not a public web address (`turn.fetchable`),
   since the fetch is made from the machine the turn runs on.
+- A skill's text once. The program does not give it twice within a turn but
+  does in the next turn's process, so a call of the skill tool for one whose
+  whole text the resumed conversation still holds is refused with one line
+  that says so (`TurnLoop.opened_guides`, `turn.GUIDE_OPEN`), and given again
+  after a compaction.
 - A working directory of the project's own (`Workspace`), holding nothing but
   a copy of the skills the project is offered, without the files only their
   scripts use (`Workspace.offer`), which is where the loop discovers them. Its path is the same on every machine, because the SDK keys
@@ -228,6 +233,7 @@ from claude_agent_sdk import (
     PermissionResultDeny,
     ResultMessage,
     SdkMcpTool,
+    SessionKey,
     SessionStore,
     StreamEvent,
     SystemMessage,
@@ -243,6 +249,7 @@ from claude_agent_sdk import (
     ToolUseBlock,
     UserMessage,
     create_sdk_mcp_server,
+    project_key_for_directory,
 )
 from claude_agent_sdk.types import McpSdkServerConfig
 from mcp.types import ListToolsResult
@@ -257,6 +264,7 @@ from turn import (
     ACT_NOTE,
     BUILT_IN_NAMES,
     BUILT_INS,
+    GUIDE_OPEN,
     CALLS_AT_ONCE,
     LOWERED_EFFORT,
     RESULT_CHARACTERS,
@@ -753,6 +761,8 @@ class TurnLoop(BaseTurn):
         self.said_spent = 0.0
         self.cut = False
         self.redirecting: anyio.Event | None = None
+        # The skills whose text the resumed conversation still holds (`opened_guides`), none once it is compacted
+        self.guides: set[str] = set()
 
     # What the loop is given
 
@@ -804,6 +814,7 @@ class TurnLoop(BaseTurn):
                 + ([HookMatcher(matcher=openings.matcher, hooks=openings.hooks())] if searching else []),
                 "PostToolUseFailure": [HookMatcher(hooks=[self.after_failure])],
                 "Stop": [HookMatcher(hooks=[self.stopping], timeout=HOOK_SECONDS)],
+                "PreCompact": [HookMatcher(hooks=[self.compacting])],
             },
             agents={
                 subagent.name: AgentDefinition(
@@ -843,6 +854,53 @@ class TurnLoop(BaseTurn):
             stderr=lambda line: print(f"loop: {line}"),
         )
 
+    async def opened_guides(self) -> set[str]:
+        """The skills whose whole text the conversation this turn resumes still holds, as their files read now.
+
+        Within a turn the program itself does not give a skill's text twice,
+        but it does in the next turn's process. So the session's transcript is
+        read as the turn begins, along the chain of messages the program
+        resumes, back to the last compaction, for the message the program
+        added as it opened a skill. A skill counts only where that text is its
+        file's, to the character, without the front matter. A read of a
+        skill's file is left alone, since the program may clear old results
+        from what it sends.
+        """
+        workspace = self.brief.workspace
+        key: SessionKey = {
+            "project_key": project_key_for_directory(workspace.directory), "session_id": self.brief.session,
+        }
+        entries = await self.brief.store.load(key) or []
+        by_id = {entry["uuid"]: entry for entry in entries if entry.get("uuid")}
+        chain: list[dict[str, Any]] = []
+        entry = next((one for one in reversed(entries) if one.get("type") in ("user", "assistant")), None)
+        while entry is not None and entry.get("subtype") != "compact_boundary":
+            chain.append(entry)
+            entry = by_id.pop(entry.get("parentUuid") or "", None)
+        asked: dict[str, str] = {}
+        found: set[str] = set()
+        for entry in reversed(chain):
+            content = (entry.get("message") or {}).get("content")
+            blocks = content if isinstance(content, list) else []
+            for block in blocks:
+                if block.get("type") == "tool_use" and block.get("name") == BUILT_INS["skill"].name:
+                    asked[block["id"]] = str((block.get("input") or {}).get("skill", ""))
+            name = asked.get(entry.get("sourceToolUseID") or "")
+            if name and entry.get("isMeta") and any(skill.name == name for skill in self.brief.skills):
+                text = "".join(block.get("text", "") for block in blocks if block.get("type") == "text")
+                body = (workspace.skills / name / "SKILL.md").read_text(errors="replace")
+                body = body.split("\n---", 1)[-1] if body.startswith("---") else body
+                head, _, given = text.partition("\n\n")
+                if head.startswith("Base directory for this skill:") and given.strip() == body.strip():
+                    found.add(name)
+        return found
+
+    async def compacting(self, given: Any, call_id: str | None, _: Any) -> dict[str, Any]:
+        """As the program is about to summarize the conversation: forget which skills' texts it held."""
+        if not given.get("agent_id"):
+            self.guides = set()
+        return {}
+
     def served(self, spec: ToolSpec) -> SdkMcpTool[Any]:
         """One of Moody's tools as the in-process server offers it, marked to run beside its step's others where it may (the module's docblock)."""
 
@@ -870,6 +928,8 @@ class TurnLoop(BaseTurn):
         """
         client = self.client = loop(self.options())
         try:
+            if self.brief.resume:
+                self.guides = await self.opened_guides()
             await client.connect()
             await client.query(self.message())
             async with anyio.create_task_group() as tasks:
@@ -1521,6 +1581,8 @@ class TurnLoop(BaseTurn):
             if skill.account
         ):
             return self.refusal("Only the files of a skill can be read: the paths its text gives, under its base directory.")
+        if tool == "skill" and agent_id is None and arguments.get("skill") in self.guides:
+            return self.refusal(GUIDE_OPEN.format(name=arguments["skill"]))
         if tool == "web_fetch" and not fetchable(str(arguments.get("url", ""))):
             return self.refusal("Only public web addresses can be fetched.")
         if tool in BUILT_INS and BUILT_INS[tool].outside:

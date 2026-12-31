@@ -132,6 +132,7 @@ from urllib.parse import urlsplit
 import anyio
 from anyio.abc import TaskGroup
 
+import outage
 import timeline
 from proving import BARE_NOTE, PLUGIN_NOTE, UNHEARD_NOTE, asks_for_plugin, bare_no, brings_own, cannot_make, hands_back, next_call
 from replying import REPLY_SECONDS
@@ -206,16 +207,18 @@ CARD_STATES = {
 API_FAILURES = {
     "rate_limit": "The model is busy right now. Try again in a minute.",
     "overloaded": "The model is busy right now. Try again in a minute.",
-    "authentication_failed": "The agent's model is not available right now.",
-    "auth": "The agent's model is not available right now.",
-    "billing_error": "The agent's model is not available right now.",
-    "billing": "The agent's model is not available right now.",
     "invalid_request": "The model refused the request. Send a message to try again.",
     "invalid": "The model refused the request. Send a message to try again.",
     "context": "This conversation has grown too long for the model, even summarized. Choose a model with a longer "
     "context in your settings, or start a new project.",
 }
 API_FAILURE = "The model could not be reached. Try again."
+# What the person is told where the model's provider refused Moody's own key or its billing (`KEY_REFUSED`): an
+# outage of the deployment's (`outage.py`), and a request it refuses costs nothing
+MODEL_REFUSED = (
+    "The agent's model is not available right now because of a problem on Moody's side, so the refused request cost "
+    "you nothing, and your projects, library, and files are all still here."
+)
 # The failures that say Anthropic refused the key a request was sent with, by either loop's name for them, and what the
 # person is told of them where that key is their own: theirs to fix, and never answered with Moody's key in its place
 KEY_REFUSED = frozenset({"authentication_failed", "auth", "billing_error", "billing"})
@@ -309,6 +312,9 @@ def host(url: str) -> str:
     """The host of an address, or the address itself where it has none."""
     return urlsplit(url).hostname or url
 
+
+# What a loop answers where a guide is asked for whose text the model still has in front of it
+GUIDE_OPEN = "You already have this guide open above: {name}. Use it."
 
 # The loop's own tools that stay on (`tool_search` only where the operator has tools found by search), by the name Moody gives each; the name the model knows each by is the SDK's,
 # on either loop, since the system prompt and the skills say "the Skill tool" and "the Read tool"
@@ -1649,14 +1655,19 @@ class BaseTurn:
         deployment's word that the model is not available. On their own
         ChatGPT plan, a grant OpenAI did not take (`auth`) is theirs to
         connect again (`PLAN_REFUSED`), and a usage limit reached (`billing`)
-        theirs to review at ChatGPT (`PLAN_LIMITED`).
+        theirs to review at ChatGPT (`PLAN_LIMITED`). A key or billing of
+        Moody's refused is logged for the operator and marked `outage` in the
+        event, which the admin page reads.
         """
         if self.plan and kind == "auth":
             return {"message": PLAN_REFUSED}
         if self.plan and kind == "billing":
             return dict(PLAN_LIMITED)
-        if self.own_key and kind in KEY_REFUSED:
-            return {"message": OWN_KEY_REFUSED}
+        if kind in KEY_REFUSED:
+            if self.own_key:
+                return {"message": OWN_KEY_REFUSED}
+            outage.refused("the agent's model", kind)
+            return {"message": MODEL_REFUSED, "outage": "model"}
         return {"message": API_FAILURES.get(kind, API_FAILURE)}
 
     @staticmethod

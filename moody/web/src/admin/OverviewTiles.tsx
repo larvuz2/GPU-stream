@@ -8,15 +8,20 @@
  * The overview's figures (`GET /v1/admin/overview`): a row of plain stat tiles, and beneath the
  * charts, how the period's spend, engines, projects, and turns divide.
  *
+ * Above the tiles, a line for each service now refusing Moody's account (`Overview.outages`).
+ *
  * A tile is a label, a figure, and a line that says what the figure is made of; figures are in the
  * site's sans with proportional digits, and a breakdown is a short list of names and figures, the
  * figures right-aligned in tabular digits so they line up.
  * @module
  */
 import type { ReactNode } from 'react';
-import { creditCount, price, spanText, tokenCount } from '../lib/format';
+import { creditCount, price, shortDateTime, spanText, tokenCount } from '../lib/format';
 import { OUTCOMES, type Overview } from './api';
 import { appName, disciplineName, loopName, modelName, OUTCOME_LOOKS, tierName } from './present';
+
+/** What an outage of each service says is being refused. */
+const REFUSED = { generation: 'Pictures and videos are being refused', model: "The agent's model is refusing turns" };
 
 /** Writes a whole number with thousands separators. */
 const whole = new Intl.NumberFormat('en-US');
@@ -64,6 +69,21 @@ interface OverviewProps {
   overview: Overview;
   /** The period as a phrase, such as `in the last 7 days`. */
   phrase: string;
+}
+
+/**
+ * Renders what is refusing Moody's account now.
+ *
+ * @param props The component's props.
+ * @returns A line for each, or nothing where nothing is refused.
+ */
+export function Outages({ overview }: Pick<OverviewProps, 'overview'>) {
+  return overview.outages.map((outage) => (
+    <p key={outage.service} className="admin-problem" role="alert">
+      {REFUSED[outage.service]} since {shortDateTime(outage.since)} ({counted(outage.refusals, 'refusal')}, the latest{' '}
+      {shortDateTime(outage.latest)}).
+    </p>
+  ));
 }
 
 /**

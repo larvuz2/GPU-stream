@@ -121,6 +121,7 @@ import httpx
 import free
 import offers
 import signup_source
+from fal_queue import OUTAGE_CATEGORIES
 from models import ANTHROPIC, ROLES, Models
 from service import FUNDED, Catalog, Refused, Sessions, Store, is_id
 from turn import STOPPED
@@ -149,6 +150,8 @@ FIRST_KINDS = ("text", "ui", "preview", "artifact", "game", "library")
 TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine", "preview", "artifact", "library")
 # How long after one turn another still belongs to an account's first visit
 FIRST_VISIT_GAP = timedelta(hours=1)
+# The services whose refusal of Moody's account is an outage the operator sees (`Period.outages`)
+GENERATION, MODEL = "generation", "model"
 # The tools that generate, whose results report what fal estimates they cost
 GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue", "finish_draft")
 # The tools that spend: the generators, and a treg call or a call to a connected service, whose result reports what
@@ -372,12 +375,18 @@ class TurnFacts:
     ended: datetime | None = None
     # When the turn first showed or kept something it made: a preview, a page, or a library entry
     seen: datetime | None = None
+    # When fal or the model's provider refused Moody's account in the turn, and when each last did its work, by
+    # service (`GENERATION`, `MODEL`)
+    refused: list[tuple[str, datetime]] = field(default_factory=list)
+    worked: list[tuple[str, datetime]] = field(default_factory=list)
 
     def take(self, row: dict[str, Any]) -> None:
         """Count one event of the turn, after its message, in the order the log wrote them."""
         kind, data = row["kind"], row["data"] if isinstance(row["data"], dict) else {}
         if kind == "usage":
             self.reported = True
+            if not data.get("own_key") and data.get("output_tokens") and all(name != MODEL for name, _ in self.refused):
+                self.note(self.worked, MODEL, row)
             self.loop = str(data.get("loop") or self.loop)
             self.model = str(data.get("model") or self.model)
             self.input_tokens += int(data.get("input_tokens") or 0)
@@ -393,6 +402,12 @@ class TurnFacts:
             summary = str(data.get("summary") or "")
             self.stopped_call = self.stopped_call or summary == STOPPED
             tool = self.calls.get(str(data.get("call_id") or ""))
+            recovery = data.get("recovery")
+            found = recovery if isinstance(recovery, list) else [recovery]
+            if any(isinstance(one, dict) and one.get("category") in OUTAGE_CATEGORIES for one in found):
+                self.note(self.refused, GENERATION, row)
+            elif tool in GENERATORS and data.get("ok") and data.get("cost_usd"):
+                self.note(self.worked, GENERATION, row)
             if tool in SPENDERS and data.get("ok"):
                 self.generations += tool in GENERATORS
                 self.generation_usd += generation_cost(data)
@@ -405,11 +420,19 @@ class TurnFacts:
             self.engine_apps.add(str(data["engine"]["app"]))
         elif kind == "error":
             limit = data.get("limit")
+            if data.get("outage") == MODEL:
+                self.note(self.refused, MODEL, row)
             self.errors.append({"message": str(data.get("message") or ""), "limit": limit if isinstance(limit, str) else None})
         elif kind == "turn_end":
             self.ended = parse_time(row["created_at"])
         elif kind in ("preview", "artifact") or (kind == "library" and "asset" in data):
             self.seen = self.seen or parse_time(row["created_at"])
+
+    @staticmethod
+    def note(times: list[tuple[str, datetime]], service: str, row: dict[str, Any]) -> None:
+        """Add an event's time to a service's, where the row says when it was."""
+        if when := parse_time(row.get("created_at")):
+            times.append((service, when))
 
     @property
     def cost_usd(self) -> float:
@@ -609,6 +632,29 @@ class Period:
         """The turns begun in the period, oldest first."""
         return [turn for turn in self.all_turns if self.within(turn.started)]
 
+    @cached_property
+    def outages(self) -> list[dict[str, Any]]:
+        """Each service refusing Moody's account now, as the log shows it: since when, the latest, and how often.
+
+        A service is refusing where the period holds a refusal after the last
+        time it did its work: a generation that was charged, or a request of
+        a turn on Moody's key that the model answered. `since` is the first
+        refusal of that run within the period, so a longer outage shows its
+        start in a longer period.
+        """
+        found = []
+        for service in (GENERATION, MODEL):
+            worked = max((when for turn in self.turns for name, when in turn.worked if name == service), default=None)
+            refused = sorted(
+                when for turn in self.turns for name, when in turn.refused
+                if name == service and (worked is None or when > worked)
+            )
+            if refused:
+                found.append(
+                    {"service": service, "since": stamp(refused[0]), "latest": stamp(refused[-1]), "refusals": len(refused)}
+                )
+        return found
+
     def user_of(self, turn: TurnFacts) -> str:
         """Whose turn it is: its project's user."""
         return self.projects[turn.project_id]["user_id"]
@@ -796,6 +842,9 @@ class Reports:
         for (the visits not delivered), and the credits the delivered ones
         charged. A charged visit's cost is in `cost_usd` alone, so nothing here
         counts it twice.
+
+        `outages` is what refuses Moody's account now (`Period.outages`), none
+        where nothing does.
         """
         period = self.period(days)
         turns, now = period.turns, period.now
@@ -834,6 +883,7 @@ class Reports:
             "days": period.days,
             "since": stamp(period.since),
             "generated_at": stamp(now),
+            "outages": period.outages,
             "users": {
                 "total": len(period.profiles),
                 "new": sum(period.within(parse_time(row["created_at"])) for row in period.profiles.values()),

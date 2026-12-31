@@ -86,7 +86,7 @@ from scripted_loop import Reply
 from service import Sessions
 from proving import PLUGIN_NOTE
 import toolbox
-from turn import ACT_NOTE, ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, LOWERED_EFFORT, QUIET_NOTE
+from turn import ACT_NOTE, ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, GUIDE_OPEN, LOWERED_EFFORT, MODEL_REFUSED, QUIET_NOTE
 from test_models import NEWER, NEWER_USD, with_a_newer_claude
 from test_own_loop_chain import CAST, PICTURE, SlowFal, face, of, story_card, style
 from test_api import (
@@ -1277,6 +1277,52 @@ def test_a_skill_is_loaded_when_it_is_opened_and_nothing_else_of_the_machine_can
     ]
 
 
+def test_a_skill_opened_on_an_earlier_turn_is_not_given_again_where_the_resumed_session_still_holds_it(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    opening, again = use("skill", skill="filmcraft"), use("skill", skill="filmcraft")
+    model.script(AGENT, reply(opening), reply(say("Read.")))
+    message(client, film["id"], "Grade the film")
+    model.script(AGENT, reply(again), reply(say("Done.")))
+    message(client, film["id"], "And now?")
+    after = model.asked(AGENT)[-1]
+    told = results(after)[again["id"]]
+    assert told["is_error"] and GUIDE_OPEN.format(name="filmcraft") in told["text"]
+    assert spoken(after).count("FILMCRAFT-SKILL-TEXT") == 1
+    assert [e["data"]["tool"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"] == ["skill"], (
+        "a refused reopening shows no step")
+
+
+def test_a_skill_the_program_summarized_away_is_given_again(studio):
+    client, model = studio.client, studio.model
+    with_config(studio, agent_context_tokens=100_000)
+    film = new_project(client)
+    short, near = (
+        {"input_tokens": 100, "output_tokens": 20, "cache_read_input_tokens": tokens, "cache_creation_input_tokens": 0}
+        for tokens in (40_000, 95_000)
+    )
+    again = use("skill", skill="filmcraft")
+    answers = [
+        Reply([use("skill", skill="filmcraft")], usage=short),
+        Reply([use("library_list")], usage=near),
+        Reply([say("Read.")], usage=short),
+        Reply([again], usage=short),
+        Reply([say("Done.")], usage=short),
+    ]
+
+    def answered(body: dict[str, Any]) -> Reply:
+        if "Do NOT call any tools" in spoken(body):
+            return Reply([say("<summary>A skill was read.</summary>")], usage=short)
+        return answers.pop(0)
+
+    model.script(AGENT, *[answered] * 8)
+    message(client, film["id"], "Grade the film")
+    message(client, film["id"], "And now?")
+    assert any("Do NOT call any tools" in spoken(body) for body in model.asked(AGENT))
+    told = results(model.asked(AGENT)[-1])[again["id"]]
+    assert not told.get("is_error") and GUIDE_OPEN.format(name="filmcraft") not in told["text"] and not answers
+
+
 def test_a_turn_that_would_end_with_an_engine_open_is_told_so_once_by_the_real_hook(
     studio,
 ):
@@ -1337,7 +1383,7 @@ def test_a_turn_the_model_could_not_finish_says_so_and_holds_nothing(
     with_config(studio, loop_env=frozenset({"CLAUDE_CODE_MAX_RETRIES"}))
     model.script(AGENT, Reply([], error="authentication_failed"))
     message(client, film["id"], "Hello")
-    assert told() == ["The agent's model is not available right now."] and kinds(
+    assert told() == [MODEL_REFUSED] and kinds(
         client, film["id"]
     )[-3:] == ["error", "usage", "turn_end"]
     assert not any(
