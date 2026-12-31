@@ -155,14 +155,13 @@ MEASURED = {
     ),
     "lightcraft": (
         "LightCraft in the browser runs commands by id only (measured: library.info, catalog.query, photo.inspect, "
-        "develop.set, view.detail, app.export, file.backupLibrary): it has no ui.* methods, so no ui.render, no "
-        "ui.set, and no dismissing the welcome tour, which covers its screen on a browser's first start until the "
+        "develop.set, view.detail, app.export, file.backupLibrary): it has no ui.* methods, so no ui.render or "
+        "histogram (use the cloud engine), no ui.set, and no dismissing the welcome tour, which covers its screen on a browser's first start until the "
         "person closes it. Photos come in only through engine_import (JPEG, PNG; library.import fails there), and a "
         "file it does not read or a photo it already has answers opened: false after 10 seconds. Its library is the "
         "browser's own, one for every project in that browser, and nothing is stored with the project, so "
         "engine_files.send has nothing to carry: an export (app.export {path}, read by its name) leaves through "
-        "library_keep. file.backupLibrary also downloads the backup in the person's browser. Measuring a render "
-        "(ui.render, the histogram) needs the cloud engine."
+        "library_keep. file.backupLibrary also downloads the backup in the person's browser."
     ),
 }
 # How the project a page saved opens on a machine once `engine_send` carried it there, by app id where it needs more

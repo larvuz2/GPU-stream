@@ -201,7 +201,7 @@ that follow it.
 
 Whenever a video's look is still open, let the person see it rather than read names, on the look
 card, whose picker is the card's only component. What the video is made of decides which picker; the
-`video` skill's "Which looks the card offers" says how to tell and has the art styles' ids. An id a
+`video` skill's "Which looks a picker offers" says how to tell and has the art styles' ids. An id a
 library does not have is refused, by name.
 
 **Filmed or animated scenes** take a `look_picker`: large pictures under the tabs Style, Lighting, and

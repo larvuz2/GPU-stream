@@ -14,7 +14,7 @@ import pytest
 import genui
 import merged
 import toolbox
-from agent import OFFERED_NAMES, SPECS, TAKE_STANDARD, TAKE_THIN, offered_tools
+from agent import CLIP_STANDARD, FILM_HOW, OFFERED_NAMES, SPECS, TAKE_STANDARD, offered_tools
 import test_api as api
 from test_api import CATALOG
 from definitions import deployed_skills
@@ -216,7 +216,8 @@ def strings(value: Any) -> str:
 
 def test_the_takes_standard_is_in_the_tool_its_refusal_and_what_a_film_skill_hands_over():
     assert all(number in TAKE_STANDARD for number in STANDARD)
-    assert TAKE_STANDARD in SPECS["show_take"]["description"] and TAKE_STANDARD in TAKE_THIN
+    described = SPECS["show_take"]["description"]
+    assert TAKE_STANDARD in described and CLIP_STANDARD in described and "shot-writing.md" in FILM_HOW
     for skill in ("video", "cinematic", "movie", "animated-short", "previs-film"):
         assert "show_take" in toolbox.SKILLS[skill]
         handed = toolbox.written(

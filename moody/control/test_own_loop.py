@@ -42,7 +42,7 @@ from api import create_app
 from definitions import operators, read_agents, read_skills
 from history import COMPACTION, PROJECT_KEY, SUMMARIZED, UNFINISHED, shaped
 from models import CLAUDE_SDK, MOODY, Model, Models
-from own_loop import CUT_OFF, NO_PICTURES, READ_REFUSED, SUMMARY_SYSTEM, located
+from own_loop import CUT_OFF, NO_PICTURES, READ_REFUSED, SUMMARY_SYSTEM, located, still_open
 from providers import Ended, ProviderError, Request, ToolResultPart, Usage
 from provider_chatgpt import ChatGPTProvider
 from provider_anthropic import FIRST_PARTY_HOST
@@ -95,7 +95,10 @@ from test_api import (
     with_config,
     write_definitions,
 )
+from admin import Reports
 import agent as agent_module
+import fal_queue
+import outage
 from controls import DIALS_BY_KEY
 from generation import IMAGE_MODELS, Fal, GenerationStopped
 from scripted_fal import ScriptedFal
@@ -104,8 +107,10 @@ import turn as turn_module
 from turn import (
     ANSWER_FIRST,
     API_FAILURES,
+    MODEL_REFUSED,
     CREDITS_NEEDED,
     CREDITS_STOPPED,
+    GUIDE_OPEN,
     OWN_KEY_REFUSED,
     PICTURE_NOTE,
     PLAN_LIMITED,
@@ -1197,7 +1202,7 @@ def test_a_model_that_does_not_answer_is_tried_again_then_its_fallback_once_then
     since = len(provider.requests)
     provider.script(failing("auth"))
     message(client, film["id"], "Locked out?")
-    assert asked(since) == ["claude-opus-5-6"] and errors_of(moody, film["id"])[-1] == {"message": API_FAILURES["auth"]}
+    assert asked(since) == ["claude-opus-5-6"] and errors_of(moody, film["id"])[-1] == {"message": MODEL_REFUSED, "outage": "model"}
     assert kinds(client, film["id"])[-3:] == ["error", "usage", "turn_end"]
 
     # Without a fallback the tries are all there is
@@ -1361,7 +1366,7 @@ def test_a_turn_of_a_person_whose_key_cannot_be_unsealed_runs_on_moodys_key_as_i
     model.script(Reply(content=[], error="authentication_failed"))
     on(moody, CLAUDE_SDK)
     message(client, film["id"], "And again")
-    assert errors_of(moody, film["id"])[-1] == {"message": API_FAILURES["authentication_failed"]}, "Moody's key is Moody's to fix"
+    assert errors_of(moody, film["id"])[-1] == {"message": MODEL_REFUSED, "outage": "model"}, "Moody's key is Moody's to fix"
 
 
 def test_a_long_conversation_is_summarized_once_a_request_reads_the_deployments_bound_and_the_next_carries_the_thread(moody):
@@ -1737,3 +1742,112 @@ def test_a_plan_turn_openai_refuses_or_limits_says_so_and_never_goes_on_with_moo
     assert [request.model.id for request in provider.requests[2:]] == [PLAN_MODEL] * 3, "no fallback on Moody's key"
     assert errors_of(moody, film["id"])[-1] == {"message": API_FAILURES["overloaded"]}
     assert usage_of(moody, film["id"])["own_key"] is True and not turn_charges(moody)
+
+
+def test_a_conversations_cache_key_holds_across_its_requests_and_turns_and_each_helper_has_its_own(moody):
+    client, provider = moody.client, moody.provider
+    film, other = new_project(client), new_project(client)
+    provider.script(reply(use("library_list")), reply(use("Agent", subagent_type="research", description="look", prompt="look")),
+                    reply(say("Done.")))
+    provider.script_agent(RESEARCH, reply(use("library_list")), reply(say("Found.")))
+    message(client, film["id"], "Look it up")
+    provider.script(reply(say("Still.")))
+    message(client, film["id"], "And now?")
+    provider.script(reply(say("Hello.")))
+    message(client, other["id"], "Hi")
+    mains = [request.cache_key for request in provider.requests if RESEARCH not in request.system]
+    helpers = {request.cache_key for request in provider.requests if RESEARCH in request.system}
+    assert len(set(mains[:-1])) == 1 and mains[-1] != mains[0], "one key a conversation"
+    assert len(helpers) == 1 and not helpers & set(mains) and "" not in mains
+    assert film["id"] not in mains[0] and len(mains[0]) == 32
+
+
+def test_a_guide_the_conversation_still_holds_is_not_given_again_and_another_page_of_it_is(moody):
+    client, provider = moody.client, moody.provider
+    film = new_project(client)
+    first = [use("skill", skill="filmcraft"), use("read", file_path="/skills/filmcraft/references/color.md")]
+    again = [use("skill", skill="filmcraft"), use("read", file_path="references/color.md")]
+    other = use("read", file_path="references/color.md", offset=2)
+    provider.script(reply(*first), reply(*again, other), reply(say("Done.")))
+    message(client, film["id"], "Grade the film")
+    results = answered(provider.requests[2])
+    assert [text_of(results[call["id"]]) for call in again] == [
+        GUIDE_OPEN.format(name="filmcraft"), GUIDE_OPEN.format(name="references/color.md")]
+    assert text_of(results[other["id"]]) != GUIDE_OPEN.format(name="references/color.md"), "another page is not a reopening"
+    later = use("skill", skill="filmcraft")
+    provider.script(reply(later), reply(say("Done.")))
+    message(client, film["id"], "Again")
+    assert text_of(answered(provider.requests[-1])[later["id"]]) == GUIDE_OPEN.format(name="filmcraft"), "nor on a later turn"
+
+
+def test_a_guide_is_given_again_where_the_conversation_no_longer_holds_it() -> None:
+    said = "The guide."
+    call = {"id": "m-1", "role": "assistant", "parts": [{"type": "tool_call", "id": "c", "name": "Skill", "arguments": {"skill": "a"}}]}
+    answer = {"id": "m-2", "role": "user", "parts": [
+        {"type": "tool_result", "id": "c", "content": [{"type": "text", "text": said}], "is_error": False}]}
+    compacted = {"id": "m-3", "role": "assistant", "parts": [{"type": "provider", "provider": "anthropic", "model": "m",
+                                                             "data": {"type": "compaction"}}]}
+    same = lambda given: given.get("skill") == "a"
+    assert still_open([call, answer], said, "Skill", same)
+    assert not still_open([], said, "Skill", same), "a helper's own conversation, or a summary's"
+    assert not still_open([call, answer, compacted], said, "Skill", same)
+    assert not still_open([call, answer], said + " More.", "Skill", same), "a guide that changed"
+    assert not still_open([call, answer], said, "Skill", lambda given: False)
+
+
+def test_tools_loaded_before_a_summary_stay_loaded_in_their_order_on_the_turns_after(moody):
+    client, provider = moody.client, moody.provider
+    openrouter(moody)
+    film = new_project(client)
+    provider.script(reply(use("ToolSearch", query="select:media_edit")),
+                    scripted(use("ToolSearch", query="select:audio_stems"), usage=Usage(input_tokens=8000, output_tokens=10)),
+                    reply(say("Done.")))
+    provider.script_agent(SUMMARY, reply(say("SUMMARY: two tools were loaded.")))
+    message(client, film["id"], "Load them")
+    last = provider.requests[-1]
+    assert last.messages[0]["parts"][0]["text"].startswith(SUMMARIZED) and len(last.messages) == 1
+    provider.script(reply(say("Still here.")))
+    message(client, film["id"], "And now?")
+    resumed = provider.requests[-1]
+
+    def loaded(request: Request) -> list[str]:
+        return [tool.name for tool in sorted(request.tools, key=lambda tool: (tool.late, tool.name)) if tool.late]
+
+    assert loaded(last) == loaded(resumed) == ["media_edit", "audio_stems"]
+
+
+def test_a_refusal_of_moodys_own_accounts_is_logged_once_told_plainly_and_shown_to_the_operator_until_it_works_again(
+    moody, caplog
+):
+    client, provider = moody.client, moody.provider
+    outage._said.clear()
+    film = new_project(client)
+
+    def overview() -> list[dict[str, Any]]:
+        return Reports(moody.sessions.store, CATALOG).overview(7)["outages"]
+
+    calls = [use("generate_image", prompt="a red kite"), use("generate_image", prompt="a blue kite")]
+    moody.fal.failures = [fal_queue.rejected(403, None, "submit"), fal_queue.rejected(403, None, "submit")]
+
+    def charged_for_work() -> list[dict[str, Any]]:
+        return [row for row in moody.store.tables.get("credit_ledger", {}).values() if not (row["reference"] or "").startswith("turn:")]
+
+    before = charged_for_work()
+    provider.script(*[reply(call) for call in calls], reply(say("It cannot be made now.")))
+    with caplog.at_level("ERROR", logger="moody.outage"):
+        message(client, film["id"], "A kite, please")
+        provider.script(failing("auth"))
+        message(client, film["id"], "Hello?")
+    told = text_of(answered(provider.requests[1])[calls[0]["id"]])
+    assert fal_queue.REFUSED in told and "fal" not in fal_queue.REFUSED.split()
+    assert errors_of(moody, film["id"])[-1] == {"message": MODEL_REFUSED, "outage": "model"}
+    lines = [record.getMessage() for record in caplog.records if record.name == "moody.outage"]
+    assert [line.split(" refused")[0] for line in lines] == ["MOODY OUTAGE: fal", "MOODY OUTAGE: the agent's model"], "paced"
+    assert all("kite" not in line and film["id"] not in line for line in lines)
+    assert [(found["service"], found["refusals"]) for found in overview()] == [("generation", 2), ("model", 1)]
+    assert charged_for_work() == before, "a refused request costs nothing"
+
+    moody.fal.failures = []
+    provider.script(reply(use("generate_image", prompt="a green kite")), reply(say("Made.")))
+    message(client, film["id"], "Again")
+    assert overview() == []

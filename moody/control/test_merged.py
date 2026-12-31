@@ -13,11 +13,20 @@ from typing import Any
 
 import pytest
 
+import agent as agent_module
 import merged
+import test_api
+import test_own_loop
 from agent import OFFERED_NAMES, SPECS, Agent, offered_tools
 from loop import CLAUDE_SDK
-from test_api import answering, events, message, new_project, reply, say, studio, use  # noqa: F401
-from test_own_loop import MOODY, moody, played  # noqa: F401
+from service import PLAN_NEEDED_CALL
+from test_api import ALICE, answering, events, message, new_project, reply, say, tool_results, use
+from test_controlled_turns import set_to
+from test_own_loop import MOODY, played
+from test_plans import without_plan
+
+# The two backends' fixtures, as this module's own
+studio, moody = test_api.studio, test_own_loop.moody
 
 SCHEMAS = {name: spec["input_schema"] for name, spec in SPECS.items()}
 
@@ -117,3 +126,53 @@ def test_the_moody_loop_runs_a_call_written_under_an_operations_own_name(moody):
     message(moody.client, film["id"], "What is open?")
     ends = [event["data"] for event in events(moody.client, film["id"])["events"] if event["kind"] == "tool_end"]
     assert ends and ends[0]["ok"], ends
+
+
+def test_every_spending_action_of_a_merged_tool_is_refused_at_no_credits_as_its_own_tool_was(studio, monkeypatch):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    calls = {
+        "fal_run": use("fal", action="run", endpoint="a/b", input={}),
+        "shot_redo": use("shot", action="redo", edit="movie", shot="1", how="new", prompt="closer"),
+        "shot_dialogue": use("shot", action="dialogue", edit="movie", shot="1", audio="@line", confirmed=True),
+        "game_character": use("game_model", action="character", name="Ana", image="@ana"),
+        "game_prop": use("game_model", action="prop", image="@crate", thing={"name": "Crate", "what": "a wooden crate"}),
+        "treg_call": use("treg_tools", action="call", tool="t", input={}),
+    }
+    merged_spending = {op for op in merged.OFFERED if op in agent_module.SPENDING_TOOLS}
+    assert set(calls) == merged_spending, "a merged tool that spends is listed here"
+    studio.store.profiles[ALICE.id]["credits"] = 0.5
+    # The turn starts on half a credit, and a spending call reads the balance afresh, which has run out by then
+    monkeypatch.setattr(studio.sessions, "balance", lambda user_id: 0)
+    model.script(reply(*calls.values()), reply(say("Out of credits.")))
+    assert message(client, film["id"], "Make them").status_code == 202
+    results = tool_results(model.requests[1])
+    for op, call in calls.items():
+        assert results[call["id"]]["is_error"] and "credits" in results[call["id"]]["content"].lower(), (op, results[call["id"]])
+
+
+def test_the_plan_gate_holds_for_the_merged_shot_actions_as_it_did_for_their_own_tools(studio):
+    client, model = studio.client, studio.model
+    film = without_plan(studio)
+    calls = [
+        use("shot", action="redo", edit="movie", shot="1", how="new", prompt="closer"),
+        use("shot", action="dialogue", edit="movie", shot="1", audio="@line", confirmed=True),
+    ]
+    model.script(reply(*calls), reply(say("That waits on you.")))
+    assert message(client, film["id"], "Redo it").status_code == 202
+    results = tool_results(model.requests[1])
+    assert all(results[call["id"]]["content"] == PLAN_NEEDED_CALL for call in calls), results
+
+
+def test_an_operators_ask_for_one_action_asks_for_that_action_alone(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client, asks=True)
+    set_to(studio, tools={"memory_forget": {"ask": True}})
+    listed, forgotten = use("memory", action="list"), use("memory", action="forget", id="nothing")
+    model.script(reply(listed, forgotten), reply(say("Kept.")))
+    waiter = answering(studio, film["id"], "deny")
+    message(client, film["id"], "Forget it")
+    waiter.join()
+    (asked,) = [event["data"] for event in events(client, film["id"])["events"] if event["kind"] == "approval" and "decision" not in event["data"]]
+    assert tool_results(model.requests[1])[forgotten["id"]]["is_error"]
+    assert not tool_results(model.requests[1])[listed["id"]].get("is_error"), asked

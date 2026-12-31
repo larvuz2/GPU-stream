@@ -56,7 +56,7 @@ asks:
   eight seconds, and one large question stays open to the last shot (the `video` skill's
   [first-seconds.md](../video/references/first-seconds.md), "The payoff comes at once").
 - **The hook comes from what people are watching now**, where what happens is yours to make up:
-  before the look card, in the same message as `media_route` where you call it, make the two
+  before the first take card, in the same message as `media_route` where you call it, make the two
   `treg_tools.call` reads written out in the `video` skill's [radar.md](../video/references/radar.md),
   "What is trending now, for a hook". Take the situation, the question, or the feeling, give it to
   your own character, and say in a line the hook and what you read. Where the `video` skill's
@@ -88,16 +88,13 @@ asks:
 
 ### What is asked
 
-A short is made whole from the ask, as the `studio` skill's "A video" says: at most one question,
-the look, and none when the turn's state names a video style or the person said to just go.
-Show the story in a line and its beats with seconds in the message that starts the work, then
-make it through to the final without waiting.
+A short is made whole from the ask, as the `studio` skill's "A video" says: no look question and no stop before the
+take card. Show the story in a line and its beats with seconds in the message that starts the work, then make it
+through to the take card.
 
-- **The look** is the one question, asked in the same message as a first picture of their strongest moment (in the
-  card's first style, `resolution="1K"`) and before any sheet or take: the look card, a `look_picker`
-  with art styles, 3D animated (`mf-3d`) first and then three to five of the animated, painted, and
-  handmade ones that suit the story (the `video` skill's "Which looks the card offers"), and the
-  lights and colors that suit it. Where another look is chosen, redraw that one hero keyframe in it, its look line word for word in the prompt, and go on.
+- **The look** is chosen on the take card. Recommend one (3D animated, `mf-3d`, or an animated, painted, or handmade
+  style that suits the story), draw the hero keyframe in it, its look line word for word, and give `show_take` its id as
+  `style`. Another pick on the card comes back as a change to write again.
 - **The reference sheet and the draft** are your own checks: look at them (`look: true`), fix
   what is wrong, and go on to the final. Nothing moves before the sheet holds.
 - **After delivery** the person asks for changes: a new look, one take again, another length.
@@ -113,7 +110,7 @@ What the person did not already say is decided by you and stated in a line, neve
 |---|---|
 | What happens, in a line, and how it ends | Theirs written back sharper, or your own where they gave only a subject, its hook from what is trending |
 | What the first three seconds pay | The event the take opens on, and its result, said first in the beats |
-| How it looks | The one question, or the chosen style; the family references say which |
+| How it looks | The chosen style, or your recommendation on the take card; the family references say which |
 | The shape and the length | Vertical 9:16 for a feed; 20 to 30 seconds for a story, 6 to 15 for one explainer shot |
 | Sound | The take's own ambience and effects. A piece of one take from references has its score written into the take, by seconds; a piece of several takes has no music in them and one score laid after. A voice where it has something to say (the `studio` skill's `references/sound.md`) |
 
@@ -126,7 +123,7 @@ length.
 | Step | You do | The person sees | Stored |
 |---|---|---|---|
 | 1. The idea | The hook, from what is trending where the story is yours; the story in a line and its beats with seconds, the first beat the event | The line and the beats, as the work starts | Plan items |
-| 2. The look | A first keyframe beside the look card; redrawn where another look is picked | The card, the one question; the keyframe | `@hero` in Look |
+| 2. The look | A first keyframe in the look you recommend; redrawn where another is picked on the card | The keyframe | `@hero` in Look |
 | 3. The sheet | Cutouts, turnarounds, a clean plate, as the piece needs; you look at it | The sheet | Look entries |
 | 4. The draft | Each take at 480p, from the approved stills; you look at the motion | The draft | Drafts |
 | 5. The final | The drafts they like made in 1080p with `finish_draft`, as soon as they say so (another model: the same takes again) | The finished piece; changes after | Finals |

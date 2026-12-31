@@ -743,7 +743,7 @@ DRAFT_MADE = (
 )
 # What follows a kind's opening that asks a video's look, where the account's free clip is still to be made
 CLIP_OPENS = (
-    "For this person, leave out the look card and the question above: show the picture of its strongest moment in the same reply "
+    "For this person, leave out the look choice and the question above: show the picture of its strongest moment in the same reply "
     "as your first line, then ask in a line whether they want to see it move, the glimpse your state describes."
 )
 # What follows `TAKE_MADE` for a draft whose full quality the account's credits do not reach
@@ -1137,6 +1137,16 @@ def without_draft(output: Any) -> Any:
     return {key: value for key, value in output.items() if key not in ("draft_id", "draft_expires_at")}
 
 
+def look_row(style_id: str, source: str, name: str = "", tag: str = "") -> dict[str, str]:
+    """The look a take card shows in one row: an art style's id, else none, a name, where it came from, and a picture's tag."""
+    style = styles.by_id(style_id)
+    art = style is not None and styles.is_art(style)
+    return {
+        "id": style_id if art else "", "name": style["name"] if style is not None and art else name, "source": source,
+        **({"tag": tag} if tag else {}),
+    }
+
+
 def take_card(
     sessions: Sessions,
     generator: Generator,
@@ -1145,6 +1155,7 @@ def take_card(
     proposed: list[takes_module.Take],
     save_to: dict[str, Any],
     offers: Sequence[Mapping[str, Any]] = (),
+    look: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, Any], list[takes_module.Take], list[str]]:
     """The `ui` event of a take card, as `Agent.tool_show_take` and a visit to someone away (`away.py`) write it.
 
@@ -1156,7 +1167,8 @@ def take_card(
     (`looks.sent_as`). Returns the event's data, the takes as ordered, and the
     tags of rejected references. `offers` are what the takes' models take where
     they are no presets (`settled_takes`), listed on the card with the presets
-    each take may be switched to.
+    each take may be switched to. `look` is the card's one row of how the video
+    looks (`look_row`); where none is given, the project's art style is.
 
     Raises:
         Refused: 409 for a film take or card the route refuses and for a take its model does not take; as
@@ -1216,6 +1228,11 @@ def take_card(
         "waits": True,
         "media": files,
     }
+    saved = look_row(str(project.get("video_style") or ""), "saved")
+    if look is None and saved["id"]:
+        look = saved
+    if look is not None:
+        data["look"] = {**look, "scene": "person" if any(r.role == "character" for take in proposed for r in take.references) else "place"}
     return data, proposed, rejected
 
 
@@ -1660,8 +1677,8 @@ made up, in their language, captions and plan titles too.
 - Speak of the craft, never the plumbing. Name no machine, path, command, or tool, in words or reasoning, unless they
   ask.
 - Before a stretch of work, say in one line what you are about to do, why, and how long it takes.
-  After, say what came back; a video's look is chosen first, on `media_route`'s look card, then it waits on a
-  `show_take` card for Generate. What a tool returns reaches you, not them: say what matters from it. A call's
+  After, say what came back; a video's look is chosen on its `show_take` card, already filled in,
+  which waits there for Generate; a film's is chosen on its one film card. What a tool returns reaches you, not them: say what matters from it. A call's
   `description` is the line they see while it runs.
 - Show the work itself in pictures, framed on what changed, never a program's window: the first once there is
   anything to see, then one per step they would notice, captioned with what it shows. Asked how a picture
@@ -1831,6 +1848,14 @@ TAKE_STANDARD = (
     "note, look, staging, lighting, camera, acting, music (only for a piece of one take), continuity, and avoid, "
     "written once a film on its first take and given to the others by `like`. Write more things to see, never a thing "
     "twice and no praise words. A one-shot take is one beat told in phases."
+)
+
+# The standard of one clip, which needs nothing else read before it is written (`takes.staged` is false of it)
+CLIP_STANDARD = (
+    "One clip (no story, under 15 seconds, not a film) is 1 or 2 beats of camera, frame, action, world, and sound: over the "
+    f"first four, {takes_module.SHOT_WORDS_A_SECOND} words a second of the shot, {takes_module.LEAST_SHOT_WORDS} to "
+    f"{takes_module.MOST_SHOT_WORDS} a shot, not thousands of characters. The look paragraph is the style's look line; no "
+    "other paragraph is needed."
 )
 
 
@@ -2376,8 +2401,8 @@ TOOLS = [
         "Plan a media request before anything is made. Interpret the request in its language and pass the deliverable, "
         "whether its story, cast, and picture are locked on one card (developed), duration, frame, "
         "on-camera speech, pinned model and existing library tags by role. Use before a production, an ambiguous "
-        "attachment, or a choice of models. Where a clip's look is still open, the answer opens with the look card to show "
-        "first. Get available workflows with intent=catalog, which also lists every way of making video, film, animation, "
+        "attachment, or a choice of models. Where a video's look is still open, the answer says where it is chosen. "
+        "Get available workflows with intent=catalog, which also lists every way of making video, film, animation, "
         "and music. When the person pastes a tutorial's link or names its creator, pass it as approach (with intent=catalog "
         "where nothing else is settled) to get that way's steps, skill, and source. Follow the selected recipe "
         "and verify provider settings before generating.",
@@ -2586,12 +2611,14 @@ TOOLS = [
     ),
     tool(
         "show_take",
-        "Only once the look is chosen: a style they picked, a picture of theirs, or their own words in `look`. Before any "
+        "The card names the video's look, chosen, which the person can change there: give `style`, the art style you "
+        "write the takes in, unless the project's state names one. Before any "
         "video is generated, show the person what it will be, second by second, on one card they edit and approve: a "
         "take. It names its references (each a library tag with its role: the approved character and place entries "
         "first, never one marked rejected unless the person names it), its beats covering 0 to the length with no gap, "
-        "and the standing paragraphs that hold for the whole clip.\n" + TAKE_STANDARD + "\nRead the `cinematic` skill's "
-        "`references/shot-writing.md` before writing your first take. A thin take is sent back. A standing paragraph left out takes the house default.\nOn a film "
+        "and the standing paragraphs that hold for the whole clip.\n" + CLIP_STANDARD + " Read nothing more for one clip "
+        "than the video skill's `references/one-clip.md`.\nA film or work of several shots:\n" + TAKE_STANDARD +
+        " Read the `cinematic` skill's `references/shot-writing.md` before writing your first film take.\nA thin take is sent back. A standing paragraph left out takes the house default.\nOn a film "
         "(model cinematic, or film true beside a model the person named): name each character by their own tag with "
         "role character, and their character sheet is what is sent (a character with no sheet is refused); always name "
         "the place, role place; never send a storyboard panel or style picture, but write what it shows into the "
@@ -2607,9 +2634,15 @@ TOOLS = [
             "title": {"type": "string", "description": "The card's heading: the scene or sequence, in the person's words."},
             "look": {
                 "type": "string",
-                "description": "Only where the person's own words settled the look and no look card was shown: those words, "
-                'copied from their message, like "as an anime", "just make it", or "tú elige". A subject, a mood, a time of '
-                "day, or a length is not a look.",
+                "description": "Only where the person's own words settled the look: those words, copied from their message, "
+                'like "as an anime", "just make it", or "tú elige". A subject, a mood, a time of day, or a length is not a '
+                "look.",
+            },
+            "style": {
+                "type": "string",
+                "description": "The art style the takes are written in (mf-hyperreal unless something suggests another), which "
+                "the card shows chosen with a Change control. Leave out only where the project's state names a video style or "
+                "their picture is the look.",
             },
             "takes": {
                 "type": "array",
@@ -4454,18 +4487,25 @@ FILE_HELD = "File handed over in a line"
 WORDS_UNSHOWN = "the exact words this voices"
 STORY_UNSHOWN = "the story as numbered lines, with every line of dialogue and the closing line"
 LOOK_UNSETTLED = (
-    "No look is settled for this video: show the look card (a `look_picker` for a generated video, a `style_picker` of "
-    "drawn styles for one drawn in code), or, where the person named a look or said to choose, name the look you take in a line."
+    "No look is settled for this video: name the look you take in a line (a generated video's take card shows it, with a "
+    "Change control), or, for one drawn in code, show a `style_picker` of drawn styles."
+)
+# What follows a film card locked in with another look than the one its pictures were drawn in (`approval.restyled`)
+REDRAW = (
+    "That is another look than the key picture and the faces were drawn in, so none of them is approved: the story and the look "
+    "are. Draw the key picture and each face again in the picked look, to the same tags, and show them once on a card that "
+    "locks them, with no look picker, before any sheet."
 )
 WORDS_HELD = "Shown to the person first"
 # The summary a take held for its open look leaves in the log (`Agent.tool_show_take`)
-LOOK_HELD = "The look is chosen first"
+LOOK_HELD = "The take needs a look"
 # What the agent is told of takes it wrote thin (`takes.thin`), with what each lacks, and the summary the refusal leaves
 TAKE_THIN = (
     "This was not shown: it is written too thin to film well. {}\nWrite all of it, in one rewrite, and show the takes again "
-    "with the same take_ids, giving only what changes: the rest is kept from these. " + TAKE_STANDARD + " How full each "
-    "paragraph is, is in the `cinematic` skill's `references/shot-writing.md`."
+    "with the same take_ids, giving only what changes: the rest is kept from these. {}"
 )
+# How full a film's paragraphs are, after the standard of its takes in a refusal
+FILM_HOW = " How full each paragraph is, is in the `cinematic` skill's `references/shot-writing.md`."
 DETAIL_HELD = "Every shot is written in full"
 # The presets a film of a few seconds too many stays on, to be retimed (`settled_takes`)
 KLING_PRESETS = ("kling-draft", "kling")
@@ -6822,6 +6862,14 @@ class Agent:
                 line = f"[The person picked the template {json.dumps(picked)} on the card {title}: call unreal_project.new with it now]"
             elif (look := genui.look_answer(card, value)) is not None:
                 line = "\n".join(filter(None, (picked_style_line(title, genui.style_answer(card, value)), picked_look_line(title, look))))
+                # A film's one card asks its look beside its story and faces, which its other values lock in
+                redraw = bool(card.get("approves")) and approval.restyled(card, value)
+                if len(value) > 1 or card.get("approves"):
+                    approved = approval.approved_whole(card, value)
+                    line += (f"\n[The person locked in the card {title} (ui_id {locked['ui_id']}) with these values: "
+                             f"{json.dumps(value)}{'; this approved ' + ', '.join(approved) if approved else ''}]")
+                if redraw:
+                    line += f"\n[{REDRAW}]"
             elif (styled := picked_style_line(title, genui.style_answer(card, value))) is not None:
                 line = styled
             else:
@@ -6943,8 +6991,8 @@ class Agent:
         and the agent answers in its first request. The skill stays the
         agent's to open when the work goes past the card. Where that card
         asks a generated video's look, which its text does by naming the
-        styles that lead every such offer (`styles.leaders`), the card's call
-        and every art style there is follow it (`video_look.question`), since
+        styles that lead every such offer (`styles.leaders`), the film card's picker
+        and every art style there is follow it (`video_look.card`), since
         the ids would otherwise cost a lookup before the first words. An
         account whose free clip waits is asked no look (`look_unsettled`), so a
         line that says so follows in the card's place (`CLIP_OPENS`). Nothing
@@ -6967,7 +7015,11 @@ class Agent:
             else:
                 scene = "person" if LOOK_ON_A_PERSON in card else "place"
                 brief = " ".join(self.persons_words(turn))
-                look = f"\n\nThe look card of a filmed or animated video: {video_look.question(scene, brief)}"
+                card_of_look = video_look.card(scene, brief=brief)
+                look = (
+                    "\n\nThe look picker of a generated video's one film card, never a card of its own, and only in a "
+                    f"`components` card beside the story: {json.dumps(card_of_look['components'])}. {video_look.fitting()}"
+                )
         return (
             f"The opening of this kind, from the `{skill.name}` skill's references/{kind_reference(project['format'])}. "
             "Your first reply follows it, fitted to their words: what it shows and asks, or the work itself where it asks "
@@ -8971,6 +9023,19 @@ class Agent:
         if looks.fixed(library.values()):
             turn.look_settled = True
             return False
+        tag, film = self.look_reference(turn, events, library, references)
+        turn.look_settled = film
+        return not film and not tag
+
+    def look_reference(
+        self, turn: Turn, events: Sequence[Mapping[str, Any]], library: Mapping[str, Mapping[str, Any]],
+        references: Sequence[tuple[str, str]],
+    ) -> tuple[str, bool]:
+        """The tag of the reference a video's look comes from (`video_look.gives_look`), or empty, and whether it is the film's.
+
+        The film's style picture settles the project's look; any other of
+        `references`, each its role and tag, settles this video's alone.
+        """
         brought = {asset for event in events for asset in event["data"].get("attachments") or []}
         arrived = turn.arrived or turn.began
 
@@ -8978,8 +9043,54 @@ class Agent:
             row = library.get(tag)
             return row is not None and video_look.gives_look(role, row, brought, (moment_of(row) or arrived) < arrived)
 
-        turn.look_settled = gives("style", media_route.STYLE_TAG)
-        return not turn.look_settled and not any(gives(role, tag) for role, tag in references)
+        if gives("style", media_route.STYLE_TAG):
+            return media_route.STYLE_TAG, True
+        return next((tag for role, tag in references if gives(role, tag)), ""), False
+
+    def take_look(
+        self, turn: Turn, references: Sequence[tuple[str, str]], words: str, style: str,
+    ) -> dict[str, str] | None:
+        """The look a take card shows (`look_row`), in the order a person would expect it to be theirs, or nothing to show.
+
+        Their `words`, then the project's art style, then a line of their own
+        picked on an earlier take card, then a reference they gave, then
+        `style`, the agent's recommendation, and last what an earlier take card
+        of the project showed, which a revision goes on in.
+
+        Raises:
+            Refused: 409 for a `style` other than the project's where no words asked for another.
+        """
+        if words:
+            return look_row(style, "words", words)
+        saved = look_row(str(turn.project.get("video_style") or ""), "saved")
+        if saved["id"]:
+            if style and style != saved["id"]:
+                raise Refused(409, f"The project's look is {saved['name']} ({saved['id']}): write the take in it and give "
+                              "style as that, or, where their words ask for another, give look those words.", LOOK_HELD)
+            return saved
+        events = self.store.every(
+            "project_events", project_id=f"eq.{turn.project_id}", kind="in.(ui,user_message)", order="id.asc"
+        )
+        earlier = None
+        for event in events:
+            data = event["data"]
+            if event["kind"] == "ui" and data.get("kind") == takes_module.CARD_KIND and data.get("look"):
+                earlier = data["look"]
+            elif isinstance(locked := data.get("ui"), dict) and isinstance(value := locked.get("value"), dict):
+                picked = value.get("look")
+                if isinstance(picked, dict) and picked.get("own"):
+                    earlier = {"id": "", "name": str(picked["own"]), "source": "own"}
+        if earlier is not None and earlier["source"] == "own":
+            return look_row("", "own", earlier["name"])
+        library = {row["tag"]: row for row in self.sessions.project_assets(turn.project)} if references else {}
+        tag, _ = self.look_reference(turn, events, library, references) if library else ("", False)
+        if tag:
+            return look_row(style, "reference", f"Like {library[tag].get('name') or tag}", tag)
+        if style:
+            return look_row(style, "recommended")
+        if earlier is not None:
+            return look_row(earlier["id"], earlier["source"], earlier["name"], earlier.get("tag", ""))
+        return None
 
     # A scene's look (`looks.py`)
 
@@ -10904,7 +11015,9 @@ class Agent:
             return False
         return self.takes_first and turn.controls.holds("take_first") and not turn.settings.get(TAKE_SETTING)
 
-    def tool_show_take(self, turn: Turn, title: str, takes: list[dict[str, Any]], look: str = "") -> Result:
+    def tool_show_take(
+        self, turn: Turn, title: str, takes: list[dict[str, Any]], look: str = "", style: str = "",
+    ) -> Result:
         """Show the takes of one video or one sequence on a card the person edits and approves, and end the turn on it.
 
         The card is a `ui` event of kind `takes.CARD_KIND`, so it arrives, is signed,
@@ -10923,15 +11036,18 @@ class Agent:
         tag, which the reading of the log signs. The card is the one question
         of its turn, and ends it.
 
-        No take is shown while the video's look is open (`look_unsettled`, the
-        takes' references among what may settle it), since the person would be
-        approving a look nobody chose: the refusal carries the look card to show
-        in its place, and holds for as long as that is so. `look` is the way
-        past it for a look the person settled in words: a quote of theirs,
-        found in a message they sent (`video_look.unheard`) and kept on the
-        card, so the takes shown after it need none. Work made while the person
-        is away writes its card without this tool (`away.make_take`), and is
-        not held.
+        The card shows the video's look in one row and the person changes it
+        there, so no take is held back for a look nobody was asked about: its
+        look is the person's words (`look`, a quote of theirs found in a
+        message, `video_look.unheard`, and kept on the card), the project's
+        style, a reference they gave, else the art style the agent recommends
+        and wrote the take in (`style`, `take_look`), and Generate settles it.
+        The look line of a named art style heads every take's look paragraph
+        (`takes.in_art_look`), so what is sent says what the card shows. A take
+        for which no look can be named is refused while it is open
+        (`look_unsettled`, the takes' references among what may settle it).
+        Work made while the person is away writes its card without this tool
+        (`away.make_take`), and is not held.
 
         A take is shown with sound (`soundtrack.py`). One whose `audio` is
         false is refused unless its `silent_because` holds
@@ -11001,14 +11117,14 @@ class Agent:
             raise Refused(400, f"{invalid.message} {TAKE_MENDED}") from None
         proposed = self.fitted_takes(turn, proposed)
         references = [(reference.role, reference.tag) for take in proposed for reference in take.references]
-        settled_by = {}
-        if turn.controls.holds("look_first") and self.look_unsettled(turn, references):
-            problem = video_look.unheard(look, self.persons_words(turn) if look.strip() else [])
-            if problem is not None:
-                scene = "person" if any(role == "character" for role, _ in references) else "place"
-                brief = " ".join(self.persons_words(turn))
-                raise Refused(409, video_look.refusal(scene, problem, brief), LOOK_HELD)
-            settled_by = {video_look.WORDS_KEY: " ".join(look.split())}
+        problem = video_look.unheard(look, self.persons_words(turn) if look.strip() else [])
+        words = " ".join(look.split()) if problem is None else ""
+        if style and ((named := styles.by_id(style)) is None or not styles.is_art(named)):
+            raise Refused(400, f"style is one of the art styles: {styles.looks_line()}.")
+        shown_look = self.take_look(turn, references, words, style)
+        if shown_look is None and turn.controls.holds("look_first") and self.look_unsettled(turn, references):
+            raise Refused(409, video_look.refusal(problem or ""), LOOK_HELD)
+        settled_by = {video_look.WORDS_KEY: words} if words else {}
         turn.drafts.update({
             take.take_id: {**take.as_data(), "scene": take.scene, "film": take.film, **saved_in(turn.drafts.get(take.take_id))}
             for take in proposed
@@ -11030,7 +11146,14 @@ class Agent:
         }
         if lacking:
             turn.thinned.update(lacking)
-            raise Refused(409, TAKE_THIN.format(" ".join(lacking.values())), DETAIL_HELD)
+            staged = any(takes_module.staged(take) for take in proposed if take.take_id in lacking)
+            standard = TAKE_STANDARD + FILM_HOW if staged else CLIP_STANDARD
+            raise Refused(409, TAKE_THIN.format(" ".join(lacking.values()), standard), DETAIL_HELD)
+        if shown_look is not None and shown_look["id"]:
+            try:
+                proposed = [takes_module.in_art_look(take, shown_look["id"], offers) for take in proposed]
+            except takes_module.Invalid as invalid:
+                raise Refused(400, f"{invalid.message} {TAKE_MENDED}") from None
         proposed = self.takes_in_look(turn, proposed)
         lowered = {
             take.take_id: take.resolution for take in proposed if self.unasked_resolution(turn, take, histories.get(take.take_id))
@@ -11041,7 +11164,9 @@ class Agent:
         }
         for target in save_to.values():
             self.saved_entry(turn, target)
-        data, proposed, rejected = take_card(self.sessions, generator, turn.project, title, proposed, save_to, offers)
+        data, proposed, rejected = take_card(
+            self.sessions, generator, turn.project, title, proposed, save_to, offers, shown_look,
+        )
         shown = data["takes"]
         turn.asked = True
         turn.event("ui", {**data, **settled_by})
@@ -11356,8 +11481,8 @@ class Agent:
 
         A plan for a video whose look is the person's to choose first
         (`media_route.asks_look`), in a project where nothing has settled it
-        (`look_unsettled`, the plan's media among what may), leads with the
-        look card (`media_route.look_first`), and its trace says the look was open.
+        (`look_unsettled`, the plan's media among what may), says where it is chosen
+        (`media_route.look_first`), and its trace says the look was open.
         Where a video waits for an approved take (`asks_before_video`), the step
         that makes one is the take's card, not `generate_video`.
         A `catalog` call answers the workflows, or what its `approach` asked for.

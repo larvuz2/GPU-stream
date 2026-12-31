@@ -261,8 +261,8 @@ export const DEMO_WORKINGS: Workings = {
     },
     {
       id: 'look_first',
-      label: 'Choose the look first',
-      help: "No shot is shown while the video's look is open; the look card comes first.",
+      label: 'Show the look on every take',
+      help: "No take is shown without a look: its card names one, chosen, which the person can change before Generate.",
       off: 'The agent may show shots in a look it chose itself.',
     },
     {

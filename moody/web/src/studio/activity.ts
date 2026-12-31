@@ -19,6 +19,7 @@
  */
 import { activityLabel } from '../lib/catalog';
 import { expressionOf, type Expression } from '../lib/moodyEyes';
+import { stepWords } from './toolWords';
 import { agentActivity, workingSubagents, type TranscriptItem } from './transcript';
 
 /** An activity as the page shows it. */
@@ -52,11 +53,12 @@ export function doingText(items: readonly TranscriptItem[]): string {
   }
   const doing = agentActivity(items);
   if (doing !== null) {
-    return doing.detail ?? showActivity(doing.activity).label;
+    const call = items.findLast((item) => item.type === 'tool' && item.state === 'running');
+    return doing.detail === null || call?.type !== 'tool' ? showActivity(doing.activity).label : stepWords(call.tool, doing.detail);
   }
   const helpers = workingSubagents(items).length;
   if (helpers > 0) {
-    return helpers === 1 ? 'A subagent is at work' : `${String(helpers)} subagents are at work`;
+    return helpers === 1 ? 'A helper is at work' : `${String(helpers)} helpers are at work`;
   }
   return 'Writing to you';
 }

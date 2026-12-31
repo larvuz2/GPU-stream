@@ -18,8 +18,8 @@ over.
 
 A short story is made on its road: a mini film, or a short drama or trailer of up to three
 minutes, is the `cinematic` skill's (a cinematic story in long takes, or a mini film in short
-shots, opened by the brief card, the key picture, and the look card below in one message, then by the story, its key
-picture, and a face for each lead on one card to lock), an animated story the `animated-short`
+shots, opened by the brief card, the key picture, a face for each
+lead, and one film card with the story and the look to lock), an animated story the `animated-short`
 skill's.
 
 A told story of about a minute or less is planned packed: a question in the first 2 seconds, one
@@ -28,14 +28,16 @@ three lines. Its takes are written to the beat map in the `storytelling` skill's
 [packed stories](../../storytelling/references/packed-stories.md): up to 45 seconds is one take.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
-is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise show, then ask, in one message: one
-line, one picture of their strongest moment in the card's first style (`generate_image`,
-`resolution="1K"`), and the look card, a `look_picker` (the `cards` skill has its fields). That
-is the one question, no video is made before the pick, and another pick redraws the picture. It
-offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three
-to five more, with lights and colors, that suit the story, with `"scene": "person"`. Length,
-frame, platform, and audience are decided from the ask and said, never asked.
+is its look, material they brought, or "just make it"), there is no
+picker: say in one line what
+you are making and start, with the words shown. Otherwise the look is chosen on the film card and
+nowhere else: one message with one line (a told story's brief card stands in for it), one picture
+of their strongest moment in the style you recommend (`generate_image`, `resolution="1K"`), a
+face for each lead, and the card with a `look_picker` on it (the `cards` skill has its fields).
+No video is made before it is locked, and another pick redraws the picture and faces. It offers
+art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three to five
+more, with lights and colors, that suit the story, with `"scene": "person"`. Length, frame,
+platform, and audience are decided from the ask and said, never asked.
 
 A longer film (over three minutes, a pilot, an episode) goes to the `movie` skill after the
 style: its first question is where the story comes from, below.
@@ -72,7 +74,7 @@ The first three are settled by two cards, in the first minutes (the `movie` skil
 conversation"). Skip what they already said.
 
 1. **The story**, from its first question, written on the brief card.
-2. **The art style**, on the look card in the same message, unless the opening settled it.
+2. **The art style**, on the film card with the story, unless the opening settled it.
 3. **The main characters**, two to four people, each with a name, an age, one sentence of how they
    look, and what they want: one face each, beside the story and its key picture, on the card the
    person locks.

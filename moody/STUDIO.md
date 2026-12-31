@@ -14,7 +14,7 @@ The app is three panes, the layout of a coding agent's workspace:
 | Pane | Holds |
 | --- | --- |
 | Left sidebar | New project (an empty conversation, ready to type into), **Create** (the short list of things to start, which is `catalog.json`'s `shortcuts`: each starts a project of a discipline, with a format where it means one, and one that is not available yet shows what is coming instead), **Pinned** and **Recent** projects with search opened from the Recent row, the account (**Settings**, the balance, sign out; Settings is a dialog of tabs: Profile, Billing, Agent, Video editing, Connections, API keys) |
-| Center | The project's conversation with the agent: messages, tool activity, the agent's plan as a checklist under the turn's work, the agent's questions as choices, generated images and videos inline, a faint icon by each file the agent shows that downloads it, the composer |
+| Center | The project's conversation with the agent: messages, one progress line while the agent works (its steps, helpers, and plan behind it, and behind "Worked for" once it ends), the agent's questions as choices, generated images and videos inline, one menu by each file the agent shows that opens and downloads it, the composer |
 | Right pane | Modular panels the project shows as it needs them, each folded and unfolded by a quiet arrow: **Screen** (what the project is working on, always in view: the live stream of an engine while one is on it, else the piece itself, whatever it is, as the project was left or as the agent is making it; a click opens it in full), **Latest** (while an engine has the Screen, the newest version of the piece, to play, to open full screen, and to download, with the versions before it), **Environment** (the engines running, start and stop, **Connect GitHub**, and, for Unreal Engine listed as `byol` alone, **Connect Epic**), **Library** (the project's characters, environments, props, products, or whatever sections the project has) |
 
 The agent's words are GitHub Flavored Markdown, drawn as the things they describe
@@ -88,11 +88,10 @@ A project is of one of twelve disciplines (`catalog.json`,
 `disciplines`), the first being **Media**, which is video of every kind: film
 and television, social media, vertical shows, commercials, music videos, and
 education. A video asks no kind: the kind is read from the first message
-("Contract: starting a project by its kind"), and the agent opens with at most
-one question, the look, on a card of pictures, skipped where the project
-was started in a style or the person said to just go (`moody/skills/studio`,
-"A video"). No generated video is shown for approval before that look is chosen
-("Contract: a generated video's look comes before its take").
+("Contract: starting a project by its kind"), and the look of a video is on the
+card that approves it, already chosen (`moody/skills/studio`, "A video"). No
+generated video is shown for approval without one ("Contract: a generated
+video's look comes before its take").
 
 ## The film workflow (the first one built)
 
@@ -141,8 +140,8 @@ does before the turn (Reading what a person posts, below).
 the default, wherever Cinematic is picked or a cinematic story or film is asked
 for with no way named: a story acted in chunks with dialogue, each one
 generation as long as its beat needs, in the art style the person brought
-or picked on the look card, its story, key picture, and faces locked by the person on
-one card, its voices cast, each chunk staged on one storyboard sheet of nine panels that
+or picked on the film card, its story, key picture, faces, and look locked by the person on
+that one card, its voices cast, each chunk staged on one storyboard sheet of nine panels that
 is written into its beats, the take sent its characters' sheets and its places and its voices said
 in words, all kept in the library and named in every prompt; a show is made episode by
 episode, each beginning from the last frame of the one before. Short shots
@@ -2423,6 +2422,10 @@ ui               {ui_id, title, kind: "components" | "html" | "unreal_templates"
                                             `genui.sendable_as_shown`) and that is not `public` and
                                             has no `approves`: the
                                             page counts down and, untouched, locks it in as it opened.
+                                            The page counts only a card with one thing to choose
+                                            besides free text, says what it will send, and offers
+                                            "Wait", which stops that card's clock for good in that
+                                            browser
                                             Nothing on the control plane answers on its own: with no
                                             page open, a question waits
 artifact         {name, title, path, url, tag, media: [{name, kind, url, thumb_url?}]}
@@ -2653,8 +2656,8 @@ project's `Game`) is shown and named as it is, and only plays no game.
   card" (`references/<kind>.md` in the opening skill, the kind's name in
   lowercase words joined by hyphens: one to four kilobytes), so the agent
   answers with a line and that card in its first request to the model. Where
-  the kind asks how a generated video looks, the look card's whole `show_ui` call and every art style by its group
-  follow the section (`video_look.question`), so naming them takes no lookup. A message that is only a greeting is
+  the kind makes films, the film card's look picker (`video_look.card`) and every art style by its group
+  follow the section, so naming them takes no lookup. A message that is only a greeting is
   answered with one line and three things to see, not with the card. It
   opens the opening skill, and the rest of the reference, when the work goes
   past the card; no skill is opened before a turn's first words, which the
@@ -3296,11 +3299,11 @@ entry whose `asset` the library no longer has is reported as not brought.
 ## Media decisions and release checks
 
 `media_route` takes the agent's interpreted brief and existing project tags. It checks
-role types and final delivery constraints without generating assets. For a clip, an animation,
-an explainer, or a production whose look is still open, its answer leads with the look: `next` is `show_ui`, `first`
-holds the look card ready to show (`{why, show_ui, fit}`), and `then` says what the route comes to
-once the look is picked ("Contract: a generated video's look comes before its take"); the turn's
-trace carries `look: "open"` for it. The plan of every video, and of versions of one, says in
+role types and final delivery constraints without generating assets. Where the look is still open,
+a clip's or an animation's answer keeps its next step and says in `look` how the take card carries
+the look; a production's `look` holds the picker for its one film card; and an explainer, which has
+no take card, leads with the drawn styles (`next` is `show_ui`, `first` the card, `then` what the
+route comes to). The turn's trace carries `look: "open"` for it. The plan of every video, and of versions of one, says in
 `sound` what to design and make for it to be heard, or that the person asked for none
 ("A video is heard"). `media_edit` preflight
 then checks the actual provider fields, source limits, available pricing and outstanding
@@ -3329,28 +3332,26 @@ five minutes, before a production that animates it. `media_route` returns the `d
 route until the brief says `developed`. Its answer names the cinematic skill's
 [development reference](skills/cinematic/references/development.md), which holds the whole
 opening with its calls and cards, so the agent reads that page and no other until the cast is
-locked. The person has their say three times:
+locked. The person has their say twice:
 
-1. The look: the brief on a card to read, one picture of the story's strongest moment, and the look card in one
-   message ("Contract: a generated video's look comes before its take"). `media_route` hands the look
-   card for a production as for a clip. The light and the colors picked are the film's from then
-   on ("Contract: a scene's look is fixed once").
-2. The film on one card: the story in numbered lines, one picture of its telling moment, and one
-   face for each lead, all made in one message at `resolution: "1K"` (about ten seconds a picture
+1. The film on one card, after the brief on a card to read: the story in numbered lines, one picture
+   of its telling moment, one face for each lead, and the look picker with the picture's style chosen,
+   all made in one message at `resolution: "1K"` (about ten seconds a picture
    from words and twelve from a reference, however many go at once), and locked together. The
-   picture is the first reply's, kept under the tag `@style` (`media_route.STYLE_TAG`) with a one-sentence line of its
+   light and the colors picked are the film's from then on ("Contract: a scene's look is fixed once"). The
+   picture is kept under the tag `@style` (`media_route.STYLE_TAG`) with a one-sentence line of its
    look and made again only where another look was picked; each face is in its character's own entry. A change remakes only what was named. More than
    one candidate of anything, and their own story in several styles, are made only when the person
    asks; the option they pick is given to its entry with `library_upsert(tag="@style",
    description=..., media_from="@style-c")`, copied inside Storage, with no machine, no generation,
    and no charge.
-3. The take, on its card.
+2. The take, on its card.
 
 Where one video with sound is held for an account, the agent first animates the key picture into that one clip (a take
 with no `film`, sheet, or place), then carries the film on with the video made. Otherwise no shot comes before the
 film's own.
 
-Between the second and the third nothing is asked. With the card locked the agent plans again
+Between the two nothing is asked. With the card locked the agent plans again
 with `developed=true` and the tags by role, the style picture as `style`, and makes at 2K, in
 one message, a character sheet for each lead, one picture of each place, the props, and the score,
 with each voice set in words, then the storyboard, then the take card. `location` takes one library
@@ -3908,60 +3909,49 @@ they play.
 
 ## Contract: a generated video's look comes before its take
 
-The look decides everything a take card shows, so a card shown before it asks
-the person to approve a video whose look was guessed. The rule is in
-`control/video_look.py` and is held by the tools, in every discipline and
-where none is known yet:
+The look decides everything a take's words say, so a card that does not show it
+asks the person to approve a video whose look was guessed. The rule is held by
+the tools (`control/video_look.py`, `control/takes.py`), in every discipline
+and where none is known yet:
 
-- **The picture beside it.** The agent shows their idea before it asks: one quick picture of their strongest moment in
-  the card's first style goes out ahead of the card (`media_route.LOOK_PICTURE`; a video drawn in code has none). Only a
-  video waits on the pick, and another pick redraws the picture.
-- **The card.** `video_look.card` is one `show_ui` call: a `look_picker`
-  titled "How should it look?", its `scene` a person where the video has one,
-  its styles the first of each group with hyper-realistic and 3D animated
-  leading (an animation is offered nothing realistic), and its lights and
-  colors those the person's words name ahead of a varied few. The first of
-  each is picked as it opens, and its button is "Use this look". A video drawn
-  in code is not lit, so its card is an instant `style_picker`. `media_route`
-  puts the card at the head of its answer, a project's first turn has it in
-  its state where the kind asks a generated video's look, and the refusal below
-  writes it out. The agent may swap the later styles, the lights, and the
-  colors for others that fit. `show_ui` puts an offer that holds a realistic
-  style in order itself (`genui.arranged`): the two leaders are added where
-  they are missing and moved to the front, the last giving way past eight; on
-  a look card the agent's first style stays first, since it is the one picked.
-  A card that mixes the two sets of styles is a 400 that says which ids are of
-  which.
-- **The pick.** Its style becomes the project's video style (`Project.style`),
-  unless the card was for one scene; its light and its colors are the film's
-  look ("Contract: a scene's look is fixed once"). The agent is told the
-  style's look line, for every prompt, and to go on with no further question
-  about the look.
-- **The refusal.** `show_take` is a 409 while the look is open, as often as it
-  is asked. What settles it, the first two with at most one read:
-  - the project has a video style;
-  - its conversation has a card that asked the style (a `style_picker`, or a
-    `look_picker` with styles), answered or not, a take the person approved, or
-    an earlier take card that carries their words;
-  - a look is fixed for the film or for a scene;
-  - `look`, an argument of `show_take`: the person's own words, quoted, where
-    they named a look or left it to the agent ("as an anime", "just make it",
-    "tú elige"). They must stand in a message the person sent, whatever their
-    case, spacing, and punctuation, and must be more than words that only name
-    a video or its length ("a short video"). They are kept on the card's event
-    as `look_words`;
-  - a picture or clip among the take's references that the look comes from: one
-    the person attached to a message or added in the library panel (the file is
-    stored with the mark `uploaded`), one approved before this turn, a frame an
-    earlier take ends on, or a `style` they have seen. A picture the agent made
-    in this turn settles nothing, and neither does a voice, a prop, or a
-    product;
-  - the film's `@style` picture, taken from the option the person picked or
-    there since an earlier turn.
+- **On the take card.** A take card's event carries `look` (`look_row` in
+  `agent.py`: `{id, name, source, tag?, scene}`), shown as one row with a small
+  picture and Change. It is, in order: the person's own words, the project's
+  art style, a line of their own picked on an earlier card, a reference they
+  gave, the art style the agent recommends (`show_take`'s `style`), and what an
+  earlier card of the project showed. The prompt says the look line of the art
+  style shown and of no other (`takes.in_art_look`). No plain clip stops before
+  this card, and nothing is generated without Generate.
+- **Another pick on the card.** The words were written for the first look, so
+  none is swapped into them: the card sends `{action: "revise", look}` (an art
+  style's `{id, name}`, or `{own}`), a `generate` answer that carries a look is
+  refused, the pick becomes the project's video style (none for their own
+  line), and the agent writes every shot again and shows the take.
+- **On the film card.** A film is locked once before its take: its story, key
+  picture, faces, and a `look_picker` on one card. Its light and colors are the
+  film's look ("Contract: a scene's look is fixed once"). The pictures on the
+  card are drawn in the style the picker opens on, so a lock with another
+  approves the story and the look and none of them (`approval.restyled`); the
+  agent draws them again and locks them once before any sheet.
+- **A look card of its own** (`video_look.card`) is for a person who asks to
+  compare looks; a video drawn in code, which has no take card, asks its drawn
+  styles on a `style_picker`. A pick's style becomes the project's video style,
+  unless the card was for one scene, and the agent is told the look line. No
+  card with a style or a look picker counts down to go ahead by itself
+  (`genui.sendable_as_shown`).
+- **The refusal.** `show_take` is a 409 where it has no look to show (no words,
+  saved style, reference, or `style`), and nothing else has settled one: a card
+  that asked the style, a take the person approved, an earlier take card with
+  their words, a look fixed for the film or a scene, or the film's `@style`
+  picture. `look`, the person's own words, must stand in a message they sent,
+  whatever their case, spacing, and punctuation, and be more than words that
+  only name a video or its length. The words are kept on the card's event as
+  `look_words`. A `style` other than the project's, with no words asking for
+  it, is a 409 too.
 
 What goes to a take card without `show_take` is not held to it: the take the
-agent leaves after a visit while the person is away. Approving that take
-settles the look of the ones after it.
+agent leaves after a visit while the person is away, whose card shows the
+project's art style where it has one.
 
 ## Contract: a scene's look is fixed once
 

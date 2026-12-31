@@ -90,7 +90,7 @@ from fastapi.testclient import TestClient
 from agent import OFFERED_NAMES, SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, project_folder, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
 from agent import media_kind as preview_kind
 from agent import MADE_ITEMS, OUR_FAULT, credits_said
-from github_client import GitHubError, agent_branch
+from github_client import agent_branch
 import merged
 from api import body_up_to, create_app
 from controls import DIALS_BY_KEY
@@ -10723,10 +10723,9 @@ def test_every_kind_hands_its_first_turn_an_opening_card_and_no_skill_asks_to_be
             card = opening_card(skill, kind)
             whole = (skill.directory / "references" / kind_reference(kind)).read_text()
             if skill.name == "video":
-                # A video asks one thing at most, its look, on the picker whose fields the cards skill holds: drawn styles
-                # for an explainer, and a style, a light, and a palette for anything filmed or animated
-                picker = "`style_picker`" if kind == "Education" else "`look_picker`"
-                assert picker in card and "```json" not in card, kind
+                # A video's look is on its take card; a film puts the picker on its one card, an explainer asks drawn styles
+                picker = {"Education": "`style_picker`", "Other": "take card"}.get(kind, "`look_picker`")
+                assert picker in " ".join(card.split()) and "```json" not in card, kind
             else:
                 assert card.count("```json") >= 1 and '"waits": true' in card, kind
             assert len(card) < len(whole) // 2 or len(whole) < 2000, (kind, "the card's section, not the whole reference")
@@ -11761,11 +11760,11 @@ def test_a_short_video_is_made_whole_from_its_ask_and_its_words_are_shown_first_
     studio_text = " ".join(skills["studio"].body.split())
     assert "**Words are shown before they are voiced or rendered.**" in studio_text and "Showing does not mean waiting" in studio_text
     assert "**A video of about a minute or less is made whole from the ask.**" in studio_text
-    assert "One voice and one score" in studio_text and "No permission is asked to assemble it and none to render it" in studio_text
+    assert "One voice and one score" in studio_text and "no permission is asked to assemble it and none to render it" in studio_text
     for name in ("video", "cinematic", "motion", "animated-short", "cutroom"):
         assert '"A video"' in skills[name].body, f"{name} defers to the studio skill's rule"
     video = " ".join(skills["video"].body.split())
-    assert "`look_picker`" in video and "Nothing else is asked" in video, "the one question is the look"
+    assert "The look is on the card, already chosen" in video and "Nothing is asked about kind" in video, "no look question"
     assert "A short video never goes to `movie`." in video and "An explainer defaults to the drawn road." in video
     movie = " ".join(skills["movie"].description.split())
     assert "longer work" in movie and "never this skill's" in movie, "the movie skill says a short video is not its"

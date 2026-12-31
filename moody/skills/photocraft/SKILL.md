@@ -288,11 +288,11 @@ file while running.
 
 ```text
 engine_exec(film, "mkdir -p <project folder>/handoff/filmcraft-to-photocraft")
-filmcraft(film, "engine.execute", {"command": "file.exportFrame", "params": {
+engine_call(film, "engine.execute", {"command": "file.exportFrame", "params": {
   "path": "<project folder>/handoff/filmcraft-to-photocraft/poster-frame-shot01.png",
   "format": "png", "time": 508032000000, "target": "program"}})
   -> {"depth": 8, "width": 1920, "height": 1080, "path": "...", "target": "program", "time": 508032000000}
-filmcraft(film, "engine.execute", {"command": "file.save", "params": {}})
+engine_call(film, "engine.execute", {"command": "file.save", "params": {}})
 ```
 
 `time` is FilmCraft's ticks (254,016,000,000 a second; 2 s above), and the frame is the

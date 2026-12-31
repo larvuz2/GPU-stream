@@ -147,7 +147,7 @@ their parameters as they are in `TOOLS` (`moody/control/agent.py`).
 
 - An engine with a command channel is driven with `engine_call(engine_id, method, params)`, which
   reaches the launcher's `<app id>_call` function for the app the engine runs. The skill lists the
-  methods it uses, with parameters and units. FilmCraft's skill uses `filmcraft(engine_id, method,
+  methods it uses, with parameters and units. FilmCraft's skill uses `engine_call(engine_id, method,
   params)`, the same call for a FilmCraft engine.
 - An engine without one is driven with `engine_exec(engine_id, command)` (a shell in the engine's
   environment) and by the person on its screen (`engine_show`, `engine_screenshot`).

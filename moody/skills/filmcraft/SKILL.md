@@ -20,7 +20,7 @@ The detail lives in two references; read the one a stage needs before you start 
 | Reference | Read it before |
 |---|---|
 | [references/editing.md](references/editing.md) | the first cut, sound, color, titles, captions, delivery |
-| [references/filmcraft-commands.md](references/filmcraft-commands.md) | any `filmcraft` call: ids, parameters, units, traps |
+| [references/filmcraft-commands.md](references/filmcraft-commands.md) | any FilmCraft call: ids, parameters, units, traps |
 
 ## What it can do
 
@@ -92,10 +92,9 @@ Color, Titles and captions, Delivery.
    ([Where FilmCraft runs](#where-filmcraft-runs)). Then `engine_screenshot` to see it is up.
 2. **Media.** `engine_import(engine_id, tags)` copies the selected takes, music, and stills into
    the project folder and returns their paths; import them with `file.import {paths, bin}`.
-3. **Commands.** Every edit is `filmcraft(engine_id, "engine.execute", {command, params})`,
-   replying `{ok, result}` or `{ok: false, error}`. `engine_call(engine_id, method, params)` is
-   the same call, for whoever has that tool and not this one. Find a command and its parameter
-   doc with `filmcraft(engine_id, "engine.commands", {})`; the ones you need are in
+3. **Commands.** Every edit is `engine_call(engine_id, "engine.execute", {command, params})`,
+   replying `{ok, result}` or `{ok: false, error}`. Find a command and its parameter
+   doc with `engine_call(engine_id, "engine.commands", {})`; the ones you need are in
    filmcraft-commands.md with their units.
 4. **Ground rules** (each one verified; details in filmcraft-commands.md):
    - Time is integer ticks, **254,016,000,000 per second**, under `time`, or `seconds`, `frame`,
@@ -147,11 +146,11 @@ A cut is judged in motion and a grade on a frame, so show both as you go, with `
 studio skill has the tool's rules). Export into `<project folder>/previews/` with full paths:
 
 ```text
-filmcraft(engine_id, "engine.execute", {"command": "file.exportFrame", "params":
+engine_call(engine_id, "engine.execute", {"command": "file.exportFrame", "params":
   {"path": "<project folder>/previews/shot04-graded.png", "time": 508032000000, "target": "program"}})
 preview(engine_id, path="previews/shot04-graded.png", caption="Shot 4 after the grade, at 0:02")
 
-filmcraft(engine_id, "engine.execute", {"command": "file.exportMedia", "params":
+engine_call(engine_id, "engine.execute", {"command": "file.exportMedia", "params":
   {"path": "<project folder>/previews/scene2-cut-v3.mp4", "format": "h264", "width": 960, "height": 540,
    "range": "custom", "startSeconds": 31, "endSeconds": 44, "wait": true}})
 preview(engine_id, path="previews/scene2-cut-v3.mp4", caption="Scene 2 with the split edits, 0:31 to 0:44")

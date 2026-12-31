@@ -3743,11 +3743,48 @@
   }
 
   /*
-   * A preview: work in progress, not a deliverable. The card is the intelligence's lavender,
-   * with a dashed edge, where a finished file is a plain solid tile.
+   * Media the conversation shows (`MediaBlock.tsx`): the media, one caption line, and one menu.
+   * No frame of its own; a preview says it is a draft in its caption's first word.
    */
-  .preview-card {
-    border-style: dashed;
+  .media-block {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+
+  .media-caption {
+    display: flex;
+    min-height: 1.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+
+  .media-caption-text {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .media-draft {
+    margin-right: 0.4rem;
+    color: var(--color-lavender);
+    font-size: 0.6875rem;
+  }
+
+  .media-facts {
+    color: var(--color-faint);
+  }
+
+  @media (pointer: coarse) {
+    .media-menu-button {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
   }
 
   .preview-frame {
@@ -3767,36 +3804,6 @@
   /* A video's frame, and a compared pair's, is the shape of what it shows: one too tall for the card's width is narrower than the card. */
   div.preview-frame {
     width: min(100%, calc(var(--preview-tall) * (var(--preview-aspect, 16 / 9))));
-  }
-
-  /*
-   * On a phone a preview card's media spans the card from edge to edge, as wide as the media shown
-   * outside a card, while its text keeps the card's padding (`p-3`, which the margins undo).
-   * Pictures that share a row (`.preview-shared`) keep to their columns.
-   *
-   * A picture's frame is that wide whatever its shape, and the picture stands in its middle. A
-   * video's frame, and a compared pair's, is the shape of what it shows, so one too tall for the
-   * card's width is narrower than the card: its width is written out, the card's or the one its
-   * shape gives the tallest frame (`--preview-aspect`, which the frame's style carries), and its
-   * margins put it in the card's middle, where a width left to the height's limit stands at the
-   * card's edge.
-   */
-  @media (max-width: 639.98px) {
-    .preview-card .preview-frame:not(.preview-shared *) {
-      margin-inline: -0.75rem;
-      border-inline: 0;
-      border-radius: 0;
-    }
-
-    .preview-card button.preview-frame:not(.preview-shared *) {
-      width: calc(100% + 1.5rem);
-    }
-
-    .preview-card div.preview-frame:not(.preview-shared *) {
-      --preview-wide: min(100% + 1.5rem, var(--preview-tall) * (var(--preview-aspect)));
-      width: var(--preview-wide);
-      margin-inline: calc((100% - var(--preview-wide)) / 2);
-    }
   }
 
   button.preview-frame:hover {
@@ -3901,7 +3908,7 @@
    */
   .ask {
     color: var(--color-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   .ask-label {
@@ -3915,42 +3922,42 @@
   }
 
   .ask-options {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.05rem;
-    margin-top: 0.35rem;
-    margin-left: -0.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
   }
 
   .ask-option {
-    display: flex;
-    width: 100%;
-    min-height: 1.75rem;
+    display: inline-flex;
+    max-width: 100%;
+    min-height: 2.25rem;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.2rem 0.4rem;
-    border-radius: 0.4rem;
-    color: var(--color-muted);
+    gap: 0.55rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.6rem;
+    background: rgb(255 255 255 / 0.04);
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    line-height: 1.35;
     text-align: left;
     transition:
-      color 0.15s ease,
+      border-color 0.15s ease,
       background-color 0.15s ease;
   }
 
-  /* A finger needs a taller row than a pointer does. */
-  @media (pointer: coarse) {
+  /* A finger needs a taller target than a pointer does. */
+  @media (pointer: coarse), (max-width: 639.98px) {
     .ask-option {
-      min-height: 2.25rem;
+      width: 100%;
+      min-height: 2.75rem;
     }
   }
 
   .ask-option:not(:disabled):hover {
-    background: rgb(255 255 255 / 0.04);
-    color: var(--color-fg);
-  }
-
-  .ask-option:not(:disabled):hover .ask-key {
-    border-color: var(--color-lime);
+    border-color: var(--color-fg);
+    background: rgb(255 255 255 / 0.08);
   }
 
   .ask-option:disabled {
@@ -3958,10 +3965,6 @@
   }
 
   .ask-option[data-chosen='true'] {
-    color: var(--color-fg);
-  }
-
-  .ask-option[data-chosen='true'] .ask-key {
     border-color: var(--color-lime);
   }
 
@@ -3974,30 +3977,16 @@
     opacity: 0.55;
   }
 
-  .ask-hint {
-    margin-top: 0.35rem;
-    color: var(--color-faint);
-    font-size: 0.6875rem;
-  }
-
-  /*
-   * The agent's recommendation: its word on one option, quiet and in its own lavender, never the
-   * lime of the person's choice. The option's number takes the same tone, so the eye finds it.
-   */
+  /* The agent's recommendation, said once, in its own lavender and never the lime of the person's choice. */
   .ask-recommended {
     color: var(--color-lavender);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     white-space: nowrap;
-    opacity: 0.85;
-  }
-
-  .ask-option[data-recommended] .ask-key {
-    border-color: var(--ai-line);
-    color: var(--color-lavender);
   }
 
   /* A step left while the person was away says what it comes to, fainter, under its words. */
   .away-option {
+    width: 100%;
     align-items: flex-start;
     padding-block: 0.3rem;
   }
@@ -4159,6 +4148,7 @@
   }
 
   li:hover + .turn-footer,
+  .turn-footer-work,
   .turn-footer:last-child,
   .turn-footer:hover,
   .turn-footer:focus-within {
@@ -4190,6 +4180,111 @@
   .turn-copy:is(:hover, :focus-visible) {
     background: rgb(255 255 255 / 0.06);
     color: var(--color-fg);
+  }
+
+  /*
+   * The one line of an answer under way (`ProgressLine.tsx`), and the rows that open a turn's work.
+   */
+  .progress-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .progress-button {
+    display: flex;
+    width: 100%;
+    min-height: 1.75rem;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: 0.45rem;
+    color: var(--color-soft);
+    font-size: 0.875rem;
+    text-align: left;
+  }
+
+  .progress-words {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .progress-time {
+    flex: none;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-chevron,
+  .work-chevron {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: none;
+    color: var(--color-faint);
+    transition: transform 0.15s ease;
+  }
+
+  [aria-expanded='true'] > .progress-chevron,
+  [aria-expanded='true'] > .work-chevron {
+    transform: rotate(90deg);
+  }
+
+  .progress-bar {
+    max-width: 22rem;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--color-line);
+  }
+
+  .progress-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--color-lavender);
+    transition: width 0.6s linear;
+  }
+
+  .work-toggle {
+    display: inline-flex;
+    min-height: 1.75rem;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 0.4rem;
+    color: var(--color-muted);
+  }
+
+  @media (pointer: coarse) {
+    .progress-button,
+    .work-toggle {
+      min-height: 2.75rem;
+    }
+  }
+
+  .work-toggle:is(:hover, :focus-visible),
+  .progress-button:not(:disabled):is(:hover, :focus-visible) {
+    color: var(--color-fg);
+  }
+
+  .work-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .work-list li.pl-10 {
+    padding-left: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .progress-bar > span,
+    .progress-chevron,
+    .work-chevron {
+      transition: none;
+    }
   }
 
   /* The agent at work: its eyes, what they are doing, and the tool it is running. */
@@ -5432,25 +5527,25 @@
   }
 
   /*
-   * A file the agent kept for the person to take away (`FileCard.tsx`): a card like a published
-   * page's, whose body opens the entry and whose Download is always in view at its end. Many files
-   * are one card, a row each.
+   * A file the agent kept for the person to take away (`FileCard.tsx`): the square that opens it,
+   * in the block every file is shown in (`.media-block`). Many files are one card, a row each.
    */
   .file-card {
-    display: flex;
     width: min(100%, 26rem);
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.45rem 0.5rem 0.45rem 0.45rem;
-    border: 1px solid var(--studio-line);
-    border-radius: 0.9rem;
-    background: var(--color-ink-900);
+  }
+
+  .file-card .file-card-open {
+    flex: none;
+    align-self: flex-start;
   }
 
   .file-card-list {
     display: block;
     width: min(100%, 30rem);
     padding: 0.35rem;
+    border: 1px solid var(--studio-line);
+    border-radius: 0.9rem;
+    background: var(--color-ink-900);
   }
 
   .file-card-open {
@@ -5606,6 +5701,32 @@
     line-height: 1.4;
   }
 
+  .decide-what {
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+
+  .decide-wait {
+    flex: none;
+    min-height: 1.75rem;
+    padding: 0.15rem 0.7rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.5rem;
+    color: var(--color-fg);
+    font-weight: 500;
+  }
+
+  .decide-wait:is(:hover, :focus-visible) {
+    border-color: var(--color-fg);
+  }
+
+  @media (pointer: coarse), (max-width: 639.98px) {
+    .decide-wait {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+  }
+
   .decide-line[data-phase='waiting'] {
     color: var(--color-faint);
   }
@@ -5629,28 +5750,6 @@
     );
     box-shadow: inset 0 0 0 1px var(--ai-line);
     animation: decide-sweep var(--decide-span, 60s) linear var(--decide-delay, 0s) both;
-  }
-
-  /*
-   * The tag over the composer while subagents work: blue as information is, on a tint of the same
-   * blue, never the lime of the person's own action or the lavender of the agent's words.
-   */
-  .subagent-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 1.5rem;
-    padding: 0.15rem 0.65rem;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--color-info) 14%, var(--color-ink-950));
-    color: var(--color-info);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    transition: background-color 0.15s ease;
-  }
-
-  .subagent-tag:hover {
-    background: color-mix(in oklab, var(--color-info) 22%, var(--color-ink-950));
   }
 }
 
