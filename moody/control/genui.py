@@ -334,8 +334,29 @@ class UiCatalog:
             for name, spec in properties.items()
         )
 
+    @property
+    def offered(self) -> dict[str, dict[str, Any]]:
+        """The components the agent is offered.
+
+        A `retired` one is in no reference the agent reads. The page still
+        draws it and a card that names it is still checked and shown, so the
+        cards of a stored conversation replay as they were.
+        """
+        return {name: entry for name, entry in self.components.items() if not entry.get("retired")}
+
+    def offered_shapes(self) -> dict[str, dict[str, Any]]:
+        """The shapes of list items that an offered component takes, or that such a shape itself takes."""
+        named: list[str] = []
+        waiting = [spec for entry in self.offered.values() for spec in entry["props"].values()]
+        while waiting:
+            of = waiting.pop().get("of")
+            if isinstance(of, str) and of in self.shapes and of not in named:
+                named.append(of)
+                waiting.extend(self.shapes[of]["props"].values())
+        return {name: shape for name, shape in self.shapes.items() if name in named}
+
     def reference(self, brief: bool = False) -> str:
-        """The catalog written out: a line per component, then the vocabulary they share.
+        """The offered part of the catalog written out: a line per component, then the vocabulary they share.
 
         The tool's definition carries the `brief` one, each component's
         signature with its `brief` words where it has them, and the `cards`
@@ -348,17 +369,17 @@ class UiCatalog:
             + self.data["common"]["when"]["doc"],
         ]
         for group in dict.fromkeys(
-            entry["group"] for entry in self.components.values()
+            entry["group"] for entry in self.offered.values()
         ):
             lines.append(f"{group.capitalize()}:")
-            for name, entry in self.components.items():
+            for name, entry in self.offered.items():
                 if entry["group"] == group:
                     answer = f" Answer: {entry['input']}." if "input" in entry else ""
                     lines.append(
                         f"- {name}({self.signature(entry['props'])}): {entry.get('brief', entry['doc']) if brief else entry['doc']}{answer}"
                     )
         lines.append("List items:")
-        for name, shape in self.shapes.items():
+        for name, shape in self.offered_shapes().items():
             words = shape.get("brief", shape["doc"]) if brief else shape["doc"]
             lines.append(f"- {name} {{{self.signature(shape['props'])}}}: {words}")
         ranges = ", ".join(
@@ -1060,8 +1081,9 @@ class Check:
 
     def single_choice(self) -> str | None:
         """Why the card cannot be instant, or `None` where its one input is a single choice."""
-        allowed = instant_inputs(self.catalog)
-        kinds = alternatives(allowed)
+        # A retired component that was instant stays so, and only the offered ones are named
+        allowed = [name for name, entry in self.catalog.components.items() if entry.get("instant")]
+        kinds = alternatives(instant_inputs(self.catalog))
         if len(self.inputs) != 1:
             has = (
                 f"{len(self.inputs)} inputs: {', '.join(self.inputs)}"
@@ -1509,9 +1531,8 @@ DESCRIPTION = (
     "and it is sent. To let the person choose how a generated video looks, show a `look_picker`: a style, a light, and a "
     "palette as pictures, with yours already picked; with only the tab in question, it also answers talk of light, color, "
     "or cinematography. For a video drawn in code, show a `style_picker` of drawn styles (video_styles ids): each plays "
-    "its example, and the rest of the set is behind its tabs. On either they may bring their own style. For any other "
-    "options best judged by eye (pictures or clips you made, a camera move), show a "
-    "`showcase`. Music you made is a `track`: its mix, its parts, and the files to take away. `approves` "
+    "its example, and the rest of the set is behind its tabs. On either they may bring their own style. For other "
+    "options judged by eye, show a `pick` of picture tiles. Music you made is a `track`: its mix, its parts, and the files to take away. `approves` "
     "lists the library tags its lock-in approves, unless the person wrote a change in a text field. Starting values are your "
     "recommendation: a card with no `approves` whose lock-in would send as it stands locks in with them after a minute "
     "unless the person touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
@@ -1527,7 +1548,7 @@ HTML_REFERENCE = (
 
 def instant_inputs(catalog: UiCatalog) -> list[str]:
     """The components that can be the one input of an instant card."""
-    return [name for name, entry in catalog.components.items() if entry.get("instant")]
+    return [name for name, entry in catalog.offered.items() if entry.get("instant")]
 
 
 def properties(catalog: UiCatalog) -> dict[str, Any]:

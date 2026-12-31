@@ -83,10 +83,10 @@ conversation"). Skip what they already said.
    {
      "title": "The size of the film",
      "components": {"type": "stack", "children": [
-       {"type": "segmented", "id": "length", "label": "Length", "options": [
+       {"type": "pick", "id": "length", "label": "Length", "options": [
          {"value": 60, "label": "1 min"}, {"value": 120, "label": "2 min"},
          {"value": 300, "label": "5 min"}, {"value": 600, "label": "10 min"}], "value": 120},
-       {"type": "segmented", "id": "frame", "label": "Frame", "options": [
+       {"type": "pick", "id": "frame", "label": "Frame", "options": [
          {"value": "9:16", "label": "Vertical"}, {"value": "16:9", "label": "Widescreen"},
          {"value": "21:9", "label": "Scope"}], "value": "9:16"}]},
      "submit": "Set the size",

@@ -79,10 +79,10 @@ is. Where does it come from?"):
    {
      "title": "The size of the season",
      "components": {"type": "stack", "children": [
-       {"type": "segmented", "id": "episodes", "label": "Episodes to make first", "options": [
+       {"type": "pick", "id": "episodes", "label": "Episodes to make first", "options": [
          {"value": 1, "label": "1"}, {"value": 3, "label": "3"}, {"value": 10, "label": "10"}, {"value": 20, "label": "20"}],
         "value": 3},
-       {"type": "segmented", "id": "length", "label": "Each episode", "options": [
+       {"type": "pick", "id": "length", "label": "Each episode", "options": [
          {"value": 60, "label": "60 s"}, {"value": 90, "label": "90 s"}, {"value": 120, "label": "2 min"}], "value": 90}]},
      "submit": "Set the season",
      "waits": true

@@ -72,14 +72,14 @@ they have said so far. Fit the options to them: these are a start.
 {
   "title": "The song",
   "components": {"type": "stack", "children": [
-    {"type": "segmented", "id": "mood", "label": "Mood", "options": ["Bright", "Dreamy", "Dark", "Fierce", "Tender"],
+    {"type": "pick", "id": "mood", "label": "Mood", "options": ["Bright", "Dreamy", "Dark", "Fierce", "Tender"],
      "value": "Dreamy"},
-    {"type": "select", "id": "genre", "label": "Genre", "options": ["Pop", "Hip-hop", "Rock", "Electronic", "R&B",
+    {"type": "pick", "id": "genre", "label": "Genre", "options": ["Pop", "Hip-hop", "Rock", "Electronic", "R&B",
      "Folk", "Latin", "Cinematic", "Lo-fi", "Something else"], "value": "Pop"},
-    {"type": "segmented", "id": "tempo", "label": "Tempo", "options": ["Slow", "Mid", "Fast"], "value": "Mid"},
-    {"type": "segmented", "id": "voice", "label": "Voice", "options": [
+    {"type": "pick", "id": "tempo", "label": "Tempo", "options": ["Slow", "Mid", "Fast"], "value": "Mid"},
+    {"type": "pick", "id": "voice", "label": "Voice", "options": [
       {"value": "sung", "label": "Sung"}, {"value": "instrumental", "label": "Instrumental"}], "value": "sung"},
-    {"type": "segmented", "id": "length", "label": "Length", "options": [
+    {"type": "pick", "id": "length", "label": "Length", "options": [
       {"value": 30, "label": "30 s"}, {"value": 60, "label": "1 min"}, {"value": 120, "label": "2 min"}], "value": 60},
     {"type": "field", "id": "about", "label": "What is it about?", "placeholder": "A line, or leave it to me"}]},
   "submit": "Make three versions",

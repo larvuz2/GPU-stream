@@ -53,7 +53,7 @@ longer work, the `movie` skill's, and learns the rest in the order below.
        {"type": "field", "id": "promise", "label": "The one thing the ad should say", "lines": 2},
        {"type": "upload", "id": "photo", "label": "A photo of it", "accept": "image", "section": "Products"},
        {"type": "upload", "id": "logo", "label": "The logo", "accept": "image", "section": "Brand"},
-       {"type": "segmented", "id": "length", "label": "Length", "options": [
+       {"type": "pick", "id": "length", "label": "Length", "options": [
          {"value": 6, "label": "6 s"}, {"value": 15, "label": "15 s"}, {"value": 30, "label": "30 s"},
          {"value": 60, "label": "60 s"}], "value": 30},
        {"type": "field", "id": "website", "label": "Your website (optional)", "placeholder": "acme.com"},
