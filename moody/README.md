@@ -85,9 +85,9 @@ person's browser ([`skills/blood`](skills/blood/SKILL.md); the compiler and kit
 its workspace holds are in [`addons/modal/blood`](../addons/modal/blood)).
 
 By name too, it makes a video written in that language: with Bloodshot in any
-style ([`skills/bloodshot`](skills/bloodshot/SKILL.md)), or with Retina, a path
+style ([`skills/blood/references/bloodshot.md`](skills/blood/references/bloodshot.md)), or with Retina, a path
 tracer, for 3D character and object films
-([`skills/retina`](skills/retina/SKILL.md)).
+([`skills/blood/references/retina.md`](skills/blood/references/retina.md)).
 
 ## Setting it up
 

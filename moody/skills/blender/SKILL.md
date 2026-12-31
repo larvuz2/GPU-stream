@@ -1,6 +1,6 @@
 ---
 name: blender
-description: Model, light, animate, and render in 3D in Blender, by script, on your workspace or in the window the person works in. Open it whenever the work is 3D, a Blender script or `.blend` file that arrives, or a 3D model to convert: a model at real size, a building or an interior from a CADCraft plan or stated dimensions, a product on a studio backdrop, a drawing or a logo given depth, materials, daylight or studio light, a still render, a turntable or a fly-around, keyed motion and camera moves, a character or animal posed from words or a picture, a simulation (falling, draping, flowing), UV maps and baked textures, a stylized finish (toon shading, depth of field, fog), or a model checked, repaired, and exported to print or for the web or a game engine (STL, GLB, OBJ, FBX, USD).
+description: 3D in Blender by script or in its window: model, light, animate, render, simulate, convert, repair, and export 3D files.
 disciplines: all
 ---
 

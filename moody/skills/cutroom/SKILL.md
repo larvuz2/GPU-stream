@@ -1,6 +1,6 @@
 ---
 name: cutroom
-description: Edit video by code in the Cut Room, an engine with no application to click, or with the same commands on your workspace: map footage (a frame a second, scene cuts, a transcript with word times), find its moments, cut vertical clips with captions and a hook, cut narrated explainers with subtitles, a headline, and music, assemble an edit of several clips and take the person's notes on it, lay and master voices, mute swearing, translate, check, and fit to a size. Open it whenever the turn's state names the Cut Room for video edited by code (the default for Social Media and Education), for the edit of any film, episode, commercial, or music video the movie or cinematic skill made, and whenever footage or generated shots have to be cut, captioned, voiced, or measured without a timeline. A motion-graphics video (`cutroom motion`) is the motion skill's.
+description: Edit video by code: map footage, find moments, cut clips with captions, assemble a film, add voice and music, and check the file. Motion graphics are motion's.
 ---
 
 <!--
@@ -145,7 +145,7 @@ the person approved, and anything that leaves the studio. Nothing is posted unle
 a post (`social_post`).
 
 A video of about a minute or less made whole from the ask, or a `cinematic` movie of up to
-three minutes (the `studio` skill's "A video"), skips these, all but the last two: its one voice and one score are chosen, not asked, its glimpse is
+three minutes (the `studio` skill's `references/video.md`), skips these, all but the last two: its one voice and one score are chosen, not asked, its glimpse is
 your own check, and it is rendered in full and delivered without "Assemble?" or "Render it in
 full?"; the person asks for changes after.
 

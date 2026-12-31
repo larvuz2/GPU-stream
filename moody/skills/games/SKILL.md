@@ -1,6 +1,6 @@
 ---
 name: games
-description: Start and steer a Games project by its kind (Three.js game, Unreal Engine game, World, or Game assets) once the work goes past the kind's opening card, which the first turn's state carries. Open it for every change to the Three.js game playing on the Screen, made in place, never as an artifact: the person's own character (game_model.character), its world and look (game_world), a ready-made model from the shelf (catalog.search, catalog.add), a model from a picture (game_model.prop), rules, a score, enemies, and sound (game_play.script), how it plays (game_set), a tool to aim and fire, animals and scenery, and playing it to check (game_play). Also changing the project's kind in place (project_kind). Unreal games and Worlds go on in the unreal skill.
+description: A Games project past its opening card, and every change to the Three.js game on the Screen: character, world, models, rules, sound, and playing it to check.
 disciplines: games
 ---
 
@@ -71,7 +71,7 @@ Where Unreal opens but does not start after one more try, call `project_kind` wi
 ## A big game
 
 A change or two is yours to make, at once. A whole game (a level with areas, enemies, a goal, a
-story) is planned by you and built by subagents, as "Delegating to subagents" in the `studio` skill
+story) is planned by you and built by subagents, as the `studio` skill's `references/delegating.md`
 says. For a game, the plan settles: what the player does from start to finish, a map in meters with
 each area's bounds, the ids and names each piece uses, the look, and how fast the player moves and
 how high they jump, since every gap and ledge depends on it. Then:

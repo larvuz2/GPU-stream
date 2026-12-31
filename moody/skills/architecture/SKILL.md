@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Start and steer an Architecture project by its kind (Building, Interior, or Product) once the work goes past the kind's opening card, which the first turn's state carries. Open it for the order of the work and which skill owns each stage: the brief, three ideas as generated pictures before any engine runs, the sizes in meters, the drawing in CADCraft, the model and renders in Blender, a board in PhotoCraft, a walkable scene in Unreal Engine, and a film of the design building itself. Open it too when a plan picture, a sketch, or a photo of a drawing has to be read into meters, or a picture made from a render or a drawing has to keep the design.
+description: An Architecture project (building, interior, product) past its opening card: the order of the work from pictures to CADCraft, Blender, and Unreal, and reading a plan or sketch into meters.
 disciplines: architecture
 ---
 
@@ -115,7 +115,7 @@ the stage that cannot be done without it.
   goes to that engine's agent, with the numbers, the look in words and pictures, and what done
   means (each room's area, each opening's width, the wall height, what the view must show). Hold
   what comes back to those numbers, by the engine's own measure and by eye, and send back what
-  misses, as "Delegating to subagents" in the `studio` skill says. A change of one or two commands you
+  misses, as the `studio` skill's `references/delegating.md` says. A change of one or two commands you
   make yourself, with the engine's skill. On a large design, the pieces that do not share an
   engine go out together: furniture and materials beside the drawing, a precedent beside the brief.
 - **This order is a default.** A stage the person does not want is skipped, and one they need

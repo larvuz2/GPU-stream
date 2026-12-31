@@ -1,6 +1,7 @@
 ---
 name: previs-film
 description: Makes a generated film scene whose camera, blocking, and timing are settled first in a rough 3D draft, then written into the prompt as numbers, up to 30 seconds a take with sound and lines, its style learned as numbers from videos the person brings. Open it only when the person asks to control the camera or to see a 3D draft first: I want control of the camera, previs, animatic, block it out first, 3D draft, camera moves and timing exactly as planned (in Spanish quiero controlar la cámara, haz un boceto 3D primero). A film or a scene asked for without either is cinematic's, one like a film they love included; a film over three minutes is movie's.
+listed: false
 disciplines: all
 ---
 

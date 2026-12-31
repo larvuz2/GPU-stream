@@ -15,7 +15,7 @@ where it differs.
 
 What is advertised is read from their words: a product, a brand or a service, or an event. A
 short ad (6 to 60 seconds) is made on the road its look takes, drawn in code, `cinematic`, or
-`animated-short`; an ad that teaches one idea before it sells is a Parable ([parable.md](parable.md)). The
+an [animated short](animated-short.md); an ad that teaches one idea before it sells is a Parable ([parable.md](parable.md)). The
 product's photo and logo, where they attach them, become its library entries. An ad of a minute
 or less that tells a story is written to the beat map in the `storytelling` skill's
 [packed stories](../../storytelling/references/packed-stories.md), at the length they asked, with

@@ -1,6 +1,6 @@
 ---
 name: cadcraft
-description: Draft buildings, interiors, parts, and products to real size in CADCraft, a 2D CAD application driven through its command channel, and deliver PDF, DXF, DWG, SVG, or PNG. Open it for the drawing stage of every Architecture project, and whenever someone wants a floor plan (furnished, with doors and their swings, windows, and fixtures), an elevation or a detail, a part drawing with tolerances, a drawing set on sheets with a title block, a drawing checked, a laser-cut or 3D-print outline, or a DXF or DWG opened, checked, or changed. A 3D model, a render, or an STL is Blender's, from the drawing.
+description: 2D CAD to real size: floor plans, elevations, part drawings, and sheets, out as PDF, DXF, DWG, SVG, or PNG. A 3D model or render is blender's.
 ---
 
 <!--

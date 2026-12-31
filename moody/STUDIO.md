@@ -115,7 +115,7 @@ The agent's craft knowledge is in skills. `moody/skills/video` is how a video
 starts and which road it takes: a short video drawn in code in a look from the
 style catalog (`moody/skills/code-film`, `moody/skills/motion`; an explainer's
 default), generated and acted (`moody/skills/cinematic`), animated from
-generated pictures (`moody/skills/animated-short`), or footage edited by code;
+generated pictures (`moody/skills/video/references/animated-short.md`), or footage edited by code;
 longer work, the workflow above, is `moody/skills/movie`'s. Its kind references
 hold what each kind decides, and its `references/parable.md` is the script
 format of an ad that teaches one idea before it sells.
@@ -1929,6 +1929,10 @@ every step re-reads the whole session; the next turn resumes from the summary.
   demand: the description of each skill the project is offered is always in
   context, its body when the agent opens it with `skill`, a reference file
   when the body sends the agent to it and the agent reads it with `read`.
+  A skill with `listed: false` is offered and opens by name without its
+  description in that list, and a skill folded into another keeps its old
+  name for its page (`toolbox.MOVED`). The prompt, the studio skill, and the
+  listed descriptions have size budgets (`test_budgets.py`).
   Which skills a project is offered is the discipline's (`skills_for`), and
   the loop refuses to open any other. Skills taken from another repository
   are `moody/skills-upstream/<source>/<name>/`, byte for byte upstream's at
@@ -2681,7 +2685,7 @@ project's `Game`) is shown and named as it is, and only plays no game.
   Gemini 3.8 Flash TTS for `speech` (`prompt` is the words, `voice` one of its
   thirty, `style` a line of direction that is not spoken, and no `seconds`).
   Two more for `music` are asked by name in `model`, for a beat or a record to
-  sample (the `beat-sampling` skill): `loop`, Stable Audio 3, one instrument
+  sample (`soundcraft`'s `references/beat-sampling.md`): `loop`, Stable Audio 3, one instrument
   alone at the tempo asked, and `song`, Mureka v9.5, a whole record,
   instrumental or sung by a `voice` that is `man` or `woman`, which sets its own
   length.

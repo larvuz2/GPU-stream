@@ -10,7 +10,7 @@ cast is locked, open nothing else: no `cards`, `storytelling`, `studio`, or `vid
 | Step | Its time | What the person sees | What they do |
 |---|---|---|---|
 | 1. Their moment and the film card | under 90 seconds | The brief card and the key picture (under a minute), then the story, the picture, a face for each lead, and the look | Lock it all, change the look, or say what to change |
-| 2. The film | a few minutes | The references, the storyboard, and the take card (a held video: that clip first) | Press Generate |
+| 2. The film | a few minutes | The references and the take card, for several takes their storyboards between (a held video: that clip first) | Press Generate |
 
 No picture here names a model. What is still open says `resolution="1K"` (about ten seconds); what the person locked
 leaves it out. The opening has one key picture and at most one picture for each main character.
@@ -189,8 +189,10 @@ takes alone; `cast.md`, voices in words; the film written out to read, a short l
 media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16", media={"style": "@style", "cast": ["@edda", "@dog", "@tomas"]})
 ```
 
-Its route names the recipe that follows (SKILL.md). Then the storyboard (storyboard.md), then the film's take on its
-card. Each is shown as it lands. A small slip is said with an offer, never repaired unasked (a sheet with a view missing
+Between this lock and the first take card, read at most three pages: [casting.md](casting.md) before the
+references, [shot-writing.md](shot-writing.md) before the first take, and, for a film of several takes,
+[storyboard.md](storyboard.md) for a sheet a take, made before the card (a film of one take has none unless they ask,
+its beats written from the story). No engine is started and nothing is previewed before that card. Each is shown as it lands. A small slip is said with an offer, never repaired unasked (a sheet with a view missing
 is made again); places have options and a gray camera rehearsal is made (motion-guide.md) only when they ask.
 
 **Where the state says a glimpse is open to them**, it comes from `@style` before any sheet, place, or score, and only on

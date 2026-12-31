@@ -282,7 +282,7 @@ Tell the person what is not perfect and when, in their terms ("at 0:07 the hand 
 
 ## Splitting the job across subagents
 
-"Delegating to subagents" in the studio skill holds the rules. A piece that needs the shell, the
+The studio skill's `references/delegating.md` holds the rules. A piece that needs the shell, the
 models, and looking together goes to the `maker` subagent, one per piece, its brief giving its
 folder and tags, the inputs exactly, the shared spec file (format, rate, size, `TAGS`, naming,
 windows by frame number), done as numbers, and its generation runs; it keeps `notes.md` and

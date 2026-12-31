@@ -25,7 +25,7 @@ a loop each.
 ## The rules
 
 - The one browser feature a script may also use is Web MIDI (`navigator.requestMIDIAccess()`, the
-  `studio` skill, "Playing a page from a MIDI keyboard"). Its listener outlives a replaced script,
+  `studio` skill's `references/artifacts.md`). Its listener outlives a replaced script,
   so have it only collect notes, and act on them in `game.onFrame`.
 - A script runs once, top to bottom, when it starts. It reacts later only through the hooks it
   registers (`game.onFrame`, `game.onTouch`, `game.after`, `game.every`).

@@ -1,6 +1,6 @@
 ---
 name: photocraft
-description: Make and finish stills with the person as art director, in PhotoCraft through its command channel: posters, key art, covers (an album, a book, a podcast), thumbnails, ads, social images, retouched portraits and products, cut-outs, and composites of generated pictures with photographs, laid out with type that reads and exported for print and each platform. Use whenever someone wants one of these, or a film's frame or a 3D render made into a finished still; it is the skill for a poster or a cover over canvas-design wherever photographs, generated pictures, retouching, or print and platform sizes are involved.
+description: Finished stills in layers with PhotoCraft: posters, covers, thumbnails, ads, retouching, and composites with type.
 disciplines: media, music, art, design, photography, animation, games, architecture
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: shaders
-description: Make shader art and shader videos - pictures and clips drawn by GLSL fragment shaders that run live in the person's browser beside the chat and render to a still or an MP4 kept in the library. Open it whenever a person asks for a shader, Shadertoy or GLSL code, generative or procedural art, a raymarched scene, a landscape, sea, sky, or material drawn in code, a seamless loop, a music visualizer that moves to a sound, feedback, trails, or a simulation that grows (reaction-diffusion, fluids, particles), an effect over a picture or video from the library, an animated backdrop for a product, a title, or a vertical post, a shader transition, or a piece of several shader scenes over a soundtrack. A p5.js sketch, a flow field, or a particle system with seed controls is algorithmic-art's.
+description: GLSL shader art and shader videos: scenes, loops, visualizers, simulations, and effects over pictures or video. p5.js sketches are algorithmic-art's.
 disciplines: all
 ---
 

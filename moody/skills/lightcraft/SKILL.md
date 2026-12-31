@@ -1,6 +1,6 @@
 ---
 name: lightcraft
-description: Develop and grade photographs with the person as photographer. Cull and organize a shoot, develop raw files and JPEGs non-destructively (profile and lens, white balance, exposure, tone, color, local adjustments, detail, crop), build a consistent look across a set and keep it as a preset, make black and white, and export for web, print, and social, in LightCraft through its command channel. Use for every Photography project, and whenever someone brings photographs to select, develop, grade, or deliver.
+description: Cull, develop, and grade photographs in LightCraft, and export them for web, print, and social. Every Photography project.
 ---
 
 <!--

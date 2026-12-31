@@ -1,6 +1,6 @@
 ---
 name: cinematic
-description: Direct a generated, acted, cinematic video with someone who has never made one, in an art style chosen with them from pictures (live action, animation, or another kind of art). It opens in under five minutes: a short brief, a picture of the film's strongest moment, a face for each lead, and one film card with the story and the look, which the person locks; then the character sheets, the places, the storyboard, and the takes (where one video is held, that clip first), with a camera rehearsal in gray shapes only when asked. It is made for a social feed unless the person says otherwise: its hook comes from what is trending now, and its first three seconds pay off. Make the film in one of two ways - by default a movie of up to three minutes in long acted takes with dialogue (a cinematic story, a short drama, a trailer, or an episode of a vertical show: voices, one storyboard sheet of nine panels a take, written into takes of up to 43 seconds (one take where the film fits in one), cut into shots in the Cut Room, an episode begun from the last frame of the one before, and changed afterwards shot by shot at the time the person points to), or, only when asked or in the style mf-photoreal, short shots with subtitles (a mini film of about 15 seconds to a minute, a still a shot and a clip from every still, cut by `cutroom minifilm`). Open it when the person picks Cinematic or asks for a cinematic story or film, a short drama, a movie or trailer up to three minutes, an episode of a vertical show, an acted scene with dialogue, a mini film or short shots with subtitles, a change to a shot of a movie this skill made, or a video style whose skill is cinematic. A film over three minutes, a season planned as a whole, or work built from a production's library is the movie skill's; an animated short the animated-short skill's; a video drawn in code the code-film or motion skill's.
+description: A generated, acted film of up to three minutes: a cinematic story, short drama, trailer, episode of a vertical show, or short shots with subtitles. Longer work is movie's; an animated short is video's.
 disciplines: media, animation
 ---
 
@@ -23,7 +23,7 @@ directed sequence; not a quick single clip) shows, then asks, and
 [the opening](references/development.md) has the calls and the cards. Open that page and no
 other until the cast is locked. (1) What is trending, read for the hook where the story is yours to make up; then, in one message, the brief card, the key picture of the strongest moment kept as `@style`, a face for each lead, and one film card (the story in
 numbered lines, those pictures, and the look picker with the key picture's style chosen), at `resolution="1K"`. (2) Once it is locked, the references in one message (a character sheet for each lead, a picture of each place, each voice set in words, and, only for a film
-of several takes, the score), then the storyboard, then the take on
+of several takes, the score), then, for several takes, a storyboard each, then the take on
 its card, with nothing to approve in between. Where the state says a glimpse is open to them, the
 key picture is followed by one question, whether they want to see it move, and on their yes by that glimpse, before any sheet,
 place, or score; the rest of the film is prepared after it. After the take: the edit, the sound,
@@ -123,7 +123,8 @@ Both start from the locked opening: the story, `@style`, its look line, and the 
 | Length | The length asked, to about a second; 35 to 65 seconds where none is named | The length asked, to about a second, up to 180 seconds; 43, one packed take, where none is named; three minutes is five takes |
 | Voices | Each line generated on its own and laid over a listener, hands, an object, or a wide view | Spoken in the take, each voice described in words |
 | The cut | `cutroom minifilm check`, then `build` | One take: none, it is delivered as it comes, its music in it. Several: the Cut Room's edit, each take cut into its shots, its sound separated into Dialogue and Effects, one score as Music |
-| Read once the cast is locked | [story.md](references/story.md), [casting.md](references/casting.md), [shots.md](references/shots.md), [redo.md](references/redo.md) | [story.md](references/story.md), [casting.md](references/casting.md), [storyboard.md](references/storyboard.md), [shot writing](references/shot-writing.md), [prompt.md](references/prompt.md), [movie.md](references/movie.md) |
+| Read before the first take card | [casting.md](references/casting.md), [shot writing](references/shot-writing.md), [shots.md](references/shots.md) | [casting.md](references/casting.md), [shot writing](references/shot-writing.md), and for several takes [storyboard.md](references/storyboard.md) |
+| Read after it, when its step comes | [redo.md](references/redo.md), [story.md](references/story.md) | [movie.md](references/movie.md) (assembly, finishing, later episodes), [prompt.md](references/prompt.md) (timing and fixes), [story.md](references/story.md) |
 
 **Which way.** A movie in long takes is the default: a cinematic story or
 film, a drama, a trailer, a scene, an episode of a show, or any ask that names no way is a
@@ -140,7 +141,7 @@ the `video` skill decides the road and the opening; go on from what it learned a
 it again.
 
 Not here: a film over three minutes, a season planned as a whole, or work built shot by shot
-from a production's library is the `movie` skill's; an animated short the `animated-short` skill's; a
+from a production's library is the `movie` skill's; an animated short the `video` skill's `references/animated-short.md`; a
 video drawn in code the `code-film` or `motion` skill's. The `storytelling` skill shapes any
 story, and their own story stays theirs; the `cutroom` skill holds the Cut Room's commands; the
 `studio` skill is how every project runs; the `cards` skill has the components of every card
@@ -156,7 +157,7 @@ named here.
   is photoreal because it says so. It is kept as `@style` and written once as the look line
   (`cast.md`; for short shots, `plan.json`'s `style`), and every picture carries both (the double
   reference). Length, frame, and audience come from the ask and are stated in a line, not asked.
-- **Write the story, then show it** before any line is voiced, as the `studio` skill's "A video"
+- **Write the story, then show it** before any line is voiced, as the `studio` skill's `references/video.md`
   says: its numbered parts on the brief card and the film card; then, in the message that makes the
   references, the film written out to read: short shots as numbered shots with their lines and the
   running time (story.md), a movie as its takes with their beats and seconds and every line of
@@ -262,13 +263,14 @@ that they were not checked.
 
 ## A movie, step by step
 
-movie.md has every call; steps 2 to 4 are one message of parallel calls each.
+movie.md has every call of the edit; steps 2 to 4 are one message of parallel calls each. A film of one take
+skips step 3 unless the person asks for a storyboard.
 
 | Step | You do | Stored |
 |---|---|---|
 | 1. The opening | The brief card, the key picture, and the film card with the look and a face for each lead, locked (development.md) | `@style`, `@mara` |
 | 2. References | A character sheet for each lead, one picture a place, each prop a hand holds close, each speaker's voice in words, and for several takes one score at the movie's length (casting.md); `cast.md` with the look line; the takes written out, each shot timed to the second (story.md) | `@mara-sheet`, `@kitchen-night`, `@p1-score` (several takes), `cast.md` |
-| 3. Storyboard | One storyboard sheet of nine panels a take, shown, its panels read to write the beats from, with the depth, the world, and the movement added (storyboard.md) | `@p1-c02-board` |
+| 3. Storyboard (several takes) | One storyboard sheet of nine panels a take, shown, its panels read to write the beats from, with the depth, the world, and the movement added (storyboard.md) | `@p1-c02-board` |
 | 4. Takes | The take card with every take, its time on it; then every take at once, its beats written from its panels, sent its characters (their sheets) and its places, never a panel, as drafts; one take carries its music, several say "No music"; shown as each lands, and the liked ones finished (movie.md, "Finishing the drafts"); a camera rehearsal first only when asked | `@p1-c02` |
 | 5. Assembly (several takes only) | `engine_import` with an `audio_stems` a take; then one `workspace` command: every take added with `--shots --expect --chunk`, the stems, the size, the score, the glimpse, the sheet | `edits/<slug>/` |
 | 6. Review, show (several takes only) | The sheet, unconfirmed cuts first; the glimpse with `preview`, which puts the timeline on the Screen | |

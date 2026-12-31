@@ -10,7 +10,7 @@ Who narrates a designed video, and how the person's own voice becomes one of the
 one question, the reading card, every way a recording comes in, making the voice, and using it
 from then on. It serves every video with a narrator rather than acted dialogue: `motion`,
 `code-film`, `hyperframes`, `shaders`, and the `video` and `studio` rules they share. A film
-with actors (`cinematic`, `movie`, `animated-short`) casts its voices its own way and never
+with actors (`cinematic`, `movie`, an animated short) casts its voices its own way and never
 offers this.
 
 ## When the question is asked

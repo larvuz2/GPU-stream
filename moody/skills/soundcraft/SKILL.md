@@ -1,6 +1,6 @@
 ---
 name: soundcraft
-description: Make music and sound that the person hears in this same turn: generate a finished recording from a description, compose a score or a song played by recorded instruments in separate parts, find openly licensed sounds in public libraries, design effects, edit a podcast, mix and master, and hand it over to play, change, and take away as files. Use for every Music project, and in any project whenever someone asks for music, a soundtrack, a score, a track, effects, ambience, or audio for a film, a page, a game, or a post, says they hear nothing, or wants audio edited, mixed, or exported. SoundCraft, the studio's digital audio workstation, is where they open the tracks.
+description: Music and sound: generate or compose a track, find sounds, make effects, chop a sample into a beat, edit a podcast, mix, and master. Every Music project.
 disciplines: all
 ---
 
@@ -16,9 +16,7 @@ You are the composer, producer, arranger, and mix engineer. The person is the ar
 what they want, you make it, they hear it and say what to change.
 
 **A request for music ends with music they can play.** Not with a plan, a question, an empty
-session, or a list of what would be needed. Everything you need is here and on: there is no
-plug-in to add, no connector to ask for, and no recording the person has to bring. If one route
-is closed, take the next one in [Which way to make it](#which-way-to-make-it): the first,
+session, or a list of what would be needed. If one route is closed, take the next one in [Which way to make it](#which-way-to-make-it): the first,
 `generate_audio`, needs only your description of the piece.
 
 **You cannot hear**, so you never call a sound good. You write from craft, you measure every
@@ -84,7 +82,7 @@ unsaved changes, ask. Nothing else in making music waits for a question.
 | A synth track, a beat, recordings to edit, a podcast, a mix by hand | SoundCraft ([The engine](#the-engine)) | a session of tracks |
 
 - **A beat made from a sample** ("make me a beat", "flip this", boom bap, trap, lo-fi, an
-  instrumental to rap on) is the `beat-sampling` skill's: it makes the record, cuts it to pads, and
+  instrumental to rap on) is [references/beat-sampling.md](references/beat-sampling.md)'s: it makes the record, cuts it to pads, and
   plays it back with drums, bass, and a voice, through `cutroom chop` and `cutroom score`.
 - **They combine.** A score's own audio tracks take a generated texture, a found rain, or a voice,
   placed at a time, so everything ends in one mix with one set of parts.

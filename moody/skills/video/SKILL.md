@@ -1,6 +1,6 @@
 ---
 name: video
-description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, a generated, acted film of up to three minutes by the cinematic skill, which is also how a social post with no footage is told, as a packed 43-second story that pays off in its first three seconds, an animated short, their own footage edited by code, or by the movie skill work over three minutes, episodes and series, and work from a production's own library), to decide the look and show it on the take or film card, to show the script, and to make the video; for one clip read only references/one-clip.md; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you write a hook or choose a topic or a moment, from what is trending now.
+description: Any video: choose how to make it (generated clip, acted film up to three minutes, animated short, motion graphics, their footage, or longer work) and make it. For one clip, open nothing: the media_route plan carries the recipe.
 disciplines: media, animation
 ---
 
@@ -74,13 +74,13 @@ where a failure would invalidate later work. Keep that take in the finished cut.
 | A social media video with no footage and no other form named: "make me a social media video about X" | A packed 43-second story in the genre the ask suggests, chosen by you and said (`intent="film"`), its hook from what is trending ([Made for a feed](#made-for-a-feed)); a length they name wins | `cinematic` |
 | A cinematic story or film, a short drama, a trailer, an acted scene with dialogue, an episode of a vertical show: a generated, acted movie of up to three minutes | Generated in long acted takes, in the art style they brought or picked from pictures, vertical unless asked: the default way of `cinematic` | `cinematic` |
 | Short shots or subtitles asked for, a mini film, or the style `mf-photoreal` | Generated short shots with subtitles, in the style chosen (photoreal in `mf-photoreal`) | `cinematic` |
-| An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | `animated-short` |
+| An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | [animated-short](references/animated-short.md) |
 | Footage, recordings or photos the person wants edited directly | Their material edited by code | the engine's skill ([A video edited by code](#a-video-edited-by-code)) |
 | Longer work: over three minutes, a series planned as a whole, independent spots sharing a production library, a music video | Generated shot by shot from a library, with the person as director | `movie` |
 
 For a standalone short, use the short-form rules. A short video never goes to `movie`. Nor does an acted film of up to three minutes. An explainer defaults to the drawn road. Open the road's
 skill and follow it: the `motion` or `code-film` skill, the `cinematic` skill, or the
-`animated-short` skill. Find the person's style with `video_styles` and use its skill
+[animated short page](references/animated-short.md). Find the person's style with `video_styles` and use its skill
 where compatible with the requested duration, frame, audio and kind of work. An ad
 that teaches one idea before it sells (a lesson and then the product) is the Parable,
 [references/parable.md](references/parable.md), made on the drawn or the animated road; any
@@ -111,7 +111,7 @@ somewhere else (a cinema, a class, a wedding, a site), these hold on every road.
 
 ## The opening
 
-The `studio` skill's "A video" holds for every video; for a short one in a Media project it
+The `studio` skill's `references/video.md` holds for every video; for a short one in a Media project it
 comes to this. The person says what they want, and your first reply starts the work:
 
 1. **One clip** (a place, a moment, a thing, a mood): the take card, no question
@@ -209,8 +209,8 @@ the work goes past the opening.
 
 | Kind | What it is | Its short road | Its longer work | Reference |
 |---|---|---|---|---|
-| Film & TV | A story told in scenes | `cinematic` up to three minutes, or `animated-short` | A film over three minutes, a pilot, an episode: `movie` | [references/film-tv.md](references/film-tv.md) |
-| Social Media | Posts made to stop a scroll | A packed 43-second story (`cinematic`); drawn, `animated-short`, or their footage cut by code where the post is that | A page that posts every week | [references/social-media.md](references/social-media.md) |
+| Film & TV | A story told in scenes | `cinematic` up to three minutes, or an [animated short](references/animated-short.md) | A film over three minutes, a pilot, an episode: `movie` | [references/film-tv.md](references/film-tv.md) |
+| Social Media | Posts made to stop a scroll | A packed 43-second story (`cinematic`); drawn, [animated](references/animated-short.md), or their footage cut by code where the post is that | A page that posts every week | [references/social-media.md](references/social-media.md) |
 | Vertical Shows | A serial drama in vertical episodes | Episode by episode in long takes, each from the last frame of the one before: `cinematic` | A season planned as a whole: `movie` | [references/vertical-shows.md](references/vertical-shows.md) |
 | Commercials | An ad for a product, a brand, or an event, its length to the second | The road its look takes; a Parable ([references/parable.md](references/parable.md)) | A campaign with a brand library: `movie` | [references/commercials.md](references/commercials.md) |
 | Music Videos | Pictures cut to one track | | `movie`, on the track | [references/music-videos.md](references/music-videos.md) |

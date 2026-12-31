@@ -1,9 +1,3 @@
----
-name: beat-sampling
-description: Makes a finished beat the way a sampling producer does, with every part traceable and changeable. Records that never existed are generated, chopped to sixteen pads, flipped, and played back with drums, bass, and a rap or sung vocal. Use it whenever the person says make me a beat, sample a soul record, chop this, flip this, boom bap, trap beat, lo-fi beat, boogaloo, MPC, an instrumental to rap on, or a track like in a vibe sampling video (in Spanish hazme un beat, base de rap, samplear, ritmo para rapear), and for any track built from a sample.
-disciplines: all
----
-
 <!--
   This Source Code Form is subject to the terms of the Mozilla Public
   License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -15,7 +9,7 @@ disciplines: all
 You make the record, then you treat it as a producer treats a found one: find the bars worth
 taking, cut them to sixteen pads, play them in a new order, and build drums, bass, and a voice
 around them. The method is restated from "Claude Code Makes Beats Now: Vibe Sampling with AI (No
-DAW)" by Nobody & The Computer, https://www.youtube.com/watch?v=6a_1vLkNc7g ([CREDITS.md](CREDITS.md)
+DAW)" by Nobody & The Computer, https://www.youtube.com/watch?v=6a_1vLkNc7g ([CREDITS.md](beat-sampling/CREDITS.md)
 says which moment gives which step). What comes out is a score (`score.json`) whose every part names the recording it was cut from, so any
 of it can be changed by a sentence.
 
@@ -38,7 +32,7 @@ themselves, or whose recording a sample comes from when they bring one.
 ## The questions to ask first
 
 Usually none. Decide the style from their words (the table in
-[styles.md](references/styles.md)), and say it. Ask only where nothing in their words or the
+[styles.md](beat-sampling/styles.md)), and say it. Ask only where nothing in their words or the
 project points anywhere, one question, three short options, a recommended one.
 
 A recording of their own goes straight to `read`. A record they did not make and have no right to
@@ -101,9 +95,9 @@ All `cutroom` commands run with `workspace` in the project's folder. Work in one
    A kind it cannot find it says; make another drum loop, or take that hit from another file with
    `--only clap --out chops/kit`. Where it picked the wrong one, give the time: `--at kick=12.31`.
 
-5. **Write the score**, then [references/chopping.md](references/chopping.md) for the flips (one
+5. **Write the score**, then [chopping.md](beat-sampling/chopping.md) for the flips (one
    order for the verse, another for the hook) and
-   [references/drums-and-bass.md](references/drums-and-bass.md) for the kit and the bass out of
+   [drums-and-bass.md](beat-sampling/drums-and-bass.md) for the kit and the bass out of
    the record. Tracks name pads by number or name:
 
    ```json
@@ -139,7 +133,7 @@ All `cutroom` commands run with `workspace` in the project's folder. Work in one
    Under it, the chops can enter already filtered and open on the beat's first bar:
    `"lowpass": [["1", 700], ["5", 700, "step"], ["5", 20000]]`.
 
-7. **A voice.** [references/voice.md](references/voice.md): write the words, generate them with
+7. **A voice.** [voice.md](beat-sampling/voice.md): write the words, generate them with
    `model="song"`, take the vocal out with `audio_stems(tag=..., instruments=true)`, line it up
    with `cutroom chop voice`, and lay it as an `audio` track.
 

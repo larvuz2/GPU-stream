@@ -1,6 +1,6 @@
 ---
 name: unreal
-description: Build and work on an Unreal Engine game on a cloud machine, from a ready-made template or from a GitHub repository a whole team shares, leaving the team's branches and files as they are. Unreal Engine builds on a machine without a GPU by default, with no picture of the editor; you change the game through Epic's Unreal MCP and Moody's scene tools (unreal_mcp) and Python, import models (.glb, .fbx) and pictures, show the person pictures of assets and of the level from above (unreal_editor.picture), and publish the game as a link anyone plays in a browser (unreal_publish), which is the person's real picture of it. The Unreal Editor, streamed from a machine with a GPU, opens on the same project only when the person asks to watch it or a task needs its picture (unreal_editor.open). Make a new game at once from one of six templates picked from their words (unreal_project.new); bring a team's game in and answer what it holds (maps, animations, textures, meshes, materials, Blueprints, sounds) from the repository with unreal_project.assets. Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project, what Unreal can do, or wants to work in Unreal Engine.
+description: Build or change an Unreal Engine game on a cloud machine, from a template or a team's repository, and publish it to play in a browser. Games, Architecture, and Experiences.
 operator_tools: unreal_projects, unreal_assets, unreal_open, unreal_mcp, unreal_preview
 ---
 

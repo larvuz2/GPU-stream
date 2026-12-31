@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make longer work with the person as director, generated shot by shot from the first idea to the cut - a film over three minutes, an episode or a series planned as a whole, a vertical show's season planned as a whole, a commercial with a brand library, the pictures of a music video, or work with a production's own library - the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends longer work here, and as an Animation project's series or its film over three minutes begins. A short video is never this skill's - it goes on its short road (the video skill's roads) - nor is a generated, acted film of up to three minutes or a vertical show made episode by episode in long takes, which are the cinematic skill's; the edit is the cutroom skill's and a timeline's work the filmcraft skill's.
+description: For longer work shot by shot from a library: a film over three minutes, a series or season, a brand campaign, a music video. A short video is never this skill's, and an acted film up to three minutes is the cinematic skill's.
 disciplines: media, animation
 ---
 
@@ -41,13 +41,13 @@ a music video, or work with a production's own library.
 
 A short video never comes here, whatever its kind: an explainer, a short ad, a clip for a feed,
 a mini film, a short drama, a generated, acted movie of up to three minutes, or an animated
-short is made whole on its own road, as the `video` skill's roads table says, and the `studio` skill's "A video" holds how. In a
+short is made whole on its own road, as the `video` skill's roads table says, and the `studio` skill's `references/video.md` holds how. In a
 Media project the `video` skill comes first and its kind's reference says where this skill takes
 over; start from what the person already said, and do not ask it again.
 
 When the person asks for the cinematic process, or a generated story acted with dialogue of up
 to three minutes, open the `cinematic` skill and follow it instead; for an animated short of 20 to 45 seconds for a
-feed, the `animated-short` skill. Otherwise this skill stays the path for longer work.
+feed, the `video` skill's `references/animated-short.md`. Otherwise this skill stays the path for longer work.
 
 Not here: the edit's commands (the `cutroom` skill, and the `filmcraft` skill for what the Cut
 Room does not do); a poster, exact vector artwork, and 3D, which are other engines' work.

@@ -35,7 +35,7 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 |---|---|---|
 | 1. The film on one card | The brief card, the key picture, a face for each lead, and the card with the story and look the person locks, at `resolution="1K"` (development.md) | `@style`, `@mara` |
 | 2. References | At 2K (casting.md): a character sheet for each lead, one picture a place, each prop a hand holds close, for several takes the score at the movie's length; `cast.md` written, each speaker's voice in words; `update_plan`; the takes written out to read (story.md) | `@mara-sheet`, `@kitchen-night`, `@p1-score` (several takes), `cast.md` |
-| 3. Storyboards | One storyboard sheet a take, nine panels, made with the sheets and the places (storyboard.md) | `@p1-c01-board` |
+| 3. Storyboards (several takes) | One storyboard sheet a take, nine panels, made with the sheets and the places (storyboard.md) | `@p1-c01-board` |
 | 4. Takes | The take card with every take, its time on it; approved, every take that does not continue the one before it, at once, its beats written from its panels, sent its characters (their sheets) and its places, never a panel, as drafts | `@p1-c01`, `@p1-c02` |
 | 5. Bring in, separate (several takes) | `engine_import` of the takes and the score; `audio_stems` a take, by its tag | `library/p1-c01/*.mp4`, `stems/p1-c01-dialogue.wav` |
 | 6. Assemble (several takes) | One `workspace` command: `add` every take, `stems` every take, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
@@ -55,8 +55,8 @@ movie runs.
 **The storyboard** is the take's shots as one sheet of nine panels in the film's look, made
 with `@style`, the character sheets, and the plate as references (storyboard.md). It is the plan
 the beats are written from, never a reference of the take: each panel is written into its shot's beat
-(who enters from where, the composition, the size and lens, the camera move). Where the person
-asks to skip the storyboards, the beats are written from the plan alone.
+(who enters from where, the composition, the size and lens, the camera move). A film of
+one take has none unless they ask. Where the person asks to skip them, the beats are written from the plan alone.
 
 ## A film that is one take
 

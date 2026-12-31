@@ -6,7 +6,7 @@
 
 # The storyboard grid
 
-Every take of a movie is seen first as one picture: a storyboard sheet of nine panels, its
+Every take of a movie of several takes (and of one, where the person asks) is seen first as one picture: a storyboard sheet of nine panels, its
 shots as real frames of the film in the film's look, with the locked cast in the real location.
 It is quick to make, it shows in a glance what the take would get wrong, and once it holds it is
 the plan of the take: each panel is written into its shot's beat, which then adds what a still

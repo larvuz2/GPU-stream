@@ -527,8 +527,13 @@ def definitions(job: Job, names: Collection[str], skills: Collection[str], spawn
 
 
 def skill_tool(job: Job, skills: Collection[str]) -> ToolDefinition:
-    """`Skill`, which lists the skills an actor has, each by its name and what it is for, on one line."""
-    listed = "\n".join(f"- {skill.name}: {' '.join(skill.description.split())}" for skill in job.skills if skill.name in skills)
+    """`Skill`, which lists the skills an actor has, each by its name and what it is for, on one line.
+
+    A skill that is not listed (`Skill.listed`) has no line and can still be named.
+    """
+    listed = "\n".join(
+        f"- {skill.name}: {' '.join(skill.description.split())}" for skill in job.skills if skill.name in skills and skill.listed
+    )
     return ToolDefinition(
         SKILL_TOOL,
         "Open one of your skills: it answers with the skill's text, which holds the craft and the commands of the "

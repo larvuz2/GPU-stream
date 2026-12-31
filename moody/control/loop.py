@@ -523,6 +523,16 @@ def bundled_cli() -> str:
     return str(path)
 
 
+def unlisted_settings(skills: list[Skill]) -> str | None:
+    """The CLI settings that leave a skill's description out of its list, for those offered and not listed (`Skill.listed`).
+
+    `name-only` keeps the skill invocable by name; a skill left out of the
+    `skills` option could not be opened at all.
+    """
+    unlisted = {skill.name: "name-only" for skill in skills if not skill.listed}
+    return json.dumps({"skillOverrides": unlisted}) if unlisted else None
+
+
 def carrying(server: McpSdkServerConfig, names: frozenset[str]) -> McpSdkServerConfig:
     """The in-process server with some of its tools marked to be in every request, where the program would leave each to be searched for.
 
@@ -663,7 +673,7 @@ class Workspace:
                 copy.mkdir()
             else:
                 shutil.copytree(skill.directory, copy, ignore=shutil.ignore_patterns(*SCRIPT_FILES))
-            if skill.upstream or skill.account or skill.redescribed:
+            if skill.upstream or skill.account or skill.redescribed or skill.moved:
                 (copy / "SKILL.md").write_text(skill_document(skill))
 
     def launcher(self, cli: str, names: list[str]) -> str:
@@ -838,6 +848,7 @@ class TurnLoop(BaseTurn):
             }
             or None,
             skills=[skill.name for skill in brief.skills],
+            settings=unlisted_settings(brief.skills),
             setting_sources=["project"],
             cwd=str(workspace.directory),
             cli_path=workspace.launcher(

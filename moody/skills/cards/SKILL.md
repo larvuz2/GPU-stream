@@ -1,6 +1,6 @@
 ---
 name: cards
-description: Answer with an interactive card in the conversation (show_ui) when the person should see, try, and decide rather than read and reply: a look chosen over the frame, a lead picked from portraits, a style chosen from boards, a video's look picked from the style library, takes compared by ear, a piece of music to hear and take away, a 3D model turned to its angle, a file to upload, or a delivery to look at. Open it before the first card you write yourself, for the components, custom HTML cards, and what comes back at lock-in. A page or an app to open beside the chat is an artifact, not a card.
+description: Interactive cards (show_ui) for seeing, hearing, choosing, uploading, and delivery. Open it before the first card you write yourself.
 disciplines: all
 ---
 
@@ -41,8 +41,7 @@ A card earns its place when the choice is a
 pick among things that have to be seen (faces, frames, palettes), an angle, or several
 settings that only make sense together. It does not when the answer is a word: do not put a yes
 or no in a card. Do not use a card as an intake form either. Questions about the project go one at
-a time, in the conversation. And a card never offers again an option the person turned down (the
-`studio` skill, "Doing what the person asks").
+a time, in the conversation. And a card never offers again an option the person turned down.
 
 ## The loop
 
@@ -419,8 +418,7 @@ Everything is inline, and files come through `media`.
   a still frame and offer a Play button instead of animating.
 - **Use real controls with labels**, so the card works by keyboard.
 - **Sound starts on a click**: create the `AudioContext` in the handler of a button.
-- **A MIDI keyboard can play it** (Web MIDI): follow the `studio` skill, "Playing a page from a
-  MIDI keyboard".
+- **A MIDI keyboard can play it** (Web MIDI): follow the `studio` skill's `references/artifacts.md`.
 - **Never navigate**: setting `location`, a link to follow, or a form to submit stops the card.
 
 A whole card, small enough to read:

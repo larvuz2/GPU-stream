@@ -1,6 +1,7 @@
 ---
 name: storytelling
 description: How a video's story holds attention from its first frame to the moment someone sends it to a friend, in five steps (stop, stay, feel, finish, send), each a rule with its source: the form every pitched concept takes, the hook, the benefit ladder that tells an ad as the viewer's life, beats joined by but and therefore, setups paid off, the six shapes a story can take, how a whole story fits 45 seconds and stays full, and the story check the review agent scores; a story the person brings stays theirs. Read it before you pitch concepts, write a hook, a script, or a voiceover, plan or judge a cut, or hand the story agent a job.
+listed: false
 disciplines: media, animation, games, writing, experiences
 ---
 
@@ -160,8 +161,8 @@ nothing for it.
 Every concept you pitch, three at once that differ in idea (never only in wording), your pick
 first with why. Where the person brought a story, it is one of the three or the only one, as
 they prefer. A video of about a minute or less, or a `cinematic` movie of up to three minutes,
-is not pitched: write your pick in this form, check it, and make it, as the `studio` skill's "A
-video" says (a `cinematic` movie's pick is told first as its short brief, in the `cinematic` skill's
+is not pitched: write your pick in this form, check it, and make it, as the `studio` skill's
+`references/video.md` says (a `cinematic` movie's pick is told first as its short brief, in the `cinematic` skill's
 opening, which needs nothing from here); three are pitched in longer work or when the person asks
 for ideas.
 

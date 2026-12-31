@@ -1,6 +1,6 @@
 ---
 name: vectorcraft
-description: Design a logo, a visual identity, an icon set, an illustration, or a repeat pattern with the person as creative director, in VectorCraft through its command channel. Take the brief, explore directions in one color, refine the chosen mark with real geometry (shapes, Pathfinder, the pen, type set and outlined), build the system around it (lockups, one-color and reversed versions, palette, type), and deliver named files for web, apps, and print, with hand-offs to PhotoCraft and Blender. Use for every Design and Fashion project, and whenever someone wants a logo, brand mark, wordmark, icon, badge, monogram, pattern, or any artwork that must stay sharp at every size.
+description: Logos, identities, icons, illustrations, and patterns as vector art in VectorCraft. Every Design and Fashion project.
 ---
 
 <!--

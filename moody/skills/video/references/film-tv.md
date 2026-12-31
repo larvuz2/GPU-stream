@@ -8,7 +8,7 @@
 
 A story told in scenes. A short one is made whole on its own road: a mini film, or a short
 drama or trailer of up to three minutes, by the `cinematic` skill; an animated story by the
-`animated-short` skill. Longer work (a film over three minutes, a pilot or an episode, a
+[animated short page](animated-short.md). Longer work (a film over three minutes, a pilot or an episode, a
 proof of concept from a production's library) is
 generated shot by shot from a library of characters and places by the `movie` skill, unchanged,
 and cut in the Cut Room; this file is how it opens and what you learn before that skill takes
@@ -19,7 +19,7 @@ over.
 A short story is made on its road: a mini film, or a short drama or trailer of up to three
 minutes, is the `cinematic` skill's (a cinematic story in long takes, or a mini film in short
 shots, opened by the brief card, the key picture, a face for each
-lead, and one film card with the story and the look to lock), an animated story the `animated-short`
+lead, and one film card with the story and the look to lock), an animated story the [animated short page](animated-short.md)
 skill's.
 
 A told story of about a minute or less is planned packed: a question in the first 2 seconds, one
