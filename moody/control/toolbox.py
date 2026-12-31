@@ -76,6 +76,10 @@ _STUDIO = (
     "engine_start", "engine_exec", "engine_call", "engine_send", "engine_files", "engine_import",
     "engine_screenshot", "engine_stop", "preview", "library_keep",
 )
+# An app that runs in the person's browser alone: no shell, no project folder, and nothing to send into
+_BROWSER_ONLY = (
+    "engine_start", "engine_call", "engine_import", "engine_screenshot", "engine_stop", "preview", "library_keep",
+)
 _UNREAL = (
     "unreal_projects", "unreal_open", "unreal_new", "unreal_templates", "unreal_editor", "unreal_mcp",
     "unreal_assets", "unreal_preview", "unreal_publish", "engine_start", "engine_screenshot", "engine_exec",
@@ -132,6 +136,7 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
     "vectorcraft": (*_STUDIO, "engine_show", "brand_kit"),
     "soundcraft": (*_STUDIO, "filmcraft", "generate_audio", "fal_models", "fal_run"),
     "cadcraft": _STUDIO,
+    "scoreroom": (*_BROWSER_ONLY, "filmcraft", "generate_audio"),
     "hyperframes": (
         "engine_exec", "engine_files", "engine_import", "engine_send", "engine_stop", "generate_audio", "preview",
         "library_keep",
@@ -166,6 +171,7 @@ APPS: Mapping[str, tuple[str, ...]] = {
     "filmcraft": (*_STUDIO, "filmcraft"),
     "cutroom": (*_STUDIO, "filmcraft"),
     "blender": (*_STUDIO, "engine_show"),
+    "scoreroom": _BROWSER_ONLY,
 }
 # What planning a production loads: its opening reads what is trending before its first cards, which it shows
 PLANNING = ("treg_call", "show_ui")

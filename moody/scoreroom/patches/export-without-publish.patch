@@ -1,0 +1,13 @@
+Publishing needs an account and a server, so the export panel has its Export page alone.
+
+--- a/app/frontend/pages/live/export-panel.tsx
++++ b/app/frontend/pages/live/export-panel.tsx
+@@ -395,7 +395,7 @@
+   writingMp3 = false,
+ }: ExportPanelProps) {
+   // A panel that was handed nothing to publish with, and no account's exports, has the one page.
+-  const pages = PAGES.filter((each) => each.page === 'export' || (each.page === 'publish' ? publish !== undefined : kept !== undefined))
++  const pages = PAGES.filter((each) => each.page === 'export')
+   const page: ExportPage = pages.some((each) => each.page === asked) ? asked : 'export'
+   // On a remote there is nothing to export here: the piece sounds on the main station.
+   const nothing =

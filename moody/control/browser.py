@@ -129,10 +129,16 @@ NO_PAGE_ANSWERED = (
     "where it cannot answer. Ask them to open the project and keep its tab in front, then try again; or start the "
     "engine on a cloud machine (engine_start with a machine tier) to go on without them."
 )
+# What a tool is told where no page claimed a request for an app that runs in no other place (`Page.tab_only`)
+NO_PAGE_ONLY = (
+    "No page answered. This engine runs in the person's own browser tab alone, and that tab is closed or in the "
+    "background. Do not wait for it: make what you need another way and say so, or ask them to open the project and "
+    "keep its tab in front, then try again."
+)
 FAILED_UNSAID = "The engine in the person's browser could not do that, and did not say why."
 # What the model is told of one app's build for the browser beyond what holds for every one, by app id: where its
 # files are, what it takes in, keeps, and does not do, and what needs its cloud engine, as measured on that build
-# (FilmCraft 0.20.1, CADCraft 0.20.1, VectorCraft 0.24.1, LightCraft 0.21.1); a game's is in the turn's state
+# (FilmCraft 0.20.1, CADCraft 0.20.1, VectorCraft 0.24.1, LightCraft 0.21.1, the Score Room 1.0.0); a game's is in the turn's state
 # (`game.state_lines`), since only a project whose kind plays it has one open
 MEASURED = {
     "filmcraft": (
@@ -164,6 +170,15 @@ MEASURED = {
         "library_keep. file.backupLibrary also downloads the backup in the person's browser. Measuring a render "
         "(ui.render, the histogram) needs the cloud engine."
     ),
+    "scoreroom": (
+        "The Score Room opens with the project's saved piece and film: read film.info and ui.inspect, and never paint "
+        "over a piece unasked. A film's cuts are marked as it goes on (film.scenes.find lists them). Start a piece "
+        "with mood.paint {mood} (mood.list names them), then change it with engine.run {steps: [{call, args, as}]}, "
+        "where as keeps an answered soundId that $name stands for later. engine.commands {query} finds a command and "
+        "engine.describe {names} (12 at most) gives its arguments: never list every command. score.render {name} "
+        "writes /exports/<name>.wav cut to the film. Until the person has clicked in it once, listen answers that "
+        "sound is held; painting and rendering work without that click."
+    ),
 }
 # How the project a page saved opens on a machine once `engine_send` carried it there, by app id where it needs more
 # than the app's own Open command; `{document}` is where the project landed and `{files}` where its media did
@@ -173,6 +188,11 @@ REOPENED = {
         'have: media.autoRelink with {{"from": "/files", "to": "{files}"}} points every item at where its file landed '
         "and answers what it relinked and what remains, media.findMissing says what is still missing, and "
         'media.relink with {{"item", "path"}} sets one by hand.'
+    ),
+    "scoreroom": (
+        "{document} is the Score Room's own piece file, which nothing on a machine opens. To use its sound there, "
+        "render it in the tab (score.render), keep it with library_keep, and bring it in with engine_import. The "
+        "media the piece names is under {files}."
     ),
 }
 # How every other app's saved project opens there: it is one document
@@ -267,13 +287,16 @@ class Page:
     """The person's page on a project, as one turn's tools reach it: through the project's log.
 
     `store` is where the log is read, `write` appends an event of the turn
-    (`Turn.event`), and `alive` says whether the turn still runs.
+    (`Turn.event`), `alive` says whether the turn still runs, and `tab_only`
+    names the apps that run in no other place, for which there is no machine to
+    offer instead.
     """
 
     store: Any
     project_id: str
     write: Callable[[str, dict[str, Any]], None]
     alive: Callable[[], bool]
+    tab_only: frozenset[str] = frozenset()
 
     def ask(self, app: str, op: str, seconds: float | None = None, **fields: Any) -> Answer:
         """Ask the page for one operation on its engine of an app, and wait for the answer.
@@ -300,7 +323,7 @@ class Page:
             raise
         if not claimed and self.withdraw(request):
             self.write("browser_state", {"app": app, "state": "closed", "error": "No page answered."})
-            raise Refused(409, NO_PAGE_ANSWERED)
+            raise Refused(409, NO_PAGE_ONLY if app in self.tab_only else NO_PAGE_ANSWERED)
         seconds = waits(op, fields) if seconds is None else seconds
         answered = self.until("browser_result", request, seconds)
         if not answered:

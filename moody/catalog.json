@@ -172,7 +172,8 @@
         "hyperframes",
         "photocraft",
         "nuke",
-        "effectcraft"
+        "effectcraft",
+        "scoreroom"
       ]
     },
     {
@@ -193,7 +194,8 @@
         ]
       },
       "engines": [
-        "soundcraft"
+        "soundcraft",
+        "scoreroom"
       ]
     },
     {
@@ -289,7 +291,8 @@
         "anicraft",
         "effectcraft",
         "filmcraft",
-        "cutroom"
+        "cutroom",
+        "scoreroom"
       ]
     },
     {
@@ -601,7 +604,8 @@
       "discipline": "music",
       "creations": "Songs, albums, compositions, soundtracks",
       "engines": [
-        "soundcraft"
+        "soundcraft",
+        "scoreroom"
       ]
     },
     {
@@ -610,7 +614,8 @@
       "discipline": "music",
       "creations": "Podcasts, audiobooks, soundscapes, sound effects",
       "engines": [
-        "soundcraft"
+        "soundcraft",
+        "scoreroom"
       ]
     },
     {
@@ -954,6 +959,26 @@
         "music"
       ],
       "source": "https://github.com/storytold/soundcraft"
+    },
+    {
+      "id": "scoreroom",
+      "name": "Score Room",
+      "version": "1.0",
+      "status": "available",
+      "tagline": "Music and atmosphere painted under your film.",
+      "accent": "#e0a458",
+      "disciplines": [
+        "music",
+        "media",
+        "animation"
+      ],
+      "machine": false,
+      "source": "https://github.com/kieranklaassen/ambient-town",
+      "browser": {
+        "version": "1.0.0",
+        "sha256": "cb0a7afb338f6188af19564cdb5e28f34e9bef859aef68b4ae13627bdcd945f8",
+        "project": "ambient"
+      }
     },
     {
       "id": "anicraft",

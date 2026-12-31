@@ -54,7 +54,7 @@ export function BrowserFrame({ local, shown, children }: BrowserFrameProps) {
         ref={attach}
         src={enginePage(engine.app.id, engine.app.browser)}
         title={`${engine.app.name}, running in this tab`}
-        allow="fullscreen; clipboard-read; clipboard-write"
+        allow="autoplay; fullscreen; clipboard-read; clipboard-write"
         allowFullScreen
       />
       {snapshot.phase === 'loading' ? (

@@ -25,6 +25,7 @@ import {
   IDLE_SHUTDOWN_MINUTES,
   liveApps,
   namedRegions,
+  runsOnMachine,
   type CatalogApp,
   type Tier,
 } from '../../lib/catalog';
@@ -131,11 +132,18 @@ const PLAN_LIST = or.format(
 /** The top-ups a plan can add, as choices: "1,000 credits for $10, ...". */
 const TOP_UPS = or.format(catalog.credit_packs.map((pack) => `${creditCount(pack.credits)} credits for ${usd(pack.usd)}`));
 
-/** The live apps that run on a cloud machine, which excludes a game played in the page. */
-const MACHINE_APPS = and.format(liveApps.filter((entry) => entry.tab === undefined).map((entry) => entry.name));
+/** The live apps that run on a cloud machine, which excludes a game played in the page and an app of the tab alone. */
+const MACHINE_APPS = and.format(
+  liveApps.filter((entry) => entry.tab === undefined && runsOnMachine(entry)).map((entry) => entry.name),
+);
 
 /** The live apps that also run in the person's own tab, with no machine and no credits. */
-const TAB_APPS = and.format(liveApps.filter((entry) => entry.browser !== undefined).map((entry) => entry.name));
+const TAB_APPS = and.format(
+  liveApps.filter((entry) => entry.browser !== undefined && runsOnMachine(entry)).map((entry) => entry.name),
+);
+
+/** The live apps that run in the person's own tab and nowhere else. */
+const TAB_ONLY_APPS = and.format(liveApps.filter((entry) => !runsOnMachine(entry)).map((entry) => entry.name));
 
 /** The shapes a Three.js game's world is built from. */
 const GAME_SHAPES = or.format(Object.keys(game.world.shapes));
@@ -1311,7 +1319,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'The apps that run on them',
         paragraphs: [
-          `Today a machine can run ${MACHINE_APPS}. ${TAB_APPS} also run in your own browser tab with no machine and no credits, for work that needs neither a GPU nor a shell.`,
+          `Today a machine can run ${MACHINE_APPS}. ${TAB_APPS} also run in your own browser tab with no machine and no credits, for work that needs neither a GPU nor a shell, and the ${TAB_ONLY_APPS} always does.`,
           `Every app of a project opens the same folder, so a Blender render becomes a FilmCraft edit or a PhotoCraft poster with no exporting between computers. Details per app: [cloud Blender](/cloud-blender/), [Unreal Engine online](/unreal-engine-online/), and the [three.js game editor](/three-js-editor/), which runs in your tab with no machine at all.`,
         ],
       },
