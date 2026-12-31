@@ -49,7 +49,8 @@ both a person and a place, two cards with one answer. Its first card leads on a 
 its own, or two cards tall, every row is full, and what a look is stands under its name
 wherever the card has room for it. `showcase` shows Moody's own examples of light or of
 camera moves (`libraries` in the page's style catalog, which `control/styles_build.py`
-chooses), or the agent's own pictures and clips; with an `id` it asks for one of them and is
+chooses), or the agent's own pictures and clips (a card the agent is no longer offered, so it
+is seen in stored conversations); with an `id` it asks for one of them and is
 answered with `{id, name}`. Locked, each is one short row, the picked cards first, and a
 picked art style keeps the example that was pressed while the page stays open. `/app/cards/`
 has one of each, and both sets of styles.
@@ -1513,6 +1514,34 @@ the start of a request; on other providers a loaded tool goes after those the
 conversation had, and the step after it reads the conversation without its
 cache once. `tool_loading` at `up_front` ("All at once") puts every tool back
 in every request.
+
+## Tools offered with an action
+
+Tools that do one job in pieces are offered to the model as one tool with an `action`
+(`control/merged.py`). This document names each by its operation, which is also what an event
+carries and what approvals, spending, roles, and the operator's settings are keyed by. A guide
+the model reads writes `tool.action`. An operation's own name is still read on Moody's loop; on
+the SDK's loop the program refuses a name that is no tool of the request before Moody sees it.
+`filmcraft` is offered as `engine_call`.
+
+| Tool | Actions, each with its operation |
+| --- | --- |
+| `github_pr` | `open` `github_pr`, `checks` `github_checks`, `merge` `github_merge` |
+| `unreal_project` | `list` `unreal_projects`, `assets` `unreal_assets`, `open` `unreal_open`, `new` `unreal_new` |
+| `unreal_editor` | `open` `unreal_editor`, `close` `unreal_editor`, `picture` `unreal_preview` |
+| `game_model` | `character` `game_character`, `prop` `game_prop` |
+| `game_play` | `play` `game_play`, `script` `game_script` |
+| `catalog` | `search` `catalog_search`, `add` `catalog_add` |
+| `fal` | `search` `fal_models`, `read` `fal_model`, `run` `fal_run` |
+| `treg_tools` | `search` `treg_search`, `read` `treg_tool`, `call` `treg_call` |
+| `engine_files` | `list` `engine_files`, `send` `engine_send` |
+| `engines` | `list` `engine_list`, `stop` `engine_stop` |
+| `sessions` | `list` `sessions_list`, `read` `session_read`, `look` `session_look`, `bring` `session_bring` |
+| `memory` | `save` `memory_save`, `forget` `memory_forget`, `list` `memory_list` |
+| `shot` | `redo` `shot_redo`, `dialogue` `shot_dialogue` |
+| `voice` | `clone` `voice_clone`, `delete` `voice_delete` |
+| `shader` | `check` `shader_check`, `render` `shader_render` |
+| `connectors` | `list` `connectors`, `call` `connector_call` |
 
 ## Contract: the agent on Anthropic's loop
 

@@ -506,7 +506,8 @@ def test_a_post_waits_for_the_person_and_one_they_decline_is_never_sent(social):
     client, discord, model = social.client, social.discord, social.model
     film = new_project(client, asks=True)
     social_id = paste(social, film["id"], discord.add(), "#renders").json()["social"]["id"]
-    posted = use("social_post", social=social_id, text="Hello", files=[{"tag": "@nothing"}, {"tag": "@else"}])
+    keep_teaser(social, film["id"])
+    posted = use("social_post", social=social_id, text="Hello", files=[{"tag": "@teaser"}, {"tag": "@teaser"}])
     model.script(reply(posted), reply(say("Not posted.")))
     waiter = answering(social, film["id"], "deny")
     message(client, film["id"], "Post it")
@@ -515,6 +516,20 @@ def test_a_post_waits_for_the_person_and_one_they_decline_is_never_sent(social):
     assert asked["title"] == "Posting to #renders on Discord"
     assert asked["detail"] == "A post with 2 files everyone there sees, in your name."
     assert discord.posts == [] and tool_results(model.requests[-1])[posted["id"]]["is_error"]
+
+
+def test_the_person_is_never_asked_to_approve_a_post_that_would_be_refused(social):
+    client, discord, model = social.client, social.discord, social.model
+    film = new_project(client, asks=True)
+    social_id = paste(social, film["id"], discord.add(), "#renders").json()["social"]["id"]
+    long_post = use("social_post", social=social_id, text="x" * (socials.TEXT_MOST + 1))
+    stranger = use("social_post", social="00000000-0000-0000-0000-000000000000", text="Hi")
+    model.script(reply(long_post, stranger), reply(say("Neither went.")))
+    message(client, film["id"], "Post")
+    results = tool_results(model.requests[-1])
+    assert "2,000 characters" in results[long_post["id"]]["content"] and social_id in results[stranger["id"]]["content"]
+    assert not [e for e in events(client, film["id"])["events"] if e["kind"] == "approval"]
+    assert discord.posts == []
 
 
 def test_a_post_discord_would_refuse_is_refused_first_and_one_it_refuses_is_told_to_the_agent(social):

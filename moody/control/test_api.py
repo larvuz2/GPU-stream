@@ -90,7 +90,7 @@ from fastapi.testclient import TestClient
 from agent import OFFERED_NAMES, SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, project_folder, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
 from agent import media_kind as preview_kind
 from agent import MADE_ITEMS, OUR_FAULT, credits_said
-from github_client import agent_branch
+from github_client import GitHubError, agent_branch
 import merged
 from api import body_up_to, create_app
 from controls import DIALS_BY_KEY
@@ -15305,3 +15305,28 @@ def test_the_first_minutes_are_how_long_each_opened_project_waited_for_words_and
         assert answer["thing"] == {"reached": 2, "median_seconds": 60.0, "within_minute": 0.333, "within_three": 0.667}
     assert admin_get(operated.client, "first-minutes", days=0)["projects"] >= answer["projects"]
     assert operated.client.get("/v1/admin/first-minutes", headers=admin_auth(), params={"days": 5}).status_code == 400
+
+
+def test_a_github_read_that_finds_nothing_says_which_it_is_and_what_to_do(studio, monkeypatch):
+    client, model, github = studio.client, studio.model, studio.github
+    film = new_project(client)
+    connect_alice(studio)
+    link_repo(studio, film["id"], "alice-gh/film")
+    github.commit("alice-gh/film", "main", {"shots/one.md": "A door.", "README.md": "Film."})
+
+    missing = use("github_read", path="shots/two.md")
+    model.script(reply(missing), reply(say("It is not there.")))
+    message(client, film["id"], "Read the second shot")
+    result = tool_results(model.requests[-1])[missing["id"]]
+    assert result["is_error"] and "No shots/two.md on the default branch" in result["content"]
+    assert "shots holds: one.md" in result["content"], "the nearest listing, so the next call can name one"
+
+    def gone(token: str, full_name: str) -> dict[str, Any]:
+        raise GitHubError(404, "Not Found")
+
+    monkeypatch.setattr(github, "repo", gone)
+    unreachable = use("github_read", path="README.md")
+    model.script(reply(unreachable), reply(say("Cannot reach it.")))
+    message(client, film["id"], "Read it")
+    result = tool_results(model.requests[-1])[unreachable["id"]]
+    assert result["is_error"] and "Moody cannot reach alice-gh/film" in result["content"]

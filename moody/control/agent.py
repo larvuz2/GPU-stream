@@ -821,6 +821,8 @@ INSTRUMENTAL_NOUN = "instrumental"
 # Who may be asked to sing on the model `song`, and what its input calls them
 SINGERS = {"man": "male", "male": "male", "woman": "female", "female": "female"}
 # How often a call that waits for the person's approval looks for their answer
+# How many names of the nearest folder a read that found nothing lists
+NOT_FOUND_LISTED = 40
 APPROVAL_POLL_SECONDS = 1.0
 # What the answer to an approval may be, and what a wait that ran out is recorded as
 APPROVAL_DECISIONS = ("once", "always", "deny")
@@ -8097,6 +8099,13 @@ class Agent:
             return True, ""
         if name == "http_request" and str(arguments.get("method") or "GET").upper() in relay.READS:
             return True, ""
+        if name == "social_post":
+            try:
+                self.social_ready(turn, **arguments)
+            except Refused as refused:
+                return False, refused.message
+            except TypeError:
+                return False, "social_post takes social, text, files, title, and privacy."
         if name == "ads":
             try:
                 if self.ads_reads(turn, arguments):
@@ -16806,7 +16815,12 @@ class Agent:
             branch = self.own_branch(turn, token, repo)
             if branch is None:
                 raise Refused(404, f"The agent has no branch in {repo} yet: nothing has been saved there.")
-        found = self.sessions.github.read(token, repo, where, ref=branch)
+        try:
+            found = self.sessions.github.read(token, repo, where, ref=branch)
+        except GitHubError as error:
+            if error.status != 404:
+                raise
+            raise Refused(404, self.not_found(token, repo, where, branch, error)) from None
         side = f" on {branch}" if branch else ""
         if "entries" in found:
             return Result(
@@ -16814,6 +16828,46 @@ class Agent:
             )
         text = found["text"]
         return Result(text if len(text) <= READ_LIMIT else text[:READ_LIMIT] + "\n[cut]", f"{len(text)} characters{side}")
+
+    def not_found(self, token: str, repo: str, where: str, branch: str | None, error: GitHubError) -> str:
+        """Why GitHub found nothing to read, as far as it tells, and what to do next.
+
+        A read that GitHub answers with 404 is one of a repository out of
+        reach, a branch that is gone, or a path that is not there, and each
+        is asked for in turn. A missing path is answered with the listing of
+        the nearest folder of it that is there, so the next call can name one.
+
+        Raises:
+            GitHubError: where GitHub fails these further questions with anything but a 404.
+        """
+        github = self.sessions.github
+        try:
+            github.repo(token, repo)
+        except GitHubError as refused:
+            if refused.status != 404:
+                raise
+            return (f"Moody cannot reach {repo}: its GitHub App is not installed there, this account cannot read it, or "
+                    "it was renamed or removed (GitHub answers the same for each). Ask the person to check the app's "
+                    "access to it, or to link the repository again in the Environment panel.")
+        if branch and github.head(token, repo, branch) is None:
+            return f"{repo} has no branch {branch}. Read with ref default."
+        if "empty" in error.message.lower():
+            return f"{repo} is empty: nothing has been committed to it yet."
+        side = f"the branch {branch}" if branch else "the default branch"
+        parent = where
+        while parent:
+            parent = parent.rpartition("/")[0]
+            try:
+                listed = github.read(token, repo, parent, ref=branch)
+            except GitHubError as missing:
+                if missing.status != 404:
+                    raise
+                continue
+            if "entries" in listed:
+                shown = ", ".join(listed["entries"][:NOT_FOUND_LISTED]) or "nothing"
+                more = f", and {len(listed['entries']) - NOT_FOUND_LISTED} more" if len(listed["entries"]) > NOT_FOUND_LISTED else ""
+                return f"No {where} on {side} of {repo}. {parent or 'Its top'} holds: {shown}{more}."
+        return f"No {where or 'files'} on {side} of {repo}."
 
     def tool_github_import(self, turn: Turn, path: str, save_to: dict[str, Any], repo: str | None = None) -> Result:
         """Keep a file of the repository's default branch as the newest media of a library entry (`github_import`).
@@ -17032,15 +17086,10 @@ class Agent:
             Refused: 404 for an id that is none of the project's socials, naming those that are; and as
                 `check_post`, `treg_uploads`, `scheduled_claim`, and `post_social` do.
         """
-        try:
-            row = self.sessions.social_row(turn.user.id, turn.project["id"], social)
-        except Refused as missing:
-            connected = ", ".join(f"{one['id']} ({one['name']})" for one in self.project_socials(turn))
-            raise Refused(404, f"No social of this project has the id {social}; connected: {connected or 'none'}.") from missing
         given = files or []
+        row = self.social_ready(turn, social, text, given, title, privacy)
         if row["via"] == uploadpost.VIA:
             return self.social_post_upload_post(turn, row, text, given, title, privacy)
-        self.sessions.check_post(text, len(given))
         named = [{**one, "field": f"files[{index}]"} for index, one in enumerate(given)]
         uploads = self.treg_uploads(turn, named, socials.UPLOAD_MOST_BYTES)
         self.scheduled_claim(turn, row["id"])
@@ -17049,6 +17098,39 @@ class Agent:
         )
         said = {"posted_to": posted["name"], "network": posted["network"], "url": url, "files": [one.name for one in uploads]}
         return Result(json.dumps(said), f"Posted to {posted['name']}")
+
+    def social_ready(
+        self,
+        turn: Turn,
+        social: str,
+        text: str = "",
+        files: list[dict[str, Any]] | None = None,
+        title: str = "",
+        privacy: str = "public",
+    ) -> dict[str, Any]:
+        """The social a post goes to, once the post is one it can take, reading no file and sending nothing.
+
+        It is asked before the person is (`approved`), so they are never asked
+        to approve a post whose social, words, or named files would then be
+        refused, and again where the post
+        is made, since what it names may have changed while they answered.
+
+        Raises:
+            Refused: 404 for an id that is none of the project's socials, naming those that are; and as
+                `check_post`, `check_upload_post`, and `social_file_name` do.
+        """
+        try:
+            row = self.sessions.social_row(turn.user.id, turn.project["id"], social)
+        except Refused as missing:
+            connected = ", ".join(f"{one['id']} ({one['name']})" for one in self.project_socials(turn))
+            raise Refused(404, f"No social of this project has the id {social}; connected: {connected or 'none'}.") from missing
+        given = files or []
+        names = [self.social_file_name(turn, one) for one in given]
+        if row["via"] == uploadpost.VIA:
+            self.sessions.check_upload_post(row, names, text, title, privacy)
+        else:
+            self.sessions.check_post(text, len(given))
+        return row
 
     def social_post_upload_post(
         self, turn: Turn, row: dict[str, Any], text: str, given: list[dict[str, Any]], title: str, privacy: str
@@ -17068,7 +17150,6 @@ class Agent:
                 `treg_uploads` do.
         """
         network = row["network"]
-        self.sessions.check_upload_post(row, [self.social_file_name(turn, one) for one in given], text, title, privacy)
         named = [{**one, "field": f"files[{index}]"} for index, one in enumerate(given)]
         uploads = self.treg_uploads(turn, named, uploadpost.UPLOAD_MOST_BYTES)
         self.scheduled_claim(turn, row["id"])
