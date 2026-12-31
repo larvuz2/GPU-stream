@@ -18,17 +18,12 @@ explanation, a pitch, a mood, or an occasion. Take the nearest row of the table 
 a line ("A three-minute recap of the launch night, cut from your footage to one track"), and go
 on.
 
-Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
-is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise show, then ask, in one message: one
-line, one picture of their strongest moment in the card's first style (`generate_image`,
-`resolution="1K"`), and the look card, a `look_picker` (the `cards` skill has its fields). That
-is the one question, no video is made before the pick, and another pick redraws the picture. It
-offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three
-to five more, with lights and colors, that suit the subject, with `"scene": "place"` (`person`
-for a video about a person or an animal). A video that explains something, drawn in code,
-offers four to eight drawn styles from `video_styles` on a `style_picker` instead. Length,
-frame, platform, and audience are decided from the ask and said, never asked.
+A video of one thing asks nothing about its look: the look is on its take card, already chosen
+(read [one-clip.md](one-clip.md) alone), so say in one line what you
+are making and start, with the words shown. A story or an ad in the table's terms is a film,
+whose look is chosen on the film card. A video that explains something, drawn in code, with no
+style settled, offers four to eight drawn styles from `video_styles` on a `style_picker` instead.
+Length, frame, platform, and audience are decided from the ask and said, never asked.
 
 A video that sells, pitches, explains, or documents the person's own business (a campaign film,
 a case study) is built in their brand. Where `brand_kit` is among your tools and the turn's state

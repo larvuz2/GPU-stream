@@ -27,8 +27,8 @@ remains pinned. Inspect the live schema before using a new model. A route reserv
   When using cast, wardrobe or location references, name every tag and what it controls in
   the prompt. Keep role-specific media on distinct tags when an entry holds several types.
 - A fresh cinematic production runs its [opening](../../cinematic/references/development.md) first:
-  the look picked on the look card, then the story, its key picture kept as `@style`, and the faces
-  locked on one card; then the sheets, the places, and the storyboard,
+  the brief, the key picture kept as `@style`, and one film card with the story, the faces, and the look,
+  locked together; then the sheets, the places, and the storyboard,
   before any take. Every picture of it attaches `@style` and says the look line. A camera rehearsal
   in gray shapes ([motion guide](../../cinematic/references/motion-guide.md)) is made only when the
   person asks for one, after the storyboard; it sets the staging and timing of the takes.

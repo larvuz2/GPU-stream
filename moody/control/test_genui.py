@@ -1744,7 +1744,7 @@ def test_every_card_any_skill_writes_out_passes_the_check():
                     f"{path.name}, {example['title']!r}: {refused.problems}"
                 ) from refused
     # Each kind of a discipline with an opening skill opens on a card of its own, which waits for its answer; a video's
-    # kinds open on the one look question, whose two pickers the cards skill writes out, so they write no card here
+    # kinds take their look on the take or film card, with pickers the cards skill writes out, so they write no card here
     asking = [
         discipline
         for discipline in PRODUCTS.disciplines.values()
@@ -1760,8 +1760,10 @@ def test_every_card_any_skill_writes_out_passes_the_check():
         for kind in discipline["formats"]:
             name = re.sub(r"[^a-z]+", "-", kind.lower()).strip("-")
             if discipline["id"] == "media":
-                picker = "`style_picker`" if kind == "Education" else "`look_picker`"
-                assert picker in (references / f"{name}.md").read_text(), kind
+                # A plain video asks no look before its take card, which carries it
+                if kind != "Other":
+                    picker = "`style_picker`" if kind == "Education" else "`look_picker`"
+                    assert picker in (references / f"{name}.md").read_text(), kind
                 continue
             examples = written.get(references / f"{name}.md")
             assert examples, f"{kind} has no reference that writes out its opening card"
@@ -1793,8 +1795,8 @@ def test_a_look_picker_is_shown_with_its_recommendations_first_as_frames_of_its_
     assert person["spec"]["lights"][0] == "lt-golden-hour-person"
 
 
-def test_a_look_picker_starts_picked_so_its_button_sends_as_the_card_stands():
-    assert sendable_as_shown(CATALOG, shown(components=look(), submit="Use this look", waits=True)[0])
+def test_a_look_picker_starts_picked_and_never_goes_ahead_by_itself():
+    assert not sendable_as_shown(CATALOG, shown(components=look(), submit="Use this look", waits=True)[0])
     assert '"look" is a look_picker' in refusal(components=look(), instant=True), "three picks are not one press"
 
 

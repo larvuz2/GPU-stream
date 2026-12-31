@@ -2,16 +2,15 @@
 This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 
-# The opening: their film on the page first, then the look, the cast, and the film
+# The opening: their film on the page first, then one card with the story, the cast, and the look
 
 Every production (a film, a commercial, a series, a music video; not a quick single clip) shows, then asks. Until the
 cast is locked, open nothing else: no `cards`, `storytelling`, `studio`, or `video` skill, no other page of this one.
 
-| Reply | Its time | What the person sees | What they do |
+| Step | Its time | What the person sees | What they do |
 |---|---|---|---|
-| 1. Their moment | under a minute | The brief card, the key picture, then the look card | Keep or change the look |
-| 2. The film on one card | under 90 seconds | The story, its key picture, and a face for each lead | Lock it all, or say what to change |
-| 3. The film | a few minutes | The references, the storyboard, and the take card (a held video: that clip first) | Press Generate |
+| 1. Their moment and the film card | under 90 seconds | The brief card and the key picture (under a minute), then the story, the picture, a face for each lead, and the look | Lock it all, change the look, or say what to change |
+| 2. The film | a few minutes | The references, the storyboard, and the take card (a held video: that clip first) | Press Generate |
 
 No picture here names a model. What is still open says `resolution="1K"` (about ten seconds); what the person locked
 leaves it out. The opening has one key picture and at most one picture for each main character.
@@ -21,9 +20,9 @@ emotions, or angles as separate pictures; props, places, voices, music, or story
 subagent; library entries or sections ahead of the pictures; a look at a picture, or a repair of one, before the person
 sees it; a message that says what the next one will make.
 
-## Reply 1: their moment and the look
+## Their moment
 
-One message: the brief card, the key picture, the look card. Your first words are about their scene, never a limit.
+One message, with no stop before the film card: the brief card, the key picture, a face for each lead, and the card. Your first words are about their scene, never a limit.
 
 **What is trending comes first**, where the story is yours to make up and `treg_call` is among your tools: two reads in
 one message, with `media_route` where you have not called it yet, answered within about ten seconds.
@@ -71,8 +70,8 @@ opening. A limit is met by a choice of the story: a child who does not speak say
 }
 ```
 
-**The key picture** is the most dramatic moment of this story with its leads in it, at the film's frame, drawn in the
-look card's first style and kept as `@style` with the look line as its description. The look line is one sentence of the
+**The key picture** is the most dramatic moment of this story with its leads in it, at the film's frame, drawn in your
+recommended style (hyper-realistic when nothing suggests otherwise, the first on the picker) and kept as `@style` with the look line as its description. The look line is one sentence of the
 medium, the line, and the texture, said word for word in every picture and take; it names no light and no color, which
 the card's pick adds by itself. In 90 to 140 words before it: size, lens, and where the camera stands; foreground,
 middle, and background; who is in front of whom; the instant of the action; where the light comes from; what is moving;
@@ -91,33 +90,17 @@ generate_image(resolution="1K", aspect_ratio="9:16",
   save_to={"section": "Archive", "name": "Style", "tag": "@style", "description": "Hyper-realistic live action: true skin and wool, fine film grain, sharp where the eye goes."})
 ```
 
-**The look card** comes last: hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three to five more
-art styles that suit this story, three to six lights, and three to six palettes, your recommendation first in lights and
-palettes. Say in a line beside it that the picture is in the first style and another pick redraws it.
-
-```json
-{
-  "title": "How should The Keeper's Dog look?",
-  "components": {"type": "look_picker", "id": "look", "scene": "person",
-                 "styles": ["mf-hyperreal", "mf-3d", "mf-watercolor", "mf-oil", "mf-wool", "mf-anime"],
-                 "lights": ["lt-overcast-person", "lt-window-person", "lt-practicals-person", "lt-blue-hour-person"],
-                 "colors": ["cl-steel-person", "cl-natural-person", "cl-amber-person", "cl-faded-person"]},
-  "submit": "Use this look",
-  "waits": true
-}
-```
-
 **What the person brought** decides what is read rather than made:
 
 - **A script that says the story, the style, and the length** (the frame is theirs or 9:16), or "just make it": nothing
   is asked. It is the direct route: `media_route(..., direct=true)`, then one message with the key picture, the faces,
-  and the story on a card with no `submit`, and, once they land, all of reply 3 (its take card with `look=` their words
+  and the story on a card with no `submit`, and, once they land, all of the references and the film (its take card with `look=` their words
   for the style). Their lines stay theirs; a gap you fill is said as your suggestion.
-- **A style in words, the project's video style, or "you choose"**: no look card and no brief card. Reply 2 is the first
-  reply, since its card holds the story, and it makes the key picture first; a light or colors they left out are yours.
-- **A picture for the style**: neither card either. Its reading (medium, palette, light, line) is the look line, and the
+- **A style in words or the project's video style**: no picker and no brief card. The message makes the key picture
+  first, then the film card; a light or colors they left out are yours.
+- **A picture for the style**: no picker or brief card either. Its reading (medium, palette, light, line) is the look line, and the
   picture is `@style`: `library_upsert(section="Archive", name="Style", tag="@style", media_from="@their-picture",
-  status="approved", description="the look line")`. Then reply 2, its key picture saved as `@key`, made from `@style`.
+  status="approved", description="the look line")`. Then the film card, its key picture saved as `@key`, made from `@style`.
 - **A script or a story**: it is read, never invented over, and no trend is read for it; a stronger first shot is
   offered once, in a line.
 - **A famous character or star**: cast original ones and never ask. No prompt has their name, their film, or their
@@ -125,12 +108,11 @@ palettes. Say in a line beside it that the picture is in the first style and ano
 - **Themselves or someone they know**: ask whether that person agreed to be shown, once, on a card after the brief card
   that ends the reply; with a yes, their photograph joins `@style` in the `references` of their face.
 
-## Reply 2: the film on one card
+## The film card
 
-One message: one face for each lead and the card. The faces wait for the key picture and the card for all of them by
-themselves. Where the look picked is another than the key picture's, make the key picture again first in this message,
-saved to the same tag with the new look line. Where the person left light and colors to you, the message's first call
-fixes this story's own, `scene_look(action="fix", words="oven amber against deep night blue")`.
+In the same message, after the key picture: one face for each lead and the card. The faces wait for the key picture and
+the card for all of them by themselves. Where the person left light and colors to you, the message's first call fixes
+this story's own, `scene_look(action="fix", words="oven amber against deep night blue")`.
 
 **A face** is one portrait for each lead, someone with a line or in more than one part, kept as that character's own
 entry. In 60 to 90 words before the style sentence: age, build, skin, hair, eyes, brows, two unmistakable marks, the
@@ -153,8 +135,11 @@ generate_image(resolution="1K", aspect_ratio="3:4", references=["@style"], scene
 
 The dog's and Tomas's calls go beside them, like Edda's in their own words, kept as `@dog` and `@tomas`.
 
-**The card** is the message's last call: the story in its numbered lines, the key picture, and every face with a name
-and a line on who they are. `approves` names what its button locks.
+**The card** is the message's last call: the story in its numbered lines, the key picture, every face with a name and a
+line on who they are, and the look picker. The picker's first style is the key picture's, hyper-realistic
+(`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three to five more art styles that suit this story, three to six
+lights, and three to six palettes, your recommendation first in each. `approves` names what its button locks. Say in a
+line beside it that the picture is in the chosen style.
 
 ```json
 {
@@ -170,6 +155,10 @@ and a line on who they are. `approves` names what its button locks.
       {"src": "edda", "caption": "Edda, 61. Keeps the light, and says little."},
       {"src": "dog", "caption": "The dog. Wary, then hers."},
       {"src": "tomas", "caption": "Tomas, 45. The boatman, loud and kind."}]},
+    {"type": "look_picker", "id": "look", "scene": "person",
+     "styles": ["mf-hyperreal", "mf-3d", "mf-watercolor", "mf-oil", "mf-wool", "mf-anime"],
+     "lights": ["lt-overcast-person", "lt-window-person", "lt-practicals-person", "lt-blue-hour-person"],
+     "colors": ["cl-steel-person", "cl-natural-person", "cl-amber-person", "cl-faded-person"]},
     {"type": "field", "id": "change", "label": "Anything to change?", "lines": 2}]},
   "submit": "Lock it in",
   "waits": true,
@@ -184,12 +173,13 @@ same tag (the key picture is made again first only where it now shows somebody e
 that character alone, in Archive as `@edda-a`, `-b`, `-c`, differing in build, age, and hair, on a `pick` in place of
 that face (`"options": [{"value": "@edda-a", "label": "A", "image": "a"}, ...]`, `@edda` left out of `approves`); the
 one picked is kept with `library_upsert(section="Cast", name="Edda", tag="@edda", media_from="@edda-b",
-status="approved")`. **The style** ("warmer", "less outline") is `@style` again with the look line changed, and every
-face from it.
+status="approved")`. **The style** (another pick on the picker, or "warmer", "less outline") is `@style` again with the look line
+changed, and every face from it, before any sheet.
 
-## Reply 3: the references and the film
+## The references and the film
 
-The lock starts it, and no approval stops it until the take card. One message (casting.md has each recipe) with: a
+The lock starts it, and no approval stops it until the take card. Where another style was picked than the key
+picture's, make the key picture and the faces again in it first. One message (casting.md has each recipe) with: a
 character sheet for each lead; one picture of each place; any prop a hand holds close; the score, for a film of several
 takes alone; `cast.md`, voices in words; the film written out to read, a short line a shot with its seconds and dialogue
 (story.md); and the plan again:
@@ -233,7 +223,7 @@ where it would push out a sheet or a place (only a held clip animates it).
 Beside the art style, its light and its colors are fixed as the scene's look, which the tools send with every picture and
 take: do not restate them, or ask for a light that contradicts them.
 
-- **Fixed** by the pick on the look card; said in words or shown in a picture instead, or left to you: `scene_look(
+- **Fixed** by the pick on the film card; said in words or shown in a picture instead, or left to you: `scene_look(
   action="fix", words=..., palette=[...], like="@ref")`. **A later word changes only what it names** (`light=...`).
 - **A scene lit differently** has a look under its own name, `scene_look(action="fix", scene="rocks",
   light="lt-moonlight-place")`, and every picture and take names its `scene` from then on, `"film"` for the rest. For
@@ -244,7 +234,7 @@ take: do not restate them, or ask for a light that contradicts them.
 
 ## The same film by another road
 
-- **A later episode** keeps the show's `@style`, `cast.md`, cast, voices, and look line, with no look card: its film
+- **A later episode** keeps the show's `@style`, `cast.md`, cast, voices, and look line, with no picker: its film
   card holds the episode's story and a face only for someone new.
 - **Their own story in several styles**, only when they ask: three or four pictures of the telling moment at
   `resolution="1K"`, hyper-realistic first, alike but for the look line, as `@style-a` to `@style-d`, on a `pick`; the

@@ -13,9 +13,8 @@ import genui
 from generation import VIDEO_MODELS
 from media_edit import OPERATIONS
 import soundtrack
-import styles
 import video_look
-from media_route import LOOK_PICTURE, PROPERTIES, STYLE_TAG, WORKFLOWS, asks_look, candidates, look_first, resolve
+from media_route import FILM_LOOK, TAKE_LOOK, PROPERTIES, STYLE_TAG, WORKFLOWS, asks_look, candidates, look_first, resolve
 from test_api import ended, message, new_project, picture_entry, reply, say, studio, tool_results, use
 
 __all__ = ["studio"]
@@ -276,21 +275,22 @@ def test_a_production_is_developed_with_the_person_before_anything_is_rendered(i
 def test_the_development_check_keeps_the_chosen_style_as_a_tagged_picture_attached_to_the_faces():
     check = resolve("film", seconds=30)["check"]
     assert check.count(STYLE_TAG) >= 2 and "developed=true" in check
-    assert check.index("art style") < check.index("faces") < check.index("developed=true"), "the style is chosen first"
+    assert check.index("faces") < check.index("look picker") < check.index("developed=true"), "the style is chosen on the one card"
 
 
 def test_the_development_answer_sends_the_agent_to_the_skills_reference_before_anything_is_made():
     plan = resolve("film", seconds=30)
     check = plan["check"]
     assert plan["reference"] in check, "the check names the reference the route returns, so it cannot stand in for it"
-    assert check.index("Read") < check.index(plan["reference"]) < check.index("art style"), "reading comes first"
-    assert check.index("brief") < check.index("art style"), "the brief is agreed before any style is shown"
+    assert check.index("Read") < check.index(plan["reference"]) < check.index("look picker"), "reading comes first"
+    assert check.index("brief") < check.index("look picker"), "the brief comes before the card that locks"
 
 
 def test_the_story_its_picture_and_the_faces_are_locked_on_one_card_and_the_places_are_made_after_it():
     check = resolve("film", seconds=30)["check"]
-    locked = check.index("one card with the story, that picture, and the faces")
-    assert check.index("one picture of their story") < check.index("on the look card") < check.index("the leads' faces, one each") < locked < check.index("developed=true")
+    locked = check.index("one card with the story, that picture, the faces, and the look picker")
+    assert check.index("one picture of their story") < check.index("the leads' faces, one each") < locked < check.index("developed=true")
+    assert "look card" not in check, "no stop before the one card"
     assert "place" not in check and "options" not in check and "a time" not in check, "nothing else is asked before the take"
     developed = PROPERTIES["developed"]["description"]
     assert all(said in developed for said in ("locked the card", "story", "faces", "key picture", "art style"))
@@ -299,7 +299,7 @@ def test_the_story_its_picture_and_the_faces_are_locked_on_one_card_and_the_plac
     assert production.index("faces") < production.index("the places,") < production.index("storyboard") < production.index("nothing to approve")
     for intent in ("film", "commercial"):
         said = WORKFLOWS[intent]
-        assert said.index("look card") < said.index("faces on one card") < said.index("references") < said.index("storyboard") < said.index("takes")
+        assert said.index("the look on one card") < said.index("references") < said.index("storyboard") < said.index("takes")
 
 
 def test_a_film_with_two_places_plans_again_with_both_place_pictures_and_one_place_stays_a_bare_tag(studio):
@@ -348,16 +348,11 @@ def test_a_developed_or_direct_production_reaches_the_route_its_delivery_selects
     assert developed["media"] == brief.get("media", {})
 
 
-def test_a_plan_whose_look_is_open_leads_with_the_card_of_the_styles_its_video_takes():
-    clip = look_first(resolve("clip", seconds=8))
-    assert (clip["next"], clip["then"]) == ("show_ui", "generate_video") and "model" not in clip, "the person's own model makes it"
-    assert clip["first"]["show_ui"] == video_look.card()
-    assert look_first(resolve("clip", media={"cast": ["@mara"]}))["first"]["show_ui"]["components"]["scene"] == "person"
-
-    animation = look_first(resolve("animation"))
-    offer = animation["first"]["show_ui"]["components"]["styles"]
-    assert offer[0] == "mf-3d" and all(styles.by_id(one)["art"] != styles.REALISTIC for one in offer)
-    assert (animation["then"], animation["skill"]) == ("Skill", "animated-short") and "mf-hyperreal" not in animation["first"]["fit"]
+def test_a_plan_whose_look_is_open_says_where_it_is_chosen_and_adds_no_stop_but_for_a_drawn_video():
+    for intent in ("clip", "animation"):
+        plan = resolve(intent, seconds=8)
+        opened = look_first(plan)
+        assert opened == {**plan, "look": {"where": TAKE_LOOK}}, "its own next step stands: the take card carries the look"
 
     explainer = look_first(resolve("explainer"))
     asked = explainer["first"]["show_ui"]["components"]
@@ -366,16 +361,11 @@ def test_a_plan_whose_look_is_open_leads_with_the_card_of_the_styles_its_video_t
     assert (explainer["next"], explainer["then"], explainer["skill"]) == ("show_ui", "Skill", "motion")
 
     for intent, scene in (("film", "person"), ("commercial", "place")):
-        production = look_first(resolve(intent, seconds=60))
-        assert production["first"]["show_ui"] == video_look.card(scene)
-        assert "The brief goes before this card" in production["first"]["why"] and "brief" not in clip["first"]["why"]
-        assert (production["then"], production["skill"], production["route"]) == ("Skill", "cinematic", "development")
-
-
-def test_a_look_card_goes_out_under_a_picture_of_the_persons_moment_except_for_a_video_drawn_in_code():
-    for intent in ("clip", "animation", "film", "commercial"):
-        assert LOOK_PICTURE in look_first(resolve(intent))["first"]["why"], intent
-    assert LOOK_PICTURE not in look_first(resolve("explainer"))["first"]["why"]
+        plan = resolve(intent, seconds=60)
+        production = look_first(plan)
+        assert (production["next"], production["route"]) == (plan["next"], "development") and "first" not in production
+        assert production["look"] == {"where": FILM_LOOK, "picker": video_look.card(scene)["components"],
+                                      "fit": video_look.fitting()}
 
 
 @pytest.mark.parametrize(("brief", "asks"), [
@@ -398,8 +388,8 @@ def test_the_look_is_asked_first_of_every_new_video_and_of_nothing_else(brief, a
     assert asks_look(resolve(**brief)) is asks
 
 
-def test_the_catalog_says_a_clips_look_comes_first():
-    assert WORKFLOWS["clip"].startswith("Where no look is chosen, show one picture") and resolve("catalog")["workflows"]["clip"] == WORKFLOWS["clip"]
+def test_the_catalog_says_a_clips_look_is_on_its_take_card():
+    assert "the card carries the look" in WORKFLOWS["clip"] and resolve("catalog")["workflows"]["clip"] == WORKFLOWS["clip"]
 
 
 def test_a_plan_names_the_way_that_fits_it_and_answers_what_was_asked_beside_it():
@@ -414,10 +404,10 @@ def test_the_catalog_answers_a_link_it_does_not_know_plainly_with_the_closest_wa
     assert "not_ours" in answer and answer["closest"] and "workflows" not in answer
 
 
-def test_a_productions_look_is_picked_on_the_look_card_and_then_made_one_picture_of_its_story():
+def test_a_productions_look_is_picked_on_the_film_card_under_one_picture_of_its_story():
     check = resolve("film")["check"]
-    assert check.index("the brief") < check.index("one picture of their story in it") < check.index("on the look card"), "shown, then asked"
-    assert "or at once where they named the style" in check, "a style they brought is not asked for again"
+    assert check.index("the brief") < check.index("one picture of their story in it") < check.index("the look picker"), "shown, then asked"
+    assert "where they named the style, draw in it and leave the picker out" in check, "a style they brought is not asked for again"
 
 
 def test_a_camera_rehearsal_belongs_to_production_after_the_storyboard_and_only_on_request():

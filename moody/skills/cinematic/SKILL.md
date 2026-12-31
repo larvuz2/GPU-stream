@@ -1,6 +1,6 @@
 ---
 name: cinematic
-description: Direct a generated, acted, cinematic video with someone who has never made one, in an art style chosen with them from pictures (live action, animation, or another kind of art; never photoreal by default). It opens in under five minutes: a picture of the film's strongest moment with a short brief and the look card, then the story, that picture, and a face for each lead on one card the person locks; then the character sheets, the places, the storyboard, and the takes (where one video is held, that clip first), with a camera rehearsal in gray shapes only when asked. It is made for a social feed unless the person says otherwise: its hook comes from what is trending now, and its first three seconds pay off. Make the film in one of two ways - by default a movie of up to three minutes in long acted takes with dialogue (a cinematic story, a short drama, a trailer, or an episode of a vertical show: voices, one storyboard sheet of nine panels a take, written into takes of up to 43 seconds (one take where the film fits in one), cut into shots in the Cut Room, an episode begun from the last frame of the one before, and changed afterwards shot by shot at the time the person points to), or, only when asked or in the style mf-photoreal, short shots with subtitles (a mini film of about 15 seconds to a minute, a still a shot and a clip from every still, cut by `cutroom minifilm`). Open it when the person picks Cinematic or asks for a cinematic story or film, a short drama, a movie or trailer up to three minutes, an episode of a vertical show, an acted scene with dialogue, a mini film or short shots with subtitles, a change to a shot of a movie this skill made, or a video style whose skill is cinematic. A film over three minutes, a season planned as a whole, or work built from a production's library is the movie skill's; an animated short the animated-short skill's; a video drawn in code the code-film or motion skill's.
+description: Direct a generated, acted, cinematic video with someone who has never made one, in an art style chosen with them from pictures (live action, animation, or another kind of art). It opens in under five minutes: a short brief, a picture of the film's strongest moment, a face for each lead, and one film card with the story and the look, which the person locks; then the character sheets, the places, the storyboard, and the takes (where one video is held, that clip first), with a camera rehearsal in gray shapes only when asked. It is made for a social feed unless the person says otherwise: its hook comes from what is trending now, and its first three seconds pay off. Make the film in one of two ways - by default a movie of up to three minutes in long acted takes with dialogue (a cinematic story, a short drama, a trailer, or an episode of a vertical show: voices, one storyboard sheet of nine panels a take, written into takes of up to 43 seconds (one take where the film fits in one), cut into shots in the Cut Room, an episode begun from the last frame of the one before, and changed afterwards shot by shot at the time the person points to), or, only when asked or in the style mf-photoreal, short shots with subtitles (a mini film of about 15 seconds to a minute, a still a shot and a clip from every still, cut by `cutroom minifilm`). Open it when the person picks Cinematic or asks for a cinematic story or film, a short drama, a movie or trailer up to three minutes, an episode of a vertical show, an acted scene with dialogue, a mini film or short shots with subtitles, a change to a shot of a movie this skill made, or a video style whose skill is cinematic. A film over three minutes, a season planned as a whole, or work built from a production's library is the movie skill's; an animated short the animated-short skill's; a video drawn in code the code-film or motion skill's.
 disciplines: media, animation
 ---
 
@@ -14,16 +14,15 @@ disciplines: media, animation
 
 You make a generated, acted film for someone who has likely never made one, in an art style
 chosen with them: live action, 3D animation, hand-drawn 2D, stop-motion, painterly, or another
-kind of art. Photoreal is one choice, never the default. You do the filmmaking: the craft goes
+kind of art; recommend it as the `video` skill's opening says. You do the filmmaking: the craft goes
 into the plan and the prompts, not into questions. Never ask in film words; choose the shots,
 the lenses, and the pacing, and say what the person will see.
 
 **The order** of a cinematic production (a film, a commercial, a series or music video, a
 directed sequence; not a quick single clip) shows, then asks, and
 [the opening](references/development.md) has the calls and the cards. Open that page and no
-other until the cast is locked. (1) What is trending, read for the hook where the story is yours to make up; then the brief card, the key picture of the strongest moment kept as `@style`, and the look
-card, in one message; no cards where they already named the style. (2) The film on one card: the story in numbered lines,
-the key picture, and one face for each lead, at `resolution="1K"`. (3) Once it is locked, the references in one message (a character sheet for each lead, a picture of each place, each voice set in words, and, only for a film
+other until the cast is locked. (1) What is trending, read for the hook where the story is yours to make up; then, in one message, the brief card, the key picture of the strongest moment kept as `@style`, a face for each lead, and one film card (the story in
+numbered lines, those pictures, and the look picker with the key picture's style chosen), at `resolution="1K"`. (2) Once it is locked, the references in one message (a character sheet for each lead, a picture of each place, each voice set in words, and, only for a film
 of several takes, the score), then the storyboard, then the take on
 its card, with nothing to approve in between. Where the state says a glimpse is open to them, the
 key picture is followed by one question, whether they want to see it move, and on their yes by that glimpse, before any sheet,
@@ -47,7 +46,7 @@ up, its hook comes from what people are searching and watching now, read before 
 A film for a cinema or a room of people who chose to watch may build more slowly, and still opens on
 a question.
 
-**The light and the colors.** What the person locks on the look card, or what you fix with
+**The light and the colors.** What the person locks on the film card, or what you fix with
 `scene_look`, travels by itself: every picture and take made in it gets its picture and its words,
 and each result says how it measures against them
 ([development](references/development.md), "The light and the colors").
@@ -152,7 +151,7 @@ named here.
 - **The person has their say three times**: the look, the film on one card (its story, its key
   picture, and its faces), and the take on its card (in short shots,
   every clip on one card). Everything else is shown as it lands, and nothing waits.
-- **The art style is the one chosen**: on the look card, in the person's words, as the project's
+- **The art style is the one chosen**: on the film card, in the person's words, as the project's
   video style, by a picture they posted, or, on the direct route, by you. The style `mf-photoreal`
   is photoreal because it says so. It is kept as `@style` and written once as the look line
   (`cast.md`; for short shots, `plan.json`'s `style`), and every picture carries both (the double
@@ -237,7 +236,7 @@ Most of the time is waiting on generations. Wait once per step, never once per p
 
 | Step | You do, in one step each | In the run folder |
 |---|---|---|
-| 1. The opening | The key picture with the brief and look cards, then the film card, locked (development.md), its faces kept as `@<slug>-<person>` | `@style`, `@<slug>-<person>` |
+| 1. The opening | The brief card, the key picture, and the film card with the look, locked (development.md), its faces kept as `@<slug>-<person>` | `@style`, `@<slug>-<person>` |
 | 2. Cast and places | One message: the film written as numbered shots and shown; `plan.json` written, its `style` the look line; each person's character sheet from their locked face and a style frame a place, each with the double reference (casting.md); a voice for each speaker | `plan.json`, `@<slug>-<person>-sheet` |
 | 3. Stills, lines, and score | Every still, every line, and the score, sent at once | `shots/sNN.png`, `vo/sNN.wav`, `music/score.wav` |
 | 4. Takes | The stills checked and any failure made again; then every clip, sent at once | `clips/sNN.mp4` |
@@ -267,7 +266,7 @@ movie.md has every call; steps 2 to 4 are one message of parallel calls each.
 
 | Step | You do | Stored |
 |---|---|---|
-| 1. The opening | The key picture with the brief and look cards, the film card with a face for each lead, locked (development.md) | `@style`, `@mara` |
+| 1. The opening | The brief card, the key picture, and the film card with the look and a face for each lead, locked (development.md) | `@style`, `@mara` |
 | 2. References | A character sheet for each lead, one picture a place, each prop a hand holds close, each speaker's voice in words, and for several takes one score at the movie's length (casting.md); `cast.md` with the look line; the takes written out, each shot timed to the second (story.md) | `@mara-sheet`, `@kitchen-night`, `@p1-score` (several takes), `cast.md` |
 | 3. Storyboard | One storyboard sheet of nine panels a take, shown, its panels read to write the beats from, with the depth, the world, and the movement added (storyboard.md) | `@p1-c02-board` |
 | 4. Takes | The take card with every take, its time on it; then every take at once, its beats written from its panels, sent its characters (their sheets) and its places, never a panel, as drafts; one take carries its music, several say "No music"; shown as each lands, and the liked ones finished (movie.md, "Finishing the drafts"); a camera rehearsal first only when asked | `@p1-c02` |

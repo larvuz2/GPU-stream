@@ -190,10 +190,10 @@
         "anima esta foto"
       ],
       "steps": [
-        "Pick the look on the look card if none is chosen",
+        "Recommend a look if none is chosen; the take card shows it",
         "Write the take with its beats, light, and sound",
         "Show the take card; the person presses Generate",
-        "Another look later is the same take with another style's line"
+        "Another look picked on the card means writing the take again in it"
       ],
       "skill": "video",
       "tools": [

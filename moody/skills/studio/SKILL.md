@@ -83,8 +83,8 @@ Every skill that makes video holds to these, whatever its own steps say.
 
 A new cinematic production starts with the `cinematic` skill's
 [opening](../cinematic/references/development.md), which holds all it needs, so nothing else is read
-for it: the brief, the key picture, and the look card, then the story, its key picture, and a face for each lead on one
-card the person locks, in under five minutes; then the references,
+for it: the brief, the key picture, and one film card with the story, a face for each lead, and the look, which the
+person locks, in under five minutes; then the references,
 the storyboard, and the take on its card, with nothing to approve in between (where the state says a glimpse is
 open to them, the key picture is offered moving first). A camera rehearsal is made only when the person asks
 for one, after the storyboard.
@@ -102,19 +102,16 @@ for one, after the storyboard.
   as the script, the numbered shots with their lines, or the beat table. Showing does not mean
   waiting to start work. A line changed later is shown again before it is voiced.
 - **A video of about a minute or less is made whole from the ask.** On the direct route, at most
-  one question comes before it is made: its look, where no style is chosen yet and the person did not say to just
-  go. It is asked on the look card, in any project and for a single clip too, with one picture of their strongest moment
-  shown beside it (in the card's first style; a drawn video has none), before a library entry or a take: a `look_picker` of art styles, lights, and colors for filmed or
-  animated scenes, hyper-realistic and 3D animated first, or a `style_picker` of drawn styles for an
-  explainer (the `video` skill's "Which looks the card offers"). Length, frame, and audience are decided from the ask and stated in a line, not
-  asked. One voice and one score, chosen by you and said in a line: no candidates made only to
+  no question comes before the take or film card: the look is on it, chosen as the `video` skill's opening says, and
+  only an explainer drawn in code, with no style yet, asks it on a `style_picker` first. No video is generated before
+  Generate. Length, frame, and audience are decided from the ask and stated in a line, not asked. One voice and one score, chosen by you and said in a line: no candidates made only to
   offer a choice. The one exception is the narrator of a designed video, while the account has
   no voice of its own: one question whose first option is "Use your own voice"
-  ([own-voice.md](references/own-voice.md) has when it is asked and the whole flow). No permission is asked to assemble it and none to render it: the finished
+  ([own-voice.md](references/own-voice.md) has when it is asked and the whole flow). Once the video is generated, no permission is asked to assemble it and none to render it: the finished
   video is delivered, and the changes (another voice, another score, a line, a shot) are
   offered then, in one line, never as a question. A skill's checkpoints (voices by ear, a glimpse before the full
   render) are for longer work or for a person who asks to choose. A directly generated acted
-  movie of up to three minutes has the cinematic skill's three: the look, the film card, the take. Take later
+  movie of up to three minutes has the cinematic skill's two: the film card, then the take card. Take later
   changes at the time on the timeline the person points to.
 
 ## Doing what the person asks
@@ -763,7 +760,7 @@ made from a render or a drawing of what they are designing. In short:
   generating anything. Distinguish the editable source, identity, product, first and last
   frame, motion guide, voice and soundtrack. Use `media_edit` for supported specialist edits.
   One requested result needs only the smallest faithful operation. A route that
-  returns `development` starts the `cinematic` skill's opening: the brief, the key picture, and the look card. A route
+  returns `development` starts the `cinematic` skill's opening: the brief, the key picture, and the film card with the look. A route
   that returns `cinematic_guide`, which comes only when the person asked for a camera
   rehearsal, starts it; its handoff after approval prepares the inputs of the takes.
 - A literal `approve @tag` or `reject @tag take 2` about a saved generation is a

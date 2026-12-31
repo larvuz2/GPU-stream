@@ -35,7 +35,7 @@ scene or short film of 4 to 30 seconds (longer in parts). Say which way you take
 
 ## The collaboration loop
 
-Decide and show; ask little. The person sees four things, in this order: the **look card** (once),
+Decide and show; ask little. The person sees four things, in this order: the **look** (on the take card),
 the **gray draft** playing, the **take card**, and the **film**. Keep the work in `update_plan`
 (draft, style, look, sheets, take, check), one item `active`. Always stop at the draft and at the
 take card; change what they say and show it again.

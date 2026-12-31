@@ -8615,6 +8615,10 @@ class Sessions:
         locked, card = self.locked_card(project, ui) if ui is not None else (None, {})
         kind = self.chosen_kind(project, card, locked["value"]) if locked else None
         style = self.chosen_style(card, locked["value"]) if locked else None
+        # A look picked on a take card is the project's from then on, as a style card's pick is; one in their own words
+        # takes the place of the project's style, and the take card's answer keeps it
+        picked_look = takes.read_look(locked["value"].get("look")) if locked and card.get("kind") == takes.CARD_KIND else None
+        style = picked_look.get("id", style) if picked_look else style
         sent = self.store.rpc(
             "moody_send_message",
             p_project=project["id"],
@@ -8634,7 +8638,7 @@ class Sessions:
         if kind is not None:
             # After the turn is the project's and before its job reads the project: the turn begins knowing its kind
             self.set_kind(project, kind)
-        if style is not None:
+        if style is not None or (picked_look and "own" in picked_look):
             # As for the kind: the turn the pick starts reads the project with its style
             self.store.update("projects", {"video_style": style, "updated_at": now()}, id=f"eq.{project['id']}")
         if locked:

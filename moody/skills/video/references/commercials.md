@@ -22,17 +22,18 @@ or less that tells a story is written to the beat map in the `storytelling` skil
 the product arriving as the turn by the halfway point.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
-is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise show, then ask, in one message: one
-line, one picture of their strongest moment in the card's first style (`generate_image`,
-`resolution="1K"`), and the look card, a `look_picker` (the `cards` skill has its fields). That
-is the one question, no video is made before the pick, and another pick redraws the picture. It
-offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three
-to five more, with lights and colors, that suit the product, with `"scene": "place"`. An ad
-drawn in code offers drawn styles from `video_styles` on a `style_picker` instead. An ad with a
-story of its own shows its brief first, on a card to read, in place of the line (the
-`cinematic` skill's opening). Length, frame, platform, and audience are decided from the ask
-and said, never asked.
+is its look, material they brought, or "just make it"), there is no
+picker: say in one line what
+you are making and start, with the words shown. Otherwise the look is chosen on the film card and
+nowhere else: one message with one line (a told story's brief card stands in for it), one picture
+of their strongest moment in the style you recommend (`generate_image`, `resolution="1K"`), a
+face for each lead, and the card with a `look_picker` on it (the `cards` skill has its fields).
+No video is made before it is locked, and another pick redraws the picture and faces. It offers
+art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three to five
+more, with lights and colors, that suit the product, with `"scene": "place"`. An ad drawn in code
+offers drawn styles from `video_styles` on a `style_picker` instead. An ad with a story of its
+own shows its brief first, on a card to read, in place of the line (the `cinematic` skill's
+opening).Length, frame, platform, and audience are decided from the ask and said, never asked.
 
 A campaign with a brand library, many placements, or the product rebuilt in its every view is
 longer work, the `movie` skill's, and learns the rest in the order below.
@@ -89,7 +90,7 @@ longer work, the `movie` skill's, and learns the rest in the order below.
    the product as the turn, the proof, the brand and the call to action). Ask which to make.
    An idea or a script the person brought is theirs: make it as they have it, and offer the
    steps only as suggestions.
-6. **The look**, on the look card, unless the opening settled it; then the ad on one card, as the
+6. **The look**, on the ad's card, unless the opening settled it; the ad on one card, as the
    `cinematic` skill's [opening](../../cinematic/references/development.md) has it: its script in
    numbered lines, one key picture with the product in it, made from the product's own photo, and a
    face for each person in it.

@@ -1340,12 +1340,16 @@ def sendable_as_shown(catalog: UiCatalog, data: dict[str, Any]) -> bool:
     required input is empty (`missing` in `moody/web/src/studio/ui/answer.ts`),
     required by the node's own `required` or else the catalog's default for
     it, so every required input in the tree has to start with a value that is
-    not empty. Conditions (`when`) are not followed: an input a condition
+    not empty. A card that asks a look (`STYLE_PICKER`, `LOOK_PICKER`) is never
+    sendable so: how a video looks is the person's to choose, never a countdown's.
+    Conditions (`when`) are not followed: an input a condition
     hides counts as if shown, which can only withhold a card that would have
     been sendable, never pass one that would not. An input the catalog marks
     `starts_picked` opens with a choice made, so it is never empty.
     """
     if data.get("kind") != KINDS[0] or not data.get("submit") or data.get("instant"):
+        return False
+    if any(node.get("type") in (STYLE_PICKER, LOOK_PICKER) for node in nodes_of(data.get("spec"))):
         return False
     components = catalog.components
 
