@@ -1256,6 +1256,11 @@ class TurnLoop(BaseTurn):
         )
         if taken:
             await self.took(taken)
+        # What the program did on its own side that Moody's loop does in its code, counted the same
+        if isinstance(message, SystemMessage) and message.subtype == "api_retry":
+            self.turn.netted("retry")
+        if isinstance(message, SystemMessage) and message.subtype in ("model_fallback", "model_refusal_fallback"):
+            self.turn.netted("fallback")
         if isinstance(message, StreamEvent):
             self.meter(message)
             if message.parent_tool_use_id is None and message.event.get("type") == "message_start":
@@ -1731,7 +1736,9 @@ class TurnLoop(BaseTurn):
         if not self.nudged and not given.get("stop_hook_active"):
             self.nudged = True
             engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
-            notes += [engines_note(engines)] if engines else []
+            if engines:
+                self.turn.netted("engines_note")
+                notes.append(engines_note(engines))
         return {"decision": "block", "reason": "\n\n".join(notes)} if notes else {}
 
     async def permit(

@@ -538,6 +538,10 @@ class Turn:
         self.story_owed: set[str] = set()
         self.words_done = False
         self.holding = threading.Lock()
+        # How often each safety net fired (`turn` module's docblock), for the turn's `usage`, under a lock of its own
+        # since calls run on several threads at once
+        self.nets: dict[str, int] = {}
+        self.nets_lock = threading.Lock()
         # The conversation `words_first` last read, with the count of `said` it was read at, and whether a story was
         # found in it and the project's look found settled (`Agent.look_unsettled`), each kept for the turn once found
         self.heard: tuple[int, list[str]] | None = None
@@ -994,6 +998,11 @@ class Turn:
                 self.holds.pop(reference, None)
         for reference in held:
             self.sessions.perk_release(reference)
+
+    def netted(self, net: str) -> None:
+        """Count one firing of a safety net, which the turn's `usage` reports (`turn` module's docblock)."""
+        with self.nets_lock:
+            self.nets[net] = self.nets.get(net, 0) + 1
 
     def unseen_work(self, seconds: float | None) -> None:
         """Count seconds of work in a machine engine the person has seen no picture of, or, given none, start again.

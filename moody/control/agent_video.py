@@ -717,6 +717,7 @@ class VideoTools:
             if refused:
                 raise Refused(409, refused)
             if approved.scene and (in_look is None or in_look.key() != approved.look_key):
+                turn.netted("look_hold")
                 raise Refused(409, LOOK_CHANGED.format(take=take, scene=approved.scene))
             # What the card lists with another under one tag: the second frame of a look the take sends
             listed = not approved.film and any(tag.startswith(looks.TAG) for tag in approved.tags())

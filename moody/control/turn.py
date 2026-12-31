@@ -103,6 +103,15 @@ ended the same way and the agent is told to act (`ACT_NOTE`); after the
 second such reply the turn goes on at a lower effort and none is ended for
 it again, so a turn is never lost to this.
 
+The safety nets that step in on a turn are counted, so the operator can tell
+from the log which of them still earn their place: the turn's `usage` carries
+`nets`, each name that fired with how often, and nothing where none did. They
+are `think_cut`, `quiet_note`, and `picture_note`; `answer_first`, once for the
+messages whose calls it held; `hand_back`, each note that set a refusal right;
+`unheard_note`, `mute_note`, `bare_note`, and `engines_note`, said as a turn
+ends; the calls refused and counted in `agent.NET_OF_REFUSAL`; `retry`, a model
+request made again, and `fallback`, a reply taken from another model.
+
 While the model writes a call's input, which can be a whole file and takes
 minutes, nothing else is shown, so `Blocks` says in a passing `thinking` event
 (`writing`) how much is written, at most once in `WRITING_SECONDS`.
@@ -1058,6 +1067,8 @@ class BaseTurn:
         self.flights: dict[str | None, Flight] = {}
         self.capped = False
         self.think_cuts = 0
+        # Whether a reply of the agent's was just ended for thinking, so the step it is told to act in carries no quiet note
+        self.cut_to_act = False
 
     # What a turn spends and how long it thinks, held while a reply is written (the module's docblock)
 
@@ -1106,6 +1117,8 @@ class BaseTurn:
         for who, flight in flights:
             if self.think_cuts < THINK_CUTS and not flight.why and self.can_redirect(who) and self.overlong(flight, now):
                 self.think_cuts += 1
+                self.cut_to_act = self.cut_to_act or who is None
+                self.turn.netted("think_cut")
                 flight.stop("think")
 
     def can_redirect(self, agent_id: str | None) -> bool:
@@ -1125,17 +1138,22 @@ class BaseTurn:
         `picture_reminders` times a turn (`controls.DIALS`). A note is added after the results
         it follows, never in place of anything, so the conversation stays a
         prefix of the next request. `step` is the number of the agent's
-        request whose results these are.
+        request whose results these are. The step after a reply was ended for
+        thinking carries no quiet note, which would ask for words where the
+        agent was just told to act; the note comes a step later.
         """
         notes = []
         dial = self.turn.dial
-        if self.quiet >= dial("quiet_steps") and self.reminded < dial("quiet_reminders"):
+        acting, self.cut_to_act = self.cut_to_act, False
+        if not acting and self.quiet >= dial("quiet_steps") and self.reminded < dial("quiet_reminders"):
             self.quiet = 0
             self.reminded += 1
+            self.turn.netted("quiet_note")
             notes.append(QUIET_NOTE)
         if self.turn.unseen >= dial("picture_seconds") and self.pictured < dial("picture_reminders"):
             self.turn.unseen_work(None)
             self.pictured += 1
+            self.turn.netted("picture_note")
             notes.append(PICTURE_NOTE)
         notes += await self.owed(ending=False, step=step)
         return " ".join(notes) or None
@@ -1156,13 +1174,17 @@ class BaseTurn:
         """
         correction = await self.correction(step)
         due = {
-            UNHEARD_NOTE: ending and self.turn.unheard,
-            MUTE_NOTE: ending and self.turn.mute,
-            BARE_NOTE: ending and correction is None and bare_no("\n".join(self.closing)),
+            "unheard_note": (UNHEARD_NOTE, ending and self.turn.unheard),
+            "mute_note": (MUTE_NOTE, ending and self.turn.mute),
+            "bare_note": (BARE_NOTE, ending and correction is None and bare_no("\n".join(self.closing))),
         }
         self.closing = [] if ending else self.closing
-        notes = [note for note, is_due in due.items() if is_due and note not in self.corrected]
-        self.corrected.update(notes)
+        notes = []
+        for net, (note, is_due) in due.items():
+            if is_due and note not in self.corrected:
+                self.corrected.add(note)
+                self.turn.netted(net)
+                notes.append(note)
         return [correction, *notes] if correction is not None else notes
 
     async def correction(self, step: int) -> str | None:
@@ -1189,6 +1211,7 @@ class BaseTurn:
                 note = await self.piece() if self.set_right == 3 else None
             if note is not None:
                 self.told = (step, note)
+                self.turn.netted("hand_back")
             return note
 
     async def piece(self) -> str | None:
@@ -1477,6 +1500,7 @@ class BaseTurn:
             return None
         if self.held is None:
             self.held = step
+            self.turn.netted("answer_first")
         if step != self.held:
             self.unanswered = False
             return None
@@ -1722,7 +1746,8 @@ class BaseTurn:
         OpenAI bills to them; the page tells the two apart by `model`. Any
         other turn is charged its cost here, once under the turn's id
         (`agent.Turn.charged`), and `credits` says what it was charged; a
-        turn that cost nothing has none.
+        turn that cost nothing has none. `nets` counts the safety nets that
+        fired (the module's docblock), and is there only where one did.
         """
         if problem:
             await self.emit("error", await self.about_the_work(problem))
@@ -1745,5 +1770,6 @@ class BaseTurn:
                 **self.waited(),
                 **({"own_key": True} if self.own_key else {}),
                 **({"credits": credits} if credits is not None else {}),
+                **({"nets": dict(self.turn.nets)} if self.turn.nets else {}),
             },
         )

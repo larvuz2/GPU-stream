@@ -186,7 +186,7 @@ from treg import Treg
 from turn import BUILT_INS, CREDITS_STOPPED, STOPPED, Job, Subagent, Unmarked
 import video_look
 from agent_ads import AdsTools
-from agent_base import Result, Turn, TurnStopped, log, media_kind, noted, project_folder, readable_size
+from agent_base import SILENCE_HELD, TAKE_FIRST, Result, Turn, TurnStopped, log, media_kind, noted, project_folder, readable_size
 from agent_browser import BrowserTools
 from agent_editing import EditingTools
 from agent_engines import EngineTools
@@ -202,8 +202,8 @@ from agent_services import ServiceTools
 from agent_shaders import ShaderTools
 from agent_tools import ADS_PLATFORMS, MEMORY_TOOLS, OUTSIDE_TOOLS, SPECS, TOOLS, misasked, offered_tools, spec_of, withheld, withheld_tools
 from agent_unreal import UNREAL_TEMPLATES_KIND, UNREAL_TEMPLATE_FIELD, UnrealTools
-from agent_video import VideoTools
-from gates import ALWAYS, APPROVAL_ASK, BUILDING, FREE_VIDEO_TOOLS, TIME_STOPPED, TITLED, Gates, moment_of, strings_of
+from agent_video import DETAIL_HELD, VideoTools
+from gates import ALWAYS, APPROVAL_ASK, BUILDING, CHANGES_HELD, FILE_HELD, FREE_VIDEO_TOOLS, LOOK_HELD, TIME_STOPPED, TITLED, UNANSWERED, UNSHOWN_REFERENT, WORDS_HELD, Gates, moment_of, strings_of
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Sequence
@@ -392,6 +392,28 @@ OUR_FAULT = "This step failed on our side"
 LOOK_ON_A_PERSON = '"scene": "person"'
 # The tools whose calls pay a provider for pictures, video, or sound, which `words_first` looks at
 GENERATING = frozenset({"generate_image", "generate_video", "generate_audio"})
+
+
+# The refusals that are safety nets, counted on the turn (`turn` module's docblock): by the summary a refusal leaves in
+# the log, and, for those told in their message alone, by how that message begins
+NET_OF_REFUSAL = {
+    WORDS_HELD: "words_first",
+    LOOK_HELD: "look_hold",
+    SILENCE_HELD: "silence_hold",
+    DETAIL_HELD: "detail_hold",
+    CHANGES_HELD: "ask_in_a_line",
+    FILE_HELD: "ask_in_a_line",
+    TAKE_FIRST: "take_hold",
+    free.ASK_FIRST: "take_hold",
+    UNANSWERED: "ask_unanswered",
+    UNSHOWN_REFERENT: "ask_unshown",
+}
+
+
+def net_of(refused: Refused) -> str | None:
+    """The safety net a refused call is counted as, or nothing where the refusal is no net's."""
+    said = (refused.summary, refused.message)
+    return next((net for mark, net in NET_OF_REFUSAL.items() if any(text.startswith(mark) for text in said)), None)
 
 
 def check_activities(catalog: Catalog) -> None:
@@ -1939,6 +1961,8 @@ class Agent(
                 elif on_machine(arguments):
                     turn.unseen_work(time.monotonic() - began)
             except Refused as refused:
+                if net := net_of(refused):
+                    turn.netted(net)
                 result = Result(self.limited(turn, refused), refused.summary, ok=False)
             except Unmarked as unmarked:
                 result = Result(str(unmarked), str(unmarked), ok=False)

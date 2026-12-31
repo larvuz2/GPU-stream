@@ -2448,7 +2448,8 @@ game             GameManifest               a Three.js game changed (`game_chara
                                             shape
 usage            {input_tokens, uncached_tokens, cache_read_tokens, cache_write_tokens, output_tokens,
                  cost_usd, seconds, agents, credits?, start_seconds?, first_event_seconds?,
-                 first_text_seconds?}       once per turn, before turn_end. `input_tokens`
+                 first_text_seconds?, nets?}
+                                            once per turn, before turn_end. `input_tokens`
                                             is the sum of the three kinds of input (read from the
                                             cache, written to it, and neither), which are priced far
                                             apart; `agents` the subagents the turn started; `credits`
@@ -2461,6 +2462,8 @@ usage            {input_tokens, uncached_tokens, cache_read_tokens, cache_write_
                                             start, and the model's first token), and until the agent's
                                             first words were on the log (`first_text_seconds`); each
                                             absent where it did not happen
+                                            `nets` is {name: count} of the safety nets that fired
+                                            (`control/turn.py`), there only where one did
 ```
 
 ## Contract: the agent on Moody's own loop
