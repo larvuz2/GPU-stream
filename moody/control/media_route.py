@@ -29,7 +29,8 @@ lead, one picture of the story in the recommended look, kept in the library as
 all made at 1K, on the person's image model, in one message and locked
 together. Production then makes everything
 else from what was locked, with nothing to approve until the take: the
-character sheets, the places, the props, the voices, and the storyboard, each
+character sheets, the places, the props, the voices, and, for a film of
+several takes, a storyboard each, every
 picture with the style picture attached and its look said in the prompt. Until
 the brief says `developed`, a production routes to `development`, whose answer
 sends the agent to the cinematic skill's reference for those replies rather
@@ -76,8 +77,8 @@ WORKFLOWS = {
     "resume": "Check kept files and the previous job state. Rejoin pending work before attempting a new take.",
     "image": "Generate one image or reference-based variation.",
     "clip": ("Show one take on its card and generate the approved one, preserving the exact anchors and reference "
-             "roles; the card carries the look. For one clip read only the video skill's references/one-clip.md. Rehearse "
-             "the camera only on request."),
+             "roles; the card carries the look. The plan carries the clip's recipe: open no guide for it. Rehearse the "
+             "camera only on request."),
     "speech": "Speak only the displayed words in the authorized voice.",
     "sound": "Make a sound effect.",
     "music": "Make a score or song.",
@@ -87,9 +88,10 @@ WORKFLOWS = {
     "variants": "Keep one approved body and build only the requested hooks with cutroom variants.",
     "commercial": ("Resolve the product, approved claims, presenter, and placement. Lock the story, the key picture, the "
                    "faces, and the look on one card, then make the references, the "
-                   "storyboard, and the takes (a held video: that clip first). Rehearse the camera only on request."),
+                   "storyboards of a film of several takes, and the takes (a held video: that clip first). Rehearse the camera "
+                   "only on request."),
     "film": ("Lock the story, the key picture, the faces, and the look on one card, then "
-             "make the references, the storyboard, and the takes (where one short clip with sound is held for them, that clip "
+             "make the references, the storyboards of a film of several takes, and the takes (where one short clip with sound is held for them, that clip "
              "first). Choose finals by dialogue, runtime, and geometry. Rehearse the camera only on request."),
     "series": "Build a production library for an episode, series or multi-placement campaign.",
     "music_video": "Build shots to the supplied track and cut on its timing.",

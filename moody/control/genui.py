@@ -1526,27 +1526,17 @@ def card(
 
 
 DESCRIPTION = (
-    "Answer with an interactive card: something the person sees, plays with, and locks in, where "
-    "prose or a list of options would make them imagine it. Give `components`, a tree of the catalog's components "
-    "(which covers most cards with no code), or `html`, a document of your own run in a sandboxed frame (for what the "
-    "catalog cannot express). With `submit`, the card has a lock-in button of that label, and pressing it sends the "
-    "card's values back to you as the person's next message; `waits: true` also ends your turn until they do. For "
-    "one choice among a few, `instant: true` in place of `submit` makes the choice itself lock the card: one click "
-    "and it is sent. To let the person choose how a generated video looks, show a `look_picker`: a style, a light, and a "
-    "palette as pictures, with yours already picked; with only the tab in question, it also answers talk of light, color, "
-    "or cinematography. For a video drawn in code, show a `style_picker` of drawn styles (video_styles ids): each plays "
-    "its example, and the rest of the set is behind its tabs. On either they may bring their own style. For other "
-    "options judged by eye, show a `pick` of picture tiles. Music you made is a `track`: its mix, its parts, and the files to take away. `approves` "
-    "lists the library tags its lock-in approves, unless the person wrote a change in a text field. Starting values are your "
-    "recommendation: a card with no `approves` whose lock-in would send as it stands locks in with them after a minute "
-    "unless the person touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
-    "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."
+    "Answer with an interactive card: something the person sees, plays with, and locks in. Give `components` (covers most "
+    "cards) or `html` for what they cannot express. `submit` adds a lock-in button that sends the card's values back as the "
+    "person's next message; `waits: true` also ends your turn; `instant: true` in place of `submit` locks on one choice. A "
+    "video's look is a `look_picker` (a drawn video's a `style_picker`), other choices by eye a `pick` of picture tiles, "
+    "music a `track`. `approves` lists the library tags its lock-in approves, unless they wrote a change. Start inputs on "
+    "your recommendation: a card with no `approves` that could send as it stands locks in after a minute untouched. A "
+    "delivery card has no input and no `submit`: never to ask what next."
 )
 HTML_REFERENCE = (
-    "The card's document or a fragment, style and script inline, in a sandboxed frame with no network, storage, or "
-    "page access. It has `window.moody`: state, locked, media.<name>, `await moody.load(name)`, "
-    "`moody.setState(value)` on every change, and `moody.submit(value)` to lock in at once; values are JSON. Style it with --moody-bg, -surface, -line, -fg, -muted, "
-    "-lime (theirs), -lavender (yours), -font, -mono. The `cards` skill's Custom HTML says the rest."
+    "A document or fragment, style and script inline, in a sandboxed frame with no network or storage, with "
+    "`window.moody.state`, `.locked`, `.media.<name>`, `moody.load`, `moody.setState`, and `moody.submit`. The `cards` skill's Custom HTML has it."
 )
 
 
