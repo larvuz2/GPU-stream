@@ -780,7 +780,7 @@ def in_art_look(take: Take, style_id: str, offers: Sequence[Mapping[str, Any]] =
         if other["id"] != style["id"] and styles.is_art(other):
             paragraph = paragraph.replace(other["look"], "")
     if style["look"] not in paragraph:
-        paragraph = f"{style['look']} {paragraph}"
+        paragraph = f"{style['look'].rstrip('.')}. {paragraph}"
     paragraph = " ".join(paragraph.split()) or STANDING_DEFAULTS["look"]
     made = replace(take, standing=tuple((key, paragraph if key == "look" else said) for key, said in take.standing))
     _check_prompt(made, f"Take {take.take_id}", offer_of(take.model, offers))
