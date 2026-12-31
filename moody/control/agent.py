@@ -2133,6 +2133,16 @@ def picked_style_line(title: str, answer: dict[str, Any] | None) -> str | None:
     )
 
 
+def public_words(link: str | None) -> dict[str, str]:
+    """What a publish of a page adds to its answer where the page is public at `link`, and nothing where it is private."""
+    if link is None:
+        return {}
+    return {
+        "public_link": link,
+        "public": "This page is public: anyone with this link sees this version from now on. Tell the person so, with the link.",
+    }
+
+
 def artifact_description(catalog: genui.UiCatalog) -> str:
     """What the model is told of `artifact`: when to publish one, how it is given and kept, and what its page may do.
 
@@ -2153,8 +2163,9 @@ def artifact_description(catalog: genui.UiCatalog) -> str:
         "out again. A page that draws, moves, or is worked on in steps is a file on your workspace: see it before the "
         "person does with `cutroom look FILE` there (a laptop and a phone side by side, --click for what opens, and its "
         "errors), look at that picture with preview, and publish the file by path. It is kept in the library under Artifacts, tagged @ and its name: library_list lists them, and "
-        "library_read reads a page back to change it (one from a file: change the file). To change a page already published, give its name: "
-        "publishing under it updates that artifact in place. With no name, a new page is published. What a page may do: it is a self-contained page, its own markup, inline styles, and "
+        "library_read reads a page back to change it (one from a file: change the file). "
+        "Pages are private. To share one, the person presses Private atop the page, then Public, for a link anyone opens, "
+        "always the newest version; you cannot, so say where. What a page may do: it is a self-contained page, its own markup, inline styles, and "
         f"inline script. Scripts may also load from these hosts and no other: {hosts['scripts']}; style sheets from "
         f"{hosts['styles']}; font files from {hosts['fonts']}. Pictures, video, and sound: data: addresses, or library "
         "files through media. No other address loads. WebAssembly the page carries compiles. No requests (fetch, sockets), no frames, no form posts, no "
@@ -15247,7 +15258,7 @@ class Agent:
                 "folder on your workspace.",
             )
         page = html if path is None else self.page_on_workspace(turn, path)
-        title, name, tag, created = self.published_page(turn, title, page, name, media)
+        title, name, tag, created, link = self.published_page(turn, title, page, name, media)
         change = (
             "read it back with library_read and publish it again with this name"
             if path is None
@@ -15260,6 +15271,7 @@ class Agent:
             "note": "The person sees a card for it in the conversation, and it opens beside the chat. Say in a line what "
             f"it is; do not paste the page's code into your reply. To change it, {change}; with no name, a new "
             "artifact is published.",
+            **public_words(link),
         }
         return Result(json.dumps(answer), f"{'Published' if created else 'Updated'} {title}"[:200])
 
@@ -15304,16 +15316,23 @@ class Agent:
 
     def published_page(
         self, turn: Turn, title: str, html: str, name: str | None, media: list[dict[str, Any]] | None
-    ) -> tuple[str, str, str, bool]:
-        """Publish a page the person opens beside the chat as the newest file of its library entry: its title, name, tag, and whether it is new.
+    ) -> tuple[str, str, str, bool, str | None]:
+        """Publish a page the person opens beside the chat as the newest file of its library entry: its title, name, tag, whether it is new, and its public link.
+
+        The link is nothing while the page is private, as a new one is; only the
+        owner makes a page public (`Sessions.share_page`), and a public one shows
+        each version published here to anyone who has its link.
 
         An artifact is the entry of the section `ARTIFACTS` tagged with its
         name, marked as one in its metadata (`ARTIFACT_MARK`), so the library's
         own tools list it and read it back, and the person's Library panel
         shows and downloads it, with nothing kept anywhere else. Publishing a
         name again stores the page as that entry's newest file and retitles
-        the entry. A name left out is made from the title and then made free
-        of every entry's tag by `-2`, `-3`, and so on, within
+        the entry, and one whose tag the person changed since is found by the
+        name itself (`Sessions.named_artifact`) and keeps the person's tag, so
+        a page stays one entry and its public link its newest version. A name
+        left out is made from the title and then made free of every entry's
+        tag and every page's name by `-2`, `-3`, and so on, within
         `ARTIFACT_NAME_CHARACTERS`: titles slug alike ("Launch page",
         "Launch Page!"), and every title without ASCII letters slugs to
         `page`, so a derived name that updated would silently replace a
@@ -15375,19 +15394,22 @@ class Agent:
         files = [self.library_file(turn, catalog, request) for request in asked]
         entries = {row["tag"]: row for row in self.sessions.project_assets(turn.project)}
         stem, count = name, 1
-        while derived and f"@{name}" in entries:
+        while (held := entries.get(f"@{name}") or self.sessions.named_artifact(turn.project["id"], name)) and derived:
             count += 1
             suffix = f"-{count}"
             name = stem[: ARTIFACT_NAME_CHARACTERS - len(suffix)].rstrip("-") + suffix
-        tag = f"@{name}"
-        held = entries.get(tag)
-        if held is not None and not held["metadata"].get(ARTIFACT_MARK):
-            raise Refused(409, f"{tag} is another library entry's tag, not an artifact's. Publish under another name.")
-        row, created = self.sessions.upsert_asset(turn.project, ARTIFACTS, title, tag, None, {ARTIFACT_MARK: True})
+        if f"@{name}" in entries and not held["metadata"].get(ARTIFACT_MARK):
+            raise Refused(409, f"@{name} is another library entry's tag, not an artifact's. Publish under another name.")
+        tag = held["tag"] if held and held["tag"] else f"@{name}"
+        if held:
+            changes = {"section": ARTIFACTS, "name": title, "tag": tag, "metadata": {**held["metadata"], ARTIFACT_MARK: True}}
+            row = self.sessions.change_asset(turn.project, held, changes)
+        else:
+            row = self.sessions.new_asset(turn.project, ARTIFACTS, title, tag, "", {ARTIFACT_MARK: True})
         row = self.sessions.store_media(turn.project, row, page, "text/html", f"{name}.html")
         turn.event("library", {"asset": self.sessions.kept_asset(row)})
         turn.event("artifact", {"name": name, "title": title, "path": row["media"][0]["path"], "tag": tag, "media": files})
-        return title, name, tag, created
+        return title, name, tag, held is None, self.sessions.page_sharing(row.get("page_share"))["url"]
 
     def tool_engine_exec(self, turn: Turn, engine_id: str, command: str) -> Result:
         _, sandbox = self.engine_sandbox(turn, engine_id)
@@ -15775,7 +15797,7 @@ class Agent:
         addresses = {item["tag"]: (f"moody-media://{item['name']}", "sound" if item["kind"] == "audio" else "video" if item["kind"] == "video" else "picture")
                      for item in media}
         page = shaders.player_page(checked, " ".join(str(title).split()), first, addresses, inputs.analysis)
-        title, name, tag, created = self.published_page(turn, str(title), page, name, media)
+        title, name, tag, created, link = self.published_page(turn, str(title), page, name, media)
         answer |= {
             "shown" if created else "updated": title,
             "name": name,
@@ -15783,6 +15805,7 @@ class Agent:
             "note": "The person sees a card for it in the conversation, and it runs live beside the chat. Say in a line what "
             "it is and what to watch for; do not paste its code. Offer a still or a clip of it (shader_render "
             "with this name). To change it, check it again with show and this name.",
+            **public_words(link),
         }
         blocks: list[dict[str, Any]] = [{"type": "text", "text": drawn}]
         if first is not None:

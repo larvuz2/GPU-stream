@@ -7,8 +7,9 @@
 /**
  * The control plane's HTTP API: its types, the guards that check its responses, and the client.
  *
- * Every request but the health check and the read of a shared game ({@link readPlayedGame}, the
- * play page's one request, made by whoever holds the link) carries the signed-in user's Supabase access token as a
+ * Every request but the health check and the reads of what a link shares ({@link readPlayedGame}, the
+ * play page's one request, and {@link readSharedPage}, the public page's, each made by whoever holds
+ * the link) carries the signed-in user's Supabase access token as a
  * bearer token, and all of them speak JSON but a media upload, which is multipart. A file attached to
  * a message is uploaded the same way, through `XMLHttpRequest` rather than `fetch`, since only it
  * reports how much of a body has been sent ({@link ControlPlane.attach}). A failure
@@ -1843,6 +1844,24 @@ export interface GameShare {
   url: string;
 }
 
+/** Who may open a published page: its public link's identifier and address, both `null` while it is private. */
+export interface PageShare {
+  /** The link's identifier, the last part of its address. */
+  share: string | null;
+  /** The link as the control plane words it. */
+  url: string | null;
+}
+
+/** What a public page's link answers anyone who opens it: the page as it was last published. */
+export interface SharedPage {
+  /** What the page is, as it was published. */
+  title: string;
+  /** The page's file, signed for this reading. */
+  url: string;
+  /** The library files the page shows, each signed; the page names each `moody-media://<name>`. */
+  media: UiMedia[];
+}
+
 /** What a share link of a Three.js game answers anyone who opens it: the game's name and its manifest, links signed. */
 export interface PlayedGame {
   /** Tells it from a {@link PlayedWeb}. */
@@ -3469,6 +3488,12 @@ export interface ControlPlane {
   shareGame(projectId: string): Promise<GameShare>;
   /** Stops the project's link, a game's or an Unreal project's, which then plays nothing; sharing again makes a new one. */
   stopSharingGame(projectId: string): Promise<void>;
+  /** Reads whether a published page of the project is private or public, by the page's name. */
+  readPageShare(projectId: string, name: string): Promise<PageShare>;
+  /** Makes a link that opens the page for anyone, or answers the one there is. */
+  sharePage(projectId: string, name: string): Promise<PageShare>;
+  /** Makes the page private again, which ends its link; sharing it again makes a new one. */
+  stopSharingPage(projectId: string, name: string): Promise<void>;
   /** Reads where an Unreal project's publish for the browser and its link stand. */
   getWeb(projectId: string): Promise<WebRead>;
   /**
@@ -3777,6 +3802,24 @@ const isGameAnswer: Guard<{ game: GameReport | null; now: number; share?: string
 const isGameShare: Guard<GameShare> = (value): value is GameShare =>
   isRecord(value) && isString(value.share) && isWebUrl(value.url);
 
+/**
+ * Whether a value is a public page's link: an identifier a link may carry, and its address.
+ *
+ * @param value The value.
+ * @returns Whether the page is shown as public by it.
+ */
+function isPageLink(value: unknown): value is { share: string; url: string } {
+  return isRecord(value) && isString(value.share) && isShareId(value.share) && isWebUrl(value.url);
+}
+
+/** Checks a value into a {@link PageShare}, public with both its halves or private with neither. */
+const isPageShare: Guard<PageShare> = (value): value is PageShare =>
+  isPageLink(value) || (isRecord(value) && value.share === null && value.url === null);
+
+/** Checks a value into a {@link SharedPage}. */
+const isSharedPage: Guard<SharedPage> = (value): value is SharedPage =>
+  isRecord(value) && isString(value.title) && isWebUrl(value.url) && arrayOf(isUiMedia)(value.media);
+
 /** What a share link answers, a Three.js game's manifest still as sent: `game` is `null` for an Unreal project. */
 interface PlayAnswer {
   name: string;
@@ -3850,7 +3893,7 @@ function toWebRead(body: unknown): WebRead {
 const SHARE_ID = /^[A-Za-z0-9_-]{8,128}$/;
 
 /**
- * Whether a string can be a share link's identifier.
+ * Whether a string can be a share link's identifier, a game's or a public page's.
  *
  * @param share The candidate, as the page's address gives it.
  * @returns Whether it has the identifier's shape.
@@ -3860,30 +3903,22 @@ export function isShareId(share: string): boolean {
 }
 
 /**
- * Reads a shared game, as anyone who opens its link does: with no sign-in, through the one route
- * of the control plane that serves a project's content to anyone (`GET /v1/play/{share}`), which
- * writes nothing.
+ * Reads what a link shares, as anyone who opens it does: with no sign-in, writing nothing.
  *
- * This stands apart from {@link createControlPlane}, whose every route but the health check is
- * signed, so that the play page carries none of the studio's client or its sign-in.
+ * The public reads stand apart from {@link createControlPlane}, whose every route but the health
+ * check is signed, so that the pages a link opens carry none of the studio's client or its sign-in.
  *
- * @param baseUrl The control plane's base URL.
- * @param share The link's identifier.
- * @returns The game, or `null` for a link that is unknown or no longer shared. A game never
- *   changed comes as a manifest at revision 0, which plays the base world. An Unreal project comes
- *   as the address of its page, which only an `https:` address is taken as, and `null` while
- *   none is live.
+ * @param address The route's address.
+ * @param guard Checks the route's answer.
+ * @returns The answer, or `null` for a link that is unknown or no longer shared (a 404).
  * @throws ApiError Where the control plane could not be reached or answered with anything else:
  *   {@link TOO_MANY_REQUESTS} where this address read too many links in a short while, which is not
  *   a dead link.
  */
-export async function readPlayedGame(baseUrl: string, share: string): Promise<PlayedGame | PlayedWeb | null> {
-  if (!isShareId(share)) {
-    return null;
-  }
+async function readPublic<T>(address: string, guard: Guard<T>): Promise<T | null> {
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}/v1/play/${encodeURIComponent(share)}`, {
+    response = await fetch(address, {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -3897,12 +3932,46 @@ export async function readPlayedGame(baseUrl: string, share: string): Promise<Pl
   if (!response.ok) {
     throw new ApiError(response.status, refusalText(payload) ?? `The request failed with status ${response.status}.`);
   }
-  const answer = expect(payload, isPlayAnswer);
+  return expect(payload, guard);
+}
+
+/**
+ * Reads a shared game through its link's route (`GET /v1/play/{share}`, {@link readPublic}).
+ *
+ * @param baseUrl The control plane's base URL.
+ * @param share The link's identifier.
+ * @returns The game, or `null` for a link that is unknown or no longer shared. A game never
+ *   changed comes as a manifest at revision 0, which plays the base world. An Unreal project comes
+ *   as the address of its page, which only an `https:` address is taken as, and `null` while
+ *   none is live.
+ * @throws ApiError As {@link readPublic} does.
+ */
+export async function readPlayedGame(baseUrl: string, share: string): Promise<PlayedGame | PlayedWeb | null> {
+  if (!isShareId(share)) {
+    return null;
+  }
+  const answer = await readPublic(`${baseUrl}/v1/play/${encodeURIComponent(share)}`, isPlayAnswer);
+  if (answer === null) {
+    return null;
+  }
   if (answer.game !== null) {
     return { kind: 'game', name: answer.name, game: toGame(answer.game), now: answer.now };
   }
   const web = answer.web ?? null;
   return { kind: 'web', name: answer.name, web: web !== null && isHttpsUrl(web) ? web : null, now: answer.now };
+}
+
+/**
+ * Reads a public page through its link's route (`GET /v1/page/{share}`, {@link readPublic}).
+ *
+ * @param baseUrl The control plane's base URL.
+ * @param share The link's identifier.
+ * @returns The page as it was last published, or `null` for a link that is unknown or no longer
+ *   shared.
+ * @throws ApiError As {@link readPublic} does.
+ */
+export async function readSharedPage(baseUrl: string, share: string): Promise<SharedPage | null> {
+  return isShareId(share) ? readPublic(`${baseUrl}/v1/page/${encodeURIComponent(share)}`, isSharedPage) : null;
 }
 
 /** Checks a value into an {@link ApiKey}. */
@@ -5810,6 +5879,16 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
   const skillPath = (name: string): string => `/v1/memory/skills/${encodeURIComponent(name)}`;
 
   /**
+   * Builds the path of the route that says who may open a published page.
+   *
+   * @param projectId The project.
+   * @param name The page's name.
+   * @returns The path.
+   */
+  const pageSharePath = (projectId: string, name: string): string =>
+    projectPath(projectId, `/pages/${encodeURIComponent(name)}/share`);
+
+  /**
    * Builds the path of a route of an app in the person's tab.
    *
    * @param projectId The project.
@@ -6212,6 +6291,11 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     shareGame: async (projectId) => expect(await request('POST', projectPath(projectId, '/game/share')), isGameShare),
     stopSharingGame: async (projectId) => {
       await request('DELETE', projectPath(projectId, '/game/share'));
+    },
+    readPageShare: async (projectId, name) => expect(await request('GET', pageSharePath(projectId, name)), isPageShare),
+    sharePage: async (projectId, name) => expect(await request('POST', pageSharePath(projectId, name)), isPageLink),
+    stopSharingPage: async (projectId, name) => {
+      await request('DELETE', pageSharePath(projectId, name));
     },
     getWeb: async (projectId) => toWebRead(await request('GET', projectPath(projectId, '/web'))),
     publishWeb: async (projectId) => toWebRead(await request('POST', projectPath(projectId, '/web/publish'))),

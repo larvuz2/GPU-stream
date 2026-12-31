@@ -31,8 +31,8 @@
  * protection for the page itself. So with a control plane connected, the shell is a document it
  * serves (`cardFrameUrl`, the control plane's `genui.CARD_FRAME`): it arrives with headers of its
  * own, answers to those and not to the page, and its policy is the one above. It holds nothing.
- * The page hands it the card's document by a message once it says it is ready, and it takes one
- * document, from the window that frames it alone. With no control plane (the demo in
+ * The page hands it the card's document by a message once it says it is ready ({@link handShell}),
+ * and it takes one document, from the window that frames it alone. With no control plane (the demo in
  * development), the page writes the shell itself ({@link shellDocument}), which runs wherever
  * the page has no policy to pass down.
  *
@@ -40,7 +40,8 @@
  * the document ahead of the agent's own, with the card's value and files. The page reaches the
  * card's window as the shell's only child frame, and takes messages from that window alone.
  *
- * A page the agent publishes for the project (`ArtifactViewer.tsx`) runs in the same two documents
+ * A page the agent publishes for the project (`ArtifactViewer.tsx`, and `page/main.ts` for one made
+ * public) runs in the same two documents
  * under a policy of its own, {@link policy} given the hosts the catalog lets such a page load
  * scripts, style sheets, and fonts from ({@link ArtifactHosts}) and letting it compile WebAssembly
  * it carries (`genui.artifact_frame_policy` says why that reaches nothing new), and its shell, where the
@@ -69,6 +70,7 @@
  * card's own surface shows through and the frame has no edge.
  * @module
  */
+import { isRecord } from '../../lib/narrow';
 import { bridge, type BridgeInit } from './bridge';
 import type { ArtifactHosts } from './catalog';
 import type { UiMedia } from './tree';
@@ -665,6 +667,31 @@ export function shellDocument(card: string, csp: string, title: string): string 
     `<iframe sandbox="allow-scripts" allow="${PAGE_ALLOW}" title="${attribute(title)}" srcdoc="${attribute(card)}"></iframe>`,
     '</body></html>',
   ].join('');
+}
+
+/**
+ * Hands a shell the control plane serves its document when the shell's own window says it is ready,
+ * and at no other window's word.
+ *
+ * The shell has no origin to name, so the document goes to whatever stands in the frame, which
+ * only the page and the shell itself could have changed.
+ *
+ * @param event A message the page received.
+ * @param shell The shell's frame element.
+ * @param page The document, or `null` while it is not built.
+ * @param title What the document is, for the inner frame's accessible name.
+ * @returns Whether the message was the shell's word that it is ready, which asks nothing more.
+ */
+export function handShell(event: MessageEvent<unknown>, shell: HTMLIFrameElement | null, page: string | null, title: string): boolean {
+  const message = event.data;
+  const frame = shell?.contentWindow ?? null;
+  if (!isRecord(message) || message.moodyFrame !== 'ready' || frame === null || event.source !== frame) {
+    return false;
+  }
+  if (page !== null) {
+    frame.postMessage({ moodyFrame: 'open', document: page, title }, '*');
+  }
+  return true;
 }
 
 /** The page's font as the frame takes it, read once. */

@@ -27,18 +27,21 @@ agent's reaches it), the person's own Anthropic key, the
 account's secrets (names listed, values set and deleted, never read back), the account's memory (its switch, its preferences, its notes, and its skills, each read, written, and deleted by the person, and exported whole), and the loops and models a person may run their agent on. Billing is a plan's checkout
 or a top-up's, a plan's change and the customer portal (both pages of Stripe's
 portal), and the sync the page calls on its way back from Stripe
-(`Sessions.checkout`, `change_plan`, `portal`, `sync`). Three routes take no
-credential: GitHub's callbacks, one for the GitHub App and one for the Epic
-OAuth App, which a browser reaches by
-redirect and whose signed `state` names the user instead
-(`Sessions.github_callback`, `Sessions.epic_callback`), and Stripe's webhook,
-which Stripe's signature admits instead (`Sessions.stripe_event`).
+(`Sessions.checkout`, `change_plan`, `portal`, `sync`). Some routes take no
+credential. GitHub's callbacks, one for the GitHub App and one for the Epic
+OAuth App, are reached by a browser's redirect, and their signed `state` names
+the user instead (`Sessions.github_callback`, `Sessions.epic_callback`), and
+Stripe's webhook is admitted by Stripe's signature (`Sessions.stripe_event`).
+Two serve whoever holds a link a person made, signed in or not, and read one
+project's content through it: a shared game (`GET /v1/play/{share}`,
+`Sessions.played`) and a public page (`GET /v1/page/{share}`,
+`Sessions.public_page`). Only the project's owner makes or ends either link.
 
-Two more take no credential, and are the only routes that serve someone Moody
-does not know: a signed-out visitor's first reply (`POST /v1/guest/replies`,
-streamed as newline-delimited JSON) and its reading by the secret the
-visitor's page holds (`GET /v1/guest/replies/{id}`, the secret in
-`X-Moody-Guest`). `guest.py` holds their rules: a Turnstile token, caps per
+Two more take no credential and serve a visitor who has no account: a
+signed-out visitor's first reply (`POST /v1/guest/replies`, streamed as
+newline-delimited JSON) and its reading by the secret the visitor's page holds
+(`GET /v1/guest/replies/{id}`, the secret in `X-Moody-Guest`). `guest.py`
+holds their rules: a Turnstile token, caps per
 network and on the day's spend, one short reply with no tools. A new account
 claims the reply into its first project (`POST /v1/projects` with `guest`).
 Every route reads the client's address once, as `guest.client_address` says,
@@ -131,6 +134,9 @@ START_WAIT_SECONDS = 150
 PASTED_CHARACTERS = 4096
 # The routes of the operator's admin page, whose answers show other people's data and are never stored
 ADMIN_PATH = "/v1/admin/"
+# What a shared link's answer is sent under: its file links are signed for this reading, so no browser or cache stores
+# it, no search engine indexes it, and no address of the page asking is passed on
+SHARED_HEADERS = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"}
 
 
 class NewSession(BaseModel):
@@ -1539,10 +1545,32 @@ def create_app(
         client's address as the API sees it, as the admin gate counts its
         tries.
         """
-        return JSONResponse(
-            service().played(share, address(request)),
-            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"},
-        )
+        return JSONResponse(service().played(share, address(request)), headers=SHARED_HEADERS)
+
+    @app.get("/v1/projects/{project_id}/pages/{name}/share")
+    def page_share(project_id: str, name: str, who: Who) -> dict[str, str | None]:
+        """Whether a published page is public, and by which link: `{share, url}`, both null while private (`Sessions.page_share`)."""
+        return service().page_share(who, project_id, name)
+
+    @app.post("/v1/projects/{project_id}/pages/{name}/share")
+    def share_page(project_id: str, name: str, who: Who) -> dict[str, str | None]:
+        """Make a published page public and answer its link, the one it has where it is public already (`Sessions.share_page`)."""
+        return service().share_page(who, project_id, name)
+
+    @app.delete("/v1/projects/{project_id}/pages/{name}/share", status_code=204)
+    def stop_sharing_page(project_id: str, name: str, who: Who) -> Response:
+        """Make a published page private, ending its link (`Sessions.stop_sharing_page`)."""
+        service().stop_sharing_page(who, project_id, name)
+        return Response(status_code=204)
+
+    @app.get("/v1/page/{share}")
+    def public_page(share: str, request: Request) -> JSONResponse:
+        """A public page, for anyone with its link: `{title, url, media}` and nothing else (`Sessions.public_page`).
+
+        It takes no credential, and is answered, stored, indexed, and counted
+        as `play` is.
+        """
+        return JSONResponse(service().public_page(share, address(request)), headers=SHARED_HEADERS)
 
     @app.post("/v1/projects/{project_id}/links")
     def fresh_link(project_id: str, body: HeldLink, who: Who) -> dict[str, str]:

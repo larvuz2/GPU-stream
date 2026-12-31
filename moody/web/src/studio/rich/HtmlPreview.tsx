@@ -21,8 +21,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cardFrameUrl } from '../../lib/env';
 import { isNumber, isRecord } from '../../lib/narrow';
-import { cardWindow, handShell, useFrameFont } from '../ui/frame';
-import { PAGE_ALLOW, cardDocument, policy, shellDocument, themeDeclarations } from '../ui/sandbox';
+import { cardWindow, useFrameFont } from '../ui/frame';
+import { PAGE_ALLOW, cardDocument, handShell, policy, shellDocument, themeDeclarations } from '../ui/sandbox';
 import { clamp } from '../ui/values';
 
 /** How tall a preview starts, and the bounds the document's own height is kept within, in CSS pixels. */

@@ -154,6 +154,28 @@
   Three.js game before it became an Unreal one gives the link its last browser game, under the same file checks,
   until an Unreal build is live. The owner's agent may change its project's kind (`project_kind`) among the
   discipline's own, never past the account's gate for cloud engines.
+- Moody's public pages (`moody/control/service.py`, `Sessions.public_page`; the migration
+  `20270111000000_page_share.sql`): `GET /v1/page/{share}` of the API takes no credential, and the site's page
+  `/page/<share>` opens what it answers. Its principal is anyone holding a link's id (22 URL-safe characters, 128
+  random bits, checked before any lookup; answers are cached 20 seconds and database reads counted per client address,
+  on one tally with the play route and the play site). It may reach exactly the title of one published page, that
+  page's HTML, and the library files the page itself shows, under links signed for the reading and only for paths in
+  the project's own folder of the bucket: no other file, name, or id of the project, and it writes nothing and starts
+  no job. The rules that hold it:
+  - Only the owner, signed in, makes a page public or private (`POST` and `DELETE
+    /v1/projects/{id}/pages/{name}/share`). The agent has no tool for it, so nothing it read can. The agent does
+    publish the page, and a new version it publishes into a public page is what the link shows next, so what it read
+    can change what anyone holding the link sees; the publish's answer tells it the page is public.
+  - The signed links show the owner's user id and the project's id in their path, as a shared game's do, and stay
+    valid for up to an hour after the page is made private; the route itself stops within 20 seconds.
+  - The page runs where it always ran: an opaque origin in the control plane's artifact frame, with no requests but
+    for scripts, style sheets, and fonts from the listed hosts, no forms, no pop-ups, and no navigation; so what a
+    visitor types can leave only in the address of such a file, and nothing of Moody's (session, cookie, storage) is
+    within its reach.
+  - It is its owner's words on Moody's own address, so imitation is what is left: every public page stands above a
+    strip of the site's own that says it was made with Moody, search engines are told to leave it out, and an operator
+    ends a link by setting the entry's `page_share` to null.
+  - Web MIDI is delegated to it as to a shared game.
 - Moody's signed file links (`moody/control/service.py`, `Sessions.fresh_link`, `Sessions.picture_link`, `held_path`):
   `POST /v1/projects/{id}/links` signs again the file of the project an earlier Storage link names, and
   `POST /v1/projects/{id}/links/picture` signs that file's small picture beside it (`thumbs.path_of`), or answers
@@ -664,8 +686,9 @@
   files reach it only as the artifact's `media` (`published_page`): the `artifact` event keeps their paths, which
   are signed only when the project's owner reads its events (`GET /v1/projects/{id}/events`, `owned_project`) or
   asks for links (`POST /v1/projects/{id}/links`), and the studio's frame policy lets the page load those exact
-  addresses and no other, as pictures and media without credentials; an artifact is not shared outside its
-  project, so no one who could not open the project's library sees its files through a page. A render reads a
+  addresses and no other, as pictures and media without credentials; an artifact is shared outside its project only
+  where its owner makes it public (the public pages above), and then anyone holding the link sees the page and the
+  files its `media` names, so no one else who could not open the project's library sees its files through a page. A render reads a
   shader only from an artifact of the turn's own project. Neither tool spends. A render's frames are drawn on the
   turn's own worker, or, where the deployment offers it, on `shader_segment` containers of 8 CPUs (8 at once for
   one clip): they are given no Secret and no Volume, and receive only the checked shader, its files' bytes and the
@@ -724,7 +747,7 @@
   are. The agent's tools and approvals are unchanged by a reading: it can only steer the agent as text in the picture could
   when the agent looks at it.
 - Moody's signed-out first reply (`moody/control/guest.py`, `POST /v1/guest/replies`, `GET /v1/guest/replies/{id}`):
-  the one route of the API that takes no credential, so its principal is anyone on the internet. It may obtain one
+  it takes no credential, so its principal is anyone on the internet. It may obtain one
   short reply from the deployment's default model on the deployment's key, uncharged: the prompt is at most 2000
   characters, the reply at most 700 tokens, the request carries no tool, no project, and no account's data, and its
   system prompt is fixed. It is answered only where the deployment set a Cloudflare Turnstile secret and the
@@ -1195,7 +1218,9 @@ project carries (a `numpy.py`) is never imported in place of a library.
 - High: escalation between roles (viewer or slot token to input, files or the clipboard; any token to the master
   token's powers); one message or packet from an unauthenticated or viewer peer that blocks a tokio worker or a task
   every client depends on for seconds or more, repeatably; a cross-origin page that injects input or reads the stream or a token;
-  Moody's play site serving a file outside a shared build's folder; one Moody account reading or using another's
+  Moody's play site serving a file outside a shared build's folder; a page shown publicly whose owner did not make it
+  public, or the public page route answering anything of a project beyond the page and its files; one Moody account
+  reading or using another's
   secrets, or any route answering a secret's value; one Moody account reading or changing another's memory or skills,
   memory or a person's skill reaching a subagent, a guest reply, or anything shared, or a note kept that is not
   the person's own typed words in a project that took in outside content in any turn (or a skill kept without their

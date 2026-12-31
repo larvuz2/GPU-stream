@@ -253,7 +253,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "referrer": None, "utm_source": None, "utm_medium": None, "utm_campaign": None, "ref": None, "landing": None, "arrived_at": None,
         "answer": None, "detail": None, "skipped": False, "answered_at": None,
     },
-    "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
+    "assets": {"tag": None, "description": "", "metadata": {}, "media": [], "page_share": None},
     "project_events": {"data": {}, "turn_id": None},
     "scheduled_tasks": {
         "status": "active", "paused_reason": None, "repeats": None, "run_at": None, "next_run_at": None, "asked_at": None,
@@ -342,6 +342,9 @@ def passes(row: dict[str, Any], column: str, condition: str) -> bool:
             return found is None
         if operator == "not" and value == "is.null":
             return found is not None
+        if operator == "like":
+            # `*` stands for any run of characters, as the Data API spells a pattern; nothing else is a wildcard here
+            return found is not None and re.fullmatch(".*".join(map(re.escape, value.split("*"))), text(found)) is not None
         if operator == "in":
             return text(found) in [one.strip('"') for one in value.strip("()").split(",")]
         assert operator == "eq", f"no such filter: {column}={condition}"

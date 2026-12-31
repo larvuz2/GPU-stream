@@ -16,7 +16,8 @@
 import { useMemo } from 'react';
 import { isMissing, type ControlPlane } from '../../lib/api';
 import { catalog } from '../../lib/catalog';
-import { catalogOffers, useOffers, type OffersSource, type OffersState } from '../../lib/offers';
+import { catalogOffers, type OffersSource, type OffersState } from '../../lib/offers';
+import { useOffers } from '../../lib/useOffers';
 
 /**
  * Reads the offers through the studio's control plane, with the account's fields.

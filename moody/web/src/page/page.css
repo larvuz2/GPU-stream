@@ -1,0 +1,124 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The public page's own styles: the published page's frame filling the window above a slim strip,
+ * and the sentence that stands in a page's place. The colors are the site's tokens (`styles.css`),
+ * read at build time through `@reference`, so the page ships none of the site's stylesheet, only
+ * these few rules.
+ */
+
+@reference '../styles.css';
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: --theme(--color-ink-950 inline);
+  color: --theme(--color-fg inline);
+  font-family: --theme(--font-sans inline);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Clear of a phone's notch and home bar, which the strip's ground runs under. */
+.page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.page-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.page-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.page-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid --theme(--color-line inline);
+}
+
+.page-strip a,
+.page-message a {
+  color: --theme(--color-muted inline);
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.25);
+  text-underline-offset: 2px;
+}
+
+.page-strip a {
+  padding: 0.25rem 0.75rem;
+}
+
+.page-strip a:hover,
+.page-message a:hover {
+  color: --theme(--color-fg inline);
+}
+
+/* What stands in the place of a page that is not shown. */
+.page-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.page-words {
+  max-width: 20rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.page-action {
+  height: 2.25rem;
+  padding-inline: 0.9rem;
+  border: 1px solid --theme(--color-line-strong inline);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: --theme(--color-fg inline);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.page-action:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.page-action:focus-visible,
+.page-strip a:focus-visible,
+.page-message a:focus-visible {
+  outline: 2px solid --theme(--color-lime inline);
+  outline-offset: 2px;
+}
