@@ -10,26 +10,23 @@
  * is no card but a quiet line (`LibraryLine` in `Conversation.tsx`), so a download never stands
  * where nobody wanted one.
  *
- * Each is a card: the square that stands for its entry, the file's name, a line with its type and
- * size where the library recorded one, and a Download that is always in view. The card's body
+ * Each is the block every file is shown in (`MediaBlock.tsx`): the square that stands for its
+ * entry, then one line with the file's name and its type and size where the library recorded one,
+ * and a menu with Download. The square
  * opens a picture, a video, or a PDF in the studio's media viewer (`viewer/`), as large as the
  * window allows, since the file is the turn's result, and any other file's entry in the library,
  * as the quiet line for any other entry does. A turn that kept
- * more than {@link CARDS_AT_MOST} is one card that lists them, a download on each row, so a long
+ * more than {@link CARDS_AT_MOST} is one card that lists them, a menu on each row, so a long
  * export stays short to scroll past.
- *
- * Every download goes through {@link FileLink}, which signs the address afresh as it is followed
- * and never takes the session's tab to the storage.
  * @module
  */
-import { Download } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Asset, Media } from '../lib/api';
 import { sizeText } from '../lib/format';
 import { AssetThumb } from './AssetThumb';
 import { viewerItem } from './viewer/items';
 import { Viewable } from './viewer/Viewable';
-import { FileLink } from './FileLink';
+import { MediaBlock, MediaMenu } from './MediaBlock';
 import { takeAway, typeText } from './kinds';
 
 /** How many files stand as a card each; more are listed in one. */
@@ -102,27 +99,21 @@ interface FileCardProps extends Kept {
 }
 
 /**
- * Renders one file to take away: its square, name, and facts, which open its entry, and its Download.
+ * Renders one file to take away in the block every file is shown in (`MediaBlock.tsx`): its square,
+ * which opens it, over its name and facts and the menu that downloads it.
  *
  * @param props The component's props.
- * @returns The card.
+ * @returns The block.
  */
 function FileCard({ asset, media, onOpenAsset }: FileCardProps) {
   const name = media.name ?? asset.name;
   return (
-    <div className="file-card">
+    <MediaBlock className="file-card" caption={name} facts={factsOf(media)} files={[media]}>
       <OpenFile asset={asset} media={media} onOpenAsset={onOpenAsset}>
-        <AssetThumb asset={asset} className="size-10 flex-none rounded-lg" iconClassName="size-4.5" />
-        <span className="min-w-0 flex-1">
-          <span className="file-card-name">{name}</span>
-          <span className="block truncate text-xs text-faint">{factsOf(media)}</span>
-        </span>
+        <AssetThumb asset={asset} className="size-16 flex-none rounded-lg" iconClassName="size-6" />
+        <span className="sr-only">Open {name}</span>
       </OpenFile>
-      <FileLink download={media} className="btn btn-ghost btn-sm flex-none" aria-label={`Download ${name}`}>
-        <Download className="size-4" aria-hidden="true" />
-        Download
-      </FileLink>
-    </div>
+    </MediaBlock>
   );
 }
 
@@ -191,9 +182,7 @@ function FileList({ kept, onOpenAsset }: FileListProps) {
                 <span className="file-card-name min-w-0 flex-1">{name}</span>
                 <span className="flex-none text-xs text-faint">{factsOf(media)}</span>
               </OpenFile>
-              <FileLink download={media} className="icon-btn flex-none" aria-label={`Download ${name}`} title={`Download ${name}`}>
-                <Download aria-hidden="true" />
-              </FileLink>
+              <MediaMenu files={[media]} />
             </li>
           );
         })}
