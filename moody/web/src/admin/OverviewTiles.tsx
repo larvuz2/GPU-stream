@@ -78,7 +78,7 @@ interface OverviewProps {
  * @returns A line for each, or nothing where nothing is refused.
  */
 export function Outages({ overview }: Pick<OverviewProps, 'overview'>) {
-  return overview.outages.map((outage) => (
+  return (overview.outages ?? []).map((outage) => (
     <p key={outage.service} className="admin-problem" role="alert">
       {REFUSED[outage.service]} since {shortDateTime(outage.since)} ({counted(outage.refusals, 'refusal')}, the latest{' '}
       {shortDateTime(outage.latest)}).
