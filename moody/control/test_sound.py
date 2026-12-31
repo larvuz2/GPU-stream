@@ -481,12 +481,12 @@ def test_every_turn_is_told_that_sound_is_made_here_and_that_nothing_has_to_be_a
         assert said in state, said
 
 
-def test_the_instructions_of_every_discipline_give_each_video_sound_once_and_leave_plug_ins_and_a_bare_no_to_the_corrections():
+def test_the_instructions_of_every_discipline_give_each_video_sound_and_no_bare_no_once_and_leave_plug_ins_to_the_correction():
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
         assert flat.count("have sound, planned with the pictures, unless they ask for silence") == 1, discipline
-        assert "plug-in" not in flat and "bare no" not in flat, discipline
+        assert flat.count("Never a bare no: take another route") == 1 and "plug-in" not in flat, discipline
     assert "there is no plug-in or add-on" in PLUGIN_NOTE and "two or three ways" in BARE_NOTE
 
 

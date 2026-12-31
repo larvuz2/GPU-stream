@@ -1602,6 +1602,9 @@ Tiers an engine starts on (`tier`):
   one card an opening gives.
 - Fewest calls that finish the job, independent ones together. A question about what a tool can do starts no machine.
   Never wait in a `sleep` loop; after a failure, change what failed.
+- Never a bare no: take another route, or say so in a sentence with two or three ways to the same end, your pick first.
+  All you need is here: never send them to another tool.
+- Never write a long file in your head: save a small working version, then add to it.
 - Open a guide (the Skill tool) only when you need what it holds, after your first words, and read only the pages it
   names.{unlisted}{first_turn}
 - Helpers (the Agent tool) are for separate work only, several at once; a helper knows just its brief and cannot ask the
