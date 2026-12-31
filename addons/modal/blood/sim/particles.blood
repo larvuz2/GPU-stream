@@ -1,0 +1,442 @@
+/// Particles that carry momentum: fields, flocking, a fluid, and collisions.
+///
+/// The state is one array a component, so a step walks memory in order and integrates four at a time. Particles that
+/// only drift on a path known from their seed need no state and belong in a vertex shader; these are for what
+/// depends on the step before: pushes, swirls, neighbors, and walls.
+///
+/// A configuration is [`CONFIG`] numbers, by index: 0 capacity (fixed at open), 1 emission a second (0 starts all of
+/// them), 2 and 3 life in seconds from and to (0 lives forever), 4 shape (0 ball, 1 sphere shell, 2 disc, 3 box, 4
+/// ring, 5 braid), 5 to 7 size of the shape (5 the radius; for a ring or a braid 6 is the tube's, for a braid 7 is a
+/// strand's thickness), 8 to 10 its center, 11 speed at birth,
+/// 12 and 13 size from and to, 14 gravity, 15 drag, 16 swirl strength, 17 swirl scale, 18 swirl drift, 19 pull to the
+/// center, 20 pull to the shape's surface (a braid's particles each follow a point running along a strand), 21 spin about
+/// the vertical axis (a braid's flow, in radians around its ring a second), 22 to 24 wind, 25 pointer strength
+/// (negative pushes away), 26 pointer reach, 27 separation, 28 alignment, 29 cohesion, 30 neighbor reach, 31 speed
+/// limit, 32 fluid stiffness, 33 fluid rest density, 34 the floor's height (below -1000 none), 35 bounce, 36 how
+/// much sound drives it, 37 planar (1 keeps them on the floor, for a crowd).
+///
+/// A render buffer is [`DRAWN`] numbers a particle: x, y, z, size, vx, vy, vz, and age as a part of life (a fixed
+/// random number where they live forever).
+namespace sim
+
+pub const CONFIG: u64 = 40
+pub const DRAWN: u64 = 8
+/// The most neighbors a particle heeds, so a crowded cell costs no more than a full one.
+priv const HEED: u32 = 24
+
+pub struct Particles {
+    cfg: [f32; 40]
+    pub n: u64
+    /// How many have been born.
+    pub alive: u64
+    priv born: f32 = 0.0
+    pub x: Vec<f32>
+    pub y: Vec<f32>
+    pub z: Vec<f32>
+    priv ox: Vec<f32>
+    priv oy: Vec<f32>
+    priv oz: Vec<f32>
+    pub vx: Vec<f32>
+    pub vy: Vec<f32>
+    pub vz: Vec<f32>
+    priv ax: Vec<f32>
+    priv ay: Vec<f32>
+    priv az: Vec<f32>
+    priv age: Vec<f32>
+    priv life: Vec<f32>
+    priv size: Vec<f32>
+    priv tint: Vec<f32>
+    priv rng: Rng
+    priv grid: Grid
+    priv density: Vec<f32>
+}
+
+pub fn Particles.new(cfg: [f32], seed: u32) -> Particles {
+    let n = param(cfg, 0, 1000.0).clamp(1.0, 400000.0).to_u64()
+    let neighbors = param(cfg, 30, 0.0) > 0.0
+    let p = Particles {
+        cfg: [0.0f32; 40], n, alive: 0,
+        x: Vec.filled<f32>(n, 0.0), y: Vec.filled<f32>(n, 0.0), z: Vec.filled<f32>(n, 0.0),
+        ox: Vec.filled<f32>(n, 0.0), oy: Vec.filled<f32>(n, 0.0), oz: Vec.filled<f32>(n, 0.0),
+        vx: Vec.filled<f32>(n, 0.0), vy: Vec.filled<f32>(n, 0.0), vz: Vec.filled<f32>(n, 0.0),
+        ax: Vec.filled<f32>(n, 0.0), ay: Vec.filled<f32>(n, 0.0), az: Vec.filled<f32>(n, 0.0),
+        age: Vec.filled<f32>(n, 0.0), life: Vec.filled<f32>(n, 0.0), size: Vec.filled<f32>(n, 0.0),
+        tint: Vec.filled<f32>(n, 0.0),
+        rng: Rng.new(seed),
+        grid: Grid.new(if neighbors { n } else { 1 }),
+        density: Vec.filled<f32>(if neighbors { n } else { 1 }, 0.0),
+    }
+    p.configure(cfg)
+    if param(cfg, 1, 0.0) <= 0.0 {
+        for i in 0..n {
+            p.spawn(i)
+            // Ages spread over the whole life, so they do not all die together.
+            p.age[i] = p.life[i] * p.rng.next()
+        }
+        p.alive = n
+    }
+    p
+}
+
+/// Takes a new configuration; capacity and whether there are neighbors stay as they were at open.
+pub fn Particles.configure(mut p: Particles, cfg: [f32]) {
+    for i in 0..CONFIG { p.cfg[i] = param(cfg, i, p.cfg[i]) }
+}
+
+priv fn Particles.center(p: Particles) -> moody.Vec3 { moody.v3(p.cfg[8], p.cfg[9], p.cfg[10]) }
+
+/// A point of the braid: seven strands wound three times around a ring of radius `r` in a tube of radius `tube`,
+/// `u` radians along the ring on strand `k` (0 to 1 around the tube).
+priv fn braid(u: f32, k: f32, r: f32, tube: f32) -> moody.Vec3 {
+    let v = k * moody.TAU + u * 3.0
+    let out = r + v.cos() * tube
+    moody.v3(u.cos() * out, v.sin() * tube, u.sin() * out)
+}
+
+/// A point of the emitting shape.
+priv fn Particles.place(mut p: Particles) -> moody.Vec3 {
+    let shape = p.cfg[4]
+    let c = p.center()
+    let rx = p.cfg[5]
+    let ry = p.cfg[6]
+    if shape < 0.5 {
+        c.add(p.rng.ball().scale(rx))
+    } else if shape < 1.5 {
+        c.add(p.rng.ball().norm().scale(rx))
+    } else if shape < 2.5 {
+        let a = p.rng.span(0.0, moody.TAU)
+        let r = p.rng.next().sqrt() * rx
+        c.add(moody.v3(a.cos() * r, p.rng.span(-ry, ry), a.sin() * r))
+    } else if shape < 3.5 {
+        let rz = p.cfg[7]
+        c.add(moody.v3(p.rng.span(-rx, rx), p.rng.span(-ry, ry), p.rng.span(-rz, rz)))
+    } else if shape > 4.5 {
+        let k = (p.rng.next() * 7.0).floor() / 7.0
+        c.add(braid(p.rng.span(0.0, moody.TAU), k, rx, ry)).add(p.rng.ball().scale(p.cfg[7]))
+    } else {
+        let a = p.rng.span(0.0, moody.TAU)
+        let t = p.rng.ball().scale(ry)
+        c.add(moody.v3(a.cos() * rx, 0.0, a.sin() * rx).add(t))
+    }
+}
+
+priv fn Particles.spawn(mut p: Particles, i: u64) {
+    let at = p.place()
+    let v = p.rng.ball().scale(p.cfg[11])
+    p.x[i] = at.x
+    p.y[i] = at.y
+    p.z[i] = at.z
+    p.ox[i] = at.x
+    p.oy[i] = at.y
+    p.oz[i] = at.z
+    p.vx[i] = v.x
+    p.vy[i] = v.y
+    p.vz[i] = v.z
+    p.age[i] = 0.0
+    let forever = p.cfg[3] <= 0.0
+    p.life[i] = if forever { 0.0 } else { p.rng.span(p.cfg[2], p.cfg[3]).max(0.05) }
+    // The fifth power: nearly all are fine dust and a few are large grains.
+    let s = p.rng.next()
+    p.size[i] = moody.mix_f(p.cfg[12], p.cfg[13], s * s * s * s * s)
+    p.tint[i] = p.rng.next()
+}
+
+/// One step of [`STEP`] seconds.
+pub fn Particles.step(mut p: Particles, o: Outside, swirl: Swirl, cs: [f32], time: f32) {
+    let dt = STEP
+    if p.alive < p.n {
+        p.born += p.cfg[1] * dt
+        while p.born >= 1.0 && p.alive < p.n {
+            p.spawn(p.alive)
+            p.alive += 1
+            p.born -= 1.0
+        }
+    }
+    let n = p.alive
+    for i in 0..n {
+        p.ox[i] = p.x[i]
+        p.oy[i] = p.y[i]
+        p.oz[i] = p.z[i]
+    }
+    p.fields(o, swirl, time)
+    if p.cfg[30] > 0.0 {
+        p.grid.build(p.x, p.y, p.z, n, p.cfg[30])
+        if p.cfg[27] != 0.0 || p.cfg[28] != 0.0 || p.cfg[29] != 0.0 { p.flock() }
+    }
+    p.integrate(dt)
+    if p.cfg[30] > 0.0 && p.cfg[32] > 0.0 { p.relax() }
+    p.walls(cs)
+    if p.cfg[3] > 0.0 {
+        for i in 0..n {
+            p.age[i] += dt
+            if p.age[i] >= p.life[i] { p.spawn(i) }
+        }
+    }
+}
+
+/// The acceleration every field gives each particle.
+priv fn Particles.fields(mut p: Particles, o: Outside, swirl: Swirl, time: f32) {
+    let gravity = p.cfg[14]
+    let drive = p.cfg[36]
+    let swirl_s = p.cfg[16] * (1.0 + drive * o.level * 2.0)
+    let scale = p.cfg[17] * 6.0
+    let drift = p.cfg[18] * time
+    let center = p.cfg[19]
+    let form = p.cfg[20]
+    let spin = p.cfg[21] * (1.0 + drive * o.mid)
+    let wind = moody.v3(p.cfg[22], p.cfg[23], p.cfg[24])
+    let reach = p.cfg[26]
+    let push = if o.near { p.cfg[25] * (if o.down { 3.0 } else { 1.0 }) } else { 0.0 }
+    let kick = drive * (o.beat * 6.0 + o.bass * 2.0)
+    let c = p.center()
+    let shape = p.cfg[4]
+    let rx = p.cfg[5]
+    for i in 0..p.alive {
+        let at = moody.v3(p.x[i], p.y[i], p.z[i])
+        let a = moody.v3(wind.x, wind.y - gravity, wind.z)
+        if swirl_s != 0.0 {
+            let w = swirl.at(at.x * scale + drift, at.y * scale + drift * 0.6, at.z * scale - drift * 0.8)
+            a = a.add(w.scale(swirl_s))
+        }
+        let d = at.sub(c)
+        if center != 0.0 { a = a.sub(d.scale(center)) }
+        if form != 0.0 {
+            if shape > 4.5 {
+                // Each particle chases its own point of a strand, which runs around the ring.
+                let key = i.to_u32() * 3
+                let own = moody.v3(moody.hash01(key) - 0.5, moody.hash01(key + 1) - 0.5, moody.hash01(key + 2) - 0.5)
+                let strand = (moody.hash01(key + 7) * 7.0).floor() / 7.0
+                let u = p.tint[i] * moody.TAU + time * p.cfg[21]
+                // Cubed, so a strand has a dense cord and a thin dust around it.
+                let to = braid(u, strand, rx, p.cfg[6]).add(own.scale(own.dot(own) * p.cfg[7] * 8.0))
+                a = a.sub(d.sub(to).scale(form))
+            } else if shape > 3.5 {
+                let flat = (d.x * d.x + d.z * d.z).sqrt().max(1.0e-4)
+                let on = moody.v3(d.x / flat * rx, 0.0, d.z / flat * rx)
+                let off = d.sub(on)
+                let l = off.length().max(1.0e-4)
+                a = a.sub(off.scale((l - p.cfg[6]) / l * form))
+            } else {
+                let l = d.length().max(1.0e-4)
+                a = a.sub(d.scale((l - rx) / l * form))
+            }
+        }
+        if spin != 0.0 && shape < 4.5 {
+            let flat = (d.x * d.x + d.z * d.z).sqrt() + 0.6
+            a = a.add(moody.v3(0.0 - d.z, 0.0, d.x).scale(spin / flat))
+        }
+        if push != 0.0 {
+            let off = o.off_ray(at)
+            let l = off.length()
+            if l < reach {
+                let f = 1.0 - l / reach
+                a = a.sub(off.scale(push * f * f / (l + 0.05)))
+            }
+        }
+        if kick > 0.05 { a = a.add(d.norm().scale(kick * p.tint[i])) }
+        p.ax[i] = a.x
+        p.ay[i] = a.y
+        p.az[i] = a.z
+    }
+}
+
+/// Separation, alignment, and cohesion with the nearest neighbors.
+priv fn Particles.flock(mut p: Particles) {
+    let reach = p.cfg[30]
+    let near: [u32; 27] = [0u32; 27]
+    for i in 0..p.alive {
+        let at = moody.v3(p.x[i], p.y[i], p.z[i])
+        let apart = moody.splat(0.0)
+        let heading = moody.splat(0.0)
+        let middle = moody.splat(0.0)
+        let count: u32 = 0
+        let cells = p.grid.around(at.x, at.y, at.z, mut near)
+        for c in 0..cells {
+            let b = near[c].to_u64()
+            for k in p.grid.start[b].to_u64()..p.grid.start[b + 1].to_u64() {
+                if count >= HEED { continue }
+                let j = p.grid.items[k].to_u64()
+                if j == i { continue }
+                let d = at.sub(moody.v3(p.x[j], p.y[j], p.z[j]))
+                let l2 = d.dot(d)
+                if l2 >= reach * reach { continue }
+                count += 1
+                apart = apart.add(d.scale(1.0 / (l2 + 0.01)))
+                heading = heading.add(moody.v3(p.vx[j], p.vy[j], p.vz[j]))
+                middle = middle.add(d)
+            }
+        }
+        if count > 0 {
+            let k = 1.0 / count.to_f32()
+            let v = moody.v3(p.vx[i], p.vy[i], p.vz[i])
+            let a = apart.scale(p.cfg[27] * k)
+                .add(heading.scale(k).sub(v).scale(p.cfg[28]))
+                .sub(middle.scale(k * p.cfg[29]))
+            p.ax[i] += a.x
+            p.ay[i] += a.y
+            p.az[i] += a.z
+        }
+    }
+}
+
+/// Velocity takes the acceleration and the drag, and position takes the velocity, four particles at once.
+priv fn Particles.integrate(mut p: Particles, dt: f32) {
+    let keep = (0.0 - p.cfg[15] * dt).exp()
+    let limit = p.cfg[31]
+    let n = p.alive
+    lanes(mut p.x, mut p.vx, p.ax, n, dt, keep)
+    lanes(mut p.y, mut p.vy, p.ay, n, dt, keep)
+    lanes(mut p.z, mut p.vz, p.az, n, dt, keep)
+    if limit > 0.0 {
+        for i in 0..n {
+            let s2 = p.vx[i] * p.vx[i] + p.vy[i] * p.vy[i] + p.vz[i] * p.vz[i]
+            if s2 > limit * limit {
+                let k = limit / s2.sqrt()
+                let back = (1.0 - k) * dt
+                p.x[i] -= p.vx[i] * back
+                p.y[i] -= p.vy[i] * back
+                p.z[i] -= p.vz[i] * back
+                p.vx[i] *= k
+                p.vy[i] *= k
+                p.vz[i] *= k
+            }
+        }
+    }
+}
+
+priv fn lanes(mut x: [f32], mut v: [f32], a: [f32], n: u64, dt: f32, keep: f32) {
+    let step = std.simd.f32x4.splat(dt)
+    let drag = std.simd.f32x4.splat(keep)
+    let whole = n - n % 4
+    loop (i: u64 = 0) {
+        if i >= whole { break }
+        let vel = (std.simd.f32x4.load_slice(v, i) + std.simd.f32x4.load_slice(a, i) * step) * drag
+        std.simd.f32x4.store_slice(vel, mut v, i)
+        std.simd.f32x4.store_slice(std.simd.f32x4.load_slice(x, i) + vel * step, mut x, i)
+        continue(i + 4)
+    }
+    for i in whole..n {
+        v[i] = (v[i] + a[i] * dt) * keep
+        x[i] += v[i] * dt
+    }
+}
+
+/// Double density relaxation: each particle moves its neighbors apart or together until the crowd around it holds
+/// the rest density. The change in position goes back into the velocity, which is what makes it flow.
+priv fn Particles.relax(mut p: Particles) {
+    let h = p.cfg[30]
+    let stiff = p.cfg[32] * STEP * STEP
+    let rest = p.cfg[33]
+    let near: [u32; 27] = [0u32; 27]
+    let who: [u32; 24] = [0u32; 24]
+    let how: [f32; 24] = [0.0f32; 24]
+    for i in 0..p.alive {
+        let at = moody.v3(p.x[i], p.y[i], p.z[i])
+        let rho: f32 = 0.0
+        let sharp: f32 = 0.0
+        let count: u64 = 0
+        let cells = p.grid.around(at.x, at.y, at.z, mut near)
+        for c in 0..cells {
+            let b = near[c].to_u64()
+            for k in p.grid.start[b].to_u64()..p.grid.start[b + 1].to_u64() {
+                if count >= 24 { continue }
+                let j = p.grid.items[k].to_u64()
+                if j == i { continue }
+                let dx = p.x[j] - at.x
+                let dy = p.y[j] - at.y
+                let dz = p.z[j] - at.z
+                let l2 = dx * dx + dy * dy + dz * dz
+                if l2 >= h * h { continue }
+                let q = 1.0 - l2.sqrt() / h
+                who[count] = j.to_u32()
+                how[count] = q
+                count += 1
+                rho += q * q
+                sharp += q * q * q
+            }
+        }
+        p.density[i] = rho
+        let press = stiff * (rho - rest)
+        let near_press = stiff * sharp
+        let mine = moody.splat(0.0)
+        for k in 0..count {
+            let j = who[k].to_u64()
+            let q = how[k]
+            let d = moody.v3(p.x[j] - at.x, p.y[j] - at.y, p.z[j] - at.z).norm()
+            let move_by = d.scale((press * q + near_press * q * q) * 0.5)
+            p.x[j] += move_by.x
+            p.y[j] += move_by.y
+            p.z[j] += move_by.z
+            p.vx[j] += move_by.x / STEP
+            p.vy[j] += move_by.y / STEP
+            p.vz[j] += move_by.z / STEP
+            mine = mine.sub(move_by)
+        }
+        p.x[i] += mine.x
+        p.y[i] += mine.y
+        p.z[i] += mine.z
+        p.vx[i] += mine.x / STEP
+        p.vy[i] += mine.y / STEP
+        p.vz[i] += mine.z / STEP
+    }
+}
+
+/// Keeps every particle above the floor and outside the colliders.
+priv fn Particles.walls(mut p: Particles, cs: [f32]) {
+    let floor = p.cfg[34]
+    let bounce = p.cfg[35]
+    let planar = p.cfg[37] > 0.5
+    let shapes = cs.len() / WIDE
+    if floor < -1000.0 && shapes == 0 { return }
+    for i in 0..p.alive {
+        let r = p.size[i]
+        if floor >= -1000.0 {
+            if planar {
+                p.y[i] = floor + r
+                p.vy[i] = 0.0
+            } else if p.y[i] < floor + r {
+                p.y[i] = floor + r
+                if p.vy[i] < 0.0 { p.vy[i] *= 0.0 - bounce }
+                p.vx[i] *= 0.96
+                p.vz[i] *= 0.96
+            }
+        }
+        for s in 0..shapes {
+            let h = hit(cs, s * WIDE, moody.v3(p.x[i], p.y[i], p.z[i]), r)
+            if h.depth > 0.0 {
+                p.x[i] += h.n.x * h.depth
+                p.y[i] += h.n.y * h.depth
+                p.z[i] += h.n.z * h.depth
+                let into = p.vx[i] * h.n.x + p.vy[i] * h.n.y + p.vz[i] * h.n.z
+                if into < 0.0 {
+                    let k = into * (1.0 + bounce)
+                    p.vx[i] -= h.n.x * k
+                    p.vy[i] -= h.n.y * k
+                    p.vz[i] -= h.n.z * k
+                }
+            }
+        }
+    }
+}
+
+/// Writes the render buffer, `alpha` of the way from the state before the last step, and returns the particles
+/// written: as many as are alive and fit.
+pub fn Particles.draw(p: Particles, mut out: [f32], alpha: f32) -> u64 {
+    let n = std.num.min(p.alive, out.len() / DRAWN)
+    for i in 0..n {
+        let o = i * DRAWN
+        let life = p.life[i]
+        let t = if life > 0.0 { p.age[i] / life } else { p.tint[i] }
+        // Those with a life grow in and shrink out rather than popping.
+        let grown = if life > 0.0 { (t * 8.0).min((1.0 - t) * 4.0).clamp(0.0, 1.0) } else { 1.0 }
+        out[o] = moody.mix_f(p.ox[i], p.x[i], alpha)
+        out[o + 1] = moody.mix_f(p.oy[i], p.y[i], alpha)
+        out[o + 2] = moody.mix_f(p.oz[i], p.z[i], alpha)
+        out[o + 3] = p.size[i] * grown
+        out[o + 4] = p.vx[i]
+        out[o + 5] = p.vy[i]
+        out[o + 6] = p.vz[i]
+        out[o + 7] = t
+    }
+    n
+}

@@ -174,6 +174,11 @@
  * page opens (`main.tsx`): the dialog offers each once, newest first, adds a channel at once, and
  * sends the Instagram account to its sign-in page, as the control plane does.
  *
+ * Scheduled tasks are on: the film has three, four runs, and their lines in the conversation
+ * (`schedule/demoSchedule.ts`). `?demo=schedule` opens them in full, `?demo=schedule-new` the form of
+ * a new one, `?demo=schedule-ask` the card that asks to activate one, `?demo=schedule-series` the one
+ * card that asks to activate eight posts, and `?demo=schedule-empty` has none.
+ *
  * Ad accounts are off, as on a server without the ads service, in every scene but those whose name
  * starts with `ads`, where the server connects Meta Ads and Google Ads through Pipeboard and ads are
  * for the account: `ads` is
@@ -301,6 +306,7 @@ import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
 import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply, timelineTimedOut } from './demoTimeline';
 import { AD_ACCOUNTS, demoAds } from './ads/demoAds';
+import { demoSchedule } from './schedule/demoSchedule';
 import { DEMO_MEDIA_MODELS } from './demoMediaModels';
 import {
   asset,
@@ -328,6 +334,7 @@ import { demoTakePreview, isTakeScene, takeLibrary, takeOpening, takeReply } fro
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
 import { VIEWER_SCENE, viewerAssets, viewerTurn } from './demoViewer';
 import { WORK_SCENE, workLibraries, workLogs, workProjects } from './demoWork';
+import { SKETCH_PROJECT, sketchProject, sketchScript } from './demoSketch';
 import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
 import {
   STYLE_START_PROJECT,
@@ -1134,8 +1141,10 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
    * @param call The call's identifier.
    * @param caption What the picture shows.
    * @param url The picture.
+   * @param width The picture's width in pixels.
+   * @param height The picture's height in pixels.
    */
-  const look = (call: string, caption: string, url: string): void => {
+  const look = (call: string, caption: string, url: string, width = 1200, height = 675): void => {
     add({
       turn_id: t2,
       kind: 'tool_start',
@@ -1148,7 +1157,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
         data: {
           engine_id: engine.id,
           caption,
-          items: [{ kind: 'image', url, name: `${call}.png`, width: 1200, height: 675 }],
+          items: [{ kind: 'image', url, name: `${call}.png`, width, height }],
           compare: false,
           step: true,
         },
@@ -1158,7 +1167,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
     add({ turn_id: t2, kind: 'tool_end', data: { call_id: call, ok: true, summary: 'Took a screenshot' } }, SECOND);
   };
   look('s1', 'The boards sequence, two clips on V1', '/media/engine-filmcraft.webp');
-  look('s2', 'The animatic with the title over the city on V2', '/media/engine-cutroom.webp');
+  look('s2', 'The animatic with the title over the city on V2', '/media/landing/shot-filmcraft.webp', 2880, 1800);
   command('f12', 'file.save');
   add({
     turn_id: t2,
@@ -2814,6 +2823,7 @@ export function createDemoControlPlane(
   const styleStart = scene === 'style-picker' || scene === 'versions';
   const ownVoice = scene === 'own-voice';
   const shelf = scene === 'catalog';
+  const sketching = scene === 'sketch' || scene === 'sketch-gone';
   const filed = scene === LIBRARY_SCENE;
   // The shape of the movie a timeline scene opens on, or `null` in any other scene.
   const timelineShape = scene === null ? null : (TIMELINE_SCENES[scene] ?? null);
@@ -2826,6 +2836,7 @@ export function createDemoControlPlane(
         ...(styleStart ? [styleStartProject(opened)] : []),
         ...(ownVoice ? [ownVoiceProject(opened)] : []),
         ...(shelf ? [shelfProject(opened)] : []),
+        ...(sketching ? [sketchProject(opened)] : []),
         ...(filed ? [libraryProject(opened)] : []),
         ...(scene === WORK_SCENE ? workProjects(opened) : []),
         ...demoProjects(opened),
@@ -3188,8 +3199,47 @@ export function createDemoControlPlane(
     return money.ownKey() === null ? { credits: demoTurnCredits(costUsd) } : { own_key: true };
   }
 
+  if (!scene || scene.startsWith('schedule')) {
+    const connected = new Date(opened - 9 * DAY).toISOString();
+    socials.set('demo-film', [
+      hostedAccount('tiktok', 'demo-social-tiktok-0', connected),
+      // The series posts to two networks.
+      ...(scene === 'schedule-series' ? [hostedAccount('x', 'demo-social-x-0', connected)] : []),
+    ]);
+  }
+  const scheduleDesk = demoSchedule(scene, opened, {
+    projectName: (projectId) => find(projectId).name,
+    socials: (projectId) => socials.get(projectId) ?? [],
+    assets: (projectId) => libraries.get(projectId) ?? [],
+    seed: (projectId, events) => {
+      // Before the latest request, so that what the agent asked at the end of it still waits.
+      const entries = log(projectId);
+      const latest = entries.findLastIndex((entry) => entry.event.kind === 'user_message');
+      const from = (entries[latest]?.at ?? opened) - events.length * SECOND;
+      entries.splice(
+        latest === -1 ? entries.length : latest,
+        0,
+        ...events.map((entry, index) => ({ ...entry, at: from + index * SECOND })),
+      );
+    },
+    write: (projectId, events) => {
+      // Events of the past are only kept, those to come arrive at their times as a turn's do. An event
+      // is numbered by where it stands in the log, so new ones go at its end, in the order of their times.
+      const now = Date.now();
+      log(projectId).push(...[...events].sort((a, b) => a.at - b.at));
+      for (const entry of events) {
+        if (entry.at > now) {
+          window.setTimeout(() => {
+            apply(projectId, entry);
+          }, entry.at - now);
+        }
+      }
+    },
+  });
+
   const health: Health = {
     ok: true,
+    schedule: !offline && !legacy,
     agent: !offline,
     github: !offline,
     epic: !offline,
@@ -3747,6 +3797,12 @@ export function createDemoControlPlane(
   if (ownVoice) {
     play(OWN_VOICE_PROJECT, ownVoiceOpening(opened));
   }
+  if (scheduleDesk.asking !== null) {
+    play('demo-film', scheduleDesk.asking);
+  }
+  if (sketching) {
+    play(SKETCH_PROJECT, sketchScript(opened, scene === 'sketch-gone'));
+  }
   if (scene === MEMORY_SCENE) {
     play('demo-film', memoryTurns(memory, opened));
   }
@@ -4249,9 +4305,12 @@ export function createDemoControlPlane(
         };
         projects = [project, ...projects];
         if (claimed !== null) {
-          // The visitor's prompt and the reply they were written, with no turn, then named from the prompt.
+          // The visitor's prompt, its sketch, and the reply they were written, with no turn, then named from the prompt.
           log(project.id).push(
             { at: Date.now(), event: { turn_id: null, kind: 'user_message', data: { text: claimed.prompt } } },
+            ...(claimed.sketch === undefined
+              ? []
+              : [{ at: Date.now(), event: { turn_id: null, kind: 'sketch', data: claimed.sketch } } satisfies Scheduled]),
             { at: Date.now(), event: { turn_id: null, kind: 'text', data: { text: claimed.reply } } },
           );
           nameSoon(project.id, claimed.prompt);
@@ -4674,6 +4733,17 @@ export function createDemoControlPlane(
       soon(() => {
         epic = { ...epic, connected: false, login: null, linked: null, detail: null };
       }),
+    schedule: (projectId) => (legacy ? missing() : soon(() => scheduleDesk.list(projectId))),
+    scheduleRuns: (taskId, before) => (legacy ? missing() : soon(() => scheduleDesk.runs(taskId, before))),
+    createScheduled: (projectId, fields) => (legacy ? missing() : soon(() => scheduleDesk.create(projectId, fields))),
+    updateScheduled: (taskId, changes) => (legacy ? missing() : soon(() => scheduleDesk.update(taskId, changes))),
+    runScheduled: (taskId) => (legacy ? missing() : soon(() => scheduleDesk.run(taskId))),
+    deleteScheduled: (taskId) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            scheduleDesk.remove(taskId);
+          }),
     socials: (projectId) => (legacy ? missing() : soon(() => socialsOf(projectId), 300)),
     connectDiscordWebhook: (projectId, url, given) =>
       legacy

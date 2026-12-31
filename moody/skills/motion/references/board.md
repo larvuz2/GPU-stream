@@ -123,8 +123,11 @@ it. `world` also takes `seed` (another cork).
 
 ## The shape of a video
 
-1. **The hook**: one photo, and the question it raises. A polaroid of a silhouette with a
-   caption ("Who is he?"), a marker circle on the face.
+1. **The hook** (first 3 seconds): one photo slaps onto the board and a red marker circles the
+   detail that does not fit, on the word that says it. A polaroid of a silhouette, its caption the
+   question it raises ("Who is he?"). The camera is on it from the first frame, not on the empty
+   board, and pushes in; a second pin, or the question on a sticky note, lands by second 3, since a
+   photo alone holds the board still.
 2. **The evidence**: a card, a clipping, a photo, each on the word that names it, each joined
    to what it explains by a string pulled as the narrator connects them.
 3. **The twist**: a sticky note with the question nobody asked ("Where was the car?").

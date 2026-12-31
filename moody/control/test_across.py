@@ -17,6 +17,7 @@ import json
 import struct
 import uuid
 import zlib
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any
 
@@ -26,7 +27,7 @@ import pytest
 import across
 import memory
 import voices
-from agent import MEMORY_TOOLS, SPECS, Agent, project_folder
+from agent import MEMORY_TOOLS, REMEMBERING, SPECS, Agent, project_folder
 from models import CLAUDE_SDK, MOODY
 from loop import PREFIX
 from test_api import all_at_once, ALICE, auth, events, looks, message, new_project, reply, say, studio, tool_results, use
@@ -452,6 +453,51 @@ def test_a_new_project_asked_to_continue_is_told_the_last_session_and_brings_its
     assert not brought.startswith("ERROR"), brought
     kept = {row["tag"]: [item["name"] for item in row["media"]] for row in library(env, here)}
     assert kept == {"@fly": ["fly.py"], "@tower": ["tower.blend"], "@hero": ["hero.glb"], "@pose": ["pose-0.png"]}
+
+
+def at_work(env: SimpleNamespace, project: dict[str, Any]) -> None:
+    """Have a session's own turn running, its worker heard from just now."""
+    row_of(env, project).update(turn_id=str(uuid.uuid4()), turn_seen_at=datetime.now(timezone.utc).isoformat())
+
+
+def test_nothing_is_brought_from_a_session_at_work_that_the_person_did_not_name(env):
+    here, other = new_project(env.client, name="Socials"), new_project(env.client, name="Glass Garden")
+    entry(env, other, "@vesper", "Filament study")
+    spoke(env, here, "Post the six films.")
+    at_work(env, other)
+    listed, found, read, brought = turn(
+        env, here, use("sessions_list"), use("sessions_list", query="glass"), use("session_read", session="Glass Garden"),
+        use("session_bring", session="Glass Garden", tags=["@vesper"]), words="Continue from where you stopped.",
+    )
+    assert all("its own agent is at work on it now" in told for told in (listed, found, read))
+    assert brought == f"ERROR: {across.AT_WORK}" and library(env, here) == []
+
+
+@pytest.mark.parametrize("named", ["Use the filament from GLASS garden here", "the link", "a question they answered"])
+def test_a_session_at_work_is_brought_from_where_the_person_named_it(env, named):
+    here, other = new_project(env.client, name="Socials"), new_project(env.client, name="Gláss Garden")
+    entry(env, other, "@vesper", "Filament study")
+    at_work(env, other)
+    words = f"https://moody.example/app/?project={other['id']}" if named == "the link" else named
+    if named == "a question they answered":
+        spoke(env, here, "Bring the study over from Glass Garden?", "ask")
+        words = "Yes"
+    (brought,) = turn(env, here, use("session_bring", session=other["id"], tags=["@vesper"]), words=words)
+    assert not brought.startswith("ERROR"), brought
+    assert [row["tag"] for row in library(env, here)] == ["@vesper"]
+
+
+def test_a_question_the_person_has_not_answered_names_nothing(env):
+    here, other = new_project(env.client, name="Socials"), new_project(env.client, name="Glass Garden")
+    spoke(env, here, "Post the six films.")
+    spoke(env, here, "Bring the study over from Glass Garden?", "ask")
+    assert not across.pointed_at(env.sessions, here["id"], row_of(env, other))
+    spoke(env, here, "Yes")
+    assert across.pointed_at(env.sessions, here["id"], row_of(env, other))
+
+
+def test_the_agent_is_told_that_going_on_means_this_session():
+    assert "means this session" in REMEMBERING and "Never go looking in" in REMEMBERING
 
 
 def test_a_session_whose_work_went_on_after_a_refused_step_is_not_told_as_stopped(env):

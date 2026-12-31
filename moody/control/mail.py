@@ -17,7 +17,7 @@ refuses) is not, since the same request would be refused again.
 Which mail goes out, to whom, and once is the service's
 (`Sessions.mail_once`, `public.mail_sends`); this module only writes and
 sends. Each template is a function of its own (`welcome`,
-`payment_received`, `payment_failed`) returning a `Message`: a subject, an
+`payment_received`, `payment_failed`, `scheduled_task`) returning a `Message`: a subject, an
 HTML part, and a plain-text part that says the same. Every template is one
 layout (`page`, `text_page`): Moody's wordmark at the head, one heading, a
 few short lines, at most one button, and a footer that says why the person
@@ -450,6 +450,34 @@ def payment_failed(
     )
 
 
+def scheduled_task(site: str, name: str, title: str, status: str, reason: str | None, paused: bool) -> Message:
+    """The mail for a scheduled task that paused itself, or a one-off that did not go out: which, why, and one button.
+
+    `status` is its run's (`needs_you`, `failed`, or `missed`), or `paused` for a task paused with no run.
+    """
+    home = site.rstrip("/")
+    task = plain(title)
+    if paused:
+        heading = "A scheduled task paused itself"
+        said = f"{PRODUCT} paused \u201c{task}\u201d, so it will not run again until you resume it."
+    elif status == "needs_you":
+        heading = "A scheduled task needs you"
+        said = f"{PRODUCT} could not finish \u201c{task}\u201d without you."
+    else:
+        heading = "A scheduled task did not go out"
+        said = f"{PRODUCT} could not run \u201c{task}\u201d as planned."
+    lines = [greeting(name), said]
+    if why := plain(reason, 300):
+        lines.append(f"Why: {why}")
+    action = ("Open Moody", f"{home}{APP_PATH}")
+    reason_line = f"You're getting this because you scheduled a task on your {PRODUCT} account."
+    return Message(
+        subject=heading,
+        html=page(site, said, heading, lines, reason_line, action),
+        text=text_page(site, heading, lines, reason_line, action),
+    )
+
+
 def write_samples(folder: str | Path, site: str = "https://moody.tools") -> list[Path]:
     """Write every template, with invented data, as `<template>.html` and `<template>.txt` in a folder; the HTML files.
 
@@ -475,6 +503,9 @@ def write_samples(folder: str | Path, site: str = "https://moody.tools") -> list
         ),
         "payment_failed": payment_failed(
             site, "Robin Example", "Moody Plus", 2000, "usd"
+        ),
+        "scheduled_task": scheduled_task(
+            site, "Robin Example", "Post the teaser", "missed", "Moody could not run it within 6 hours of its time.", False
         ),
     }
     written = []

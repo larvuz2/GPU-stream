@@ -54,7 +54,10 @@
  * machine about to stop unused or to restart at its limit, which the Screen says in a quiet line;
  * `?demo=web-live`, `?demo=web-updating`, `?demo=web-publishing`, and `?demo=web-failed` open the
  * Unreal game's Share in each state of its link, `?demo=webhook-only` a server that connects
- * Discord by a pasted webhook alone, `?demo=sign-in-unfinished` a hosted network's sign-in page that
+ * Discord by a pasted webhook alone, `?demo=schedule`, `?demo=schedule-new`,
+ * `?demo=schedule-ask`, `?demo=schedule-series`, and `?demo=schedule-empty` the film's scheduled tasks (in full,
+ * the form of a new one, the card that asks to activate one, the card that asks to activate eight posts at once,
+ * and none), `?demo=sign-in-unfinished` a hosted network's sign-in page that
  * nobody finishes, `?demo=reconnect` an Instagram account its network stopped taking posts from,
  * `?demo=unreal-license` an account that has yet to agree to Epic's license before publishing an Unreal game,
  * `?demo=unreal-templates` a new Unreal game whose agent offers its templates to start from,
@@ -62,7 +65,9 @@
  * `?demo=x-post` the film with an answer that links to a post on X, which shows as the post,
  * `?demo=shapes` the film with a teaser cut as a vertical, a wide, a square, and an ultra-wide video,
  * `?demo=usage` the film on an account with a weekly allowance, used as far as `&usage=` says,
- * and `?demo=catalog` a new Three.js game with the ready-made shelf to add pieces from.
+ * `?demo=catalog` a new Three.js game with the ready-made shelf to add pieces from.
+ * `?demo=sketch` opens the project a visitor's first reply became as its sketch is revealed, and
+ * `?demo=sketch-gone` one whose sketch ends without a picture (`demoSketch.ts`).
  *
  * GitHub's callback returns here with `?github=` and what happened (`connected`, `installed` for
  * the GitHub App installed on more repositories, `requested` for an installation an organization's
@@ -81,6 +86,7 @@
  * own and the dialog open on the socials the commercial and the game have.
  * @module
  */
+import type { ScheduleView } from './schedule/SchedulePanel';
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles.css';
@@ -295,6 +301,8 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
         : scene === 'socials-elsewhere'
           ? { outcome: 'open', start: { step: 'networks' } }
           : null);
+    const scheduleStart: ScheduleView | null =
+      scene === 'schedule' ? { view: 'list' } : scene === 'schedule-new' ? { view: 'new' } : null;
     const guest = createDemoGuestService(scene);
     const githubReturned = takeGitHubReturn(parameters);
     const epicReturned = takeEpicReturn(parameters);
@@ -309,6 +317,7 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
         githubReturned={githubReturned}
         epicReturned={epicReturned}
         socialReturned={socialReturned}
+        scheduleStart={scheduleStart}
         standIn={DemoScreen}
         onSignOut={() => {
           window.location.assign('/');

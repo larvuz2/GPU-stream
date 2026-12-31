@@ -25,9 +25,9 @@ other until the cast is locked. (1) What is trending, read for the hook where th
 card, in one message; no cards where they already named the style. (2) The film on one card: the story in numbered lines,
 the key picture, and one face for each lead, at `resolution="1K"`. (3) Once it is locked, the references in one message (a character sheet for each lead, a picture of each place, each voice set in words, and, only for a film
 of several takes, the score), then the storyboard, then the take on
-its card, with nothing to approve in between. Where the state says one short clip with sound is held for them, that video is a
-10-second clip animating the key picture, on its card before any sheet, place, or score, and the rest of the film is
-prepared after it. After the take: the edit, the sound,
+its card, with nothing to approve in between. Where the state says a glimpse is open to them, the
+key picture is followed by one question, whether they want to see it move, and on their yes by that glimpse, before any sheet,
+place, or score; the rest of the film is prepared after it. After the take: the edit, the sound,
 and the delivery. A message that already holds the story, the style, and the length is the direct route: nothing is
 asked, and the cast, the key picture, the references, and the take come straight from it.
 `media_route` returns `development` until that card is locked (`developed=true`), or the person asked

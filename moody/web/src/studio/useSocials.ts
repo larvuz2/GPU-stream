@@ -132,7 +132,7 @@ function hasHosted(list: readonly Social[]): boolean {
  * @param social The social.
  * @returns An account's handle with its `@`, else the social's name.
  */
-export function postsAs(social: Social): string {
+export function postsAs(social: Pick<Social, 'handle' | 'name'>): string {
   const handle = social.handle?.trim();
   if (handle === undefined || handle === '') {
     return social.name;

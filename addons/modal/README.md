@@ -397,7 +397,29 @@ A full render that could outlast a command's wait is run as a session job,
 `selkies-modal-job start render -- selkies-modal-blender-tool render FILE
 --final`, which the session counts as use while it runs.
 
-`selkies-modal-pose-tool` poses a rigged character like a reference picture
+A script run with `run` imports the asset kit (`import asset_kit as k`,
+`blender/asset_kit.py`, materials in `blender/material_kit.py`): verbs for
+building any object (rounded boxes, lathes, tubes, lofts, cushions, limbs,
+scattered leaves, cuts, mirrors, text) and `finish`, which sizes it in meters,
+stands it on the floor, names it, lights it, checks that nothing floats, and
+saves a `.blend` and a `.glb`; the run's answer reports its size, parts,
+triangles, and what floats and how far.
+
+`selkies-modal-pose-tool pose FILE POSE...` poses a humanoid or a four-legged
+model from words: named poses (`blender/poses.json`) or a table of body parts
+(`blender/body_pose.py`), on rigs of any naming, giving a model without one a
+skeleton (`blender/auto_rig.py`), which reads it as it renders and keeps its
+separate hard parts rigid. Skirts, capes, long hair, and beards hang loose by
+their own rules (`blender/drape.py`), and `--seat` and `--hold` set the figure
+on a thing and put things in its hands (`blender/props.py`). A kit script names its figure's joints
+(`asset_kit.joints`), which `finish` keeps on the model; without them they are
+read from its parts, or a one-piece figure's outline (`blender/figure_parts.py`).
+Each pose is checked in words, a part that came away, stretched, or stands far
+off said first,
+and drawn from two sides, a kit model in its materials; several make a sheet,
+and `--loop` a keyed loop.
+
+`selkies-modal-pose-tool` also poses a rigged character like a reference picture
 (`blender/pose_tool.py`, its side inside Blender `blender/pose_kit.py`, the
 arithmetic `blender/pose_math.py`): the poses the files already hold, the rig
 in words, a gridded reference to read joints from, the reference's camera, a
@@ -1711,9 +1733,9 @@ A script runs in the session's project folder, so the paths it takes are
 relative to that folder and what it writes is where the project's other
 engines look. `cutroom` alone lists the scripts, `cutroom NAME --help` prints
 one's parameters, and `cutroom versions` prints what the image holds, each
-part with where it came from and its checksum. The session's screen is a
-terminal on the log of every `cutroom` command, since there is nothing else to
-watch; the scripts read footage (contact sheets, scene cuts, a transcript with
+part with where it came from and its checksum. The session's screen is the
+work page (The work page, below); what each command printed is in the session's
+log, a file no screen shows. The scripts read footage (contact sheets, scene cuts, a transcript with
 word times, the moments worth cutting), cut vertical clips and explainers,
 horizontal or for a phone, with captions, titles, voices, and music, keep an edit of several
 clips that takes an editor's notes one command each (`cutroom edit`), master a
@@ -1935,6 +1957,46 @@ the page with the kit's browser check in the image's Chrome for Testing, and
 fails unless every step passes (`skills/install.sh kit` and `walk`). A change
 to `kit.md` rebuilds those layers alone.
 
+The `blood` skill's scenes are written in [Blood](https://github.com/anomalyco/blood) (MIT, Copyright (c) 2026
+Anomaly), which the image holds above that kit (`with_blood`): the Linux release `blood/blood.lock` pins by version
+and SHA-256, unpacked read-only into `/opt/blood` with its standard library, its license, and its third-party
+notices beside it, and `blood` on PATH; Clang and LLD (Apache-2.0 with LLVM exceptions) from the distribution, whose
+`wasm-ld` it links with; and Moody's kit, `blood/` as it stands, at `/opt/moody-blood`, with `moody-blood` on PATH.
+A scene that Three.js draws builds with the three and esbuild already on `NODE_PATH`. The build fails unless the
+session's user, with an empty cache and no registry to reach, makes a scene of each kind from its template and builds
+it (`blood/install.sh prove`). Blood is built for x86-64-v3 (Haswell or newer). A change under `blood/` rebuilds the
+kit's layer and that proof alone; a new pin also downloads the toolchain.
+
+Bloodshot ([anomalyco/bloodshot](https://github.com/anomalyco/bloodshot), MIT, Copyright (c) 2026 Anomaly), a film
+studio written in Blood that renders videos with sound, sits above Blood (`with_bloodshot`), in the folder
+`bloodshot/`, whose `README.md` holds the pins and the measurements. The image holds upstream's commit read-only at
+`/opt/bloodshot/engine`, with the Blood 0.0.23 compiler upstream pins beside it rather than on PATH, wgpu-native and
+FFmpeg 8 under `/opt/bloodshot/native`, where no other program finds them, and Moody's part at
+`/opt/moody-bloodshot`, with `moody-bloodshot` on PATH. A film is `bloodshot/NAME/` in the project; `check`, `look`,
+and `render` compile it in a working tree under `~/.cache/moody-bloodshot` and need no network. A first compile takes
+about a minute on 4 cores, and a path-traced 3D film minutes to hours, which `render` estimates before it starts. The
+build fails unless the session's user can make a film from a template, check it, and render its draft
+(`bloodshot/install.sh prove`). A change under `bloodshot/` rebuilds the kit's layer and that proof alone.
+
+Retina ([BenGFly/retina](https://github.com/BenGFly/retina), MIT with Apache-2.0 and BSD-3-Clause parts), a path
+tracer written in Blood for 3D films, sits above Bloodshot (`with_retina`), in the folder `retina/`, whose
+`GUIDE.md` is what the agent reads to write a film. It uses the Blood 0.0.23 compiler Bloodshot's engine brought
+rather than a second copy. `retina/retina.lock` pins upstream's commit, Intel Open Image Denoise 2.5.1, and the
+Vulkan SDK 1.4.370.0 whose glslang, spirv-opt, and spirv-val compile the 18 shaders as the image is built, each by
+URL and SHA-256. The image holds upstream's source with `retina/cpu.patch` applied, the shaders, the denoiser's
+core, CPU, and TBB libraries, the licenses, and the two Blood packages the engine depends on under `/opt/retina`
+(about 65 MB), and Moody's part at `/opt/moody-retina`, with `moody-retina` on PATH. The patch lets the renderer and
+the denoiser run on the processor through Mesa's lavapipe, which needs `VK_KHR_ray_query` (the build fails without
+it), and fixes a crash on a hidden object beside a bending mesh. A film is `retina/NAME/` in the project; frames are
+kept by a digest of the film, the engine, and the settings, so a stopped render resumes and `--from`/`--to` splits a
+film across machines. About 30,000 light samples a second a core: a 1280x720 frame at 16 samples is 2 minutes on 4
+cores. A film's first build takes about a minute on 4 cores and a rebuild after an edit seconds; Blood keys its
+cache by the source tree's path and file identity, so the image holds no warm one. A GPU tier is no faster: Modal
+mounts no graphics libraries, so the engine traces on the processor. The build fails unless the session's user can
+make a film from the `product` and `room` templates, check them, and render one (`retina/install.sh prove`); the
+`characters` template's check takes over a minute on 4 cores, so `retina/test_retina.py` holds it instead. A change under `retina/`
+rebuilds the kit's layer and that proof alone; a new pin or patch also the engine.
+
 A sync of upstream changes this layer, so it is built again like any change
 here: `addons/modal/selkies-modal modal deploy moody/control/app.py`, which
 carries the tree and its checker to the launcher, then
@@ -1981,8 +2043,8 @@ the image (a version, or `built`) holds every session on one release.
 
 `hyperframes-preview DIR` puts a project's live preview, the command line's
 own studio, on the session's screen in one browser window, and
-`hyperframes-preview --stop` closes it; until then the screen is a terminal on
-the session's log. Chrome keeps its own sandbox in a Modal Sandbox, so neither
+`hyperframes-preview --stop` takes it off again; until then, and after, the
+screen is the work page (below). Chrome keeps its own sandbox in a Modal Sandbox, so neither
 browser is started with a flag that turns it off, and a render captures with
 the software renderer on a machine without a GPU. A render of type and motion
 took a little over its own length on two cores, and one with a 720p clip as a
@@ -1991,6 +2053,32 @@ told not to; a session tells it not to (`HYPERFRAMES_NO_TELEMETRY`), and
 neither its update check nor its skills installer runs, since the release and
 its skills are the session's to settle (`moody/skills/hyperframes` has the
 commands as they were run).
+
+## The work page
+
+The Cut Room and HyperFrames have no application, so their screen is a page the
+session serves to itself: the newest finished picture or video in the project
+folder, whole on a dark background with its file's name under a corner, a video
+muted and looping for three minutes and then paused on a frame until it is
+clicked, so a screen nobody watches stops costing the machine its decode, and,
+while there is none, the engine's name with one line.
+No log, command, or path is on it, and neither image holds a terminal emulator.
+`selkies-modal-work` (`work/work.py`), which each engine's autostart runs,
+serves it on port 3020 of the Sandbox's loopback to requests named for this
+machine only, and hands out only the files it lists, with byte ranges. A file
+is listed once it is unchanged across two looks and whole by its own format, so
+a render or a download still being written is not shown, and a re-render keeps
+the version on the screen until the new one is whole. The page passes over a
+file the browser cannot decode (ProRes, or H.265 without a GPU) for the one
+before it. Hidden folders and the ones tools regenerate are not looked into.
+
+The page is the home of the session's one browser window
+(`selkies-modal-kiosk --home`): the preview and the versions page go over it,
+their `--stop` brings it back, and a browser that crashed or was closed from
+the screen is started on it again within about two seconds. Looks are two
+seconds apart, and further apart where one is slow. On a local disk a look at
+20,000 files, 3,000 of them media, took 30 to 50 ms of one core, and a new
+file was on the screen within about five seconds of its writer closing it.
 
 ## v2
 
@@ -2013,9 +2101,9 @@ addons/modal/selkies-modal exec --name cuts -- v2-versions --stop
 ```
 
 `v2-versions DIR` serves the page on the Sandbox's loopback, on port 3010
-unless a second argument names another, and shows it over the terminal in the
+unless a second argument names another, and shows it over the work page in the
 session's one browser window, Chrome for Testing with no browser chrome;
-`v2-versions --stop` ends the server and closes the window. The page lists
+`v2-versions --stop` ends the server and puts the work page back. The page lists
 the versions and comments as they were when it loaded, so after a save
 `v2-versions DIR` is run again to show the new one. v2 answers on loopback
 only and refuses a request named for another host, so the page is reached
@@ -2023,8 +2111,8 @@ from the session's own browser and from nowhere else. A HyperFrames
 session has two pages for that window, the preview and the versions, and it
 shows whichever was started last: both commands show their page through
 `selkies-modal-kiosk` (`hyperframes/kiosk.sh`), which ends the browser that
-was showing before it starts the next, and each command's `--stop` closes the
-window only while its own page is on it.
+was showing before it starts the next, and each command's `--stop` takes only
+its own page off the window.
 
 The program is built into the image from its source at one commit
 (`V2_COMMIT`), with Go and Node.js at pinned versions and checksums and

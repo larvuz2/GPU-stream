@@ -1,0 +1,195 @@
+namespace sim
+
+/// A configuration of `n` numbers, zero but for the entries given as index and value pairs.
+priv fn config(pairs: [f32]) -> Vec<f32> {
+    let c = Vec.filled<f32>(40, 0.0)
+    loop (i: u64 = 0) {
+        if i + 1 >= pairs.len() { break }
+        c[pairs[i].to_u64()] = pairs[i + 1]
+        continue(i + 2)
+    }
+    c
+}
+
+/// A ball of 400 particles that flock, swirl, and fall on a floor and a sphere.
+priv fn crowd() -> Vec<f32> {
+    config([0.0, 400.0, 5.0, 2.0, 11.0, 1.0, 12.0, 0.05, 13.0, 0.1, 14.0, 4.0, 15.0, 0.2, 16.0, 2.0, 17.0, 0.2, 27.0,
+        1.0, 28.0, 0.5, 29.0, 0.5, 30.0, 0.5, 31.0, 8.0, 34.0, -2.0, 35.0, 0.4])
+}
+
+priv fn run(frames: u32, dt: f32, seed: u32) -> Vec<f32> {
+    let p = Particles.new(crowd(), seed)
+    let clock = Clock {}
+    let swirl = Swirl.new(seed)
+    let wall: [f32; 8] = [0.0f32, 0.0, -1.0, 0.0, 0.8, 0.0, 0.0, 0.0]
+    for _ in 0..frames {
+        for _ in 0..clock.take(dt) {
+            clock.tick()
+            p.step(Outside.quiet(), swirl, wall, clock.time)
+        }
+    }
+    let out = Vec.filled<f32>(400 * DRAWN, 0.0)
+    let _ = p.draw(mut out, 1.0)
+    out
+}
+
+priv fn same(a: [f32], b: [f32]) -> bool {
+    a.len() == b.len() && (for i in 0..a.len() {
+        if std.f32.to_bits(a[i]) != std.f32.to_bits(b[i]) { break false }
+    } else { true })
+}
+
+test "the same seed gives the same bytes and another seed does not" {
+    let a = run(90, STEP, 7)
+    assert same(a, run(90, STEP, 7))
+    assert !same(a, run(90, STEP, 8))
+}
+
+test "motion does not depend on the frame rate" {
+    assert same(run(60, STEP, 3), run(120, STEP * 0.5, 3))
+}
+
+test "nothing ends up inside the floor or a collider, and nothing blows up" {
+    let out = run(600, STEP, 1)
+    for i in 0..400u64 {
+        let o = i * DRAWN
+        let p = moody.v3(out[o], out[o + 1], out[o + 2])
+        let r = out[o + 3]
+        assert p.y >= -2.0 + r - 0.001
+        assert p.sub(moody.v3(0.0, -1.0, 0.0)).length() >= 0.8 + r - 0.05
+        assert moody.v3(out[o + 4], out[o + 5], out[o + 6]).length() <= 8.5
+        assert p.length() < 60.0
+    }
+}
+
+test "the grid finds the neighbors brute force finds" {
+    let n: u64 = 500
+    let rng = Rng.new(11)
+    let x = Vec.filled<f32>(n, 0.0)
+    let y = Vec.filled<f32>(n, 0.0)
+    let z = Vec.filled<f32>(n, 0.0)
+    for i in 0..n {
+        x[i] = rng.span(-3.0, 3.0)
+        y[i] = rng.span(-3.0, 3.0)
+        z[i] = rng.span(-3.0, 3.0)
+    }
+    let g = Grid.new(n)
+    let reach = 0.7f32
+    g.build(x, y, z, n, reach)
+    let near: [u32; 27] = [0u32; 27]
+    for i in 0..n {
+        let brute: u32 = 0
+        for j in 0..n {
+            let d = moody.v3(x[i] - x[j], y[i] - y[j], z[i] - z[j])
+            if d.dot(d) < reach * reach { brute += 1 }
+        }
+        let found: u32 = 0
+        let cells = g.around(x[i], y[i], z[i], mut near)
+        for c in 0..cells {
+            let b = near[c].to_u64()
+            for k in g.start[b].to_u64()..g.start[b + 1].to_u64() {
+                let j = g.items[k].to_u64()
+                let d = moody.v3(x[i] - x[j], y[i] - y[j], z[i] - z[j])
+                if d.dot(d) < reach * reach { found += 1 }
+            }
+        }
+        assert found == brute
+    }
+}
+
+/// 120 bodies of `kind` in a pen, after `frames` steps.
+priv fn pile(kind: f32, frames: u32) -> (Vec<f32>, Bodies) {
+    let cfg = config([0.0, 120.0, 1.0, kind, 2.0, 0.2, 3.0, 0.25, 4.0, 0.9, 5.0, 2.0, 6.0, 1.0, 7.0, 2.0, 8.0, 9.8,
+        10.0, 0.6, 13.0, 3.0])
+    let b = Bodies.new(cfg, 5)
+    for _ in 0..frames { b.step(Outside.quiet(), []) }
+    let out = Vec.filled<f32>(120 * DRAWN, 0.0)
+    let _ = b.draw(mut out, 1.0)
+    (out, b)
+}
+
+test "a pile of bodies stays in its pen, above the floor, barely overlapping" {
+    for kind in 0..2u32 {
+        let (_, b) = pile(kind.to_f32(), 600)
+        let pts = b.n * b.per
+        let worst: f32 = 0.0
+        for i in 0..pts {
+            assert b.x[i].abs() <= 2.0 && b.z[i].abs() <= 2.0
+            assert b.y[i] >= b.r[i] - 0.02
+            assert b.y[i] < 4.0
+            for j in i + 1..pts {
+                if i / b.per == j / b.per { continue }
+                let d = moody.v3(b.x[i] - b.x[j], b.y[i] - b.y[j], b.z[i] - b.z[j]).length()
+                worst = worst.max((b.r[i] + b.r[j] - d) / b.r[i])
+            }
+        }
+        assert worst < 0.35
+    }
+}
+
+test "a capsule keeps its length" {
+    let (_, b) = pile(1.0, 300)
+    for k in 0..b.n {
+        let i = k * 2
+        let d = moody.v3(b.x[i + 1] - b.x[i], b.y[i + 1] - b.y[i], b.z[i + 1] - b.z[i]).length()
+        assert (d - 1.8 * b.r[i]).abs() < 0.25 * b.r[i]
+    }
+}
+
+test "a hanging cloth keeps its shape and falls through nothing" {
+    let cfg = config([0.0, 16.0, 1.0, 16.0, 2.0, 2.0, 3.0, 2.0, 5.0, 2.0, 7.0, 1.0, 8.0, 9.8, 11.0, 0.02, 12.0, 12.0,
+        15.0, -10.0])
+    let c = Cloth.new(cfg)
+    let ball: [f32; 8] = [0.0f32, 0.0, 1.0, 0.0, 0.5, 0.0, 0.0, 0.0]
+    for k in 0..400u32 { c.step(Outside.quiet(), ball, k.to_f32() * STEP) }
+    for i in 0..256u64 {
+        assert c.y[i] > -0.6 && c.y[i] <= 2.01
+        assert moody.v3(c.x[i], c.y[i] - 1.0, c.z[i]).length() >= 0.49
+    }
+}
+
+test "blobs make a closed surface facing out" {
+    let s = Surface.new(24)
+    let out = Vec.filled<f32>(200000, 0.0)
+    let balls: [f32; 4] = [0.0f32, 0.0, 0.0, 0.5]
+    let n = s.blobs(balls, 1.0, 24, mut out)
+    assert n > 300 && n % 3 == 0
+    for v in 0..n {
+        let p = moody.v3(out[v * 6], out[v * 6 + 1], out[v * 6 + 2])
+        assert (p.length() - 0.5).abs() < 0.08
+        assert p.norm().dot(moody.v3(out[v * 6 + 3], out[v * 6 + 4], out[v * 6 + 5])) > 0.9
+    }
+}
+
+test "a path goes round a wall and there is none through a closed one" {
+    let w: [u8; 9] = [0u8, 1, 0, 0, 1, 0, 0, 0, 0]
+    let out: [u32; 9] = [0u32; 9]
+    let n = path(w, 3, 3, 0, 2, mut out)
+    assert n == 7 && out[0] == 0 && out[6] == 2
+    let shut: [u8; 9] = [0u8, 1, 0, 0, 1, 0, 0, 1, 0]
+    assert path(shut, 3, 3, 0, 2, mut out) == 0
+}
+
+test "a walker is stopped by a wall and steps onto a low box" {
+    let w: [f32; 8] = [0.0f32; 8]
+    let wall: [f32; 8] = [1.0f32, 2.0, 1.0, 0.0, 0.5, 1.0, 3.0, 0.0]
+    for _ in 0..120u32 { walk(mut w, [], wall, 2.0, 0.0, false, STEP) }
+    assert (w[0] - 1.2).abs() < 0.01
+    let v: [f32; 8] = [0.0f32; 8]
+    let low: [f32; 8] = [1.0f32, 2.0, 0.15, 0.0, 1.0, 0.15, 3.0, 0.0]
+    for _ in 0..60u32 { walk(mut v, [], low, 2.0, 0.0, false, STEP) }
+    assert v[0] > 1.5 && (v[1] - 0.3).abs() < 0.01
+}
+
+test "scattered points keep their distance" {
+    let out = Vec.filled<f32>(800, 0.0)
+    let n = scatter(10.0, 10.0, 0.8, 4, mut out)
+    assert n > 50
+    for i in 0..n {
+        for j in i + 1..n {
+            let dx = out[i * 4] - out[j * 4]
+            let dz = out[i * 4 + 1] - out[j * 4 + 1]
+            assert dx * dx + dz * dz >= 0.63
+        }
+    }
+}

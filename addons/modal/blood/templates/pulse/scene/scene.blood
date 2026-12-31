@@ -1,0 +1,203 @@
+/// Pulse: a film-colored liquid-metal form that the music shapes, standing in a ring that shows its spectrum, over a
+/// polished floor, with sparks thrown on the beat.
+namespace scene
+
+/// How many bars stand in the ring.
+const BARS: u32 = 144
+const HEART: f32 = 1.55
+
+pub struct State {
+    ball: moody.MeshId
+    band: moody.MeshId
+    bars: moody.BatchId
+    skin: moody.ShaderId
+    swell: f32
+    spin: f32
+}
+
+/// The displacement: two slow octaves that the bass deepens, and ripples that the spectrum raises by latitude.
+const SKIN_VS: str = """
+    vec3 displace(vec3 p, vec3 n, vec2 uv, int id) {
+        float t = u_user[0].x;
+        vec3 q = n * 1.25 + vec3(0.0, -t * 0.22, t * 0.13);
+        float big = noise(q + 0.55 * vec3(noise(q * 1.4 + 3.1), noise(q * 1.4 - 1.7), noise(q * 1.4 + 9.2)));
+        float lat = abs(n.y);
+        float ripple = band(0.08 + 0.7 * lat) * sin(n.y * 17.0 - t * 2.6) * 0.035;
+        float fine = noise(n * 4.6 + vec3(t * 0.5)) * (0.012 + 0.05 * TREBLE);
+        float h = big * (0.13 + 0.2 * BASS + 0.05 * BEAT) + ripple + fine;
+        return p * (1.0 + h);
+    }
+    """
+
+/// The film's thickness flows over the form, so the colors move like oil.
+const SKIN_FS: str = """
+    void surface(inout Surface s) {
+        float t = u_user[0].x;
+        vec3 p = v_local * 1.3;
+        float flow = noise(p + vec3(0.0, t * 0.15, 0.0) + noise(p * 2.1 - t * 0.1));
+        s.film = 360.0 + 190.0 * flow + 60.0 * BEAT;
+    }
+    """
+
+/// The room behind: deep blue falling to black, a soft violet bloom of air behind the form, and two faint bands of
+/// color along the horizon that swell with the music.
+const SKY: str = """
+    vec3 sky(vec3 d) {
+        vec3 ahead = -normalize(vec3(u_view[0][2], 0.0, u_view[2][2]));
+        float front = max(dot(normalize(vec3(d.x, 0.0, d.z)), ahead), 0.0);
+        float h = d.y;
+        vec3 c = mix(vec3(0.0032, 0.0031, 0.0095), vec3(0.0007, 0.0008, 0.0025), smoothstep(-0.05, 0.55, h));
+        float glow = exp(-sq((h - 0.1) * 3.6)) * pow(front, 24.0);
+        c += vec3(0.022, 0.008, 0.06) * glow * (0.7 + 1.3 * LEVEL);
+        float side = dot(normalize(vec3(d.x, 0.0, d.z)), vec3(ahead.z, 0.0, -ahead.x));
+        float veil = noise(vec3(side * 3.0, h * 9.0, TIME * 0.07)) * 0.5 + 0.5;
+        c += vec3(0.002, 0.02, 0.045) * exp(-sq((h - 0.01) * 16.0)) * smoothstep(0.1, -0.7, side) * veil * (1.0 + 2.0 * BASS);
+        c += vec3(0.05, 0.004, 0.022) * exp(-sq((h - 0.01) * 16.0)) * smoothstep(-0.1, 0.7, side) * veil * (1.0 + 2.0 * MID);
+        return c;
+    }
+    """
+
+/// A bar glows brightest at its tip and stands dark at its foot, so each reads as a solid and not as a stripe.
+const BAR_FS: str = """
+    void surface(inout Surface s) {
+        float up = v_local.y + 0.5;
+        s.emission *= 0.08 + 1.5 * up * up * up;
+    }
+    """
+
+/// Fine rings cut into the floor, and a wave of light that runs outward with each beat.
+const GROUND: str = """
+    void ground(vec3 p, inout vec3 color, inout float roughness, inout vec3 emission) {
+        float r = length(p.xz);
+        float w = fwidth(r * 5.0) + 1e-4;
+        float line = 1.0 - smoothstep(0.0, w * 1.5, abs(fract(r * 5.0) - 0.5) - 0.0);
+        float near = smoothstep(4.5, 2.1, r) * smoothstep(0.3, 0.9, r);
+        roughness = mix(roughness, 0.55, line * near);
+        float wave = exp(-sq((r - 2.15 - u_user[0].y * 3.4) * 11.0)) * exp(-u_user[0].y * 3.5);
+        vec3 tone = mix(vec3(0.1, 0.45, 1.0), vec3(1.0, 0.15, 0.5), sat(p.x * 0.25 + 0.5));
+        emission += tone * (wave * 0.14 * PRESENCE + line * near * 0.006) ;
+    }
+    """
+
+/// The studio of this piece: dark, with a broad violet key, a cyan strip, a warm strip, and a thin white line.
+const ENV: str = """
+    vec3 environment(vec3 d) {
+        vec3 c = mix(vec3(0.006, 0.007, 0.016), vec3(0.05, 0.045, 0.11), smoothstep(-0.2, 0.8, d.y));
+        /* Broad soft fills keep the lower half of a mirror from reading as a hole. */
+        c += vec3(0.02, 0.16, 0.3) * lamp(d, vec3(-0.7, -0.35, 0.65), vec2(0.5, 0.3), 0.4);
+        c += vec3(0.34, 0.04, 0.2) * lamp(d, vec3(0.75, -0.4, 0.55), vec2(0.5, 0.3), 0.4);
+        c += vec3(0.16, 0.09, 0.3) * lamp(d, vec3(0.0, -1.0, 0.1), vec2(0.9, 0.9), 0.5);
+        c += vec3(1.7, 1.6, 2.4) * lamp(d, vec3(-0.25, 1.0, 0.35), vec2(0.7, 0.3), 0.18);
+        c += vec3(0.08, 1.5, 2.2) * lamp(d, vec3(-1.0, 0.1, -0.15), vec2(0.22, 0.75), 0.1);
+        c += vec3(2.3, 0.18, 1.0) * lamp(d, vec3(1.0, 0.2, 0.1), vec2(0.2, 0.8), 0.1);
+        c += vec3(2.4, 1.0, 0.2) * lamp(d, vec3(0.45, -0.1, -0.9), vec2(0.6, 0.06), 0.05);
+        c += vec3(3.2, 3.4, 4.0) * lamp(d, vec3(0.3, 0.45, 0.85), vec2(0.5, 0.025), 0.02);
+        c += vec3(1.3, 1.1, 2.2) * lamp(d, vec3(0.0, 0.25, -1.0), vec2(1.1, 0.02), 0.03);
+        return c;
+    }
+    """
+
+/// The colors around the ring, from cyan through violet to rose and amber.
+fn hue(x: f32) -> moody.Vec3 {
+    let a = moody.hex(0x17c8ff)
+    let b = moody.hex(0x6a4bff)
+    let c = moody.hex(0xff2e88)
+    let d = moody.hex(0xffa53d)
+    if x < 0.34 {
+        a.lerp(b, x / 0.34)
+    } else if x < 0.68 {
+        b.lerp(c, (x - 0.34) / 0.34)
+    } else {
+        c.lerp(d, (x - 0.68) / 0.32)
+    }
+}
+
+impl moody.Stage for State {
+    fn make(mut k: moody.Setup) -> State {
+        k.environment(ENV)
+        k.sky(SKY)
+        k.ground(GROUND)
+        k.world.camera = moody.Camera { target: moody.v3(0.0, 1.05, 0.0), radius: 2.25, pitch: 0.22, fov: 0.62,
+            pitch_min: 0.03, pitch_max: 0.9, drift: 0.22 }
+        k.world.sun = moody.Sun { direction: moody.v3(-0.35, 1.0, 0.45), color: moody.v3(0.85, 0.85, 1.0),
+            intensity: 1.3, softness: 4.0, radius: 3.5 }
+        k.world.backdrop = moody.Backdrop { top: moody.hex(0x05050d), bottom: moody.hex(0x0b0a18), glow: 2.6 }
+        k.world.floor = moody.Floor { on: true, y: 0.0, radius: 11.0, color: moody.hex(0x0c0c14), roughness: 0.22,
+            reflect: 0.85, contact: 0.7, contact_size: 3.0, contact_height: 1.6 }
+        k.world.post = moody.Post { bloom: 0.09, bloom_spread: 1.1, vignette: 0.42, grain: 0.22, contrast: 1.08,
+            saturation: 1.08, aberration: 0.25, aperture: 4.0, focus_range: 1.6 }
+        let skin = k.shader(SKIN_VS, SKIN_FS)
+        let bar = k.mesh(moody.rounded_box(moody.v3(1.0, 1.0, 1.0), 0.3, 3))
+        let lit = k.shader("", BAR_FS)
+        let glow = moody.Material { color: moody.v3(0.02, 0.02, 0.03), roughness: 0.3, metallic: 0.6,
+            emission: moody.splat(1.0), shader: lit }
+        State {
+            ball: k.mesh(moody.icosphere(0.88, 6)),
+            band: k.mesh(moody.torus(1.78, 0.006, 160, 8)),
+            bars: k.batch(bar, glow, BARS),
+            skin,
+            swell: 0.0,
+            spin: 0.0,
+        }
+    }
+
+    fn step(mut s: State, mut w: moody.World, t: moody.Tick) {
+        let a = t.audio
+        s.swell += (a.bass - s.swell) * moody.damp(9.0, t.dt)
+        s.spin += t.dt * (0.05 + 0.18 * a.energy)
+        // The shader's clock runs faster when the music is loud.
+        w.user[0] += t.dt * (0.55 + 1.1 * a.energy)
+        // The camera breathes with the phrase.
+        // A phone held upright looks down a little more, which opens the ring, and aims lower, which lifts the form and
+        // leaves the foot of the frame to its reflection.
+        w.camera.pitch = if t.aspect < 1.0 { 0.35 } else { 0.22 }
+        w.camera.target = moody.v3(0.0, if t.aspect < 1.0 { 0.68 } else { 1.05 }, 0.0)
+        // Seconds since the last beat, for the wave on the floor.
+        w.user[1] = if a.kick { 0.0 } else { w.user[1] + t.dt }
+        w.camera.radius = 2.25 - 0.1 * a.energy + 0.04 * (t.time * 0.4).sin()
+        // Silence is a third brighter, so the still scene does not read as switched off.
+        w.post.exposure = 1.0 + 0.34 * (1.0 - a.presence) + 0.08 * a.beat * a.presence
+        w.post.bloom = 0.075 + 0.05 * s.swell
+        let cool = moody.hex(0x35b8ff)
+        let warm = moody.hex(0xff3d7f)
+        w.lights[0] = moody.Light { position: moody.v3(-2.2, 0.9, 1.0), color: cool,
+            intensity: 1.6 + 3.0 * s.swell, range: 6.0 }
+        w.lights[1] = moody.Light { position: moody.v3(2.2, 0.7, 0.6), color: warm,
+            intensity: 1.6 + 3.0 * a.mid, range: 6.0 }
+        w.lights[2] = moody.Light { position: moody.v3(0.0, 0.25, 0.0), color: moody.hex(0x8a5cff),
+            intensity: 0.5 + 2.2 * a.beat, range: 3.5 }
+    }
+
+    fn draw(s: State, mut f: moody.Frame) {
+        let a = f.audio
+        let pulse = 1.0 + 0.1 * a.bass + 0.05 * a.beat
+        let chrome = moody.Material { color: moody.v3(0.7, 0.72, 0.82), metallic: 1.0, roughness: 0.15,
+            iridescence: 0.62, clearcoat: 0.5, shader: s.skin, receive_shadow: false }
+        let center = moody.v3(0.0, HEART + 0.03 * (f.time * 0.8).sin(), 0.0)
+        f.draw(s.ball, chrome, moody.place(center, moody.v3(0.0, s.spin, 0.08), pulse))
+
+        // The spectrum, mirrored about the front so the ring is whole: low notes toward the viewer.
+        for i in 0..BARS {
+            let at = i.to_f32() / BARS.to_f32()
+            let x = 1.0 - (at * 2.0 - 1.0).abs()
+            // In silence a slow wave keeps the ring alive.
+            let idle = (1.0 - a.presence) * 0.34 * (0.5 + 0.5 * (x * 11.0 - f.time * 1.4).sin())
+            let level = a.bands[std.num.min((x * 60.0).to_u64(), 63u64)].max(idle)
+            let angle = at * moody.TAU + s.spin * 0.35
+            let out = moody.v3(angle.sin(), 0.0, angle.cos())
+            let tall = 0.06 + level * level * 1.15
+            let pos = out.scale(1.9).add(moody.v3(0.0, tall * 0.5, 0.0))
+            let model = moody.translate(pos).mul(moody.rot_y(angle))
+                .mul(moody.scaling(moody.v3(0.052, tall, 0.052 + level * 0.1)))
+            f.instance(s.bars, model, hue(x), 0.22 + level * level * 2.6)
+        }
+        f.draw(s.band, moody.glow(moody.hex(0x7a6bff), 0.8 + 2.0 * a.bass), moody.translate(moody.v3(0.0, 0.012, 0.0)))
+
+        f.particles(moody.Particles { kind: .Sparks, count: 2400, center, radius: 1.0,
+            color: moody.hex(0xffb27a), intensity: 5.0, size: 0.014, speed: 2.6, stretch: 0.7 })
+        f.particles(moody.Particles { kind: .Orbit, count: 1400, center: moody.v3(0.0, 0.85, 0.0), radius: 2.5,
+            color: moody.hex(0x6f8dff), intensity: 1.1 + 1.6 * a.treble, size: 0.009, speed: 1.0, stretch: 0.4 })
+        f.particles(moody.Particles { kind: .Dust, count: 700, center: moody.v3(0.0, 1.6, 0.0), radius: 4.0,
+            color: moody.hex(0x9fb4ff), intensity: 0.5, size: 0.008, speed: 1.0, stretch: 0.0 })
+    }
+}

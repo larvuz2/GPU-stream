@@ -1,6 +1,6 @@
 ---
 name: motion
-description: Make a motion-graphics video drawn in code in the Cut Room (`cutroom motion`) from an idea, a script, or a voice-over, every piece landing on the word that names it, in a style made for the video from the person's words or pictures (a screenshot, a brand sheet, their artwork) or one of seven ready-made styles (map story, bold kinetic words, evidence board, whiteboard sketch, chart story, paper theater, shadow play). Open it whenever someone wants a motion-graphics video, an animated explainer, kinetic type, a map story, data in motion, or a fable or a history told with paper puppets or shadows, and as an Animation project whose format is Motion graphics begins. It renders MP4 video; a small looping GIF for chat is slack-gif-creator's.
+description: Make a motion-graphics video drawn in code in the Cut Room (`cutroom motion`) from an idea, a script, or a voice-over, every piece landing on the word that names it, in a style made for the video from the person's words or pictures (a screenshot, a brand sheet, their artwork) or one of seven ready-made styles (map story, bold kinetic words, evidence board, whiteboard sketch, chart story, paper theater, shadow play). Its first three seconds pay off, and a script left to you takes its hook from what is trending now. Open it whenever someone wants a motion-graphics video, an animated explainer, kinetic type, a map story, data in motion, or a fable or a history told with paper puppets or shadows, and as an Animation project whose format is Motion graphics begins. It renders MP4 video; a small looping GIF for chat is slack-gif-creator's.
 disciplines: media, animation
 ---
 
@@ -32,6 +32,30 @@ from generated pictures (a painted story, a 3D cutaway) the `animated-short` ski
 captioned, and narrated is the `cutroom` skill's; a video composed as HTML and animation is
 `hyperframes`' where the person turned it on. The story's craft (the hook, the beats, the end)
 is the `storytelling` skill's: read it before you write a script.
+
+## Made for a feed
+
+A motion video is made to be posted unless the person says it plays somewhere else (a talk, a class,
+a website), so it gives before it asks:
+
+- **The first three seconds pay.** The first sentence is the surprising part itself, and the picture
+  shows it happen on that word: a number lands, a wrong answer is struck out, a region floods with
+  red. No title card, no "today we look at", no empty stage: frame 0 is what people see before they
+  press play, so look at it in the stills. Then something small pays every five to eight seconds,
+  and the one question the opening raised is answered at the end (the `video` skill's
+  [first-seconds.md](../video/references/first-seconds.md), "The payoff comes at once"). Each
+  style's guide says how its first beat does it.
+- **The hook comes from what people are watching now**, where the subject or the angle is yours to
+  choose: before the script, in the same message as `media_route` where you call it, make the two
+  `treg_call` reads written out in the `video` skill's [radar.md](../video/references/radar.md),
+  "What is trending now, for a hook". Take the question people are asking or the format they watch,
+  answer it with your subject, and say in a line the hook and what you read. Where the `video`
+  skill's opening made the reads, use them; do not make them again.
+- **What is theirs stays theirs.** Their script or voice-over makes no reads and is said as it is;
+  offer a stronger first sentence once, in a line. The picture still pays on their first words.
+- **Nothing is forced or invented.** A hook is checked like every other fact. Where no trend fits or
+  a read fails, write the strongest hook of your own, and never say something trends that you did
+  not read.
 
 ## The style
 
@@ -127,9 +151,10 @@ Say what each is for and get a yes before you make it; the pipeline's
 A video of about a minute or less is made whole from the ask, as the `studio` skill's "A video"
 says: one question at most, and only the style, besides the narrator question of step 3.
 
-1. **The script**, one short sentence a beat, its first sentence the hook, shown in the message
-   that starts the work, vertical unless they asked otherwise; their own script or voice-over is
-   used as it is. The work goes on without waiting; a change they send is taken in.
+1. **The script**, one short sentence a beat, its first sentence the hook ([Made for a
+   feed](#made-for-a-feed)), shown in the message that starts the work, vertical unless they asked
+   otherwise; their own script or voice-over is used as it is. The work goes on without waiting; a
+   change they send is taken in.
 2. **The style**: where the turn's state names a motion style or the person said to just go,
    draw it in that style, or in your own pick, and go on. Otherwise the one question: two or
    three directions of the opening beat on one `pick` card, your recommendation beside it,

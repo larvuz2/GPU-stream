@@ -15,15 +15,22 @@
  * once the log holds the approval's result, so what it shows is what was recorded. An approval
  * nobody answered before its turn ended says so.
  *
+ * A scheduled task is asked about in a plain question of its own, "Activate this automated task?",
+ * with what it does, when, and what it may do (`schedule/TaskAskedBody.tsx`), and answers named for it.
+ *
  * Allowing once is the card's one lime action, the person's to take; the card itself is lavender,
  * since the agent is the one asking.
  * @module
  */
 import { useState } from 'react';
 import { Check, Clock, ShieldCheck, X, type LucideIcon } from 'lucide-react';
-import type { ApprovalDecision, ApprovalOutcome } from '../lib/api';
+import type { ApprovalDecision, ApprovalOutcome, TaskAsked } from '../lib/api';
 import { cx } from '../lib/cx';
+import { useNow } from './hooks';
 import { ErrorNotice } from './Notice';
+import { askedView, type AskedView } from './schedule/asked';
+import { TaskAskedBody } from './schedule/TaskAskedBody';
+import { ownZone } from './schedule/when';
 import { toolTitle } from './toolWords';
 
 /** The answers offered, in order, the first of them the primary action. */
@@ -45,6 +52,24 @@ const OUTCOMES: Readonly<Record<ApprovalOutcome, { text: string; icon: LucideIco
   expired: { text: 'Not answered before the turn ended, so it did not run.', icon: Clock, className: 'text-faint' },
 };
 
+/** The tool whose card asks about a scheduled task. */
+const SCHEDULE_TOOL = 'schedule';
+
+/** @returns How an approval ended in words: those of the scheduled task it asked about, or the tool's. */
+function endedText(outcome: ApprovalOutcome, asked: AskedView | null): string {
+  if (asked === null) {
+    return OUTCOMES[outcome].text;
+  }
+  switch (outcome) {
+    case 'deny':
+      return 'Not now, so nothing changed.';
+    case 'expired':
+      return 'Not answered in time, so nothing changed.';
+    default:
+      return asked.done;
+  }
+}
+
 /** Props of {@link ApprovalCard}. */
 interface ApprovalCardProps {
   /** What the tool would do. */
@@ -55,6 +80,8 @@ interface ApprovalCardProps {
   tool: string;
   /** Whether "Always allow" is offered: not for a tool that asks every time, as one that spends money does. */
   lasting: boolean;
+  /** The scheduled task it asks about, or `null`. */
+  task: TaskAsked | null;
   /** How the approval ended, or `null` while the agent waits. */
   outcome: ApprovalOutcome | null;
   /** Whether it can be answered now: its turn is running and the agent can be reached. */
@@ -69,7 +96,9 @@ interface ApprovalCardProps {
  * @param props The component's props.
  * @returns The card.
  */
-export function ApprovalCard({ title, detail, tool, lasting, outcome, live, onDecide }: ApprovalCardProps) {
+export function ApprovalCard({ title, detail, tool, lasting, task, outcome, live, onDecide }: ApprovalCardProps) {
+  const now = useNow(outcome === null && tool === SCHEDULE_TOOL, 30_000);
+  const asked = tool === SCHEDULE_TOOL ? askedView({ title, detail, task }, now, ownZone(), outcome === null) : null;
   const [sent, setSent] = useState<ApprovalDecision | null>(null);
   const [error, setError] = useState<unknown>(null);
 
@@ -91,16 +120,27 @@ export function ApprovalCard({ title, detail, tool, lasting, outcome, live, onDe
 
   const ended = outcome === null ? null : OUTCOMES[outcome];
   return (
-    <section className="ai-card approval-card rounded-2xl p-4" aria-label={`Approval: ${title}`}>
+    <section
+      className="ai-card approval-card rounded-2xl p-4"
+      aria-label={asked === null ? `Approval: ${title}` : [asked.question, asked.name || asked.summary].join(' ')}
+    >
       <div className="flex items-center justify-between gap-3">
         <p className="ai-label">Moody asks first</p>
-        <span className="truncate text-[0.6875rem] text-faint" title={tool}>
-          {toolTitle(tool)}
-        </span>
+        {asked === null ? (
+          <span className="truncate text-[0.6875rem] text-faint" title={tool}>
+            {toolTitle(tool)}
+          </span>
+        ) : null}
       </div>
-      <p className="mt-2 font-medium text-fg">{title}</p>
-      {detail === '' ? null : <p className="mt-1 text-sm leading-relaxed text-muted">{detail}</p>}
-      {ended === null ? (
+      {asked === null ? (
+        <>
+          <p className="mt-2 font-medium text-fg">{title}</p>
+          {detail === '' ? null : <p className="mt-1 text-sm leading-relaxed text-muted">{detail}</p>}
+        </>
+      ) : (
+        <TaskAskedBody view={asked} />
+      )}
+      {ended === null || outcome === null ? (
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
           {ANSWERS.filter((answer) => lasting || answer.decision !== 'always').map((answer) => (
             <button
@@ -113,14 +153,14 @@ export function ApprovalCard({ title, detail, tool, lasting, outcome, live, onDe
               }}
             >
               {sent === answer.decision ? <span className="spinner size-3.5" aria-hidden="true" /> : null}
-              {answer.label}
+              {asked !== null && answer.decision === 'once' ? asked.yes : answer.label}
             </button>
           ))}
         </div>
       ) : (
         <p className={cx('mt-3 flex items-start gap-2 text-sm', ended.className)} role="status">
           <ended.icon className="mt-0.5 size-4 flex-none" aria-hidden="true" />
-          <span>{ended.text}</span>
+          <span>{endedText(outcome, asked)}</span>
         </p>
       )}
       {outcome === null && !live ? (

@@ -7,6 +7,9 @@
 /**
  * The center pane's conversation, folded from the project's event log (`transcript.ts`).
  *
+ * A scheduled run's turn opens with a quiet line naming the task in place of a message of the
+ * person's, and a task just created is drawn as a small card (`schedule/ScheduledLine.tsx`).
+ *
  * The person's messages sit on the right; the agent's entries share a gutter on the left, its mark
  * beside the first of each run: its prose, a block of cards for the subagents it handed work to
  * (`AgentsBlock.tsx`), its questions as a quiet list of small choices that answer by sending the
@@ -37,7 +40,7 @@
  * message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
  * the agent's entries, dimmed and marked Queued until the agent reads it; then it reads as any
- * other message. One its turn ended without reading, which a turn the person stopped leaves, says
+ * other message. A web address in their words is a link; the rest of them show as typed. One its turn ended without reading, which a turn the person stopped leaves, says
  * so. The files a message attaches show above its words, a picture as a thumbnail and any other
  * file as a chip, each opening its entry in the library (`Attachments.tsx`), dimmed with the
  * message while it waits; a message of files alone is those and no bubble.
@@ -64,6 +67,10 @@
  * What the agent did while the person was away (`away`) is a message of its own with its pictures
  * and next steps (`AwayMessage.tsx`). A project opened on one brings it into view as it does a
  * card, by its start where it is taller than the view.
+ *
+ * A sketch (`Sketch.tsx`) stands where it was first written, right after the person's message: a
+ * frame where lines are being drawn, then the picture. It takes no mark and is no part of the
+ * agent's answer; one that is gone closes and leaves nothing.
  *
  * A page the agent published (`artifact`) is a small card that opens it beside the conversation
  * (`ArtifactViewer.tsx`); the card of an older version opens the newest.
@@ -142,6 +149,7 @@ import { AwayMessage } from './AwayMessage';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
 import { MemoryLine } from './MemoryLine';
+import { splitAddresses } from './markdown';
 import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
@@ -158,8 +166,10 @@ import { PlanCard, PlanLine } from './PlanCard';
 import { StopCard } from './StopCard';
 import { ContinueWork, Starts } from './Starts';
 import { PreviewCard } from './PreviewCard';
+import { SketchFigure } from './Sketch';
 import { Prose } from './Prose';
 import { useReveal } from './reveal';
+import { ScheduledCard, ScheduledLine } from './schedule/ScheduledLine';
 import { StyleOpening } from './StyleQuestion';
 import { ThinkingNote } from './ThinkingNote';
 import { StretchRow, ToolCard, Waited } from './ToolCard';
@@ -396,7 +406,10 @@ function questionLast(
   if (question === undefined || from === -1) {
     return items;
   }
-  let to = items.length;
+  // A scheduled run after it is a turn of its own, which the question stays above.
+  const run = items.findIndex((item, index) => index > from && item.type === 'scheduled');
+  const end = run === -1 ? items.length : run;
+  let to = end;
   while (to > from + 1 && items[to - 1]?.type === 'end') {
     to -= 1;
   }
@@ -705,7 +718,7 @@ export function Conversation(props: ConversationProps) {
 
   const empty = items.length === 0 && data.pending === null;
   // The stop the conversation ends on is told by one card under it, not by its line in the middle.
-  const stop = data.running || data.pending !== null ? null : standingStop(items);
+  const stop = data.running || data.pending !== null ? null : standingStop(items, project.plan);
   // The style's question, once asked in this empty conversation, stays above what the person answers it with.
   const [askedStyle, setAskedStyle] = useState(false);
   if (!askedStyle && empty && props.styleId !== undefined && data.eventsStatus === 'ready') {
@@ -962,7 +975,15 @@ export function UserMessage({ text, queue, attachments, assets, onOpen, pending 
       <MessageAttachments ids={attachments} assets={assets} onOpen={onOpen} pending={pending || queue !== null} />
       {text === '' ? null : (
         <div className="message-user" data-pending={pending ? true : undefined} data-queue={queue ?? undefined}>
-          {text}
+          {splitAddresses(text).map((piece, index) =>
+            typeof piece === 'string' ? (
+              piece
+            ) : (
+              <a key={index} href={piece.href} target="_blank" rel="noopener noreferrer" className="link">
+                {piece.text}
+              </a>
+            ),
+          )}
         </div>
       )}
       {queue === null ? null : (
@@ -1330,6 +1351,12 @@ function Entry({
           onOpen={onOpenAsset}
         />
       );
+    case 'scheduled':
+      return (
+        <ScheduledLine entry={item.key} taskId={item.taskId} title={item.title} dueAt={item.dueAt} text={item.text} />
+      );
+    case 'scheduleCard':
+      return <ScheduledCard tasks={item.tasks} />;
     case 'agent':
       return (
         <AgentRow first={item.first}>
@@ -1350,6 +1377,7 @@ function Entry({
             detail={item.detail}
             tool={item.tool}
             lasting={item.lasting}
+            task={item.task}
             outcome={item.outcome}
             live={canSend && data.running}
             onDecide={(decision) => onApprove(item.approvalId, decision)}
@@ -1497,6 +1525,16 @@ function Entry({
         </AgentRow>
       );
     }
+    case 'sketch':
+      return (
+        <SketchFigure key={item.key} sketch={item.sketch} at={item.at} place="chat">
+          {(frame) => (
+            <li className="mt-2 pl-10" data-entry={item.key}>
+              {frame}
+            </li>
+          )}
+        </SketchFigure>
+      );
     case 'engine':
       return <EngineLine engine={item.engine} onShowEngine={onShowEngine} />;
     case 'linked':

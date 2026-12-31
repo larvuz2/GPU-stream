@@ -60,6 +60,10 @@ period of 90 days on a busy deployment reads every event of the kinds below for
 that long, which is where a Postgres function would pay for itself, and the
 place to add one.
 
+The first minutes (`Reports.first_minutes`) are read from the same log: how
+long the person of each opened project waited for its first words and its
+first real thing.
+
 A turn is what the operator calls a session of the agent: the events that share
 its `turn_id`, from the `user_message` that began it (`moody_begin_turn`) to the
 `turn_end` the database closes it with (`moody_end_turn`). Its `usage` carries
@@ -136,6 +140,11 @@ LOCKOUT_FAILURES = 5
 LOCKOUT_SECONDS = 60
 # The most clients whose failures are remembered; past it the count starts over
 CLIENTS_REMEMBERED = 10_000
+# How long a person may wait for the first words and the first real thing: the two marks the first minutes are held to
+FIRST_MINUTE = 60
+THIRD_MINUTE = 180
+# The events that show a person the first words of a turn or its first real thing
+FIRST_KINDS = ("text", "ui", "preview", "artifact", "game", "library")
 # The events a turn's figures are read from beyond its message and usage
 TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine", "preview", "artifact", "library")
 # How long after one turn another still belongs to an account's first visit
@@ -340,6 +349,8 @@ class TurnFacts:
     text: str = ""
     # Whether the message locked in a card the agent showed
     card: bool = False
+    # Whether a scheduled task began it, so it says nothing of the person being there
+    scheduled: bool = False
     loop: str = ""
     model: str = ""
     input_tokens: int = 0
@@ -463,6 +474,49 @@ def first_visits(period: Period, rows: dict[str, dict[str, Any]]) -> None:
         }
 
 
+def first_word(event: dict[str, Any]) -> datetime | None:
+    """When an event first said something to the person, or nothing where it says nothing to them.
+
+    The agent's own words count, from when they were first on the page
+    (`first_shown`, where the block was shown while it was written), and so
+    does a card it asked with. A subagent's words and a helper's reply do not.
+    """
+    data = event["data"]
+    if event["kind"] == "ui":
+        return parse_time(event["created_at"])
+    if event["kind"] != "text" or data.get("agent_id") or data.get("reply_to") or not str(data.get("text") or "").strip():
+        return None
+    return parse_time(data.get("first_shown") or event["created_at"])
+
+
+def first_thing(event: dict[str, Any]) -> datetime | None:
+    """When an event put something real in front of the person, or nothing where it put nothing.
+
+    A preview, a page, a game, a card with files on it, and a library entry
+    with files are real things: each can be seen, played, heard, or opened.
+    The studio's own rough sketch is not one, and nor are words, a plan, or an
+    engine's screen.
+    """
+    kind, data = event["kind"], event["data"]
+    real = (
+        kind in ("preview", "artifact", "game")
+        or (kind == "ui" and data.get("media"))
+        or (kind == "library" and (data.get("asset") or {}).get("media"))
+    )
+    return parse_time(event["created_at"]) if real else None
+
+
+def waited(seconds: list[float | None]) -> dict[str, Any]:
+    """What a set of waits came to: how many had the thing, their median, and the share of all within each mark."""
+    had = [value for value in seconds if value is not None]
+    return {
+        "reached": len(had),
+        "median_seconds": round(statistics.median(had), 1) if had else None,
+        "within_minute": round(sum(value <= FIRST_MINUTE for value in had) / len(seconds), 3) if seconds else None,
+        "within_three": round(sum(value <= THIRD_MINUTE for value in had) / len(seconds), 3) if seconds else None,
+    }
+
+
 class Period:
     """The rows one admin answer reads, for `days` whole UTC days up to `now`, each read once and only when asked for."""
 
@@ -545,7 +599,7 @@ class Period:
             if row["kind"] == "user_message":
                 data = row["data"] if isinstance(row["data"], dict) else {}
                 started = parse_time(row["created_at"]) or self.now
-                found[turn_id] = TurnFacts(turn_id, row["project_id"], started, str(data.get("text") or ""), "ui" in data)
+                found[turn_id] = TurnFacts(turn_id, row["project_id"], started, str(data.get("text") or ""), "ui" in data, "scheduled" in data)
             elif turn_id in found:
                 found[turn_id].take(row)
         return sorted(found.values(), key=lambda turn: turn.started)
@@ -747,6 +801,8 @@ class Reports:
         turns, now = period.turns, period.now
         latest: dict[str, datetime] = {}
         for turn in period.all_turns:
+            if turn.scheduled:
+                continue
             user = period.user_of(turn)
             latest[user] = max(latest.get(user, turn.started), turn.started)
         disciplines = Counter(project["discipline"] for project in period.projects.values())
@@ -770,7 +826,7 @@ class Reports:
                 {
                     "day": day.isoformat(),
                     "turns": len(that_day),
-                    "active_users": len({period.user_of(turn) for turn in that_day}),
+                    "active_users": len({period.user_of(turn) for turn in that_day if not turn.scheduled}),
                     "spend_usd": money(sum(turn.cost_usd for turn in that_day)),
                 }
             )
@@ -895,7 +951,8 @@ class Reports:
             if user_id not in rows:
                 continue
             row = rows[user_id]
-            active(user_id, turn.started)
+            if not turn.scheduled:
+                active(user_id, turn.started)
             if turn.reported:
                 row["loop"], row["model"] = turn.loop or None, turn.model or None
             if period.within(turn.started):
@@ -1014,6 +1071,76 @@ class Reports:
             for run in period.engines
         ]
         return {"days": period.days, "sessions": rows}
+
+    def first_minutes(self, days: int, sessions: Sessions) -> dict[str, Any]:
+        """How long people waited for the first words and the first real thing of each project they opened.
+
+        A project's opening turn is the one its person's first message began,
+        for the projects made in the period (`days` 0 is every project there
+        is), timed from that message to the first event of the turn that says
+        something (`first_word`) and to the first that shows something real
+        (`first_thing`). A turn that ended without one never reached it, and
+        counts against the shares, which are of all the opening turns. The
+        team's own accounts and guests are left out, as are a project whose
+        first message began no turn (a guest's claimed one) and one opened so
+        lately that the longer mark has not passed. It is read from the log, so
+        it covers the projects of before it was measured, where a block of
+        words is timed at when it was whole.
+
+        Raises:
+            Refused: 400 for a period that is neither 0 nor one of `PERIODS`.
+        """
+        if days and days not in PERIODS:
+            raise Refused(400, f"days is 0, for all time, or one of {', '.join(map(str, PERIODS))}.")
+        period = self.period(days or PERIODS[-1])
+        since = {"created_at": f"gte.{period.since.isoformat()}"} if days else {}
+        people = {
+            user_id for user_id, profile in period.profiles.items() if profile.get("email") and not sessions.on_team(profile)
+        }
+        projects = {
+            row["id"]
+            for row in self.store.every("projects", **since, select="id,user_id", order="id.asc")
+            if row["user_id"] in people
+        }
+        messages = self.store.every(
+            "project_events", kind="eq.user_message", **since, select="id,project_id,turn_id,created_at", order="id.asc"
+        )
+        opened: dict[str, dict[str, Any]] = {}
+        for row in messages:
+            if row["project_id"] in projects:
+                opened.setdefault(row["project_id"], row)
+        latest = period.now - timedelta(seconds=THIRD_MINUTE)
+        turns = {
+            row["turn_id"]: parse_time(row["created_at"])
+            for row in opened.values()
+            if row["turn_id"] and parse_time(row["created_at"]) <= latest
+        }
+        words: dict[str, datetime] = {}
+        things: dict[str, datetime] = {}
+        ids = list(turns)
+        for start in range(0, len(ids), IDS_PER_READ):
+            for event in self.store.every(
+                "project_events",
+                turn_id=f"in.({','.join(ids[start:start + IDS_PER_READ])})",
+                kind=f"in.({','.join(FIRST_KINDS)})",
+                select="id,turn_id,kind,data,created_at",
+                order="id.asc",
+            ):
+                for found, read in ((words, first_word), (things, first_thing)):
+                    when = read(event)
+                    if when is not None and (event["turn_id"] not in found or when < found[event["turn_id"]]):
+                        found[event["turn_id"]] = when
+
+        def waits(found: dict[str, datetime]) -> list[float | None]:
+            return [max((found[turn] - asked).total_seconds(), 0.0) if turn in found else None for turn, asked in turns.items()]
+
+        return {
+            "days": days,
+            "projects": len(turns),
+            "marks": [FIRST_MINUTE, THIRD_MINUTE],
+            "word": waited(waits(words)),
+            "thing": waited(waits(things)),
+        }
 
     def margins(self) -> dict[str, float]:
         """Every margin item's percent now: the operator's where the `margins` table has a row for it, else the catalog's."""

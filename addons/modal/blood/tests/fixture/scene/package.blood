@@ -1,0 +1,10 @@
+/// A scene that runs every command of the wire, for the host's tests.
+Package {
+    name: "scene"
+    src: "."
+    entry: "scene.root"
+    deps: [Dep { name: "moody", caps: [] }]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["moody_*"] }
+}

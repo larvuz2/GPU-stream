@@ -5,14 +5,24 @@
   "signup_credits": 300,
   "free": {
     "clips": 1,
-    "clip_model": "kling-draft",
-    "clip_seconds": 10,
+    "clip_model": "h3-max",
+    "clip_seconds": 5,
     "clip_resolution": "480p",
     "engine_minutes": {
       "blender": 15
     },
     "engine_tier": "t4",
     "talk_credits": 30
+  },
+  "sketch": {
+    "on": true,
+    "endpoint": "fal-ai/z-image/turbo",
+    "medium": "Loose hand-drawn concept sketch in pencil and ink on off-white paper, quick gestural lines, visible construction lines, a little marker color, unfinished edges fading into blank paper",
+    "shapes": {"wide": [1024, 576], "square": [768, 768], "tall": [576, 1024], "page": [768, 1024]},
+    "steps": 6,
+    "acceleration": "high",
+    "seconds": 15,
+    "usd_per_megapixel": 0.005
   },
   "signup_sources": [
     {

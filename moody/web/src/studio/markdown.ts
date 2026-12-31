@@ -909,7 +909,82 @@ function closingDollar(text: string, open: number): number {
 }
 
 /** Characters a bare address does not end on, since prose puts them after one. */
-const TRAILING_PUNCTUATION = /[.,;:!?)'"\]*_]+$/;
+const TRAILING_PUNCTUATION = /[.,;:!?)}'"\]*_»”’]+$/;
+
+/** Where a bare address stops: space, an angle bracket, or the punctuation of a script that writes no spaces. */
+const ADDRESS_END = /[\s<>。，、！？；：（）【】「」『』《》]/;
+
+/** A bare address without its scheme: `www.`, a domain, and a dot more. */
+const WWW_ADDRESS = /^www\.[^./\s]+\.[^./\s]/i;
+
+/** A web address found in text: where it goes, and how it was written. */
+export interface Address {
+  /** The address to open, with its scheme. */
+  href: string;
+  /** The characters of the text that are the address. */
+  text: string;
+}
+
+/**
+ * Reads the bare web address that begins at a place in a text, if one does: `http://`, `https://`,
+ * or `www.`, not in the middle of a word, without the punctuation, closing bracket, or quote prose
+ * puts after it. A closing parenthesis stays where the address opened one.
+ *
+ * @param text The text.
+ * @param index Where the address would begin.
+ * @returns The address, or `null` where none begins there.
+ */
+function addressAt(text: string, index: number): Address | null {
+  const before = text.charAt(index - 1);
+  const schemed = text.startsWith('https://', index) || text.startsWith('http://', index);
+  if (!schemed && !(text.startsWith('www.', index) && !/[./@]/.test(before))) {
+    return null;
+  }
+  // A script that writes no spaces runs straight into an address, so only a Latin word holds one.
+  if (/\w/.test(before)) {
+    return null;
+  }
+  let end = index;
+  while (end < text.length && !ADDRESS_END.test(text.charAt(end))) {
+    end += 1;
+  }
+  let shown = text.slice(index, end).replace(TRAILING_PUNCTUATION, '');
+  while (text.charAt(index + shown.length) === ')' && shown.split('(').length > shown.split(')').length) {
+    shown += ')';
+  }
+  if (!schemed && !WWW_ADDRESS.test(shown)) {
+    return null;
+  }
+  const href = schemed ? shown : `https://${shown}`;
+  return isSafeHref(href) ? { href, text: shown } : null;
+}
+
+/**
+ * Splits words that are not Markdown, such as what a person typed, at their web addresses, found as
+ * the answers' are ({@link parseInline}); every other character stays as it is.
+ *
+ * @param text The words.
+ * @returns The pieces in order, an {@link Address} for each address and a string for the rest.
+ */
+export function splitAddresses(text: string): (string | Address)[] {
+  const pieces: (string | Address)[] = [];
+  let taken = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const address = addressAt(text, index);
+    if (address !== null) {
+      if (index > taken) {
+        pieces.push(text.slice(taken, index));
+      }
+      pieces.push(address);
+      taken = index + address.text.length;
+      index = taken - 1;
+    }
+  }
+  if (taken < text.length) {
+    pieces.push(text.slice(taken));
+  }
+  return pieces;
+}
 
 /** The line breaks HTML writes, which a table cell may hold. */
 const LINE_BREAK = /^<br\s*\/?>/i;
@@ -1092,21 +1167,11 @@ function parseRuns(text: string, depth: number): Inline[] {
       }
     }
 
-    if ((text.startsWith('https://', index) || text.startsWith('http://', index)) && !isWordCharacter(before)) {
-      let end = index;
-      while (end < text.length && !/[\s<>]/.test(text.charAt(end))) {
-        end += 1;
-      }
-      let href = text.slice(index, end).replace(TRAILING_PUNCTUATION, '');
-      // A closing parenthesis stays where the address opened one.
-      while (text.charAt(index + href.length) === ')' && (href.split('(').length - 1) > (href.split(')').length - 1)) {
-        href += ')';
-      }
-      if (isSafeHref(href)) {
-        push({ kind: 'link', href, children: [{ kind: 'text', text: href }] });
-        index += href.length;
-        continue;
-      }
+    const address = addressAt(text, index);
+    if (address !== null) {
+      push({ kind: 'link', href: address.href, children: [{ kind: 'text', text: address.text }] });
+      index += address.text.length;
+      continue;
     }
 
     if (character === '@' && !isWordCharacter(before) && before !== '@') {

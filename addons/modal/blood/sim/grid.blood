@@ -1,0 +1,86 @@
+/// Finding what is near: a uniform hash grid filled by counting sort.
+///
+/// [`Grid.build`] is two passes over the points and allocates nothing after [`Grid.new`]. A query visits the 27 cells
+/// around a point, so it finds everything within one cell's side; a cell may share a bucket with another far away, so
+/// the caller checks the distance.
+namespace sim
+
+pub struct Grid {
+    /// The side of a cell.
+    pub cell: f32
+    /// A power of two buckets; bucket `b` holds `items[start[b]..start[b + 1]]`.
+    pub start: Vec<u32>
+    pub items: Vec<u32>
+    priv key: Vec<u32>
+    priv mask: u32
+}
+
+/// A grid for at most `capacity` points.
+pub fn Grid.new(capacity: u64) -> Grid {
+    let buckets: u64 = 64
+    while buckets < capacity * 2 { buckets *= 2 }
+    Grid {
+        cell: 1.0,
+        start: Vec.filled<u32>(buckets + 1, 0),
+        items: Vec.filled<u32>(capacity, 0),
+        key: Vec.filled<u32>(capacity, 0),
+        mask: (buckets - 1).to_u32(),
+    }
+}
+
+@overflow(wrap)
+priv fn hash(x: i32, y: i32, z: i32) -> u32 {
+    x.to_u32() * 92837111 ^ y.to_u32() * 689287499 ^ z.to_u32() * 283923481
+}
+
+/// Files the first `n` points, with cells of side `cell`.
+pub fn Grid.build(mut g: Grid, xs: [f32], ys: [f32], zs: [f32], n: u64, cell: f32) {
+    g.cell = cell
+    let inv = 1.0 / cell
+    for b in 0..g.start.len() { g.start[b] = 0 }
+    for i in 0..n {
+        let b = hash((xs[i] * inv).floor().to_i32(), (ys[i] * inv).floor().to_i32(), (zs[i] * inv).floor().to_i32())
+            & g.mask
+        g.key[i] = b
+        g.start[b.to_u64()] += 1
+    }
+    let sum: u32 = 0
+    for b in 0..g.start.len() {
+        sum += g.start[b]
+        g.start[b] = sum
+    }
+    // Backwards, so each bucket lists its points in order and `start` ends at the bucket's first.
+    loop (i: u64 = n) {
+        if i == 0 { break }
+        let p = i - 1
+        let b = g.key[p].to_u64()
+        g.start[b] -= 1
+        g.items[g.start[b].to_u64()] = p.to_u32()
+        continue(p)
+    }
+}
+
+/// The buckets of the 27 cells around a point, each once, and how many there are.
+pub fn Grid.around(g: Grid, x: f32, y: f32, z: f32, mut out: [u32; 27]) -> u64 {
+    let inv = 1.0 / g.cell
+    let cx = (x * inv).floor().to_i32()
+    let cy = (y * inv).floor().to_i32()
+    let cz = (z * inv).floor().to_i32()
+    let n: u64 = 0
+    for dz in 0..3i32 {
+        for dy in 0..3i32 {
+            for dx in 0..3i32 {
+                let b = hash(cx + dx - 1, cy + dy - 1, cz + dz - 1) & g.mask
+                let seen = false
+                for i in 0..n {
+                    if out[i] == b { seen = true }
+                }
+                if !seen {
+                    out[n] = b
+                    n += 1
+                }
+            }
+        }
+    }
+    n
+}

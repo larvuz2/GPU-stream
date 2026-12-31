@@ -162,8 +162,8 @@ servers and browsers by accident: a compositor that needs `LD_LIBRARY_PATH` gets
 desktop session's own compositor and sound server share the host.
 
 A change to Moody's own files alone (`moody/`, `addons/modal/`, and the few beside them that
-`.github/workflows/moody.yaml` lists) starts that workflow's short lint and none of the engine's builds and tests.
-Nothing on GitHub runs Moody's own suites (`moody/README.md`), so they run before the push.
+`.github/workflows/moody.yaml` lists) starts that workflow and none of the engine's builds and tests: the lint of
+those files, and on a pull request Moody's own suites (`moody/README.md`), which run before the push as well.
 
 ## Threat model, scanner, and fuzzing
 

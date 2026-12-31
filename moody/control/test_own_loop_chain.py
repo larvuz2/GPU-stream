@@ -24,8 +24,8 @@ from test_own_loop import Loop, moody, played, results_by_call
 
 __all__ = ["moody"]
 
-# How long the slow fal takes over one picture
-PICTURE = 0.5
+# How long the slow fal takes over one picture: long beside the turn's own work, which the tests' bounds leave as long for
+PICTURE = 1.0
 CAST = {"@nell": "Nell", "@elias": "Elias", "@ruth": "Ruth"}
 
 

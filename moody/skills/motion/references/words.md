@@ -45,8 +45,10 @@ Colors are roles, never hex: `ink`, `accent`, `muted`, `paper`, `sheet`, `on-she
 
 One phrase on screen at a time, each replacing the last as the voice moves on.
 
-1. **Hook** (first 2 to 3 seconds): the claim, with a `label` above it ("HOT TAKE", "PART 2",
-   a name) and its strongest word emphasized.
+1. **Hook** (first 3 seconds): the claim, whole, its strongest word landing as a `slam`, with a
+   `label` above it from the first frame ("HOT TAKE", "PART 2", a name). It starts on the claim's
+   first word: a lead-in ("so I've been thinking") is cut, or in the person's own recording left in
+   the voice while the claim is already on screen.
 2. **Turn**: the line that changes the direction ("Here's the truth"), often a `stack` with an
    underline, then a `slam` for the punch ("IT NEVER COMES.").
 3. **Push**: the reasons, one short phrase each; a `typed` line for a quiet aside; a `counter`

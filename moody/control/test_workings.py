@@ -50,7 +50,7 @@ def test_the_page_lists_everything_the_agent_has_and_what_can_be_set(admin):
     assert {skill["name"] for skill in view["skills"]} == {skill.name for skill in deployed_skills()}
     assert [dial["id"] for dial in view["dials"]] == [dial.key for dial in DIALS] and len(view["rules"]) == len(RULES)
     asks = {tool["name"] for tool in view["tools"] if tool["approval"]}
-    assert asks == {"http_request", "github_pr", "github_merge", "social_post", "ads"}
+    assert asks == {"http_request", "github_pr", "github_merge", "social_post", "schedule", "ads"}
     assert not any(tool["askable"] for tool in view["tools"] if tool["approval"] or tool["reads"])
     assert any(agent["engine"] for agent in view["agents"]) and len(view["approaches"]) > 40
     assert (view["controls"], view["version"], view["ready"]) == ({}, None, True)
@@ -151,7 +151,7 @@ def test_a_preview_says_what_code_decides_under_settings_not_saved(admin):
         "tools": {"ads": {"on": False}}, "house_rules": "Never use the word epic.",
     }).json()
     assert tuned["picked"] == runner == tuned["ways"][0]["id"] and tuned["ways"][0]["score"] == pytest.approx(3 * tuned["ways"][0]["base"], abs=0.02)
-    assert set(tuned["carried"]) == CORE_TOOLS | toolbox.FILM and "shader_render" not in tuned["carried"] and "shader_render" in tuned["searched"] and "ads" not in tuned["searched"]
+    assert set(tuned["carried"]) == toolbox.start("media") and "shader_render" not in tuned["carried"] and "shader_render" in tuned["searched"] and "ads" not in tuned["searched"]
     assert tuned["tokens"]["tools"] < plain["tokens"]["tools"] / 2
     assert 0 < tuned["asks"]["usd"] < plain["asks"]["usd"] / 2 and plain["asks"]["model"].startswith("Claude")
     assert tuned["skills"][0] == {"name": "movie", "priority": 95}

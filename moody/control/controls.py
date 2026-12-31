@@ -147,6 +147,10 @@ DIALS = (
          "On demand sends each conversation the tools its kind of project starts with and loads the rest when they are "
          "needed, so it starts light. All at once sends every tool's instructions with every request.",
          "choice", value=ON_DEMAND, choices=((UP_FRONT, "All at once"), (ON_DEMAND, "On demand (search)"))),
+    Dial("sketches", PACE, "Sketch for visitors",
+         "Someone without an account sees a rough drawing of what they asked for within seconds, beside their first reply. "
+         "It is in their project once they sign up. Moody pays.",
+         "switch", value=True),
     Dial("decide_seconds", PACE, "Go on with the recommended answer after",
          "How long a question with a recommended answer waits before the page answers it. 0 always waits for the person.",
          "number", value=60, least=0, most=600, step=5, unit="seconds"),

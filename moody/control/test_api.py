@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import ast
 import base64
+import hashlib
 import copy
 from contextlib import nullcontext
 from dataclasses import fields, replace
@@ -150,6 +151,8 @@ import browser
 import reading
 import service as service_module
 import styles
+import toolbox
+import repository_listing
 import unreal
 
 # How long the page waits before it answers with a recommendation, as shipped
@@ -252,6 +255,14 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
+    "scheduled_tasks": {
+        "status": "active", "paused_reason": None, "repeats": None, "run_at": None, "next_run_at": None, "asked_at": None,
+        "may_post": [], "may_make_video": False, "failures": 0,
+    },
+    "scheduled_runs": {
+        "status": "running", "turn_id": None, "finished_at": None, "said": None, "reason": None, "needs": None, "links": [],
+        "credits": None, "posted": [], "stopped": False,
+    },
     "away_runs": {"status": "claimed", "held": 0, "cost_usd": 0, "credits": 0, "plan": None, "event_id": None, "finished_at": None},
     "agent_transcripts": {"subpath": "", "uuid": None},
     "social_accounts": {
@@ -377,6 +388,12 @@ def missing_column(table: str, column: str) -> httpx.HTTPStatusError:
     )
 
 
+# The scheduled tasks' functions (`20270109120000_scheduled_tasks.sql`), missing with their tables
+SCHEDULE_FUNCTIONS = (
+    "moody_claim_scheduled", "moody_skip_scheduled", "moody_close_scheduled", "moody_scheduled_post", "moody_scheduled_link",
+)
+
+
 class FakeStore:
     """Supabase, as far as the service reaches into it: the database's functions, its tables, and Storage."""
 
@@ -401,7 +418,7 @@ class FakeStore:
                     "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
                     "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", "free_clips",
-                    "blocked_mail_domains", *OFFER_TABLES,
+                    "blocked_mail_domains", "scheduled_tasks", "scheduled_runs", *OFFER_TABLES,
                 )
             },
         }
@@ -450,7 +467,7 @@ class FakeStore:
             "moody_perk_room", "moody_perk_hold", "moody_perk_release", "moody_perk_charge",
         )) or (function in MEMORY_FUNCTIONS and MEMORY_FUNCTIONS[function] in self.absent) or (
             function in ("moody_claim_away", "moody_finish_away") and "away_runs" in self.absent
-        ):
+        ) or (function in SCHEDULE_FUNCTIONS and "scheduled_tasks" in self.absent):
             raise httpx.HTTPStatusError(
                 f"Could not find the function public.{function}", request=httpx.Request("POST", f"/rest/v1/rpc/{function}"),
                 response=httpx.Response(404, json={"code": "PGRST202"}),
@@ -563,6 +580,9 @@ class FakeStore:
             raise Refused(*Store.REFUSALS["guest_reply_writing"])
         del self.tables["guest_replies"][p_id]
         self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "user_message", "data": {"text": claimed["prompt"]}})
+        if claimed.get("sketch"):
+            frame = {key: value for key, value in claimed["sketch"].items() if key != "url"} | {"state": "drawing"}
+            self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "sketch", "data": frame})
         self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "text", "data": {"text": claimed["reply"]}})
         return claimed
 
@@ -832,7 +852,8 @@ class FakeStore:
                 continue
             said = [
                 datetime.fromisoformat(e["created_at"]) for e in self.tables["project_events"].values()
-                if e["project_id"] == project["id"] and e["kind"] == "user_message" and "messages" not in e["data"]
+                if e["project_id"] == project["id"] and e["kind"] == "user_message"
+                and not {"messages", "scheduled"} & e["data"].keys()
             ]
             if not said or max(said) <= moment() - timedelta(days=recent_days):
                 continue
@@ -866,7 +887,7 @@ class FakeStore:
                     project["turn_id"] is not None
                     and datetime.fromisoformat(project["turn_seen_at"]) > moment() - timedelta(seconds=p_stale_seconds)
                 ) or any(
-                    e["project_id"] == run["project_id"] and e["kind"] == "user_message"
+                    e["project_id"] == run["project_id"] and e["kind"] == "user_message" and "scheduled" not in e["data"]
                     and datetime.fromisoformat(e["created_at"]) > since
                     for e in self.tables["project_events"].values()
                 ):
@@ -892,6 +913,128 @@ class FakeStore:
             run.update(status=outcome, held=0, cost_usd=p_cost_usd, credits=taken, plan=p_plan, event_id=written,
                        finished_at=moment().isoformat())
             return {"status": outcome, "credits": taken}
+
+    @staticmethod
+    def same_time(one: str | None, other: str | None) -> bool:
+        """Whether two written times are one moment, as the database compares them."""
+        return one is not None and other is not None and datetime.fromisoformat(one) == datetime.fromisoformat(other)
+
+    def turn_alive_in(self, project: dict[str, Any], stale_seconds: int) -> bool:
+        return bool(project["turn_id"]) and moment() - datetime.fromisoformat(project["turn_seen_at"]) < timedelta(seconds=stale_seconds)
+
+    def moody_claim_scheduled(self, p_task: str, p_due: str, p_next: str | None, p_stale_seconds: int) -> dict[str, Any] | None:
+        """The migration's claim of one slot, under the rows' locks."""
+        with self.asking:
+            task = self.tables["scheduled_tasks"].get(p_task)
+            project = self.tables["projects"].get(task["project_id"]) if task else None
+            if task is None or project is None or task["user_id"] != project["user_id"]:
+                return None
+            asked = self.same_time(task["asked_at"], p_due)
+            if not asked and not (
+                task["status"] == "active" and self.same_time(task["next_run_at"], p_due)
+                and datetime.fromisoformat(p_due) <= moment()
+            ):
+                return None
+            if self.turn_alive_in(project, p_stale_seconds):
+                return None
+            taken = any(
+                run["task_id"] == p_task and self.same_time(run["due_at"], p_due)
+                for run in self.tables["scheduled_runs"].values()
+            )
+            done = task["repeats"] is None and p_next is None
+            task.update(asked_at=None, next_run_at=p_next, updated_at=moment().isoformat())
+            if done:
+                task.update(status="done", paused_reason=None)
+            if taken:
+                return None
+            turn = str(uuid.uuid4())
+            run = self.insert("scheduled_runs", {
+                "task_id": p_task, "user_id": task["user_id"], "project_id": project["id"], "due_at": p_due, "turn_id": turn,
+                "started_at": moment().isoformat(),
+            })
+            if project["turn_id"]:
+                self.insert("project_events", {"project_id": project["id"], "turn_id": project["turn_id"], "kind": "error",
+                                               "data": {"message": "The previous turn stopped answering."}})
+                self.insert("project_events", {"project_id": project["id"], "turn_id": project["turn_id"], "kind": "turn_end",
+                                               "data": {}})
+            project.update(turn_id=turn, turn_seen_at=moment().isoformat(), stop_requested=False, updated_at=self.stamp())
+            self.insert("project_events", {"project_id": project["id"], "turn_id": turn, "kind": "user_message", "data": {
+                "text": task["instructions"], "scheduled": {
+                    "task_id": p_task, "run_id": run["id"], "title": task["title"], "due_at": p_due, "timezone": task["timezone"],
+                    "may_post": list(task["may_post"]), "may_make_video": task["may_make_video"],
+                },
+            }})
+            return {"run_id": run["id"], "turn_id": turn, "project_id": project["id"]}
+
+    def moody_skip_scheduled(
+        self, p_task: str, p_due: str, p_next: str | None, p_status: str, p_reason: str, p_failures_most: int,
+    ) -> dict[str, Any] | None:
+        with self.asking:
+            task = self.tables["scheduled_tasks"].get(p_task)
+            if task is None or not (
+                self.same_time(task["asked_at"], p_due)
+                or (task["status"] == "active" and self.same_time(task["next_run_at"], p_due))
+            ):
+                return None
+            taken = any(
+                run["task_id"] == p_task and self.same_time(run["due_at"], p_due)
+                for run in self.tables["scheduled_runs"].values()
+            )
+            run = None if taken else self.insert("scheduled_runs", {
+                "task_id": p_task, "user_id": task["user_id"], "project_id": task["project_id"], "due_at": p_due,
+                "status": p_status, "reason": p_reason[:500], "started_at": moment().isoformat(),
+                "finished_at": moment().isoformat(),
+            })
+            paused = bool(run) and task["repeats"] is not None and task["status"] == "active" \
+                and task["failures"] + 1 >= p_failures_most
+            task["failures"] += 1 if run else 0
+            done = task["repeats"] is None and p_next is None
+            task.update(asked_at=None, next_run_at=None if paused else p_next, updated_at=moment().isoformat())
+            if paused:
+                task.update(status="paused", paused_reason="failing")
+            elif done:
+                task.update(status="done", paused_reason=None)
+            if run is None:
+                return None
+            project = self.tables["projects"][task["project_id"]]
+            project["attention"] = project["attention"] or "done"
+            return {"run_id": run["id"], "paused": paused}
+
+    def moody_close_scheduled(
+        self, p_run: str, p_status: str, p_reason: str | None, p_said: str | None, p_links: list[dict[str, Any]],
+        p_credits: float | None, p_failures_most: int,
+    ) -> dict[str, Any]:
+        with self.asking:
+            run = self.tables["scheduled_runs"].get(p_run)
+            if run is None or run["status"] != "running":
+                return {"closed": False, "paused": False}
+            task = self.tables["scheduled_tasks"][run["task_id"]]
+            run.update(status=p_status, reason=p_reason, said=p_said, links=copy.deepcopy(p_links), credits=p_credits,
+                       finished_at=moment().isoformat())
+            paused = False
+            if p_status == "failed":
+                paused = task["repeats"] is not None and task["status"] == "active" and task["failures"] + 1 >= p_failures_most
+                task["failures"] += 1
+                if paused:
+                    task.update(status="paused", paused_reason="failing", next_run_at=None, asked_at=None)
+            else:
+                task["failures"] = 0
+            task["updated_at"] = moment().isoformat()
+            return {"closed": True, "paused": paused}
+
+    def moody_scheduled_post(self, p_run: str, p_social: str) -> bool:
+        with self.asking:
+            run = self.tables["scheduled_runs"].get(p_run)
+            if run is None or run["status"] != "running" or p_social in run["posted"]:
+                return False
+            run["posted"] = [*run["posted"], p_social]
+            return True
+
+    def moody_scheduled_link(self, p_project: str, p_link: dict[str, Any]) -> None:
+        turn = self.tables["projects"][p_project]["turn_id"]
+        for run in self.tables["scheduled_runs"].values():
+            if run["project_id"] == p_project and run["turn_id"] == turn and run["status"] == "running":
+                run["links"] = [*run["links"], copy.deepcopy(p_link)]
 
     def moody_settle_fal_job(
         self, p_user: str, p_credits: float, p_reason: str, p_cost_usd: float, p_project: str,
@@ -1187,7 +1330,7 @@ class FakeStore:
             data, project = event["data"], self.tables["projects"].get(event["project_id"], {})
             if project.get("user_id") != user_id or not project["memory"] or event["kind"] not in ("user_message", "text", "ask"):
                 continue
-            if data.get("agent_id") or data.get("partial") or data.keys() & {"messages", "linked"}:
+            if data.get("agent_id") or data.get("partial") or data.keys() & {"messages", "linked", "scheduled"}:
                 continue
             if project["outside_content"]:
                 offered = {
@@ -1544,6 +1687,10 @@ class FakeStore:
             self.moody_end_turn(p_project, project["turn_id"])
         else:
             project["stop_requested"] = True
+            # The migration's trigger: a stop marks the run it stops
+            for run in self.tables["scheduled_runs"].values():
+                if run["project_id"] == p_project and run["turn_id"] == project["turn_id"] and run["status"] == "running":
+                    run["stopped"] = True
         return True
 
     # Tables
@@ -1555,7 +1702,7 @@ class FakeStore:
         listed as the table's rows.
         """
         self.reachable(table)
-        for column in query:
+        for column in (*query, *query.get("select", "").split(",")):
             if column in self.lacking.get(table, ()):
                 raise httpx.HTTPStatusError(
                     f"column {table}.{column} does not exist", request=httpx.Request("GET", f"/rest/v1/{table}"),
@@ -1743,7 +1890,7 @@ class FakeStore:
             key = next(key for key, stored in self.tables[table].items() if stored is row)
             del self.tables[table][key]
             if table == "projects":
-                for owned in ("assets", "project_events", "agent_transcripts", "generation_inputs", "media_outcomes", "fal_jobs", "social_accounts"):
+                for owned in ("scheduled_tasks", "scheduled_runs", "assets", "project_events", "agent_transcripts", "generation_inputs", "media_outcomes", "fal_jobs", "social_accounts"):
                     self.tables[owned] = {k: r for k, r in self.tables[owned].items() if r["project_id"] != row["id"]}
                 for note in self.tables["account_memories"].values():
                     if note["project_id"] == row["id"]:
@@ -1754,6 +1901,8 @@ class FakeStore:
                     if session.get("project_id") == row["id"]:
                         session["project_id"] = None
 
+            if table == "scheduled_tasks":
+                self.tables["scheduled_runs"] = {k: r for k, r in self.tables["scheduled_runs"].items() if r["task_id"] != row["id"]}
             if table == "account_memories":
                 self.tables["memory_sources"] = {k: s for k, s in self.tables["memory_sources"].items() if s["memory_id"] != row["id"]}
 
@@ -2086,6 +2235,9 @@ class FakeGitHub:
         # Files of a repository's default branch that are not text, by repository and path
         self.binaries: dict[tuple[str, str], bytes] = {}
         self.tree_calls: list[tuple[str, bool]] = []
+        # What the Git Data API was sent and not yet on a branch: blobs by SHA, and each commit's parent
+        self.blobs: dict[str, bytes] = {}
+        self.parents: dict[str, str] = {}
         self.tree_limit = 100_000
         self.redirects: list[str] = []
         self.tokens: list[str] = []
@@ -2241,10 +2393,46 @@ class FakeGitHub:
             for depth in range(1, len(parts)):
                 below = "/".join(parts[:depth])
                 entries[below] = {"path": below, "type": "tree", "sha": f"{commit}:{prefix}{below}"}
-            entries["/".join(parts)] = {"path": "/".join(parts), "type": "blob", "sha": f"blob-{path}"}
+            entries["/".join(parts)] = {"path": "/".join(parts), "type": "blob", "sha": self.blob_sha(self.commits[commit][path])}
         listing = [entry for entry in entries.values() if recursive or "/" not in entry["path"]]
         truncated = recursive and len(listing) > self.tree_limit
         return {"sha": sha, "tree": listing[: self.tree_limit] if truncated else listing, "truncated": truncated}
+
+    @staticmethod
+    def blob_sha(content: str | bytes) -> str:
+        data = content.encode() if isinstance(content, str) else content
+        return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+    def snapshot(self, files: dict[str, Any]) -> str:
+        sha = f"{len(self.commits) + 1:040x}"
+        self.commits[sha] = dict(files)
+        return sha
+
+    def commit_tree(self, token: str, full_name: str, sha: str) -> str:
+        self.repo(token, full_name)
+        return sha
+
+    def create_blob(self, token: str, full_name: str, data: bytes) -> str:
+        self.writable(token, full_name)
+        self.blobs[self.blob_sha(data)] = data
+        return self.blob_sha(data)
+
+    def create_tree(self, token: str, full_name: str, base: str, entries: list[dict[str, str]]) -> str:
+        self.writable(token, full_name)
+        return self.snapshot({**self.commits[base], **{entry["path"]: self.blobs[entry["sha"]] for entry in entries}})
+
+    def create_commit(self, token: str, full_name: str, message: str, tree: str, parent: str) -> dict[str, Any]:
+        self.writable(token, full_name)
+        sha = self.snapshot(self.commits[tree])
+        self.parents[sha] = parent
+        return {"sha": sha, "html_url": f"https://github.com/{full_name}/commit/{sha}"}
+
+    def move_branch(self, token: str, full_name: str, branch: str, sha: str) -> None:
+        self.writable(token, full_name)
+        assert branch != self.repositories[full_name]["default_branch"], "the default branch is never moved"
+        if self.parents[sha] != self.refs[(full_name, branch)]:
+            raise GitHubError(422, "Update is not a fast forward")
+        self.refs[(full_name, branch)] = sha
 
     def read(self, token: str, full_name: str, path: str, ref: str | None = None) -> dict[str, Any]:
         self.repo(token, full_name)
@@ -2710,7 +2898,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
         "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 44, "t4": 171}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
-        "outside_tools": False, "moody": [], "socials": {}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
+        "schedule": False, "outside_tools": False, "moody": [], "socials": {}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
 
 
@@ -2741,11 +2929,14 @@ def test_the_frame_an_artifact_runs_in_lets_the_shared_hosts_load_while_the_card
     card_policy = dict(part.split(" ", 1) for part in card.headers["content-security-policy"].split("; "))
     hosts = genui.catalog().data["artifact"]
     for directive, group in (("script-src", "scripts"), ("style-src", "styles"), ("font-src", "fonts")):
-        assert policy[directive] == " ".join([card_policy[directive], *(f"https://{host}" for host in hosts[group])]), directive
+        compiled = ["'wasm-unsafe-eval'"] if directive == "script-src" else []
+        assert policy[directive] == " ".join([card_policy[directive], *compiled, *(f"https://{host}" for host in hosts[group])]), directive
     assert {key: value for key, value in policy.items() if key not in ("script-src", "style-src", "font-src")} == {
         key: value for key, value in card_policy.items() if key not in ("script-src", "style-src", "font-src")
     }, "nothing else is let in: no fetch, no frame, no form post"
     assert card_policy["script-src"] == "'unsafe-inline'" and card_policy["font-src"] == "data:", "the card frame is as it was"
+    assert "'unsafe-eval'" not in frame.headers["content-security-policy"], "WebAssembly compiles, and eval stays refused"
+    assert "wasm" not in client.get("/v1/game-frame").headers["content-security-policy"], "a game compiles none"
 
 
 def test_an_unconfigured_service_answers_health_and_refuses_the_rest():
@@ -5181,7 +5372,7 @@ def test_health_says_which_integrations_are_configured(studio, world):
     assert health == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
         "tiers": ["cpu", "t4"], "rates": {"cpu": 44, "t4": 171}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
-        "socials": {"discord": ["webhook"]}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
+        "schedule": True, "socials": {"discord": ["webhook"]}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
     assert [group["id"] for group in moody] == ["images", "video", "sound", "3d"], "generation alone: Moody's model groups"
     bare = world[0].get("/v1/health").json()
@@ -6922,6 +7113,51 @@ def test_the_agent_saves_only_to_a_branch_of_its_own_made_from_the_default_head(
     log = events(client, film["id"])["events"]
     ends = [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
     assert f"Committed script.fountain to {branch}, a new branch" in ends and f"Committed shotlist.md to {branch}" in ends
+
+
+def test_github_save_from_the_workspace_commits_a_built_folder_to_the_agents_branch(studio, tmp_path, monkeypatch):
+    """`from` reaches the project's folder as `artifact`'s `path` does, and only through the agent's own branch.
+
+    The workspace is a real folder the listing runs over; the call takes exactly one of `content` and `from`.
+    """
+    client, model, github, launcher = studio.client, studio.model, studio.github, studio.launcher
+    film = new_project(client)
+    connect_alice(studio)
+    link_repo(studio, film["id"], "alice-gh/film")
+    repo, branch = "alice-gh/film", agent_branch(film["id"])
+    main_head = github.refs[(repo, "main")]
+    site = tmp_path / "scenes" / "pool" / "site"
+    site.mkdir(parents=True)
+    wasm = b"\0asm\x01\0\0\0" + bytes(range(256))
+    (site / "index.html").write_bytes(b"<!doctype html>")
+    (site / "sim.wasm").write_bytes(wasm)
+    folder = agent_module.project_folder(film["id"])
+    running = launcher.exec
+
+    def exec(sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None, **_: Any) -> tuple[int, str]:
+        if repository_listing.MARK not in command:
+            return running(sandbox_id, command, timeout, env)
+        done = subprocess.run(["bash", "-c", command.replace(folder, str(tmp_path))], capture_output=True, text=True, timeout=60)
+        return done.returncode, done.stdout + done.stderr
+
+    monkeypatch.setattr(launcher, "exec", exec)
+    monkeypatch.setattr(launcher, "read_file", lambda sandbox_id, path, limit: Path(path.replace(folder, str(tmp_path))).read_bytes())
+    saved = use("github_save", path="web", message="The pool scene", **{"from": "scenes/pool/site"})
+    both = use("github_save", path="web", message="Both", content="x", **{"from": "scenes/pool/site"})
+    neither = use("github_save", path="web", message="Neither")
+    escape = use("github_save", path="web", message="Out", **{"from": "../elsewhere"})
+    workflow = use("github_save", path=".github/workflows/run.yaml", message="CI", content="on: push")
+    model.script(reply(saved, both, neither, escape, workflow), reply(say("Saved.")))
+    message(client, film["id"], "Save the built site to the repository")
+    results = tool_results(model.requests[-1])
+    answer = json.loads(results[saved["id"]]["content"])
+    assert (answer["branch"], answer["branch_made_now"], answer["files_saved"]) == (branch, True, 2)
+    files = github.branch_files(repo, branch)
+    assert files["web/sim.wasm"] == wasm and files["web/index.html"] == b"<!doctype html>"
+    assert github.refs[(repo, "main")] == main_head, "the default branch never changed"
+    for refused, words in ((both, "exactly one"), (neither, "exactly one"), (escape, "outside the project's folder"),
+                           (workflow, "never writes workflows")):
+        assert results[refused["id"]]["is_error"] and words in results[refused["id"]]["content"], words
 
 
 def test_the_agents_work_reaches_the_default_branch_by_a_pull_request_merged_only_once_its_checks_pass(studio):
@@ -8931,16 +9167,18 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "github_pr", "github_merge", "social_post", "http_request", "ads"}, (
+        "github_pr", "github_merge", "social_post", "schedule", "http_request", "ads"}, (
         "only what others see done in the person's name, or what changes their ads, asks; spending never does")
-    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads"], "an ad change asks every time"
+    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["schedule", "ads"], (
+        "an ad change, and a task that posts or makes video, ask every time")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "media_route", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
         "connectors", "credits", "memory_list", "sessions_list", "session_read", "session_look"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "media_feedback", "cinematic_guide", "show_take", "voice_clone", "voice_delete", "game_character", "game_prop",
-        "project_kind", "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "unreal_templates",
+        "project_kind", "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "schedule",
+        "unreal_templates",
         "memory_save", "memory_forget", "memory_list", "skill_save",
         "sessions_list", "session_read", "session_look", "session_bring"]
     assert [name for name, definition in SPECS.items() if definition["by_name"]] == ["ads"], "a subagent has it only where its definition writes its name"
@@ -10429,7 +10667,7 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     prompt = system_prompt(CATALOG, project, frozenset({"cpu"}))
     offered = skills_for(skills, CATALOG, "media")
     assert len(offered) >= 2 and not any(skill.body[:200] in prompt for skill in offered)
-    assert len(prompt) < 12000 < sum(len(skill.body) for skill in offered), "the prompt is a fraction of what the skills' texts were in it"
+    assert len(prompt) < 12600 < sum(len(skill.body) for skill in offered), "the prompt is a fraction of what the skills' texts were in it"
     flat = " ".join(prompt.split())
     for said_once in ("none starts unless the work needs it or the person asked", "The person approves the steps", "Agent tool",
                       "Skill tool", "<project_state>", "mcp__moody__<name>", "the Moody agent",
@@ -10438,7 +10676,7 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
                       "The message that ends a piece of work leads with the outcome",
                       "After a long job (many steps, subagents, or minutes of work) they pick it up from that message alone",
                       "Your job is to keep the project moving", "never leave them at an empty box",
-                      "A short exchange gets a short answer in plain sentences, with no headings"):
+                      "A short exchange gets a short answer, with no headings"):
         assert flat.count(said_once) == 1, said_once
     assert "recap" not in flat and "Keep messages short" not in flat, "how to close is said once, by the kind of work it closes"
 
@@ -10545,6 +10783,9 @@ def test_the_system_prompt_shows_before_it_asks_casts_anew_for_a_known_character
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
         for said_once in ("Show, then ask: within a minute put a first version of their idea on the page",
+                          "you help them find it: you guide, ask, and show",
+                          "Think with them. With something on the page, ask the one question that moves the idea on",
+                          "before the long work, offer that glimpse of the finished thing", "which may be no video at all",
                           "Never open on questions, a plan, or long text",
                           "Someone else's character or star: never open on a no", "name the known one in no prompt",
                           "A greeting alone gets one line and `ask_user` with three things to see in a minute, no `recommended`",
@@ -10556,7 +10797,7 @@ def test_the_system_prompt_says_how_to_work_fast_and_how_to_speak_once_and_stays
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         prompt = system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills)
-        assert len(prompt) < 12000, discipline
+        assert len(prompt) < 12600, discipline
         flat = " ".join(prompt.split())
         for said_once in ("# Working fast", "never starts or waits on a machine", "check live only when the person asks",
                           "One call that does the whole job beats many", "Make independent calls together",
@@ -11389,6 +11630,103 @@ def test_the_walkable_worlds_skill_is_read_under_its_disciplines_links_every_ref
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
+def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_names_blood():
+    """Blood is a choice the person makes by name, so the rule is in the one part the agent always reads.
+
+    It is offered to every project, says in its description that it is opened only when named or where a
+    scene is already in Blood, keeps Three.js without Blood where it goes, and tells the language from the
+    word; no other skill and no way of `approaches.json` leads to it. It works only through tools the agent
+    has, publishes the built file by its path, and links only what it holds.
+    """
+    skills = read_skills(skills_directory())
+    for discipline in CATALOG.disciplines:
+        assert "blood" in {skill.name for skill in skills_for(skills, CATALOG, discipline)}, discipline
+    blood = next(skill for skill in skills if skill.name == "blood")
+    for rule in ('ONLY when the person names Blood in this conversation ("use Blood", "in Blood", "with the Blood language")',
+                 "already has a scene under scenes/", "Never choose it or suggest it otherwise", "Three.js with Blood",
+                 "is not the language"):
+        assert rule in blood.description, rule
+    for other in skills:
+        if other.name != "blood":
+            assert "`blood` skill" not in other.body + other.description, f"{other.name} leads to the blood skill"
+    assert '"skill": "blood"' not in (skills_directory().parent / "control" / "approaches.json").read_text()
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", blood.body))
+    references = sorted((blood.directory / "references").glob("*.md"))
+    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    text = "\n".join([blood.body, *(path.read_text() for path in references)])
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|preview|workspace|artifact)[`(]", text))
+    assert {"workspace", "preview", "artifact", "ask_user", "engine_import", "library_keep"} <= named
+    assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    assert '`path: "scenes/NAME/dist/index.html"`' in blood.body
+    for kind in ("`three` (the base", "`three-particles`", "`three-physics`", "`three-product`", "/opt/moody-blood/kit/GUIDE.md", "/opt/moody-blood/three/GUIDE.md"):
+        assert kind in text, kind
+    assert set(toolbox.SKILLS["blood"]) == {
+        "artifact", "preview", "library_keep", "engine_import", "generate_audio", "github_read", "github_save",
+    }
+    assert "`moody-blood build NAME --site`" in blood.body and 'from: "scenes/NAME/site"' in blood.body
+    templates = skills_directory().parent.parent / "addons" / "modal" / "blood" / "templates"
+    if templates.is_dir():
+        named = set(re.findall(r"`(pulse|product|landscape|three(?:-[a-z]+)?)`", blood.body))
+        if not (templates.parent / "three").is_dir():
+            named = {name for name in named if not name.startswith("three")}
+        assert named <= {path.name for path in templates.iterdir()}, "the skill names only templates the kit has"
+        for kind in ("kit", "three"):
+            folder = templates.parent / kind
+            assert not folder.is_dir() or (folder / "GUIDE.md").is_file(), f"the skill points at {kind}/GUIDE.md"
+    assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
+
+
+def test_bloodshot_and_retina_are_offered_everywhere_and_opened_only_where_the_person_names_them():
+    """A film written in code with either tool is a choice the person makes by name.
+
+    Each is offered to every project and says in its description when it is opened; only the blood skill,
+    itself opened by name, leads to them, and no way of `approaches.json` does. Every command, flag, and
+    guide a skill names is one the machine has, and every tool one the agent has.
+    """
+    skills = read_skills(skills_directory())
+    for discipline in CATALOG.disciplines:
+        assert {"bloodshot", "retina"} <= {skill.name for skill in skills_for(skills, CATALOG, discipline)}, discipline
+    by_name = {skill.name: skill for skill in skills}
+    leads = re.compile(r"`(?:bloodshot|retina)` skill|moody-(?:bloodshot|retina)")
+    for other in skills:
+        if other.name not in ("blood", "bloodshot", "retina"):
+            assert not leads.search(other.body + other.description), f"{other.name} leads to a film tool"
+    assert all(f"`{name}` skill" in by_name["blood"].body for name in ("bloodshot", "retina")), "a video from Blood is made with these"
+    approaches = (skills_directory().parent / "control" / "approaches.json").read_text()
+    assert not re.search(r'"skill": "(?:bloodshot|retina)"', approaches)
+    verbs = {"templates", "new", "check", "look", "render", "catalog"}
+    tools = {
+        "bloodshot": (verbs, {"--from", "--at", "--shape", "--draft", "--to", "--sound"}, {"GUIDE.md", "GUIDE-3D.md"}),
+        "retina": (verbs | {"join"}, {"--from", "--at", "--size", "--draft", "--to", "--samples", "--sound"}, {"GUIDE.md"}),
+    }
+    subjects = {"bloodshot": "bloodshot eyes are a subject, not the tool", "retina": "a retina display is not the tool"}
+    for name, (commands, flags, guides) in tools.items():
+        skill = by_name[name]
+        for rule in (f'ONLY when the person names {name.title()} as the tool in this conversation ("use {name.title()}", "in {name.title()}"',
+                     f"a film under {name}/", "they named Blood", "Never choose it or suggest it otherwise", subjects[name]):
+            assert rule in skill.description, rule
+        text = skill.body
+        named_verbs = set(re.findall(rf"\bmoody-{name} ([a-z]+)", text))
+        assert {"new", "check", "look", "render"} <= named_verbs <= commands, named_verbs - commands
+        named_flags = set(re.findall(r"(?<![\w-])--[a-z]+", text))
+        assert named_flags <= flags, named_flags - flags
+        assert set(re.findall(rf"/opt/moody-{name}/([\w.-]+\w)", text)) == guides
+        assert set(re.findall(r"/opt/[\w-]+", text)) == {f"/opt/moody-{name}"}
+        called = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|preview|workspace|artifact)[`(]", text))
+        assert {"workspace", "preview", "ask_user", "engine_start", "engine_send", "engine_stop", "generate_audio", "library_keep"} <= called
+        assert called <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {called - set(TOOL_NAMES)}"
+        assert called - toolbox.CORE <= set(toolbox.SKILLS[name]), "opening the skill loads what it calls"
+        assert 'engine_start("cutroom", "builder")' in text
+        assert not re.search(PRICE_TALK, text, re.I), "no price talk"
+        kit = skills_directory().parent.parent / "addons" / "modal" / name
+        source = kit / f"moody_{name}.py"
+        if source.is_file():
+            code = source.read_text()
+            assert all(f'"{word}"' in code for word in named_verbs | named_flags), f"the skill names what moody-{name} has not"
+        if (kit / "templates").is_dir():
+            assert all((kit / guide).is_file() for guide in guides), f"the skill points at guides {name}'s kit holds"
+
+
 def test_the_cinematic_skill_makes_every_shot_move_asks_nothing_of_a_short_film_sends_each_step_at_once_and_never_talks_spending():
     """A short film is moving pictures made in few waits: the skill gives no leave to skip motion or to ask before it.
 
@@ -12159,6 +12497,21 @@ def test_the_skills_say_the_cut_rooms_commands_run_on_the_workspace_and_when_the
     assert "Your workspace or the Cut Room" in workspace, "the studio skill points to the rule rather than repeating it"
 
 
+def test_no_skill_tells_the_agent_that_a_screen_shows_a_log_or_a_terminal():
+    stale = (
+        "a log of every", "log of commands", "log of every `cutroom` command", "following the commands",
+        "commands on its Screen", "which is all there is to watch", "desktop's terminal",
+    )
+    for path in sorted(skills_directory().rglob("*.md")):
+        text = " ".join(path.read_text(encoding="utf-8").split()).lower()
+        for said in stale:
+            assert said.lower() not in text, f"{path.relative_to(skills_directory())} says {said!r}"
+    skills = {skill.name: " ".join(skill.body.split()) for skill in read_skills(skills_directory())}
+    for name in ("studio", "cutroom", "hyperframes"):
+        assert "never open, start, or ask for a terminal window" in skills[name], name
+        assert "newest picture or video in the project folder" in skills[name], name
+
+
 def test_the_video_skill_sends_the_agent_to_its_research_reference_whose_calls_are_treg_tools_with_a_ceiling():
     video = next(skill for skill in read_skills(skills_directory()) if skill.name == "video")
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", video.body))
@@ -12437,7 +12790,7 @@ def test_the_agent_is_told_no_money_until_the_person_asks_and_credits_then_answe
     message(client, film["id"], "A lamp, and how many credits do I have left?")
 
     state = turn_state(model.requests[0])
-    assert "credit" not in state.lower() and str(int(before)) not in state, "the turn starts with no balance to size the work to"
+    assert "credit" not in state.lower() and not re.search(rf"\b{int(before)}\b", state), "the turn starts with no balance to size the work to"
     made = tool_results(model.requests[1])[lamp["id"]]["content"]
     assert made.startswith("Generated 1 image.") and "credit" not in made, "a generation tells the agent no charge"
     (charged,) = [end for end in ended(client, film["id"]) if end["call_id"] == lamp["id"]]
@@ -13108,7 +13461,7 @@ LONG_MESSAGE = (
     "Make a sixty second short of Mara at the lighthouse at dusk, with the lamp turning over the water, a slow push in "
     "on her face, and the storm arriving in the last shot. TAIL-OF-THE-MESSAGE"
 )
-ADMIN_ROUTES = ("overview", "users", "turns", "sessions", "pricing", "models", "agent", "agent/history")
+ADMIN_ROUTES = ("overview", "users", "turns", "first-minutes", "sessions", "pricing", "models", "agent", "agent/history")
 
 
 def admin_auth(password: str = ADMIN_PASSWORD) -> dict[str, str]:
@@ -14904,3 +15257,38 @@ def test_words_shown_on_a_card_or_split_across_calls_and_a_story_the_person_wrot
     message(client, drama["id"], "My story:\n1. Mara lights the lamp.\n2. A boat drifts close.\n3. The boat turns to the light.")
     assert not tool_results(model.requests[-1])[picture["id"]].get("is_error"), "the person's own numbered story is shown"
     assert len(fal.calls) == 3
+
+
+def test_the_first_minutes_are_how_long_each_opened_project_waited_for_words_and_for_a_real_thing(operated):
+    store = operated.store
+
+    def opened(user: str, started: dict[str, float], *told: tuple[str, float, dict[str, Any]], turn: str | None = "") -> None:
+        """A project made a while ago, its first message, and what its turn showed, each some seconds after it."""
+        at = ADMIN_NOW - timedelta(**started)
+        row = store.insert("projects", {"user_id": user, "name": "First", "discipline": "", "format": "", "created_at": at.isoformat()})
+        turn_id = str(uuid.uuid4()) if turn == "" else turn
+        for kind, after, data in (("user_message", 0, {"text": "Make me a game"}), *told):
+            store.insert("project_events", {"project_id": row["id"], "turn_id": turn_id, "kind": kind, "data": data,
+                                            "created_at": (at + timedelta(seconds=after)).isoformat()})
+
+    before = admin_get(operated.client, "first-minutes", days=1)
+    first = (ADMIN_NOW - timedelta(minutes=30, seconds=-5)).isoformat()
+    opened(ALICE.id, {"minutes": 30}, ("text", 40, {"text": "Whole later", "first_shown": first}),
+           ("game", 50, {}), ("text", 45, {"text": "A helper", "agent_id": "a1"}))
+    opened(ALICE.id, {"minutes": 20}, ("ui", 70, {"media": [{"path": "a.png"}]}))
+    opened(ALICE.id, {"minutes": 10}, ("text", 4, {"text": "On it."}), ("sketch", 6, {}), ("library", 9, {"sections": []}))
+    opened(ALICE.id, {"seconds": 30}, ("text", 4, {"text": "Too new to count"}))
+    guest = str(uuid.uuid4())
+    store.profiles[guest] = {"id": guest, "email": "", "created_at": ago(days=1)}
+    opened(guest, {"minutes": 9}, ("text", 1, {"text": "An account with no address is a guest"}))
+    opened(ALICE.id, {"minutes": 8}, turn=None)
+    operated.sessions.config.__dict__.update(team_emails=frozenset({CAROL.email}))
+    opened(CAROL.id, {"minutes": 7}, ("game", 1, {}))
+    answer = admin_get(operated.client, "first-minutes", days=1)
+    new = answer["projects"] - before["projects"]
+    assert new == 3 and answer["marks"] == [60, 180]
+    if not before["projects"]:
+        assert answer["word"] == {"reached": 3, "median_seconds": 5.0, "within_minute": 0.667, "within_three": 1.0}
+        assert answer["thing"] == {"reached": 2, "median_seconds": 60.0, "within_minute": 0.333, "within_three": 0.667}
+    assert admin_get(operated.client, "first-minutes", days=0)["projects"] >= answer["projects"]
+    assert operated.client.get("/v1/admin/first-minutes", headers=admin_auth(), params={"days": 5}).status_code == 400

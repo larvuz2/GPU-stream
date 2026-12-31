@@ -60,14 +60,22 @@ What the Partner API does, as it answers:
 - A user without a paid slot is on Pipeboard's free plan, of 30 commands a
   week; a listing may count as one, so a platform is listed only where there
   is something to learn (`Sessions.sync_ads`).
+- The partner key is the MCP servers' Bearer token, beside the user's id, as
+  it is the Partner API's.
+- Meta's server lists the accounts a user connected by `get_ad_accounts`,
+  called with no arguments. The answer is an object, sent as text, and as the
+  same text again under the structured content's `result` (`_listing`): `data`
+  is every account, once for the user, `connections` the same accounts under
+  the Facebook sign-in each came through, and `summary` counts both. An
+  account has its `id` (`act_<digits>`), `name`, `currency`, and
+  `account_status_label`.
 
 What is not yet observed, where this module stays tolerant or says what it was
 told:
 
-- The shape of a listing's answer. Meta's server lists the accounts a user
-  connected by `get_ad_accounts`, Google's by `list_google_ads_customers`
-  (`ACCOUNT_TOOLS`), each called with no arguments. The answer is read as JSON
-  in the result's structured content or its text: a list, or an object
+- The shape of Google's listing (`list_google_ads_customers`, called with no
+  arguments), whose tool says it holds `customers`. Either platform's answer is
+  read as JSON in the result's structured content or its text: a list, or an object
   holding one under `data`, `accounts`, `ad_accounts`, `customers`, or
   `results`; each entry's id is its `id`, `account_id`, `customer_id`, or
   `external_id` (a Google `customers/<id>` resource name is cut to its id),
@@ -76,8 +84,6 @@ told:
   refused with what it said, never read as an empty list, which would forget
   every account. One the tool marks as an error (`isError`) is taken to mean
   nothing of the platform is connected, or no longer is (`NotConnected`).
-- Whether the partner key is the MCP servers' Bearer token, beside the user's
-  id, as it is the Partner API's.
 - What a rate limit or the weekly command limit looks like; a 429 is taken as
   the former.
 - Where the person lands once they signed in.
@@ -238,12 +244,19 @@ def _text(result: dict[str, Any]) -> str:
 
 
 def _listing(result: dict[str, Any]) -> Any:
-    """The JSON a listing tool answered: its structured content, else its text read as JSON; nothing where neither is."""
+    """The JSON a listing tool answered: its structured content, else its text read as JSON; nothing where neither is.
+
+    Structured content that is a `result` alone is a wrapper, since MCP takes
+    only an object there: what it holds is the answer, and is read as JSON
+    where it is text (the module's docblock).
+    """
     structured = result.get("structuredContent")
+    if isinstance(structured, dict) and structured.keys() == {"result"}:
+        structured = structured["result"]
     if isinstance(structured, (dict, list)):
         return structured
     try:
-        return json.loads(_text(result))
+        return json.loads(structured if isinstance(structured, str) else _text(result))
     except ValueError:
         return None
 

@@ -29,8 +29,8 @@ SKILLS = {skill.name: skill for skill in read_skills(skills_directory())}
 AGENTS = {agent.name: agent for agent in read_agents(agents_directory())}
 # The skills whose work moves or is heard, but for `studio`, which holds the rule
 MOVING = (
-    "ads", "animated-short", "blender", "cards", "cinematic", "code-film", "cutroom", "filmcraft", "games", "hyperframes",
-    "motion", "movie", "shaders", "soundcraft", "storytelling", "unreal", "v2", "video", "walkable-worlds",
+    "ads", "animated-short", "blender", "blood", "bloodshot", "cards", "cinematic", "code-film", "cutroom", "filmcraft", "games", "hyperframes",
+    "motion", "movie", "retina", "shaders", "soundcraft", "storytelling", "unreal", "v2", "video", "walkable-worlds",
 )
 STANDARD = "`studio` skill's `references/sound.md`"
 # How the texts ask for a video with no sound: the tools' parameter, and the checks for a missing stream

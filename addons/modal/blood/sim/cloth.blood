@@ -1,0 +1,195 @@
+/// Cloth and rope: points held together by distances.
+///
+/// A configuration is [`CLOTH_CONFIG`] numbers: 0 points across, 1 points down (1 across makes a rope), 2 width, 3
+/// height, 4 to 6 the center of the top edge, 7 pinned (0 the two top corners, 1 the whole top edge, 2 nothing, 3 the
+/// left edge, a flag), 8 gravity, 9 wind along -z, 10 gustiness, 11 damping (0 to 1), 12 passes over the constraints,
+/// 13 pointer strength, 14 pointer reach, 15 the floor's height, 16 lies flat (1 starts level, to drape).
+///
+/// A render buffer is [`VERTEX`] numbers a point, row by row from the top: position and normal.
+namespace sim
+
+pub const CLOTH_CONFIG: u64 = 20
+pub const VERTEX: u64 = 6
+
+pub struct Cloth {
+    cfg: [f32; 20]
+    pub cols: u64
+    pub rows: u64
+    pub x: Vec<f32>
+    pub y: Vec<f32>
+    pub z: Vec<f32>
+    priv px: Vec<f32>
+    priv py: Vec<f32>
+    priv pz: Vec<f32>
+    priv ox: Vec<f32>
+    priv oy: Vec<f32>
+    priv oz: Vec<f32>
+}
+
+pub fn Cloth.new(cfg: [f32]) -> Cloth {
+    let cols = param(cfg, 0, 32.0).clamp(1.0, 128.0).to_u64()
+    let rows = param(cfg, 1, 32.0).clamp(2.0, 128.0).to_u64()
+    let n = cols * rows
+    let c = Cloth {
+        cfg: [0.0f32; 20], cols, rows,
+        x: Vec.filled<f32>(n, 0.0), y: Vec.filled<f32>(n, 0.0), z: Vec.filled<f32>(n, 0.0),
+        px: Vec.filled<f32>(n, 0.0), py: Vec.filled<f32>(n, 0.0), pz: Vec.filled<f32>(n, 0.0),
+        ox: Vec.filled<f32>(n, 0.0), oy: Vec.filled<f32>(n, 0.0), oz: Vec.filled<f32>(n, 0.0),
+    }
+    c.configure(cfg)
+    let flat = c.cfg[16] > 0.5
+    for j in 0..rows {
+        for i in 0..cols {
+            let at = j * cols + i
+            let u = if cols > 1 { i.to_f32() / (cols - 1).to_f32() - 0.5 } else { 0.0 }
+            let v = j.to_f32() / (rows - 1).to_f32()
+            c.x[at] = c.cfg[4] + u * c.cfg[2]
+            c.y[at] = c.cfg[5] - (if flat { 0.0 } else { v * c.cfg[3] })
+            c.z[at] = c.cfg[6] + (if flat { (v - 0.5) * c.cfg[3] } else { (moody.hash01(at.to_u32()) - 0.5) * 0.002 })
+            c.px[at] = c.x[at]
+            c.py[at] = c.y[at]
+            c.pz[at] = c.z[at]
+            c.ox[at] = c.x[at]
+            c.oy[at] = c.y[at]
+            c.oz[at] = c.z[at]
+        }
+    }
+    c
+}
+
+pub fn Cloth.configure(mut c: Cloth, cfg: [f32]) {
+    for i in 0..CLOTH_CONFIG { c.cfg[i] = param(cfg, i, c.cfg[i]) }
+}
+
+priv fn Cloth.pinned(c: Cloth, i: u64, j: u64) -> bool {
+    let how = c.cfg[7]
+    if how < 0.5 {
+        j == 0 && (i == 0 || i == c.cols - 1)
+    } else if how < 1.5 {
+        j == 0
+    } else if how < 2.5 {
+        false
+    } else {
+        i == 0
+    }
+}
+
+/// Draws the two points `a` and `b` to `rest` apart; a pinned end does not move.
+priv fn Cloth.hold(mut c: Cloth, a: u64, b: u64, rest: f32, pa: bool, pb: bool, stiff: f32) {
+    let dx = c.x[b] - c.x[a]
+    let dy = c.y[b] - c.y[a]
+    let dz = c.z[b] - c.z[a]
+    let l = (dx * dx + dy * dy + dz * dz).sqrt()
+    if l < 1.0e-6 { return }
+    let wa = if pa { 0.0f32 } else { 1.0f32 }
+    let wb = if pb { 0.0f32 } else { 1.0f32 }
+    if wa + wb == 0.0 { return }
+    let f = (l - rest) / l * stiff / (wa + wb)
+    c.x[a] += dx * f * wa
+    c.y[a] += dy * f * wa
+    c.z[a] += dz * f * wa
+    c.x[b] -= dx * f * wb
+    c.y[b] -= dy * f * wb
+    c.z[b] -= dz * f * wb
+}
+
+/// One step of [`STEP`] seconds.
+pub fn Cloth.step(mut c: Cloth, o: Outside, cs: [f32], time: f32) {
+    let h = STEP
+    let gravity = c.cfg[8]
+    let wind = c.cfg[9]
+    let gust = c.cfg[10]
+    let keep = 1.0 - c.cfg[11].clamp(0.0, 1.0)
+    let reach = c.cfg[14]
+    let push = if o.near { c.cfg[13] * (if o.down { 2.5 } else { 1.0 }) } else { 0.0 }
+    for j in 0..c.rows {
+        for i in 0..c.cols {
+            let at = j * c.cols + i
+            c.ox[at] = c.x[at]
+            c.oy[at] = c.y[at]
+            c.oz[at] = c.z[at]
+            if c.pinned(i, j) {
+                c.px[at] = c.x[at]
+                continue
+            }
+            let p = moody.v3(c.x[at], c.y[at], c.z[at])
+            let blow = wind * (1.0 + gust * noise3(p.x * 1.3 + time, p.y * 1.3, time * 0.7, 3))
+            let a = moody.v3(0.0, 0.0 - gravity, 0.0 - blow)
+            if push != 0.0 {
+                let off = o.off_ray(p)
+                let l = off.length()
+                if l < reach { a = a.add(o.rd.scale(push * (1.0 - l / reach))) }
+            }
+            let nx = p.x + (p.x - c.px[at]) * keep + a.x * h * h
+            let ny = p.y + (p.y - c.py[at]) * keep + a.y * h * h
+            let nz = p.z + (p.z - c.pz[at]) * keep + a.z * h * h
+            c.px[at] = p.x
+            c.py[at] = p.y
+            c.pz[at] = p.z
+            c.x[at] = nx
+            c.y[at] = ny
+            c.z[at] = nz
+        }
+    }
+    let w = if c.cols > 1 { c.cfg[2] / (c.cols - 1).to_f32() } else { 0.0 }
+    let v = c.cfg[3] / (c.rows - 1).to_f32()
+    let diag = (w * w + v * v).sqrt()
+    let passes = c.cfg[12].clamp(1.0, 24.0).to_u32()
+    let floor = c.cfg[15]
+    let shapes = cs.len() / WIDE
+    for _ in 0..passes {
+        for j in 0..c.rows {
+            for i in 0..c.cols {
+                let at = j * c.cols + i
+                let pa = c.pinned(i, j)
+                if i + 1 < c.cols { c.hold(at, at + 1, w, pa, c.pinned(i + 1, j), 1.0) }
+                if j + 1 < c.rows { c.hold(at, at + c.cols, v, pa, c.pinned(i, j + 1), 1.0) }
+                if i + 1 < c.cols && j + 1 < c.rows {
+                    c.hold(at, at + c.cols + 1, diag, pa, c.pinned(i + 1, j + 1), 0.6)
+                    c.hold(at + 1, at + c.cols, diag, c.pinned(i + 1, j), c.pinned(i, j + 1), 0.6)
+                }
+                if i + 2 < c.cols { c.hold(at, at + 2, 2.0 * w, pa, c.pinned(i + 2, j), 0.15) }
+                if j + 2 < c.rows { c.hold(at, at + 2 * c.cols, 2.0 * v, pa, c.pinned(i, j + 2), 0.15) }
+            }
+        }
+        for at in 0..c.cols * c.rows {
+            if floor >= -1000.0 && c.y[at] < floor {
+                c.y[at] = floor
+                c.px[at] = c.x[at]
+                c.pz[at] = c.z[at]
+            }
+            for s in 0..shapes {
+                let got = hit(cs, s * WIDE, moody.v3(c.x[at], c.y[at], c.z[at]), 0.02)
+                if got.depth > 0.0 {
+                    c.x[at] += got.n.x * got.depth
+                    c.y[at] += got.n.y * got.depth
+                    c.z[at] += got.n.z * got.depth
+                }
+            }
+        }
+    }
+}
+
+/// Writes positions and normals, and returns the points written.
+pub fn Cloth.draw(c: Cloth, mut out: [f32], alpha: f32) -> u64 {
+    let n = std.num.min(c.cols * c.rows, out.len() / VERTEX)
+    for at in 0..n {
+        let o = at * VERTEX
+        out[o] = moody.mix_f(c.ox[at], c.x[at], alpha)
+        out[o + 1] = moody.mix_f(c.oy[at], c.y[at], alpha)
+        out[o + 2] = moody.mix_f(c.oz[at], c.z[at], alpha)
+        let i = at % c.cols
+        let j = at / c.cols
+        let l = if i > 0 { at - 1 } else { at }
+        let r = if i + 1 < c.cols { at + 1 } else { at }
+        let u = if j > 0 { at - c.cols } else { at }
+        let d = if j + 1 < c.rows { at + c.cols } else { at }
+        let across = moody.v3(c.x[r] - c.x[l], c.y[r] - c.y[l], c.z[r] - c.z[l])
+        let down = moody.v3(c.x[d] - c.x[u], c.y[d] - c.y[u], c.z[d] - c.z[u])
+        let nm = down.cross(across).norm()
+        out[o + 3] = nm.x
+        out[o + 4] = nm.y
+        out[o + 5] = nm.z
+    }
+    n
+}

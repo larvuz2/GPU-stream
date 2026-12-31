@@ -1,0 +1,454 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// Kinetic type: five cuts on a 120 BPM beat announce a library's late opening, one accent color on a strict grid.
+namespace bloodshot.type
+
+// ── Edit here ──────────────────────────────────────────────────────────────────────────────────
+priv const INK: ui.Color = ui.Color.srgb(20u8, 18u8, 16u8, 1.0)
+priv const PAPER: ui.Color = ui.Color.srgb(242u8, 235u8, 221u8, 1.0)
+priv const ACCENT: ui.Color = ui.Color.srgb(232u8, 66u8, 22u8, 1.0)
+priv const PLACE: str = "MILL STREET LIBRARY"
+priv const SERIES: str = "LATE ROOMS"
+priv const SERIES_TAG: str = "FRIDAY NIGHTS"
+// The display words. Upright frames stack the library and series lines word by word.
+priv const HOOK: [str; 2] = ["AFTER", "DARK"]
+priv const LIBRARY_LINES: [str; 2] = ["THE LIBRARY", "STAYS OPEN"]
+priv const LIBRARY_WORDS: [str; 4] = ["THE", "LIBRARY", "STAYS", "OPEN"]
+priv const OPEN_UNTIL: str = "OPEN UNTIL"
+priv const HOURS: [str; 4] = ["9", "10", "11", "12"]
+priv const LAST_HOUR: str = "MIDNIGHT"
+priv const EVERY: str = "EVERY FRIDAY"
+priv const SERIES_WORDS: [str; 2] = ["LATE", "ROOMS"]
+priv const DETAIL: str = "FRIDAYS UNTIL MIDNIGHT"
+priv const ENTRY: str = "Free entry. Bring a book, or borrow one."
+priv const BPM: f64 = 120.0
+// Cut times, in beats (one beat is 0.5 s at 120 BPM).
+priv const CUT_LIBRARY: u64 = 2
+priv const CUT_HOUR: u64 = 4
+priv const CUT_EVERY: u64 = 7
+priv const CUT_END: u64 = 9
+priv const BEATS: u64 = 12
+
+// ── Fonts ──────────────────────────────────────────────────────────────────────────────────────
+priv const DISPLAY: u8 = 16u8
+priv const TEXT: u8 = 17u8
+priv const BOLD: u8 = 18u8
+// Anton ships with the engine (SIL OFL 1.1); Noto Sans is SIL OFL 1.1.
+priv const ANTON_LOCAL: str = "assets/fonts/anton.ttf"
+priv const ANTON_IMAGE: str = "/opt/bloodshot/engine/assets/fonts/anton.ttf"
+priv const TEXT_PATH: str = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
+priv const BOLD_PATH: str = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
+
+priv fn beat_ns(i: u64) -> u64 { bloodshot.BeatGrid.new(BPM).beat_ns(i) }
+priv fn beat_s(i: u64) -> f32 { bloodshot.secs(beat_ns(i)) }
+
+/// The display words, shaped once at a reference size and scaled to fit each frame.
+pub struct Words {
+    after: bloodshot.DisplayLine
+    dark: bloodshot.DisplayLine
+    the_library: bloodshot.DisplayLine
+    stays_open: bloodshot.DisplayLine
+    open_until: bloodshot.DisplayLine
+    hours: Vec<bloodshot.DisplayLine>
+    midnight: bloodshot.DisplayLine
+    every: bloodshot.DisplayLine
+    series: bloodshot.DisplayLine
+    /// The library and series lines word by word, for upright frames.
+    library_words: Vec<bloodshot.DisplayLine>
+    series_words: Vec<bloodshot.DisplayLine>
+    /// Advances of the small lines at 100 pt, for laying them out by width.
+    tag_w: f32
+    detail_w: f32
+    entry_w: f32
+}
+
+priv fn shape(s: str) -> bloodshot.DisplayLine needs { bloodshot.TextHost } fails { bloodshot.Error } {
+    bloodshot.DisplayLine.shape(s, bloodshot.DisplayFace { slot: DISPLAY, size_pt: 200.0, tracking_em: 0.004 })?
+}
+
+/// Scale that makes `line` fill `w` points without growing taller than `h`.
+priv fn fit(line: bloodshot.DisplayLine, w: f32, h: f32) -> f32 {
+    std.f32.min(w / line.width_pt, h / line.cap_pt)
+}
+
+/// A masked rise of `line` with its left edge at `x` and baseline at `y`, starting at `from_s`.
+priv fn rise(
+    mut st: bloodshot.Stage, v: ui.View<bloodshot.PreviewMsg>, line: bloodshot.DisplayLine,
+    x: f32, y: f32, scale: f32, ink: ui.Color, since: f32,
+) {
+    let spot = bloodshot.DisplaySpot { x, y, align: 0.0, scale, ink, seat_sole: true }
+    // Once landed, the line leaves the rise's mask layer and is drawn smoothed.
+    if since > 0.75 {
+        set(mut st, line, spot)
+        return
+    }
+    bloodshot.MaskedRise { since_s: since, response_s: 0.34, gap_s: 0.012, travel_em: 1.05 }.draw(mut st, v, line, spot)
+}
+
+priv fn label(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut st: bloodshot.Stage, key: str, s: str,
+    x: f32, y: f32, size: f32, face: u8, ink: ui.Color,
+) {
+    bloodshot.draw_text(mut v, mut st, key, s, bloodshot.TextSpec { x, y, size_pt: size, face, ink })
+}
+
+priv fn bar(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key, ui.Rect.new(x, y, w, h), bloodshot.PanelSpec { fill: ink })
+}
+
+/// Antialiases the triangles queued since `from`: the Linux rasterizer takes one sample a pixel, so
+/// every outline edge gets a strip `width` points wide that fades from its ink to nothing. Call it
+/// right after the shape, so later shapes still cover it.
+priv fn smooth(mut st: bloodshot.Stage, from: u64, width: f32 = 0.6) {
+    let end = st.tris.len()
+    for i in from..end {
+        let t = st.tris[i]
+        let flags = std.simd.u32x4.to_array(t.meta)[1u64]
+        let p = [std.simd.f32x2.to_array(t.a), std.simd.f32x2.to_array(t.b), std.simd.f32x2.to_array(t.c)]
+        let ink = [t.ink_a, t.ink_b, t.ink_c]
+        let bits = [ui.engine.TRI_SHARP_AB, ui.engine.TRI_SHARP_BC, ui.engine.TRI_SHARP_CA]
+        for e in 0..3 {
+            if (flags & bits[e]) != 0u32 { continue }
+            let j = (e + 1) % 3
+            let k = (e + 2) % 3
+            let dx = p[j][0u64] - p[e][0u64]
+            let dy = p[j][1u64] - p[e][1u64]
+            let len = std.f32.sqrt(dx * dx + dy * dy)
+            if len < 0.01 { continue }
+            // The normal that points away from the triangle's third corner.
+            let side: f32 = if dy * (p[k][0u64] - p[e][0u64]) - dx * (p[k][1u64] - p[e][1u64]) > 0.0 { -1.0 } else { 1.0 }
+            let nx = dy / len * side * width
+            let ny = -dx / len * side * width
+            let a = std.simd.f32x2.from_array([p[e][0u64], p[e][1u64]])
+            let b = std.simd.f32x2.from_array([p[j][0u64], p[j][1u64]])
+            let ao = std.simd.f32x2.from_array([p[e][0u64] + nx, p[e][1u64] + ny])
+            let bo = std.simd.f32x2.from_array([p[j][0u64] + nx, p[j][1u64] + ny])
+            let none = std.simd.f16x4.from_array([0.0, 0.0, 0.0, 0.0])
+            st.tri(ui.engine.TriInst { a, b, c: bo, ink_a: ink[e], ink_b: ink[j], ink_c: none, meta: t.meta })
+            st.tri(ui.engine.TriInst { a, b: bo, c: ao, ink_a: ink[e], ink_b: none, ink_c: none, meta: t.meta })
+        }
+    }
+}
+
+/// Draws `line` at rest at `spot` with smoothed edges.
+priv fn set(mut st: bloodshot.Stage, line: bloodshot.DisplayLine, spot: bloodshot.DisplaySpot) {
+    let from = st.tris.len()
+    line.draw(mut st, spot)
+    smooth(mut st, from)
+}
+
+/// A crescent of outer radius `r` centered on `(x, y)`, its horns to the upper right.
+priv fn crescent(mut st: bloodshot.Stage, x: f32, y: f32, r: f32, ink: ui.Color) {
+    let steps: u64 = 64
+    let lean: f32 = -0.62
+    let from = st.tris.len()
+    for i in 0..steps {
+        let a0 = i.to_f32() / steps.to_f32()
+        let a1 = (i + 1).to_f32() / steps.to_f32()
+        st.fill_quad_gradient([horn(x, y, r, lean, a0, 1.0), horn(x, y, r, lean, a1, 1.0), horn(x, y, r, lean, a1, 0.46), horn(x, y, r, lean, a0, 0.46)], [ink, ink, ink, ink])
+    }
+    smooth(mut st, from)
+}
+
+/// A point of the crescent: `u` runs from one horn to the other, `bulge` 1 on the outer limb and
+/// less on the inner one, which shares both horns.
+priv fn horn(x: f32, y: f32, r: f32, lean: f32, u: f32, bulge: f32) -> ui.canvas.Pt {
+    let a = std.f32.PI * (u + 0.5)
+    let px = std.f32.cos(a) * r * bulge
+    let py = std.f32.sin(a) * r
+    let c = std.f32.cos(lean)
+    let n = std.f32.sin(lean)
+    ui.canvas.Pt { x: x + px * c - py * n + r * 0.28, y: y + px * n + py * c }
+}
+
+/// Which of the five shots `t` falls in.
+priv fn shot_at(t: u64) -> u32 {
+    if t >= beat_ns(CUT_END) { 4u32 }
+    else if t >= beat_ns(CUT_EVERY) { 3u32 }
+    else if t >= beat_ns(CUT_HOUR) { 2u32 }
+    else if t >= beat_ns(CUT_LIBRARY) { 1u32 }
+    else { 0u32 }
+}
+
+/// Seconds since `from_s`, so entrances are written as offsets from a beat.
+priv fn since(t: u64, from_s: f32) -> f32 { bloodshot.secs(t) - from_s }
+
+impl bloodshot.Painter for Words {
+    fn draw(r: Words, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let w = stage.canvas.w
+        let h = stage.canvas.h
+        let m = std.f32.min(w, h) * 0.072
+        let col = w - 2.0 * m
+        let shot = shot_at(t)
+        let ground = if shot == 1u32 { ACCENT } else if shot == 3u32 { PAPER } else { INK }
+        let ink = if ground == INK { PAPER } else { INK }
+        let pop = if ground == INK { ACCENT } else { INK }
+        let chrome = std.f32.min(w, h) * 0.026
+        // The band between the header and footer rules that every shot composes inside.
+        let top = m + chrome * 2.9
+        let bottom = h - m - chrome * 2.9
+        let band = bottom - top
+        let mid = (top + bottom) * 0.5
+
+        let root_st = v.style(ui.Style { bg: .Some(ground) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            // Persistent grid: header, footer, two rules and a beat marker.
+            label(mut v, mut stage, "place", PLACE, m, m, chrome, BOLD, ink)
+            let sw = r.tag_w * chrome / 100.0
+            label(mut v, mut stage, "series_tag", SERIES_TAG, w - m - sw, m, chrome, BOLD, ink)
+            bar(mut v, "rule_top", m, m + chrome * 1.9, col, 1.0, ink)
+            bar(mut v, "rule_bot", m, h - m - chrome * 1.9, col, 1.0, ink)
+            let beat_len = beat_s(1)
+            let beat = (bloodshot.secs(t) / beat_len).floor().to_u64()
+            let step = col / BEATS.to_f32()
+            for i in 0..BEATS {
+                let on = i <= beat
+                bar(mut v, "tick$i", m + step * i.to_f32(), h - m - chrome * 0.9, step - 4.0, if on { chrome * 0.55 } else { 1.0 }, if on { pop } else { ink })
+            }
+
+            if shot == 0u32 {
+                let s1 = std.f32.min(fit(r.after, col, band * 0.47), fit(r.dark, col, band * 0.47))
+                let cap = r.after.cap_pt * s1
+                let gap = cap * 0.09
+                let y1 = mid - gap * 0.5
+                stage.bleed_begin(v)
+                rise(mut stage, v, r.after, m, y1, s1, ink, since(t, -0.14))
+                rise(mut stage, v, r.dark, m, y1 + gap + cap, s1, ACCENT, since(t, beat_s(1) - 0.05))
+                stage.bleed_end(v)
+                // A crescent rises into whatever room the words leave: beside them, else above.
+                let free = col - std.f32.max(r.after.width_pt, r.dark.width_pt) * s1
+                let up = 1.0 - bloodshot.type_spring(since(t, 0.0) + 0.05, 0.9, 1.0)
+                if free > band * 0.34 {
+                    let radius = std.f32.min(free * 0.36, band * 0.34)
+                    crescent(mut stage, w - m - radius * 1.1, mid + up * band * 0.12, radius, PAPER)
+                } else {
+                    let room = y1 - cap - top
+                    if room > band * 0.14 {
+                        let radius = room * 0.34
+                        crescent(mut stage, w - m - radius, top + room * 0.5 + up * radius, radius, PAPER)
+                    }
+                }
+            } else if shot == 1u32 {
+                let start = beat_s(CUT_LIBRARY)
+                stage.bleed_begin(v)
+                if h > w * 1.2 {
+                    // Upright: one word a line, each filling the column, two lines per beat.
+                    let wide_word = r.library_words[1]
+                    let s1 = fit(wide_word, col, band * 0.2)
+                    let cap = wide_word.cap_pt * s1
+                    let pitch = cap * 1.13
+                    let y0 = mid - (pitch * 3.0 + cap) * 0.5 + cap
+                    for i in 0..4 {
+                        let from_s = start + beat_s(1) * 0.5 * i.to_f32() - 0.05
+                        if since(t, from_s) > 0.0 {
+                            let slide = 1.0 - bloodshot.type_spring(since(t, from_s), 0.3, 1.0)
+                            let dir: f32 = if i < 2 { -1.0 } else { 1.0 }
+                            let word = r.library_words[i]
+                            let scale = fit(word, col, cap)
+                            set(mut stage, word, bloodshot.DisplaySpot { x: m + dir * slide * col * 0.3, y: y0 + pitch * i.to_f32(), align: 0.0, scale, ink: if i < 2 { INK } else { PAPER }, seat_sole: true })
+                        }
+                    }
+                } else {
+                    let s1 = fit(r.the_library, col, band * 0.42)
+                    let s2 = fit(r.stays_open, col, band * 0.42)
+                    let c1 = r.the_library.cap_pt * s1
+                    let c2 = r.stays_open.cap_pt * s2
+                    let gap = c1 * 0.12
+                    let y1 = mid - (c1 + gap + c2) * 0.5 + c1
+                    let slide = 1.0 - bloodshot.type_spring(since(t, start) + 0.05, 0.34, 1.0)
+                    let slide2 = 1.0 - bloodshot.type_spring(since(t, start + beat_s(1)) + 0.05, 0.34, 1.0)
+                    set(mut stage, r.the_library, bloodshot.DisplaySpot { x: m - slide * col * 0.3, y: y1, align: 0.0, scale: s1, ink: INK, seat_sole: true })
+                    if since(t, start + beat_s(1)) > -0.05 {
+                        set(mut stage, r.stays_open, bloodshot.DisplaySpot { x: m + slide2 * col * 0.3, y: y1 + gap + c2, align: 0.0, scale: s2, ink: PAPER, seat_sole: true })
+                    }
+                }
+                stage.bleed_end(v)
+            } else if shot == 2u32 {
+                // The clock runs 9, 10, 11, 12 on eighth notes and stops on midnight.
+                let start = beat_s(CUT_HOUR)
+                let eighth = beat_s(1) * 0.5
+                let k = std.num.min<u64>((since(t, start) / eighth).floor().to_u64(), 3)
+                let line = r.hours[k]
+                let cap_small = band * 0.11
+                let num_cap = band - cap_small * 2.0 - band * 0.16
+                let widest = r.hours[3]
+                let s = fit(widest, col, num_cap)
+                let cap = widest.cap_pt * s
+                let block = cap + cap_small * 2.0 + band * 0.09
+                let y0 = mid - block * 0.5
+                let s_top = fit(r.open_until, col, cap_small)
+                let s_bot = fit(r.midnight, col, cap_small)
+                rise(mut stage, v, r.open_until, w * 0.5 - r.open_until.width_pt * s_top * 0.5, y0 + cap_small, s_top, ink, since(t, start - 0.08))
+                let local = since(t, start + eighth * k.to_f32())
+                let punch = 1.0 + 0.10 * (1.0 - bloodshot.type_spring(local + 0.03, 0.2, 0.9))
+                set(mut stage, line, bloodshot.DisplaySpot { x: w * 0.5, y: y0 + cap_small + band * 0.045 + cap, align: 0.5, scale: s * punch, ink: ACCENT, seat_sole: true })
+                if k == 3 {
+                    rise(mut stage, v, r.midnight, w * 0.5 - r.midnight.width_pt * s_bot * 0.5, y0 + block, s_bot, ink, since(t, start + eighth * 3.0 - 0.04))
+                }
+            } else if shot == 3u32 {
+                // Rows of one phrase sliding against each other; the middle row is struck in accent.
+                let start = beat_s(CUT_EVERY)
+                let rows: u64 = if h > w * 1.2 { 7 } else if h > w * 0.8 { 5 } else { 3 }
+                let pitch = band / rows.to_f32()
+                let s = fit(r.every, w * 1.15, pitch * 0.80)
+                let span = r.every.width_pt * s + pitch * 0.42
+                let travel = since(t, start) * span * 0.34
+                let center = rows / 2
+                bar(mut v, "struck", 0.0, top + pitch * center.to_f32() + pitch * 0.02, w, pitch * 0.96, ACCENT)
+                stage.bleed_begin(v)
+                for row in 0..rows {
+                    let dir: f32 = if row % 2 == 0 { 1.0 } else { -1.0 }
+                    let shift = (travel * dir + span * 0.37 * row.to_f32()) % span
+                    let x0 = if row == center { w * 0.5 - r.every.width_pt * std.f32.min(s, col / r.every.width_pt) * 0.5 } else { shift - span }
+                    let y = top + pitch * row.to_f32() + (pitch + r.every.cap_pt * s) * 0.5
+                    let copies: u64 = if row == center { 1 } else { 3 }
+                    let scale = if row == center { std.f32.min(s, col / r.every.width_pt) } else { s }
+                    for c in 0..copies {
+                        let x = x0 + span * c.to_f32()
+                        if x < w && x + span > 0.0 {
+                            let spot = bloodshot.DisplaySpot { x, y, align: 0.0, scale, ink: INK, alpha: if row == center { 1.0 } else { 0.22 }, seat_sole: true }
+                            if row == center { set(mut stage, r.every, spot) } else { r.every.draw(mut stage, spot) }
+                        }
+                    }
+                }
+                stage.bleed_end(v)
+            } else {
+                let start = beat_s(CUT_END)
+                let tall = h > w * 1.2
+                let stacked = h > w * 0.8
+                let long = r.series_words[1]
+                let s = if stacked { fit(long, col, band * 0.27) } else { fit(r.series, col, band * 0.5) }
+                let cap = if stacked { long.cap_pt * s } else { r.series.cap_pt * s }
+                let title_w = if stacked { long.width_pt * s } else { r.series.width_pt * s }
+                let first = if stacked { cap * 1.12 } else { 0.0 }
+                let d_size = std.f32.min(col / (r.detail_w / 100.0), band * 0.09)
+                let e_size = std.f32.min(col / (r.entry_w / 100.0), d_size * 0.78)
+                let block = first + cap + d_size * 3.4 + e_size * 1.3
+                let y0 = mid - block * 0.5 + first
+                if stacked {
+                    rise(mut stage, v, r.series_words[0], m, y0 + cap - first, fit(r.series_words[0], col, cap), PAPER, since(t, start - 0.06))
+                    rise(mut stage, v, long, m, y0 + cap, s, PAPER, since(t, start + 0.06))
+                } else {
+                    rise(mut stage, v, r.series, m, y0 + cap, s, PAPER, since(t, start - 0.06))
+                }
+                let grow = bloodshot.snap_window(t, beat_ns(CUT_END) + bloodshot.ms(150), bloodshot.ms(500))
+                let uy = y0 + cap + d_size * 0.55
+                let ux = m + title_w * grow
+                stage.fill_quad_gradient([ui.canvas.Pt { x: m, y: uy }, ui.canvas.Pt { x: ux, y: uy }, ui.canvas.Pt { x: ux, y: uy + d_size * 0.34 }, ui.canvas.Pt { x: m, y: uy + d_size * 0.34 }], [ACCENT, ACCENT, ACCENT, ACCENT])
+                let a = bloodshot.ramp(t, beat_ns(CUT_END + 1), bloodshot.ms(240))
+                if a > 0.0 {
+                    label(mut v, mut stage, "detail", DETAIL, m, y0 + cap + d_size * 1.55 + (1.0 - a) * 8.0, d_size, BOLD, bloodshot.with_alpha(PAPER, a))
+                }
+                let b = bloodshot.ramp(t, beat_ns(CUT_END + 1) + bloodshot.ms(250), bloodshot.ms(240))
+                if b > 0.0 {
+                    label(mut v, mut stage, "entry", ENTRY, m, y0 + cap + d_size * 3.2 + (1.0 - b) * 8.0, e_size, TEXT, bloodshot.with_alpha(PAPER, b))
+                }
+            }
+        }
+    }
+}
+
+/// The score: a kick on every beat, a tick on every off-beat, a swipe into each cut, the clock's
+/// four steps, and a warm chord on the end card.
+priv fn soundtrack(path: str) -> Vec<bloodshot.AudioClip> needs { std.sys.Fs } fails { bloodshot.Error } {
+    let track = audio.sfx.Track.new(beat_ns(BEATS), 48000u32)
+    for i in 0..BEATS - 1 {
+        track.sub_lock(beat_ns(i), 135.0, 46.0, 190.0, 0.62)
+        track.ticker_tick(beat_ns(i) + bloodshot.ms(250), 2.3, 0.20)
+    }
+    for cut in [CUT_LIBRARY, CUT_HOUR, CUT_EVERY, CUT_END] {
+        track.wipe_zip(beat_ns(cut) - bloodshot.ms(140), 140.0, 0.0, 0.55)
+        track.stamp_thunk(beat_ns(cut), 0.0, 0.55)
+    }
+    track.stamp_thunk(beat_ns(1), 0.0, 0.35)
+    track.stamp_thunk(beat_ns(CUT_LIBRARY + 1), 0.2, 0.35)
+    for k in 0..4 {
+        track.ticker_tick(beat_ns(CUT_HOUR) + bloodshot.ms(250) * k, 1.0 + 0.18 * k.to_f64(), 0.75)
+    }
+    track.chime(beat_ns(CUT_HOUR + 1) + bloodshot.ms(250), 523.25, 700.0, 0.3, 0.0, 0.42)
+    track.chime(beat_ns(CUT_END), 261.63, 1400.0, 0.3, -0.25, 0.34)
+    track.chime(beat_ns(CUT_END + 1), 392.0, 1100.0, 0.25, 0.0, 0.28)
+    track.chime(beat_ns(CUT_END + 1) + bloodshot.ms(250), 659.25, 900.0, 0.2, 0.25, 0.22)
+    bloodshot.write_wav_i16(path, track.master_clean(-17.0, -2.0))?
+    [bloodshot.AudioClip.single(path)]
+}
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Words> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let anton = if bloodshot.register_font_file(ANTON_LOCAL, DISPLAY) { ANTON_LOCAL } else { ANTON_IMAGE }
+    let _ = bloodshot.register_font_file(anton, DISPLAY)
+    let _ = bloodshot.register_font_file(TEXT_PATH, TEXT)
+    let _ = bloodshot.register_font_file(BOLD_PATH, BOLD)
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("After dark")
+    seq.seek(beat_ns(CUT_LIBRARY))
+    let _ = seq.beat("Library")
+    seq.seek(beat_ns(CUT_HOUR))
+    let _ = seq.beat("Midnight")
+    seq.seek(beat_ns(CUT_EVERY))
+    let _ = seq.beat("Every Friday")
+    seq.seek(beat_ns(CUT_END))
+    let _ = seq.beat("End card")
+    seq.seek(beat_ns(BEATS))
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => soundtrack(wav)?
+        .None => []
+    }
+    bloodshot.Scene<Words> {
+        title: "Late Rooms", duration_ns: beat_ns(BEATS), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec.hd1080p60()
+        rig: Words {
+            after: shape(HOOK[0])?
+            dark: shape(HOOK[1])?
+            the_library: shape(LIBRARY_LINES[0])?
+            stays_open: shape(LIBRARY_LINES[1])?
+            open_until: shape(OPEN_UNTIL)?
+            hours: [shape(HOURS[0])?, shape(HOURS[1])?, shape(HOURS[2])?, shape(HOURS[3])?]
+            midnight: shape(LAST_HOUR)?
+            every: shape(EVERY)?
+            series: shape(SERIES)?
+            library_words: [shape(LIBRARY_WORDS[0])?, shape(LIBRARY_WORDS[1])?, shape(LIBRARY_WORDS[2])?, shape(LIBRARY_WORDS[3])?]
+            series_words: [shape(SERIES_WORDS[0])?, shape(SERIES_WORDS[1])?]
+            tag_w: bloodshot.exact_advance(SERIES_TAG, 100.0, BOLD)
+            detail_w: bloodshot.exact_advance(DETAIL, 100.0, BOLD)
+            entry_w: bloodshot.exact_advance(ENTRY, 100.0, TEXT)
+        }
+        auto_glide: true, audio: clips
+        fonts: [
+            bloodshot.FontSpec { slot: DISPLAY, spec: anton.clone() },
+            bloodshot.FontSpec { slot: TEXT, spec: TEXT_PATH },
+            bloodshot.FontSpec { slot: BOLD, spec: BOLD_PATH },
+        ]
+        cuts: [beat_ns(CUT_LIBRARY), beat_ns(CUT_HOUR), beat_ns(CUT_EVERY), beat_ns(CUT_END)]
+        holds: [bloodshot.Span { start_ns: beat_ns(CUT_END + 2), end_ns: beat_ns(BEATS) }]
+    }
+}
+
+/// Runs the film's command line, synthesizing the soundtrack only when the command uses audio.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let (pid, nonce) = std.sys.Fs.temp_seed("film-type")
+        let wav = std.path.join_in(std.path.host_flavor(), std.sys.temp_dir(), "bloodshot-type-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("type: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

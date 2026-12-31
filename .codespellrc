@@ -28,5 +28,8 @@ skip = ./.git,./moody/control/unreal_mcp_catalog.json,./moody/skills-upstream/an
 # serie, foto, nieve, momentos, variantes, comercial, historial, and mis: Spanish
 # words a request is matched by in Moody's list of approaches.
 # posible/hace: Spanish, which Moody reads in what its agent says
-# (`moody/control/proving.py`).
-ignore-words-list = renderd,requestor,requestors,currenty,initialy,chage,anc,zink,parm,datas,propertyst,notin,ue,rightt,doubleclick,trun,re-declares,retuned,inout,atleast,atmost,liquify,oint,multline,thirdparty,serie,foto,nieve,momentos,variantes,comercial,historial,mis,posible,hace
+# (`moody/control/proving.py`). mane: an animal's, which a part is named for.
+# espace, pris, alle, oder, sie, ist, and accelerare: French, German, and Italian, in the words a Moody game shows its player.
+# cristal, emision, direccion, and elipse: the Retina path tracer's Spanish API names, which
+# addons/modal/retina writes films with.
+ignore-words-list = renderd,requestor,requestors,currenty,initialy,chage,anc,zink,parm,datas,propertyst,notin,ue,rightt,doubleclick,trun,re-declares,retuned,inout,atleast,atmost,liquify,oint,multline,thirdparty,serie,foto,nieve,momentos,variantes,comercial,historial,mis,posible,hace,mane,espace,pris,alle,oder,sie,ist,accelerare,cristal,emision,direccion,elipse

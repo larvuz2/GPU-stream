@@ -26,26 +26,27 @@ things move across it.
 
 ## Making it
 
-From references on `cinematic`, up to 43 seconds. Write the action as cause and effect in
-time order, with the speeds and the weights: "1-3 s: the bowling ball rolls slowly, heavily,
-down the ramp; 3-4 s: it hits the first domino, which tips with a clack". Give the big moment
-room: a beat before it (the wind-up) and a beat after (the dust settling). Say each shot's
-camera move with its start and end; for a hit, a still camera or a slow push reads better than a
-fast swing. Around the main action, put something near, something far, and things moving on their
-own. Sound carries weight: name each impact's sound, and where the piece is one take and scored,
-have the music stop for the big one, so a crack or a thud is heard.
+From references on `cinematic`, up to 43 seconds. Write the action as cause and effect in time
+order, with the speeds and the weights: "1-3 s: the bowling ball rolls slowly, heavily, down the
+ramp; 3-4 s: it hits the first domino, which tips with a clack". A first, smaller hit lands in the
+first three seconds and shows the weight; it sets off the big one and the question it answers last
+(does the tower stand?). Give the big moment room: a beat before it (the wind-up) and a beat after
+(the dust settling). Say each shot's camera move with its start and end; for a hit, a still camera
+or a slow push reads better than a fast swing. Around the main action, put something near, something
+far, and things moving on their own. Sound carries weight: name each impact's sound, and where the
+piece is one take and scored, have the music stop for the big one, so a crack or a thud is heard.
 
 ## An example
 
 ```text
 @ball-cut - a heavy chrome ball. @town-plate - a small model town of wooden blocks on a table, empty. @hero - the look.
-0-4 s: Wide from table height. Foreground bottom left, soft and huge: a toy tree. Top left: the chrome ball
-@ball-cut at the head of a wooden ramp. Center and right, below: the model town @town-plate, tiny windows catching
-the light. A finger comes in from the left, hesitates, flicks the ball. A paper flag on the tower flutters; dust
-drifts in the sunbeam; a window blind's shadow creeps across the table.
+0-4 s: Wide from table height. The chrome ball @ball-cut drops in from the top left onto the head of a wooden ramp with
+a thud; the ramp jumps, and a toy tree at its foot is flicked spinning out of the frame past the lens. The ball rocks
+once and starts to roll. Center and right, below: the model town @town-plate, tiny windows catching the light, a clock
+tower in the middle with a paper flag that shivers from the blow; dust leaps off the table in a ring.
 4-10 s: The ball rolls down slowly and heavily, gathering speed, the ramp creaking and sagging under it, the town
 reflected upside down and sliding across its chrome. A block at the ramp's edge shivers loose and falls; the flag
-whips harder; the toy tree passes close in the foreground.
+whips harder; a second toy tree passes close and soft in the foreground.
 10-14 s: It smashes through the first row of block houses; blocks fly up and tumble each at its own spin, roofs
 spinning off to the right, one sailing toward the lens and past it; dust bursts outward in two waves; behind, the
 tower's flag snaps.
@@ -57,9 +58,9 @@ Camera: a slow track alongside the ball, at its speed; a short push toward the t
 shot.
 Look: stylized 3D, glossy chrome, matte painted wood, clean warm studio light. Colors: blocks #E4B363, roofs
 #C8553D, table #3B2F2A, chrome highlights #F1F4F7.
-Sound: the flick, the ramp creaking, a rolling rumble, wooden blocks clattering, one small clack at the end.
-Music: 0-10 s, a low pizzicato pulse that quickens; 10 s, it stops dead for the crash; 16-20 s, held strings on the
-tower's wobble; 23 s, one bright note after the clack.
+Sound: the thud, the ramp creaking, a rolling rumble, wooden blocks clattering, one small clack at the end.
+Music: 0-2 s, none; 2-10 s, a low pizzicato pulse that quickens; 10 s, it stops dead for the crash; 16-20 s, held
+strings on the tower's wobble; 23 s, one bright note after the clack.
 Constraints: one continuous shot. The ball stays the same size and never passes through a block. No text, no
 subtitles, no logos, no watermark.
 ```

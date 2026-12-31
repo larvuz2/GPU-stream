@@ -35,6 +35,12 @@ cartilage), say so in the prompt first and make it again.
 
 ## Making it
 
+The inside is what pays, so it is seen within three seconds: the first frame already shows it, as
+the shark's does, or the shell clears, the casing lifts, or the cut opens at once, on a sound. In a
+piece longer than one shot, one part then does something every five to eight seconds (a valve snaps,
+a gear catches, the heart races), and the question it opened with ("how does it never sink?") is
+answered last.
+
 - **One shot of up to 30 seconds**: from its first frame, the hero keyframe. The subject swims,
   breathes, turns its gears, or opens in place while the camera travels with it.
 - **An exploded product, apart then together**: from its first and last frames, the parts

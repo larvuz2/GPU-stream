@@ -1,0 +1,150 @@
+/// Value noise, its sum over octaves, and a precomputed swirl field.
+namespace sim
+
+/// The value of the lattice at a corner.
+priv fn corner(x: i32, y: i32, z: i32, seed: u32) -> f32 {
+    moody.hash01(wrapped(x, y, z, seed))
+}
+
+@overflow(wrap)
+priv fn wrapped(x: i32, y: i32, z: i32, seed: u32) -> u32 {
+    moody.mix_u32(x.to_u32() * 73856093 ^ y.to_u32() * 19349663 ^ z.to_u32() * 83492791 ^ seed)
+}
+
+/// Smooth noise in -1 to 1.
+pub fn noise3(x: f32, y: f32, z: f32, seed: u32) -> f32 {
+    let fx = x.floor()
+    let fy = y.floor()
+    let fz = z.floor()
+    let ix = fx.to_i32()
+    let iy = fy.to_i32()
+    let iz = fz.to_i32()
+    let tx = x - fx
+    let ty = y - fy
+    let tz = z - fz
+    let u = tx * tx * (3.0 - 2.0 * tx)
+    let v = ty * ty * (3.0 - 2.0 * ty)
+    let w = tz * tz * (3.0 - 2.0 * tz)
+    let a = moody.mix_f(corner(ix, iy, iz, seed), corner(ix + 1, iy, iz, seed), u)
+    let b = moody.mix_f(corner(ix, iy + 1, iz, seed), corner(ix + 1, iy + 1, iz, seed), u)
+    let c = moody.mix_f(corner(ix, iy, iz + 1, seed), corner(ix + 1, iy, iz + 1, seed), u)
+    let d = moody.mix_f(corner(ix, iy + 1, iz + 1, seed), corner(ix + 1, iy + 1, iz + 1, seed), u)
+    moody.mix_f(moody.mix_f(a, b, v), moody.mix_f(c, d, v), w) * 2.0 - 1.0
+}
+
+/// `octaves` of [`noise3`], each twice as fine and half as strong, in about -1 to 1.
+pub fn fbm(x: f32, y: f32, z: f32, octaves: u32, seed: u32) -> f32 {
+    let sum: f32 = 0.0
+    let amp: f32 = 0.5
+    let f: f32 = 1.0
+    for i in 0..octaves {
+        sum += amp * noise3(x * f, y * f, z * f, seed ^ i)
+        amp *= 0.5
+        f *= 2.03
+    }
+    sum
+}
+
+/// The side of the swirl field, in cells.
+pub const SIDE: u64 = 32
+
+/// Where component `c` of cell `(i, j, k)` is, the field wrapping at its sides.
+priv fn cell(i: u64, j: u64, k: u64, c: u64) -> u64 { (((k % 32) * 32 + (j % 32)) * 32 + (i % 32)) * 3 + c }
+
+/// The curl of a noise potential, sampled once onto a periodic grid. Reading it is one trilinear lookup, where the
+/// curl itself is eighteen noise values, and it has no sinks, so what it carries stays spread out.
+pub struct Swirl {
+    priv v: Vec<f32>
+}
+
+/// Periodic noise of period `p` lattice cells.
+priv fn tiled(x: f32, y: f32, z: f32, p: i32, seed: u32) -> f32 {
+    let fx = x.floor()
+    let fy = y.floor()
+    let fz = z.floor()
+    let ix = fx.to_i32() % p
+    let iy = fy.to_i32() % p
+    let iz = fz.to_i32() % p
+    let jx = (ix + 1) % p
+    let jy = (iy + 1) % p
+    let jz = (iz + 1) % p
+    let tx = x - fx
+    let ty = y - fy
+    let tz = z - fz
+    let u = tx * tx * (3.0 - 2.0 * tx)
+    let v = ty * ty * (3.0 - 2.0 * ty)
+    let w = tz * tz * (3.0 - 2.0 * tz)
+    let a = moody.mix_f(corner(ix, iy, iz, seed), corner(jx, iy, iz, seed), u)
+    let b = moody.mix_f(corner(ix, jy, iz, seed), corner(jx, jy, iz, seed), u)
+    let c = moody.mix_f(corner(ix, iy, jz, seed), corner(jx, iy, jz, seed), u)
+    let d = moody.mix_f(corner(ix, jy, jz, seed), corner(jx, jy, jz, seed), u)
+    moody.mix_f(moody.mix_f(a, b, v), moody.mix_f(c, d, v), w) * 2.0 - 1.0
+}
+
+pub fn Swirl.new(seed: u32) -> Swirl {
+    let n = SIDE
+    let pot = Vec.filled<f32>(n * n * n * 3, 0.0)
+    for k in 0..n {
+        for j in 0..n {
+            for i in 0..n {
+                for c in 0..3u64 {
+                    pot[(((k * n) + j) * n + i) * 3 + c] = tiled(
+                        i.to_f32() * 0.1875, j.to_f32() * 0.1875, k.to_f32() * 0.1875, 6,
+                        seed + c.to_u32() * 101 + 1)
+                }
+            }
+        }
+    }
+    let v = Vec.filled<f32>(n * n * n * 3, 0.0)
+    for k in 0..n {
+        for j in 0..n {
+            for i in 0..n {
+                let o = cell(i, j, k, 0)
+                let dzdy = pot[cell(i, j + 1, k, 2)] - pot[cell(i, j + n - 1, k, 2)]
+                let dydz = pot[cell(i, j, k + 1, 1)] - pot[cell(i, j, k + n - 1, 1)]
+                let dxdz = pot[cell(i, j, k + 1, 0)] - pot[cell(i, j, k + n - 1, 0)]
+                let dzdx = pot[cell(i + 1, j, k, 2)] - pot[cell(i + n - 1, j, k, 2)]
+                let dydx = pot[cell(i + 1, j, k, 1)] - pot[cell(i + n - 1, j, k, 1)]
+                let dxdy = pot[cell(i, j + 1, k, 0)] - pot[cell(i, j + n - 1, k, 0)]
+                v[o] = (dzdy - dydz) * 2.0
+                v[o + 1] = (dxdz - dzdx) * 2.0
+                v[o + 2] = (dydx - dxdy) * 2.0
+            }
+        }
+    }
+    Swirl { v }
+}
+
+/// The swirl at `(x, y, z)`, given in cells of the field, which repeats every [`SIDE`] cells.
+pub fn Swirl.at(s: Swirl, x: f32, y: f32, z: f32) -> moody.Vec3 {
+    let fx = x.floor()
+    let fy = y.floor()
+    let fz = z.floor()
+    let tx = x - fx
+    let ty = y - fy
+    let tz = z - fz
+    let i0 = (fx.to_i32() & 31).to_u64()
+    let j0 = (fy.to_i32() & 31).to_u64()
+    let k0 = (fz.to_i32() & 31).to_u64()
+    let i1 = (i0 + 1) & 31
+    let j1 = (j0 + 1) & 31
+    let k1 = (k0 + 1) & 31
+    let v: [f32] = s.v
+    let c000 = ((k0 * 32 + j0) * 32 + i0) * 3
+    let c100 = ((k0 * 32 + j0) * 32 + i1) * 3
+    let c010 = ((k0 * 32 + j1) * 32 + i0) * 3
+    let c110 = ((k0 * 32 + j1) * 32 + i1) * 3
+    let c001 = ((k1 * 32 + j0) * 32 + i0) * 3
+    let c101 = ((k1 * 32 + j0) * 32 + i1) * 3
+    let c011 = ((k1 * 32 + j1) * 32 + i0) * 3
+    let c111 = ((k1 * 32 + j1) * 32 + i1) * 3
+    let out: [f32; 3] = [0.0f32; 3]
+    for c in 0..3u64 {
+        let a = moody.mix_f(v[c000 + c], v[c100 + c], tx)
+        let b = moody.mix_f(v[c010 + c], v[c110 + c], tx)
+        let d = moody.mix_f(v[c001 + c], v[c101 + c], tx)
+        let e = moody.mix_f(v[c011 + c], v[c111 + c], tx)
+        out[c] = moody.mix_f(moody.mix_f(a, b, ty), moody.mix_f(d, e, ty), tz)
+    }
+    moody.v3(out[0], out[1], out[2])
+}

@@ -59,7 +59,9 @@ The two sessions with no application, the Cut Room and HyperFrames, are driven
 with shell commands alone, and both carry v2 for the versions of the video
 they make (`with_v2`): its command line with the commands that upload to its
 maker's site refused, and its page of versions, served on the Sandbox's
-loopback and shown on the session's screen.
+loopback and shown on the session's screen. That screen shows media and
+nothing else: the newest picture or video in the project folder
+(`with_work_page`).
 
 This is Python because Modal's Python SDK is the interface the image
 definition, the Sandbox, and the connect token are reached through.
@@ -101,6 +103,8 @@ BLENDER_SHA256 = "2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d
 # The parts of Moody's Blender tools that run inside Blender (`with_blender_tools`)
 BLENDER_PARTS = (
     "moody_blender.py", "fast_ops.py", "script_kit.py", "convert_kit.py", "light_kit.py", "pose_math.py", "pose_kit.py", "between.py", "framing.py",
+    "asset_kit.py", "material_kit.py", "body_pose.py", "auto_rig.py", "figure_parts.py", "drape.py", "props.py",
+    "poses.json",
 )
 # Their commands, which run outside it, and what each is called
 BLENDER_COMMANDS = {"blender_tool.py": "selkies-modal-blender-tool", "pose_tool.py": "selkies-modal-pose-tool"}
@@ -363,7 +367,7 @@ LIGHTCRAFT_CONTROL_PORT = 7980
 # Where every engine's image keeps the studio's Python (`with_studio_python`)
 STUDIO_ROOT = "/opt/studio"
 
-# Where the Cut Room is installed in its image, and the log of its commands a session shows on its screen
+# Where the Cut Room is installed in its image, and the log of its commands, a file no screen shows
 CUTROOM_ROOT = "/opt/cutroom"
 # Where the agent's workspace (the Cut Room's image) holds the skills Moody takes from other repositories, the
 # folder its overlays name to the agent (`WORKSPACE_SKILLS` in moody/control/definitions.py), and the npm packages
@@ -373,9 +377,19 @@ SKILLS_NODE = "/opt/moody-skills-node"
 # Where the workspace holds the walkable-worlds kit, the folder a world starts as a copy of, which the skill's
 # starter.md names to the agent (`with_world_kit`)
 WORLD_KIT = "/opt/moody-worlds/kit"
+# Where the workspace holds Moody's Blood kit, `blood/` as it stands, with its `moody-blood` commands, which the
+# blood skill names to the agent (`with_blood`). The compiler's pin is `blood/blood.lock`
+BLOOD_KIT = "/opt/moody-blood"
+# Where the workspace holds Moody's part of Bloodshot, `bloodshot/` as it stands, with its `moody-bloodshot` command
+# (`with_bloodshot`). The engine's pins are `bloodshot/bloodshot.lock`
+BLOODSHOT_KIT = "/opt/moody-bloodshot"
+# Where the workspace holds Moody's part of Retina, `retina/` as it stands, with its `moody-retina` command
+# (`with_retina`). The engine's pins are `retina/retina.lock`
+RETINA_KIT = "/opt/moody-retina"
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
 
-# Where HyperFrames is installed in its image, and the log a session shows on its screen until a preview is on it
+# Where HyperFrames is installed in its image, and the log of its commands and its session's update, a file no
+# screen shows
 HYPERFRAMES_ROOT = "/opt/hyperframes"
 HYPERFRAMES_LOG = "/tmp/selkies-modal/hyperframes.log"
 
@@ -486,7 +500,7 @@ APP_ENV = {
     },
     "cutroom": {
         "SELKIES_MODAL_APP": "cutroom",
-        # Where every `cutroom` command writes what it ran, which the session's screen shows (cutroom/autostart)
+        # Where every `cutroom` command writes what it ran and printed, for whoever looks into a session
         "CUTROOM_LOG": CUTROOM_LOG,
     },
     "hyperframes": {
@@ -558,7 +572,8 @@ def session_image(app: str = "blender") -> modal.Image:
     The Cut Room's has no application at all (`cutroom_image`), and neither
     has HyperFrames', the one image whose main part follows its upstream
     instead of a pin (`hyperframes_image`); both keep versions with v2
-    (`with_v2`).
+    (`with_v2`), and both show the project's newest picture or video on their
+    screen (`with_work_page`).
     """
     if app == "unreal":
         archive = unreal_editor_archive()
@@ -652,11 +667,13 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
     Python comes first among them, since it changes least, and on the Cut
     Room's image the proof that its skills run on that Python follows it
     (`with_skills_proven`), then the walkable-worlds kit with its own proof
-    (`with_world_kit`).
+    (`with_world_kit`), then Blood and its kit with theirs (`with_blood`), then
+    Bloodshot and its kit with theirs (`with_bloodshot`), then Retina and its
+    kit with theirs (`with_retina`).
     """
     image = with_studio_python(image)
     if app == "cutroom":
-        image = with_world_kit(with_skills_proven(image))
+        image = with_retina(with_bloodshot(with_blood(with_world_kit(with_skills_proven(image)))))
     return (
         image.add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
         .add_local_file(HERE / "run.sh", "/usr/local/bin/selkies-modal-run", copy=True)
@@ -717,6 +734,32 @@ def with_studio_python(image: modal.Image) -> modal.Image:
     )
 
 
+# The image step that removes the terminal emulator a lower layer installed, and fails where one is still found
+WITHOUT_TERMINAL = "RUN selkies-privileged-files run apt-get purge -y xterm && ! command -v xterm uxterm x-terminal-emulator"
+
+
+def with_work_page(image: modal.Image) -> modal.Image:
+    """`image`, of an engine with no application, with what its screen shows and no terminal to show in its place.
+
+    The session's one browser window (`hyperframes/kiosk.sh`), and the work
+    page it goes back to, served by the session to itself (`work/work.py`,
+    `work/page.html`), which the engine's autostart starts.
+
+    The tools' package steps install a terminal emulator
+    (`cutroom/install.sh`, `hyperframes/install.sh`), and `WITHOUT_TERMINAL`
+    takes it out here, over them: every layer of an image is rebuilt when one under it changes, and
+    under this one are the Cut Room's instruments, 1,327 recordings
+    downloaded again each time their layer is made.
+    """
+    work = HERE / "work"
+    return (
+        image.dockerfile_commands(WITHOUT_TERMINAL)
+        .add_local_file(HERE / "hyperframes" / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
+        .add_local_file(work / "work.py", "/usr/local/bin/selkies-modal-work", copy=True)
+        .add_local_file(work / "page.html", f"{SHARE}/work/page.html", copy=True)
+    )
+
+
 def cutroom_image() -> modal.Image:
     """The Cut Room's image: the base container with what editing video by code takes, and no application.
 
@@ -748,6 +791,7 @@ def cutroom_image() -> modal.Image:
       (`with_v2`), with the browser that page opens in: Chrome for Testing
       at HyperFrames' pin, shown as HyperFrames shows its preview
       (`hyperframes/kiosk.sh`).
+    - **The work page** the session's screen shows (`with_work_page`).
     - **The motion styles' assets** (`with_motion_assets`): the fonts, line
       icons, and map data `cutroom motion` draws with, pinned and checked as
       the tools are.
@@ -763,19 +807,19 @@ def cutroom_image() -> modal.Image:
       the agent makes, converts, and glimpses 3D work on its workspace, a
       machine with no GPU and no display.
 
-    The session's screen is a terminal on the log of those commands
-    (`cutroom/autostart`), until the versions page is put over it. The layers
+    The session's screen is the work page, the newest picture or video in the
+    project folder (`cutroom/autostart`), until the versions page is put over
+    it. The layers
     are ordered by how often they change: the tools (`cutroom_tools`), v2,
     the motion assets, the score's instruments, the skills, then the small
     files and the scripts, so a changed script rebuilds a layer of kilobytes.
     """
     cutroom = HERE / "cutroom"
     return (
-        with_blender_tools(with_skills(with_score_instruments(with_motion_assets(with_v2(cutroom_tools())))))
+        with_work_page(with_blender_tools(with_skills(with_score_instruments(with_motion_assets(with_v2(cutroom_tools()))))))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(cutroom / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
-        .add_local_file(HERE / "hyperframes" / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
         .add_local_dir(cutroom / "scripts", f"{CUTROOM_ROOT}/scripts", copy=True, ignore=["**/__pycache__"])
         .add_local_file(control_module("guide_plan.py"), f"{CUTROOM_ROOT}/lib/guide_plan.py", copy=True)
         .add_local_file(control_module("palettes.py"), f"{CUTROOM_ROOT}/lib/palettes.py", copy=True)
@@ -1081,6 +1125,110 @@ def with_world_kit(image: modal.Image) -> modal.Image:
     )
 
 
+def with_blood(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with the studio's Python on it, with Blood and Moody's Blood kit at `BLOOD_KIT`, proven.
+
+    A Blood scene (moody/skills/blood) is compiled to WebAssembly on the
+    agent's workspace, so the image holds the compiler and everything a build
+    reads, and a build needs no network (`blood/install.sh` documents each
+    step):
+
+    - **Clang and wasm-ld,** from the distribution.
+    - **Blood,** the release `blood/blood.lock` pins by version and SHA-256,
+      with the standard library it was compiled with beside it.
+    - **The kit,** `blood/` as it stands, read-only, with `moody-blood` on
+      PATH.
+
+    The proof builds a template's scene as the session's user. These layers
+    sit under Bloodshot's alone, so a change to the kit rebuilds the kit's
+    own files, that build, and Bloodshot's layers, and neither downloads Blood
+    again nor rebuilds anything under it.
+    """
+    folder = HERE / "blood"
+    install = f"sh {SHARE}/blood/install.sh"
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/blood/install.sh", copy=True)
+        .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "blood.lock", f"{SHARE}/blood/blood.lock", copy=True)
+        .dockerfile_commands(f"RUN {install} toolchain {SHARE}/blood/blood.lock")
+        .add_local_dir(folder, BLOOD_KIT, copy=True, ignore=["**/__pycache__", "tests"])
+        .dockerfile_commands(f"RUN {install} kit {BLOOD_KIT}", f"RUN {install} prove {BLOOD_KIT}")
+    )
+
+
+def with_bloodshot(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with Blood on it, with Bloodshot and Moody's part of it at `BLOODSHOT_KIT`, proven.
+
+    A Bloodshot film is a Blood program that renders a video with sound on the
+    agent's workspace, so the image holds everything a film's build and render
+    read, and neither needs a network (`bloodshot/install.sh` documents each
+    step):
+
+    - **Clang 20, LLD, glslc,** the headers a film links, the software Vulkan
+      driver, and fonts, from the distribution, with nothing already on the
+      image upgraded: a header package that would need that is unpacked into
+      the engine's libraries instead.
+    - **The engine and its libraries,** what `bloodshot/bloodshot.lock` pins:
+      upstream's commit with the Blood 0.0.23 compiler its own installer
+      brings, which stays inside it, and wgpu-native and FFmpeg 8 under
+      `/opt/bloodshot/native`, which no other program loads.
+    - **The kit,** `bloodshot/` as it stands, read-only, with `moody-bloodshot`
+      on PATH.
+
+    `/etc` is handed back to the session's user first, as the base keeps it: a
+    file Modal copies under it leaves it root's, and `ldconfig`, which the
+    packages' libraries trigger, then cannot write its cache under fakeroot.
+
+    The proof makes a film from a template as the session's user, checks it,
+    and renders its draft. These layers are the topmost of the image's proofs,
+    so a change to the kit downloads nothing again.
+    """
+    folder = HERE / "bloodshot"
+    install = f"sh {SHARE}/bloodshot/install.sh"
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/bloodshot/install.sh", copy=True)
+        .dockerfile_commands("RUN chown 1000:1000 /etc", f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "cc.sh", f"{SHARE}/bloodshot/cc.sh", copy=True)
+        .add_local_file(folder / "bloodshot.lock", f"{SHARE}/bloodshot/bloodshot.lock", copy=True)
+        .dockerfile_commands(f"RUN {install} engine {SHARE}/bloodshot/bloodshot.lock")
+        .add_local_dir(folder, BLOODSHOT_KIT, copy=True, ignore=["**/__pycache__", "test_bloodshot.py"])
+        .dockerfile_commands(f"RUN {install} kit {BLOODSHOT_KIT}", f"RUN {install} prove {BLOODSHOT_KIT}")
+    )
+
+
+def with_retina(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with Bloodshot on it, with Retina and Moody's part of it at `RETINA_KIT`, proven.
+
+    Retina is a path tracer written in Blood, which renders 3D films on the
+    processor through Mesa's software Vulkan (`retina/install.sh` documents
+    each step):
+
+    - **Clang 20 and the software Vulkan driver,** from the distribution. The
+      compiler is the Blood 0.0.23 that Bloodshot's engine brought, so this
+      step comes after `with_bloodshot`.
+    - **The engine,** what `retina/retina.lock` pins: upstream's commit with
+      `retina/cpu.patch`, its shaders compiled here by Vulkan SDK tools that
+      are then dropped, Open Image Denoise's CPU libraries, and the licenses,
+      under `/opt/retina`.
+    - **The kit,** `retina/` as it stands, read-only, with `moody-retina` on
+      PATH. The step fails unless lavapipe offers ray queries.
+
+    The proof makes a film from each template as the session's user, checks
+    it, and renders one.
+    """
+    folder = HERE / "retina"
+    install = f"sh {SHARE}/retina/install.sh"
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/retina/install.sh", copy=True)
+        .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "cpu.patch", f"{SHARE}/retina/cpu.patch", copy=True)
+        .add_local_file(folder / "retina.lock", f"{SHARE}/retina/retina.lock", copy=True)
+        .dockerfile_commands(f"RUN {install} engine {SHARE}/retina/retina.lock")
+        .add_local_dir(folder, RETINA_KIT, copy=True, ignore=["**/__pycache__", "test_retina.py"])
+        .dockerfile_commands(f"RUN {install} kit {RETINA_KIT}", f"RUN {install} prove {RETINA_KIT}")
+    )
+
+
 def with_v2(image: modal.Image) -> modal.Image:
     """`image`, one that has Chrome for Testing, with v2: the versions of the video a session makes, and their page.
 
@@ -1154,14 +1302,14 @@ def hyperframes_image() -> modal.Image:
     HyperFrames (HeyGen's, Apache 2.0) renders a composition of HTML, CSS,
     and seekable animation by stepping a headless browser through its frames
     and encoding them with FFmpeg. A session is driven with shell commands, as
-    the Cut Room is, and has two things to watch, one at a time in one
-    browser window (`hyperframes/kiosk.sh`): the live preview, and the
-    versions page of v2 (`with_v2`).
+    the Cut Room is, and its screen is one browser window
+    (`hyperframes/kiosk.sh`): the work page (`with_work_page`), with the live
+    preview or the versions page of v2 (`with_v2`) over it while one is shown.
 
     - **Pinned**, as every engine's parts are (`hyperframes/install.sh`):
-      Node.js, which the CLI runs on; Chrome for Testing, which the preview
-      and the versions page open in on the session's screen
-      (`hyperframes/preview.sh`, `v2/versions.sh`); the libraries a Chrome
+      Node.js, which the CLI runs on; Chrome for Testing, which the work page,
+      the preview, and the versions page open in on the session's screen
+      (`work/work.py`, `hyperframes/preview.sh`, `v2/versions.sh`); the libraries a Chrome
       links; the Cut Room's fonts (`cutroom_fonts`); and v2. FFmpeg is the
       base image's.
     - **Following upstream**, the one place this engine differs: the
@@ -1208,11 +1356,10 @@ def hyperframes_image() -> modal.Image:
         )
     )
     return (
-        with_v2(tools)
+        with_work_page(with_v2(tools))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(hyperframes / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(hyperframes / "preview.sh", "/usr/local/bin/hyperframes-preview", copy=True)
-        .add_local_file(hyperframes / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
     )
 
 
@@ -1607,8 +1754,15 @@ def nuke_image(workspace: str | None) -> modal.Image:
     instead. The copy is the workspace's own install, whose license its user
     accepted (`nuke/setup.sh`), into the account's own private image; it is
     rebuilt when the workspace has a newer Nuke, which names the step, and the
-    session takes this copy where it has one (`/opt/nuke`).
+    session takes this copy where it has one (`/opt/nuke`). Over it, so the
+    copy's layer is the same with or without them, the desktop shell's defaults
+    (`nuke/desktop-config`).
     """
+    return nuke_copy(workspace).add_local_file(HERE / "nuke" / "desktop-config", "/etc/xdg/selkies-desktop/config", copy=True)
+
+
+def nuke_copy(workspace: str | None) -> modal.Image:
+    """The Nuke session image with the workspace's installed Nuke copied to `/opt/nuke`, where there is one."""
     image = session_image("nuke")
     if not workspace:
         return image

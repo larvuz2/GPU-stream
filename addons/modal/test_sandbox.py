@@ -197,7 +197,7 @@ def test_the_cut_rooms_image_alone_proves_the_shader_renderer_and_does_so_above_
     steps = sandbox.with_session(Layers(), "cutroom").steps
     assert steps.index(render) == steps.index(studio) + 1, "Playwright is the studio's Python's, so the proof follows it"
     above = [step for step in steps[steps.index(render) + 1 :] if step[0] == "run"]
-    assert above == list(world_kit_steps()), "only the walkable-worlds kit and its proof run above it"
+    assert above == [*world_kit_steps(), *blood_steps(), *bloodshot_steps(), *retina_steps()], "only the kits and their proofs run above it"
     assert render not in sandbox.with_session(Layers(), "blender").steps, "an image without the skills proves none"
 
 
@@ -220,8 +220,113 @@ def test_the_cut_rooms_image_writes_the_world_kit_from_its_page_and_proves_it_un
     kit, walk = (steps.index(step) for step in world_kit_steps())
     assert given < kit == walk - 1, "the kit is written from the page it was given, then proven"
     assert steps.index(("file", str(extractor), f"{sandbox.SHARE}/skills/world_kit.py")) < given, "the page, which changes most, comes last"
-    assert all(step[0] == "file" for step in steps[walk + 1 :]), "and only the small files change above the proof"
+    above = [step for step in steps[walk + 1 :] if step[0] == "run"]
+    assert above == [*blood_steps(), *bloodshot_steps(), *retina_steps()], "and only Blood's, Bloodshot's, and Retina's steps run above the proof"
     assert world_kit_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
+
+
+def blood_steps() -> tuple[tuple[str, str], ...]:
+    """The steps that put Blood and Moody's kit on the workspace and prove them."""
+    install = f"sh {sandbox.SHARE}/blood/install.sh"
+    return (
+        ("run", f"RUN selkies-privileged-files run {install} packages"),
+        ("run", f"RUN {install} toolchain {sandbox.SHARE}/blood/blood.lock"),
+        ("run", f"RUN {install} kit {sandbox.BLOOD_KIT}"),
+        ("run", f"RUN {install} prove {sandbox.BLOOD_KIT}"),
+    )
+
+
+def test_the_workspace_image_alone_gets_blood_above_every_heavy_layer_and_the_kit_above_the_compiler() -> None:
+    folder = Path(__file__).with_name("blood")
+    steps = sandbox.with_session(Layers(), "cutroom").steps
+    packages, toolchain, kit, prove = (steps.index(step) for step in blood_steps())
+    given = steps.index(("dir", str(folder), sandbox.BLOOD_KIT))
+    assert steps.index(world_kit_steps()[1]) < packages < toolchain < given < kit == prove - 1, "a change to the kit downloads no compiler"
+    assert steps[prove + 1] == bloodshot_files()[0], "and Bloodshot's layers alone are above the proof"
+    heavy = sandbox.with_score_instruments(Layers()).steps
+    assert not set(blood_steps()) & set(heavy) and str(folder) not in str(heavy) and f"{sandbox.SHARE}/blood" not in str(heavy), (
+        "nothing of Blood is at or under the instruments"
+    )
+    assert blood_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
+
+
+def test_the_blood_compiler_is_pinned_once_by_version_and_checksum_and_checked_before_it_is_unpacked() -> None:
+    folder = Path(__file__).with_name("blood")
+    pins = [line for line in (folder / "blood.lock").read_text().splitlines() if not line.startswith("#")]
+    assert len(pins) == 1 and re.fullmatch(r"\d+\.\d+\.\d+ [0-9a-f]{64}", pins[0]), pins
+    script = (folder / "install.sh").read_text()
+    assert script.index("sha256sum -c") < script.index("tar -xzf"), "the checksum is checked before anything is unpacked"
+    version = pins[0].split()[0]
+    assert version not in script, "the version is read from the lock"
+    assert f"TOOLCHAIN = '{version}';" in (folder / "cli" / "compiler.ts").read_text(), "new scenes pin the installed release"
+    for manifest in folder.rglob("workspace.blood"):
+        assert "toolchain" not in manifest.read_text() or version in manifest.read_text(), f"{manifest} pins another compiler"
+
+
+def bloodshot_steps() -> tuple[tuple[str, str], ...]:
+    """The steps that put Bloodshot and Moody's kit on the workspace and prove them."""
+    install = f"sh {sandbox.SHARE}/bloodshot/install.sh"
+    return (
+        ("run", "RUN chown 1000:1000 /etc"),
+        ("run", f"RUN selkies-privileged-files run {install} packages"),
+        ("run", f"RUN {install} engine {sandbox.SHARE}/bloodshot/bloodshot.lock"),
+        ("run", f"RUN {install} kit {sandbox.BLOODSHOT_KIT}"),
+        ("run", f"RUN {install} prove {sandbox.BLOODSHOT_KIT}"),
+    )
+
+
+def bloodshot_files() -> tuple[tuple[str, str, str], ...]:
+    """The files the Bloodshot steps read: the installer, then the compiler wrapper and the lock."""
+    folder = Path(__file__).with_name("bloodshot")
+    return tuple(("file", str(folder / name), f"{sandbox.SHARE}/bloodshot/{name}") for name in ("install.sh", "cc.sh", "bloodshot.lock"))
+
+
+def test_the_workspace_image_alone_gets_bloodshot_above_blood_and_the_kit_above_the_engine() -> None:
+    folder = Path(__file__).with_name("bloodshot")
+    steps = sandbox.with_session(Layers(), "cutroom").steps
+    owned, packages, engine, kit, prove = (steps.index(step) for step in bloodshot_steps())
+    script, wrapper, lock = (steps.index(step) for step in bloodshot_files())
+    given = steps.index(("dir", str(folder), sandbox.BLOODSHOT_KIT))
+    assert steps.index(blood_steps()[-1]) < script < owned < packages < wrapper < lock < engine < given < kit == prove - 1, (
+        "a change to the kit downloads no engine"
+    )
+    assert owned == packages - 1, "ldconfig writes its cache there, after files copied under it"
+    assert steps[prove + 1] == retina_files()[0], "and Retina's layers alone are above the proof"
+    heavy = sandbox.with_score_instruments(Layers()).steps
+    assert str(folder) not in str(heavy) and f"{sandbox.SHARE}/bloodshot" not in str(heavy), "nothing of it is under the instruments"
+    assert bloodshot_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
+
+
+def retina_steps() -> tuple[tuple[str, str], ...]:
+    """The steps that put Retina and Moody's kit on the workspace and prove them."""
+    install = f"sh {sandbox.SHARE}/retina/install.sh"
+    return (
+        ("run", f"RUN selkies-privileged-files run {install} packages"),
+        ("run", f"RUN {install} engine {sandbox.SHARE}/retina/retina.lock"),
+        ("run", f"RUN {install} kit {sandbox.RETINA_KIT}"),
+        ("run", f"RUN {install} prove {sandbox.RETINA_KIT}"),
+    )
+
+
+def retina_files() -> tuple[tuple[str, str, str], ...]:
+    """The files the Retina steps read: the installer, then the patch and the lock."""
+    folder = Path(__file__).with_name("retina")
+    return tuple(("file", str(folder / name), f"{sandbox.SHARE}/retina/{name}") for name in ("install.sh", "cpu.patch", "retina.lock"))
+
+
+def test_the_workspace_image_alone_gets_retina_above_bloodshot_and_the_kit_above_the_engine() -> None:
+    folder = Path(__file__).with_name("retina")
+    steps = sandbox.with_session(Layers(), "cutroom").steps
+    packages, engine, kit, prove = (steps.index(step) for step in retina_steps())
+    script, patch, lock = (steps.index(step) for step in retina_files())
+    given = steps.index(("dir", str(folder), sandbox.RETINA_KIT))
+    assert steps.index(bloodshot_steps()[-1]) < script < packages < patch < lock < engine < given < kit == prove - 1, (
+        "Retina takes Bloodshot's compiler, and a change to the kit downloads no engine"
+    )
+    assert all(step[0] == "file" for step in steps[prove + 1 :]), "and only the small files change above the proof"
+    heavy = sandbox.with_score_instruments(Layers()).steps
+    assert str(folder) not in str(heavy) and f"{sandbox.SHARE}/retina" not in str(heavy), "nothing of it is under the instruments"
+    assert retina_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
 
 
 def test_the_control_planes_layout_gives_the_world_kit_from_the_skills_it_carries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

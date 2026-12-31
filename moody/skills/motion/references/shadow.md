@@ -68,11 +68,14 @@ feeling of one place, and a `scene` to go somewhere else.
 
 The same as in the theater, told in light:
 
-1. **The setting.** The first `scene` at `"start"`, usually at `dusk` or `dawn`, where the
-   silhouettes read best, and the first caption.
-2. **Meet the characters.** Each enters from offstage or stands in place on the word that names
-   them. Distinct outlines matter more here than anywhere: a child, an old man with a cane and a
-   hat, a dog.
+1. **The event** (first 3 seconds). The first `scene` at `"start"` with `"transition": "cut"` (the
+   default opens on a blank page), usually at `dusk` or `dawn`, where the silhouettes read best,
+   with the lead already in it (`"arrive": "none"`) and one large thing happening: a lamp goes out,
+   a figure turns and walks away, the light falls. The first caption says it. A quiet story opens on
+   its one clear act, not on an empty sky.
+2. **Where, and who.** Each other character enters from offstage or stands in place on the word that
+   names them. Distinct outlines matter more here than anywhere: a child, an old man with a cane and
+   a hat, a dog.
 3. **The want.** An expression shows only at the edge of a face, so let the body say it: sitting
    down, kneeling, pointing toward the horizon, turning away.
 4. **The turn.** A `light` falling into night, or a new `scene` with a `curtain` or a `fade`.

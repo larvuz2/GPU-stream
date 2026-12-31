@@ -1,0 +1,79 @@
+/// Walking: a person's body against the ground, boxes, and round posts.
+///
+/// The walker's state is the caller's, so a page can keep it, rewind it, or send it: [`WALKER`] numbers, x, y (the
+/// feet), z, vertical speed, on the ground, distance walked, and two spare.
+namespace sim
+
+pub const WALKER: u64 = 8
+
+/// Moves the walker for `dt` seconds. `move_x` and `move_z` are the wanted velocity on the ground in units a second,
+/// `jump` starts one from the ground. `cfg` is the terrain's ([`height_at`]), or empty for a flat floor at 0; `cs`
+/// are colliders, whose boxes can be stood on where their top is at most `rise` above the feet.
+pub fn walk(mut w: [f32], cfg: [f32], cs: [f32], move_x: f32, move_z: f32, jump: bool, dt: f32) {
+    let radius = 0.3f32
+    let rise = 0.45f32
+    let tall = 1.7f32
+    let t = dt.clamp(0.0, 0.05)
+    let x = w[0] + move_x * t
+    let z = w[2] + move_z * t
+    let y = w[1]
+    let shapes = cs.len() / WIDE
+    // Sideways: out of every shape that is in the way of the body above a step's height.
+    for s in 0..shapes {
+        let o = s * WIDE
+        let kind = cs[o]
+        if kind > 1.5 { continue }
+        let cx = cs[o + 1]
+        let cy = cs[o + 2]
+        let cz = cs[o + 3]
+        let hy = if kind < 0.5 { cs[o + 4] } else { cs[o + 5] }
+        if cy + hy <= y + rise || cy - hy >= y + tall { continue }
+        if kind < 0.5 {
+            let dx = x - cx
+            let dz = z - cz
+            let l = (dx * dx + dz * dz).sqrt()
+            let both = cs[o + 4] + radius
+            if l < both && l > 1.0e-5 {
+                x = cx + dx / l * both
+                z = cz + dz / l * both
+            }
+        } else {
+            let hx = cs[o + 4] + radius
+            let hz = cs[o + 6] + radius
+            let dx = x - cx
+            let dz = z - cz
+            if dx.abs() < hx && dz.abs() < hz {
+                if hx - dx.abs() < hz - dz.abs() {
+                    x = cx + hx * sign(dx)
+                } else {
+                    z = cz + hz * sign(dz)
+                }
+            }
+        }
+    }
+    let ground = if cfg.len() > 0 { height_at(cfg, x, z) } else { 0.0 }
+    for s in 0..shapes {
+        let o = s * WIDE
+        if cs[o] < 0.5 || cs[o] > 1.5 { continue }
+        let top = cs[o + 2] + cs[o + 5]
+        if (x - cs[o + 1]).abs() < cs[o + 4] && (z - cs[o + 3]).abs() < cs[o + 6] && top <= y + rise && top > ground {
+            ground = top
+        }
+    }
+    let vy = w[3] - 14.0 * t
+    if jump && w[4] > 0.5 { vy = 5.0 }
+    let ny = y + vy * t
+    if ny <= ground || (w[4] > 0.5 && vy <= 0.0 && ny - ground < rise) {
+        ny = ground
+        vy = 0.0
+        w[4] = 1.0
+    } else {
+        w[4] = 0.0
+    }
+    let moved = ((x - w[0]) * (x - w[0]) + (z - w[2]) * (z - w[2])).sqrt()
+    w[0] = x
+    w[1] = ny
+    w[2] = z
+    w[3] = vy
+    w[5] += moved
+}

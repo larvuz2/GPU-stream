@@ -1,0 +1,113 @@
+/// The settings of a scene that last from frame to frame: camera, lights, backdrop, floor, fog, and the look of the
+/// finished picture. A scene sets them in `make` and may change them in `step`.
+namespace moody
+
+/// The key light, the one that casts shadows.
+@derive(Copy)
+pub struct Sun {
+    /// Toward the light.
+    pub direction: Vec3 = .{ x: 0.5, y: 0.8, z: 0.35 }
+    pub color: Vec3 = .{ x: 1.0, y: 0.95, z: 0.9 }
+    /// 0 turns it and its shadow off.
+    pub intensity: f32 = 2.0
+    /// How soft the shadow's edge is, 1 crisp to 8 very soft.
+    pub softness: f32 = 3.0
+    /// The half width of the square around the camera's target that casts shadows; 0 takes twice the camera radius.
+    pub radius: f32 = 0.0
+}
+
+/// A point light.
+@derive(Copy)
+pub struct Light {
+    pub position: Vec3 = .{}
+    pub color: Vec3 = .{ x: 1.0, y: 1.0, z: 1.0 }
+    /// Its power; the light at distance d is about `intensity / d²`.
+    pub intensity: f32 = 0.0
+    /// Where it reaches nothing; 0 turns it off.
+    pub range: f32 = 0.0
+}
+
+/// What is behind the scene. A scene's own `sky` shader takes its place.
+@derive(Copy)
+pub struct Backdrop {
+    /// Show the environment itself rather than a gradient.
+    pub environment: bool = false
+    /// Linear colors of the gradient above and below the horizon.
+    pub top: Vec3 = .{ x: 0.006, y: 0.007, z: 0.01 }
+    pub bottom: Vec3 = .{ x: 0.03, y: 0.032, z: 0.04 }
+    /// The strength of the pool of light behind the subject, as a part of `top`.
+    pub glow: f32 = 3.0
+    /// The blur of the environment backdrop, 0 sharp to 1.
+    pub blur: f32 = 0.35
+}
+
+/// A floor without edges that mirrors what stands on it and keeps its contact shadow.
+@derive(Copy)
+pub struct Floor {
+    pub on: bool = false
+    /// Its height.
+    pub y: f32 = 0.0
+    /// Where it has faded wholly into the backdrop, world units from its center under the camera's target.
+    pub radius: f32 = 12.0
+    pub color: Vec3 = .{ x: 0.05, y: 0.052, z: 0.058 }
+    /// Of the mirror image: 0 polished to 1 matte.
+    pub roughness: f32 = 0.35
+    /// How strong the mirror image is, 0 none.
+    pub reflect: f32 = 0.0
+    /// The darkness of the contact shadow, 0 to 1.
+    pub contact: f32 = 0.75
+    /// The half width of the square the contact shadow covers.
+    pub contact_size: f32 = 2.5
+    /// Things higher than this above the floor leave no contact shadow.
+    pub contact_height: f32 = 1.5
+}
+
+/// The finished picture.
+@derive(Copy)
+pub struct Post {
+    pub exposure: f32 = 1.0
+    /// How much of the blurred bright light is mixed in, 0 to 0.3.
+    pub bloom: f32 = 0.06
+    /// How wide the bloom spreads, 0.5 to 2.
+    pub bloom_spread: f32 = 1.0
+    pub vignette: f32 = 0.3
+    pub grain: f32 = 0.18
+    pub saturation: f32 = 1.0
+    pub contrast: f32 = 1.05
+    /// Khronos neutral, which leaves colors as they are up to the highlights, rather than AgX.
+    pub neutral: bool = false
+    /// Color fringing at the corners, 0 to 1.
+    pub aberration: f32 = 0.0
+    /// Added to the dark tones and to the light ones, linear, small (0.01).
+    pub shadows: Vec3 = .{}
+    pub highlights: Vec3 = .{}
+    /// Occlusion strength where the tier draws it, 0 off, and its reach in world units.
+    pub occlusion: f32 = 1.0
+    pub occlusion_radius: f32 = 0.5
+    /// The blur far out of focus, in pixels of a 1080-pixel-high frame; 0 off. High tiers only.
+    pub aperture: f32 = 0.0
+    /// The distance in focus; 0 is the camera's target.
+    pub focus: f32 = 0.0
+    /// The depth kept sharp on either side of it.
+    pub focus_range: f32 = 0.8
+    /// 1 shows the picture, 0 black.
+    pub fade: f32 = 1.0
+}
+
+/// Everything that lasts between frames.
+pub struct World {
+    pub camera: Camera = .{}
+    pub rig: Rig = .{}
+    pub sun: Sun = .{}
+    pub lights: [Light; 4] = [Light {}, Light {}, Light {}, Light {}]
+    pub backdrop: Backdrop = .{}
+    pub floor: Floor = .{}
+    pub post: Post = .{}
+    /// Turns the environment about +y, radians.
+    pub env_rotation: f32 = 0.0
+    pub env_intensity: f32 = 1.0
+    /// The density of distance fog toward the backdrop's bottom color, 0 none.
+    pub fog: f32 = 0.0
+    /// Sixteen numbers for the scene's shaders, `u_user[0]` to `u_user[3]`.
+    pub user: [f32; 16] = [0.0f32; 16]
+}

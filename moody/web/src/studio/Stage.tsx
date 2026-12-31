@@ -15,7 +15,8 @@
  * line under it names it, says whether the agent is on it or when it was left, and leads to the
  * earlier pieces (`WorkBar.tsx`). A click on it opens the full view its kind has when it is opened
  * from the conversation (`workOpen.ts`). None of it costs an engine: the page draws it from the log.
- * A project with nothing made yet shows what the agent is doing instead (`WorkWaiting.tsx`).
+ * A project with nothing made yet shows what the agent is doing instead (`WorkWaiting.tsx`), with
+ * the conversation's sketch where it has one.
  *
  * The stage is one element for the life of the project, which the layout moves between the top
  * of the right column and the top of the center (`studio.css`), so the stream's iframe is never
@@ -139,6 +140,7 @@ import type { FileWork, Work } from './work';
 import { WorkBar } from './WorkBar';
 import { opensOnScreen, openWork } from './workOpen';
 import { WorkScreen } from './WorkScreen';
+import type { Sketch } from '../lib/sketch';
 import { WorkWaiting } from './WorkWaiting';
 
 /** How long a frame may take to load before the stage calls it stalled. */
@@ -173,6 +175,8 @@ export interface StageWork {
   movie: MovieShown | null;
   /** Where the person is on that movie, for the message box. */
   pointer: PointerStore;
+  /** The newest sketch of the conversation, shown while there is nothing made, or `null`. */
+  sketch: { sketch: Sketch; at: string } | null;
   /** Puts another piece on the Screen. */
   onPick: (piece: Work) => void;
   /** Puts the work on screen over the engine, or gives the screen back to it. */
@@ -659,6 +663,7 @@ export function Stage({
               activity={work.activity}
               onPlay={work.onPlay}
               onStartEngine={onStartEngine}
+              sketch={work.sketch}
             />
           ) : null}
           {handing === null ? null : <HandoverScreen handover={handing} engines={engines} />}

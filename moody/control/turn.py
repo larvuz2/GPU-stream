@@ -251,7 +251,7 @@ PICTURE_NOTE = (
 # so the page offers the way to more credits
 CREDITS_STOPPED = {"message": "You ran out of credits, so this turn stopped.", "limit": "credits"}
 # The same where what is left is a free account's, held for the video it has still to make (`free.hold`)
-VIDEO_KEPT = {"message": "The rest of your free credits is kept for your video. Say the word and I make it.", "limit": "video"}
+VIDEO_KEPT = {"message": "The rest of your free credits is kept for a glimpse of your idea in motion. Say the word and I make it.", "limit": "video"}
 # What the page is shown, once a turn that goes on, of a call refused at a balance of nothing and of a cloud engine or
 # a video refused to an account without a plan or credits bought or granted (`service.Sessions.paid_for`), named in
 # `limit` so the page offers the way on (`agent.Agent.limited`); the second's words are also what a route refusing
@@ -452,6 +452,9 @@ class Host(Protocol):
     def expected_seconds(self, turn: Any, name: str, arguments: dict[str, Any]) -> int | None:
         """How long a call usually takes, where that was measured, for its `tool_start`; nothing where it was not."""
 
+    def call_written(self, turn: Any, message: str, name: str, arguments: dict[str, Any]) -> None:
+        """A call of the agent's own as its reply has it, heard before the reply's calls are asked about."""
+
     def approved(
         self, turn: Any, name: str, arguments: dict[str, Any], agent_id: str | None
     ) -> tuple[bool, str]:
@@ -609,6 +612,8 @@ class Draft:
     kind: str
     text: str = ""
     shown_at: float = 0.0
+    # When its first snapshot was written, which its whole event carries for a block shown while it was written
+    first_shown: str = ""
     final: bool = False
     # How many snapshots of it were written, which its whole event replaces in the log
     snapshots: int = 0
@@ -695,6 +700,7 @@ class Blocks:
             return
         draft.shown_at = self.clock()
         draft.snapshots += 1
+        draft.first_shown = draft.first_shown or datetime.now(timezone.utc).isoformat()
         await self.emit(
             draft.kind,
             {"text": draft.text, "block": draft.block, "partial": True},
@@ -744,7 +750,8 @@ class Blocks:
         """Show a block whole, once, then forget its snapshots; an empty one is not shown, and its snapshots stay."""
         draft.final = True
         if text.strip():
-            await self.emit(draft.kind, {"text": text, "block": draft.block})
+            since = {"first_shown": draft.first_shown} if draft.kind == "text" and draft.first_shown else {}
+            await self.emit(draft.kind, {"text": text, "block": draft.block, **since})
             if draft.snapshots and self.forget is not None:
                 await self.forget(draft.block)
 
@@ -1470,7 +1477,13 @@ class BaseTurn:
     # Calls of one message that build on each other (the module's docblock)
 
     def link(self, message: str, agent_id: str | None, call_id: str, name: str, arguments: dict[str, Any]) -> None:
-        """Note a call as its message has it, in the order written, with the earlier ones it has to wait for (`Link.after`)."""
+        """Note a call as its message has it, in the order written, with the earlier ones it has to wait for (`Link.after`).
+
+        The agent hears of each of its own calls here (`Host.call_written`), so it
+        knows what else a reply asks for before the first of them runs.
+        """
+        if agent_id is None:
+            self.host.call_written(self.turn, message, name, arguments)
         takes, keeps = self.host.builds(name, arguments)
         if call_id in self.links or not (takes or keeps):
             return

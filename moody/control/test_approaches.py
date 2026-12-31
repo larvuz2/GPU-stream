@@ -32,9 +32,10 @@ ENTRIES = approaches.approaches()
 COMMANDS = skills_directory().parents[1] / "addons" / "modal" / "cutroom" / "scripts"
 # A command whose script has another name
 SCRIPTS = {"inspect": "inspect_media"}
-# Moody's skills that make no video or music: every other folder has to be a way's skill
+# Moody's skills that make no video or music, and those opened only where the person names their tool: every other
+# folder has to be a way's skill
 OTHER_SKILLS = {
-    "ads", "brand", "cadcraft", "cards", "games", "lightcraft", "photocraft", "seeing", "storytelling", "vectorcraft",
+    "ads", "blood", "bloodshot", "brand", "cadcraft", "cards", "games", "lightcraft", "photocraft", "retina", "seeing", "storytelling", "vectorcraft",
     "walkable-worlds",
 }
 

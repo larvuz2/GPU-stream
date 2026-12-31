@@ -95,7 +95,7 @@ its frames one level at a time: a card or an artifact reaches the person's
 instruments, and its frame still has no network. An artifact, the page
 the `artifact` tool publishes, runs in the same document under a policy of its
 own (`artifact_frame_policy`): the card's, with the hosts the catalog's
-`artifact` lists let in for scripts, style sheets, and fonts.
+`artifact` lists let in for scripts, style sheets, and fonts, and with WebAssembly the page carries let compile.
 
 A Three.js game runs in a document of this service too (`GAME_FRAME`, served
 with `game_frame_policy`), on the same grounds: the site's policy refuses
@@ -199,6 +199,8 @@ GAME_FRAME_POLICY = (
 )
 # The directives an artifact's frame widens, each to the hosts of its group of the catalog's `artifact`
 ARTIFACT_SOURCES = {"script-src": "scripts", "style-src": "styles", "font-src": "fonts"}
+# What an artifact's frame adds to a directive beside its hosts: compiling WebAssembly, and no other evaluation
+ARTIFACT_KEYWORDS = {"script-src": ("'wasm-unsafe-eval'",)}
 # What an `html` card's document calls to report or lock in its value
 BRIDGE_CALLS = ("moody.setState", "moody.submit")
 # The longest value of an option or a cell
@@ -243,12 +245,23 @@ def artifact_frame_policy(site: str, catalog: UiCatalog) -> str:
     lists added to the directive each group widens (`ARTIFACT_SOURCES`), over
     HTTPS alone, so a page may load a library, a style sheet, or a font from
     them and nothing else that a card may not.
+
+    It also adds `'wasm-unsafe-eval'` to `script-src` (`ARTIFACT_KEYWORDS`),
+    so a page compiled to WebAssembly, such as a Blood scene, runs. Inline
+    script already runs there, the frame is an opaque origin with no network,
+    and compiling bytes the page itself carries, or was written with, reaches
+    nothing that script could not. JavaScript's `eval` stays refused, and the
+    card's and the game's frames stay as they were.
     """
     hosts = catalog.data["artifact"]
-    widened = [
-        " ".join([directive, *(f"https://{host}" for host in hosts.get(ARTIFACT_SOURCES.get(directive.split(" ", 1)[0], ""), []))])
-        for directive in CARD_FRAME_POLICY
-    ]
+    widened = []
+    for directive in CARD_FRAME_POLICY:
+        name = directive.split(" ", 1)[0]
+        widened.append(" ".join([
+            directive,
+            *ARTIFACT_KEYWORDS.get(name, ()),
+            *(f"https://{host}" for host in hosts.get(ARTIFACT_SOURCES.get(name, ""), [])),
+        ]))
     return "; ".join((*widened, f"frame-ancestors {site or '*'}"))
 
 

@@ -18,7 +18,7 @@ const { clips, clip_seconds: seconds, clip_resolution: resolution, engine_minute
 const CLIPS =
   clips <= 0
     ? ''
-    : `${clips === 1 ? 'one short video' : `${clips} short videos`} with sound, up to ${seconds} seconds at ${resolution}`;
+    : `${clips === 1 ? 'one short glimpse' : `${clips} short glimpses`} of your idea in motion, a video with sound of up to ${seconds} seconds at ${resolution}`;
 
 /** The free minutes of a live Blender window, as a phrase, or `''` for none. */
 const WINDOW = (minutes.blender ?? 0) > 0 ? `${minutes.blender ?? 0} minutes in a live Blender window` : '';
@@ -37,7 +37,7 @@ export const AGENT_BLENDER =
 export const FREE_VIDEO =
   CLIPS === ''
     ? 'Video comes with a plan or added credits.'
-    : `A free account makes ${CLIPS}; more video comes with a plan or added credits.`;
+    : `A free account gets ${CLIPS}; more video comes with a plan or added credits.`;
 
 /** What a free account gets of a live Blender machine. */
 export const FREE_MACHINE =
