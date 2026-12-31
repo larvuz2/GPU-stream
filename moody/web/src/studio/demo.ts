@@ -4956,6 +4956,10 @@ export function createDemoControlPlane(
     // An Unreal project's link is the one exception: it is made by publishing the project, which
     // the demo plays out in a few seconds, so its states can be seen; the link plays nothing.
     getGame: () => soon(() => ({ game: null, now: Date.now() / 1000 }), 100),
+    // Nor does a published page: its viewer shows what an older control plane's would.
+    readPageShare: missing,
+    sharePage: missing,
+    stopSharingPage: missing,
     shareGame: (projectId) =>
       soon(() => {
         refuseWithoutLicense();

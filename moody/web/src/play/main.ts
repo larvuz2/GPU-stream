@@ -8,8 +8,8 @@
  * The play page a share link opens (`/play/<id>`): the shared game filling the window, for anyone,
  * with no account.
  *
- * The page reads the game once, as it loads, from the one route of the control plane that serves a
- * project's content to anyone (`GET /v1/play/{share}`, `readPlayedGame`), and writes nothing
+ * The page reads the game once, as it loads, from the route of the control plane that serves it to
+ * anyone who holds the link (`GET /v1/play/{share}`, `readPlayedGame`), and writes nothing
  * anywhere. It plays it in the same frame and through the same host as the studio's Screen
  * (`games/host.ts`), so the game plays here exactly as its maker sees it, with the same keys on a
  * desktop and the same touch controls on a phone, which the game draws itself. It carries none of

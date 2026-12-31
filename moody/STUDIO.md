@@ -741,8 +741,9 @@ dashboard opens, and on no timer (`moody/web/src/studio/ads/`).
 
 Every route takes the Supabase access token (`Authorization: Bearer`), as the
 existing routes do, except GitHub's and Discord's callbacks, which their
-redirects reach with a signed `state` instead, the play route (`GET /v1/play/{share}`),
-which anyone with a shared game's link reaches without one, and answers JSON, and the two
+redirects reach with a signed `state` instead, the play route (`GET /v1/play/{share}`)
+and the page route (`GET /v1/page/{share}`), which anyone with a shared game's or a public
+page's link reaches without one and which answer JSON, and the two
 guest routes ("Contract: a signed-out visitor's first reply"). Refusals are
 `{"detail": "..."}`, with the same text under `error` for the first pages, and
 the status that says why.
@@ -786,6 +787,26 @@ GET    /v1/play/{share}                    {name, game: GameManifest | null, web
                                            for a client past its reads of the database this minute. Writes nothing;
                                            `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy:
                                            no-referrer`. "Contract: a Three.js game" has its rules
+GET    /v1/page/{share}                    {title, url, media: [{name, kind, url, thumb_url?}]}: a public page,
+                                           exactly these keys, its HTML at `url` and the library files it shows,
+                                           signed for this reading. No credential. 404 "This page is no longer
+                                           shared." for an id not shaped as one, unknown, or ended, and for a page
+                                           whose entry or file is gone; 429 for a client past its reads of the
+                                           database this minute. Writes nothing; `Cache-Control: no-store`,
+                                           `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. "A public page"
+                                           has its rules
+GET    /v1/projects/{pid}/pages/{name}/share
+                                           {share: string | null, url: string | null}: whether a published page is
+                                           public, `url` the site's `/page/{share}`; both null while private.
+                                           `{name}` is the name its `artifact` events carry. 404 for a project that
+                                           is not the person's, and 404 "There is no such page in this project."
+                                           for a name no page was published under, or whose entry is gone
+POST   /v1/projects/{pid}/pages/{name}/share
+                                           {share, url}: makes the page public, the existing link while it is one.
+                                           Owner only, refused as GET is
+DELETE /v1/projects/{pid}/pages/{name}/share
+                                           204: the page is private and its link ends, also where it was private
+                                           already; public again makes a new id. Refused as GET is
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
 POST   /v1/projects                        {name?, discipline?, format?, github_repo?, github_branch?, guest?: {id,
                                            secret}, style?} -> {project}; with `guest`, the project starts from that
@@ -2013,11 +2034,13 @@ every step re-reads the whole session; the next turn resumes from the summary.
   laptop and a phone. An artifact is a library entry of the section Artifacts
   tagged `@` and its name (lowercase letters, digits, and hyphens; made from the title when
   none is given, with `-2`, `-3`, and so on added where an entry has that
-  tag, so leaving the name out always publishes a new artifact), marked `artifact` in its metadata, whose newest file is the
+  tag or a page that name, so leaving the name out always publishes a new artifact), marked `artifact` in its metadata, whose newest file is the
   page as `<name>.html`: `library_list` lists it, `library_read` reads it
   back, and the Library panel shows and downloads it. Publishing under a name
   given again stores the page as that entry's newest file and retitles it,
-  which is how an artifact is updated; a name given that another entry's tag
+  which is how an artifact is updated, and an entry whose tag the person changed
+  since is found by the name and keeps their tag
+  (`Sessions.named_artifact`); a name given that another entry's tag
   has is refused. A page is at most 1 MB, and `media` gives it
   library files as a card's `media` does, which it addresses as
   `moody-media://<name>`; a page that addresses a file `media` does not give
@@ -2026,7 +2049,10 @@ every step re-reads the whole session; the next turn resumes from the summary.
   WebAssembly it carries compiles there ("Contract: a Blood scene"). It may use
   the browser's Web MIDI, so a person plays it from their own keyboard or
   controller. The viewer's "Open in a new tab" opens it at the studio's address
-  with `project` and `page` parameters.
+  with `project` and `page` parameters. A page is private until its owner makes
+  it public from the viewer ("A public page"); publishing again under a public
+  page's name changes what its link shows, and the tool's answer then says so
+  with the link.
 - **The agent recommends where a decision is the person's.** A question
   (`ask_user`) may name one of its options as `recommended`, the one the agent
   would choose for the project's taste and brief, and the page marks it with a
@@ -3660,8 +3686,8 @@ names such an app; no kind's name is written in the page's code.
   anyone with the link, at `https://<site>/play/<share>`, a page on the
   site's own origin that the game frame's `frame-ancestors` already admits.
 - **Entry point: the play route (threat model).** `GET /v1/play/{share}`
-  is the one route that reads a project without a credential. Its
-  principal is anyone holding the link; it reaches exactly the project's
+  reads a project without a credential, as the page route does ("A public
+  page"). Its principal is anyone holding the link; it reaches exactly the project's
   name and newest game manifest (an Unreal project's build address), and
   whether it is made with Unreal Engine, and nothing else: no owner, ids, turns,
   library, engines, or permissions. An id not shaped as 22 URL-safe
@@ -3742,6 +3768,44 @@ names such an app; no kind's name is written in the page's code.
   for a restyle, the character untouched), a ready-made model from the shelf
   with `catalog_search` and `catalog_add` before a model with `game_prop`, rules
   with `game_script` (`references/game-scripts.md`), and tuning.
+
+## A public page
+
+A page the agent published (`artifact`) is private: only its owner opens it,
+in the viewer beside the chat. The owner makes it public from the viewer, and
+anyone with the link then opens it, signed in or not.
+
+- **Sharing.** `POST /v1/projects/{pid}/pages/{name}/share` stores 16 random
+  bytes in URL-safe base64 (22 characters, 128 bits) in `assets.page_share`
+  (migration `20270111000000_page_share.sql`), on the library entry the page is
+  kept in, and answers `{share, url}`, `url` being `https://<site>/page/<share>`.
+  The entry is the one whose folder holds the file of the project's newest
+  `artifact` event of that name, never the one tagged with it, so a renamed tag
+  keeps the link, and the next version the agent publishes under the name is
+  what the link shows. `DELETE` sets the column back to null, so an ended link never
+  works again and going public again makes a new id. Deleting the entry or the
+  project ends the link. Only the owner's own request reaches these routes: the
+  agent has no tool for them, and its `artifact` description says where the
+  button is. The log's and the library's copies of an entry never carry the
+  column.
+- **What the link shows.** What the owner's viewer shows: the newest version
+  the agent published into that entry, under the title it published it with, and
+  the library files the page itself shows. A file the person put into the entry
+  is not shown. The site runs the page in the artifact's frame, under the
+  artifact's policy.
+- **Entry point: the page route (threat model).** `GET /v1/page/{share}` takes
+  no credential. Its principal is anyone holding the link; it reaches exactly
+  the page's title, its HTML, and its media, and nothing else: no owner, ids,
+  tags, turns, or other files of the library. An id not shaped as 22 URL-safe
+  characters is refused before any lookup; one that is unknown or ended, or
+  whose entry or file is gone, is the same 404. It signs only paths under the
+  project's own `<user>/<project>/` folder, and writes nothing and starts no
+  job. A signed link shows its bucket path, which holds the owner's user id and
+  the project's id, and works for up to an hour (`SIGNED_URL_SECONDS`), also
+  after the page is made private. Its answers are kept and its reads bounded as
+  a shared game's are, the reads of both counted against one tally for each
+  client address. Making a page private, or deleting its entry, forgets the
+  kept answer in that container at once; another keeps it for up to 20 s.
 
 ## Contract: a Blood scene
 
