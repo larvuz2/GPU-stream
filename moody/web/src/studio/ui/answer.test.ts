@@ -24,7 +24,7 @@
  * A failure throws, so the run exits with an error.
  * @module
  */
-import { countdownText, spokenText, SAY_AGAIN_SECONDS } from '../decide';
+import { countdownText, picksLook, spokenText, SAY_AGAIN_SECONDS } from '../decide';
 import { describeAnswer, inputNames } from './answer';
 import { readTree } from './tree';
 
@@ -64,6 +64,11 @@ function expect(condition: boolean, message: string): asserts condition {
 function slot(id: string): Record<string, unknown> {
   return { type: 'upload', id, accept: 'audio', record: true };
 }
+
+check('a card that asks a look never counts down, whatever an old event carries', () => {
+  expect(picksLook(['stack', 'text', 'look_picker']) && picksLook(['style_picker']), 'a look or style picker asks a look');
+  expect(!picksLook(['stack', 'pick', 'field']), 'a simple question is no look');
+});
 
 check('an unlabeled input takes the heading of the section it alone fills', () => {
   const root = readTree({

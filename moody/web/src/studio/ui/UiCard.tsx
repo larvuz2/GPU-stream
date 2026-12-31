@@ -62,6 +62,7 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { isRecord } from '../../lib/narrow';
 import { Countdown, type DecideClock } from '../Countdown';
+import { picksLook } from '../decide';
 import { readPreference, writePreference } from '../hooks';
 import { asksAnything, changed, inputNames, inputsOf, missing, startState, summarize, wordsOf } from './answer';
 import type { Attaching } from '../useAttachments';
@@ -278,7 +279,8 @@ function ComponentsCard({ ui, remember, locked, live, onSubmit, draft, onUpload,
   // The card goes ahead on how it opened only where that is an answer its button would send.
   // Only a simple card, with one thing to choose besides free text, goes ahead on its own.
   const choices = [...inputs].filter(([, node]) => node.type !== 'field');
-  const ready = !frozen && button !== null && choices.length === 1 && missing(root, inputs, start) === null;
+  const ready =
+    !frozen && button !== null && choices.length === 1 && missing(root, inputs, start) === null && !picksLook(walk(root).map((node) => node.type));
   const going = summarize(root, inputs, start)
     .filter((line) => choices.some(([id]) => id === line.id))
     .map((line) => line.words)

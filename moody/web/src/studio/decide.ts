@@ -17,6 +17,8 @@
  * - A page never answers sooner than {@link LATE_SECONDS} after it first showed the question. One
  *   opened after the deadline (or just before it) counts down a fresh ten seconds, rather than
  *   answering at once for someone who has only just looked.
+ * - A look never counts down ({@link picksLook}): no card with a style or a look picker goes ahead
+ *   by itself, even where an earlier event carries `decide_seconds`.
  * - Only a simple question counts down: a question, or a card with one thing to choose besides
  *   free text. A card with more to set waits for the person.
  * - Only the newest question or card of a turn that has ended counts down, and only while nothing
@@ -48,6 +50,19 @@ export const SPOKEN_SECONDS = 3;
 
 /** What stands in the count's place once the person stopped it. */
 export const WAITING_TEXT = 'Waiting for you';
+
+/** The components a look is picked on. */
+const LOOK_TYPES: ReadonlySet<string> = new Set(['look_picker', 'style_picker']);
+
+/**
+ * Whether a card asks a look, which is the person's to pick however long they take.
+ *
+ * @param types The types of the card's components.
+ * @returns `true` where one of them is a look or style picker.
+ */
+export function picksLook(types: readonly string[]): boolean {
+  return types.some((type) => LOOK_TYPES.has(type));
+}
 
 /** The window a question counts down over: when it ends, and how long it is. */
 export interface DecideWindow {
