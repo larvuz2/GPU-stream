@@ -1,6 +1,6 @@
 ---
 name: games
-description: Start and steer a Games project by its kind (Three.js game, Unreal Engine game, World, or Game assets) once the work goes past the kind's opening card, which the first turn's state carries. Open it for every change to the Three.js game playing on the Screen, made in place, never as an artifact: the person's own character (game_character), its world and look (game_world), a ready-made model from the shelf (catalog_search, catalog_add), a model from a picture (game_prop), rules, a score, enemies, and sound (game_script), how it plays (game_set), a tool to aim and fire, animals and scenery, and playing it to check (game_play). Also changing the project's kind in place (project_kind). Unreal games and Worlds go on in the unreal skill.
+description: Start and steer a Games project by its kind (Three.js game, Unreal Engine game, World, or Game assets) once the work goes past the kind's opening card, which the first turn's state carries. Open it for every change to the Three.js game playing on the Screen, made in place, never as an artifact: the person's own character (game_model.character), its world and look (game_world), a ready-made model from the shelf (catalog.search, catalog.add), a model from a picture (game_model.prop), rules, a score, enemies, and sound (game_play.script), how it plays (game_set), a tool to aim and fire, animals and scenery, and playing it to check (game_play). Also changing the project's kind in place (project_kind). Unreal games and Worlds go on in the unreal skill.
 disciplines: games
 ---
 
@@ -57,7 +57,7 @@ with a map and an enemy; loops for what repeats; never bare: backdrop, lights), 
 decide the player's action, camera, movement, goal, danger, reward, and sound, then take the blocks
 ([references/three-js-game.md](references/three-js-game.md)). Play it once with
 `game_play`. Then grow it one small step the person can see at
-a time: better targets and scenery, a score (`game_script`), models from pictures in place of the
+a time: better targets and scenery, a score (`game_play.script`), models from pictures in place of the
 made shapes, under the same ids. Never hold the first version back for any of those.
 
 **"Full 3D", "like Unreal", "it looks flat".** Make the browser game look its best first, which is
@@ -100,13 +100,13 @@ cannot change: its character, world, look, things, models, rules, and sound all 
 
 | They ask for | The tool |
 |---|---|
-| Their character | `game_character`, below |
+| Their character | `game_model.character`, below |
 | A look, a mood, a style, things in the world, moving or removing them | `game_world` |
-| A model of a thing: a tree, a house, a car, a crate | `catalog_search`, then `catalog_add`; `game_prop` only where the shelf lacks it |
-| A 3D model of something from a picture | `game_prop` |
+| A model of a thing: a tree, a house, a car, a crate | `catalog.search`, then `catalog.add`; `game_model.prop` only where the shelf lacks it |
+| A 3D model of something from a picture | `game_model.prop` |
 | Shooting, throwing, photographing, a weapon in hand, first or third person, a goal | `game_world`'s `play` |
 | Animals, enemies, trees, rocks, buildings, a landscape | `game_world`: `animal` and `scenery` things |
-| Rules: collecting, a score, a goal, enemies, moving platforms, sound | `game_world`'s `scripts` for a new game, `game_script` after |
+| Rules: collecting, a score, a goal, enemies, moving platforms, sound | `game_world`'s `scripts` for a new game, `game_play.script` after |
 | Does it work, is it fun to aim at | `game_play` |
 | Another kind of project (Unreal, a world) | `project_kind` |
 | How it plays: speed, jump, gravity, camera | `game_set` |
@@ -120,7 +120,7 @@ Four calls, in one turn, in this order; nothing else comes between them:
    "tag": ...}`. That one call makes the entry and its section, so here no `library_upsert` comes
    before it, and never `set_library_sections`, which would replace the library's sections. Where they brought a
    picture, its entry is the reference, and `save_to` names that entry's tag instead.
-2. **The build.** `game_character` with that tag and the character's name, right after the
+2. **The build.** `game_model.character` with that tag and the character's name, right after the
    picture. This is the one result you build on without asking first: no `ask_user` comes
    between the picture and the build.
 3. **One look.** When it ends, one `engine_screenshot` with `engine_id` `browser:threejs`. Where no
@@ -198,15 +198,15 @@ creature's place under the same id.
 ### A ready-made model from the shelf
 
 The shelf holds ready-made models from open packs: buildings, trees, rocks, furniture, vehicles,
-props. Before building a model of a thing, look on the shelf with `catalog_search` and a word or
-two ("oak tree", "crate"), and where a piece fits, put it in with `catalog_add` and its id, giving
+props. Before building a model of a thing, look on the shelf with `catalog.search` and a word or
+two ("oak tree", "crate"), and where a piece fits, put it in with `catalog.add` and its id, giving
 it a place and a size where the person said one. It is in the game at once, with its picture in the
 library under Ready-made; the call answers with a picture of the game, which is the check.
 
 - **Say it is ready-made.** One line names it as a ready-made piece from its pack, never as
   something you made.
 - **Make only what the shelf lacks.** A particular thing (their cat, a car from their photo) or a
-  piece the search did not find is built with `game_prop`, below. Never build what the shelf had.
+  piece the search did not find is built with `game_model.prop`, below. Never build what the shelf had.
 - **Its size is its own.** A piece arrives at its model's size in meters, scaled evenly only when it
   would be far too large or too small; a `size` given in the call replaces it.
 
@@ -214,13 +214,13 @@ library under Ready-made; the call answers with a picture of the game, which is 
 
 Where shapes cannot make it and the shelf has nothing that fits (a statue of a cat, a particular car),
 make one picture of it (`generate_image` to the character picture's rules: one object, whole, from
-the front, plain light background) and call `game_prop` with its tag, giving it a place and a size
+the front, plain light background) and call `game_model.prop` with its tag, giving it a place and a size
 where the person said one ("next to the stairs" is beside the steps `game_world`'s description lists). The picture
-stands in the world while the model builds, as with `game_character`.
+stands in the world while the model builds, as with `game_model.character`.
 
 ### Rules, behavior, and sound
 
-`game_script` writes, replaces, or removes one script by name: plain JavaScript run in the game,
+`game_play.script` writes, replaces, or removes one script by name: plain JavaScript run in the game,
 with what it may call and worked examples in
 [references/game-scripts.md](references/game-scripts.md). Read it before the first script. Put
 what is simply there in the world with `game_world` first; a script is for what reacts or changes

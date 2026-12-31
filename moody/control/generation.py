@@ -1441,7 +1441,7 @@ def closest(fal: Generator, query: str, categories: Collection[str] | None, leav
             found = [endpoint for endpoint in fal.models(None, next(iter(categories)), SUGGESTIONS) if endpoint.status == "active"]
     except CatalogUnreachable:
         return "fal's catalog could not be searched just now"
-    return "; ".join(endpoint.named() for endpoint in found[:SUGGESTIONS]) or "none, by that search; fal_models searches by other words"
+    return "; ".join(endpoint.named() for endpoint in found[:SUGGESTIONS]) or "none, by that search; fal.search searches by other words"
 
 
 def known(fal: Generator, wanted: str, categories: Collection[str] | None) -> Endpoint:
@@ -1516,14 +1516,14 @@ def fitted(fal: Generator, wanted: str, made: str, kinds: Collection[str]) -> tu
     endpoint = known(fal, wanted, categories)
     if endpoint.category not in categories:
         raise Unfit(
-            f"{endpoint.id} is {endpoint.category}, not an endpoint that makes {MADE_NOUNS[made]}: run it with fal_run, "
+            f"{endpoint.id} is {endpoint.category}, not an endpoint that makes {MADE_NOUNS[made]}: run it with fal.run, "
             f"or make them on one of fal's closest: {closest(fal, wanted, categories, wanted)}."
         )
     schema = fal.schema(endpoint.id)
     if schema.unusable:
         raise Unfit(f"{endpoint.id} cannot run here: {schema.unusable}.")
     if schema.prompt() is None:
-        raise Unfit(f"{endpoint.id} takes no prompt: run it with fal_run, its input as fal_model lists it.")
+        raise Unfit(f"{endpoint.id} takes no prompt: run it with fal.run, its input as fal.read lists it.")
     missing = [kind for kind in kinds if schema.reference(kind) is None]
     if not missing:
         return endpoint, schema, None
@@ -1633,7 +1633,7 @@ def endpoint_input(
     """
     prompt_field = schema.prompt()
     if prompt_field is None:
-        raise Unfit(f"{schema.endpoint} takes no prompt: run it with fal_run, its input as fal_model lists it.")
+        raise Unfit(f"{schema.endpoint} takes no prompt: run it with fal.run, its input as fal.read lists it.")
     arguments: dict[str, Any] = {prompt_field.name: prompt}
     for kind, sent in urls.items():
         if not sent:
@@ -1644,7 +1644,7 @@ def endpoint_input(
         if not field.many and len(sent) > 1:
             raise Unfit(
                 f"{schema.endpoint} takes one {kind}, in {field.name}, and {len(sent)} were given: give one, or run it "
-                "with fal_run, which places files field by field."
+                "with fal.run, which places files field by field."
             )
         most = field.summary.get("max_items")
         if isinstance(most, int) and len(sent) > most:
@@ -1678,7 +1678,7 @@ def checked(schema: Schema, arguments: dict[str, Any]) -> dict[str, Any]:
     if problems:
         raise Unfit(
             f"That input does not fit {schema.endpoint}, so nothing was spent: {'; '.join(problems)}. "
-            "fal_model lists its inputs."
+            "fal.read lists its inputs."
         )
     return arguments
 

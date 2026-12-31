@@ -96,7 +96,7 @@ For a long render, the Cut Room's engine runs the same image and project folder 
 `engine_start("cutroom", "builder")`, 4 cores, about twice the workspace's speed. Start it after the
 film's files are written, since an engine sees the folder as it was when it started; run the commands
 with `engine_exec`, from the project folder's full path, the long one as a job; bring the video back
-with `engine_send` (`to_engine_id: "workspace"`); then `engine_stop` it. If the start is refused,
+with `engine_files.send` (`to_engine_id: "workspace"`); then `engines.stop` it. If the start is refused,
 say why and render here, smaller or shorter. A GPU tier does not make it faster: these films are
 drawn on the processor.
 

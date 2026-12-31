@@ -24,7 +24,7 @@ from agent import SPECS
 from definitions import skills_directory
 from media_route import STYLE_TAG, resolve
 from scripted_fal import H3_FRAME
-from test_api import PRICE_TALK, ended, events, fal_catalog, message, new_project, reply, say, studio, tool_results, use
+from test_api import unmerged, PRICE_TALK, ended, events, fal_catalog, message, new_project, reply, say, studio, tool_results, use
 from test_free import free_account
 from test_genui import checked, written_cards
 from test_takes import door, film_with_cast
@@ -45,7 +45,7 @@ DOUBLE_REFERENCE = ("Style from @style: its medium, palette, light, and texture 
 def whole_calls(text: str) -> list[tuple[str, dict[str, Any]]]:
     """Every call the page writes out in a ```text block, as its tool and its arguments, however many lines it runs over."""
     calls = []
-    for block in re.findall(r"```text\n(.*?)```", text, re.S):
+    for block in re.findall(r"```text\n(.*?)```", unmerged(text), re.S):
         for written in re.split(r"\n(?=[a-z_]+\()", block):
             if not re.match(r"[a-z_]+\(", written):
                 continue

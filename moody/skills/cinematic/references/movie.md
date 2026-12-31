@@ -239,16 +239,16 @@ shot plays there.
 
 | They say | You do |
 |---|---|
-| "Make her smile here", "slower", "change his jacket" | `shot_redo(edit="keeper", shot="c7", how="change", prompt=..., references=[...])`: the same shot, edited |
-| "Have her say this line here" | `shot_dialogue(edit="keeper", shot="c7", audio="@new-line")` with the approved recording and the timing below |
-| "Replace this scene", "something else here" | `shot_redo(..., how="new", prompt=..., references=[...])`: the shot made again from words, the cast, and the frames around it |
-| "Hold on this longer", "extend it", "start it earlier" | First `at 0:43.2`, which gives the shot's number N and its handles: within them, `extend N --tail S` (or `--head`) needs no generation. Past them, `shot_redo(..., how="extend", seconds=S, prompt=...)` |
-| "The action should flow from the shot before into the next" | `shot_redo(..., how="between", prompt=...)` |
+| "Make her smile here", "slower", "change his jacket" | `shot(action="redo", edit="keeper", shot="c7", how="change", prompt=..., references=[...])`: the same shot, edited |
+| "Have her say this line here" | `shot(action="dialogue", edit="keeper", shot="c7", audio="@new-line")` with the approved recording and the timing below |
+| "Replace this scene", "something else here" | `shot(action="redo", ..., how="new", prompt=..., references=[...])`: the shot made again from words, the cast, and the frames around it |
+| "Hold on this longer", "extend it", "start it earlier" | First `at 0:43.2`, which gives the shot's number N and its handles: within them, `extend N --tail S` (or `--head`) needs no generation. Past them, `shot(action="redo", ..., how="extend", seconds=S, prompt=...)` |
+| "The action should flow from the shot before into the next" | `shot(action="redo", ..., how="between", prompt=...)` |
 | "Tighter", "cut that", "swap these two" | The editor's own verb: `trim`, `remove`, `move` (cutroom's editing.md); no generation |
 | "Go back", "I liked the first one" | `take N K`: take 0 is the original |
 | "The music is too loud", "no effects" | `lane music --volume 0.5`, `lane effects --mute` |
 
-`shot_redo` is made on Happy Wan, from the shot's own clip and frames. It keeps the old take,
+`shot.redo` is made on Happy Wan, from the shot's own clip and frames. It keeps the old take,
 swaps the new one in at the same length (`extend` excepted),
 separates its sound, makes the glimpse, and shows it with the timeline. Where the dialogue stem
 was right, give `keep_dialogue: true`. Two different shots may be made again in one message.
@@ -260,7 +260,7 @@ for it.
 ## A new line in a shot already made
 
 Verify permission to use the recording, voice and likeness for this change.
-Use `shot_dialogue(edit="keeper", shot="c7", audio="@new-line", confirmed=true)` when one approved recording
+Use `shot(action="dialogue", edit="keeper", shot="c7", audio="@new-line", confirmed=true)` when one approved recording
 replaces the shot's dialogue. Use `at=43.2` in place of the shot id when all you have is the
 edit time. Give `offset` when the line starts later in the shot. Measure it from the shot's
 start. The full recording must fit inside the slot.
@@ -272,13 +272,13 @@ dialogue and effects to that shot using `cutroom edit keeper stems N --dialogue 
 Include `--music FILE` if a music stem was separated and should be kept. If the shot has other
 lines to keep, the approved recording must include them in their intended positions.
 
-`shot_dialogue` makes a lip-sync take, keeps the cut and picture treatments, carries the original
+`shot.dialogue` makes a lip-sync take, keeps the cut and picture treatments, carries the original
 effects and music stems through the swap, and shows the glimpse. `take N K` restores the
 prior take using the returned `previous_take` as K. Compare the dialogue in the updated glimpse
 with the approved words using the shot's edit-time range. Look at sampled frames of the mouth
 and both joins. Use playback to review delivery and sync. If the tool reports that the glimpse
 could not be shown, run `cutroom edit keeper glimpse` and preview `edits/keeper-glimpse.mp4`.
-If review confirms a sync problem, say where it happens and offer `shot_redo` with `how="new"`
+If review confirms a sync problem, say where it happens and offer `shot.redo` with `how="new"`
 and the approved line in its prompt.
 
 ## Across sessions
@@ -303,6 +303,6 @@ whether the story plays before the final is made, and the final is made from the
 references. It is made only where the person takes the offer.
 
 Assembly is seconds a take, the first glimpse well under a minute, and the full render a minute or
-so for three minutes of movie. A `shot_redo` takes the generation's minutes and seconds more. Before
+so for three minutes of movie. A `shot.redo` takes the generation's minutes and seconds more. Before
 message 5, post the beats of every take, one line a shot with its seconds and a label; the take card
 holds each shot in full.

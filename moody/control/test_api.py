@@ -87,10 +87,11 @@ from claude_agent_sdk import get_session_messages_from_store, project_key_for_di
 from claude_agent_sdk.testing import run_session_store_conformance
 from fastapi.testclient import TestClient
 
-from agent import SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, project_folder, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
+from agent import OFFERED_NAMES, SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, project_folder, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
 from agent import media_kind as preview_kind
 from agent import MADE_ITEMS, OUR_FAULT, credits_said
 from github_client import agent_branch
+import merged
 from api import body_up_to, create_app
 from controls import DIALS_BY_KEY
 from definitions import (
@@ -2699,7 +2700,7 @@ def say(words: str) -> dict[str, Any]:
 
 def use(tool: str, /, **arguments: Any) -> dict[str, Any]:
     """A call as the model makes one: of a Moody tool or one of the loop's own by Moody's name for it, else as named."""
-    name = loop_name(tool) if tool in TOOL_NAMES or tool in BUILT_INS else tool
+    name = loop_name(tool) if tool in TOOL_NAMES or tool in OFFERED_NAMES or tool in BUILT_INS else tool
     return {"type": "tool_use", "id": f"toolu_{next(CALL_IDS):04d}", "name": name, "input": arguments}
 
 
@@ -6015,7 +6016,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     assert "Kind: Film & TV" in said(requests[0])[1], "which kind the project is, is its state: it can be chosen after the project is made"
     assert "SKILL-TEXT" not in prompt, "no skill's text is in the prompt: the loop loads one when the work calls for it"
     assert all(r["system"] == requests[0]["system"] for r in requests)
-    assert requests[0]["tools"] == ["Agent", "WebSearch", "WebFetch", "Skill", "Read", *(f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit"))]
+    assert requests[0]["tools"] == ["Agent", "WebSearch", "WebFetch", "Skill", "Read", *(f"{PREFIX}{name}" for name in OFFERED_NAMES if name not in ("ads", "brand_kit"))]
     words, state = said(requests[0])
     assert words == "Make a film about Mara" and "Library sections: Characters, Environments, Props" in state
     assert "What was said in this project before" not in state, "a project's first turn has nothing before it"
@@ -6311,7 +6312,6 @@ def test_engine_call_reaches_the_command_channel_of_whichever_app_an_engine_runs
             use("engine_call", engine_id=plan["id"], method="document.export", params={"format": "step"}),
             use("engine_call", engine_id=scene["id"], method="scene.save"),
             use("engine_call", engine_id=bobs["id"], method="timeline.place"),
-            use("filmcraft", engine_id=score["id"], method="timeline.place"),
             use("engine_list"),
         ),
         reply(say("Done.")),
@@ -6324,20 +6324,18 @@ def test_engine_call_reaches_the_command_channel_of_whichever_app_an_engine_runs
         ("sb-3", "cadcraft", "document.export", {"format": "step"}),
     ], "each call went to its engine's own app, and none to the engine without a channel or to another user's"
     results = list(tool_results(model.requests[1]).values())
-    assert [r.get("is_error", False) for r in results] == [False, False, False, True, True, True, False]
+    assert [r.get("is_error", False) for r in results] == [False, False, False, True, True, False]
     assert json.loads(results[1]["content"]) == {"ok": True, "app": "soundcraft", "method": "transport.play"}
     assert "This engine has no command channel" in results[3]["content"] and "engine_exec" in results[3]["content"]
     assert "No such" in results[4]["content"]
-    assert results[5]["content"] == "That engine is not FilmCraft."
-    listed = {engine["id"]: engine["command_channel"] for engine in json.loads(results[6]["content"])}
+    listed = {engine["id"]: engine["command_channel"] for engine in json.loads(results[5]["content"])}
     assert listed == {cut["id"]: True, score["id"]: True, plan["id"]: True, scene["id"]: False}
-    assert tools_shown(client, film["id"])[:6] == [
+    assert tools_shown(client, film["id"])[:5] == [
         ("FilmCraft: timeline.place", "FilmCraft: timeline.place done", True),
         ("SoundCraft: transport.play", "SoundCraft: transport.play done", True),
         ("CADCraft: document.export", "CADCraft: document.export done", True),
         ("Blender: scene.save", results[3]["content"], False),
         ("Engine: timeline.place", results[4]["content"], False),
-        ("FilmCraft: timeline.place", "That engine is not FilmCraft.", False),
     ]
 
 
@@ -6960,7 +6958,7 @@ def test_a_file_an_engine_made_is_kept_as_an_entrys_newest_media_and_engine_impo
     assert told[0]["content"] == "There is no exports/missing.wav in the project's folder on this engine. Export or render it there first."
     assert told[1]["content"] == "exports is a folder; name the file in it to keep."
     assert told[2]["content"].startswith("exports/master.mov is 300.0 MB, over the 20.0 MB the library keeps from an engine. The file stays where it is")
-    assert "engine_send carries large files between machines" in told[2]["content"]
+    assert "engine_files.send carries large files between machines" in told[2]["content"]
     assert "outside the project's folder" in told[3]["content"]
     assert told[4]["content"] == "No library entry is tagged @nothing; give a section and a name to make it."
     assert told[5]["content"] == "save_to names an entry by its tag, or gives a section and a name for a new one."
@@ -7479,7 +7477,7 @@ def test_the_unreal_skill_is_read_for_the_disciplines_that_use_unreal():
               for discipline in ("games", "architecture", "experiences", "media")}
     assert all("unreal" in chosen[discipline] for discipline in ("games", "architecture", "experiences"))
     assert "unreal" not in chosen["media"] and "filmcraft" in chosen["media"] and "filmcraft" not in chosen["games"]
-    text = next(skill for skill in skills if skill.name == "unreal").body
+    text = unmerged(next(skill for skill in skills if skill.name == "unreal").body)
     assert all(name in text for name in ("unreal_assets", "github_save", "unreal_projects", "unreal_open", "engine_show"))
 
 
@@ -8085,7 +8083,7 @@ def test_the_agent_is_told_of_an_unreal_project_until_it_has_looked_at_it(studio
     model.script(reply(say("Shall we look?")))
     message(client, game["id"], "I cloned the game")
     state = turn_state(model.requests[-1])
-    assert path in state and "not reported yet" in state and "unreal_projects" in state
+    assert path in state and "not reported yet" in state and "unreal_project.list" in state
 
     looking = use("unreal_projects", engine_id=engine["id"])
     model.script(reply(looking), reply(say("Ember Ridge, Unreal Engine 5.9, C++.")))
@@ -8327,7 +8325,7 @@ def test_an_editor_that_takes_no_call_or_crashed_is_said_in_the_machines_words_w
         "a long call of the agent's own writes nothing to the log either, so it is let finish before a restart"
     )
     crashed = note("ended", "crashed", "The Unreal Editor crashed: Assertion failed: Fur.Num() > 0")
-    assert "Assertion failed: Fur.Num() > 0" in crashed and "unreal_open opens EmberRidge again" in crashed
+    assert "Assertion failed: Fur.Num() > 0" in crashed and "unreal_project.open opens EmberRidge again" in crashed
 
 
 def test_the_listing_at_each_turns_start_is_quick_and_an_editor_call_with_none_open_says_unreal_open_opens_one(studio, unreal_for_everyone):
@@ -8341,7 +8339,7 @@ def test_the_listing_at_each_turns_start_is_quick_and_an_editor_call_with_none_o
     message(client, game["id"], "Which level is open?")
     assert launcher.quick_reads and all(launcher.quick_reads), "the turn's own listing walks no asset"
     told = tool_results(model.requests[-1])[calling["id"]]
-    assert told["is_error"] and "unreal_open opens one" in told["content"]
+    assert told["is_error"] and "unreal_project.open opens one" in told["content"]
 
 
 def test_unreal_mcp_runs_the_editors_own_tools_on_the_machine_with_arguments_never_quoted_for_a_shell(studio, unreal_for_everyone):
@@ -9192,8 +9190,8 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     model.script(reply(say("Hello.")))
     message(client, film["id"], "Hi")
     served = model.clients[0].tools
-    assert list(served) == [f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit")], "ads only where Pipeboard's key is set, brand_kit only where treg is"
-    listing, stopping = served[f"{PREFIX}library_list"], served[f"{PREFIX}engine_stop"]
+    assert list(served) == [f"{PREFIX}{name}" for name in OFFERED_NAMES if name not in ("ads", "brand_kit")], "ads only where Pipeboard's key is set, brand_kit only where treg is"
+    listing, stopping = served[f"{PREFIX}library_list"], served[f"{PREFIX}engines"]
     assert listing["inputSchema"] == SPECS["library_list"]["input_schema"] and listing["description"] == SPECS["library_list"]["description"]
     assert listing["annotations"]["readOnlyHint"] is True and stopping["annotations"]["readOnlyHint"] is False
     assert all(tool["_meta"]["anthropic/maxResultSizeChars"] >= 100000 for tool in served.values()), "no result is put in a file the agent cannot read"
@@ -10394,7 +10392,7 @@ def test_what_needs_a_machine_is_refused_for_an_engine_in_the_browser_with_what_
     assert all(r.get("is_error") for r in results)
     for needs_a_machine in results[:5]:
         assert needs_a_machine["content"].startswith("An engine in the person's browser has no machine behind it, so no shell and no project folder")
-        assert all(tool in needs_a_machine["content"] for tool in ("engine_call", "engine_screenshot", "preview", "engine_import", "engine_send"))
+        assert all(tool in needs_a_machine["content"] for tool in ("engine_call", "engine_screenshot", "preview", "engine_import", "engine_files.send"))
     assert results[5]["content"].startswith("Nothing is sent into an engine in the person's browser") and "engine_import" in results[5]["content"]
     assert all(results[index]["content"] == "Blender has no build that runs in a browser." for index in (6, 7, 8))
     assert results[9]["content"] == "FilmCraft in the person's browser has one view; leave stream out."
@@ -10598,7 +10596,7 @@ def test_a_file_an_app_in_the_persons_browser_exported_is_kept_in_the_library_th
     assert results[missing["id"]]["content"] == "FilmCraft has no file /exports/missing.wav.", "what the page says the app cannot read is what the model is told"
     assert results[heavy["id"]]["content"].startswith(
         "/exports/whole.mov is over the 1 KB that can be read from the person's browser at once. It stays where it is in the app.")
-    assert "engine_send carries large files between machines" in results[heavy["id"]]["content"]
+    assert "engine_files.send carries large files between machines" in results[heavy["id"]]["content"]
     assert results[unnamed["id"]]["content"] == "No library entry is tagged @nothing; give a section and a name to make it."
     assert results[nameless["id"]]["content"].startswith("Name the file to keep by the path or name of a file the app holds or exported")
     assert [asked["op"] for asked in tab.requests] == ["read", "read", "read"], "a call refused for its entry or its path asks the tab nothing"
@@ -10863,12 +10861,13 @@ def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_too
     assert research.prompt.startswith("You research. RESEARCH-PROMPT") and "Your last message is your report" in research.prompt
     assert operator.description == "Drives FilmCraft for one job in a running engine." and operator.model == "inherit"
     assert operator.prompt.startswith("You operate FilmCraft (app `filmcraft`). OPERATOR-PROMPT") and operator.skills == ["filmcraft"]
-    driving = [name for name in TOOL_NAMES if name.startswith("engine_") or name == "preview"]
-    assert operator.tools == [f"{PREFIX}{name}" for name in TOOL_NAMES if name in (*driving, "filmcraft", "library_list")] + ["Read"], (
+    driving = {merged.offered(name) for name in TOOL_NAMES if name.startswith("engine_") or name == "preview"}
+    carried = driving | {merged.offered(name) for name in ("filmcraft", "library_list")}
+    assert operator.tools == [f"{PREFIX}{name}" for name in OFFERED_NAMES if name in carried] + ["Read"], (
         "the template's tools, then those the engine's skill names for its operator"
     )
     unskilled = offered["photocraft"]
-    assert unskilled.skills is None and unskilled.tools == [f"{PREFIX}{name}" for name in driving], "an engine without a skill has an operator that reads none"
+    assert unskilled.skills is None and unskilled.tools == [f"{PREFIX}{name}" for name in OFFERED_NAMES if name in driving], "an engine without a skill has an operator that reads none"
     assert unskilled.prompt.startswith("You operate PhotoCraft (app `photocraft`). OPERATOR-PROMPT"), "a definition's opening comment is not in its prompt"
     assert unskilled.description == "Drives PhotoCraft for one job in a running engine."
 
@@ -11070,7 +11069,7 @@ def test_a_step_the_person_approves_waits_for_their_answer_once_always_or_no(stu
     assert f"{PREFIX}github_pr" not in model.options[-1].allowed_tools, "the turn began before the person said always"
     message(client, film["id"], "And one more")
     assert ran(fifth)
-    assert f"{PREFIX}github_pr" in model.options[-1].allowed_tools and f"{PREFIX}github_merge" not in model.options[-1].allowed_tools
+    assert f"{PREFIX}github_pr" not in model.options[-1].allowed_tools, "a tool with an action to approve is judged call by call"
     assert "The person no longer wants to be asked before: github_pr" in said(model.requests[-1])[1]
     assert kinds(client, film["id"]).count("approval") == 3
 
@@ -11133,7 +11132,7 @@ def test_a_turn_that_would_end_with_engines_open_is_told_so_once(studio):
     message(client, film["id"], "Cut it")
     nudge = model.requests[-1]["messages"][-1]["content"]
     assert nudge.startswith("Stop hook feedback:") and f"- {engine['id']}: FilmCraft, running" in nudge
-    assert "engine_stop" in nudge and "say in one line why" in nudge
+    assert "engines.stop" in nudge and "say in one line why" in nudge
     assert len(model.requests) == 3, "the model is told once, and then the turn ends whatever it answers"
 
     stop = use("engine_stop", engine_id=engine["id"])
@@ -11517,7 +11516,7 @@ def test_the_blender_skill_is_read_in_every_project_since_every_workspace_has_bl
     references = sorted((blender.directory / "references").glob("*.md"))
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", blender.body))
     assert linked == {f"references/{path.name}" for path in references}, "every reference is one the body sends the agent to"
-    text = "\n".join([blender.body, *(path.read_text() for path in references)])
+    text = unmerged("\n".join([blender.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"`((?:engine|unreal|github|library|generate)_[a-z_]+|ask_user|update_plan|show_ui|preview)[`(]", text))
     assert {"engine_start", "engine_exec", "engine_files", "engine_send", "engine_import", "engine_show", "engine_stop", "preview"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
@@ -11552,7 +11551,7 @@ def test_the_motion_skill_is_read_beside_the_cut_room_links_every_style_and_name
     assert linked == {"references/pipeline.md", "references/styles.md", *(f"references/{style}.md" for style in styles)}
     references = sorted((motion.directory / "references").glob("*.md"))
     assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([motion.body, *(path.read_text() for path in references)])
+    text = unmerged("\n".join([motion.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|update_plan|show_ui|preview)[`(]", text))
     assert {"engine_start", "engine_exec", "engine_import", "generate_audio", "library_keep", "preview"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
@@ -11570,7 +11569,7 @@ def test_the_cinematic_skill_is_read_where_video_is_made_links_every_reference_a
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", cinematic.body))
     references = sorted((cinematic.directory / "references").glob("*.md"))
     assert linked and {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([cinematic.body, *(path.read_text() for path in references)])
+    text = unmerged("\n".join([cinematic.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace|audio_stems|shot_redo)[`(]", text))
     assert {"generate_video", "generate_image", "generate_audio", "library_keep", "engine_import", "workspace", "update_plan"} <= named
     assert {"audio_stems", "shot_redo"} <= named, "a movie's sound is separated and its shots made again by the movie tools"
@@ -11594,7 +11593,7 @@ def test_a_parable_is_a_script_form_the_video_skill_links_and_it_names_only_tool
     skills = read_skills(skills_directory())
     video = next(skill for skill in skills if skill.name == "video")
     assert "[references/parable.md](references/parable.md)" in video.body, "the video skill links it"
-    text = (video.directory / "references" / "parable.md").read_text()
+    text = unmerged((video.directory / "references" / "parable.md").read_text())
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace)[`(]", text))
     assert named <= set(TOOL_NAMES), f"the reference names tools the agent does not have: {named - set(TOOL_NAMES)}"
     for skill in ("motion", "cinematic", "cutroom", "storytelling"):
@@ -11622,7 +11621,7 @@ def test_the_walkable_worlds_skill_is_read_under_its_disciplines_links_every_ref
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", worlds.body))
     references = sorted((worlds.directory / "references").glob("*.md"))
     assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([worlds.body, *(path.read_text() for path in references)])
+    text = unmerged("\n".join([worlds.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace|artifact)[`(]", text))
     assert {"workspace", "preview", "artifact", "ask_user", "generate_image", "engine_import", "library_keep"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
@@ -11653,7 +11652,7 @@ def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", blood.body))
     references = sorted((blood.directory / "references").glob("*.md"))
     assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([blood.body, *(path.read_text() for path in references)])
+    text = unmerged("\n".join([blood.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|preview|workspace|artifact)[`(]", text))
     assert {"workspace", "preview", "artifact", "ask_user", "engine_import", "library_keep"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
@@ -11705,7 +11704,7 @@ def test_bloodshot_and_retina_are_offered_everywhere_and_opened_only_where_the_p
         for rule in (f'ONLY when the person names {name.title()} as the tool in this conversation ("use {name.title()}", "in {name.title()}"',
                      f"a film under {name}/", "they named Blood", "Never choose it or suggest it otherwise", subjects[name]):
             assert rule in skill.description, rule
-        text = skill.body
+        text = unmerged(skill.body)
         named_verbs = set(re.findall(rf"\bmoody-{name} ([a-z]+)", text))
         assert {"new", "check", "look", "render"} <= named_verbs <= commands, named_verbs - commands
         named_flags = set(re.findall(r"(?<![\w-])--[a-z]+", text))
@@ -11814,7 +11813,7 @@ def test_the_own_voice_flow_is_written_once_every_designed_video_skill_points_to
 
 def test_the_own_voice_reference_asks_first_never_recommends_it_and_names_only_tools_fields_and_a_card_that_exist():
     """The flow's key lines are there, and every tool, argument, and card it writes out is one the agent really has."""
-    text = own_voice_reference()
+    text = unmerged(own_voice_reference())
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|fal|treg|voice)_[a-z_]+|ask_user|show_ui)[`(]", text))
     assert {"ask_user", "show_ui", "voice_clone", "voice_delete", "generate_audio"} <= named
     assert named <= set(TOOL_NAMES), f"the reference names tools the agent does not have: {named - set(TOOL_NAMES)}"
@@ -11858,7 +11857,7 @@ def test_the_animated_short_skill_is_read_where_video_is_made_links_every_refere
     assert linked == {"references/sheet.md", "references/prompts.md", *(f"references/{family}.md" for family in families)}
     references = sorted((short.directory / "references").glob("*.md"))
     assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([short.body, *(path.read_text() for path in references)])
+    text = unmerged("\n".join([short.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal|video)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace)[`(]", text))
     assert {"generate_image", "generate_video", "fal_run", "video_frame", "library_keep", "workspace", "ask_user", "update_plan"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
@@ -12376,7 +12375,7 @@ def test_the_studio_skill_is_read_for_every_project_and_names_only_tools_the_age
     studio_skill = next(skill for skill in skills if skill.name == "studio")
     for discipline in CATALOG.disciplines:
         assert "studio" in [skill.name for skill in skills_for(skills, CATALOG, discipline)], discipline
-    named = set(re.findall(r"`((?:engine|unreal|github|library|generate)_[a-z_]+|ask_user|update_plan|filmcraft)[`(]", studio_skill.body))
+    named = set(re.findall(r"`((?:engine|unreal|github|library|generate)_[a-z_]+|ask_user|update_plan|filmcraft)[`(]", unmerged(studio_skill.body)))
     assert {"engine_call", "engine_files", "engine_show", "engine_exec", "engine_start", "engine_stop"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
     assert "handoff/" in studio_skill.body and studio_skill.directory == skills_directory() / "studio"
@@ -12387,6 +12386,19 @@ PRICE_TALK = r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending
 WORK_TOOLS = r"`((?:engine|library|generate|fal|media)_[a-z_]+|workspace|preview|video_frame|audio_stems)[`(]"
 
 
+def unmerged(text: str) -> str:
+    """A guide's text with each call of a merged tool written under its operation's name, to hold it to that schema.
+
+    Guides write a merged tool's action as `tool(action="a", ...)` or `tool.a`, which is read back here, so one
+    that names an action there is none of stays as it is and fails the check that reads it.
+    """
+    for tool, merge in merged.MERGED.items():
+        for action, (op, _) in merge.actions.items():
+            text = re.sub(rf'(?<![\w.]){tool}\(action="{action}"(?:,\s*)?', f"{op}(", text)
+            text = re.sub(rf"(?<![\w./-]){tool}\.{action}(?![\w/])", op, text)
+    return text
+
+
 def written_calls(text: str) -> list[tuple[str, set[str], bool]]:
     """The tool calls a skill or a subagent's prompt writes, each as its tool, the parameters it names, and whether it is whole.
 
@@ -12395,6 +12407,7 @@ def written_calls(text: str) -> list[tuple[str, set[str], bool]]:
     only the parameters the sentence is about.
     """
     calls = []
+    text = unmerged(text)
     for block in re.findall(r"```text\n(.*?)```", text, re.S):
         for line in filter(None, map(str.strip, block.splitlines())):
             call = ast.parse(line, mode="eval").body
@@ -12436,7 +12449,7 @@ def assert_cutroom_commands_exist(text: str, expected: set[str] | frozenset[str]
 def test_the_studio_skill_sends_the_agent_to_one_method_for_exact_work_on_picture_and_sound():
     studio_skill = next(skill for skill in read_skills(skills_directory()) if skill.name == "studio")
     references = {f"references/{path.name}" for path in (studio_skill.directory / "references").glob("*.md")}
-    assert set(re.findall(r"\]\((references/[a-z-]+\.md)\)", studio_skill.body)) == references, "every reference is one the body sends the agent to"
+    assert set(re.findall(r"\]\((references/[a-z-]+\.md)\)", unmerged(studio_skill.body))) == references, "every reference is one the body sends the agent to"
     assert "(references/footage.md)" in studio_skill.description, "the description says when the method is read"
     start = studio_skill.body.index("## Exact work on picture and sound")
     section = studio_skill.body[start : studio_skill.body.index("\n## ", start)]
@@ -12445,7 +12458,7 @@ def test_the_studio_skill_sends_the_agent_to_one_method_for_exact_work_on_pictur
     workspace = studio_skill.body[workspace_start : studio_skill.body.index("\n## ", workspace_start)]
     assert "](#exact-work-on-picture-and-sound)" in workspace, "the workspace's section points to the rule rather than repeating it"
     footage = (studio_skill.directory / "references" / "footage.md").read_text()
-    named = set(re.findall(WORK_TOOLS, footage))
+    named = set(re.findall(WORK_TOOLS, unmerged(footage)))
     assert {"workspace", "preview", "library_keep", "engine_import", "fal_model"} <= named <= set(TOOL_NAMES), named - set(TOOL_NAMES)
     assert_calls_fit_the_tools(footage, {"library_keep", "fal_run", "engine_import", "library_look"})
     assert_cutroom_commands_exist(footage, {"offsets", "splice", "composite", "same", "lag"})
@@ -12464,19 +12477,19 @@ def test_the_maker_holds_a_shell_the_models_and_its_own_eyes_and_reads_the_metho
         offered = {subagent.name: subagent for subagent in agent.subagents({"discipline": discipline}, skills_for(skills, CATALOG, discipline))}
         maker = offered["maker"]
         assert {"workspace", "preview", "library_look", "library_keep", "engine_import", "generate_image", "generate_video",
-                "fal_model", "fal_run", "media_edit"} <= set(maker.tools), discipline
-        assert not {"engine_start", "engine_stop", "engine_show", "ask_user", "update_plan"} & set(maker.tools), "engines and the person stay with the agent"
+                "fal", "media_edit"} <= set(maker.tools), discipline
+        assert not {"engine_start", "engines", "engine_show", "ask_user", "update_plan"} & set(maker.tools), "engines and the person stay with the agent"
         assert maker.skills == ("studio",) and maker.tier == "balanced", "it reads the method where the agent does"
     definition = next(one for one in read_agents(agents_directory()) if one.name == "maker")
     sent_to = set(re.findall(r"`(references/[a-z-]+\.md)`", definition.prompt))
     assert {"references/footage.md", "references/generation.md"} <= sent_to
     assert all((skills_directory() / "studio" / reference).is_file() for reference in sent_to), "each file it is sent to is one of the skill it reads"
-    named = set(re.findall(WORK_TOOLS, definition.prompt))
-    assert {"workspace", "preview", "library_keep", "engine_import", "media_edit"} <= named <= set(maker.tools), named - set(maker.tools)
+    named = set(re.findall(WORK_TOOLS, unmerged(definition.prompt)))
+    assert {"workspace", "preview", "library_keep", "engine_import", "media_edit"} <= named and {merged.offered(one) for one in named} <= set(maker.tools), named - set(maker.tools)
     assert_calls_fit_the_tools(definition.prompt, {"workspace", "preview", "library_keep", "engine_import", "fal_model", "fal_run"})
     assert not re.search(PRICE_TALK, definition.prompt + definition.description, re.I), "no price talk"
     prompt = " ".join(definition.prompt.split())
-    assert "`confirmed: true`" in prompt and "never through `fal_run`" in prompt, "a voice or a likeness goes through the tool that holds the person's word"
+    assert "`confirmed: true`" in prompt and "never through `fal.run`" in prompt, "a voice or a likeness goes through the tool that holds the person's word"
     assert "notes.md" in prompt and "You never approve your own work" in prompt
     assert_cutroom_commands_exist(definition.prompt)
 
@@ -12491,7 +12504,7 @@ def test_the_skills_say_the_cut_rooms_commands_run_on_the_workspace_and_when_the
     cutroom = skills["cutroom"].body
     rule = cutroom.index("## Your workspace or the Cut Room")
     assert rule < cutroom.index("## The engine") and "](#your-workspace-or-the-cut-room)" in cutroom, "the rule is stated once, and linked"
-    section = cutroom[rule : cutroom.index("\n## ", rule)]
+    section = unmerged(cutroom[rule : cutroom.index("\n## ", rule)])
     named = set(re.findall(r"`((?:engine|library)_[a-z_]+|workspace|preview)[`(]", section))
     assert {"engine_start", "engine_exec", "engine_stop", "workspace"} <= named <= set(TOOL_NAMES), named - set(TOOL_NAMES)
     assert "Your workspace or the Cut Room" in workspace, "the studio skill points to the rule rather than repeating it"
@@ -12516,7 +12529,7 @@ def test_the_video_skill_sends_the_agent_to_its_research_reference_whose_calls_a
     video = next(skill for skill in read_skills(skills_directory()) if skill.name == "video")
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", video.body))
     assert "references/radar.md" in linked, "the research reference is one the body sends the agent to"
-    radar = (video.directory / "references" / "radar.md").read_text()
+    radar = unmerged((video.directory / "references" / "radar.md").read_text())
     calls = re.findall(r"treg_call\(tool=\"[a-z0-9._-]+\",.*?\)", radar, re.DOTALL)
     assert len(calls) >= 5 and all("max_usd=" in call for call in calls), "each recipe is a treg call that bounds what it spends"
     assert {"treg_search", "treg_tool", "treg_call"} <= set(TOOL_NAMES) and "`research` subagent" in radar
@@ -12751,7 +12764,7 @@ def test_fal_models_and_fal_model_read_fals_live_catalog_with_the_tool_that_runs
     assert listed[0] == {"endpoint": TEXT_TO_IMAGE, "name": "GPT Image 2.5 Flare Text to Image", "category": "text-to-image",
                          "description": "OpenAI's default image model.", "status": "active", "tool": "generate_image"}
     assert [one["endpoint"] for one in listed[1:3]] == [EDIT, SUNBURST]
-    assert [(one["endpoint"], one["tool"]) for one in json.loads(results[three_d["id"]]["content"])["models"]] == [(TEXT_TO_3D, "fal_run")]
+    assert [(one["endpoint"], one["tool"]) for one in json.loads(results[three_d["id"]]["content"])["models"]] == [(TEXT_TO_3D, "fal.run")]
 
     read = json.loads(results[edit["id"]]["content"])
     assert (read["endpoint"], read["tool"], read["makes"]) == (EDIT, "generate_image", ["image"])
@@ -12763,7 +12776,7 @@ def test_fal_models_and_fal_model_read_fals_live_catalog_with_the_tool_that_runs
     assert inputs["image_urls"]["max_items"] == 16 and inputs["image_urls"]["required"] and inputs["num_images"]["max"] == 10
     assert read["outputs"] == {"images": "list of image files"} and "cannot_run" not in read
     read = json.loads(results[boat["id"]]["content"])
-    assert (read["tool"], read["makes"], read["generate_arguments"]) == ("fal_run", ["image", "model"], None)
+    assert (read["tool"], read["makes"], read["generate_arguments"]) == ("fal.run", ["image", "model"], None)
     read = json.loads(results[live["id"]]["content"])
     assert read["tool"] is None and "runs in real time" in read["cannot_run"]
     assert results[unknown["id"]]["is_error"] and results[unknown["id"]]["content"].startswith(
@@ -13341,7 +13354,7 @@ def test_treg_refusals_reach_the_model_as_failed_calls_and_a_deployment_without_
     poor, dear, missing = ended(client, film["id"])
     assert not poor["ok"] and "cannot pay" in poor["summary"] and "acme" not in poor["summary"]
     assert not dear["ok"] and "greater than the maximum of 25" in dear["summary"], "the tool's schema bounds the ceiling"
-    assert not missing["ok"] and "treg_search" in missing["summary"]
+    assert not missing["ok"] and "treg_tools.search" in missing["summary"]
     library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
     assert not any(a["name"] == "Nothing" for a in library), "a call that never ran makes no entry"
 
@@ -13385,7 +13398,7 @@ def test_a_treg_call_sends_files_from_the_library_and_an_engine_a_line_needs_the
 
     results = tool_results(model.requests[2])
     refused = results[clone["id"]]
-    assert refused["is_error"] and "voice_clone" in refused["content"], "a voice is cloned only by voice_clone"
+    assert refused["is_error"] and "voice.clone" in refused["content"], "a voice is cloned only by voice.clone"
     assert not any(tool == CLONE for tool, _ in treg_catalog.calls), "and the clone never reached treg"
     sent_up = json.loads(results[heard["id"]]["content"])
     assert sent_up["answer"] == {"text": "Hey everyone."}

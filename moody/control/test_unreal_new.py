@@ -192,7 +192,7 @@ def test_the_templates_card_carries_the_registry_and_a_pick_comes_back_naming_th
                          json={"text": "Racing", "ui": {"ui_id": card["ui_id"], "value": {"template": "racing"}}})
     assert locked.status_code == 202, locked.text
     words, _ = said(model.requests[-1])
-    assert 'picked the template "racing"' in words and "unreal_new" in words
+    assert 'picked the template "racing"' in words and "unreal_project.new" in words
 
 
 def test_only_one_question_or_card_waits_in_a_turn(studio, unreal_for_everyone):

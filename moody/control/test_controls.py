@@ -141,7 +141,7 @@ def test_a_tool_carries_the_operators_note_and_the_core_ones_stay_in_reach():
     assert controls.on_demand(CONFIG)
     assert controls.described("generate_video", "Makes a video.") == "Makes a video.\n\nFrom the studio: Use the fast model for drafts."
     assert {name for name in SPECS if controls.carried(name)} == (CORE_TOOLS - {"ask_user"}) | {"generate_video"}
-    assert "`ToolSearch`" in controls.guidance([], CONFIG, ["fal_run"]) and "\n- fal_run: " in controls.guidance([], CONFIG, ["fal_run"])
+    assert "`ToolSearch`" in controls.guidance([], CONFIG, ["fal"]) and "\n- fal: " in controls.guidance([], CONFIG, ["fal"])
     assert CORE_TOOLS <= set(SPECS), "every core tool is one there is"
 
 

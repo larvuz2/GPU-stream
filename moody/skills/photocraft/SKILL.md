@@ -178,7 +178,7 @@ These are rules, each with its reason. Break one only when the person asks, and 
 - Unsaved changes are kept too: PhotoCraft writes a recovery copy of each changed document
   about every minute, and an engine started later reopens it, changed and unsaved, under its
   name. What can be lost is the last minute and a half before an engine is stopped. Do not lean
-  on it: save, then `engine_stop`.
+  on it: save, then `engines.stop`.
 - Say where things are when you close a turn: the master's path, each export's path and size.
 
 ## Taste
@@ -272,13 +272,13 @@ engine that had been running for minutes never saw a PhotoCraft export, and the 
 nothing refreshes a running engine's view. So:
 
 1. Export in the sending engine. `engine_files` there shows the file and its size.
-2. **The receiving engine is already running:** `engine_send(sending_engine, path,
+2. **The receiving engine is already running:** `engine_files(action="send", sending_engine, path,
    receiving_engine)` carries the file into its folder at the same path; the answer is the file
    as that engine lists it. Send again after each new export.
 3. **The receiving engine is not running yet:** save the sending engine's work, let 15 s pass
    (a file reaches the shared folder about 5 s after it is written, a 368 MB one too, and an
    engine started 4 s after an export did not have it), then `engine_start` it and
-   `engine_files` on it for the hand-off folder. Not listed: `engine_send` it.
+   `engine_files` on it for the hand-off folder. Not listed: `engine_files.send` it.
 4. Never tell an engine to open a file its own listing does not show.
 
 "Started afterwards" in the recipes below means either: started after the export, or sent the

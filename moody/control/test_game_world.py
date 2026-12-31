@@ -34,6 +34,7 @@ from genui import catalog as ui_catalog
 from scripted_fal import PROP
 from service import BUILD_STOPPED, GAME_UNSHARED, Refused
 from test_api import (
+    unmerged,
     SITE,
     Tab,
     auth,
@@ -650,7 +651,7 @@ def test_the_play_route_signs_only_files_the_manifest_names_in_the_projects_own_
 
 
 def test_the_skill_and_every_text_the_agent_reads_say_the_game_on_the_screen_is_the_game():
-    skill = (game.HERE.parent / "skills" / "games" / "SKILL.md").read_text()
+    skill = unmerged((game.HERE.parent / "skills" / "games" / "SKILL.md").read_text())
     for held in ("game_world", "game_prop", "game_script", "references/game-scripts.md", "Share"):
         assert held in skill, held
     assert "can't change" not in skill and "has one character and one world" not in skill
@@ -944,7 +945,7 @@ def test_a_browser_game_becomes_an_unreal_one_in_place_and_keeps_what_it_holds_a
     assert client.get(f"/v1/projects/{quest['id']}/library", headers=auth("alice-token")).json()["assets"] == held
     said_of = tool_results(model.requests[1])[switch["id"]]["content"]
     assert "unreal skill" in said_of and "kept" in said_of
-    assert 'call unreal_new at once with template "third-person"' in said_of and "no card of templates" in said_of
+    assert 'call unreal_project.new at once with template "third-person"' in said_of and "no card of templates" in said_of
     assert log_of(studio, quest["id"], "library")[-1]["format"] == "Unreal Engine game"
     held_game = client.get(f"/v1/projects/{quest['id']}/game", headers=auth("alice-token")).json()
     assert held_game["game"]["world"] is not None and held_game["share"] == share, "its page still has the browser game to play"
@@ -965,7 +966,7 @@ def test_a_hunt_seen_through_the_eyes_goes_to_unreal_as_the_first_person_shooter
     switch = use("project_kind", kind="Unreal Engine game")
     model.script(reply(hunt), reply(switch), reply(say("Now in Unreal.")))
     message(client, quest["id"], "a hunting game, like full unreal")
-    assert 'call unreal_new at once with template "shooter"' in tool_results(model.requests[2])[switch["id"]]["content"]
+    assert 'call unreal_project.new at once with template "shooter"' in tool_results(model.requests[2])[switch["id"]]["content"]
 
 
 def test_a_browser_game_stays_one_where_cloud_engines_are_closed_and_a_kind_the_discipline_lacks_is_refused(studio, monkeypatch):

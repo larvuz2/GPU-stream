@@ -26,6 +26,7 @@ from agent import OUTPUT_LIMIT, SPECS
 from definitions import read_skills, skills_directory
 from media_route import GUIDE_SECONDS, resolve
 from test_cinematic_opening import PAGE, whole_calls
+from test_api import unmerged
 
 SKILLS = skills_directory()
 RADAR = SKILLS / "video" / "references" / "radar.md"
@@ -46,7 +47,7 @@ def description(name: str) -> str:
 
 def reads(text: str) -> list[dict[str, Any]]:
     """The reads of what is trending a page writes out: the treg calls of its first block that has any."""
-    blocks = (whole_calls(block) for block in re.findall(r"```text\n.*?```", text, re.S))
+    blocks = (whole_calls(block) for block in re.findall(r"```text\n.*?```", unmerged(text), re.S))
     return next([arguments for _, arguments in calls] for calls in blocks if any(tool == "treg_call" for tool, _ in calls))
 
 

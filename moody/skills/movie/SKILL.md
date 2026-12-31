@@ -281,7 +281,7 @@ go to subagents.
 The library holds the media; the project's repository holds the words. With a repository linked,
 `github_save(path, content, message)` after each locked stage. It commits to your own branch,
 never the default one: the first save tells the person the branch. When they ask for the work to be
-reviewed, `github_pr` opens a pull request; `github_merge` brings it in when they say so and its
+reviewed, `github_pr` opens a pull request; `github_pr.merge` brings it in when they say so and its
 checks passed. `github_read(path, ref: "agent")` reads what you saved, and
 `github_read(path)` the default branch, before you edit a file someone may have changed there.
 

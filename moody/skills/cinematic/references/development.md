@@ -25,12 +25,12 @@ sees it; a message that says what the next one will make.
 
 One message: the brief card, the key picture, the look card. Your first words are about their scene, never a limit.
 
-**What is trending comes first**, where the story is yours to make up and `treg_call` is among your tools: two reads in
+**What is trending comes first**, where the story is yours to make up and `treg_tools.call` is among your tools: two reads in
 one message, with `media_route` where you have not called it yet, answered within about ten seconds.
 
 ```text
-treg_call(tool="tikhub.tiktok-web-fetch-trending-searchwords", input={}, max_usd=0.005)
-treg_call(tool="anyapi.tiktok.search.videos", max_usd=0.005,
+treg_tools(action="call", tool="tikhub.tiktok-web-fetch-trending-searchwords", input={}, max_usd=0.005)
+treg_tools(action="call", tool="anyapi.tiktok.search.videos", max_usd=0.005,
           input={"query": "dog rescue", "datePosted": 7, "sortBy": 1, "max_items": 10,
                  "fields": "caption,views,shares,createdUtc,durationSeconds,url"})
 ```

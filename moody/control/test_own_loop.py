@@ -37,7 +37,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import own_loop
-from agent import TOOL_NAMES, Agent, Result, deployed_providers, plan_token, reported_unreal
+from agent import OFFERED_NAMES, Agent, Result, deployed_providers, plan_token, reported_unreal
 from api import create_app
 from definitions import operators, read_agents, read_skills
 from history import COMPACTION, PROJECT_KEY, SUMMARIZED, UNFINISHED, shaped
@@ -312,7 +312,7 @@ def test_an_answer_a_tool_a_tool_that_fails_and_one_there_is_none_of_show_the_sa
 
     # The model was offered Moody's tools by their own names, and told so nowhere as the SDK's loop names them
     first = moody.provider.asked(AGENT_PROMPT)[0]
-    assert [tool.name for tool in first.tools] == [*(name for name in TOOL_NAMES if name not in ("ads", "brand_kit")), "Skill", "Read", "Agent"]
+    assert [tool.name for tool in first.tools] == [*(name for name in OFFERED_NAMES if name not in ("ads", "brand_kit")), "Skill", "Read", "Agent"]
     assert first.server_tools == frozenset({"web_search", "web_fetch"}) and first.thinking and first.compact
     assert "mcp__moody__" not in first.system and "mcp__moody__<name>" in moody.model.requests[0]["system"][0]["text"]
     told = [answered(request) for request in moody.provider.asked(AGENT_PROMPT)[2:6]]

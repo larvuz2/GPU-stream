@@ -143,6 +143,7 @@ MODULES = (
     "turn.py",
     "tool_search.py",
     "toolbox.py",
+    "merged.py",
     "controls.py",
     "workings.py",
     "own_loop.py",

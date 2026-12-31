@@ -258,7 +258,7 @@ cutroom edit movie stems --chunk c01 --dialogue stems/p1-c01-dialogue.wav --effe
   timeline on the Screen when the glimpse or the render is shown with `preview`; `current:
   false` means the movie file is older than the edit.
 
-"Replace the scene at 0:43", by hand (the `shot_redo` tool does all of it in one call, and the
+"Replace the scene at 0:43", by hand (the `shot.redo` tool does all of it in one call, and the
 `cinematic` skill says when to use which):
 
 1. `at 0:43` prints the shot that plays there: its number, label, `seconds`, handles, takes,

@@ -444,7 +444,7 @@ and estimates the full render on the engine it ran on, which is the number to sa
   on a GPU expect that long or a little less, on the processor sometimes more.
 - **Build and glimpse on `cpu`; render final interiors and every full clip on `t4`.** It rendered
   17 to 19 times faster. To
-  change tier: save, `engine_stop`, then `engine_start("blender", "t4")` on the same project,
+  change tier: save, `engines.stop`, then `engine_start("blender", "t4")` on the same project,
   where the folder and the `.blend` wait (up in 11 to 15 s here; a GPU can take minutes to find).
   The tools render on the GPU by themselves there; `device` in their JSON says which.
 - **`cpu` engines differ**: time a full render from a glimpse on the engine you have.
@@ -483,7 +483,7 @@ and estimates the full render on the engine it ran on, which is the number to sa
 
 Files in `handoff/<from>-to-<to>/` of the project's folder; [handoff.md](references/handoff.md)
 has each recipe and what was run. A running engine does not see what another wrote after it
-started: `engine_send` the file, or start the receiver after the export, and confirm with
+started: `engine_files.send` the file, or start the receiver after the export, and confirm with
 `engine_files` on the engine that opens it.
 
 | Route | Format | Folder |

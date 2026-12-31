@@ -91,7 +91,7 @@ and keep it current: every later step reads it.
 | An effect | `generate_audio` | `kind: "sound"` | the source, the action, and the room, `seconds` as long as it is heard |
 
 **Step 3 is one message**: every still's `generate_image` and the `generate_audio` of every line,
-the score, and each effect, side by side, with `fal_model(endpoint="bytedance/seedance-2.5/image-to-video")`
+the score, and each effect, side by side, with `fal(action="read", endpoint="bytedance/seedance-2.5/image-to-video")`
 read in the same message so the clips' inputs are the ones you send. **Step 4 is one message**:
 every clip's `generate_video`. Never one after another.
 

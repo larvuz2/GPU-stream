@@ -197,7 +197,7 @@ half a minute. All of it runs on the workspace; no engine is needed.
 - **A rap's words are the model's to pronounce**: listen, and where a line comes out wrong, rewrite
   it and generate again.
 - **Separating stems does not change a voice.** A voice is never cloned from a recording that is
-  not the person's own (`voice_clone` is for their own only).
+  not the person's own (`voice.clone` is for their own only).
 
 ## Hand-offs
 

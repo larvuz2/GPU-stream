@@ -132,6 +132,7 @@ import anyio
 import jsonschema
 
 import tool_search
+import merged
 import toolbox
 from definitions import prose
 from history import UNFINISHED, History, calls_of, rendered, results, text_part, user, words
@@ -606,6 +607,10 @@ class OwnTurn(BaseTurn):
         self.tier = tier
         self.known = known
         self.specs = {spec.name: spec for spec in job.tools}
+        # What each call is judged by: the operations (`merged.py`), and the tools that are one themselves
+        self.judged = {name: spec for name, spec in self.specs.items() if name not in merged.MERGED}
+        self.judged.update({spec.name: spec for spec in job.operations})
+        self.schemas = {name: spec.input_schema for name, spec in self.judged.items()}
         # The tools on the shelf (`toolbox`), those of them loaded so far, and whether the provider holds their
         # definitions back itself, so that every request names them all and nothing is added to it later
         self.searched = [spec.name for spec in job.tools if spec.searched]
@@ -635,9 +640,9 @@ class OwnTurn(BaseTurn):
         # What the conversation loaded before is loaded again in the order it was, so its requests begin as they did
         failed = {part["id"] for message in messages for part in message["parts"] if part["type"] == "tool_result" and part["is_error"]}
         for call in (call for message in messages for call in calls_of(message)):
-            self.bring(self.main, [call["name"]])
+            self.bring(self.main, [merged.offered(call["name"])])
             if call["id"] not in failed:
-                self.bring(self.main, self.uses(call["name"], call["arguments"]))
+                self.bring(self.main, self.uses(*merged.operation(call["name"], call["arguments"])))
         self.cost = 0.0
         self.uncached_tokens = 0
         self.cache_read_tokens = 0
@@ -1173,7 +1178,7 @@ class OwnTurn(BaseTurn):
     def kind_of(self, call: ToolCallPart) -> str:
         """How a call runs beside its neighbors: `together` with others that may (`ToolSpec.together`), `agent` with other subagents, else `alone`."""
         name = call["name"]
-        spec = self.specs.get(name)
+        spec = self.judged.get(name)
         if name in (SKILL_TOOL, READ_TOOL) or (spec is not None and spec.together):
             return "together"
         return "agent" if name == SUBAGENT_TOOL else "alone"
@@ -1197,6 +1202,7 @@ class OwnTurn(BaseTurn):
         person sent a message to be read at once (`cut_in`), as the SDK's
         program ends the calls of a reply for one.
         """
+        calls = [self.resolved(call) for call in calls]
         for call in calls:
             if call["name"] == SUBAGENT_TOOL:
                 self.cards.spawned(call["id"], reply["id"])
@@ -1220,6 +1226,18 @@ class OwnTurn(BaseTurn):
                         tasks.start_soon(self.settle, actor, call, slots)
             ends = any(call["id"] in actor.ending for call in group)
         return ends
+
+    def resolved(self, call: ToolCallPart) -> ToolCallPart:
+        """A call as the operation it runs (`merged.py`), which everything that judges and shows it reads.
+
+        One that names no merged tool, or that is wrong as written, is as it
+        was; the message it came in keeps what the model wrote either way.
+        """
+        name, arguments = call["name"], call["arguments"]
+        if "raw" in call or name not in merged.MERGED or merged.problem(name, arguments, self.schemas):
+            return call
+        op, given = merged.operation(name, arguments)
+        return {**call, "name": op, "arguments": given}
 
     async def settle(self, actor: Actor, call: ToolCallPart, slots: anyio.Semaphore) -> None:
         """Run one call once the calls it builds on kept their files and one of its group's slots is free, and keep its result.
@@ -1247,9 +1265,11 @@ class OwnTurn(BaseTurn):
         if "raw" in call:
             return f"The input was not a JSON object, so the call did not run. It was: {call['raw'][:500]}"
         name = call["name"]
+        if name in merged.MERGED and (wrong := merged.problem(name, call["arguments"], self.schemas)):
+            return wrong
         validator = actor.validators.get(name)
         if validator is None:
-            schema = actor.offered[name].input_schema
+            schema = self.schemas.get(name) or actor.offered[name].input_schema
             validator = actor.validators[name] = jsonschema.validators.validator_for(
                 schema, default=jsonschema.Draft202012Validator
             )(schema)
@@ -1301,8 +1321,11 @@ class OwnTurn(BaseTurn):
         and not shown either (`BaseTurn.withheld`).
         """
         name, arguments, call_id, agent_id = call["name"], call["arguments"], call["id"], actor.agent_id
-        if name not in actor.offered and not self.bring(actor, [name]):
-            return failure(call_id, f"There is no tool {name}.")
+        tool_name = merged.offered(name)
+        if (tool_name not in actor.offered and not self.bring(actor, [tool_name])) or (
+            name in merged.OFFERED and name not in self.schemas
+        ):
+            return failure(call_id, f"There is no tool {merged.said(name)}.")
         problem = self.invalid(actor, call)
         source = None
         if name == READ_TOOL and problem is None:
@@ -1310,7 +1333,7 @@ class OwnTurn(BaseTurn):
             if source is None:
                 return failure(call_id, READ_REFUSED)
         if agent_id is None and problem is None:
-            held = await self.withheld(self.specs.get(name), arguments, actor.requests)
+            held = await self.withheld(self.judged.get(name), arguments, actor.requests)
             if held is not None:
                 return failure(call_id, held)
         tool, title, activity, expected = await self.shown(name, arguments)

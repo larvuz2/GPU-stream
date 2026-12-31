@@ -160,7 +160,7 @@ MEASURED = {
         "person closes it. Photos come in only through engine_import (JPEG, PNG; library.import fails there), and a "
         "file it does not read or a photo it already has answers opened: false after 10 seconds. Its library is the "
         "browser's own, one for every project in that browser, and nothing is stored with the project, so "
-        "engine_send has nothing to carry: an export (app.export {path}, read by its name) leaves through "
+        "engine_files.send has nothing to carry: an export (app.export {path}, read by its name) leaves through "
         "library_keep. file.backupLibrary also downloads the backup in the person's browser. Measuring a render "
         "(ui.render, the histogram) needs the cloud engine."
     ),

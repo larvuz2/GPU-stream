@@ -295,7 +295,7 @@ away:
 
 1. Let the page save the drawing in front (it does 5 seconds after the last change).
 2. Start CADCraft on a machine (`engine_start("cadcraft", "cpu")`).
-3. `engine_send(from_engine_id="browser:cadcraft", to_engine_id=<the machine's engine>)`, with
+3. `engine_files(action="send", from_engine_id="browser:cadcraft", to_engine_id=<the machine's engine>)`, with
    no path. It puts the kept drawing at `<project folder>/browser/cadcraft/<name>.dxf` and says
    so. Other drawings open in the tab were never kept and do not travel.
 4. `engine.execute` `open {"path": "browser/cadcraft/<name>.dxf"}` there, `saveas` it as the
@@ -312,7 +312,7 @@ library: `export` it as DXF, `library_keep` it, and `engine_import` it into the 
   took 129 calls and 38 s. In the person's browser no machine runs.
 - Blender for the hand-off is another engine: start it when you have the export, stop it when
   the model or render is saved.
-- Stop engines you no longer need with `engine_stop(engine_id)`. Stopping saves the drawings
+- Stop engines you no longer need with `engines(action="stop", engine_id)`. Stopping saves the drawings
   with unsaved changes; still `app.save` yourself first, so you know what was saved.
 
 ## Saving the work

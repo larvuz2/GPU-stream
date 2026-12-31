@@ -317,7 +317,7 @@ SPENDING_WORDS = (
 )
 # Why a voice is not made from recordings by a plain call to its service
 CLONING_ELSEWHERE = (
-    "A voice is made from recordings only with the agent's voice_clone, which holds them to the person's own voice."
+    "A voice is made from recordings only with the agent's voice.clone, which holds them to the person's own voice."
 )
 # What the agent is told of a call refused at a balance of nothing, and of one that needs a plan or credits added to
 # the account, which it does not have: the page shows the person the notice and the way on (`agent.Agent.run_tool`),

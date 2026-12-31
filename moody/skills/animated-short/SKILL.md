@@ -57,7 +57,7 @@ asks:
   [first-seconds.md](../video/references/first-seconds.md), "The payoff comes at once").
 - **The hook comes from what people are watching now**, where what happens is yours to make up:
   before the look card, in the same message as `media_route` where you call it, make the two
-  `treg_call` reads written out in the `video` skill's [radar.md](../video/references/radar.md),
+  `treg_tools.call` reads written out in the `video` skill's [radar.md](../video/references/radar.md),
   "What is trending now, for a hook". Take the situation, the question, or the feeling, give it to
   your own character, and say in a line the hook and what you read. Where the `video` skill's
   opening made the reads, use them; do not make them again.

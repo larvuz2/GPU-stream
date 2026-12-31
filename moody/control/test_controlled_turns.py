@@ -220,7 +220,7 @@ def test_with_tools_on_demand_the_agent_starts_with_the_core_ones_and_a_found_on
     )
     message(moody.client, film, "Make Mara say this line")
     first, second, third = moody.provider.requests[-3:]
-    assert set(offered(first)) == CORE_TOOLS | toolbox.FILM | {"engine_list", "Skill", "Read", "Agent", "ToolSearch"}
+    assert set(offered(first)) == CORE_TOOLS | toolbox.FILM | {"engines", "Skill", "Read", "Agent", "ToolSearch"}
     assert "\n- media_edit: " in first.system and "\n- generate_video: " not in first.system and "\n- ads:" not in first.system
     assert offered(second)[: len(first.tools)] == offered(first), "what is found goes after, so a request begins as the last did"
     assert "media_edit" in offered(second)

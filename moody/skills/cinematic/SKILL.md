@@ -328,7 +328,7 @@ c7]` means that shot at that time by "this", "here", and "that shot". Do it with
 
 - **A trim, a cut, a new order, or more of a shot within its handles** is the editor's own verb
   (`trim`, `remove`, `move`, `extend`): no generation.
-- **`shot_redo`** sends only that shot and its frames to Happy Wan, keeps the old take, and shows
+- **`shot.redo`** sends only that shot and its frames to Happy Wan, keeps the old take, and shows
   the glimpse with the timeline: `how: "change"` for the shot changed ("make her smile here"),
   `"new"` for another shot in its place, `"extend"` for longer than its handles, `"between"` for
   action that runs from the shot before into the next.

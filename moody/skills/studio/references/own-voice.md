@@ -151,18 +151,18 @@ No `recommended` on it, so it waits for them.
 
 A voice is made only on the person's own word: they picked "Use your own voice", sent the
 recordings, said yes to "Is this your voice?", or asked for it. A question that would make or
-make again a voice of theirs never carries a `recommended`, and `voice_clone` refuses after an
+make again a voice of theirs never carries a `recommended`, and `voice.clone` refuses after an
 answer the page could have sent by itself. A voice they deleted is not made again unless they
 ask for it.
 
-One `voice_clone` call, with a name for the voice (their first name if you know it, else "My
+One `voice.clone` call, with a name for the voice (their first name if you know it, else "My
 voice") and the recordings in reading order. For the card's recordings, the `tag` each filled
 slot answered, as it answered it (a slot recorded again answers its newest, such as
 `@para-1-2`), and all three paragraphs exactly as shown, in the card's order, whichever slots
 were filled:
 
 ```text
-voice_clone(name="Ana", samples=["@para-1", "@para-2", "@para-3"],
+voice(action="clone", name="Ana", samples=["@para-1", "@para-2", "@para-3"],
             script=["<paragraph 1>", "<paragraph 2>", "<paragraph 3>"])
 ```
 
@@ -170,7 +170,7 @@ For a recording that is not the script, leave `script` out and give `confirmed=t
 yes:
 
 ```text
-voice_clone(name="Ana", samples=["https://drive.example.com/memo-0412"], confirmed=true)
+voice(action="clone", name="Ana", samples=["https://drive.example.com/memo-0412"], confirmed=true)
 ```
 
 Its answer gives the voice's tag (`voice`) and name. A paragraph its `script_check` says does not
@@ -220,7 +220,7 @@ for that video; theirs stays for the next.
 
 ## Deleting it
 
-"Delete my voice" (or any plain words for it) is done, not asked about: `voice_delete(voice="Ana")`
+"Delete my voice" (or any plain words for it) is done, not asked about: `voice(action="delete", voice="Ana")`
 removes the voice, its cleaned recordings, and its library entry. Say it is gone in a line. Its
 answer names the recordings they made (`recordings_kept`): say they stay in the library, where
 they can delete them too. Deleting the voice's entry in the library deletes the voice the same
@@ -230,5 +230,5 @@ way. The next video with a narrator asks the question again.
 
 Where making or speaking in the voice is not available now, say so in one sentence ("Your voice
 can't be made right now, so a calm, warm voice narrates this one.") and narrate with the stock
-voice they picked or the one you recommended. Never another provider, and never `fal_run` or a
-`treg_call` of your own to make a voice.
+voice they picked or the one you recommended. Never another provider, and never `fal.run` or a
+`treg_tools.call` of your own to make a voice.

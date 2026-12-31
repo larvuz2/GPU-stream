@@ -285,7 +285,7 @@ def test_references_run_on_the_sibling_that_takes_them_and_an_endpoint_that_cann
         ("openai/gpt-2.5", "image", f"fal has no endpoint openai/gpt-2.5. Its closest: {TEXT_TO_IMAGE} (GPT Image 2.5 Flare Text to Image, text-to-image); {EDIT}"),
         ("GPT-2.5", "image", "'GPT-2.5' is not a fal endpoint id"),
         (RETIRED, "image", f"{RETIRED} is deprecated on fal and does not run"),
-        (TEXT_TO_3D, "image", f"{TEXT_TO_3D} is text-to-3d, not an endpoint that makes images: run it with fal_run"),
+        (TEXT_TO_3D, "image", f"{TEXT_TO_3D} is text-to-3d, not an endpoint that makes images: run it with fal.run"),
         (VIDEO, "video", None),
     ):
         if said is None:

@@ -92,8 +92,8 @@ unsaved changes, ask. Nothing else in making music waits for a question.
   or "like a studio session", or will change it one part at a time.
 - **Some models may not write music as notes, MIDI, or code.** Where you may not, describe the same
   plan to `generate_audio` ([scoring.md](references/scoring.md), "Described instead of written") and
-  deliver that. Parts wanted from a recording are split by a stem model (`fal_models`, category
-  `audio-to-audio`) with `fal_run`.
+  deliver that. Parts wanted from a recording are split by a stem model (`fal.search`, category
+  `audio-to-audio`) with `fal.run`.
 - **SoundCraft plays no recorded instrument by itself**: its three built-in ones are a drum synth,
   a subtractive synth, and a one-sample sampler. A piano, strings, or a voice arrives there as
   audio, which `cutroom score` makes and lays into the session for you. Empty tracks with effects
@@ -321,9 +321,9 @@ What was checked with a SoundCraft and a FilmCraft engine on one project:
 - **Two running engines do not see each other's new files.** A file written in one did not
   appear in the other after a minute, in either direction, and the folder cannot be refreshed
   under a running application.
-- **So a file goes to a running engine with `engine_send`.** Bounce and save in SoundCraft,
+- **So a file goes to a running engine with `engine_files.send`.** Bounce and save in SoundCraft,
   confirm with `engine_files(soundcraft_engine)`, then
-  `engine_send(soundcraft_engine, path, other_engine)`: its answer is the file as the other
+  `engine_files(action="send", soundcraft_engine, path, other_engine)`: its answer is the file as the other
   engine lists it. A FilmCraft engine that had been running since before the bounce imported
   an 11 MB WAV sent this way (`file.import`), the send taking 2 seconds. An engine you start
   after the bounce needs no send; confirm with `engine_files(other_engine, path)` before
@@ -335,14 +335,14 @@ What was checked with a SoundCraft and a FilmCraft engine on one project:
 **From a film to you.** You need the cut with its dialogue as one movie file in the project
 folder (FilmCraft's `file.exportMedia`, H.264 or ProRes; from the Cut Room, the edit's render,
 `edits/<name>.mp4`), its frame rate, and the times that matter (scene starts, hits) from the
-shot list or the edit. Start SoundCraft after the export is written, or `engine_send` the
+shot list or the edit. Start SoundCraft after the export is written, or `engine_files.send` the
 export to a SoundCraft that is already running. Import with `file.import_video`, match the
 frame rate, mark the hits. Details: mixing.md, "To picture".
 
 **From you to the film.** Into `score/` (or `sfx/`): each cue's mix and stems as 48 kHz 24-bit
 WAV starting at a stated time, not normalized, and `score/cues.md` with one line per cue: file,
 start in the film (seconds and timecode), length, tempo, what it is. Save the same list with
-`github_save`. Then the film's engine (sent the `score/` folder with `engine_send` if it is
+`github_save`. Then the film's engine (sent the `score/` folder with `engine_files.send` if it is
 running, or started after) imports and places them at those starts. FilmCraft makes the
 final mix and the film's loudness. A Cut Room edit lays each cue as a sound at its start
 (`cutroom edit NAME sound FILE --as music --offset S`, the `cutroom` skill), and its render
@@ -385,7 +385,7 @@ visualizer video is FilmCraft's, with your master as its audio.
 
 ## Time
 
-- A SoundCraft engine on `cpu` runs until it is stopped, whether or not anything plays. Stop it (`engine_stop`, after `session.save`) when the person is done listening and
+- A SoundCraft engine on `cpu` runs until it is stopped, whether or not anything plays. Stop it (`engines.stop`, after `session.save`) when the person is done listening and
   you are done working; it also stops by itself when unused.
 - Commands answer in about a quarter of a second each. Writing a part is one call per note, so
   an 8-bar arrangement of 170 notes is under a minute of calls; write a pattern once and repeat

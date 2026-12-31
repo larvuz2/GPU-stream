@@ -47,7 +47,7 @@ a website), so it gives before it asks:
   style's guide says how its first beat does it.
 - **The hook comes from what people are watching now**, where the subject or the angle is yours to
   choose: before the script, in the same message as `media_route` where you call it, make the two
-  `treg_call` reads written out in the `video` skill's [radar.md](../video/references/radar.md),
+  `treg_tools.call` reads written out in the `video` skill's [radar.md](../video/references/radar.md),
   "What is trending now, for a hook". Take the question people are asking or the format they watch,
   answer it with your subject, and say in a line the hook and what you read. Where the `video`
   skill's opening made the reads, use them; do not make them again.

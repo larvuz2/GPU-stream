@@ -252,6 +252,7 @@ from looking import RESULT_PICTURE_BYTES
 from models import CLAUDE_SDK, Model
 from provider_anthropic import WEB_SEARCH_USD
 from providers import Usage, priced
+import merged
 import toolbox
 from turn import (
     ACT_NOTE,
@@ -717,6 +718,10 @@ class TurnLoop(BaseTurn):
         )
         self.brief = brief
         self.specs = {spec.name: spec for spec in brief.tools}
+        # What each call is judged by: the operations (`merged.py`), and the tools that are one themselves
+        self.judged = {name: spec for name, spec in self.specs.items() if name not in merged.MERGED}
+        self.judged.update({spec.name: spec for spec in brief.operations})
+        self.schemas = {name: spec.input_schema for name, spec in self.judged.items()}
         self.settings = settings
         self.calls: dict[str, Call] = {}
         # Calls of Moody's tools the loop announced (its hook before a tool runs), by tool and input, for the
@@ -781,7 +786,10 @@ class TurnLoop(BaseTurn):
         return ClaudeAgentOptions(
             tools=[SUBAGENT_TOOL, *kept],
             allowed_tools=[
-                *(loop_name(name) for name in brief.unasked),
+                # A tool with an action that asks is asked about at each call, and `permit` lets the others run
+                *(loop_name(tool.name) for tool in brief.tools if all(
+                    op in brief.unasked for op in [op for op in self.judged if merged.offered(op) == tool.name] or [tool.name]
+                )),
                 BUILT_INS["web_search"].name,
                 BUILT_INS["web_fetch"].name,
                 *found,
@@ -1334,14 +1342,15 @@ class TurnLoop(BaseTurn):
         refusal with the results of the calls beside it, which may be waiting
         for this one.
         """
-        name = moody_name(block.name)
-        spec = self.specs.get(name or "")
+        name = moody_name(block.name) or ""
+        op, given = merged.operation(name, block.input)
+        spec = self.judged.get(op) or self.specs.get(name)
         if spec is None or message_id is None:
             return
-        self.link(message_id, agent_id, block.id, spec.name, block.input)
+        self.link(message_id, agent_id, block.id, spec.name, given)
         if block.id in self.links and self.links[block.id].keeps:
             try:
-                jsonschema.validate(block.input, spec.input_schema)
+                jsonschema.validate(given, spec.input_schema)
             except jsonschema.ValidationError:
                 self.link_over(block.id, False)
 
@@ -1398,7 +1407,8 @@ class TurnLoop(BaseTurn):
         only then has its `tool_start`; one that cannot run any more is
         answered with why and never shown (`BaseTurn.built_on`).
         """
-        waiting = self.announced.get((name, json.dumps(arguments, sort_keys=True)))
+        op, given = merged.operation(name, arguments)
+        waiting = self.announced.get((op, json.dumps(given, sort_keys=True)))
         call = waiting.popleft() if waiting else Call(f"call_{uuid.uuid4().hex[:24]}")
         kept = False
         try:
@@ -1494,8 +1504,14 @@ class TurnLoop(BaseTurn):
             given.get("tool_input") or {},
             given.get("agent_id"),
         )
-        tool = moody_name(name)
-        spec = self.specs.get(tool or "") if agent_id is None else None
+        # A merged tool's call is judged and shown as its operation; a field its operation does not take, or lacks, is
+        # refused where it is asked about or runs (`Host.approved`, `Host.run_tool`)
+        tool, wrong = moody_name(name), None
+        if tool in merged.MERGED:
+            asked, (tool, arguments) = tool, merged.operation(tool, arguments)
+            if tool not in self.schemas:
+                wrong = merged.problem(asked, given.get("tool_input") or {}, self.schemas)
+        spec = self.judged.get(tool or "") if agent_id is None else None
         ends = spec is not None and spec.ends(arguments)
         if agent_id is None and (self.unanswered or ends):
             if call_id is not None:
@@ -1506,7 +1522,11 @@ class TurnLoop(BaseTurn):
                 return self.refusal(owed)
         if name == SUBAGENT_TOOL:
             return {}
-        if tool is None or (tool not in BUILT_INS and tool not in self.activities):
+        if wrong:
+            return self.refusal(wrong)
+        if tool is None or (tool not in BUILT_INS and (tool not in self.activities or (
+            tool in merged.OFFERED and tool not in self.schemas
+        ))):
             return self.refusal(f"There is no tool {name}.")
         workspace = self.brief.workspace
         if tool == "read" and not inside(
@@ -1655,6 +1675,7 @@ class TurnLoop(BaseTurn):
             return PermissionResultDeny(
                 message=f"{name} is not something this agent can do."
             )
+        # `approved` turns a merged tool's call into its operation itself, and the call runs as it was written
         allowed, told = await anyio.to_thread.run_sync(
             self.host.approved, self.turn, tool, arguments, context.agent_id
         )

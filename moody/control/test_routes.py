@@ -17,7 +17,7 @@ from definitions import (
     ROUTES_REFERENCE, ROUTES_SKILL, deployed_skills, opening_card, routes_card, skills_directory,
 )
 import test_api as api
-from test_api import CATALOG
+from test_api import unmerged, CATALOG
 from test_loop import AGENT, PREFIX, message, new_project, reply, say, studio
 from test_own_loop import moody
 
@@ -59,7 +59,7 @@ def test_every_tool_skill_reference_command_and_model_the_card_names_is_in_the_t
         elif name.startswith("."):
             continue
         else:
-            assert name in SPECS or name in SKILLS, name
+            assert unmerged(name) in SPECS or name in SKILLS, name
     whole = REFERENCE.read_text()
     for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", whole):
         assert (REFERENCE.parent / link).is_file(), link

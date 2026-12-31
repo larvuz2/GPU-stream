@@ -410,12 +410,12 @@ def test_the_tools_are_offered_only_where_memory_is_on_and_never_to_a_subagent(e
     here = new_project(env.client)
     assert ACROSS <= MEMORY_TOOLS and all(SPECS[name]["main_only"] for name in ACROSS)
     turn(env, here, use("sessions_list"))
-    assert ACROSS <= offered(env)
+    assert "sessions" in offered(env)
     for off in (("/v1/memory/settings", {"on": False}, "put"), (f"/v1/projects/{here['id']}", {"memory": False}, "patch")):
         path, body, method = off
         assert getattr(env.client, method)(path, headers=auth("alice-token"), json=body).status_code == 200
         (refused,) = turn(env, here, use("sessions_list"))
-        assert refused.startswith("ERROR: ") and not ACROSS & offered(env)
+        assert refused.startswith("ERROR: ") and not (ACROSS | {"sessions"}) & offered(env)
         assert getattr(env.client, method)(path, headers=auth("alice-token"), json={key: True for key in body}).status_code == 200
 
 

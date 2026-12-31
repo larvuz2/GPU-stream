@@ -224,7 +224,7 @@ a machine only for what the tab cannot do, and say why before you do.
 
 1. `file.save` in the browser engine.
 2. Start FilmCraft on a machine (`engine_start("filmcraft", tier)`).
-3. `engine_send(from_engine_id="browser:filmcraft", to_engine_id=<the machine's engine>)`, with
+3. `engine_files(action="send", from_engine_id="browser:filmcraft", to_engine_id=<the machine's engine>)`, with
    no path. It puts the saved project and the library media it uses in
    `<project folder>/browser/filmcraft/`, the media under `files/`, and answers with each path
    and with any media the library no longer has.
@@ -244,7 +244,7 @@ in the project folder.
 A machine runs every minute until it is stopped, on its tier; your instructions list the tiers.
 Say about how long the work takes before you start it. In the person's browser no machine runs.
 
-- Start the engine when there is something to cut, and stop it (`engine_stop(engine_id)`, after
+- Start the engine when there is something to cut, and stop it (`engines(action="stop", engine_id)`, after
   `file.save`) when the person goes away to decide or the stage's work is done. A new engine
   opens on the same project folder.
 - A retake or a missing shot is generated without the editor. When that wait is long, save,

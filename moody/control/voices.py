@@ -503,7 +503,7 @@ def clone(
         raise Refused(400, NEEDS_CONSENT)
     user_id = turn.project["user_id"]
     if any(str(row["name"]).casefold() == name.casefold() for row in account_voices(agent, user_id)):
-        raise Refused(400, f"This account already has a voice named {name}: use it, or delete it with voice_delete first.")
+        raise Refused(400, f"This account already has a voice named {name}: use it, or delete it with voice.delete first.")
     if agent.sessions.relay_connectors().get(CONNECTOR) is None:
         raise Refused(503, NOT_MADE)
     sources, labels, tags = sources_of(agent, turn, samples)

@@ -79,9 +79,9 @@ WORKFLOWS = {
     "speech": "Speak only the displayed words in the authorized voice.",
     "sound": "Make a sound effect.",
     "music": "Make a score or song.",
-    "mesh": "Use fal_models for a mesh with the required format and views, then fal_model and fal_run.",
+    "mesh": "Use fal.search for a mesh with the required format and views, then fal.read and fal.run.",
     "edit": "Use Cut Room for a local change. For a specialized transformation preflight media_edit.",
-    "dialogue": "Replace one line in a timeline shot using an approved audio tag and shot_dialogue.",
+    "dialogue": "Replace one line in a timeline shot using an approved audio tag and shot.dialogue.",
     "variants": "Keep one approved body and build only the requested hooks with cutroom variants.",
     "commercial": ("Resolve the product, approved claims, presenter, and placement. Show the key picture with the look "
                    "card, lock the story, that picture, and the faces on one card, then make the references, the "
@@ -468,7 +468,7 @@ def resolve(
         return choose("local_edit", "workspace", skill="cutroom")
     if set(media) & {"mask", "sketch", "source_video", "source_audio", "soundtrack", "dialogue_audio"}:
         return choose("field_binding", "fal_model" if model and is_endpoint(model) else "fal_models",
-                      check="Inspect required fields. Use fal_run with explicit media fields, or edit the existing timeline.")
+                      check="Inspect required fields. Use fal.run with explicit media fields, or edit the existing timeline.")
     if intent in AUDIO_MODELS and bound:
         return choose("field_binding", "fal_model" if model and is_endpoint(model) else "fal_models",
                       check="Use explicit fields for audio conditioning. Check rights and voice consent.")

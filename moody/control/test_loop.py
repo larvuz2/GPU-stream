@@ -70,7 +70,7 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import SPECS, TOOL_NAMES, Agent
+from agent import OFFERED_NAMES, SPECS, TOOL_NAMES, Agent
 from api import create_app
 from controls import CORE_TOOLS, DIALS_BY_KEY
 from definitions import (
@@ -386,7 +386,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
 
     first, second = model.asked(AGENT)
     offered = [tool["name"] for tool in first["tools"]]
-    assert offered == [*KEPT, *sorted(f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit"))], (
+    assert offered == [*KEPT, *sorted(f"{PREFIX}{name}" for name in OFFERED_NAMES if name not in ("ads", "brand_kit"))], (
         "Moody's tools but those the deployment is not configured for, and of the program's own only these"
     )
     assert not {"Bash", "Write", "Edit", "Glob", "Grep", "NotebookEdit"} & set(offered)
@@ -677,9 +677,9 @@ def test_a_deploy_that_changes_the_prompt_or_a_tool_reaches_the_next_turn_of_a_s
         "description",
         SPECS["update_plan"]["description"] + " DEPLOYED-DESCRIPTION",
     )
-    schema = SPECS["engine_stop"]["input_schema"]
+    schema = SPECS["engine_start"]["input_schema"]
     monkeypatch.setitem(
-        SPECS["engine_stop"],
+        SPECS["engine_start"],
         "input_schema",
         {
             **schema,
@@ -695,7 +695,7 @@ def test_a_deploy_that_changes_the_prompt_or_a_tool_reaches_the_next_turn_of_a_s
         "the prompt is the one the code that runs the turn builds"
     )
     assert "DEPLOYED-DESCRIPTION" in tools[plan]["description"]
-    assert "deployed" in tools[f"{PREFIX}engine_stop"]["input_schema"]["properties"]
+    assert "deployed" in tools[f"{PREFIX}engine_start"]["input_schema"]["properties"]
     assert (
         "DEPLOYED-DESCRIPTION"
         not in {tool["name"]: tool for tool in before["tools"]}[plan]["description"]
@@ -1283,7 +1283,7 @@ def test_a_turn_that_would_end_with_an_engine_open_is_told_so_once_by_the_real_h
     client, model = studio.client, studio.model
     film = new_project(client)
     engine = start_engine(studio, film["id"])
-    stop = use("engine_stop", engine_id=engine["id"])
+    stop = use("engines", action="stop", engine_id=engine["id"])
     model.script(
         AGENT,
         reply(say("The cut is done.")),
@@ -1296,7 +1296,7 @@ def test_a_turn_that_would_end_with_an_engine_open_is_told_so_once_by_the_real_h
         asked[1]
     )
     assert (
-        "engine_stop" in spoken(asked[1])
+        "engines.stop" in spoken(asked[1])
         and "- " + engine["id"] not in spoken(asked[0]).split("</project_state>")[-1]
     )
     assert studio.launcher.stopped == ["sb-1"]

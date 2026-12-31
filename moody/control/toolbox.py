@@ -40,6 +40,7 @@ import json
 from typing import Any, Awaitable, Callable, Collection, Iterable, Mapping, Protocol, Sequence
 
 from media_route import PRODUCTIONS
+from merged import offered
 
 # What every project starts with: talking, asking, showing a card, a first picture, the workspace, the
 # library, and the plan
@@ -173,74 +174,54 @@ PLANNING = ("treg_call", "show_ui")
 # What each tool does, in the few words the shelf lists it with, in the order it lists them
 LINES: Mapping[str, str] = {
     "generate_audio": "make music, a voice, or a sound effect",
-    "voice_clone": "clone a voice from a recording",
-    "voice_delete": "delete a cloned voice",
+    "voice": "clone or delete the person's voice",
     "audio_stems": "split a recording into stems",
     "generate_video": "make a video clip",
     "show_take": "show a video's take to approve",
     "finish_draft": "finish an approved draft video",
     "media_route": "choose the model for a picture or video",
     "media_edit": "edit, upscale, or lip-sync media",
-    "shot_redo": "redo one shot of a video",
-    "shot_dialogue": "change the lines of one shot",
+    "shot": "redo a shot of a video, or its lines",
     "video_frame": "take a frame from a video",
     "scene_look": "fix a film's light and colors",
     "video_styles": "styles for videos drawn in code",
     "cinematic_guide": "shot and camera craft",
-    "filmcraft": "edit a timeline in FilmCraft",
-    "shader_check": "check a GLSL shader and run it live",
-    "shader_render": "render a shader to a still or a clip",
+    "shader": "check, run, and render GLSL shaders",
     "generate_image": "make or edit a picture",
     "media_feedback": "record what the person thought of a result",
-    "fal_models": "search fal's models",
-    "fal_model": "one fal model's inputs",
-    "fal_run": "run any fal model",
+    "fal": "search and run fal's models",
     "brand_kit": "the project's brand kit",
     "engine_start": "start an app: Blender, FilmCraft, Unreal, and more",
-    "engine_list": "apps running now",
-    "engine_stop": "stop an app",
+    "engines": "apps running now, and stopping one",
     "engine_screenshot": "see an app's screen",
     "engine_exec": "run a command on an app's machine",
     "engine_show": "show an app's view to the person",
     "engine_import": "copy library files to an app's folder",
     "engine_call": "call an app's own commands",
-    "engine_files": "list an app's files",
-    "engine_send": "write a file to an app's folder",
+    "engine_files": "list an app's files and copy them between apps",
     "library_keep": "keep an app's file in the library",
-    "game_script": "write and play a Three.js game",
-    "game_character": "make a game character",
+    "game_model": "make a game character or prop",
     "game_set": "make a game's set",
     "game_world": "build a game's 3D world",
-    "game_prop": "make a game prop",
-    "game_play": "play the game and see what happened",
+    "game_play": "play the game, and write its scripts",
     "project_kind": "change the project's kind, like to Unreal",
-    "catalog_search": "search ready 3D models",
-    "catalog_add": "add a ready 3D model to the library",
-    "unreal_projects": "Unreal projects there are",
-    "unreal_open": "open an Unreal project",
-    "unreal_new": "start a new Unreal game",
+    "catalog": "ready 3D models to search and add",
+    "unreal_project": "new, open, list, and read Unreal projects",
     "unreal_templates": "show the templates, when asked to see them",
-    "unreal_editor": "start or stop the Unreal editor",
+    "unreal_editor": "open or close the Unreal editor, or picture the game",
     "unreal_mcp": "drive the Unreal editor",
-    "unreal_assets": "find Unreal assets",
-    "unreal_preview": "play an Unreal game in the browser",
     "unreal_publish": "publish an Unreal game",
     "artifact": "publish a page or app beside the chat",
     "preview": "show work in progress",
     "github_save": "commit and push to GitHub",
-    "github_pr": "open a pull request",
-    "github_checks": "a pull request's checks",
-    "github_merge": "merge a pull request",
+    "github_pr": "open, check, and merge a pull request",
     "github_read": "read a GitHub repository",
     "github_import": "bring a repository into the project",
     "social_post": "publish a social post",
     "schedule": "work later or on a rhythm, by itself",
     "ads": "plan, launch, and read ad campaigns",
-    "connectors": "the accounts the person connected",
-    "connector_call": "use a connected account",
-    "treg_search": "search outside data and tools",
-    "treg_tool": "one outside tool's inputs",
-    "treg_call": "run an outside tool",
+    "connectors": "the connected accounts, and using one",
+    "treg_tools": "outside data and tools",
     "http_request": "call a web address",
     "credits": "the person's balance",
     "library_read": "read a library document",
@@ -252,14 +233,9 @@ LINES: Mapping[str, str] = {
     "ask_user": "ask the person",
     "show_ui": "show a card",
     "update_plan": "show the plan",
-    "memory_save": "remember something about the person",
-    "memory_forget": "forget a memory",
-    "memory_list": "what is remembered",
+    "memory": "remember or forget things about the person",
     "skill_save": "save a skill of the person's",
-    "sessions_list": "the person's other projects",
-    "session_read": "read another project's conversation",
-    "session_look": "look at another project's media",
-    "session_bring": "bring media from another project",
+    "sessions": "the person's other projects",
 }
 
 # The longest piece of written definitions: the Claude program writes a hook's context past 10,000
@@ -322,7 +298,14 @@ def listing(shelved: Collection[str]) -> str:
 def brings(tool: str, arguments: Mapping[str, Any]) -> tuple[str, ...]:
     """The tools a call loads, if any: a skill's for opening it (`SKILLS`), an app's for starting it (`APPS`), a new kind's
     (`FORMATS`) for changing to it, and an opening's for planning a production (`PLANNING`).
+
+    The lists here name operations, and each is loaded as the tool that offers it (`merged.py`).
     """
+    return tuple(dict.fromkeys(offered(name) for name in wanted_by(tool, arguments)))
+
+
+def wanted_by(tool: str, arguments: Mapping[str, Any]) -> Iterable[str]:
+    """The operations a call brings (`brings`)."""
     if tool == "Skill":
         return SKILLS.get(str(arguments.get("skill", "")), ())
     if tool == "engine_start":

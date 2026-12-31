@@ -403,6 +403,8 @@ class Job:
     subagents: list[Subagent]
     # The skills the project is offered, each with the directory its files are read or copied from
     skills: list[Skill]
+    # The operations the turn serves (`merged.py`), each with what it is judged by; `tools` are what a request carries
+    operations: list[ToolSpec] = field(default_factory=list, kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -536,7 +538,7 @@ def engines_note(engines: list[str]) -> str:
         "credits every minute it runs.\n"
         + "\n".join(engines)
         + "\nStop each one the work no longer needs with "
-        "engine_stop. For one that stays open, say in one line why (the person is using it, or the next step needs "
+        "engines.stop. For one that stays open, say in one line why (the person is using it, or the next step needs "
         "it). Then end your turn."
     )
 

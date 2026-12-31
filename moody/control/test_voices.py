@@ -404,7 +404,7 @@ def test_a_voice_of_another_account_is_refused_by_name_and_through_treg_call_and
     assert told(voiced, 4, forget)["is_error"] and told(voiced, 8, forget_listed)["is_error"], "only its maker deletes a voice"
     for step, call in ((6, made), (7, relayed)):
         refused = told(voiced, step, call)
-        assert refused["is_error"] and "only with the agent's voice_clone" in refused["content"], "a voice is cloned with its checks alone"
+        assert refused["is_error"] and "only with the agent's voice.clone" in refused["content"], "a voice is cloned with its checks alone"
     assert not fish_calls(voiced, SPEAK) and not fish_calls(voiced, FORGET) and not fish_calls(voiced, CLONE), "none of them reached Fish"
 
 
@@ -414,7 +414,7 @@ def test_the_voice_tools_are_the_agents_own_and_say_whose_voice_it_may_be():
     assert clone["main_only"] and SPECS["voice_delete"]["main_only"], "a subagent cannot ask the person for their word"
     assert "never anyone else's, and never a public figure's" in described and "Is this your voice?" in described
     assert not any(word in described.lower() for word in ("credit", "price", "cost", "$"))
-    assert "voice_clone" in SPECS["generate_audio"]["description"]
+    assert "voice.clone" in SPECS["generate_audio"]["description"]
     assert "enum" not in SPECS["generate_audio"]["input_schema"]["properties"]["voice"]
 
 

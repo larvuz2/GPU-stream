@@ -313,7 +313,7 @@ def test_a_voice_one_account_made_is_kept_from_every_other_account_and_changed_o
     alice_treg = {"X-Treg-Token": relayed.alice.env["TREG_TOKEN"]}
     before = len(relayed.reached)
     cloned = relayed.client.post("/v1/relay/treg/call/fishaudio.voices.create", headers=alice_treg, json={})
-    assert cloned.status_code == 403 and "voice_clone" in cloned.json()["detail"], "a Fish voice is cloned only by voice_clone"
+    assert cloned.status_code == 403 and "voice.clone" in cloned.json()["detail"], "a Fish voice is cloned only by voice.clone"
     assert len(relayed.reached) == before, "and the clone never reached Fish"
     relayed.store.moody_connector_own("treg", "fish-voice-1", relayed.alice.session["user_id"], None, "voice")
     spoken = relayed.client.post("/v1/relay/treg/call/fishaudio.tts.s2-1-pro", headers=bob_treg,
