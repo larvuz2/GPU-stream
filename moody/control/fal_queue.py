@@ -21,11 +21,19 @@ from urllib.parse import urlsplit
 
 import httpx
 
+import outage
+
 QUEUE_URL = "https://queue.fal.run"
 POLL_SECONDS = 3.0
 QUEUE_HTTP_SECONDS = 30.0
 MAX_BACKOFF_SECONDS = 15.0
 QUEUE_ID = re.compile(r"[a-zA-Z0-9_-]{1,200}\Z")
+# The categories that say fal refused Moody's own account, and what the person is told of either
+OUTAGE_CATEGORIES = frozenset({"authorization", "billing"})
+REFUSED = (
+    "Pictures, video, and sound can't be made right now because of a problem on Moody's side, so nothing was charged "
+    "for this refused request, and chat, your library, and your files still work."
+)
 
 
 class GenerationStopped(Exception):
@@ -151,13 +159,13 @@ def rejected(status: int, body: dict[str, Any] | None, stage: str) -> QueueError
         for code in codes if isinstance(code, (dict, str))
     ).lower()
     state = "rejected" if stage == "submit" else "acknowledged"
-    if status in (401, 403):
-        message = "fal denied access to the queue. Restore provider access."
+    if status in (401, 402, 403):
+        category, action = ("billing", "restore_billing") if status == 402 else ("authorization", "restore_access")
+        outage.refused("fal", f"{category}, HTTP {status}")
+        message = REFUSED
         if stage != "submit":
-            message += " Resume the existing request with the same settings."
-        return QueueError("authorization", state, "restore_access", message, status)
-    if status == 402:
-        return QueueError("billing", state, "restore_billing", "fal refused the request because of provider billing.", status)
+            message += " The request already sent is kept: resume it with the same settings."
+        return QueueError(category, state, action, message, status)
     if any(word in types for word in ("moderation", "content_policy", "content policy", "nsfw", "safety")):
         return QueueError("moderation", "failed", "revise_content", "fal refused the content under its moderation rules.", status)
     if stage != "status" and status in (400, 422):

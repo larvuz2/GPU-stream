@@ -30,7 +30,8 @@ is an entry added instead:
   reads a transcript from its last compaction on (`Transcript.load`). Where the model's provider compacts on its
   own side (`can` holds `compaction`), its compaction is a block of a reply
   like any other, and the loop's own is only the fallback for a conversation
-  the provider still says is too long.
+  the provider still says is too long. The loop's own entry also names the
+  tools loaded before it, which are loaded again from there on.
 
 What an entry is read back as is another matter: a summary, and the words of
 the agent's own replies, are read without the sentences that are false of
@@ -64,7 +65,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from typing import Any
+from typing import Any, Sequence
 
 from proving import HEALED, without_mistakes
 from providers import Message, Part, TextPart, ToolCallPart, ToolResultPart
@@ -92,13 +93,15 @@ class History:
 
     `store` is the project's transcript, `session` the session's id, and
     `subpath` empty for the session's own conversation or `agents/<agent id>`
-    for a subagent's.
+    for a subagent's. `loaded` is what the last compaction read or written
+    says was loaded before it (`compact`).
     """
 
     def __init__(self, store: Transcript, session: str, subpath: str = "") -> None:
         self.store = store
         self.session = session
         self.subpath = subpath
+        self.loaded: list[str] = []
 
     @property
     def key(self) -> dict[str, str]:
@@ -127,6 +130,7 @@ class History:
         )
         messages: list[Message] = []
         if start is not None:
+            self.loaded = [str(name) for name in entries[start].get("tools") or []]
             messages.append(summarized(entries[start]))
             entries = entries[start + 1 :]
         messages += [
@@ -139,14 +143,20 @@ class History:
             messages.append(answer)
         return messages
 
-    async def compact(self, summary: str, model: str) -> list[Message]:
-        """Keep a summary of the conversation so far, and return the conversation as it is read from now on."""
+    async def compact(self, summary: str, model: str, tools: Sequence[str] = ()) -> list[Message]:
+        """Keep a summary of the conversation so far, and return the conversation as it is read from now on.
+
+        `tools` names the tools loaded so far, in the order they were, which
+        the calls that loaded them no longer say once they are summarized.
+        """
         kept = {
             "type": COMPACTION,
             "uuid": f"compaction_{uuid.uuid4().hex}",
             "summary": without_mistakes(summary),
             "model": model,
         }
+        if tools:
+            kept["tools"] = list(tools)
         await self.store.append(self.key, [kept])
         return [summarized(kept)]
 
