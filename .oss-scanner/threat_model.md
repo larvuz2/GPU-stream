@@ -1188,6 +1188,15 @@ project carries (a `numpy.py`) is never imported in place of a library.
   that answers for those names alone and closes with the command; an address, as any browser opens it. Where Chrome's
   own sandbox cannot start (as root, or on a machine that lets no user make namespaces), it runs without one, and what
   holds such a page is the session's container.
+- In scope but lower, in the same image and in SoundCraft's: the sound libraries of `moody-sound` (`with_sound_libraries`,
+  `with_sound`, `with_plugins`; `addons/modal/sound`, at `/opt/moody-sound`, `/opt/sound`, and `/usr/lib/vst3`), about ten
+  third-party audio plug-ins under the GPL, LGPL, and other free licenses, with their patches and recordings. Each is
+  checked against a SHA-256 (`sound.lock`), built from a pinned commit for SoundCraft alone (`build.lock`), or taken from
+  Ubuntu's signed archive, and all are root's and read-only. They are native code that reads what a project holds: a
+  patch (`.fxp`, `.vcv`, `.vstpreset`), an SFZ file and the samples it names anywhere on the machine, a MIDI file, and a
+  sound. A Cardinal patch can hold a script, which its modules run. `moody-sound play` and `plugin` run each render as a
+  process of its own with a time limit, as the caller and with no more authority than the command that started it, and a
+  crash is that render's alone. A file of the project that reached what the caller's own shell does not is a finding.
 - In scope but lower, too: the `selkies-desktop` shell (`crates/selkies-desktop`), its own process the server
   starts under `--desktop`, whose control socket sits in the session's `$XDG_RUNTIME_DIR` and whose file manager
   decodes images and scans directories under the session user's home; it is kept out of the stream's process for
