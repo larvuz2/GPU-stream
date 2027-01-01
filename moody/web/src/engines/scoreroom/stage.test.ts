@@ -146,7 +146,7 @@ const tracks = new Tracks(
   (ids) => Promise.resolve(ids.map((soundId) => ({ soundId, rate: 8000, channels: [new Float32Array(8000)] }))),
   (channels, rate, options) => Promise.resolve(analyze(channels, rate, options)),
 );
-const template = { id: 'silk', name: 'Silk', line: 'Folds', read: () => Promise.resolve('<title>Silk</title>') };
+const template = { id: 'silk', name: 'Silk', line: 'Folds', read: () => Promise.resolve('<title>Silk</title><h1 id="words" data-stage-words="Words">Silk</h1>') };
 const stage = new Stage(hands, tracks, easel, hearing, [template], () => Promise.resolve({ kit: 'KIT', maps: 'MAPS', camera: 'CAMERA', outside: 'OUTSIDE' }));
 /** What was said last of a kind. */
 const last = <K extends HostMessage['kind']>(kind: K): Extract<HostMessage, { kind: K }> | undefined =>
@@ -190,12 +190,14 @@ check(files.get('/frames/stage-1.25.png')?.size === 3, 'the picture is in the fi
 await stage.answer('stage.export', { name: 'Glow.html' });
 check((await files.get('/exports/Glow.html')?.text())?.includes('soundmap-control') === true, 'the page is taken away with its track');
 
+await stage.write({ words: 'Satin' });
+check(shown.includes('>Satin</h1>') && stage.view()?.words[0]?.text === 'Satin' && stage.view()?.bindings.glow === null, 'its words are written over, and it is moved as it was');
 const note: unknown = JSON.parse(JSON.stringify(stage.saved()));
 revision = '2';
 await stage.restore(undefined);
 check(stage.view() === null && shown === '', 'another piece opens with the stage clear');
 await stage.restore(note);
-check(stage.view()?.bindings.glow === null, 'a piece brings its page back with what was set');
+check(stage.view()?.bindings.glow === null && shown.includes('>Satin</h1>'), 'a piece brings its page back with what was set');
 
 await stage.answer('stage.open', { html: '<p>mine</p>', name: 'Mine' });
 check(files.has('/files/Mine.html') && stage.uses().includes('Mine.html'), 'a page sent as text is a file the piece needs');

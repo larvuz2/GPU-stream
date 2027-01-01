@@ -106,6 +106,43 @@ export function withKit(html: string, kit: string, more = '', after = ''): strin
   return `${html.slice(0, at)}${more}${inline(kit)}${after}${html.slice(at)}`;
 }
 
+/** Words of a page that may be set from outside it. */
+export interface PageWords {
+  /** Its element's `id`. */
+  id: string;
+  /** What a person calls them. */
+  label: string;
+  text: string;
+}
+
+/** An element that holds text alone and says by `data-stage-words="<label>"`, after its `id`, that it may be set. */
+const WORDS = /(<[a-z][\w-]*\b[^<>]*\bid="([\w-]+)"[^<>]*\bdata-stage-words="([^"]*)"[^<>]*>)([^<]*)(?=<\/)/gi;
+
+/** The characters markup gives a meaning, as it writes them. */
+const WRITTEN: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+
+/**
+ * The words of a page that may be set.
+ *
+ * @param html The page.
+ * @returns Them, in the page's order.
+ */
+export function wordsOfPage(html: string): PageWords[] {
+  const read = (text: string): string => Object.entries(WRITTEN).reduceRight((left, [plain, written]) => left.replaceAll(written, plain), text);
+  return [...html.matchAll(WORDS)].map(([, , id = '', label = '', text = '']) => ({ id, label: read(label) || id, text: read(text) }));
+}
+
+/**
+ * Sets words of a page.
+ *
+ * @param html The page.
+ * @param words The text, by the element's `id`; what the page has not is passed over.
+ * @returns The page.
+ */
+export function withWords(html: string, words: Readonly<Record<string, string>>): string {
+  return html.replace(WORDS, (whole: string, tag: string, id: string) => (Object.hasOwn(words, id) ? `${tag}${(words[id] ?? '').replace(/[&<>]/g, (one) => WRITTEN[one] ?? one)}` : whole));
+}
+
 /** A picture or a video a page names as a file beside itself: in quotes, in `url()`, or bare in an attribute. */
 const BESIDE = /(["'(=])(?:\.\/)?(\w[\w .-]*\.(?:png|jpe?g|webp|gif|avif|svg|mp4|webm))(?=["')\s>])/gi;
 

@@ -39,7 +39,7 @@ import type { ScoreRoomClock, ScoreRoomTool } from './contract';
 import type { PieceFacts, Tracks } from './control';
 import { Pacer } from './pace';
 import type { Hands, Part } from './part';
-import { besideNamed, cameraMessage, namedBeside, packedPage, stageDocument, type Scripts } from './stagePage';
+import { besideNamed, cameraMessage, namedBeside, packedPage, stageDocument, withWords, wordsOfPage, type PageWords, type Scripts } from './stagePage';
 
 /** The frame a page is shown in (`easel.ts`). */
 export interface EaselPort {
@@ -88,6 +88,8 @@ export interface StageView {
   /** Whether the page took the music's word. */
   driven: boolean;
   knobs: Record<string, Knob>;
+  /** The page's words that may be set. */
+  words: readonly PageWords[];
   /** What moves each knob. */
   bindings: Record<string, Mapping | null>;
   /** Where the page says its knobs stand. */
@@ -104,6 +106,8 @@ interface Saved {
   files: Record<string, string>;
   bindings: Record<string, Mapping | null>;
   values: Record<string, number>;
+  /** What was written over the page's own words, by element. */
+  words: Record<string, string>;
 }
 
 /** What is on the stage. */
@@ -152,11 +156,11 @@ const mapping = {
 
 /** The stage's commands. */
 const COMMANDS: readonly ScoreRoomTool[] = [
-  command('stage.templates', 'Creations for the stage', 'The creations the site has, each a page that follows the music: id, name, and what it suits. stage.open {template} shows one.', true, object({})),
+  command('stage.templates', 'Creations for the stage', 'The creations the site has, each a page that follows the music: id, name, and what it suits. stage.open {template} shows one. With an id, also the page itself (html), to change and give back to stage.open {html}.', true, object({ id: { type: 'string' } })),
   command(
     'stage.open',
     'Show a web creation',
-    'Shows an HTML page where the film shows, moved by the music as it plays, and laid over the film where there is one. Give template (an id of stage.templates), path (an .html file brought in with engine_import), tag (one of the library), or html (the page itself, to 8 MB, with a name). The page loads the kit with <script src="soundmap.js"></script> (put in by the stage, as is soundmap-maps.js, the looks and the mappings, where the page loads it), calls SoundMap.open({live: "parent"}), and names its knobs with expose(). files gives it the project’s pictures: {"picture": "/files/a.png"} stands for moody-media://picture in the page; a picture brought in with engine_import that the page names as a file beside it ("a.png") is found by itself. It runs with scripts and nothing else: no network but the script, style, and font hosts of a published page. Answers the knobs, what moves each, the sounds a mapping can name, and the page’s errors.',
+    'Shows an HTML page where the film shows, moved by the music as it plays, and laid over the film where there is one. Give template (an id of stage.templates), path (an .html file brought in with engine_import), tag (one of the library), or html (the page itself, to 8 MB, with a name). The page loads the kit with <script src="soundmap.js"></script> (put in by the stage, as is soundmap-maps.js, the looks and the mappings, where the page loads it), calls SoundMap.open({live: "parent"}), and names its knobs with expose(). files gives it the project’s pictures: {"picture": "/files/a.png"} stands for moody-media://picture in the page; a picture brought in with engine_import that the page names as a file beside it ("a.png") is found by itself. words sets the text of the page’s elements that allow it by data-stage-words="<label>" (the template words has one: {"words": "Two\nlines"}). It runs with scripts and nothing else: no network but the script, style, and font hosts of a published page. Answers the knobs, what moves each, the sounds a mapping can name, and the page’s errors.',
     false,
     object({
       template: { type: 'string' },
@@ -167,6 +171,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
       files: { type: 'object', additionalProperties: { type: 'string' } },
       bindings: { type: 'object', additionalProperties: mapping },
       values: { type: 'object', additionalProperties: { type: 'number' } },
+      words: { type: 'object', additionalProperties: { type: 'string' } },
     }),
   ),
   command(
@@ -353,7 +358,7 @@ export class Stage implements Part {
     const { show } = this;
     return show === null
       ? null
-      : { title: show.title, driven: show.driven, knobs: show.knobs, bindings: this.bindings(show), meter: this.meter, sounds: this.sounds() };
+      : { title: show.title, driven: show.driven, knobs: show.knobs, words: wordsOfPage(show.html), bindings: this.bindings(show), meter: this.meter, sounds: this.sounds() };
   }
 
   /** The creations there are. */
@@ -585,7 +590,7 @@ export class Stage implements Part {
         media[name] = addressOf(file, bytes);
       }
     }
-    const html = besideNamed(page.html, beside);
+    const html = withWords(besideNamed(page.html, beside), page.words);
     if (Object.values(media).reduce((sum, one) => sum + one.length, 0) > MEDIA_LIMIT) {
       throw new Error('The files are too large to put into the page: 24 MB in all at most.');
     }
@@ -647,6 +652,7 @@ export class Stage implements Part {
   /** What is told of the stage. */
   private told(show: Show): Record<string, unknown> {
     const unheard = this.unheard(show);
+    const words = wordsOfPage(show.html);
     return {
       title: show.title,
       ...(show.template === undefined ? { page: show.page } : { template: show.template }),
@@ -655,6 +661,7 @@ export class Stage implements Part {
       knobs: Object.fromEntries(
         Object.entries(show.knobs).map(([name, knob]) => [name, { ...knob, ...(show.values[name] === undefined ? {} : { value: show.values[name] }), ...(this.meter[name] === undefined ? {} : { now: Math.round(this.meter[name] * 1000) / 1000 }) }]),
       ),
+      ...(words.length === 0 ? {} : { words: Object.fromEntries(words.map(({ id, text }) => [id, text])) }),
       bindings: this.bindings(show),
       ...(unheard.length === 0 ? {} : { unheard }),
       sounds: this.sounds(),
@@ -686,14 +693,19 @@ export class Stage implements Part {
     return this.told(show);
   }
 
+  private template(id: string): Template {
+    const template = this.templates.find((one) => one.id === id);
+    if (template === undefined) {
+      throw new Error(`There is no template ${id}. There are: ${this.templates.map((one) => one.id).join(', ')}.`);
+    }
+    return template;
+  }
+
   /** Finds the page that is asked for and puts it on the stage. */
   private async fetch(params: Record<string, unknown>): Promise<Show> {
-    const set = { files: readNames(params.files), bindings: readBindings(params.bindings), values: readValues(params.values) };
+    const set = { files: readNames(params.files), bindings: readBindings(params.bindings), values: readValues(params.values), words: readNames(params.words) };
     if (isString(params.template)) {
-      const template = this.templates.find((one) => one.id === params.template);
-      if (template === undefined) {
-        throw new Error(`There is no template ${params.template}. There are: ${this.templates.map((one) => one.id).join(', ')}.`);
-      }
+      const template = this.template(params.template);
       return this.put({ ...set, template: template.id, title: template.name, html: await template.read() });
     }
     if (isString(params.html)) {
@@ -712,6 +724,16 @@ export class Stage implements Part {
     }
     const page = path.slice(path.lastIndexOf('/') + 1);
     return this.put({ ...set, page, title: page.replace(PAGE_NAME, ''), html: new TextDecoder().decode(await this.hands.read(path)) });
+  }
+
+  /**
+   * Writes over words of the page on the stage, which opens it again as it was set.
+   *
+   * @param words The text, by element.
+   */
+  async write(words: Record<string, string>): Promise<void> {
+    const show = this.needShow();
+    await this.ready(await this.put({ ...show, words: { ...show.words, ...words } }));
   }
 
   /**
@@ -814,7 +836,10 @@ export class Stage implements Part {
   async answer(method: string, params: Record<string, unknown>): Promise<unknown> {
     switch (method) {
       case 'stage.templates':
-        return { templates: this.templates.map(({ id, name, line }) => ({ id, name, line })) };
+        return {
+          templates: this.templates.map(({ id, name, line }) => ({ id, name, line })),
+          ...(isString(params.id) ? { html: await this.template(params.id).read() } : {}),
+        };
       case 'stage.open':
         return this.open(params);
       case 'stage.map':
@@ -835,7 +860,7 @@ export class Stage implements Part {
     }
   }
 
-  saved(): Saved | undefined {
+  saved(): Partial<Saved> | undefined {
     const { show } = this;
     return show === null
       ? undefined
@@ -844,6 +869,7 @@ export class Stage implements Part {
           files: show.files,
           bindings: show.bindings,
           values: show.values,
+          ...(Object.keys(show.words).length === 0 ? {} : { words: show.words }),
         };
   }
 
@@ -852,7 +878,7 @@ export class Stage implements Part {
       this.clear();
       return;
     }
-    const set = { files: saved.files, bindings: saved.bindings, values: saved.values };
+    const set = { files: saved.files, bindings: saved.bindings, values: saved.values, words: saved.words };
     await this.fetch(isString(saved.template) ? { ...set, template: saved.template } : { ...set, path: saved.page });
   }
 

@@ -535,6 +535,27 @@ body[data-shape='wide'] {
   font-size: 13px;
 }
 
+#mapping .words {
+  display: grid;
+  gap: 6px;
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+
+#mapping textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--ink-800);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 400;
+  resize: none;
+}
+
 #mapping select {
   grid-column: 2 / 4;
   min-width: 0;
@@ -884,6 +905,11 @@ main {
   #mapping .set label,
   #mapping select {
     min-height: 44px;
+  }
+
+  /* Smaller, and a phone zooms in on what is typed in. */
+  #mapping textarea {
+    font-size: 16px;
   }
 
   #mapping .head button,

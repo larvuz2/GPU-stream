@@ -9,7 +9,7 @@
  * (`npm test -- scoreroom/stagePage`). A failure throws.
  * @module
  */
-import { besideNamed, cameraMessage, namedBeside, packedPage, stageDocument, withKit } from './stagePage';
+import { besideNamed, cameraMessage, namedBeside, packedPage, stageDocument, withKit, withWords, wordsOfPage } from './stagePage';
 
 /**
  * Fails unless a condition holds.
@@ -40,6 +40,10 @@ check(packed.indexOf('UklGRg==') < packed.indexOf('KIT') && packed.indexOf('KIT'
 
 const looks = stageDocument('<script src="soundmap.js"></script><script src="soundmap-maps.js"></script>', {}, { kit: 'KIT', maps: 'MAPS $&', camera: 'CAMERA', outside: 'OUTSIDE' });
 check(looks.indexOf('KIT') < looks.indexOf('<script>MAPS $&</script>') && !packed.includes('MAPS'), 'a page that loads the looks has them behind the kit, and no other has');
+
+const titled = '<h1 id="words" class="a" data-stage-words="Title">Salt &amp; sea</h1><p id="other">Hi</p>';
+check(JSON.stringify(wordsOfPage(titled)) === '[{"id":"words","label":"Title","text":"Salt & sea"}]', 'the words a page lets be set are found, and no others');
+check(withWords(titled, { words: '<b>$& &', other: 'No' }) === titled.replace('Salt &amp; sea', () => '&lt;b&gt;$&amp; &amp;'), 'they are set as text, whatever is in them');
 
 const named = '<img src="dot.png"><img src="my folder/dot.png"><i style="background:url(dot.png)"><img src="https://x.test/dot.png"><img src="a/dot.png">';
 check(namedBeside(named).join() === 'dot.png', 'a file beside the page is found by its name, and no address of another host or folder');

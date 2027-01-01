@@ -4,8 +4,8 @@
   License, v. 2.0. If a copy of the MPL was not distributed with this
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-  Words: a line of type whose letters the music carries, each a little after the one before it. The words are in
-  the page: change the text of #words. A line break starts a line.
+  Words: a line of type whose letters the music carries, each a little after the one before it. The words are
+  the text of #words, which the stage can set (data-stage-words). A line break starts a line.
 -->
 <html lang="en">
   <head>
@@ -30,7 +30,7 @@
   </head>
   <body>
     <div id="line"><i></i></div>
-    <h1 id="words">Made to
+    <h1 id="words" data-stage-words="Words">Made to
 be heard</h1>
     <script>
       const words = document.querySelector('#words');

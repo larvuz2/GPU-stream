@@ -7,7 +7,8 @@
 /**
  * The panel in which the person says what in the music moves what in the picture.
  *
- * It has a row for each knob the page on the stage names, with a meter of where the knob stands.
+ * Words of the page that may be set (`data-stage-words`) come first, as text to write over. Then it
+ * has a row for each knob the page on the stage names, with a meter of where the knob stands.
  * Opened, a row asks three things in plain words: which sound, what of it, and how far it moves
  * the knob, the last as a share of the knob's range to either side of where it rests; and how
  * quickly it rises and falls. Those stand for a mapping (`soundmap/mapper.ts`), which has more to
@@ -251,7 +252,7 @@ export class MappingPanel {
   /** Draws the stage as it is; the rows stay while the knobs and the sounds do, so a slider held is not taken away. */
   draw(): void {
     const view = this.stage.view();
-    const shape = JSON.stringify(view === null ? null : [view.title, view.driven, view.knobs, view.sounds]);
+    const shape = JSON.stringify(view === null ? null : [view.title, view.driven, view.knobs, view.sounds, view.words]);
     if (shape !== this.shape) {
       this.shape = shape;
       const open = new Set([...this.rows].filter(([, row]) => row.details.open).map(([name]) => name));
@@ -338,6 +339,18 @@ export class MappingPanel {
     }
     const list = made('div', 'knobs');
     list.append(
+      ...view.words.map(({ id, label, text }) => {
+        const wrap = made('label', 'words');
+        const field = document.createElement('textarea');
+        field.rows = 2;
+        field.value = text;
+        field.maxLength = 400;
+        field.addEventListener('change', () => {
+          this.doing.act(() => this.stage.write({ [id]: field.value }));
+        });
+        wrap.append(made('span', 'title', label), field);
+        return wrap;
+      }),
       ...entries.map(([name, knob]) => {
         const row = this.row(name, knob, view.sounds);
         row.details.open = open.has(name);
