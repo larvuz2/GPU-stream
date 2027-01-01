@@ -79,8 +79,6 @@ def test_what_is_nowhere_is_refused_with_where_to_look(ask) -> None:
 
 def test_the_kits_own_mappings_and_looks_are_whole() -> None:
     kept = json.loads((twin.KIT / "mappings.json").read_text(encoding="utf-8"))
-    if not kept["mappings"]:
-        pytest.skip("the kit's mappings are not written")
     assert [made["id"] for made in kept["mappings"]] == list(range(1, 79))
     spans = {made["slug"]: range(made["first"], made["last"] + 1) for made in kept["families"]}
     assert all(made["id"] in spans[made["family"]] for made in kept["mappings"])

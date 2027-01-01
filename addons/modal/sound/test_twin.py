@@ -165,8 +165,6 @@ def test_every_look_comes_out_the_same_in_a_page_and_here(here: dict[str, ct.Con
     if not node_can():
         pytest.skip("needs Node 22.15 or newer")
     looks = json.loads((twin.KIT / "presets.json").read_text(encoding="utf-8"))["looks"]
-    if not looks:
-        pytest.skip("the kit's looks are not written")
     made = here["drums-93.7"]
     made.cues = [(4.0, "drop"), (5.0, "next")]
     times = np.random.default_rng(5).uniform(0, made.seconds, 120)
