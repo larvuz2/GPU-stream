@@ -1198,7 +1198,7 @@ project carries (a `numpy.py`) is never imported in place of a library.
   own sandbox cannot start (as root, or on a machine that lets no user make namespaces), it runs without one, and what
   holds such a page is the session's container.
 - In scope but lower, in the same image and in SoundCraft's: the sound libraries of `moody-sound` (`with_sound_libraries`,
-  `with_sound`, `with_plugins`; `addons/modal/sound`, at `/opt/moody-sound`, `/opt/sound`, and `/usr/lib/vst3`), about ten
+  `with_sound`, `with_plugins`; `addons/modal/sound`, at `/opt/moody-sound`, `/opt/sound`, `/usr/lib/vst3`, and `/usr/lib/clap`), about ten
   third-party audio plug-ins under the GPL, LGPL, and other free licenses, with their patches and recordings. Each is
   checked against a SHA-256 (`sound.lock`), built from a pinned commit for SoundCraft alone (`build.lock`), or taken from
   Ubuntu's signed archive, and all are root's and read-only. They are native code that reads what a project holds: a

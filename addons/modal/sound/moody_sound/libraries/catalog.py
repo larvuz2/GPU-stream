@@ -94,7 +94,7 @@ LIBRARIES = (
     ),
     Library(
         "stretch", "PaulStretch, and PaulXStretch 1.6.0",
-        "Extreme slowing without echo or stutter: a second of anything becomes a minute of bed. `moody-sound stretch` is the algorithm itself; PaulXStretch is the plug-in a person turns in SoundCraft.",
+        "Extreme slowing without echo or stutter: a second of anything becomes a minute of bed. `moody-sound stretch` is the algorithm itself; PaulXStretch is the same as a plug-in in SoundCraft, silent until a person gives it a sound in its window.",
         "For beds, drones, and frozen moments out of the scene's own sound, which then belongs to the scene. Over 4 times longer. To slow a voice or a beat a little and keep it crisp, this is the wrong tool.",
         "iZotope Iris, Zynaptiq, Soundtoys",
         f"PaulXStretch is GPL-3, and its algorithm is public domain. {NOTHING} The sound that is stretched keeps its own terms.",
