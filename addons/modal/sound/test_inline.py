@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -77,6 +78,20 @@ def test_a_page_with_no_head_gets_it_after_its_doctype(made: Path) -> None:
     assert page.startswith("<!DOCTYPE html>\n<!-- moody-sound")
     assert 'src="a.mp3"' in page
     assert page.endswith("<p>hi</p>")
+
+
+def test_with_no_track_the_kit_goes_in_alone_and_its_own_tags_are_set_aside(made: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    tags = '<script src="soundmap.js"></script>\n<script defer src=\'./web/soundmap-maps.js\'></script>\n<script src="other.js"></script>'
+    source = PAGE.replace("<script>", tags + "\n<script>")
+    (made / "page.html").write_text(source, encoding="utf-8")
+    page = put(made)
+    assert "soundmap-control" not in page and "SoundMap.maps = {}" in page
+    shown = re.sub(r"<!--.*?-->", "", page, flags=re.DOTALL)
+    assert "soundmap.js" not in shown and "soundmap-maps.js" not in shown and 'src="other.js"' in shown
+    assert put(made) == page
+    assert put(made, "--remove") == source
+    assert cli.main(["inline", str(made / "page.html"), "--rate", "30"]) == 1
+    assert "give it with --control" in capsys.readouterr().err
 
 
 def test_a_slower_track_without_its_spectrum_is_smaller_and_reads_the_same(made: Path) -> None:

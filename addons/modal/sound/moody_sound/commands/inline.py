@@ -4,6 +4,7 @@
 """Put the web kit and a control track inside a page, so that it moves with its sound and asks the network for nothing.
 
     moody-sound inline page.html --control tide.control.json --audio score
+    moody-sound inline page.html                       the kit alone, for a page that makes or hears its own sound
     moody-sound inline page.html --control tide.control.json --rate 30 --no-spectrum
     moody-sound inline page.html --remove
 
@@ -15,6 +16,10 @@ page:
     sm.bind(mesh, 'scale', { from: 'kick', to: [1, 1.25] });
     button.onclick = () => sm.play();
 
+- A page that loads the kit from beside it, by `<script src="soundmap.js">` or
+  `soundmap-maps.js`, has those tags set aside in a comment, since a published
+  page has no file beside it; `--remove` puts them back. One that names
+  `soundmap-maps.js` gets `--looks` by that.
 - `--audio NAME` puts in the sound as `moody-media://NAME`, a name of the
   page's `media`; an address or a path is taken as it is.
 - `--map FILE` puts in mappings by name, for the knobs the page exposes.
@@ -45,13 +50,17 @@ from moody_sound.commands.bake import track_of
 ABOUT = "put the web kit and a control track inside a page, for a picture that moves with no network"
 LIMIT = 1_000_000
 """The bytes a published page may have."""
+KIT_TAG = re.compile(r"""<script\b[^>]*\bsrc\s*=\s*["']?(?:[^"'>\s]*/)?(soundmap(?:-maps)?\.js)["']?[^>]*>\s*</script>""", re.IGNORECASE)
+"""A tag that loads one of the kit's scripts from a file."""
+ASIDE = "<!-- moody-sound has this inside: "
+"""What opens the comment such a tag is kept in."""
 OPEN, CLOSE = "<!-- moody-sound: written by `moody-sound inline`; run it again to change it -->", "<!-- /moody-sound -->"
 
 
 def register(parser: argparse.ArgumentParser) -> None:
     """Adds the parameters."""
     parser.add_argument("page", metavar="PAGE.html", help="the page")
-    parser.add_argument("--control", metavar="TRACK", help="a control track, or a sound to measure")
+    parser.add_argument("--control", metavar="TRACK", help="a control track, or a sound to measure; without one the kit goes in alone")
     parser.add_argument("--audio", metavar="NAME", help="the sound the page plays: its name in the page's media, or an address")
     parser.add_argument("--map", dest="lanes", metavar="FILE|LOOK|JSON", help="mappings for the knobs the page exposes")
     parser.add_argument("--looks", action="store_true", help="add the kit's looks, shader functions, and mappings")
@@ -63,8 +72,15 @@ def register(parser: argparse.ArgumentParser) -> None:
 
 
 def without(page: str) -> str:
-    """A page with no part of this command's in it."""
-    return re.sub(re.escape(OPEN) + r".*?" + re.escape(CLOSE) + r"\n?", "", page, flags=re.DOTALL)
+    """A page with no part of this command's in it, and the kit's own tags where they were."""
+    page = re.sub(re.escape(OPEN) + r".*?" + re.escape(CLOSE) + r"\n?", "", page, flags=re.DOTALL)
+    return re.sub(re.escape(ASIDE) + r"(.*?) -->", lambda found: found[1], page, flags=re.DOTALL)
+
+
+def aside(page: str) -> tuple[str, set[str]]:
+    """A page with the tags that load the kit from a file kept in comments, and the scripts they named."""
+    named = {found[1].lower() for found in KIT_TAG.finditer(page)}
+    return KIT_TAG.sub(lambda found: f"{ASIDE}{found[0]} -->", page), named
 
 
 def slower(control: ct.Control, rate: float) -> ct.Control:
@@ -94,6 +110,16 @@ def kept(control: ct.Control, names: list[str]) -> ct.Control:
         return replace(given, channels={name: row for name, row in given.channels.items() if name in names})
 
     return replace(control, mix=part(control.mix), stems={name: part(stem) for name, stem in control.stems.items()})
+
+
+def kept_as_asked(args: argparse.Namespace) -> ct.Control:
+    """The track, with what was asked to be left out of it left out."""
+    control = track_of(args.control)
+    if args.channels:
+        control = kept(control, [name.strip() for name in args.channels.split(",")])
+    if args.no_spectrum:
+        control = replace(control, spectrum=None)
+    return slower(control, args.rate) if args.rate else control
 
 
 def data(name: str, value: Any) -> str:
@@ -126,25 +152,22 @@ def run(args: argparse.Namespace) -> int:
         out.write_text(page, encoding="utf-8")
         print(f"{out}  {len(page.encode()) / 1000:.0f} kB, with nothing of moody-sound in it")
         return 0
-    if args.control is None:
-        raise Wrong("give --control, the track from `moody-sound map`, or --remove")
-    control = track_of(args.control)
-    if args.channels:
-        control = kept(control, [name.strip() for name in args.channels.split(",")])
-    if args.no_spectrum:
-        control = replace(control, spectrum=None)
-    if args.rate:
-        control = slower(control, args.rate)
-    track = data("soundmap-control", ct.to_json(control))
+    page, named = aside(page)
+    control, track = None, ""
+    if args.control is not None:
+        control = kept_as_asked(args)
+        track = data("soundmap-control", ct.to_json(control))
+    elif args.rate or args.no_spectrum or args.channels:
+        raise Wrong("--rate, --no-spectrum, and --channels make a track smaller: give it with --control")
     block = track
     if args.lanes:
         known = lanes.read(args.lanes)
         if many := [lane.name for lane in known if len(lane.maps) > 1]:
             raise Wrong(f"{many[0]} has several mappings, and a page's knob takes one")
-        for line in lanes.notes(known, control):
+        for line in lanes.notes(known, control) if control else []:
             print(line)
         block += data("soundmap-bindings", {lane.name: lane.maps[0] for lane in known})
-    kits = script("soundmap.js") + (script("soundmap-maps.js") if args.looks else "")
+    kits = script("soundmap.js") + (script("soundmap-maps.js") if args.looks or "soundmap-maps.js" in named else "")
     if args.audio:
         source = args.audio if re.match(r"[a-z-]+:|[./]", args.audio) or "." in args.audio else f"moody-media://{args.audio}"
         tag = f'<audio id="soundmap-audio" src="{html.escape(source, quote=True)}" crossorigin="anonymous" preload="auto"></audio>\n'
@@ -153,15 +176,13 @@ def run(args: argparse.Namespace) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")
     size = len(page.encode())
-    print(f"{out}  {size / 1000:.0f} kB of the 1,000 a published page may have: the track {len(track.encode()) / 1000:.0f}, the kit {len(kits.encode()) / 1000:.0f}")
-    print("in the page: const sm = await SoundMap.open(); sm.bind(target, 'property', { from: 'kick', to: [1, 1.2] })")
+    print(f"{out}  {size / 1000:.0f} kB of the 1,000 a published page may have: {f'the track {len(track.encode()) / 1000:.0f}, ' if track else ''}the kit {len(kits.encode()) / 1000:.0f}")
+    opened = "" if track else "{ live: node }"
+    print(f"in the page: const sm = await SoundMap.open({opened}); sm.bind(target, 'property', {{ from: 'kick', to: [1, 1.2] }})")
     if size > LIMIT:
-        ways = []
-        if control.rate > 30:
-            ways.append("--rate 30")
-        if control.spectrum is not None:
-            ways.append("--no-spectrum")
-        ways.append("--channels with those you read")
+        ways = ["smaller pictures and data in the page itself"]
+        if control is not None:
+            ways = [*(["--rate 30"] if control.rate > 30 else []), *(["--no-spectrum"] if control.spectrum is not None else []), "--channels with those you read"]
         print(f"ERROR: it is {(size - LIMIT) / 1000:.0f} kB too large to publish; try {', '.join(ways)}")
         return 1
     return 0
