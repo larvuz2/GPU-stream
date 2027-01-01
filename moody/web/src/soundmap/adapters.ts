@@ -19,12 +19,12 @@
  * | Three.js, a shader | `new ShaderMaterial({uniforms: {...liveUniforms(sm), uMine: {value: 1}}, …})` |
  * | Three.js, the post chain | `sm.bind(bloomPass, 'strength', {from: 'drums.level', to: [0.2, 1.4]})` |
  * | Three.js, many bars | `bars(sm, instancedMesh, dummy, (object, level) => object.scale.set(1, 1 + 9 * level, 1))` |
- * | Babylon.js | `sm.bind(mesh, 'scaling', {from: 'kick', to: [1, 1.3]})`, `sm.bind(material, 'emissiveColor.r', …)` |
- * | PixiJS | `sm.bind(sprite, 'scale', …)`, `sm.bind(filter, 'blur', …)`; its ticker needs nothing |
- * | p5.js | `noLoop()` in `setup`, then `sm.onFrame(() => redraw())`, and `sm.get('bass')` in `draw` |
- * | GSAP | `followTimeline(sm, timeline)` holds it to the sound; `sm.onEvent('kick', () => tween.restart())` |
+ * | Babylon.js | `sm.bind(mesh, 'scaling', {from: 'kick', to: [1, 1.3]})`, `sm.bind(material, 'emissiveColor.r', …)`, `sm.onFrame(() => scene.render())` in place of `runRenderLoop` |
+ * | PixiJS | `sm.bind(sprite, 'scale', …)`, `sm.bind(blurFilter, 'strength', …)`; with `autoStart: false`, `sm.onFrame(() => app.render())` |
+ * | p5.js | `noLoop()` in `setup`, then `sm.onFrame(() => sm.wait(Promise.resolve(redraw())))`, and `sm.get('bass')` in `draw` |
+ * | GSAP | `followTimeline(sm, timeline)` holds it to the sound; `sm.bind((u) => tween.progress(u), '', {from: 'kick'})`, the tween `paused` |
  * | Lottie | `followLottie(sm, animation)`, or by a mapping: `followLottie(sm, animation, {from: 'bar', every: 4})` |
- * | D3 | `sm.onFrame(() => bar.data(bands(sm, 24)).attr('height', (d) => 200 * d.level))` |
+ * | D3 | `sm.onFrame(() => bar.data(bands(sm, 24)).attr('height', (d) => 200 * d.level))`, and no `transition()` |
  * | HTML video | `followVideo(sm, video)`, sought frame by frame in a render |
  *
  * A render loop of the library's own (`renderer.setAnimationLoop`, a ticker) and the scene's may run
