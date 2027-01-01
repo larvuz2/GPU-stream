@@ -1,0 +1,25 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: frozen piano
+// category: pad
+// range: 24-90
+// key: 54
+// about: a grand piano's ring without its hammers, held as long as wanted; dark and still
+//
+// The half second after the hammer is left out, and the five after it stretched.
+
+<control> set_cc1=64
+<global> loop_mode=loop_continuous ampeg_attack=1.2 ampeg_release=5 amp_veltrack=70
+fil_type=lpf_2p cutoff=600 cutoff_cc1=5400
+
+<region> sample=samples/frozen-piano-fs1.flac lokey=24 hikey=36 pitch_keycenter=30 tune=5
+<region> sample=samples/frozen-piano-fs2.flac lokey=37 hikey=45 pitch_keycenter=42 tune=1
+<region> sample=samples/frozen-piano-c3.flac lokey=46 hikey=51 pitch_keycenter=48 tune=1
+<region> sample=samples/frozen-piano-fs3.flac lokey=52 hikey=57 pitch_keycenter=54 tune=2
+<region> sample=samples/frozen-piano-c4.flac lokey=58 hikey=63 pitch_keycenter=60
+<region> sample=samples/frozen-piano-fs4.flac lokey=64 hikey=69 pitch_keycenter=66 tune=-1
+<region> sample=samples/frozen-piano-c5.flac lokey=70 hikey=75 pitch_keycenter=72 tune=-4
+<region> sample=samples/frozen-piano-fs5.flac lokey=76 hikey=81 pitch_keycenter=78
+<region> sample=samples/frozen-piano-c6.flac lokey=82 hikey=90 pitch_keycenter=84 tune=-5

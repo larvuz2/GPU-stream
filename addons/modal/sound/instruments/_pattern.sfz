@@ -1,0 +1,37 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: my instrument
+// category: atmosphere
+// range: 36-84
+// key: 60
+// about: what it is, and when to use it, in one line
+//
+// An SFZ instrument to copy. `<region>` is one recording and the keys it has,
+// `<group>` holds what its regions share, and `<global>` what all do. Write the
+// sample's path from this file, and play it with
+// `moody-sound play ./mine.sfz "C3 4" --out mine.wav`.
+
+<control> set_cc1=64
+<global> ampeg_attack=0.4 ampeg_release=2 amp_veltrack=70
+fil_type=lpf_2p cutoff=500 cutoff_cc1=4800
+
+// Two recordings share the keys: one is of C3 (key 48), one of C5 (key 72).
+// `tune` corrects a recording in cents. A loop holds it as long as the key.
+<group> loop_mode=loop_continuous loop_crossfade=0.3
+<region> sample=low.wav  lokey=36 hikey=60 pitch_keycenter=48
+<region> sample=high.wav lokey=61 hikey=84 pitch_keycenter=72 tune=-8
+
+// A second layer, quieter, late, and only on hard notes.
+<group> group_volume=-12 delay=0.05 lovel=90 pan=40
+<region> sample=high.wav lokey=36 hikey=84 pitch_keycenter=72
+
+// A sound that plays to its end whatever the key does, and takes turns:
+// <group> loop_mode=one_shot pitch_keytrack=0 seq_length=2
+// <region> key=36 sample=hit1.wav seq_position=1
+// <region> key=36 sample=hit2.wav seq_position=2
+//
+// Backward: direction=reverse. A pad from any sound: `moody-sound stretch IN
+// OUT --freeze 1 --seconds 16 --loop`, then loop_mode=loop_continuous.
+// A made wave instead of a file: sample=*sine, *saw, *square, *noise.

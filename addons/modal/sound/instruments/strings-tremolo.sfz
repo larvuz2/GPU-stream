@@ -1,0 +1,60 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: tension tremolo
+// category: strings
+// range: 28-93
+// key: 50
+// about: strings bowed in a fast shiver from a low double bass to high violins; cc1 takes them from under the breath to harsh
+//
+// The tremolo takes of the section, with a double bass shiver under them that the
+// score player does not have. Low clusters a semitone apart are the usual use.
+
+<control> set_cc1=50
+<global> ampeg_attack=0.25 ampeg_release=0.8 amp_veltrack=70
+fil_type=lpf_2p cutoff=700 cutoff_cc1=5200
+
+<group> // a double bass, bowed in a fast shiver
+<region> sample=samples/bass-tremolo-e0-2.flac lokey=28 hikey=29 lovel=1 hivel=127 pitch_keycenter=28 tune=-8 loop_mode=loop_continuous loop_crossfade=0.3
+<region> sample=samples/bass-tremolo-g0-1.flac lokey=30 hikey=33 lovel=1 hivel=79 pitch_keycenter=31 tune=-15 loop_mode=loop_continuous loop_crossfade=0.3
+<region> sample=samples/bass-tremolo-g0-2.flac lokey=30 hikey=33 lovel=80 hivel=127 pitch_keycenter=31 tune=-15 loop_mode=loop_continuous loop_crossfade=0.3
+<region> sample=samples/bass-tremolo-c1-1.flac lokey=34 hikey=38 lovel=1 hivel=79 pitch_keycenter=36 tune=-13 loop_mode=loop_continuous loop_crossfade=0.3
+<region> sample=samples/bass-tremolo-c1-2.flac lokey=34 hikey=38 lovel=80 hivel=127 pitch_keycenter=36 tune=-13 loop_mode=loop_continuous loop_crossfade=0.3
+<region> sample=samples/bass-tremolo-e1-1.flac lokey=39 hikey=42 lovel=1 hivel=79 pitch_keycenter=40 tune=21 loop_mode=loop_continuous loop_crossfade=0.3
+<region> sample=samples/bass-tremolo-e1-2.flac lokey=39 hikey=42 lovel=80 hivel=127 pitch_keycenter=40 tune=21 loop_mode=loop_continuous loop_crossfade=0.3
+<region> sample=samples/bass-tremolo-gs1-1.flac lokey=43 hikey=46 lovel=1 hivel=79 pitch_keycenter=44 tune=19 loop_mode=loop_continuous loop_crossfade=0.3
+<region> sample=samples/bass-tremolo-gs1-2.flac lokey=43 hikey=46 lovel=80 hivel=127 pitch_keycenter=44 tune=19 loop_mode=loop_continuous loop_crossfade=0.3
+
+<group> // cellos tremolo
+<region> sample=../../../cutroom/instruments/cellos-tremolo/trem_B1_v1_1.flac lokey=47 hikey=48 lovel=1 hivel=71 pitch_keycenter=47 tune=-6 volume=-0.1 loop_mode=loop_continuous loop_start=135951 loop_end=319724
+<region> sample=../../../cutroom/instruments/cellos-tremolo/trem_B1_v1_1.flac lokey=47 hikey=47 lovel=1 hivel=127 pitch_keycenter=47 tune=-6 volume=-0.1 loop_mode=loop_continuous loop_start=135951 loop_end=319724
+<region> sample=../../../cutroom/instruments/cellos-tremolo/trem_D2_v2_1.flac lokey=48 hikey=51 lovel=72 hivel=127 pitch_keycenter=50 tune=4 volume=-3.0 loop_mode=loop_continuous loop_start=61766 loop_end=249164
+<region> sample=../../../cutroom/instruments/cellos-tremolo/trem_D2_v1_1.flac lokey=49 hikey=51 lovel=1 hivel=71 pitch_keycenter=50 tune=6 volume=-2.0 loop_mode=loop_continuous loop_start=145319 loop_end=284444
+<region> sample=../../../cutroom/instruments/cellos-tremolo/trem_F2_v1_1.flac lokey=52 hikey=54 lovel=1 hivel=71 pitch_keycenter=53 volume=-2.9 loop_mode=loop_continuous loop_start=90996 loop_end=291059
+<region> sample=../../../cutroom/instruments/cellos-tremolo/trem_F2_v2_1.flac lokey=52 hikey=54 lovel=72 hivel=127 pitch_keycenter=53 tune=2 volume=-3.7 loop_mode=loop_continuous loop_start=108517 loop_end=246959
+<region> sample=../../../cutroom/instruments/cellos-tremolo/trem_A2_v1_1.flac lokey=55 hikey=56 lovel=1 hivel=71 pitch_keycenter=57 tune=10 volume=-3.5 loop_mode=loop_continuous loop_start=158840 loop_end=315314
+<region> sample=../../../cutroom/instruments/cellos-tremolo/trem_A2_v2_1.flac lokey=55 hikey=56 lovel=72 hivel=127 pitch_keycenter=57 tune=3 volume=-2.9 loop_mode=loop_continuous loop_start=141638 loop_end=291059
+
+<group> // violas tremolo
+<region> sample=../../../cutroom/instruments/violas-tremolo/Violas_trem_B2_v1_rr1.flac lokey=57 hikey=60 lovel=1 hivel=71 pitch_keycenter=59 tune=1 volume=-7.6 loop_mode=loop_continuous loop_start=228190 loop_end=500534
+<region> sample=../../../cutroom/instruments/violas-tremolo/Violas_trem_B2_v2_rr1.flac lokey=57 hikey=60 lovel=72 hivel=127 pitch_keycenter=59 tune=4 volume=-7.7 offset=1980 loop_mode=loop_continuous loop_start=198962 loop_end=412334
+<region> sample=../../../cutroom/instruments/violas-tremolo/Violas_trem_D3_v1_rr1.flac lokey=61 hikey=63 lovel=1 hivel=71 pitch_keycenter=62 tune=-1 volume=-7.2 loop_mode=loop_continuous loop_start=248894 loop_end=522584
+<region> sample=../../../cutroom/instruments/violas-tremolo/Violas_trem_D3_v2_rr1.flac lokey=61 hikey=63 lovel=72 hivel=127 pitch_keycenter=62 tune=1 volume=-6.9 loop_mode=loop_continuous loop_start=102749 loop_end=416744
+<region> sample=../../../cutroom/instruments/violas-tremolo/Violas_trem_F3_v1_rr1.flac lokey=64 hikey=66 lovel=1 hivel=71 pitch_keycenter=65 tune=3 volume=-8.0 loop_mode=loop_continuous loop_start=247793 loop_end=522584
+<region> sample=../../../cutroom/instruments/violas-tremolo/Violas_trem_F3_v2_rr1.flac lokey=64 hikey=66 lovel=72 hivel=127 pitch_keycenter=65 tune=-1 volume=-6.3 loop_mode=loop_continuous loop_start=153696 loop_end=361619
+
+<group> // violins tremolo
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_Fs3_v1.flac lokey=67 hikey=67 lovel=1 hivel=71 pitch_keycenter=66 tune=-2 volume=-6.8 loop_mode=loop_continuous loop_start=130726 loop_end=432179
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_A3_v2.flac lokey=67 hikey=70 lovel=72 hivel=127 pitch_keycenter=69 tune=5 volume=-7.6 offset=1540 loop_mode=loop_continuous loop_start=125671 loop_end=335159
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_A3_v1.flac lokey=68 hikey=70 lovel=1 hivel=71 pitch_keycenter=69 tune=4 volume=-9.6 offset=4620 loop_mode=loop_continuous loop_start=172083 loop_end=399104
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_C4_v1.flac lokey=71 hikey=74 lovel=1 hivel=71 pitch_keycenter=72 tune=-3 volume=-7.9 loop_mode=loop_continuous loop_start=178335 loop_end=388079
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_C4_v2.flac lokey=71 hikey=74 lovel=72 hivel=127 pitch_keycenter=72 tune=-3 volume=-7.3 loop_mode=loop_continuous loop_start=177813 loop_end=330749
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_E4_v1.flac lokey=75 hikey=77 lovel=1 hivel=71 pitch_keycenter=76 volume=-8.8 loop_mode=loop_continuous loop_start=161792 loop_end=359414
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_E4_v2.flac lokey=75 hikey=77 lovel=72 hivel=127 pitch_keycenter=76 tune=1 volume=-6.5 offset=1540 loop_mode=loop_continuous loop_start=98136 loop_end=328544
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_G4_v1.flac lokey=78 hikey=81 lovel=1 hivel=71 pitch_keycenter=79 tune=-1 volume=-7.4 offset=6615 loop_mode=loop_continuous loop_start=187651 loop_end=377054
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_G4_v2.flac lokey=78 hikey=81 lovel=72 hivel=127 pitch_keycenter=79 tune=-2 volume=-6.3 loop_mode=loop_continuous loop_start=115283 loop_end=317519
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_B4_v1.flac lokey=82 hikey=84 lovel=1 hivel=71 pitch_keycenter=83 volume=-7.0 offset=4400 loop_mode=loop_continuous loop_start=105641 loop_end=379259
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_B4_v2.flac lokey=82 hikey=84 lovel=72 hivel=127 pitch_keycenter=83 tune=-1 volume=-4.9 loop_mode=loop_continuous loop_start=154227 loop_end=297674
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_D5_v1.flac lokey=85 hikey=91 lovel=1 hivel=71 pitch_keycenter=86 tune=-2 volume=-7.8 loop_mode=loop_continuous loop_start=63176 loop_end=306494
+<region> sample=../../../cutroom/instruments/violins-tremolo/VlnEns_Trem_D5_v2.flac lokey=85 hikey=91 lovel=72 hivel=127 pitch_keycenter=86 tune=-4 volume=-7.2 loop_mode=loop_continuous loop_start=75027 loop_end=357209

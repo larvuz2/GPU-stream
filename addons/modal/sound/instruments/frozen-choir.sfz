@@ -1,0 +1,23 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: frozen choir
+// category: pad
+// range: 36-84
+// key: 60
+// about: voices with nobody breathing: a choir stretched until no singer is left, for awe, grief, and space
+//
+// Made from the choir of the MuseScore General sound font (MIT), whose samples are
+// under a second and are heard here as sixteen.
+
+<control> set_cc1=70
+<global> loop_mode=loop_continuous ampeg_attack=3 ampeg_release=6 amp_veltrack=60
+fil_type=lpf_2p cutoff=450 cutoff_cc1=5400
+
+<region> sample=samples/frozen-choir-42.flac lokey=36 hikey=46 pitch_keycenter=42 tune=22
+<region> sample=samples/frozen-choir-51.flac lokey=47 hikey=54 pitch_keycenter=51 tune=39
+<region> sample=samples/frozen-choir-57.flac lokey=55 hikey=58 pitch_keycenter=57 tune=34
+<region> sample=samples/frozen-choir-60.flac lokey=59 hikey=63 pitch_keycenter=60 tune=11
+<region> sample=samples/frozen-choir-66.flac lokey=64 hikey=69 pitch_keycenter=66 tune=10
+<region> sample=samples/frozen-choir-72.flac lokey=70 hikey=84 pitch_keycenter=72 tune=3

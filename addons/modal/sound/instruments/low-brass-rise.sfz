@@ -1,0 +1,45 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: low brass rise
+// category: brass
+// range: 29-58
+// key: 34
+// about: the long low brass note of a trailer: dark at first, tearing open over most of a second, then sinking back
+//
+// A tuba and two trombone parts whose filter opens in 0.7 s and falls back to half.
+// One long low note, alone. cc1 sets how far it opens.
+
+<control> default_path=../../../cutroom/instruments/ set_cc1=64
+<global> ampeg_attack=0.12 ampeg_release=1.4 amp_veltrack=60
+fil_type=lpf_4p cutoff=160 cutoff_cc1=1800 resonance=2 fileg_attack=0.7 fileg_decay=3 fileg_sustain=55 fileg_depth=5200
+
+<group> // tuba
+<region> sample=tuba/Tuba3_sus_As0_v3_rr1_Mid.flac lokey=29 hikey=36 pitch_keycenter=34 tune=2 volume=-4.6 loop_mode=loop_continuous loop_start=49998 loop_end=123479
+<region> sample=tuba/Tuba3_sus_Ds1_v3_rr1_Mid.flac lokey=37 hikey=40 pitch_keycenter=39 tune=-3 volume=-7.2 loop_mode=loop_continuous loop_start=54492 loop_end=99224
+<region> sample=tuba/Tuba3_sus_F1_v3_rr1_Mid.flac lokey=41 hikey=43 pitch_keycenter=41 tune=-2 volume=-7.3 offset=1320 loop_mode=loop_continuous loop_start=26355 loop_end=90404
+<region> sample=tuba/Tuba3_sus_As1_v3_rr1_Mid.flac lokey=44 hikey=48 pitch_keycenter=46 tune=1 volume=-9.9 offset=1540 loop_mode=loop_continuous loop_start=81570 loop_end=119069
+<region> sample=tuba/Tuba3_sus_D2_v3_rr1_Mid.flac lokey=49 hikey=51 pitch_keycenter=50 tune=-1 volume=-10.4 offset=1540 loop_mode=loop_continuous loop_start=58071 loop_end=136709
+<region> sample=tuba/Tuba3_sus_F2_v3_rr1_Mid.flac lokey=52 hikey=55 pitch_keycenter=53 tune=3 volume=-11.6 offset=1320 loop_mode=loop_continuous loop_start=15651 loop_end=97019
+<region> sample=tuba/Tuba3_sus_As2_v3_rr1_Mid.flac lokey=56 hikey=58 pitch_keycenter=58 tune=-1 volume=-14.2 offset=1980 loop_mode=loop_continuous loop_start=45241 loop_end=178604
+
+<group> // trombones, twice, apart in pitch and place
+pan=-60
+<region> sample=trombone/tenortbn_sus_As0_v2_1.flac lokey=34 hikey=35 pitch_keycenter=34 volume=-5.9 loop_mode=loop_continuous loop_start=74022 loop_end=132299
+<region> sample=trombone/tenortbn_sus_Ds1_v3_1.flac lokey=36 hikey=39 pitch_keycenter=39 volume=-6.2 loop_mode=loop_continuous loop_start=68975 loop_end=165374
+<region> sample=trombone/tenortbn_sus_F1_v3_1.flac lokey=40 hikey=43 pitch_keycenter=41 volume=-8.4 loop_mode=loop_continuous loop_start=53954 loop_end=240344
+<region> sample=trombone/tenortbn_sus_As1_v3_1.flac lokey=44 hikey=48 pitch_keycenter=46 volume=-5.8 loop_mode=loop_continuous loop_start=93513 loop_end=202859
+<region> sample=trombone/tenortbn_sus_D2_v3_1.flac lokey=49 hikey=51 pitch_keycenter=50 volume=-11.5 loop_mode=loop_continuous loop_start=90283 loop_end=249164
+<region> sample=trombone/tenortbn_sus_F2_v3_1.flac lokey=52 hikey=56 pitch_keycenter=53 volume=-11.8 offset=1100 loop_mode=loop_continuous loop_start=76588 loop_end=227114
+<region> sample=trombone/tenortbn_sus_C3_v3_1.flac lokey=57 hikey=58 pitch_keycenter=60 volume=-10.6 offset=1760 loop_mode=loop_continuous loop_start=120083 loop_end=282239
+
+<group> // an octave higher, late
+group_volume=-6 pan=60 delay=0.03 transpose=12
+<region> sample=trombone/tenortbn_sus_As0_v2_1.flac lokey=34 hikey=35 pitch_keycenter=34 volume=-5.9 loop_mode=loop_continuous loop_start=74022 loop_end=132299
+<region> sample=trombone/tenortbn_sus_Ds1_v3_1.flac lokey=36 hikey=39 pitch_keycenter=39 volume=-6.2 loop_mode=loop_continuous loop_start=68975 loop_end=165374
+<region> sample=trombone/tenortbn_sus_F1_v3_1.flac lokey=40 hikey=43 pitch_keycenter=41 volume=-8.4 loop_mode=loop_continuous loop_start=53954 loop_end=240344
+<region> sample=trombone/tenortbn_sus_As1_v3_1.flac lokey=44 hikey=48 pitch_keycenter=46 volume=-5.8 loop_mode=loop_continuous loop_start=93513 loop_end=202859
+<region> sample=trombone/tenortbn_sus_D2_v3_1.flac lokey=49 hikey=51 pitch_keycenter=50 volume=-11.5 loop_mode=loop_continuous loop_start=90283 loop_end=249164
+<region> sample=trombone/tenortbn_sus_F2_v3_1.flac lokey=52 hikey=56 pitch_keycenter=53 volume=-11.8 offset=1100 loop_mode=loop_continuous loop_start=76588 loop_end=227114
+<region> sample=trombone/tenortbn_sus_C3_v3_1.flac lokey=57 hikey=58 pitch_keycenter=60 volume=-10.6 offset=1760 loop_mode=loop_continuous loop_start=120083 loop_end=282239

@@ -1,0 +1,53 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: prepared piano
+// category: keys
+// range: 21-104
+// key: 48
+// about: a piano with rubber, bolts, and screws between its strings: short, dull, a little out of tune, half a drum
+//
+// Three layers of one piano: stopped, bolted, and rattling. Short repeated notes
+// low down read as a clock or a machine; cc1 opens the stopped strings.
+
+<control> set_cc1=64
+<global> loop_mode=one_shot amp_veltrack=85
+
+<group> // the strings, stopped by rubber: dull, and gone in under a second
+ampeg_decay=0.9 ampeg_sustain=0 fil_type=lpf_2p cutoff=500 cutoff_cc1=3600 fil_veltrack=2400
+<region> sample=samples/steinway-c1.flac lokey=21 hikey=27 pitch_keycenter=24 tune=13
+<region> sample=samples/steinway-fs1.flac lokey=28 hikey=33 pitch_keycenter=30 tune=5
+<region> sample=samples/steinway-c2.flac lokey=34 hikey=39 pitch_keycenter=36 tune=6
+<region> sample=samples/steinway-fs2.flac lokey=40 hikey=45 pitch_keycenter=42 tune=1
+<region> sample=samples/steinway-c3.flac lokey=46 hikey=51 pitch_keycenter=48 tune=1
+<region> sample=samples/steinway-fs3.flac lokey=52 hikey=57 pitch_keycenter=54 tune=2
+<region> sample=samples/steinway-c4.flac lokey=58 hikey=63 pitch_keycenter=60
+<region> sample=samples/steinway-fs4.flac lokey=64 hikey=69 pitch_keycenter=66 tune=-1
+<region> sample=samples/steinway-c5.flac lokey=70 hikey=75 pitch_keycenter=72 tune=-4
+<region> sample=samples/steinway-fs5.flac lokey=76 hikey=81 pitch_keycenter=78
+<region> sample=samples/steinway-c6.flac lokey=82 hikey=87 pitch_keycenter=84 tune=-5
+<region> sample=samples/steinway-fs6.flac lokey=88 hikey=93 pitch_keycenter=90 tune=2
+<region> sample=samples/steinway-c7.flac lokey=94 hikey=99 pitch_keycenter=96 tune=-14
+<region> sample=samples/steinway-fs7.flac lokey=100 hikey=104 pitch_keycenter=102 tune=-11
+
+<group> // the same strings with a bolt between them: a second tone off its pitch, late and nasal
+group_volume=-9 delay=0.011 pitch_random=18 ampeg_decay=0.35 ampeg_sustain=0 fil_type=bpf_2p cutoff=1800 resonance=6
+<region> sample=samples/steinway-c1.flac lokey=21 hikey=27 pitch_keycenter=24 tune=50
+<region> sample=samples/steinway-fs1.flac lokey=28 hikey=33 pitch_keycenter=30 tune=42
+<region> sample=samples/steinway-c2.flac lokey=34 hikey=39 pitch_keycenter=36 tune=43
+<region> sample=samples/steinway-fs2.flac lokey=40 hikey=45 pitch_keycenter=42 tune=38
+<region> sample=samples/steinway-c3.flac lokey=46 hikey=51 pitch_keycenter=48 tune=38
+<region> sample=samples/steinway-fs3.flac lokey=52 hikey=57 pitch_keycenter=54 tune=39
+<region> sample=samples/steinway-c4.flac lokey=58 hikey=63 pitch_keycenter=60 tune=37
+<region> sample=samples/steinway-fs4.flac lokey=64 hikey=69 pitch_keycenter=66 tune=36
+<region> sample=samples/steinway-c5.flac lokey=70 hikey=75 pitch_keycenter=72 tune=33
+<region> sample=samples/steinway-fs5.flac lokey=76 hikey=81 pitch_keycenter=78 tune=37
+<region> sample=samples/steinway-c6.flac lokey=82 hikey=87 pitch_keycenter=84 tune=32
+<region> sample=samples/steinway-fs6.flac lokey=88 hikey=93 pitch_keycenter=90 tune=39
+<region> sample=samples/steinway-c7.flac lokey=94 hikey=99 pitch_keycenter=96 tune=23
+<region> sample=samples/steinway-fs7.flac lokey=100 hikey=104 pitch_keycenter=102 tune=26
+
+<group> // the rattle of a screw, every other time, on hard notes
+lovel=70 group_volume=-15 delay=0.02 ampeg_decay=0.3 ampeg_sustain=0 seq_length=2 seq_position=2 pitch_keytrack=40
+<region> sample=samples/brake-drum-hung.flac pitch_keycenter=60

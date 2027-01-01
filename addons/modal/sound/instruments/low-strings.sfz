@@ -1,0 +1,58 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: low strings
+// category: strings
+// range: 28-62
+// key: 40
+// about: cellos and a double bass that take a second and a half to arrive, dark; the mod wheel (cc1) opens them
+//
+// The cellos and the double bass of `cutroom score`, slowed: the attack is the
+// envelope's, over the players' own. cc1 moves the low pass from 420 Hz up by
+// 42 semitones, which is what to let a picture drive.
+
+<control> default_path=../../../cutroom/instruments/ set_cc1=64
+<global> ampeg_attack=1.6 ampeg_release=2.6 amp_veltrack=60
+fil_type=lpf_2p cutoff=420 cutoff_cc1=4200 fil_veltrack=1200 resonance=0
+
+<group> // cellos
+<region> sample=cellos/susvib_C1_v1_1.flac lokey=36 hikey=37 lovel=1 hivel=71 pitch_keycenter=36 volume=-6.1 offset=6615 loop_mode=loop_continuous loop_start=75539 loop_end=330749
+<region> sample=cellos/susvib_C1_v3_1.flac lokey=36 hikey=37 lovel=72 hivel=127 pitch_keycenter=36 volume=-5.5 loop_mode=loop_continuous loop_start=188055 loop_end=456434
+<region> sample=cellos/susvib_E1_v1_1.flac lokey=38 hikey=41 lovel=1 hivel=71 pitch_keycenter=40 tune=3 volume=-4.8 offset=3300 loop_mode=loop_continuous loop_start=50269 loop_end=370439
+<region> sample=cellos/susvib_E1_v3_1.flac lokey=38 hikey=41 lovel=72 hivel=127 pitch_keycenter=40 tune=4 volume=-3.9 loop_mode=loop_continuous loop_start=224566 loop_end=465254
+<region> sample=cellos/susvib_G1_v1_1.flac lokey=42 hikey=44 lovel=1 hivel=71 pitch_keycenter=43 tune=2 volume=-5.4 offset=6615 loop_mode=loop_continuous loop_start=165718 loop_end=302084
+<region> sample=cellos/susvib_G1_v3_1.flac lokey=42 hikey=45 lovel=72 hivel=127 pitch_keycenter=43 volume=-5.2 loop_mode=loop_continuous loop_start=160993 loop_end=487304
+<region> sample=cellos/susvib_B1_v1_1.flac lokey=45 hikey=48 lovel=1 hivel=71 pitch_keycenter=47 tune=1 volume=-6.8 offset=6615 loop_mode=loop_continuous loop_start=120677 loop_end=357209
+<region> sample=cellos/susvib_B1_v3_1.flac lokey=46 hikey=48 lovel=72 hivel=127 pitch_keycenter=47 tune=-3 volume=-6.3 loop_mode=loop_continuous loop_start=232685 loop_end=515969
+<region> sample=cellos/susvib_D2_v1_1.flac lokey=49 hikey=51 lovel=1 hivel=71 pitch_keycenter=50 tune=-3 volume=-6.3 offset=6615 loop_mode=loop_continuous loop_start=78731 loop_end=348389
+<region> sample=cellos/susvib_D2_v3_1.flac lokey=49 hikey=51 lovel=72 hivel=127 pitch_keycenter=50 tune=-1 volume=-5.6 loop_mode=loop_continuous loop_start=45243 loop_end=480689
+<region> sample=cellos/susvib_F2_v1_1.flac lokey=52 hikey=54 lovel=1 hivel=71 pitch_keycenter=53 tune=1 volume=-5.3 loop_mode=loop_continuous loop_start=122911 loop_end=328544
+<region> sample=cellos/susvib_F2_v3_1.flac lokey=52 hikey=55 lovel=72 hivel=127 pitch_keycenter=53 tune=-2 volume=-5.7 loop_mode=loop_continuous loop_start=225766 loop_end=436589
+<region> sample=cellos/susvib_A2_v1_1.flac lokey=55 hikey=58 lovel=1 hivel=71 pitch_keycenter=57 tune=1 volume=-8.5 offset=6160 loop_mode=loop_continuous loop_start=129706 loop_end=346184
+<region> sample=cellos/susvib_A2_v3_1.flac lokey=56 hikey=58 lovel=72 hivel=127 pitch_keycenter=57 tune=1 volume=-7.2 loop_mode=loop_continuous loop_start=104040 loop_end=460844
+<region> sample=cellos/susvib_C3_v1_1.flac lokey=59 hikey=62 lovel=1 hivel=71 pitch_keycenter=60 tune=-1 volume=-8.1 offset=4180 loop_mode=loop_continuous loop_start=202995 loop_end=372644
+<region> sample=cellos/susvib_C3_v3_1.flac lokey=59 hikey=61 lovel=72 hivel=127 pitch_keycenter=60 tune=2 volume=-5.8 loop_mode=loop_continuous loop_start=57515 loop_end=445409
+<region> sample=cellos/susvib_E3_v3_1.flac lokey=62 hikey=62 lovel=72 hivel=127 pitch_keycenter=64 tune=4 volume=-7.1 loop_mode=loop_continuous loop_start=209591 loop_end=436589
+
+<group> group_volume=-3 // one double bass under them, where it goes lower than they do
+<region> sample=double-bass/BKCtbss_SusVib_Fs0_v1_rr1.flac lokey=28 hikey=30 lovel=1 hivel=71 pitch_keycenter=30 volume=-9.7 loop_mode=loop_continuous loop_start=153934 loop_end=377054
+<region> sample=double-bass/BKCtbss_SusVib_Fs0_v3_rr1.flac lokey=28 hikey=30 lovel=72 hivel=127 pitch_keycenter=30 tune=-1 volume=-8.4 loop_mode=loop_continuous loop_start=202557 loop_end=489509
+<region> sample=double-bass/BKCtbss_SusVib_G0_v1_rr1.flac lokey=31 hikey=32 lovel=1 hivel=71 pitch_keycenter=31 volume=-9.8 loop_mode=loop_continuous loop_start=188667 loop_end=366029
+<region> sample=double-bass/BKCtbss_SusVib_G0_v3_rr1.flac lokey=31 hikey=32 lovel=72 hivel=127 pitch_keycenter=31 volume=-8.3 loop_mode=loop_continuous loop_start=147407 loop_end=434384
+<region> sample=double-bass/BKCtbss_SusVib_As0_v1_rr1.flac lokey=33 hikey=34 lovel=1 hivel=71 pitch_keycenter=34 volume=-13.1 loop_mode=loop_continuous loop_start=156660 loop_end=280034
+<region> sample=double-bass/BKCtbss_SusVib_As0_v3_rr1.flac lokey=33 hikey=35 lovel=72 hivel=127 pitch_keycenter=34 tune=-1 volume=-11.9 loop_mode=loop_continuous loop_start=241067 loop_end=500534
+<region> sample=double-bass/BKCtbss_SusVib_C1_v1_rr1.flac lokey=35 hikey=36 lovel=1 hivel=71 pitch_keycenter=36 volume=-11.4 loop_mode=loop_continuous loop_start=53567 loop_end=429974
+<region> sample=double-bass/BKCtbss_SusVib_C1_v3_rr1.flac lokey=36 hikey=37 lovel=72 hivel=127 pitch_keycenter=36 volume=-9.2 loop_mode=loop_continuous loop_start=226336 loop_end=522584
+<region> sample=double-bass/BKCtbss_SusVib_D1_v1_rr1.flac lokey=37 hikey=38 lovel=1 hivel=71 pitch_keycenter=38 tune=1 volume=-7.7 loop_mode=loop_continuous loop_start=261380 loop_end=522584
+<region> sample=double-bass/BKCtbss_SusVib_D1_v3_rr1.flac lokey=38 hikey=39 lovel=72 hivel=127 pitch_keycenter=38 tune=-2 volume=-9.5 loop_mode=loop_continuous loop_start=196420 loop_end=482894
+<region> sample=double-bass/BKCtbss_SusVib_E1_v1_rr1.flac lokey=39 hikey=40 lovel=1 hivel=71 pitch_keycenter=40 volume=-8.3 loop_mode=loop_continuous loop_start=248230 loop_end=522584
+<region> sample=double-bass/BKCtbss_SusVib_E1_v3_rr1.flac lokey=40 hikey=40 lovel=72 hivel=127 pitch_keycenter=40 volume=-8.0 loop_mode=loop_continuous loop_start=90718 loop_end=405719
+<region> sample=double-bass/BKCtbss_SusVib_Fs1_v1_rr1.flac lokey=41 hikey=42 lovel=1 hivel=71 pitch_keycenter=42 tune=1 volume=-9.1 loop_mode=loop_continuous loop_start=44904 loop_end=251369
+<region> sample=double-bass/BKCtbss_SusVib_Fs1_v3_rr1.flac lokey=41 hikey=43 lovel=72 hivel=127 pitch_keycenter=42 volume=-10.2 loop_mode=loop_continuous loop_start=79705 loop_end=374849
+<region> sample=double-bass/BKCtbss_SusVib_Gs1_v1_rr1.flac lokey=43 hikey=44 lovel=1 hivel=71 pitch_keycenter=44 volume=-10.4 loop_mode=loop_continuous loop_start=44177 loop_end=264599
+<region> sample=double-bass/BKCtbss_SusVib_Gs1_v3_rr1.flac lokey=44 hikey=44 lovel=72 hivel=127 pitch_keycenter=44 tune=-1 volume=-9.7 loop_mode=loop_continuous loop_start=98472 loop_end=326339
+<region> sample=double-bass/BKCtbss_SusVib_A1_v1_rr1.flac lokey=45 hikey=46 lovel=1 hivel=71 pitch_keycenter=45 volume=-7.0 loop_mode=loop_continuous loop_start=185152 loop_end=394694
+<region> sample=double-bass/BKCtbss_SusVib_A1_v3_rr1.flac lokey=45 hikey=47 lovel=72 hivel=127 pitch_keycenter=45 volume=-9.0 loop_mode=loop_continuous loop_start=122597 loop_end=401309
+<region> sample=double-bass/BKCtbss_SusVib_Cs2_v1_rr1.flac lokey=47 hikey=50 lovel=1 hivel=71 pitch_keycenter=49 tune=1 volume=-5.7 loop_mode=loop_continuous loop_start=58900 loop_end=306494
+<region> sample=double-bass/BKCtbss_SusVib_Cs2_v3_rr1.flac lokey=48 hikey=50 lovel=72 hivel=127 pitch_keycenter=49 volume=-7.0 loop_mode=loop_continuous loop_start=150869 loop_end=412334

@@ -1,0 +1,32 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: reversed piano
+// category: fx
+// range: 21-104
+// key: 60
+// about: a grand piano run backward: each note rises out of nothing and ends on its hammer four seconds after it starts (at its own pitch)
+//
+// The hammer falls 4 s after the note starts for a key a sample is of, 6 % sooner
+// for each semitone above it and later below. Start the note four seconds
+// before the cut it leads to. The length of the key press does not matter.
+
+<control> set_cc1=64
+<global> loop_mode=one_shot amp_veltrack=70
+fil_type=lpf_2p cutoff=900 cutoff_cc1=6000
+
+<region> sample=samples/reversed-piano-c1.flac lokey=21 hikey=27 pitch_keycenter=24 tune=13
+<region> sample=samples/reversed-piano-fs1.flac lokey=28 hikey=33 pitch_keycenter=30 tune=5
+<region> sample=samples/reversed-piano-c2.flac lokey=34 hikey=39 pitch_keycenter=36 tune=6
+<region> sample=samples/reversed-piano-fs2.flac lokey=40 hikey=45 pitch_keycenter=42 tune=1
+<region> sample=samples/reversed-piano-c3.flac lokey=46 hikey=51 pitch_keycenter=48 tune=1
+<region> sample=samples/reversed-piano-fs3.flac lokey=52 hikey=57 pitch_keycenter=54 tune=2
+<region> sample=samples/reversed-piano-c4.flac lokey=58 hikey=63 pitch_keycenter=60
+<region> sample=samples/reversed-piano-fs4.flac lokey=64 hikey=69 pitch_keycenter=66 tune=-1
+<region> sample=samples/reversed-piano-c5.flac lokey=70 hikey=75 pitch_keycenter=72 tune=-4
+<region> sample=samples/reversed-piano-fs5.flac lokey=76 hikey=81 pitch_keycenter=78
+<region> sample=samples/reversed-piano-c6.flac lokey=82 hikey=87 pitch_keycenter=84 tune=-5
+<region> sample=samples/reversed-piano-fs6.flac lokey=88 hikey=93 pitch_keycenter=90 tune=2
+<region> sample=samples/reversed-piano-c7.flac lokey=94 hikey=99 pitch_keycenter=96 tune=-14
+<region> sample=samples/reversed-piano-fs7.flac lokey=100 hikey=104 pitch_keycenter=102 tune=-11

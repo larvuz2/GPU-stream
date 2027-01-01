@@ -1,0 +1,118 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Play an instrument, a synth's patch, or an SFZ file of your own to a sound file, its parameters moving with a picture if you like.
+
+    moody-sound play "low strings" "D2,A2 2 bars p; 3 C2,G2 2 bars mf" --tempo 72 --out low.wav
+    moody-sound play "Distant" "D3,A3,F4 8 mp" --set "M7=0.3" --automate "A Filter 1 Cutoff=0:300 6:4000" --out pad.wav
+    moody-sound play "frozen strings" "D3,A3 30s" --automate 'cc1={"from": "level", "to": [20, 120], "attack": 0.2}' --control shot.control.json --out bed.wav
+    moody-sound play cellos --score piece.json --track Cellos --out cellos.wav
+    moody-sound play ./mine.sfz --midi part.mid --out mine.wav
+
+NOTES are rows between semicolons: a place, the notes, a length, and how hard.
+The place is a bar (3), a bar and a beat (3.2, 3.2.5), or a time (12.5s), and a
+row without one follows the last. The length is beats (2, 1/3) or bars (2
+bars), 4 beats unless said; the strength is 1 to 127 or ppp to fff. Middle C is
+C4. They are the words of `cutroom score`, whose JSON rows work here too.
+
+- `--set` takes the plug-in's own units ("800 Hz", "-6 dB", "Saw") or a place
+  on its range (@0.5). `moody-sound plugin NAME --params WORD` lists them.
+- `--automate` moves a parameter: points as second:value, or a mapping of the
+  control track `moody-sound map` made of a film or a sound. An SFZ instrument
+  is moved by `cc1` (0 to 127), and any synth also by `bend` (-1 to 1).
+- `--preset` writes what was played, settings and all, as a `.vstpreset`, which
+  any VST3 host opens. `--soundcraft` writes the requests that make the same
+  track in SoundCraft, where `CLIP` stands for the number that the reply to
+  `midi.new_clip` gives. Automation is not in either.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from moody_sound.cli import Wrong
+from moody_sound.libraries import words
+
+if TYPE_CHECKING:
+    from moody_sound.libraries.notes import Played
+
+ABOUT = "play notes, a score's track, or a MIDI file with any instrument, its parameters moving"
+TICKS = 960
+"""SoundCraft's ticks in a quarter note."""
+
+
+def register(parser: argparse.ArgumentParser) -> None:
+    """Adds the parameters."""
+    parser.add_argument("instrument", metavar="INSTRUMENT", help="a name `moody-sound instruments` finds, or a .sfz, .fxp, .vcv, or .vstpreset file")
+    parser.add_argument("notes", nargs="?", metavar="NOTES", help='as "D3,A3 2 bars p; 3.1 E4 4"')
+    parser.add_argument("--midi", type=Path, metavar="FILE", help="play a MIDI file instead")
+    parser.add_argument("--score", type=Path, metavar="FILE", help="play a track of a `cutroom score` file instead")
+    parser.add_argument("--track", help="which track of the score or part of the MIDI file, by name or number")
+    parser.add_argument("--out", required=True, help="the sound file to write")
+    parser.add_argument("--tempo", type=float, default=90.0, help="quarter notes a minute, for NOTES (90)")
+    parser.add_argument("--meter", default="4/4", help="the meter, for NOTES (4/4)")
+    parser.add_argument("--feel", choices=("tight", "human", "loose"), default="tight", help="how exactly NOTES are played (tight)")
+    parser.add_argument("--set", nargs="+", default=[], action="extend", dest="settings", metavar="NAME=VALUE", help="set parameters first")
+    words.moving(parser, "a parameter")
+    parser.add_argument("--tail", type=words.seconds, default=4.0, help="how long it rings on after the last note (4s)")
+    parser.add_argument("--seconds", type=words.seconds, help="the whole length instead")
+    parser.add_argument("--seed", type=int, default=0, help="another take of a synth's free phases and noise")
+    parser.add_argument("--preset", metavar="FILE", help="write the sound as a .vstpreset too")
+    parser.add_argument("--soundcraft", metavar="FILE", help="write the requests that make this track in SoundCraft, one JSON a line")
+
+
+def run(args: argparse.Namespace) -> int:
+    """Plays it and says what came out."""
+    from moody_sound.libraries import index, moves, notes, render
+
+    out = words.output(args.out)
+    if sum(given is not None for given in (args.notes, args.midi, args.score)) != 1:
+        raise Wrong('give it one thing to play: NOTES as "D3,A3 4", --midi FILE, or --score FILE')
+    entry = index.instrument(args.instrument)
+    hits = index.hits(entry)
+    if args.midi:
+        part = notes.from_midi(args.midi, args.track, entry, hits)
+    elif args.score:
+        part = notes.scored(args.score, args.track, entry, hits)
+    else:
+        part = notes.written(args.notes, args.tempo, args.meter, entry, hits, args.seed + 1, args.feel)
+    seconds = args.seconds or part.seconds + args.tail
+    lanes = moves.asked(args.automate, args.control, seconds)
+    made = render.play(entry, part.events, seconds, words.settings(args.settings), lanes, args.seed, keep=bool(args.preset or args.soundcraft))
+    words.wrote(out, made.sound)
+    print(f"  {entry.line()}")
+    words.turned(made.set)
+    if args.preset:
+        Path(args.preset).write_bytes(made.state)
+        print(f"{args.preset}: the sound as a VST3 preset")
+    if args.soundcraft:
+        lines = _requests(entry.name, made.state, part, args.tempo)
+        Path(args.soundcraft).write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+        print(f"{args.soundcraft}: {len(lines)} requests for SoundCraft, at {args.tempo:g} quarter notes a minute")
+    return 0
+
+
+def _requests(name: str, state: bytes, part: Played, tempo: float) -> list[dict[str, Any]]:
+    """The requests that make a track with this sound and these notes: the track, its state, a clip, and each note."""
+    from moody_sound.libraries import presets
+
+    plugin, kept = presets.soundcraft(state)
+    down: dict[int, tuple[float, int]] = {}
+    found = []
+    for message, at in part.events:
+        if message[0] & 0xF0 == 0x90:
+            down[message[1]] = (at, message[2])
+        elif message[1] in down:
+            start, strength = down.pop(message[1])
+            ticks = [round(second * tempo / 60 * TICKS) for second in (start, at - start)]
+            found.append(("midi.note_add", {"clip": "CLIP", "pitch": message[1], "start_ticks": ticks[0], "length_ticks": max(1, ticks[1]), "velocity": strength}))
+    asked = [
+        ("track.new", {"kind": "instrument", "format": "stereo", "name": name, "instrument": plugin}),
+        ("mix.insert_state", {"track": name, "slot": "instrument", "state": kept}),
+        ("midi.new_clip", {"track": name, "start": 0, "length": round(part.seconds * 48000)}),
+        *sorted(found, key=lambda row: row[1]["start_ticks"]),
+    ]
+    return [{"method": "engine.execute", "params": {"command": command, "params": params}} for command, params in asked]

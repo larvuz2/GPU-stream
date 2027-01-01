@@ -1,0 +1,67 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: metal impacts
+// category: drums
+// range: 36-57
+// key: 48
+// about: C3 to E3 trailer impacts (metal, bass drum, and a gong an octave down), C2 to B2 bare metal, F3 to A3 an anvil, a brake drum, and breaking glass
+// sounds: metal-1 36, metal-2 37, metal-3 38, metal-4 39, metal-5 40, metal-6 41, metal-7 42, metal-8 43, metal-9 44, metal-10 45, metal-11 46, metal-12 47, impact-1 48, impact-2 49, impact-3 50, impact-4 51, impact-5 52, anvil-1 53, anvil-2 54, brake-drum 55, glass-1 56, glass-2 57
+//
+// For cuts and titles. `plugin "Dragonfly Hall Reverb"` after it makes the place.
+
+<control> set_cc1=64
+<global> loop_mode=one_shot pitch_keytrack=0 amp_veltrack=80
+
+// C2 to B2: a struck piece of metal each, as recorded
+
+<group>
+<region> key=36 sample=samples/metal-hit-1.flac
+<region> key=37 sample=samples/metal-hit-2.flac
+<region> key=38 sample=samples/metal-hit-3.flac
+<region> key=39 sample=samples/metal-hit-4.flac
+<region> key=40 sample=samples/metal-hit-5.flac
+<region> key=41 sample=samples/metal-hit-6.flac
+<region> key=42 sample=samples/metal-hit-7.flac
+<region> key=43 sample=samples/metal-hit-8.flac
+<region> key=44 sample=samples/metal-hit-9.flac
+<region> key=45 sample=samples/metal-hit-10.flac
+<region> key=46 sample=samples/metal-hit-11.flac
+<region> key=47 sample=samples/metal-hit-12.flac
+
+// C3 to E3: the impacts: metal, a bass drum, and a gong an octave down, at once
+
+<group> key=48
+<region> sample=samples/metal-hit-1.flac volume=-3 tune=-500
+<region> sample=samples/bass-drum-7-1.flac volume=0
+<region> sample=samples/gong-hit-hard.flac volume=-8 tune=-1200
+
+<group> key=49
+<region> sample=samples/metal-hit-6.flac volume=-3 tune=-500
+<region> sample=samples/bass-drum-7-2.flac volume=0
+<region> sample=samples/gong-hit-hard.flac volume=-8 tune=-1200
+
+<group> key=50
+<region> sample=samples/metal-hit-11.flac volume=-3 tune=-500
+<region> sample=samples/bass-drum-7-1.flac volume=0
+<region> sample=samples/gong-hit-hard.flac volume=-8 tune=-1200
+
+<group> key=51
+<region> sample=samples/metal-hit-10.flac volume=-3 tune=-500
+<region> sample=samples/bass-drum-7-2.flac volume=0
+<region> sample=samples/gong-hit-hard.flac volume=-8 tune=-1200
+
+<group> key=52
+<region> sample=samples/metal-hit-4.flac volume=-3 tune=-500
+<region> sample=samples/bass-drum-7-1.flac volume=0
+<region> sample=samples/gong-hit-hard.flac volume=-8 tune=-1200
+
+// F3 to A3: an anvil, a brake drum under a hammer, and breaking glass
+
+<group>
+<region> key=53 sample=samples/anvil-1.flac
+<region> key=54 sample=samples/anvil-2.flac
+<region> key=55 sample=samples/brake-drum-hammer.flac
+<region> key=56 sample=samples/glass-breaking-1.flac
+<region> key=57 sample=samples/glass-breaking-2.flac

@@ -1,0 +1,25 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: frozen strings
+// category: pad
+// range: 28-96
+// key: 55
+// about: three seconds of cellos and violins held still forever: no bow, no vibrato, only the color, wide
+//
+// Each sample is three seconds of a held note stretched to fourteen by
+// PaulStretch, in a circle, so it loops without a seam (`moody-sound stretch`).
+
+<control> set_cc1=64
+<global> loop_mode=loop_continuous ampeg_attack=2.5 ampeg_release=5 amp_veltrack=60
+fil_type=lpf_2p cutoff=500 cutoff_cc1=4800
+
+<region> sample=samples/frozen-strings-36.flac lokey=28 hikey=39 pitch_keycenter=36
+<region> sample=samples/frozen-strings-43.flac lokey=40 hikey=46 pitch_keycenter=43
+<region> sample=samples/frozen-strings-50.flac lokey=47 hikey=53 pitch_keycenter=50 tune=-1
+<region> sample=samples/frozen-strings-57.flac lokey=54 hikey=61 pitch_keycenter=57 tune=1
+<region> sample=samples/frozen-strings-66.flac lokey=62 hikey=69 pitch_keycenter=66
+<region> sample=samples/frozen-strings-72.flac lokey=70 hikey=75 pitch_keycenter=72 tune=-1
+<region> sample=samples/frozen-strings-79.flac lokey=76 hikey=82 pitch_keycenter=79 tune=1
+<region> sample=samples/frozen-strings-86.flac lokey=83 hikey=96 pitch_keycenter=86 tune=-7

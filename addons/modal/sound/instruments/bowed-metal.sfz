@@ -1,0 +1,34 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: bowed metal
+// category: atmosphere
+// range: 48-96
+// key: 66
+// about: strings, a cymbal, and a brake drum drawn with a bow: cold, thin, and uneasy
+//
+// Three bowed metals over one another. Low keys slow the recordings down and turn
+// them into creaks.
+
+<control> set_cc1=64
+<global> amp_veltrack=70
+
+<group> // a psaltery's strings, bowed
+ampeg_attack=0.6 ampeg_release=2.5 loop_mode=loop_continuous loop_crossfade=0.8 fil_type=lpf_2p cutoff=1600 cutoff_cc1=4200
+<region> sample=samples/psaltery-bowed-as3.flac lokey=48 hikey=72 pitch_keycenter=70 tune=-1
+<region> sample=samples/psaltery-bowed-d4.flac lokey=73 hikey=76 pitch_keycenter=74 tune=-3
+<region> sample=samples/psaltery-bowed-fs4.flac lokey=77 hikey=80 pitch_keycenter=78 tune=-1
+<region> sample=samples/psaltery-bowed-as4.flac lokey=81 hikey=84 pitch_keycenter=82
+<region> sample=samples/psaltery-bowed-d5.flac lokey=85 hikey=88 pitch_keycenter=86
+<region> sample=samples/psaltery-bowed-fs5.flac lokey=89 hikey=96 pitch_keycenter=90 tune=-2
+
+<group> // a cymbal's edge, bowed, which follows the key only halfway
+group_volume=-7 ampeg_attack=0.3 ampeg_release=4 pitch_keytrack=50 seq_length=3
+<region> sample=samples/cymbal-bowed-1.flac pitch_keycenter=78 seq_position=1
+<region> sample=samples/cymbal-bowed-2.flac pitch_keycenter=78 seq_position=2
+<region> sample=samples/cymbal-bowed-3.flac pitch_keycenter=78 seq_position=3
+
+<group> // a brake drum, bowed
+group_volume=-12 ampeg_attack=0.8 ampeg_release=3 hikey=72
+<region> sample=samples/brake-drum-bowed.flac pitch_keycenter=84
