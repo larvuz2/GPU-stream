@@ -7,7 +7,7 @@
 # SoundCraft alone: Shortcircuit XT, PaulXStretch, and Granade, from the commits
 # build.lock pins, each with what its submodules pin. Run once as the image is
 # built, in one layer of its own under everything else (sandbox.py,
-# `with_plugins`), since it takes half an hour:
+# `with_plugins`), since it takes an hour:
 #
 #     build.sh tools
 #     build.sh plugins LOCK

@@ -1038,7 +1038,7 @@ def with_plugins(image: modal.Image) -> modal.Image:
     - **Shortcircuit XT, PaulXStretch, and Granade,** which publish no lasting
       build for Linux, built from the commits of `sound/build.lock` in one
       step that leaves no compiler behind (`sound/build.sh`), the lowest,
-      since it takes half an hour.
+      since it takes an hour.
     - **The recorded instruments** of `cutroom score` and ours, made in one
       step with a Python of its own that is removed again.
 
