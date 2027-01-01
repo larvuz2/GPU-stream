@@ -43,6 +43,7 @@ everything below it would pass for deleted.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import stat
@@ -217,12 +218,13 @@ def copy_one(source: str, target: str) -> None:
     file written to meanwhile differs from its copy and is copied again.
     """
     facts = os.lstat(source)
+    # Removed rather than written over, which a copy of a read-only file refuses to anyone but root
+    with contextlib.suppress(FileNotFoundError):
+        os.unlink(target)
     if stat.S_ISLNK(facts.st_mode):
-        if os.path.lexists(target):
-            os.unlink(target)
         os.symlink(os.readlink(source), target)
         return
-    into = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    into = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
         out_of = os.open(source, os.O_RDONLY)
         try:
