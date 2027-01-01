@@ -3200,6 +3200,65 @@ POST   /v1/billing/webhook                 Stripe's signature, no credential, a 
   is in the background, since a browser gives such a tab no frames; and
   FilmCraft exports frames, GIF, WAV, and MJPEG but not H.264, which still
   needs the cloud engine.
+- **The Score Room runs in the tab alone.** Its entry says `"machine": false`
+  beside `browser`: no machine, image, tier, or price goes with it
+  (`Catalog.tab_only_apps`, `runsOnMachine`), the Environment panel offers it
+  "This tab" only, `POST /v1/projects/{pid}/engines` refuses it with 400, and
+  an `engine_start` of the agent's that names a machine starts it in the tab
+  and says so. Where the person's tab is closed or behind another, the agent
+  is told to make the sound another way rather than to wait or to offer a
+  machine. It stands beside SoundCraft, which keeps every job it had:
+  SoundCraft is the full audio workstation, and the Score Room is where music
+  is painted under a picture.
+
+  It is two pages. The outer one is the site's own
+  (`/engines/scoreroom/index.html`, `web/src/engines/scoreroom`): the film,
+  a bar of its scenes, the moods, saving, and "Add to film". The inner one is
+  the music program, a pinned revision of the open-source project
+  [Ambient Town](https://github.com/kieranklaassen/ambient-town) (MIT) built
+  with Moody's overlay (`moody/scoreroom`, whose `README.md` says how to
+  rebuild it and what is taken off: accounts, publishing, the program's own
+  agent, and the MP3 writer). The built archive is carried in the repository
+  (`web/engines/archives/`) and pinned by its SHA-256 in the catalog as the
+  releases' are, so the site's build needs neither the project nor its
+  packages, and its credits ship with it (`app/LICENSES.html`). The two pages
+  speak through one typed interface, `window.scoreRoomApp`
+  (`web/src/engines/scoreroom/contract.ts`), which the program's build is
+  checked against.
+
+  The program keeps its own work in the browser, one piece for every project
+  of the site, so each opening starts with an empty piece and the project's
+  saved file is the truth: a `.ambient` file kept as any tab app's document
+  is, with the film and the sounds it uses noted in the manifest and handed
+  back before it. The music's clock leads and the film follows it, by its rate
+  for a small drift and by a seek for a large one (`sync.ts`). A finished
+  sound is a WAV of exactly the film's length, faded where it was cut and
+  padded where it ended early (`wav.ts`).
+
+  A film put on with no markers has its **scenes found** in the page
+  (`cuts.ts`): a hidden copy of the film is played through fast as very small
+  pictures, each place the picture changed much is closed in on to the frame,
+  and only a change across one frame to a picture that stays counts, so a pan,
+  a splash, or a flash is no cut. The marks are the person's to rename, move,
+  or remove, and `film.scenes.find` answers the agent the same list.
+
+  A **mood** (`moods.json`) is a whole piece as data: the sounds it makes, the
+  strokes it paints, and the scenes it was written for. Painting one fits its
+  length to the film and moves its turns to the film's own scenes (`moods.ts`),
+  as one step that Undo takes back. The person picks one with a press and the
+  agent paints the same one with `mood.paint`, then changes it with
+  `engine.run`, which takes up to 60 commands in one call. The program has
+  some 250 commands, about 400 KB with their schemas, so nothing lists them
+  whole: `engine.commands` finds one by its words and `engine.describe` gives
+  its arguments.
+
+  An app beside the project's films may ask the studio for more than the
+  shared messages carry (`web/src/lib/engineHost.ts`): the library's videos
+  (`<id>:pick`), one of them brought in (`<id>:bring`), a film from the
+  person's computer kept (`<id>:add`), and a finished sound delivered
+  (`<id>:deliver`), which is kept in the library and followed by a message of
+  the person's asking the agent to lay it under the film. A video in the
+  library has "Score this film", which opens the room with it.
 
 Additions to the API and the events:
 

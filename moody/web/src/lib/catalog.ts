@@ -82,6 +82,12 @@ export interface CatalogApp {
    */
   browser?: BrowserBuild;
   /**
+   * `false` for an app that runs in the person's browser and on no machine, which its entry's
+   * {@link CatalogApp.browser} then builds: it is offered no machine, price, or image
+   * ({@link runsOnMachine}). Left out for every other app.
+   */
+  machine?: boolean;
+  /**
    * Where in the person's tab the app runs, for one that is not a fetched build: `game` for a game
    * the site ships itself, which plays in the game frame (`studio/gameEngine.ts`) and is never
    * started, since a project whose kind names it ({@link Kind.app}) has it from the start.
@@ -702,6 +708,17 @@ export function isOwnLicense(app: CatalogApp): boolean {
  */
 export function ownLicenseLabel(app: CatalogApp): string {
   return app.license?.label ?? 'Your own license';
+}
+
+/**
+ * Whether an app can run on a machine: every app but one whose entry says `machine` is `false`,
+ * which runs in the person's browser alone.
+ *
+ * @param app The app.
+ * @returns `false` for an app that runs on no machine.
+ */
+export function runsOnMachine(app: CatalogApp): boolean {
+  return app.machine !== false;
 }
 
 /** The apps a session can run today, in catalog order. */

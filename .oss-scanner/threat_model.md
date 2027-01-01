@@ -337,6 +337,19 @@
   instead. The CSP needs no change for it: the recording plays from a `blob:` address (`media-src` has `blob:`), and
   the upload goes to the control plane over `connect-src https:`. A page of the site's own origin under
   `/engines/` could ask for the microphone too, behind the same prompt; it is the site's own code.
+- Moody's Score Room (`moody/web/engines/scoreroom/index.html`, `moody/web/src/engines/scoreroom`, and its program
+  under `/engines/scoreroom/app/`): a music program built from a pinned revision of an open-source project
+  (`moody/scoreroom`), carried in the repository as an archive the site's build takes only by the SHA-256 in
+  `moody/catalog.json`, and served from the site's own origin, so it is the site's own code and what it could do there is
+  what any page of the site could: the pin, the patches, and the review of a change to either are the boundary, not the
+  frame. It runs under the site's CSP unchanged (no `data:` script or font, no address beyond the site's), with the
+  project's accounts, publishing, and agent left out. What it is handed is untrusted: a saved piece is an archive of the
+  person's own project files read by the program and by `stamp.ts`, which takes a film's name and a level from the
+  archive's comment and nothing else, and a mood or a batch of commands reaches only the program's own commands. The page
+  hears messages from its parent on its own origin alone, and the studio page serves it (`pick`, `bring`, `add`,
+  `deliver`) only from the frame it opened, only for the project that is open, and only with that project's owner's
+  session: a delivered sound joins that project's library as a file the person added does, and the message that follows
+  it is one the person could type.
 - Moody's warm route (`POST /v1/projects/{id}/warm`, `Sessions.warm_agent`): the project's owner says a message is
   coming, and the control plane starts a worker for the agent's turns (`TurnWorker` in `app.py`), which reads nothing
   of the project and runs nothing until a turn is handed to it. Its principal is the project's owner alone (404 for

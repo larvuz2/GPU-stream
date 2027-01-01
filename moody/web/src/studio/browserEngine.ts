@@ -13,6 +13,13 @@
  * out what the agent asks of it. The Screen draws the frame (`BrowserFrame.tsx`) and gives it
  * here; nothing here touches React.
  *
+ * **An app beside the project's films asks for more** (`lib/engineHost.ts`, the Score Room): it
+ * lists the library's videos, has one imported as the agent's import would, has a film from the
+ * person's computer kept in the library, and delivers a finished sound, which is kept in the
+ * library (`engineLibrary.ts`) and followed by the person's own message asking the agent to lay
+ * it under the film. These are the person's presses in the app, so they need no request of the
+ * agent's, and each is answered so the app can say how it went.
+ *
  * **One tab runs it.** Two tabs on one project would each run the app, each save over the other,
  * and each answer the agent. So the engine is held under a lock the browser keeps across tabs
  * (Web Locks): a tab that finds it held says the app is open elsewhere, and taking it over
@@ -82,8 +89,16 @@ import {
   type Session,
 } from '../lib/api';
 import type { BrowserBuild, CatalogApp } from '../lib/catalog';
-import { hostMessage, openMessage } from '../lib/engineHost';
+import { answerMessage, hostMessage, openMessage, type HostMessage, type StudioMessage } from '../lib/engineHost';
 import { arrayOf, isNumber, isRecord, isString, nullable, type Guard } from '../lib/narrow';
+import { assetNamed, choicesOf, keepScore, layMessage, libraryFile, stillUsed, type LibraryFile } from './engineLibrary';
+
+/**
+ * What puts entries in the library. The control plane's client does, and the studio page gives its
+ * own, which also shows them in the library at once: an entry the page does not know of reads as
+ * gone where a message names it.
+ */
+export type LibraryWrites = Pick<ControlPlane, 'attach' | 'createAsset' | 'uploadMedia'>;
 
 /** An app of the catalog that has a build for the browser. */
 export type BrowserApp = CatalogApp & { browser: BrowserBuild };
@@ -93,6 +108,9 @@ export type BrowserApp = CatalogApp & { browser: BrowserBuild };
  * project's files going in), running, broken, or open in another tab of this browser.
  */
 export type EnginePhase = 'closed' | 'loading' | 'ready' | 'failed' | 'elsewhere';
+
+/** Sends the person's message to the project's agent, with library entries attached. */
+export type Ask = (text: string, attachments: string[]) => Promise<void>;
 
 /** What the page shows of an engine in the tab. */
 export interface EngineSnapshot {
@@ -505,6 +523,14 @@ export class BrowserEngine {
   private known: SaveCommands | null = null;
   /** The revision of the document as last stored, for an app that does not report its changes. */
   private storedRevision: number | null = null;
+  /** Sends the person's message, as the page last gave it; `null` where the page can send none. */
+  private ask: Ask | null = null;
+  /** What puts entries in the library, the page's own once it has given it. */
+  private writes: LibraryWrites | null = null;
+  /** The entry to bring into the app once it runs, or `null`. */
+  private wanted: string | null = null;
+  /** The files of the app's own being kept in the library, by their names in it. */
+  private readonly keeping = new Map<string, Promise<Asset>>();
 
   /**
    * Makes the engine, closed and listening to nothing until {@link connect}.
@@ -526,6 +552,31 @@ export class BrowserEngine {
    */
   rename(name: string): void {
     this.projectName = name;
+  }
+
+  /**
+   * Takes what sends the person's message, which a delivery from the app is followed by.
+   *
+   * @param ask It, or `null` where no message can be sent.
+   * @param writes What puts entries in the library, or `null` for the control plane's client.
+   */
+  speaks(ask: Ask | null, writes: LibraryWrites | null = null): void {
+    this.ask = ask;
+    this.writes = writes;
+  }
+
+  /**
+   * Opens the engine with a library entry brought into it, for an action on that entry.
+   *
+   * @param assetId The entry.
+   */
+  openWith(assetId: string): void {
+    this.wanted = assetId;
+    if (this.state.phase === 'ready') {
+      this.bringWanted();
+    } else {
+      this.start();
+    }
   }
 
   /**
@@ -766,6 +817,7 @@ export class BrowserEngine {
   /** Begins the engine's life in this tab: the Screen draws its frame, and the program loads. */
   private open(): void {
     remember(this.memory, true);
+    this.keeping.clear();
     this.manifest = { document: null, media: [] };
     this.bridge = null;
     this.announced = false;
@@ -941,7 +993,7 @@ export class BrowserEngine {
         void this.restore();
         break;
       case 'save':
-        void this.keep(message.name, message.saveAs, message.bytes);
+        void this.keep(message.name, message.saveAs, message.bytes, message.uses);
         break;
       case 'dirty':
         this.reportsDirty = true;
@@ -954,6 +1006,14 @@ export class BrowserEngine {
               // The save's own failure is on screen (`saveError`).
             });
           }, AUTOSAVE_MS);
+        }
+        break;
+      case 'pick':
+      case 'bring':
+      case 'add':
+      case 'deliver':
+        if (this.state.phase === 'ready') {
+          void this.serve(message);
         }
         break;
       case 'failed':
@@ -1148,9 +1208,13 @@ export class BrowserEngine {
             // The entry left the library: the app shows the media as missing, which it is.
             continue;
           }
-          const response = await fetch(file.url);
-          if (response.ok) {
-            await this.give(media.name, await response.arrayBuffer());
+          try {
+            const response = await fetch(file.url);
+            if (response.ok) {
+              await this.give(media.name, await response.arrayBuffer());
+            }
+          } catch {
+            // One file that cannot be given back does not keep the project from opening: the app shows it as missing.
           }
         }
         await this.give(this.manifest.document, stored);
@@ -1186,6 +1250,161 @@ export class BrowserEngine {
     for (const waiter of waiting) {
       waiter(null);
     }
+    this.bringWanted();
+  }
+
+  /** Brings in the entry an action asked the engine to be opened with. */
+  private bringWanted(): void {
+    const wanted = this.wanted;
+    if (wanted !== null) {
+      this.wanted = null;
+      void this.serve({ kind: 'bring', tag: wanted });
+    }
+  }
+
+  /**
+   * Answers the framed app.
+   *
+   * @param answer What to tell it.
+   */
+  private tell(answer: Exclude<StudioMessage, { kind: 'open' }>): void {
+    this.frame?.contentWindow?.postMessage(answerMessage(this.app.id, answer), location.origin);
+  }
+
+  /**
+   * Does what the app asked of the library, and tells it how that went.
+   *
+   * @param message What it asked.
+   */
+  private async serve(message: Extract<HostMessage, { kind: 'pick' | 'bring' | 'add' | 'deliver' }>): Promise<void> {
+    try {
+      switch (message.kind) {
+        case 'pick': {
+          const { assets } = await this.client.getLibrary(this.projectId);
+          this.tell({ kind: 'choices', entries: choicesOf(assets, message.kinds), error: null });
+          break;
+        }
+        case 'bring':
+          await this.bring(message.tag);
+          break;
+        case 'add': {
+          const asset = await this.keepFile(message.name);
+          await this.noteMedia(message.name, asset.id);
+          this.tell({ kind: 'brought', tag: asset.tag, name: message.name, error: null });
+          break;
+        }
+        case 'deliver': {
+          const score = await this.deliver(message);
+          this.tell({ kind: 'delivered', name: message.name, tag: score.tag, error: null });
+          break;
+        }
+      }
+    } catch (failure) {
+      const error = wordsOf(failure).slice(0, 500);
+      this.tell(
+        message.kind === 'pick'
+          ? { kind: 'choices', entries: [], error }
+          : message.kind === 'deliver'
+            ? { kind: 'delivered', name: message.name, tag: null, error }
+            : { kind: 'brought', tag: message.kind === 'bring' ? message.tag : null, name: null, error },
+      );
+    }
+  }
+
+  /**
+   * Imports a library entry into the app, as an import the agent asked for does.
+   *
+   * @param tag The entry's tag or identifier.
+   * @throws Error where the entry is gone or the app does not take its file.
+   */
+  private async bring(tag: string): Promise<void> {
+    const api = this.api();
+    const { assets } = await this.client.getLibrary(this.projectId);
+    const asset = assetNamed(assets, tag);
+    const file: LibraryFile | null = asset === null ? null : libraryFile(asset);
+    if (file === null) {
+      throw new Error('It is no longer in your library.');
+    }
+    if (api.importUrl === null) {
+      throw new Error(`${this.app.name} cannot import it.`);
+    }
+    const { imported, errors } = await this.importFiles(api.importUrl, [{ tag: file.tag, name: file.name, url: file.url }]);
+    if (imported.length === 0) {
+      throw new Error(errors.join(' '));
+    }
+    this.tell({ kind: 'brought', tag: file.tag, name: file.name, error: null });
+  }
+
+  /**
+   * Keeps a file of the app's in the library and notes it as the project's media, once however
+   * often it is asked.
+   *
+   * @param name The file's name in the app's table.
+   * @returns Its entry.
+   * @throws Error where the app has no such file, or the library does not take it.
+   */
+  private keepFile(name: string): Promise<Asset> {
+    let kept = this.keeping.get(name);
+    if (kept === undefined) {
+      kept = (async (): Promise<Asset> => {
+        const api = this.api();
+        return (this.writes ?? this.client).attach(this.projectId, new File([await this.readOut(api, `/files/${name}`)], name));
+      })();
+      this.keeping.set(name, kept);
+      kept.catch(() => {
+        this.keeping.delete(name);
+      });
+    }
+    return kept;
+  }
+
+  /**
+   * Keeps a delivered sound in the library and, where it is for a film, asks the agent in the
+   * person's name to lay it under it. While a turn runs the message waits for it, as any does.
+   *
+   * @param delivery The sound.
+   * @returns The sound's entry.
+   * @throws Error where the library or the message does not take it.
+   */
+  private async deliver(delivery: Extract<HostMessage, { kind: 'deliver' }>): Promise<Asset> {
+    const { under } = delivery;
+    let filmId: string | null = null;
+    if (under !== null) {
+      filmId = this.manifest.media.find((media) => media.name === under)?.asset ?? null;
+      if (filmId === null) {
+        filmId = (await this.keepFile(under)).id;
+        await this.noteMedia(under, filmId);
+      }
+    }
+    let { assets } = await this.client.getLibrary(this.projectId);
+    let film = filmId === null ? null : (assets.find((asset) => asset.id === filmId) ?? null);
+    if (under !== null && film === null) {
+      // The film left the library since it was brought in: the app still holds it.
+      this.keeping.delete(under);
+      film = await this.keepFile(under);
+      await this.noteMedia(under, film.id);
+      assets = (await this.client.getLibrary(this.projectId)).assets;
+    }
+    const score = await keepScore(this.writes ?? this.client, this.projectId, assets, new Blob([delivery.bytes], { type: 'audio/wav' }), film);
+    if (film !== null) {
+      if (this.ask === null) {
+        throw new Error('It is in your library, but Moody cannot take a message right now.');
+      }
+      await this.ask(layMessage(score, film), [score.id, film.id]);
+    }
+    return score;
+  }
+
+  /**
+   * Notes a file of the app's as the project's media, in place of any of its name, newest last,
+   * which is the order they are given back in.
+   *
+   * @param name The file's name in the app.
+   * @param asset The entry it is the newest file of.
+   */
+  private async noteMedia(name: string, asset: string): Promise<void> {
+    this.manifest = { ...this.manifest, media: [...this.manifest.media.filter((media) => media.name !== name), { name, asset }] };
+    await this.writeManifest();
   }
 
   /**
@@ -1196,7 +1415,7 @@ export class BrowserEngine {
    * @param saveAs Whether the file becomes the project the app's next save writes.
    * @param bytes The file.
    */
-  private async keep(name: string, saveAs: boolean, bytes: ArrayBuffer): Promise<void> {
+  private async keep(name: string, saveAs: boolean, bytes: ArrayBuffer, uses: readonly string[] | null): Promise<void> {
     const project = saveAs || name === this.manifest.document || name === this.asked;
     if (!project) {
       const untilAgents = this.agentFiles.get(name) ?? 0;
@@ -1210,7 +1429,7 @@ export class BrowserEngine {
       }
       return;
     }
-    await this.storeProject(name, bytes);
+    await this.storeProject(name, bytes, uses);
   }
 
   /**
@@ -1218,12 +1437,15 @@ export class BrowserEngine {
    *
    * @param name The file's name, which the manifest names as the project's.
    * @param bytes The file.
+   * @param uses The names of the media the saved project still needs, or `null` for an app that does not say.
    */
-  private async storeProject(name: string, bytes: ArrayBuffer): Promise<void> {
+  private async storeProject(name: string, bytes: ArrayBuffer, uses: readonly string[] | null = null): Promise<void> {
     try {
       await this.client.browserPutFile(this.projectId, this.app.id, name, new Blob([bytes]));
-      if (this.manifest.document !== name) {
-        this.manifest = { ...this.manifest, document: name };
+      // Dropped only once the project that does without them is stored.
+      const media = stillUsed(this.manifest.media, uses);
+      if (this.manifest.document !== name || media.length !== this.manifest.media.length) {
+        this.manifest = { document: name, media };
         await this.writeManifest();
       }
       this.set({ saveError: null });
@@ -1684,9 +1906,13 @@ export class BrowserEngine {
         errors.push(...answer.errors.map((error) => `${file.tag}: ${String(error)}`));
       }
       imported.push({ tag: file.tag, name: file.name, path, item: Array.isArray(answer.items) ? answer.items[0] : null });
-      const asset = assets.find((entry) => entry.tag === file.tag);
-      if (asset !== undefined && !this.manifest.media.some((media) => media.name === baseName(path))) {
-        this.manifest = { ...this.manifest, media: [...this.manifest.media, { name: baseName(path), asset: asset.id }] };
+      const asset = assetNamed(assets, file.tag);
+      if (asset !== null) {
+        const name = baseName(path);
+        this.manifest = {
+          ...this.manifest,
+          media: [...this.manifest.media.filter((media) => media.name !== name), { name, asset: asset.id }],
+        };
       }
     }
     await this.writeManifest();

@@ -155,6 +155,9 @@ their parameters as they are in `TOOLS` (`moody/control/agent.py`).
   opens them. A running engine does not see what another wrote after it started:
   `engine_send(from_engine_id, path, to_engine_id)` carries the file across, and an engine started
   afterwards finds it by itself.
+- An app the catalog marks `"machine": false` (the Score Room) runs in the person's browser and on no
+  machine: it is driven with `engine_call` alone, has no shell or project folder, and nothing is sent into it
+  with `engine_send`. Its skill says what to do where the person's tab is not in front.
 
 ## Every command was run before it was written down
 

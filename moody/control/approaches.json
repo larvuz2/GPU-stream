@@ -1949,6 +1949,54 @@
       "status": "live"
     },
     {
+      "id": "score-room",
+      "name": "Music painted under your film",
+      "group": "music",
+      "what": "Music, atmosphere, and ambience built as sounds painted on a timeline under the picture, in your own browser tab.",
+      "good_for": "Quiet scores, drones, textures, and sound design you want to hear under the film and keep changing.",
+      "asks": [
+        "Add atmosphere under my film",
+        "Make ambient music for this scene",
+        "Let me shape the music myself"
+      ],
+      "words": [
+        "ambient",
+        "atmosphere",
+        "drone",
+        "texture",
+        "soundscape",
+        "score",
+        "mood",
+        "sound design",
+        "atmosfera",
+        "musica ambiente"
+      ],
+      "steps": [
+        "Bring in the film and mark its scenes",
+        "Make a few sounds and paint them to the picture",
+        "Listen, measure, and change it",
+        "Render it and lay it under the film"
+      ],
+      "skill": "scoreroom",
+      "references": [
+        "references/scoring-film.md",
+        "references/palettes.md"
+      ],
+      "tools": [
+        "engine_start",
+        "engine_call",
+        "engine_import",
+        "library_keep"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-31",
+      "status": "live"
+    },
+    {
       "id": "composed-score",
       "name": "Composed score",
       "group": "music",

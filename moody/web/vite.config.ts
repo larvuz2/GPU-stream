@@ -383,6 +383,8 @@ function clientBuild(): UserConfig {
           cadcraft: path.resolve(root, 'engines/cadcraft/index.html'),
           vectorcraft: path.resolve(root, 'engines/vectorcraft/index.html'),
           lightcraft: path.resolve(root, 'engines/lightcraft/index.html'),
+          // The Score Room's page, which frames its program itself (src/engines/scoreroom/page.ts).
+          scoreroom: path.resolve(root, 'engines/scoreroom/index.html'),
         },
         output: {
           // The libraries change far less often than the pages, so each gets a chunk whose hashed

@@ -232,6 +232,8 @@ interface LibraryBodyProps {
   shelf: ReadyMadeShelf | null;
   /** Whether the project is a Three.js game, where a ready-made piece is also placed in its world. */
   inGame: boolean;
+  /** Opens a video entry in the Score Room, or `null` where the project has none. */
+  onScore: ((assetId: string) => void) | null;
 }
 
 /** The All tab, what the project is built from section by section, and the tab of what the session showed. */
@@ -291,6 +293,7 @@ export function LibraryBody({
   onShowInConversation,
   shelf,
   inGame,
+  onScore,
 }: LibraryBodyProps) {
   const [picked, setPicked] = useState<string | null>(null);
   // The section an Add tile chose for the form that adds an entry, which opens on it
@@ -435,6 +438,14 @@ export function LibraryBody({
       entryOf={(id) => assets.find((asset) => asset.id === id)}
       standing={standing}
       onStatus={data.setAssetStatus}
+      onScore={
+        onScore === null
+          ? null
+          : (id) => {
+              setViewing(null);
+              onScore(id);
+            }
+      }
     />
   );
   const groupDialog = (
@@ -1716,6 +1727,8 @@ interface MediaDialogProps {
   standing: (asset: Asset) => Standing;
   /** Sets an entry's status. */
   onStatus: (assetId: string, status: AssetStatus) => Promise<Asset>;
+  /** Opens a video entry in the Score Room, closing the dialog, or `null` where there is none. */
+  onScore: ((assetId: string) => void) | null;
 }
 
 /**
@@ -1726,7 +1739,7 @@ interface MediaDialogProps {
  * @param props The component's props.
  * @returns The dialog.
  */
-function MediaDialog({ viewing, onClose, onShow, onDetails, onStale, entryOf, standing, onStatus }: MediaDialogProps) {
+function MediaDialog({ viewing, onClose, onShow, onDetails, onStale, entryOf, standing, onStatus, onScore }: MediaDialogProps) {
   const titleId = useId();
   const entry = viewing?.assetId === null || viewing === null ? undefined : entryOf(viewing.assetId);
   const status =
@@ -1767,6 +1780,18 @@ function MediaDialog({ viewing, onClose, onShow, onDetails, onStale, entryOf, st
                   included={inProject(itemEntry, standing(itemEntry))}
                   onStatus={onStatus}
                 />
+              )}
+              {assetId === null || onScore === null || media?.kind !== 'video' ? null : (
+                <button
+                  type="button"
+                  className="btn btn-quiet btn-sm h-8 px-2.5 text-xs"
+                  title="Make music for this film in the Score Room"
+                  onClick={() => {
+                    onScore(assetId);
+                  }}
+                >
+                  Score this film
+                </button>
               )}
               {assetId === null ? null : (
                 <button

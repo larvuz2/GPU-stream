@@ -147,6 +147,7 @@ import {
 import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
 import type { PageShareCalls } from './pageShare';
 import type { WebLinkCalls } from './webLink';
+import type { LibraryWrites } from './browserEngine';
 import { useBrowserEngines } from './useBrowserEngine';
 import { useGameEngine, type GameView } from './useGameEngine';
 import { useReadyMade } from './useReadyMade';
@@ -535,6 +536,23 @@ export function Workspace(props: WorkspaceProps) {
     blocked = 'This server does not run the studio’s agent yet.';
   }
 
+  // What an app in the tab delivers is followed by a message of the person's, while one can be sent.
+  useEffect(() => {
+    const ask =
+      blocked === null
+        ? (text: string, attachments: string[]) => data.send(text, undefined, undefined, attachments)
+        : null;
+    const writes: LibraryWrites = {
+      attach: (_project, file, progress, signal) =>
+        data.attach(file, progress ?? (() => undefined), signal ?? new AbortController().signal),
+      createAsset: (_project, fields) => data.createAsset(fields, null),
+      uploadMedia: (_project, id, file) => data.uploadMedia(id, file),
+    };
+    for (const local of locals) {
+      local.engine.speaks(ask, writes);
+    }
+  });
+  const scoreRoom = locals.find((local) => local.engine.app.id === 'scoreroom');
   const attaching = useAttachments(data.attach, data.deleteAsset, account.health?.media_limit_bytes ?? null);
   const [dropping, setDropping] = useState(false);
   const { onPaneCollapsed } = props;
@@ -666,6 +684,21 @@ export function Workspace(props: WorkspaceProps) {
   function showEngine(id: string, switchView = true): void {
     pickEngine(id);
     unfoldScreen(switchView);
+  }
+
+  /**
+   * Puts an app of this tab on screen as the person opens it themselves, and on a wide screen in
+   * focus mode: it is a place to work in, which the right column is too small for. What the agent
+   * starts, and an engine opened again after a reload, stay in the column.
+   *
+   * @param id The engine.
+   */
+  function openLocal(id: string): void {
+    setWorkOver(null);
+    showEngine(id);
+    if (!narrow) {
+      onFocus(true);
+    }
   }
 
   /**
@@ -1103,8 +1136,7 @@ export function Workspace(props: WorkspaceProps) {
                       const local = tier === BROWSER_TIER ? locals.find((one) => one.engine.app.id === app) : undefined;
                       if (local !== undefined) {
                         local.engine.start();
-                        setWorkOver(null);
-                        showEngine(local.engine.id);
+                        openLocal(local.engine.id);
                         return;
                       }
                       const engine = await data.startEngine({ app, tier, region: AUTO_REGION });
@@ -1215,6 +1247,14 @@ export function Workspace(props: WorkspaceProps) {
                   onShowInConversation={showInConversation}
                   shelf={shelf}
                   inGame={projectGame(project) !== undefined}
+                  onScore={
+                    scoreRoom === undefined
+                      ? null
+                      : (assetId) => {
+                          scoreRoom.engine.openWith(assetId);
+                          openLocal(scoreRoom.engine.id);
+                        }
+                  }
                 />
               </Panel>
             </div>

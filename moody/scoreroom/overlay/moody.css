@@ -1,0 +1,67 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+@import '../standalone/standalone.css';
+
+/*
+ * Moody's scheme takes the place of the program's first one, so it is the default: Moody's inks and
+ * chalk (moody/web/src/styles.css), and the warm accent of the Score Room's catalog entry.
+ */
+[data-lm-theme='graphite'],
+.workstation-shell[data-lm-theme='graphite'] {
+  --lm-bg: #101010;
+  --lm-panel: #181818;
+  --lm-raised: #252525;
+  --lm-sunken: #0c0c0c;
+  --lm-border: #080808;
+  --lm-hairline: #333333;
+  --lm-text: #f2f0e8;
+  --lm-muted: #999999;
+  --lm-dim: #868686;
+  --lm-accent: #e0a458;
+  --lm-accent-soft: #e0a45833;
+  --lm-control-value: #f2f0e8;
+  --lm-danger: #f07878;
+  --lm-record: #f07878;
+  --lm-solo: #eac46b;
+  --lm-mute: #f2f0e8;
+  --lm-meter: #e0a458;
+  --lm-meter-hot: #f07878;
+  --lm-meter-rms: #999999;
+  --lm-meter-lufs: #c6c0f5;
+  --lm-meter-track: #080808;
+  --lm-playhead: #f2f0e8;
+  --lm-clip: #252525;
+  --lm-clip-border: #e0a458;
+  --lm-clip-active: #e0a45833;
+  --lm-focus: #e0a458;
+  --lm-grid-line: #1c1c1c;
+  --lm-grid-line-strong: #333333;
+  --lm-rule: #000000;
+  --lm-automation: #c6c0f5;
+  --lm-stage: #080808;
+  --lm-scrim: #080808c0;
+  --lm-removed: #f2f0e814;
+  --lm-mark-edge: #080808;
+}
+
+/*
+ * What the Score Room does not have, where the program draws it whatever build it is: its agent and
+ * the words field that asks it, Ableton Link (the desktop app's), and the visuals' window of their own.
+ */
+[data-testid='agent-toggle'],
+[data-testid='make'],
+[data-testid^='transport-link'],
+[data-testid='visual-screen'] {
+  display: none !important;
+}
+
+/* The page around the program has the one filled button, which finishes the film's sound, so Export is a plain cell here. */
+.workstation-shell.sg-grid .al-topbar.al-fold .al-cell.al-export-cell.al-gap,
+.workstation-shell.sg-grid .al-topbar.al-fold .al-cell.al-export-cell.al-gap:is(:hover, :active, [aria-expanded='true']):not(:disabled) {
+  background: var(--lm-raised);
+  color: var(--lm-text);
+}

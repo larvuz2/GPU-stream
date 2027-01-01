@@ -49,6 +49,7 @@ out and write what is heard in each beat; a film that is one take also has its s
 | An effect | `generate_audio`, `kind: "sound"`: the source, the action, and the space, in the order they are heard |
 | A clip's own effects and ambience | the video model's sound, written in each beat; for a clip that has none, `fal_models` with the category `video-to-audio` |
 | A real place or thing | `cutroom sounds "rain on a window"`, then `cutroom sounds get`: openly licensed recordings, each with whom to name for it |
+| Music or atmosphere the person shapes themselves under their film, free in their tab | the `scoreroom` skill, where the project offers it |
 | Music in separate parts, or notes the person will change | a score written note by note: the `soundcraft` skill, or a `composer` subagent |
 
 ```text
