@@ -29,7 +29,7 @@
  * - A page that stalls for over 170 ms misses what was louder in between.
  * @module
  */
-import { AUDIBLE, COMPRESSION, KICK_SHARE, LEAST_FLUX, LEAST_STRENGTH, RISES, RUNS, SNARE_BODY, SPECTRUM_BANDS, SPECTRUM_HIGH, SPECTRUM_LOW, STRENGTH_DB } from './analyzer';
+import { AUDIBLE, COMPRESSION, LEAST_FLUX, LEAST_STRENGTH, RISES, RUNS, SNARE_BODY, SPECTRUM_BANDS, SPECTRUM_HIGH, SPECTRUM_LOW, STRENGTH_DB } from './analyzer';
 import { clamp01, type ChannelName, type EventName, type Hit, type Tempo } from './control';
 import { Meter, ONSET_BANDS } from './meter';
 import { findPulse } from './pulse';
@@ -60,13 +60,18 @@ export interface EarOptions {
 }
 
 /** Samples kept to read from: 170 ms at 48 kHz. */
-const KEPT = 8192;
+export const KEPT = 8192;
 /** The least seconds between two spectra that are compared for a rise. */
 const LAG_SEC = 0.015;
 /** The seconds after which what was loudest counts for half. */
 const FORGET_SEC = 20;
 /** The least seconds between two hits of one kind. */
 const HIT_GAP_SEC = 0.08;
+/**
+ * The share of what a hit adds that has to be low for it to be a kick. It is more than a finished
+ * analysis asks, because in its first 10 ms a snare is a click, which has low parts too.
+ */
+const EARLY_KICK_SHARE = 0.55;
 /** The readings whose median a curve must rise above. */
 const MEDIAN_READINGS = 15;
 /** The pulse's curve: its points a second, its length in seconds, when it is first read, and how often. */
@@ -82,18 +87,11 @@ interface Moment {
   readonly curves: Curves;
 }
 
-/** Listens to one audio node. */
-export class Ear {
+/** Reads the newest samples of a sound, over and over, into what is heard of it. */
+export class Listener {
   /** The pulse heard, or `null` while there is none. */
   tempo: Tempo | null = null;
-  /** The newest samples of the left channel, as the last reading had them. */
-  readonly left = new Float32Array(KEPT);
-  /** The newest samples of the right channel. */
-  readonly right = new Float32Array(KEPT);
-  readonly #context: BaseAudioContext;
-  readonly #entry: GainNode;
-  readonly #analysers: readonly [AnalyserNode, AnalyserNode];
-  readonly #source: AudioNode;
+  readonly #sampleRate: number;
   readonly #meter: Meter;
   readonly #bands: number;
   readonly #wantsPulse: boolean;
@@ -104,52 +102,32 @@ export class Ear {
   readonly #curve: { at: number; value: number }[] = [];
   readonly #onsets: Hit[] = [];
   readonly #kicks: Hit[] = [];
-  #lastRead = -Infinity;
   #lastAt = -Infinity;
   #lastPulse = 0;
 
   /**
-   * Starts listening. The node goes on to wherever else it is connected.
+   * Starts with nothing heard.
    *
-   * @param context The node's context.
-   * @param node The node.
+   * @param sampleRate Samples a second.
    * @param options How to listen.
    */
-  constructor(context: BaseAudioContext, node: AudioNode, options: EarOptions = {}) {
-    this.#context = context;
-    this.#source = node;
+  constructor(sampleRate: number, options: EarOptions = {}) {
+    this.#sampleRate = sampleRate;
     this.#bands = options.spectrum ?? SPECTRUM_BANDS;
     this.#wantsPulse = options.pulse ?? true;
-    this.#meter = new Meter(context.sampleRate, options.light ?? false);
+    this.#meter = new Meter(sampleRate, options.light ?? false);
     this.#meter.setSpectrum(this.#bands, SPECTRUM_LOW, SPECTRUM_HIGH);
-    // Two channels always, so that a mono sound is heard on both sides and not on the left alone.
-    this.#entry = new GainNode(context, { channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
-    const splitter = new ChannelSplitterNode(context, { numberOfOutputs: 2 });
-    this.#analysers = [new AnalyserNode(context, { fftSize: KEPT }), new AnalyserNode(context, { fftSize: KEPT })];
-    node.connect(this.#entry).connect(splitter);
-    splitter.connect(this.#analysers[0], 0);
-    splitter.connect(this.#analysers[1], 1);
   }
 
   /**
    * Reads what is heard now.
    *
-   * @param at The moment to name it by: the context's clock where left out.
+   * @param left The newest {@link KEPT} samples of the left channel, the last the newest.
+   * @param right The right channel's.
+   * @param at The moment of the newest.
    * @returns The channels, and the events since the last reading.
    */
-  read(at: number = this.#context.currentTime): Heard {
-    const now = this.#context.currentTime;
-    this.#analysers[0].getFloatTimeDomainData(this.left);
-    this.#analysers[1].getFloatTimeDomainData(this.right);
-    const fresh = Math.min(KEPT, Math.round((now - this.#lastRead) * this.#context.sampleRate));
-    this.#lastRead = now;
-    const center = KEPT - Math.ceil(this.#meter.levelSize / 2);
-    const reading = this.#meter.read(this.left, this.right, center, KEPT - 1 - Math.max(128, fresh), KEPT - 1, KEPT);
-    const spectrum = new Float32Array(this.#bands);
-    this.#meter.spectrum(spectrum);
-    const bright = (this.#held.bright = reading.bright ?? this.#held.bright);
-    const noise = (this.#held.noise = reading.noise ?? this.#held.noise);
-    const width = (this.#held.width = reading.width ?? this.#held.width);
+  read(left: Float32Array, right: Float32Array, at: number): Heard {
     if (at < this.#lastAt || at - this.#lastAt > 1) {
       for (const list of [this.#past, this.#curve, this.#onsets, this.#kicks]) {
         list.length = 0;
@@ -158,7 +136,17 @@ export class Ear {
     }
     const gap = Math.max(0, Math.min(1, at - this.#lastAt));
     this.#lastAt = at;
-    const { flux, events } = this.#listen(at, gap);
+    const fresh = Math.min(KEPT, Math.round(gap * this.#sampleRate));
+    const center = KEPT - Math.ceil(this.#meter.levelSize / 2);
+    const reading = this.#meter.read(left, right, center, KEPT - 1 - Math.max(128, fresh), KEPT - 1, KEPT);
+    const spectrum = new Float32Array(this.#bands);
+    this.#meter.spectrum(spectrum);
+    const bright = (this.#held.bright = reading.bright ?? this.#held.bright);
+    const noise = (this.#held.noise = reading.noise ?? this.#held.noise);
+    const width = (this.#held.width = reading.width ?? this.#held.width);
+    const bands = new Float64Array(ONSET_BANDS);
+    this.#meter.onsetBands(left, right, KEPT - this.#meter.onsetSize / 2, bands, 0);
+    const { flux, events } = this.#listen(at, gap, bands);
     return { at, channels: { ...reading, bright, noise, width, flux }, events, spectrum };
   }
 
@@ -167,11 +155,10 @@ export class Ear {
    *
    * @param at The moment.
    * @param gap The seconds since the last reading.
+   * @param bands The onset bands now.
    * @returns The flux and the hits.
    */
-  #listen(at: number, gap: number): { flux: number; events: HeardHit[] } {
-    const bands = new Float64Array(ONSET_BANDS);
-    this.#meter.onsetBands(this.left, this.right, KEPT - this.#meter.onsetSize / 2, bands, 0);
+  #listen(at: number, gap: number, bands: Float64Array): { flux: number; events: HeardHit[] } {
     const fade = 0.5 ** (gap / FORGET_SEC);
     for (const name of ['bands', 'flux', 'onset', 'kick', 'snare', 'hat'] as const) {
       this.#loudest[name] *= fade;
@@ -240,7 +227,7 @@ export class Ear {
     if (jumps('all', RISES.onset, now.all)) {
       tell('onset', 'all');
     }
-    if (jumps('low', RISES.kick, now.low) && gain('low') >= KICK_SHARE * gain('all')) {
+    if (jumps('low', RISES.kick, now.low) && gain('low') >= EARLY_KICK_SHARE * gain('all')) {
       tell('kick', 'low');
     }
     const snare = Math.max(now.crack, last.crack) >= RISES.snare && Math.max(now.body, last.body) >= SNARE_BODY;
@@ -293,6 +280,56 @@ export class Ear {
     const { tempo } = findPulse(points, 1 / PULSE.rate, moved(this.#onsets), moved(this.#kicks), at - start);
     // A passage without a clear pulse does not stop the one already found.
     this.tempo = tempo === null ? this.tempo : { ...tempo, offset: tempo.offset + start };
+  }
+}
+
+/** Listens to one audio node. */
+export class Ear {
+  /** The newest samples of the left channel, as the last reading had them. */
+  readonly left = new Float32Array(KEPT);
+  /** The newest samples of the right channel. */
+  readonly right = new Float32Array(KEPT);
+  readonly #context: BaseAudioContext;
+  readonly #entry: GainNode;
+  readonly #analysers: readonly [AnalyserNode, AnalyserNode];
+  readonly #source: AudioNode;
+  readonly #listener: Listener;
+
+  /**
+   * Starts listening. The node goes on to wherever else it is connected.
+   *
+   * @param context The node's context.
+   * @param node The node.
+   * @param options How to listen.
+   */
+  constructor(context: BaseAudioContext, node: AudioNode, options: EarOptions = {}) {
+    this.#context = context;
+    this.#source = node;
+    this.#listener = new Listener(context.sampleRate, options);
+    // Two channels always, so that a mono sound is heard on both sides and not on the left alone.
+    this.#entry = new GainNode(context, { channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
+    const splitter = new ChannelSplitterNode(context, { numberOfOutputs: 2 });
+    this.#analysers = [new AnalyserNode(context, { fftSize: KEPT }), new AnalyserNode(context, { fftSize: KEPT })];
+    node.connect(this.#entry).connect(splitter);
+    splitter.connect(this.#analysers[0], 0);
+    splitter.connect(this.#analysers[1], 1);
+  }
+
+  /** The pulse heard, or `null` while there is none. */
+  get tempo(): Tempo | null {
+    return this.#listener.tempo;
+  }
+
+  /**
+   * Reads what is heard now.
+   *
+   * @param at The moment to name it by: the context's clock where left out.
+   * @returns The channels, and the events since the last reading.
+   */
+  read(at: number = this.#context.currentTime): Heard {
+    this.#analysers[0].getFloatTimeDomainData(this.left);
+    this.#analysers[1].getFloatTimeDomainData(this.right);
+    return this.#listener.read(this.left, this.right, at);
   }
 
   /** Stops listening, and leaves the node's other connections as they are. */
