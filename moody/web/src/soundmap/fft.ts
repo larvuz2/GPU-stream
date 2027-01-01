@@ -16,9 +16,9 @@
 export class Fft {
   /** How many points it transforms. */
   readonly size: number;
-  private readonly cos: Float64Array;
-  private readonly sin: Float64Array;
-  private readonly swap: Uint32Array;
+  readonly #cos: Float64Array;
+  readonly #sin: Float64Array;
+  readonly #swap: Uint32Array;
 
   /**
    * Works out the tables.
@@ -31,11 +31,11 @@ export class Fft {
       throw new Error(`A transform of ${size} points is not a power of two.`);
     }
     this.size = size;
-    this.cos = Float64Array.from({ length: size / 2 }, (_, index) => Math.cos((2 * Math.PI * index) / size));
-    this.sin = Float64Array.from({ length: size / 2 }, (_, index) => -Math.sin((2 * Math.PI * index) / size));
-    this.swap = new Uint32Array(size);
+    this.#cos = Float64Array.from({ length: size / 2 }, (_, index) => Math.cos((2 * Math.PI * index) / size));
+    this.#sin = Float64Array.from({ length: size / 2 }, (_, index) => -Math.sin((2 * Math.PI * index) / size));
+    this.#swap = new Uint32Array(size);
     for (let index = 1; index < size; index += 1) {
-      this.swap[index] = ((this.swap[index >> 1] ?? 0) >> 1) | ((index & 1) === 1 ? size >> 1 : 0);
+      this.#swap[index] = ((this.#swap[index >> 1] ?? 0) >> 1) | ((index & 1) === 1 ? size >> 1 : 0);
     }
   }
 
@@ -46,7 +46,8 @@ export class Fft {
    * @param im The imaginary parts.
    */
   run(re: Float64Array, im: Float64Array): void {
-    const { size, cos, sin, swap } = this;
+    const { size } = this;
+    const [cos, sin, swap] = [this.#cos, this.#sin, this.#swap];
     for (let index = 0; index < size; index += 1) {
       const other = swap[index] ?? 0;
       if (other > index) {

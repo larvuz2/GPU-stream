@@ -158,9 +158,9 @@ const HOPS = 100;
 /** How many hops back a hop is compared with. */
 const LAG = 2;
 /** How far below the loudest band a band still counts, as the factor inside the logarithm. */
-const COMPRESSION = 100;
+export const COMPRESSION = 100;
 /** The loudest band amplitude a piece must reach to be listened to for onsets: -80 dBFS. */
-const AUDIBLE = 1e-4;
+export const AUDIBLE = 1e-4;
 
 /** The windows read between two chances for a page to do something else: a few milliseconds. */
 const TURN = 64;
@@ -184,7 +184,7 @@ interface Novelty {
 }
 
 /** The runs of onset bands each curve of {@link Novelty} averages: the first band and the one after the last. */
-const RUNS = { all: [0, 24], low: [0, 6], body: [7, 10], crack: [16, 21], top: [21, 24] } as const;
+export const RUNS = { all: [0, 24], low: [0, 6], body: [7, 10], crack: [16, 21], top: [21, 24] } as const;
 
 /**
  * The stereo pair of a sound: a mono sound twice, and of more than two channels the first two.
@@ -343,15 +343,15 @@ function sharpen(slope: Slope, center: number, sampleRate: number): number {
 }
 
 /** How far a curve must rise for each kind of event. */
-const RISES: Readonly<Record<EventName, number>> = { onset: 0.035, kick: 0.15, snare: 0.2, hat: 0.08 };
+export const RISES: Readonly<Record<EventName, number>> = { onset: 0.035, kick: 0.15, snare: 0.2, hat: 0.08 };
 /** How much of a snare there must be in the body, which a hat has none of. */
-const SNARE_BODY = 0.1;
+export const SNARE_BODY = 0.1;
 /** The share of a hit's amplitude that must be below 144 Hz for a kick, which a snare's is not. */
-const KICK_SHARE = 0.4;
+export const KICK_SHARE = 0.4;
 /** The decibels below the strongest hit of its kind at which a hit's strength reaches its floor. */
-const STRENGTH_DB = 40;
+export const STRENGTH_DB = 40;
 /** The least strength a hit is given. */
-const LEAST_STRENGTH = 0.05;
+export const LEAST_STRENGTH = 0.05;
 /** The seconds within which two hits of a kind are one. */
 const SAME_HIT_SEC = 0.05;
 
@@ -414,7 +414,7 @@ interface Measured extends StemTrack {
 }
 
 /** The least the flux is divided by, so that a piece with no change in it does not read as all change. */
-const LEAST_FLUX = 0.02;
+export const LEAST_FLUX = 0.02;
 
 /**
  * Lays the onset curve on the control frames.

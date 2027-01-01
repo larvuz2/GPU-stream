@@ -267,10 +267,10 @@ interface Running {
 
 /** Evaluates mappings of one sound, keeping what each needs between moments. */
 export class Mapper {
-  private readonly reader: Reader;
-  private readonly lagged = new Map<string, Float64Array>();
-  private readonly running = new Map<string, Running>();
-  private readonly curves = new Map<string, (u: number) => number>();
+  readonly #reader: Reader;
+  readonly #lagged = new Map<string, Float64Array>();
+  readonly #running = new Map<string, Running>();
+  readonly #curves = new Map<string, (u: number) => number>();
 
   /**
    * Makes a mapper.
@@ -278,7 +278,7 @@ export class Mapper {
    * @param reader The sound.
    */
   constructor(reader: Reader) {
-    this.reader = reader;
+    this.#reader = reader;
   }
 
   /**
@@ -288,7 +288,7 @@ export class Mapper {
    * @returns Whether its source is there; without it, the mapping reads 0.
    */
   knows(mapping: Mapping): boolean {
-    return sourceAt(this.reader, mapping, 0) !== null;
+    return sourceAt(this.#reader, mapping, 0) !== null;
   }
 
   /**
@@ -301,10 +301,10 @@ export class Mapper {
    */
   value(mapping: Mapping, second: number, base = 0): number {
     const name = mapping.curve ?? 'linear';
-    const curve = this.curves.get(name) ?? curveOf(name);
-    this.curves.set(name, curve);
+    const curve = this.#curves.get(name) ?? curveOf(name);
+    this.#curves.set(name, curve);
     const [least, most] = mapping.to ?? [0, 1];
-    const out = least + (most - least) * curve(this.drive(mapping, second));
+    const out = least + (most - least) * curve(this.#drive(mapping, second));
     return mapping.blend === 'add' ? base + out : mapping.blend === 'multiply' ? base * out : out;
   }
 
@@ -315,13 +315,13 @@ export class Mapper {
    * @param second The moment.
    * @returns From 0 to 1.
    */
-  private drive(mapping: Mapping, second: number): number {
+  #drive(mapping: Mapping, second: number): number {
     const lags = (mapping.attack ?? 0) > 0 || (mapping.release ?? 0) > 0;
-    if (!lags || sourceAt(this.reader, mapping, second)?.shaped === true) {
-      return this.ranged(mapping, second);
+    if (!lags || sourceAt(this.#reader, mapping, second)?.shaped === true) {
+      return this.#ranged(mapping, second);
     }
     const key = `${mapping.from}|${mapping.every ?? ''}|${mapping.phase ?? ''}|${mapping.low ?? ''}|${mapping.high ?? ''}|${mapping.attack ?? ''}|${mapping.release ?? ''}`;
-    return this.reader.rate === null ? this.step(key, mapping, second) : readLinear(this.run(key, mapping, this.reader.rate), second * this.reader.rate);
+    return this.#reader.rate === null ? this.#step(key, mapping, second) : readLinear(this.#run(key, mapping, this.#reader.rate), second * this.#reader.rate);
   }
 
   /**
@@ -331,9 +331,9 @@ export class Mapper {
    * @param second The moment.
    * @returns From 0 to 1.
    */
-  private ranged(mapping: Mapping, second: number): number {
+  #ranged(mapping: Mapping, second: number): number {
     const { low = 0, high = 1 } = mapping;
-    const value = sourceAt(this.reader, mapping, second)?.value ?? 0;
+    const value = sourceAt(this.#reader, mapping, second)?.value ?? 0;
     return high === low ? Number(value >= high) : clamp01((value - low) / (high - low));
   }
 
@@ -345,22 +345,22 @@ export class Mapper {
    * @param rate Control frames a second.
    * @returns The lagged value at each control frame.
    */
-  private run(key: string, mapping: Mapping, rate: number): Float64Array {
-    const held = this.lagged.get(key);
+  #run(key: string, mapping: Mapping, rate: number): Float64Array {
+    const held = this.#lagged.get(key);
     if (held !== undefined) {
       return held;
     }
     const rise = stay(1 / rate, mapping.attack ?? 0);
     const fall = stay(1 / rate, mapping.release ?? 0);
-    const values = new Float64Array(this.reader.count);
-    let value = this.ranged(mapping, 0);
+    const values = new Float64Array(this.#reader.count);
+    let value = this.#ranged(mapping, 0);
     for (let index = 0; index < values.length; index += 1) {
-      const wanted = this.ranged(mapping, index / rate);
+      const wanted = this.#ranged(mapping, index / rate);
       const left = wanted > value ? rise : fall;
       value = left * value + (1 - left) * wanted;
       values[index] = value;
     }
-    this.lagged.set(key, values);
+    this.#lagged.set(key, values);
     return values;
   }
 
@@ -373,12 +373,12 @@ export class Mapper {
    * @param second The moment.
    * @returns The lagged value.
    */
-  private step(key: string, mapping: Mapping, second: number): number {
-    const wanted = this.ranged(mapping, second);
-    const last = this.running.get(key);
+  #step(key: string, mapping: Mapping, second: number): number {
+    const wanted = this.#ranged(mapping, second);
+    const last = this.#running.get(key);
     const gap = second - (last?.second ?? -Infinity);
     if (last === undefined || gap < 0 || gap > 1) {
-      this.running.set(key, { second, value: wanted });
+      this.#running.set(key, { second, value: wanted });
       return wanted;
     }
     const left = gap === 0 ? 1 : stay(gap, (wanted > last.value ? mapping.attack : mapping.release) ?? 0);

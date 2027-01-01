@@ -90,10 +90,10 @@ export function bandEdges(low: number, high: number, bands: number): number[] {
 class Window {
   /** The one-sided power of each bin, averaged over the two channels; a full-scale sine sums to 0.5. */
   readonly power: Float64Array;
-  private readonly taper: Float64Array;
-  private readonly fft: Fft;
-  private readonly re: Float64Array;
-  private readonly im: Float64Array;
+  readonly #taper: Float64Array;
+  readonly #fft: Fft;
+  readonly #re: Float64Array;
+  readonly #im: Float64Array;
 
   /**
    * Makes the window.
@@ -101,10 +101,10 @@ class Window {
    * @param size Its length in samples, a power of two.
    */
   constructor(size: number) {
-    this.fft = new Fft(size);
-    this.taper = Float64Array.from({ length: size }, (_, index) => 0.5 - 0.5 * Math.cos((2 * Math.PI * index) / size));
-    this.re = new Float64Array(size);
-    this.im = new Float64Array(size);
+    this.#fft = new Fft(size);
+    this.#taper = Float64Array.from({ length: size }, (_, index) => 0.5 - 0.5 * Math.cos((2 * Math.PI * index) / size));
+    this.#re = new Float64Array(size);
+    this.#im = new Float64Array(size);
     this.power = new Float64Array(size / 2);
   }
 
@@ -116,14 +116,15 @@ class Window {
    * @param start The stretch's first sample.
    */
   read(left: ArrayLike<number>, right: ArrayLike<number>, start: number): void {
-    const { re, im, taper, power } = this;
+    const { power } = this;
+    const [re, im, taper] = [this.#re, this.#im, this.#taper];
     const size = taper.length;
     for (let index = 0; index < size; index += 1) {
       const weight = taper[index] ?? 0;
       re[index] = weight * (left[start + index] ?? 0);
       im[index] = weight * (right[start + index] ?? 0);
     }
-    this.fft.run(re, im);
+    this.#fft.run(re, im);
     // The squares of a Hann taper of this length sum to three eighths of it.
     const scale = 1 / (2 * size * 0.375 * size);
     for (let bin = 1; bin < size / 2; bin += 1) {
@@ -156,31 +157,35 @@ export class Meter {
   readonly onsetSize: number;
   /** Samples in the 20 ms window of `level` and `width`. */
   readonly levelSize: number;
-  private readonly sampleRate: number;
-  private readonly long: Window;
-  private readonly short: Window;
-  private readonly onset: Window;
-  private readonly bands: readonly (readonly Share[])[];
-  private readonly onsetShares: readonly (readonly Share[])[];
-  private spectrumBands: readonly { readonly window: Window; readonly shares: readonly Share[] }[] = [];
+  readonly #sampleRate: number;
+  readonly #light: boolean;
+  readonly #long: Window;
+  readonly #short: Window;
+  readonly #onset: Window;
+  readonly #bands: readonly (readonly Share[])[];
+  readonly #onsetShares: readonly (readonly Share[])[];
+  #spectrumBands: readonly { readonly window: Window; readonly shares: readonly Share[] }[] = [];
 
   /**
    * Makes the windows and the tables of bands.
    *
    * @param sampleRate Samples a second.
+   * @param light Whether the low bands are read from the short window too, which costs a third as much
+   *   and tells `sub`, `bass`, and `low` apart only roughly.
    */
-  constructor(sampleRate: number) {
-    this.sampleRate = sampleRate;
+  constructor(sampleRate: number, light = false) {
+    this.#sampleRate = sampleRate;
+    this.#light = light;
     this.longSize = 2 ** Math.round(Math.log2(0.085 * sampleRate));
     this.shortSize = this.longSize / 4;
     this.onsetSize = this.longSize / 2;
     this.levelSize = Math.floor(0.02 * sampleRate + 0.5);
-    this.long = new Window(this.longSize);
-    this.short = new Window(this.shortSize);
-    this.onset = new Window(this.onsetSize);
-    this.bands = BAND_NAMES.map((name) => sharesOf(BANDS[name][0], BANDS[name][1], name === 'sub' || name === 'bass' || name === 'low' ? this.longSize : this.shortSize, sampleRate));
+    this.#long = new Window(this.longSize);
+    this.#short = new Window(this.shortSize);
+    this.#onset = new Window(this.onsetSize);
+    this.#bands = BAND_NAMES.map((name) => sharesOf(BANDS[name][0], BANDS[name][1], !light && (name === 'sub' || name === 'bass' || name === 'low') ? this.longSize : this.shortSize, sampleRate));
     const edges = bandEdges(30, 16000, ONSET_BANDS);
-    this.onsetShares = Array.from({ length: ONSET_BANDS }, (_, band) => sharesOf(edges[band] ?? 0, edges[band + 1] ?? 0, this.onsetSize, sampleRate));
+    this.#onsetShares = Array.from({ length: ONSET_BANDS }, (_, band) => sharesOf(edges[band] ?? 0, edges[band + 1] ?? 0, this.onsetSize, sampleRate));
   }
 
   /**
@@ -191,9 +196,11 @@ export class Meter {
    * @param center The sample the moment is at.
    * @param since The sample of the moment before, after which the peak is looked for.
    * @param until The last sample the peak is looked for at.
+   * @param newest One past the last sample there is yet, which no spectrum's window goes past: where
+   *   the sound is still coming, each is read as late as it can be.
    * @returns What the sound reads as.
    */
-  read(left: ArrayLike<number>, right: ArrayLike<number>, center: number, since: number, until: number): Reading {
+  read(left: ArrayLike<number>, right: ArrayLike<number>, center: number, since: number, until: number, newest = Infinity): Reading {
     let energy = 0;
     let side = 0;
     const start = center - Math.floor(this.levelSize / 2);
@@ -207,11 +214,13 @@ export class Meter {
     for (let index = Math.max(0, since + 1); index <= Math.min(left.length - 1, until); index += 1) {
       peak = Math.max(peak, Math.abs(left[index] ?? 0), Math.abs(right[index] ?? 0));
     }
-    this.long.read(left, right, center - (3 * this.longSize) / 4);
-    this.short.read(left, right, center - this.shortSize / 2);
-    const band = (index: number): number => levelOfRms((index < 3 ? this.long : this.short).rms(this.bands[index] ?? []));
+    if (!this.#light) {
+      this.#long.read(left, right, Math.min(center - (3 * this.longSize) / 4, newest - this.longSize));
+    }
+    this.#short.read(left, right, Math.min(center - this.shortSize / 2, newest - this.shortSize));
+    const band = (index: number): number => levelOfRms((index < 3 && !this.#light ? this.#long : this.#short).rms(this.#bands[index] ?? []));
     const level = levelOfRms(Math.sqrt(energy / this.levelSize));
-    const [bright, noise] = level > 0 ? this.color() : [null, null];
+    const [bright, noise] = level > 0 ? this.#color() : [null, null];
     return {
       level,
       peak: levelOfRms(peak),
@@ -232,8 +241,8 @@ export class Meter {
    *
    * @returns Both, mapped to 0 to 1.
    */
-  private color(): [bright: number, noise: number] {
-    const width = this.sampleRate / this.shortSize;
+  #color(): [bright: number, noise: number] {
+    const width = this.#sampleRate / this.shortSize;
     const last = Math.min(this.shortSize / 2 - 1, Math.floor(16000 / width));
     let weighted = 0;
     let amplitude = 0;
@@ -241,7 +250,7 @@ export class Meter {
     let sum = 0;
     let count = 0;
     for (let bin = Math.ceil(100 / width); bin <= last; bin += 1) {
-      const power = (this.short.power[bin] ?? 0) + LEAST_POWER;
+      const power = (this.#short.power[bin] ?? 0) + LEAST_POWER;
       weighted += bin * width * Math.sqrt(power);
       amplitude += Math.sqrt(power);
       logs += Math.log(power);
@@ -264,10 +273,10 @@ export class Meter {
    */
   setSpectrum(bands: number, low: number, high: number): void {
     const edges = bandEdges(low, high, bands);
-    this.spectrumBands = Array.from({ length: bands }, (_, band) => {
-      const window = (edges[band + 1] ?? 0) <= SPLIT_HZ ? this.long : this.short;
-      const size = window === this.long ? this.longSize : this.shortSize;
-      return { window, shares: sharesOf(edges[band] ?? 0, edges[band + 1] ?? 0, size, this.sampleRate) };
+    this.#spectrumBands = Array.from({ length: bands }, (_, band) => {
+      const window = (edges[band + 1] ?? 0) <= SPLIT_HZ && !this.#light ? this.#long : this.#short;
+      const size = window === this.#long ? this.longSize : this.shortSize;
+      return { window, shares: sharesOf(edges[band] ?? 0, edges[band + 1] ?? 0, size, this.#sampleRate) };
     });
   }
 
@@ -278,7 +287,7 @@ export class Meter {
    * @param offset Where its first band goes.
    */
   spectrum(into: Float32Array, offset = 0): void {
-    for (const [band, { window, shares }] of this.spectrumBands.entries()) {
+    for (const [band, { window, shares }] of this.#spectrumBands.entries()) {
       into[offset + band] = levelOfRms(window.rms(shares));
     }
   }
@@ -293,9 +302,9 @@ export class Meter {
    * @param offset Where the first goes.
    */
   onsetBands(left: ArrayLike<number>, right: ArrayLike<number>, center: number, into: Float64Array, offset: number): void {
-    this.onset.read(left, right, center - this.onsetSize / 2);
-    for (const [band, shares] of this.onsetShares.entries()) {
-      into[offset + band] = this.onset.rms(shares);
+    this.#onset.read(left, right, center - this.onsetSize / 2);
+    for (const [band, shares] of this.#onsetShares.entries()) {
+      into[offset + band] = this.#onset.rms(shares);
     }
   }
 }

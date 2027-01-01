@@ -13,10 +13,12 @@
  * node --experimental-strip-types scripts/soundmap.ts --fixtures  # rewrites the analyzer's expected numbers
  * ```
  *
- * It writes `soundmap.js`, a classic script that puts `SoundMap` on the window; `soundmap.mjs`, the
- * same as an ES module; and `mappings.json`, the sound and picture mappings, minified. None of them
- * is kept in the repository. The bundler is the one Vite builds the site with, and the two scripts
- * are held under 40 KB each: one over that fails the build, since a page inlines them.
+ * It writes `soundmap.js`, a classic script that puts `SoundMap` on the window; `soundmap-maps.js`,
+ * which adds the looks, the shader snippets, and the functions of the 78 mappings to it; both again
+ * as ES modules (`.mjs`); and `mappings.json` and `presets.json`, the sound and picture mappings and
+ * the ready-made looks, minified. None of them is kept in the repository. The bundler is the one Vite
+ * builds the site with. Each script has a size it may not pass, since a page inlines it: one over that
+ * fails the build.
  * @module
  */
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -29,8 +31,16 @@ import { build } from 'rolldown';
 /** The kit's sources. */
 const KIT = path.resolve(import.meta.dirname, '../src/soundmap');
 
-/** The most bytes either script may have. */
-const MOST_BYTES = 40_000;
+/** The scripts a page loads, each with its source, its format, and the most bytes it may have. */
+const SCRIPTS = [
+  { file: 'soundmap.js', entry: 'global.ts', format: 'iife', most: 48_000 },
+  { file: 'soundmap.mjs', entry: 'index.ts', format: 'esm', most: 48_000 },
+  { file: 'soundmap-maps.js', entry: 'maps/global.ts', format: 'iife', most: 60_000 },
+  { file: 'soundmap-maps.mjs', entry: 'maps/index.ts', format: 'esm', most: 60_000 },
+] as const;
+
+/** What an agent or the machine's command reads beside them. */
+const DATA = ['mappings.json', 'presets.json'];
 
 /**
  * Bundles one entry into one file.
@@ -45,7 +55,7 @@ async function bundle(entry: string, file: string, format: 'iife' | 'esm', minif
     input: path.join(KIT, entry),
     transform: { target: 'es2022' },
     logLevel: 'warn',
-    output: { file, format, minify, codeSplitting: false },
+    output: { file, format, minify, codeSplitting: false, comments: false },
   });
 }
 
@@ -84,17 +94,25 @@ async function writeFixtures(): Promise<void> {
  */
 async function writeKit(into: string): Promise<void> {
   await mkdir(into, { recursive: true });
-  await bundle('global.ts', path.join(into, 'soundmap.js'), 'iife', true);
-  await bundle('index.ts', path.join(into, 'soundmap.mjs'), 'esm', true);
-  const mappings: unknown = JSON.parse(await readFile(path.join(KIT, 'mappings.json'), 'utf8'));
-  await writeFile(path.join(into, 'mappings.json'), JSON.stringify(mappings));
+  for (const name of DATA) {
+    const data: unknown = JSON.parse(await readFile(path.join(KIT, name), 'utf8'));
+    await writeFile(path.join(into, name), JSON.stringify(data));
+  }
   const sizes: Record<string, { bytes: number; gzip: number }> = {};
-  for (const name of ['soundmap.js', 'soundmap.mjs', 'mappings.json']) {
+  const weigh = async (name: string): Promise<number> => {
     const bytes = await readFile(path.join(into, name));
     sizes[name] = { bytes: bytes.length, gzip: gzipSync(bytes).length };
-    if (name !== 'mappings.json' && bytes.length > MOST_BYTES) {
-      throw new Error(`${name} is ${String(bytes.length)} bytes, over ${String(MOST_BYTES)}.`);
+    return bytes.length;
+  };
+  for (const { file, entry, format, most } of SCRIPTS) {
+    await bundle(entry, path.join(into, file), format, true);
+    const bytes = await weigh(file);
+    if (bytes > most) {
+      throw new Error(`${file} is ${String(bytes)} bytes, over ${String(most)}.`);
     }
+  }
+  for (const name of DATA) {
+    await weigh(name);
   }
   console.log(JSON.stringify({ folder: into, files: sizes }, null, 2));
 }

@@ -387,9 +387,9 @@ export function splitAddress(address: string): Address {
 export class Control {
   /** The track it was decoded from. */
   readonly track: ControlTrack;
-  private readonly decoded = new Map<string, Float32Array<ArrayBuffer>>();
-  private readonly spectrumBytes: Uint8Array<ArrayBuffer> | null;
-  private readonly bent: readonly number[];
+  readonly #decoded = new Map<string, Float32Array<ArrayBuffer>>();
+  readonly #spectrumBytes: Uint8Array<ArrayBuffer> | null;
+  readonly #bent: readonly number[];
 
   /**
    * Opens a track. Each channel is decoded the first time it is read.
@@ -398,8 +398,8 @@ export class Control {
    */
   constructor(track: ControlTrack) {
     this.track = track;
-    this.spectrumBytes = track.spectrum === undefined ? null : fromBase64(track.spectrum.data);
-    this.bent = bentBeats(track.tempo, track.beats);
+    this.#spectrumBytes = track.spectrum === undefined ? null : fromBase64(track.spectrum.data);
+    this.#bent = bentBeats(track.tempo, track.beats);
   }
 
   /** The names of every channel, `drums.level` for a stem's. */
@@ -415,7 +415,7 @@ export class Control {
    * @returns One value a control frame, or `null` where the track has no such channel.
    */
   frames(address: string): Float32Array<ArrayBuffer> | null {
-    const held = this.decoded.get(address);
+    const held = this.#decoded.get(address);
     if (held !== undefined) {
       return held;
     }
@@ -427,7 +427,7 @@ export class Control {
       return null;
     }
     const values = own === undefined ? Float32Array.from(decodeChannel(level ?? { data: '', min: 0, max: 1 }), rmsOfLevel) : decodeChannel(own);
-    this.decoded.set(address, values);
+    this.#decoded.set(address, values);
     return values;
   }
 
@@ -493,7 +493,7 @@ export class Control {
    * @returns The beat, with its fraction, or `null` where the piece has no pulse ({@link beatAt}).
    */
   beat(second: number): number | null {
-    return beatAt(this.track.tempo, this.bent, second);
+    return beatAt(this.track.tempo, this.#bent, second);
   }
 
   /**
@@ -506,7 +506,7 @@ export class Control {
   spectrum(second: number, into?: Float32Array): Float32Array {
     const bands = this.track.spectrum?.bands ?? 0;
     const out = into ?? new Float32Array(bands);
-    const bytes = this.spectrumBytes;
+    const bytes = this.#spectrumBytes;
     if (bytes === null || bands === 0) {
       return out;
     }
