@@ -545,7 +545,13 @@ class Proxy:
             inner.start_next_cycle()
 
     async def tunnel(self, writer: asyncio.StreamWriter, reader: asyncio.StreamReader, host: str, port: int) -> None:
-        """A blind tunnel to `host:port`: its bytes copied both ways, never read, until both ends close or it falls idle."""
+        """A blind tunnel to `host:port`: its bytes copied both ways, never read, until both ends close, either is cut
+        off, or it falls idle.
+
+        An end that closes in order leaves the other way open: a program that has sent its whole request is still owed
+        the answer. An end that is cut off is owed nothing, so the other is closed at once. Left open, it would wait out
+        the idle limit for an end that is gone.
+        """
         started = time.monotonic()
         try:
             far_reader, far_writer = await asyncio.wait_for(asyncio.open_connection(host, port), CONNECT_SECONDS)
@@ -556,8 +562,9 @@ class Proxy:
         await send(writer, GRANTED)
         moved = {"up": 0, "down": 0, "at": time.monotonic()}
 
-        async def pipe(source: asyncio.StreamReader, sink: asyncio.StreamWriter, way: str) -> None:
-            with contextlib.suppress(OSError, ssl.SSLError):
+        async def pipe(source: asyncio.StreamReader, sink: asyncio.StreamWriter, way: str) -> bool:
+            """Copy one way until it ends; whether it ended in order, neither end cut off."""
+            try:
                 while data := await source.read(CHUNK_BYTES):
                     moved[way] += len(data)
                     moved["at"] = time.monotonic()
@@ -565,12 +572,15 @@ class Proxy:
                     await sink.drain()
                 if sink.can_write_eof():
                     sink.write_eof()
+            except OSError:
+                return False
+            return True
 
         pending = {asyncio.ensure_future(pipe(reader, far_writer, "up")), asyncio.ensure_future(pipe(far_reader, writer, "down"))}
         try:
             while pending:
-                _, pending = await asyncio.wait(pending, timeout=TUNNEL_CHECK_SECONDS)
-                if pending and time.monotonic() - moved["at"] >= TUNNEL_IDLE_SECONDS:
+                ended, pending = await asyncio.wait(pending, timeout=TUNNEL_CHECK_SECONDS, return_when=asyncio.FIRST_COMPLETED)
+                if not all(task.result() for task in ended) or time.monotonic() - moved["at"] >= TUNNEL_IDLE_SECONDS:
                     break
         finally:
             for task in pending:
