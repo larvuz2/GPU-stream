@@ -1,0 +1,137 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The document a web creation runs as on the stage, the same creation written to one file that runs
+ * anywhere.
+ *
+ * On the stage a page is shown in the two frames every page the agent makes is shown in
+ * (`studio/ui/sandbox.ts`): a shell with no origin that may load no frame, and in it the page,
+ * sandboxed with scripts and nothing else. Its policy allows inline scripts and styles, scripts,
+ * style sheets, and fonts of the hosts the card catalog names, and pictures and sound from `data:`
+ * and `blob:` alone, so unlike a published page it can fetch no picture either, and so has no way
+ * to tell anyone what it heard. Files of the project are written into it (`moody-media://<name>`).
+ *
+ * The music kit (`soundmap/`) is put where the page loads it, by any address that ends in
+ * `soundmap.js`, or ahead of everything where it loads none, so one file runs here and elsewhere.
+ * On the stage the camera (`camera.ts`) goes in ahead of both; `scripts.ts` reads the two.
+ * @module
+ */
+import { isNumber, isRecord, isString } from '../../lib/narrow';
+import { CATALOG } from '../../studio/ui/catalog';
+import { pageDocument, policy } from '../../studio/ui/sandbox';
+
+/** What the camera says to the stage. */
+export type CameraMessage =
+  | { moodyStage: 'shot'; id: number; png: string; width: number; height: number }
+  | { moodyStage: 'shot'; id: number; error: string }
+  | { moodyStage: 'error'; error: string };
+
+/** The longest an error of a page's is read. */
+const ERROR_LENGTH = 300;
+
+/**
+ * Reads what the camera says. The page can say it too, so nothing of it is taken for true but that
+ * the page said it.
+ *
+ * @param data What the message carries.
+ * @returns It, or `null` for anything else.
+ */
+export function cameraMessage(data: unknown): CameraMessage | null {
+  if (!isRecord(data)) {
+    return null;
+  }
+  if (data.moodyStage === 'error' && isString(data.error)) {
+    return { moodyStage: 'error', error: data.error.slice(0, ERROR_LENGTH) };
+  }
+  if (data.moodyStage !== 'shot' || !isNumber(data.id)) {
+    return null;
+  }
+  if (isString(data.error)) {
+    return { moodyStage: 'shot', id: data.id, error: data.error.slice(0, ERROR_LENGTH) };
+  }
+  return isString(data.png) && data.png.startsWith('data:image/png;base64,') && isNumber(data.width) && isNumber(data.height)
+    ? { moodyStage: 'shot', id: data.id, png: data.png, width: data.width, height: data.height }
+    : null;
+}
+
+/** The scripts that go into a page. */
+export interface Scripts {
+  /** The music kit, which puts `SoundMap` on the page's window. */
+  kit: string;
+  /** The camera. */
+  camera: string;
+}
+
+/** A page's own loading of the kit. */
+const KIT_TAG = /<script\b[^>]*\bsrc\s*=\s*["']?[^"'>]*soundmap(?:\.min)?\.js[^>]*>\s*<\/script\s*>/gi;
+
+/** A script written into a page, which nothing in its text can end early. */
+function inline(text: string): string {
+  return `<script>${text.replace(/<\/(script)/gi, '<\\/$1').replaceAll('<!--', '<\\!--')}</script>`;
+}
+
+/** Data written into a page, for the kit to read. */
+function data(id: string, value: unknown): string {
+  return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`;
+}
+
+/**
+ * Puts the kit into a page in place of its own loading of it, or ahead of the page where there is
+ * none. The start of a whole document stays its start: what goes ahead goes into its head.
+ *
+ * @param html The page.
+ * @param kit The kit.
+ * @param more What goes in beside it.
+ * @returns The page.
+ */
+export function withKit(html: string, kit: string, more = ''): string {
+  const asked = html.split(KIT_TAG);
+  if (asked.length > 1) {
+    return `${asked[0] ?? ''}${more}${inline(kit)}${asked.slice(1).join('')}`;
+  }
+  const head = /<head\b[^>]*>/i.exec(html) ?? /<html\b[^>]*>/i.exec(html) ?? /^\s*<!doctype[^>]*>/i.exec(html);
+  const at = head === null ? 0 : head.index + head[0].length;
+  return `${html.slice(0, at)}${more}${inline(kit)}${html.slice(at)}`;
+}
+
+/**
+ * Writes the document a page runs as on the stage.
+ *
+ * @param html The page.
+ * @param files The project's files it shows, as `data:` addresses by name.
+ * @param use The scripts.
+ * @returns The document.
+ */
+export function stageDocument(html: string, files: Readonly<Record<string, string>>, use: Scripts): string {
+  // A document of another color scheme than its frame is given an opaque ground, which would hide the film under it.
+  return pageDocument(`<style>:root{color-scheme:dark}</style>${inline(use.camera)}${withKit(html, use.kit)}`, files, policy([], CATALOG.artifact ?? null));
+}
+
+/** What goes with a page that leaves the stage. */
+export interface Packed {
+  /** The control track. */
+  track: unknown;
+  /** What moves each knob. */
+  bindings: Record<string, unknown>;
+  /** Where the knobs rest. */
+  values: Record<string, number>;
+}
+
+/**
+ * Writes a page as one file that runs by itself: the kit, the control track, the mappings, and the
+ * files it shows in it. The kit reads the track and the mappings where no stage speaks to it.
+ *
+ * @param html The page.
+ * @param files The project's files it shows, as `data:` addresses by name.
+ * @param kit The kit.
+ * @param packed What goes with it.
+ * @returns The file's text.
+ */
+export function packedPage(html: string, files: Readonly<Record<string, string>>, kit: string, packed: Packed): string {
+  const shown = html.replace(/moody-media:\/\/([a-z0-9][a-z0-9_-]*)/g, (reference: string, name: string) => (Object.hasOwn(files, name) ? (files[name] ?? reference) : reference));
+  return withKit(shown, kit, [data('soundmap-control', packed.track), data('soundmap-bindings', packed.bindings), data('soundmap-values', packed.values)].join(''));
+}

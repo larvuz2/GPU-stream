@@ -345,11 +345,21 @@
   frame. It runs under the site's CSP unchanged (no `data:` script or font, no address beyond the site's), with the
   project's accounts, publishing, and agent left out. What it is handed is untrusted: a saved piece is an archive of the
   person's own project files read by the program and by `stamp.ts`, which takes a film's name and a level from the
-  archive's comment and nothing else, and a mood or a batch of commands reaches only the program's own commands. The page
+  archive's comment, and what each part of the page reads and checks of its own note there (the stage's page, files,
+  mappings, and values), and nothing else, and a mood or a batch of commands reaches only the program's own commands. The page
   hears messages from its parent on its own origin alone, and the studio page serves it (`pick`, `bring`, `add`,
   `deliver`) only from the frame it opened, only for the project that is open, and only with that project's owner's
   session: a delivered sound joins that project's library as a file the person added does, and the message that follows
   it is one the person could type.
+- The Score Room's stage (`stage.ts`, `stagePage.ts`, `camera.ts`, `easel.ts`, and `moody/web/src/soundmap/link.ts`): a
+  web page of the agent's, or from a file of the project, is shown over the film and told what the music does. The page is
+  anyone's. It runs as an artifact does, two frames deep in an opaque origin with `allow-scripts` alone, under the
+  artifact policy less its media hosts and with no device delegated, so it has no cookie, storage, or window of the
+  site, no `fetch` or socket, and may load scripts, style sheets, and fonts from the artifact hosts; what it could put
+  into such an address is the numbers of the piece being played. The room takes messages from that window alone, and only
+  a bounded list of knobs, mappings, and numbers, error text shown as text, and a PNG written to the file table; a page
+  can lie in all of these, its picture included, and no message makes the room run a command. `stage.export` writes the
+  page with the kit and the track as a file, which runs under whatever policy it is then opened with.
 - Moody's warm route (`POST /v1/projects/{id}/warm`, `Sessions.warm_agent`): the project's owner says a message is
   coming, and the control plane starts a worker for the agent's turns (`TurnWorker` in `app.py`), which reads nothing
   of the project and runs nothing until a turn is handed to it. Its principal is the project's owner alone (404 for

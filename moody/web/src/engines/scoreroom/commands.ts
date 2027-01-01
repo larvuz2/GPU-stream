@@ -22,11 +22,12 @@ import type { ScoreRoomTool } from './contract';
  * @param required Those that must be given.
  * @returns The schema.
  */
-function object(properties: Record<string, unknown>, required: string[] = []): Record<string, unknown> {
+export function object(properties: Record<string, unknown>, required: string[] = []): Record<string, unknown> {
   return { type: 'object', properties, required, additionalProperties: false };
 }
 
-const seconds = { type: 'number', minimum: 0, description: 'Seconds from the start.' };
+/** The schema of a second of the piece. */
+export const seconds = { type: 'number', minimum: 0, description: 'Seconds from the start.' };
 
 /**
  * Describes one of the page's commands.
@@ -38,7 +39,7 @@ const seconds = { type: 'number', minimum: 0, description: 'Seconds from the sta
  * @param input The schema of its arguments.
  * @returns The command.
  */
-function command(name: string, title: string, description: string, readOnly: boolean, input: unknown): ScoreRoomTool {
+export function command(name: string, title: string, description: string, readOnly: boolean, input: unknown): ScoreRoomTool {
   return { name, title, description, area: name.split('.')[0] ?? name, readOnly, input };
 }
 
@@ -101,7 +102,7 @@ export const PAGE_COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'score.render',
     'Render the score',
-    'Renders the piece to a WAV cut to the film’s exact length, with a short fade where it is cut, in /exports/<name>.wav; answers its path, length, loudness, and true peak.',
+    'Renders the piece to a WAV cut to the film’s exact length, with a short fade where it is cut, in /exports/<name>.wav; answers its path, length, loudness, and true peak. For a picture that follows it, control.export writes the same sound as numbers over time.',
     false,
     object({ name: { type: 'string' } }),
   ),
@@ -149,6 +150,8 @@ The person sees their film above the music. The music's timeline is the clock; t
 - The film's cuts are found and marked by themselves when it comes on, so there is no time to guess: film.info answers the markers, film.scenes.find {mark: true} puts them on again, and film.scenes renames or replaces them.
 - film.play {fromSec, toSec} plays a part with the film; film.sound sets the film's own sound under the music.
 - When the person likes it, score.render writes the finished WAV, cut to the film; keep it with library_keep.
+- A picture that moves with the music: stage.open {template} or {path, tag, html} shows a web page over the film or in its place, stage.map says what in the music moves what, stage.look pictures it at a second, and stage.export takes it away as one file that runs anywhere. The person does the same under Moving picture.
+- control.export writes the piece as numbers over time, for a renderer, an editor, or any page to follow; visuals.suited, visuals.look, and visuals.film are for the pictures the program draws by itself.
 
 The rest is the program's own guide.
 `;

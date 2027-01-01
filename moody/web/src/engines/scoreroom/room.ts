@@ -41,6 +41,9 @@
  * last save or open; each new state is told to the studio (`<id>:dirty`), which saves a few
  * seconds later (`file.save`).
  *
+ * **Parts** with commands of their own (the control track, the stage, the program's visuals) are
+ * added to the room ({@link Room.add}) and reach the piece through what it lends them (`part.ts`).
+ *
  * Work that changes what is open (opening, importing, saving, fitting, marking) runs one at a
  * time, in the order it was asked.
  * @module
@@ -51,6 +54,7 @@ import { PAGE_COMMANDS, PAGE_GUIDE } from './commands';
 import type { ScoreRoomApp, ScoreRoomTool } from './contract';
 import moodData from './moods.json';
 import { readMoods, readSteps, refitted, retimed, runSteps, StepError, timeMap, type Mood, type Step } from './moods';
+import type { Finished, Hands, Part } from './part';
 import { stamped, stampOf } from './stamp';
 import { cutWav } from './wav';
 
@@ -235,6 +239,9 @@ export const MOODS: readonly Mood[] = readMoods(moodData);
 const VIDEO_NAME = /\.(mp4|m4v|mov|webm|ogv|mkv)$/i;
 const SOUND_NAME = /\.(wav|mp3|ogg|oga|flac|m4a|aac)$/i;
 const PROJECT_NAME = /\.ambient$/i;
+/** What a page on the stage is, and the pictures it may show. */
+const PAGE_NAME = /\.html?$/i;
+const PICTURE_NAME = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
 
 /** Checks a value into a marker of the program's state. */
 const isProgramMarker: Guard<{ positionSec: number; name: string }> = (value): value is { positionSec: number; name: string } =>
@@ -367,7 +374,7 @@ export class Room {
   private settle: ReturnType<typeof setTimeout> | undefined;
   private readonly listeners = new Set<() => void>();
   private choosing: ((answer: Extract<StudioMessage, { kind: 'choices' }>) => void) | null = null;
-  private brought: ((error: string | null) => void) | null = null;
+  private brought: ((answer: { name: string | null; error: string | null }) => void) | null = null;
   private delivered: ((error: string | null) => void) | null = null;
   private painting: string | null = null;
   /** The search for the scenes of the film last put on; `cuts` is `null` where it could not be read. */
@@ -382,6 +389,9 @@ export class Room {
   private before: { bytes: Uint8Array<ArrayBuffer>; revision: string } | null = null;
   private loose: Loose | null = null;
   private offered = false;
+  private readonly parts: Part[] = [];
+  /** The last render of the finished sound, and what the piece was then. */
+  private rendered: (Finished & { revision: string; name: string; loudnessLufs: number | null; truePeakDb: number | null }) | null = null;
   /** Where a part asked to be played ends, or `null`. */
   stopAt: number | null = null;
 
@@ -409,6 +419,49 @@ export class Room {
     } catch {
       // Nothing to forget is known.
     }
+  }
+
+  /**
+   * Adds a part.
+   *
+   * @param make Makes it of what the room lends it.
+   * @returns The part.
+   */
+  add<P extends Part>(make: (hands: Hands) => P): P {
+    const part = make({
+      tool: (name, args) => this.tool(name, args),
+      serial: (work) => this.serial(work),
+      refresh: () => this.refresh(),
+      piece: () => this.told,
+      film: () => this.film,
+      revision: () => this.soundRevision(),
+      read: (path) => this.readFile(path),
+      put: (path, file) => {
+        this.put(path, file);
+      },
+      finished: (name) => this.sound(name),
+      scoreName: () => this.scoreName(),
+      bring: async (tag) => {
+        const { name, error } = await this.fetched(tag);
+        if (error !== null || name === null) {
+          throw new Error(error ?? `The library has no file under ${tag}.`);
+        }
+        return `/files/${name}`;
+      },
+      offer: (name) => {
+        this.outside.post({ type: `${APP}:add`, name });
+      },
+      changed: () => {
+        this.mark();
+      },
+    });
+    this.parts.push(part);
+    return part;
+  }
+
+  /** What tells one state of the finished sound from another. */
+  private soundRevision(): string {
+    return JSON.stringify([this.app.revision(), this.told.markers, this.film?.seconds ?? null]);
   }
 
   /** Empties the field and starts following the program. */
@@ -506,7 +559,16 @@ export class Room {
 
   /** What tells one state of the piece and its film from another. */
   private key(): string {
-    return JSON.stringify([this.app.revision(), this.told.markers, this.film?.name ?? this.wantedFilm, this.level]);
+    return JSON.stringify([this.app.revision(), this.told.markers, this.film?.name ?? this.wantedFilm, this.level, this.keeping()]);
+  }
+
+  /** What the parts want saved with the piece, by part, or `undefined` for nothing. */
+  private keeping(): Record<string, unknown> | undefined {
+    const kept = this.parts.flatMap((part): [string, unknown][] => {
+      const value = part.saved?.();
+      return value === undefined ? [] : [[part.name, value]];
+    });
+    return kept.length === 0 ? undefined : Object.fromEntries(kept);
   }
 
   /** Reads the program's state anew, and tells the studio of a change of what is saved. */
@@ -594,7 +656,8 @@ export class Room {
   }
 
   /**
-   * Takes a file in: a video becomes the film, a sound is added to paint with, and a project opens.
+   * Takes a file in: a video becomes the film, a sound is added to paint with, a project opens, and
+   * a web page or a picture waits in the file table for the stage.
    *
    * @param name The file's name.
    * @param blob The file.
@@ -607,10 +670,15 @@ export class Room {
       await this.openProject(name, new Uint8Array(await blob.arrayBuffer()));
       return { path: `/projects/${baseName(name)}`, item: { kind: 'project', name: baseName(name) } };
     }
+    if (PAGE_NAME.test(name) || PICTURE_NAME.test(name)) {
+      const path = await this.place(name, blob);
+      this.put(path, blob);
+      return { path, item: { kind: PAGE_NAME.test(name) ? 'page' : 'image', name: baseName(path) } };
+    }
     const video = blob.type.startsWith('video/') || (VIDEO_NAME.test(name) && !blob.type.startsWith('audio/'));
     const sound = blob.type.startsWith('audio/') || SOUND_NAME.test(name);
     if (!video && !sound) {
-      throw new Error(`${name} is not a video, a sound, or a Score Room project.`);
+      throw new Error(`${name} is not a video, a sound, a web page, a picture, or a Score Room project.`);
     }
     const path = await this.place(name, blob);
     const file = baseName(path);
@@ -741,6 +809,11 @@ export class Room {
         }
       }
       this.before = null;
+      for (const part of this.parts) {
+        await part.restore?.(stamp?.parts?.[part.name]).catch((failure: unknown) => {
+          this.notice = `The picture for this piece could not be shown: ${wordsOf(failure)}`;
+        });
+      }
       await this.refresh();
       this.document = { name: file, path: null };
       this.put(`/projects/${file}`, new Blob([bytes]));
@@ -1284,7 +1357,7 @@ export class Room {
       const key = this.key();
       const file = await this.app.saveSession(name);
       const uses = this.inUse();
-      const bytes = stamped(file.bytes, { film: this.film?.name ?? this.wantedFilm, level: this.level });
+      const bytes = stamped(file.bytes, { film: this.film?.name ?? this.wantedFilm, level: this.level, parts: this.keeping() });
       this.document = { name, path: `/projects/${name}` };
       this.put(this.document.path ?? name, new Blob([bytes]));
       if (this.outside.hosted) {
@@ -1301,14 +1374,14 @@ export class Room {
     });
   }
 
-  /** The names of the files the piece still needs: its film's, and those of the sounds painted. */
+  /** The names of the files the piece still needs: its film's, those of the sounds painted, and its parts'. */
   private inUse(): string[] {
     const film = this.film?.name ?? this.wantedFilm;
     const sounds = [...this.files.keys()]
       .filter((path) => path.startsWith('/files/'))
       .map(baseName)
       .filter((name) => this.told.soundNames.includes(name));
-    return film === null ? sounds : [film, ...sounds];
+    return [...(film === null ? [] : [film]), ...sounds, ...this.parts.flatMap((part) => part.uses?.() ?? [])];
   }
 
   /** Takes a file the program would otherwise have the browser download. */
@@ -1340,6 +1413,25 @@ export class Room {
     };
   }
 
+  /**
+   * The finished sound in the file table: the last render of it where nothing changed since.
+   *
+   * @param name What to call it, or `null` for any name.
+   */
+  private async sound(name: string | null): Promise<NonNullable<Room['rendered']>> {
+    const revision = this.soundRevision();
+    const last = this.rendered?.revision === revision ? this.rendered : null;
+    if (last !== null && (name === null || name === last.name)) {
+      return last;
+    }
+    const plain = name ?? this.scoreName();
+    const { bytes, ...facts } = last ?? (await this.finished(plain));
+    const path = `/exports/${plain}.wav`;
+    this.put(path, new Blob([bytes], { type: 'audio/wav' }));
+    this.rendered = { ...facts, bytes, path, revision, name: plain };
+    return this.rendered;
+  }
+
   /** The name a score is given where none is asked. */
   private scoreName(): string {
     return this.film === null ? 'Score' : `Score for ${stem(this.film.name)}`;
@@ -1354,10 +1446,8 @@ export class Room {
   render(name: string | null): Promise<{ path: string; seconds: number; loudnessLufs: number | null; truePeakDb: number | null }> {
     return this.serial(async () => {
       const plain = stem(baseName(name ?? this.scoreName()).replace(/\.wav$/i, '')).trim() || 'Score';
-      const { bytes, ...facts } = await this.finished(plain);
-      const path = `/exports/${plain}.wav`;
-      this.put(path, new Blob([bytes], { type: 'audio/wav' }));
-      return { path, ...facts };
+      const { path, seconds, loudnessLufs, truePeakDb } = await this.sound(plain);
+      return { path, seconds, loudnessLufs, truePeakDb };
     });
   }
 
@@ -1424,6 +1514,18 @@ export class Room {
     return answer.entries;
   }
 
+  /** Has the studio import a library file, and gives what it is called here, or why it is not. */
+  private async fetched(tag: string): Promise<{ name: string | null; error: string | null }> {
+    if (!this.outside.hosted) {
+      throw new Error('There is no library here: this page was opened by itself.');
+    }
+    const answered = new Promise<{ name: string | null; error: string | null }>((resolve) => {
+      this.brought = resolve;
+    });
+    this.outside.post({ type: `${APP}:bring`, tag });
+    return within(answered, BRING_MS, 'Moody did not answer.');
+  }
+
   /**
    * Has the studio import a library file as the film.
    *
@@ -1432,12 +1534,8 @@ export class Room {
   async bring(choice: Choice): Promise<void> {
     this.bringing = choice.title;
     this.emit();
-    const answered = new Promise<string | null>((resolve) => {
-      this.brought = resolve;
-    });
-    this.outside.post({ type: `${APP}:bring`, tag: choice.tag });
     try {
-      const error = await within(answered, BRING_MS, 'Moody did not answer.');
+      const { error } = await this.fetched(choice.tag);
       this.say(error === null ? null : `${choice.title} could not be brought in: ${error}`);
     } catch (failure) {
       this.say(`${choice.title} could not be brought in: ${wordsOf(failure)}`);
@@ -1463,7 +1561,7 @@ export class Room {
         break;
       case 'brought':
         if (this.brought !== null) {
-          this.brought(message.error);
+          this.brought(message);
           this.brought = null;
         } else if (message.error !== null) {
           this.say(`That file could not be kept in your library: ${message.error}`);
@@ -1478,7 +1576,7 @@ export class Room {
 
   /** The commands there are: the program's and the page's. */
   private commands(): ScoreRoomTool[] {
-    return [...PAGE_COMMANDS, ...this.app.tools()];
+    return [...PAGE_COMMANDS, ...this.parts.flatMap((part) => part.commands), ...this.app.tools()];
   }
 
   /**
@@ -1664,8 +1762,10 @@ export class Room {
           throw new Error('file.saveAs needs a path.');
         }
         return this.save(params.path);
-      default:
-        return this.tool(method, params);
+      default: {
+        const part = this.parts.find((one) => one.commands.some((command) => command.name === method));
+        return part === undefined ? this.tool(method, params) : part.answer(method, params);
+      }
     }
   }
 }

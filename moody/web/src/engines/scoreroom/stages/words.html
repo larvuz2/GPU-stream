@@ -1,0 +1,98 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  Words: a line of type whose letters the music carries, each a little after the one before it. The words are in
+  the page: change the text of #words. A line break starts a line.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Words</title>
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; background: #080808; color: #f2f0e8; }
+      body { display: grid; align-items: end; }
+      #words {
+        margin: 0;
+        padding: 0 6vw 9vh;
+        font: 600 12vw/0.98 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        letter-spacing: -0.045em;
+        white-space: pre;
+      }
+      #words .letter { display: inline-block; will-change: transform; }
+      #line { position: fixed; left: 6vw; right: 6vw; top: 9vh; height: 1px; background: rgb(242 240 232 / 0.16); }
+      #line i { display: block; width: 100%; height: 1px; background: #d6fa72; transform-origin: left; }
+    </style>
+    <script src="soundmap.js"></script>
+  </head>
+  <body>
+    <div id="line"><i></i></div>
+    <h1 id="words">Made to
+be heard</h1>
+    <script>
+      const words = document.querySelector('#words');
+      const thread = document.querySelector('#line i');
+      const text = words.textContent;
+      const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      words.setAttribute('aria-label', text.replace(/\s+/g, ' '));
+      words.replaceChildren(
+        ...[...text].map((mark) => {
+          if (mark === '\n') return document.createTextNode('\n');
+          const letter = document.createElement('span');
+          letter.className = 'letter';
+          letter.setAttribute('aria-hidden', 'true');
+          letter.textContent = mark === ' ' ? '\u00a0' : mark;
+          return letter;
+        }),
+      );
+      const letters = [...words.querySelectorAll('.letter')];
+      /** Sizes the type so that its longest line is as wide as the page, less its margins. */
+      const fit = () => {
+        words.style.fontSize = '100px';
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        const most = Math.min((innerWidth * 0.88) / range.getBoundingClientRect().width, (innerHeight * 0.74) / range.getBoundingClientRect().height);
+        words.style.fontSize = `${(100 * most).toFixed(2)}px`;
+      };
+      fit();
+      addEventListener('resize', fit);
+      const mix = (one, other, share) => one.map((part, index) => Math.round(part + (other[index] - part) * share));
+      (async () => {
+        const sm = await SoundMap.open({ live: 'parent' });
+        sm.expose(
+          {
+            lift: { min: 0, max: 1, value: 0, label: 'Lift of the letters' },
+            sway: { min: 0, max: 1, value: 0.2, label: 'Sway' },
+            ink: { min: 0.3, max: 1, value: 0.86, label: 'Brightness of the type' },
+            tint: { min: 0, max: 1, value: 0, label: 'Green on a hit' },
+            thread: { min: 0, max: 1, value: 0.12, label: 'Line' },
+          },
+          {
+            lift: { from: 'onset', attack: 0.03, release: 0.45, curve: 'ease-out', to: [0, 0.9] },
+            sway: { from: 'bass', low: 0.25, high: 0.9, attack: 0.1, release: 0.6, curve: 'smooth', to: [0.1, 1] },
+            ink: { from: 'level', low: 0.35, high: 0.85, attack: 0.08, release: 0.5, to: [0.62, 1] },
+            tint: { from: 'onset', attack: 0.02, release: 0.5, to: [0, 0.9] },
+            thread: { from: 'level', low: 0.2, high: 0.95, attack: 0.03, release: 0.25, to: [0.02, 1] },
+          },
+        );
+        sm.onFrame((t, v) => {
+          const second = t * (calm.matches ? 0.33 : 1);
+          const reach = calm.matches ? 0.25 : 1;
+          letters.forEach((letter, index) => {
+            // A wave runs along the line; a hit lifts most where the wave is high.
+            const wave = Math.sin(second * 0.9 - index * 0.55);
+            const rise = -(v.lift * (0.055 + 0.075 * (0.5 + 0.5 * Math.sin(index * 2.1 + Math.floor(second / 2)))) + v.sway * 0.03 * wave) * reach;
+            const lean = v.sway * 2.2 * Math.sin(second * 0.7 - index * 0.55) * reach;
+            letter.style.transform = `translateY(${rise.toFixed(4)}em) rotate(${lean.toFixed(3)}deg)`;
+            const own = Math.max(0, Math.sin(index * 2.1 + Math.floor(second / 2)));
+            letter.style.color = `rgb(${mix(mix([8, 8, 8], [242, 240, 232], v.ink), [214, 250, 114], v.tint * own).join(' ')})`;
+          });
+          thread.style.transform = `scaleX(${v.thread.toFixed(4)})`;
+        });
+      })();
+    </script>
+  </body>
+</html>

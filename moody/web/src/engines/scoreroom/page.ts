@@ -22,6 +22,10 @@
  * film picker; in the program's frame the program's own Space does the same, which the film
  * follows.
  *
+ * **The stage** (`stage.ts`) shows a web creation over the film, or in its place, and is told of the
+ * music on every frame drawn; "Moving picture" opens the panel that chooses one and maps the music
+ * to it (`mapping.ts`).
+ *
  * **The frame's height** picks the layout (`page.css`). Under 600 px the controls are one row,
  * what does not fit in it going into "More"; under 300 px only film, play, time, and scenes stay
  * above the music, and the program is put in focus mode with its hand tools below the edge
@@ -30,13 +34,22 @@
  */
 import '@fontsource-variable/inter';
 import { ENGINE_NOTICE, studioMessage, type Choice } from '../../lib/engineHost';
+import { analyzeApart } from './analysis';
 import { studioApi } from './bridge';
 import type { ScoreRoomApp } from './contract';
+import { Tracks } from './control';
+import { Easel } from './easel';
+import { Ears } from './hearing';
+import { MappingPanel } from './mapping';
 import type { Mood } from './moods';
 import { APP, MOODS, NOTHING_PAINTED, Room, wordsOf, type Marker, type Outside, type RoomView } from './room';
 import { ProgramView } from './programView';
 import { Projector } from './screen';
+import { loadScripts } from './scripts';
 import { pictureOfPage } from './shot';
+import { Stage } from './stage';
+import { TEMPLATES } from './stages';
+import { Visuals } from './visuals';
 import { endOfFilm } from './sync';
 
 /** How long the program is given to load. */
@@ -117,6 +130,8 @@ const moreButton = byId('morebtn', HTMLButtonElement);
 const moreMenu = byId('moremenu', HTMLElement);
 const say = byId('say', HTMLElement);
 const fitScenesButton = byId('fitscenes', HTMLButtonElement);
+const pictureButton = byId('picture', HTMLButtonElement);
+const mapping = byId('mapping', HTMLElement);
 const transport = moreRow.parentElement ?? controls;
 
 const projector = new Projector(video);
@@ -281,7 +296,7 @@ const glance = matchMedia('(max-height: 300px)');
 
 /** The quiet buttons in their order, and the order they leave a full row in. */
 const quietButtons = [...moreRow.children];
-const LEAVE_FIRST = ['change', 'marker', 'fit', 'remood', 'undo'];
+const LEAVE_FIRST = ['change', 'marker', 'picture', 'fit', 'remood', 'undo'];
 
 /**
  * In a short frame, puts the status in the row of controls and moves what does not fit there into
@@ -334,19 +349,27 @@ function deliverWords(view: RoomView): string {
   return !hosted ? 'Download the music' : view.film === null ? 'Add to project' : 'Add to film';
 }
 
+/** Above this share of the height, a film or a picture is taken to stand upright. */
+const TALL = 1.2;
+/** The shape a picture on the stage has where no film gives it one. */
+const STAGE_ASPECT = 16 / 9;
+
 /**
  * Draws the room's state.
  *
  * @param room The room.
+ * @param stage What shows a web creation.
  */
-function draw(room: Room): void {
+function draw(room: Room, stage: Stage): void {
   const view = room.view();
   const { film, painted, painting } = view;
-  const layout = film !== null ? 'film' : painted || dismissed || painting !== null || view.bringing !== null ? 'row' : 'invite';
+  const staged = stage.view() !== null;
+  const layout = film !== null || staged ? 'film' : painted || dismissed || painting !== null || view.bringing !== null ? 'row' : 'invite';
   document.body.dataset.layout = layout;
-  document.body.dataset.shape = film === null || film.width < film.height * 1.2 ? 'tall' : 'wide';
-  if (film !== null) {
-    document.body.style.setProperty('--aspect', String(film.width / film.height));
+  const aspect = film !== null ? film.width / film.height : staged ? STAGE_ASPECT : null;
+  document.body.dataset.shape = aspect === null || aspect < TALL ? 'tall' : 'wide';
+  if (aspect !== null) {
+    document.body.style.setProperty('--aspect', String(aspect));
   }
   video.hidden = film === null;
   noFilm.hidden = layout !== 'invite';
@@ -461,15 +484,21 @@ function offerMoods(room: Room): void {
 let written = '';
 
 /**
- * Keeps film and music together and the time on screen, once for each frame drawn.
+ * Keeps film, picture, and music together and the time on screen, once for each frame drawn.
  *
  * @param room The room.
+ * @param stage The stage.
+ * @param panel Its panel.
  */
-function tick(room: Room): void {
+function tick(room: Room, stage: Stage, panel: MappingPanel): void {
   const clock = room.clock();
   const view = room.view();
   const film = view.film;
   projector.keep({ playing: clock.playing, positionSec: clock.positionSec });
+  stage.frame(clock, performance.now());
+  if (!mapping.hidden) {
+    panel.meters();
+  }
   if (endOfFilm(clock, room.stopAt ?? film?.seconds ?? null, room.stopAt === null && view.loop)) {
     void room.pause().catch(() => {
       // Tried again on the next frame.
@@ -488,7 +517,7 @@ function tick(room: Room): void {
     bar.setAttribute('aria-valuetext', `${clockText(at)} of ${clockText(whole)}`);
   }
   window.requestAnimationFrame(() => {
-    tick(room);
+    tick(room, stage, panel);
   });
 }
 
@@ -585,11 +614,39 @@ function splitting(): void {
 }
 
 /**
+ * Opens the panel of the stage, or closes it.
+ *
+ * @param panel The panel.
+ * @param open Which.
+ */
+function openMapping(panel: MappingPanel, open: boolean): void {
+  const held = mapping.contains(document.activeElement);
+  mapping.hidden = !open;
+  pictureButton.setAttribute('aria-expanded', String(open));
+  if (open) {
+    panel.draw();
+    mapping.querySelector<HTMLElement>('.offers button, summary, button')?.focus();
+  } else if (held) {
+    (pictureButton.checkVisibility() ? pictureButton : moreButton).focus();
+  }
+}
+
+/**
  * Wires the page's controls to the room.
  *
  * @param room The room.
+ * @param stage The stage.
+ * @param panel Its panel.
  */
-function wire(room: Room): void {
+function wire(room: Room, stage: Stage, panel: MappingPanel): void {
+  pictureButton.addEventListener('click', () => {
+    openMapping(panel, mapping.hidden !== false);
+  });
+  mapping.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      openMapping(panel, false);
+    }
+  });
   playButton.addEventListener('click', () => {
     press(room, () => room.toggle());
   });
@@ -626,11 +683,11 @@ function wire(room: Room): void {
   }
   byId('without', HTMLButtonElement).addEventListener('click', () => {
     dismissed = true;
-    draw(room);
+    draw(room, stage);
   });
   remoodButton.addEventListener('click', () => {
     choosingMood = !choosingMood;
-    draw(room);
+    draw(room, stage);
   });
   fitScenesButton.addEventListener('click', () => {
     press(room, () => room.fitScenes());
@@ -717,6 +774,7 @@ function wire(room: Room): void {
 
   const typing = (target: EventTarget | null): boolean =>
     target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
     (target instanceof HTMLElement && target.isContentEditable) ||
     (target instanceof HTMLInputElement && !['range', 'button', 'checkbox', 'file'].includes(target.type));
   window.addEventListener('keydown', (event) => {
@@ -769,6 +827,20 @@ async function start(): Promise<void> {
   program.src = `app/index.html${version === '' ? '' : `?v=${encodeURIComponent(version)}`}`;
   const app = await programInFrame();
   const room = new Room(app, projector, outside);
+  const tracks = room.add((hands) => new Tracks(hands, (soundIds) => app.renderSounds(soundIds), analyzeApart));
+  const stage = room.add((hands) => new Stage(hands, tracks, new Easel(byId('easel', HTMLElement)), new Ears(app), TEMPLATES, loadScripts));
+  room.add((hands) => new Visuals(hands, app, () => program.contentDocument));
+  const panel = new MappingPanel(mapping, stage, {
+    act: (work) => {
+      press(room, () => Promise.resolve().then(work));
+    },
+    close: () => {
+      openMapping(panel, false);
+    },
+    enlarge: () => {
+      press(room, () => byId('stage', HTMLElement).requestFullscreen());
+    },
+  });
   await room.start();
   window.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (!hosted || event.source !== window.parent || event.origin !== location.origin) {
@@ -780,9 +852,12 @@ async function start(): Promise<void> {
     }
   });
   room.subscribe(() => {
-    draw(room);
+    draw(room, stage);
+    if (!mapping.hidden) {
+      panel.draw();
+    }
   });
-  wire(room);
+  wire(room, stage, panel);
   const resized = (): void => {
     arrangeRow();
     numberTicks();
@@ -792,9 +867,9 @@ async function start(): Promise<void> {
   window.addEventListener('resize', resized);
   // The row also gets crowded by words that change between draws, as Play becoming Pause does.
   new ResizeObserver(arrangeRow).observe(status);
-  draw(room);
+  draw(room, stage);
   resized();
-  tick(room);
+  tick(room, stage, panel);
   loading.hidden = true;
   // A program that loads itself anew holds nothing of the piece, and the page cannot go on with it.
   program.addEventListener('load', () => {

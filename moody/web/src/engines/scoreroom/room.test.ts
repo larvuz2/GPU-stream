@@ -134,6 +134,9 @@ const app: ScoreRoomApp = {
   saveSession: (name) => Promise.resolve({ name, bytes: new Uint8Array(archive) }),
   addSound: (file) => Promise.resolve({ soundId: 1, name: file.name, seconds: 2 }),
   render: (name) => Promise.resolve({ name, bytes: wav(), seconds: 1, loudnessLufs: -20, truePeakDb: -3 }),
+  renderSounds: () => Promise.resolve([]),
+  audioContext: () => null,
+  tap: () => null,
   onFiles: () => undefined,
 };
 

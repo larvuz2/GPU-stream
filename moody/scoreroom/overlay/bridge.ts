@@ -23,10 +23,11 @@ import { runTool } from '@/agent/run';
 import type { ToolOutcome } from '@/agent/tool';
 import { AGENT_TOOLS } from '@/agent/tools';
 import { audioExtension } from '@/audio/audio-file';
+import { renderBounce } from '@/audio/bounce';
 import { LOOP_LENGTH_SEC } from '@/pages/live/timeline-model';
 import { sessionFileName } from '@/pages/live/session-file';
 
-import type { ScoreRoomApp, ScoreRoomClock, ScoreRoomFile, ScoreRoomReply, ScoreRoomTool } from './contract';
+import type { ScoreRoomApp, ScoreRoomClock, ScoreRoomFile, ScoreRoomReply, ScoreRoomStem, ScoreRoomTool } from './contract';
 import { collecting, offerSession, savedSession, setFileHandler } from './files';
 import { addLocalFiles } from './local-folders-tap';
 import { notOffered, offered, roomGuide, withoutElsewhere } from './words';
@@ -42,6 +43,9 @@ const ADD_MS = 10_000;
 
 /** How long a render waits for the piece's sounds to be read. */
 const LOAD_MS = 60_000;
+
+/** How long a sound rendered by itself may ring after its last stroke, in seconds. */
+const STEM_TAIL_SEC = 6;
 
 /** The most sounds one read of the list answers with. */
 const LIST_PAGE = 200;
@@ -153,7 +157,7 @@ async function until<T>(look: () => Promise<T | null>, ms: number, what: string)
  * Runs an export once the piece's sounds are there: the program refuses one while a sound just
  * painted, taken in, or opened is still being read.
  */
-async function loaded(work: () => Promise<unknown>): Promise<unknown> {
+async function loaded<T>(work: () => Promise<T>): Promise<T> {
   const end = performance.now() + LOAD_MS;
   for (;;) {
     try {
@@ -341,6 +345,44 @@ function scoreRoomApp(live: () => AgentHost): ScoreRoomApp {
           truePeakDb: typeof peak === 'number' ? peak : null,
         };
       }),
+    renderSounds: (soundIds) =>
+      inTurn(async () => {
+        const engine = live().engine();
+        if (engine === null) {
+          throw new Error('The audio engine did not start.');
+        }
+        const painted = new Set(live().arrangement.strokes.filter((stroke) => !stroke.muted).map((stroke) => stroke.sampleId));
+        const stems = await Promise.all(
+          soundIds
+            .filter((id) => painted.has(id))
+            .map(async (soundId): Promise<ScoreRoomStem | null> => {
+              const rendered = await loaded(() => renderBounce(engine, { channelOf: soundId, passes: 1, tailSec: STEM_TAIL_SEC })).catch((error: unknown) => {
+                // A sound that is muted, or that no stroke of this pass plays, has nothing to render.
+                if (error instanceof Error && error.message.startsWith('Nothing to export')) {
+                  return null;
+                }
+                throw error;
+              });
+              return rendered === null ? null : { soundId, rate: rendered.audio.sampleRate, channels: [...rendered.audio.channels] };
+            }),
+        );
+        return stems.filter((stem) => stem !== null);
+      }),
+    audioContext: () => live().engine()?.context ?? null,
+    tap(soundId, node) {
+      const engine = live().engine();
+      if (engine === null) {
+        return null;
+      }
+      if (soundId !== null) {
+        return engine.channelStrip(soundId)?.strip.tap(node) ?? null;
+      }
+      const { master } = engine.engine;
+      master.addTap(node);
+      return () => {
+        master.removeTap(node);
+      };
+    },
     onFiles: setFileHandler,
   };
 }

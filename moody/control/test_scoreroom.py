@@ -22,7 +22,7 @@ MOODY = Path(__file__).resolve().parents[1]
 CATALOG = Catalog(MOODY / "catalog.json")
 SKILL = MOODY / "skills" / "scoreroom"
 MOODS = MOODY / "web" / "src" / "engines" / "scoreroom" / "moods.json"
-PAGE_COMMANDS = MOODY / "web" / "src" / "engines" / "scoreroom" / "commands.ts"
+PAGE = MOODY / "web" / "src" / "engines" / "scoreroom"
 
 # The names the program's own tool list holds (`window.ambientLive`). A command the skill or a mood names must be one of
 # these or one of the page's (`page_commands`); regenerate the list from the built program when it is updated.
@@ -62,8 +62,9 @@ PROGRAM_COMMANDS = frozenset("""
 
 
 def page_commands() -> set[str]:
-    """The commands the Score Room page adds, as `commands.ts` declares them, with the engine verbs it answers."""
-    declared = set(re.findall(r"command\(\s*'([a-zA-Z_]+\.[a-zA-Z_.]+)'", PAGE_COMMANDS.read_text()))
+    """The commands the Score Room page and its parts add, as their sources declare them, with the engine verbs it answers."""
+    sources = "\n".join(source.read_text() for source in sorted(PAGE.glob("*.ts")))
+    declared = set(re.findall(r"command\(\s*'([a-zA-Z_]+\.[a-zA-Z_.]+)'", sources))
     return declared | {"engine.commands", "engine.describe", "engine.guide", "engine.execute", "engine.run"}
 
 

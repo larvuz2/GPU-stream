@@ -28,6 +28,7 @@
           <button id="choose" type="button" class="primary">Choose a film</button>
           <button id="without" type="button" class="quiet">Start without a film</button>
         </div>
+        <div id="easel"></div>
       </div>
       <div id="controls">
         <div class="row transport">
@@ -51,6 +52,7 @@
             <button id="fit" type="button" title="Make the music as long as the film" hidden>Match the film’s length</button>
             <button id="undo" type="button" title="Bring back what was there before the mood" hidden>Undo</button>
             <button id="remood" type="button" class="quiet" aria-expanded="false" aria-controls="moods" title="Paint a different mood" hidden>Change mood</button>
+            <button id="picture" type="button" class="quiet" aria-expanded="false" aria-controls="mapping" title="Show a picture that moves with the music">Moving picture</button>
             <button id="change" type="button" class="quiet" title="Choose another film">Change film</button>
           </span>
           <button id="morebtn" type="button" class="quiet" popovertarget="moremenu" hidden>More</button>
@@ -83,6 +85,7 @@
         </div>
       </div>
     </main>
+    <section id="mapping" aria-labelledby="mapping-title" hidden></section>
     <dialog id="picker" aria-labelledby="picker-title">
       <div class="head">
         <h2 id="picker-title">Choose a film</h2>

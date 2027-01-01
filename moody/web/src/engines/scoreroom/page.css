@@ -152,6 +152,36 @@ body[data-shape='wide'] {
   cursor: pointer;
 }
 
+/* A web creation, over the film or in its place */
+
+#stage {
+  position: relative;
+}
+
+#easel {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+#easel:empty {
+  display: none;
+}
+
+#easel iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  color-scheme: dark;
+}
+
+#stage:fullscreen {
+  width: 100%;
+  background: #000;
+}
+
 #controls {
   display: flex;
   flex: 1 1 0;
@@ -355,6 +385,184 @@ body[data-shape='wide'] {
 
 #moremenu button {
   justify-content: flex-start;
+}
+
+/* What moves the picture */
+
+#mapping {
+  position: fixed;
+  z-index: 2;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 24px));
+  max-height: min(560px, calc(100dvh - var(--strip) - 36px));
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--ink-900);
+}
+
+#mapping .head {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+#mapping h2 {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#mapping .head button {
+  height: 30px;
+  padding: 0 8px;
+}
+
+#mapping .head button:last-child {
+  margin-right: -8px;
+}
+
+#mapping .knobs,
+#mapping .offers {
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+#mapping .offers {
+  display: grid;
+  gap: 6px;
+}
+
+#mapping .offers button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 7px 12px;
+  text-align: left;
+  white-space: normal;
+}
+
+#mapping .line,
+#mapping .empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+#mapping details + details {
+  border-top: 1px solid var(--line);
+}
+
+#mapping summary {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) 64px;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  cursor: pointer;
+  list-style: none;
+}
+
+#mapping summary::-webkit-details-marker {
+  display: none;
+}
+
+#mapping summary .name,
+#mapping summary .from {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#mapping summary .name {
+  font-weight: 500;
+}
+
+#mapping summary .from {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#mapping details[open] summary .from {
+  visibility: hidden;
+}
+
+#mapping .meter {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--ink-700);
+}
+
+#mapping .fill {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+#mapping .set {
+  display: grid;
+  gap: 4px;
+  padding: 2px 0 12px;
+}
+
+#mapping .set label {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+#mapping select {
+  grid-column: 2 / 4;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--ink-800);
+  color: var(--fg);
+  font: inherit;
+}
+
+#mapping input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--lime);
+}
+
+#mapping .told {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+#mapping .set button {
+  justify-self: start;
+  height: 30px;
+  padding: 0 8px;
+  margin-left: 84px;
 }
 
 /* The moods */
@@ -653,7 +861,35 @@ main {
 
 /* A phone: 44 px to touch, and the film above its controls */
 
+@media (max-width: 700px) {
+  #mapping {
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    max-height: min(56dvh, calc(100dvh - 200px));
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+@media (max-height: 600px) {
+  #mapping {
+    max-height: calc(100dvh - 24px);
+  }
+}
+
 @media (pointer: coarse), (max-width: 700px) {
+  #mapping summary,
+  #mapping .set label,
+  #mapping select {
+    min-height: 44px;
+  }
+
+  #mapping .head button,
+  #mapping .set button {
+    height: 44px;
+  }
+
   button,
   #level {
     height: 44px;

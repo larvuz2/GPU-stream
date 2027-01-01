@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  Swarm: a globe of grains that breathes with the low end and comes loose on a hit. Each grain's place is
+  worked out from its number and the second of the music, so nothing is carried from frame to frame.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swarm</title>
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; background: #080808; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+    </style>
+    <script src="soundmap.js"></script>
+  </head>
+  <body>
+    <canvas aria-label="Swarm, a picture that moves with the music" role="img"></canvas>
+    <script>
+      const canvas = document.querySelector('canvas');
+      /** Compiles the picture's program. */
+      const program = (gl, vertex, fragment) => {
+        const made = gl.createProgram();
+        for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+          const shader = gl.createShader(kind);
+          gl.shaderSource(shader, `#version 300 es\nprecision highp float;\n${text}`);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+          gl.attachShader(made, shader);
+        }
+        gl.linkProgram(made);
+        gl.useProgram(made);
+        return new Proxy({}, { get: (known, name) => (known[name] ??= gl.getUniformLocation(made, name)) });
+      };
+      /** Sizes the canvas to the window, to at most this many pixels in all. */
+      const fit = (gl, most) => {
+        const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(most / Math.max(1, innerWidth * innerHeight)));
+        const width = Math.max(1, Math.round(innerWidth * scale));
+        const height = Math.max(1, Math.round(innerHeight * scale));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        gl.viewport(0, 0, width, height);
+      };
+      /** Someone who asked for less motion sees it at a third of its pace, and hits do not jolt it. */
+      const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      const GRAINS = 16000;
+      const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+      const at = program(gl, `
+        uniform vec2 size; uniform float time, breath, loose, grain, warmth, turn;
+        out vec3 tint;
+        float hash(float n) { return fract(sin(n * 78.233) * 43758.5453); }
+        void main() {
+          float i = float(gl_VertexID), n = ${GRAINS}.;
+          float y = 1. - 2. * (i + .5) / n, around = i * 2.399963;
+          vec3 p = vec3(sqrt(1. - y * y) * vec2(cos(around), sin(around)), y).xzy;
+          float own = hash(i), other = hash(i + 7.7);
+          float wave = sin(p.x * 3.1 + time * .31) * sin(p.y * 2.7 - time * .23) * sin(p.z * 3.3 + time * .27);
+          float shell = own < .78 ? 1. : mix(.15, .96, other);
+          float r = shell * (.82 + breath * .30 * (.55 + .45 * wave) + wave * .17);
+          r += loose * pow(other, 3.) * 1.5 * (own < .5 ? 1. : .25);
+          p *= r;
+          p += loose * .12 * (vec3(hash(i + 1.), hash(i + 2.), hash(i + 3.)) - .5);
+          float a = time * .09 + turn * 1.2, b = .35 + .12 * sin(time * .07);
+          p.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.xz;
+          p.yz = mat2(cos(b), -sin(b), sin(b), cos(b)) * p.yz;
+          float far = p.z + 3.1;
+          gl_Position = vec4(p.xy * 3.3 / far * vec2(min(1., size.y / size.x), min(1., size.x / size.y)) * .86, 0., 1.);
+          float near = smoothstep(4.1, 2.1, far);
+          float blur = abs(far - 2.6);
+          gl_PointSize = max(1.8, min(size.x, size.y) / 720. * (2.1 + grain * 1.5 + blur * 4.2 * own * own) * 3.2 / far);
+          float lit = (.14 + .9 * near * near) / (1. + blur * 1.9);
+          lit *= .55 + .45 * smoothstep(-.9, .9, p.y - p.x * .6);
+          vec3 bone = vec3(.949, .941, .910), lilac = vec3(.776, .753, .961), lime = vec3(.839, .980, .447);
+          tint = (other > .965 ? mix(lilac * .8, lime * 1.5, warmth) : mix(lilac, bone, .25 + .75 * own)) * lit * (.85 + grain * 1.1);
+        }`, `
+        in vec3 tint; out vec4 color;
+        void main() { float d = length(gl_PointCoord - .5); color = vec4(tint * smoothstep(.5, .18, d), 1.); }`);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      (async () => {
+        const sm = await SoundMap.open({ live: 'parent' });
+        sm.expose(
+          {
+            breath: { min: 0, max: 1, value: 0.3, label: 'Breath' },
+            loose: { min: 0, max: 1, value: 0, label: 'Scatter' },
+            grain: { min: 0, max: 1, value: 0.35, label: 'Brightness of the grains' },
+            warmth: { min: 0, max: 1, value: 0.3, label: 'Green sparks' },
+            turn: { min: -1, max: 1, value: 0, label: 'Turn' },
+          },
+          {
+            breath: { from: 'bass', low: 0.25, high: 0.9, attack: 0.05, release: 0.45, curve: 'smooth', to: [0.05, 1] },
+            loose: { from: 'onset', attack: 0.05, release: 0.55, curve: 'ease-in', to: [0, 0.75] },
+            grain: { from: 'level', low: 0.35, high: 0.9, attack: 0.06, release: 0.4, to: [0.15, 0.95] },
+            warmth: { from: 'high', low: 0.15, high: 0.6, attack: 0.03, release: 0.3, to: [0.1, 1] },
+          },
+        );
+        gl.clearColor(0.0314, 0.0314, 0.0314, 1);
+        sm.onFrame((t, v) => {
+          fit(gl, 1400000);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.uniform2f(at.size, canvas.width, canvas.height);
+          gl.uniform1f(at.time, 8 + t * (calm.matches ? 0.33 : 1));
+          gl.uniform1f(at.loose, v.loose * (calm.matches ? 0.25 : 1));
+          for (const name of ['breath', 'grain', 'warmth', 'turn']) gl.uniform1f(at[name], v[name]);
+          gl.drawArrays(gl.POINTS, 0, GRAINS);
+        });
+      })();
+    </script>
+  </body>
+</html>

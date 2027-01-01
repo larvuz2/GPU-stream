@@ -150,7 +150,7 @@ function drawnIn(source: Element, view: Window & typeof globalThis): Iterable<No
  * @param sheet The rules of the copy's sheet.
  * @returns The copy, or `null` for an element that draws nothing.
  */
-function copyOf(source: Element, into: Document, sheet: string[]): Node | null {
+export function copyOf(source: Element, into: Document, sheet: string[]): Node | null {
   const view = source.ownerDocument.defaultView;
   const tag = source.localName;
   if (view === null || ['script', 'style', 'link', 'iframe', 'noscript', 'dialog'].includes(tag)) {

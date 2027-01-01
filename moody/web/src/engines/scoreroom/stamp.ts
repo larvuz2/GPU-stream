@@ -6,7 +6,7 @@
 
 /**
  * What the page keeps in the program's saved project: which film the piece is for, and how loud
- * the film's own sound plays under it.
+ * the film's own sound plays under it, and what is on the stage.
  *
  * The program's project file is a ZIP archive, and what it has no place for goes in the archive's
  * comment, which every reader of the format skips. It is saved, restored, and copied with the
@@ -22,6 +22,8 @@ export interface Stamp {
   film: string | null;
   /** The level of the film's own sound, 0 to 1. */
   level: number;
+  /** What each part of the page (`part.ts`) keeps, by its name; each reads its own. */
+  parts?: Record<string, unknown> | undefined;
 }
 
 /** What marks the comment as the page's. */
@@ -86,7 +88,7 @@ export function stampOf(project: Uint8Array): Stamp | null {
   try {
     const value: unknown = JSON.parse(text.slice(MARK.length));
     return isRecord(value) && nullable(isString)(value.film) && isNumber(value.level)
-      ? { film: value.film, level: Math.min(1, Math.max(0, value.level)) }
+      ? { film: value.film, level: Math.min(1, Math.max(0, value.level)), ...(isRecord(value.parts) ? { parts: value.parts } : {}) }
       : null;
   } catch {
     return null;

@@ -1,0 +1,833 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The stage: any web creation shown where the film shows, moved by the music as it plays
+ * (`stage.*`).
+ *
+ * The creation is one HTML page, from the library, sent by the agent, or one of the site's own
+ * (`stages/`). It runs in a frame with no origin and no network (`easel.ts`, `stagePage.ts`) and
+ * is spoken with by the messages of `soundmap/link.ts` alone, each read as a stranger's.
+ *
+ * **What the page is told.** On every frame drawn, where the music stands and what is heard: the
+ * mix, and each sound that something listens to ({@link Hearing}). The music is the program's and
+ * its clock the one clock, so the page seeks, stops, and comes round with it. Strokes and notes
+ * are told as events from what the program knows (`control.ts`) as the playhead passes them, so a
+ * picture that moves on a `note` or a sound's `start` waits for no detector. While a control track
+ * of the piece as it stands is at hand (`control.export` and `stage.look` make one), the page is
+ * given that in place of what is heard, and what is seen is exactly what the finished film gets.
+ *
+ * **Mapping.** The page names its knobs (`SoundMap.expose`), each with its range and what moves it
+ * by itself. What the person (`mapping.ts`) or the agent (`stage.map`) sets goes over that, knob by
+ * knob, without a reload. It is saved with the piece, in the same note as the film (`stamp.ts`),
+ * with the page's name and what it rests on; the page itself is a file of the library, as the film is.
+ *
+ * **A film under it.** The page is laid over the film, so one with no ground of its own is drawn
+ * onto the film, and one with a ground hides it.
+ *
+ * @module
+ */
+import { isNumber, isRecord, isString } from '../../lib/narrow';
+import { openControl, type ControlTrack } from '../../soundmap/control';
+import { HELLO_MS, posted, readPageMessage, type HostMessage, type Knob, type LinkEvent } from '../../soundmap/link';
+import { readMapping, type Mapping } from '../../soundmap/mapper';
+import { command, object, seconds } from './commands';
+import type { ScoreRoomClock, ScoreRoomTool } from './contract';
+import type { PieceFacts, Tracks } from './control';
+import type { Hands, Part } from './part';
+import { cameraMessage, packedPage, stageDocument, type Scripts } from './stagePage';
+
+/** The frame a page is shown in (`easel.ts`). */
+export interface EaselPort {
+  /** Shows a document in place of what was shown, and hands over what it says from then on. */
+  show(document: string, title: string, hear: (data: unknown) => void): void;
+  /** Tells it something. */
+  say(message: unknown): void;
+  /** Lays it out this many pixels wide, drawn no larger than before, or as wide as it is shown (`null`). */
+  size(width: number | null): void;
+  /** Takes it away. */
+  clear(): void;
+}
+
+/** What is heard at a moment. */
+export interface Heard {
+  channels: Record<string, number>;
+  stems: Record<string, Record<string, number>>;
+  events: LinkEvent[];
+  /** The mix's spectrum, while it is heard. */
+  spectrum?: number[];
+}
+
+/** The ears on the program's sound (`hearing.ts`). */
+export interface Hearing {
+  /** Listens to the mix and to these sounds, and to no other. */
+  follow(sounds: readonly { soundId: number; name: string }[]): void;
+  /** What is heard now, the music standing at a second. */
+  read(atSec: number): Heard;
+  /** Stops listening. */
+  rest(): void;
+}
+
+/** One of the site's own creations (`stages/`). */
+export interface Template {
+  id: string;
+  name: string;
+  /** What it is and suits, in a line. */
+  line: string;
+  /** Reads the page. */
+  read(): Promise<string>;
+}
+
+/** What the stage is drawn from. */
+export interface StageView {
+  title: string;
+  /** Whether the page took the music's word. */
+  driven: boolean;
+  knobs: Record<string, Knob>;
+  /** What moves each knob. */
+  bindings: Record<string, Mapping | null>;
+  /** Where the page says its knobs stand. */
+  meter: Record<string, number>;
+  /** The sounds painted, by the names a mapping gives them. */
+  sounds: string[];
+}
+
+/** What is saved of the stage with the piece. */
+interface Saved {
+  /** The template's id, or the page's file. */
+  template?: string;
+  page?: string;
+  files: Record<string, string>;
+  bindings: Record<string, Mapping | null>;
+  values: Record<string, number>;
+}
+
+/** What is on the stage. */
+interface Show extends Saved {
+  title: string;
+  html: string;
+  media: Record<string, string>;
+  knobs: Record<string, Knob>;
+  /** What the page is moved by of itself. */
+  own: Record<string, Mapping>;
+  driven: boolean;
+  errors: string[];
+}
+
+/** How long a page is given to say that it follows the music. */
+const READY_MS = 8000;
+/** How long a page is given to be pictured. */
+const SHOT_MS = 15_000;
+/** How long a page is given to take in the moment and the size it is pictured at. */
+const SETTLE_MS = 120;
+/** How often a page is told where the music stands while it stands still, so that one that starts late hears it. */
+const STILL_MS = 250;
+/** How long a fixed step between two frames may be and still be the music running on. */
+const STEP_SEC = 0.5;
+/** The most of a page, and of the files written into it, in characters. */
+const PAGE_LIMIT = 8_000_000;
+const MEDIA_LIMIT = 32_000_000;
+/** How many of a page's errors are kept. */
+const ERRORS = 12;
+/** The most sounds listened to apart at once. */
+const APART = 8;
+/** The sizes a picture may have. */
+const SHOT_WIDTH = 1280;
+const SHOT_MOST = 3840;
+/** How many frames of a channel have to be heard before its range is told, and how many are kept. */
+const RANGE_LEAST = 60;
+const RANGE_MOST = 7200;
+/** What a page's file is called. */
+const PAGE_NAME = /\.html?$/i;
+
+const mapping = {
+  description:
+    'What moves the knob, or null for nothing: {from, to: [a, b], low, high, attack, release, curve, blend}. from is a channel of the mix (level, sub, bass, low, mid, high, air, bright, noise, flux, width), one of a sound ("Wonder bed.level"), an event (onset, kick, snare, hat, start, note, or "Wonder bed.note"), beat, bar, time, lfo, or "cue:<marker>".',
+  anyOf: [{ type: 'object' }, { type: 'null' }],
+};
+
+/** The stage's commands. */
+const COMMANDS: readonly ScoreRoomTool[] = [
+  command('stage.templates', 'Creations for the stage', 'The creations the site has, each a page that follows the music: id, name, and what it suits. stage.open {template} shows one.', true, object({})),
+  command(
+    'stage.open',
+    'Show a web creation',
+    'Shows an HTML page where the film shows, moved by the music as it plays, and laid over the film where there is one. Give template (an id of stage.templates), path (an .html file brought in with engine_import), tag (one of the library), or html (the page itself, to 8 MB, with a name). The page loads the kit with <script src="soundmap.js"></script> (put in by the stage), calls SoundMap.open({live: "parent"}), and names its knobs with expose(). files gives it the project’s pictures: {"picture": "/files/a.png"} stands for moody-media://picture in the page. It runs with scripts and nothing else: no network but the script, style, and font hosts of a published page. Answers the knobs, what moves each, the sounds a mapping can name, and the page’s errors.',
+    false,
+    object({
+      template: { type: 'string' },
+      path: { type: 'string' },
+      tag: { type: 'string' },
+      html: { type: 'string', maxLength: PAGE_LIMIT },
+      name: { type: 'string' },
+      files: { type: 'object', additionalProperties: { type: 'string' } },
+      bindings: { type: 'object', additionalProperties: mapping },
+      values: { type: 'object', additionalProperties: { type: 'number' } },
+    }),
+  ),
+  command(
+    'stage.map',
+    'Map the music to the picture',
+    'Sets what moves the knobs of the page on the stage, without reloading it: bindings by knob, each a mapping or null for nothing; a knob not named keeps what it has. values sets where knobs rest. reset: true goes back to the page’s own first. Saved with the piece.',
+    false,
+    object({ bindings: { type: 'object', additionalProperties: mapping }, values: { type: 'object', additionalProperties: { type: 'number' } }, reset: { type: 'boolean' } }),
+  ),
+  command(
+    'stage.look',
+    'A picture of the stage',
+    'Writes what the page on the stage shows at a time to /frames/stage-<seconds>.png, as the finished film would have it: from the piece’s control track, which is made first where the piece changed since the last one (made: true, about as long as a render). live: true takes it from the page as it is heard now, at once. The page is laid out at the width of the picture (1280 where not given) while it is taken. A page that is one canvas is pictured from the canvas; any other is copied element by element, without images and fonts of other hosts. The film under a page is not in the picture.',
+    true,
+    object({ atSec: seconds, width: { type: 'number', minimum: 64, maximum: SHOT_MOST }, live: { type: 'boolean' } }, ['atSec']),
+  ),
+  command('stage.info', 'About the stage', 'What is on the stage: the page, its knobs with their ranges, where each stands and what moves it, the sounds a mapping can name, and the page’s errors.', true, object({})),
+  command(
+    'stage.export',
+    'Take the page away',
+    'Writes the page on the stage as one HTML file that runs anywhere without this page, /exports/<name>.html: the kit, the piece’s control track, the mappings as they are set, and the files it shows are in it. Makes the control track first where the piece changed since the last one.',
+    false,
+    object({ name: { type: 'string' } }),
+  ),
+  command('stage.close', 'Clear the stage', 'Takes the page off the stage. The piece and the film stay.', false, object({})),
+];
+
+/** Waits, in the page and in a test alike. */
+const pause = (milliseconds: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+
+/**
+ * Reads mappings by knob as a command or a saved piece gives them.
+ *
+ * @param value Them.
+ * @returns Them, `null` for a knob nothing moves.
+ * @throws Error naming the knob whose mapping is none.
+ */
+export function readBindings(value: unknown): Record<string, Mapping | null> {
+  if (value === undefined) {
+    return {};
+  }
+  if (!isRecord(value)) {
+    throw new Error('bindings is an object: what moves each knob, by its name.');
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([knob, one]): [string, Mapping | null] => {
+      if (one === null) {
+        return [knob, null];
+      }
+      try {
+        return [knob, readMapping(one)];
+      } catch (failure) {
+        throw new Error(`The mapping of ${knob}: ${failure instanceof Error ? failure.message : String(failure)}`, { cause: failure });
+      }
+    }),
+  );
+}
+
+/** Reads numbers by name, leaving out what is none. */
+function readValues(value: unknown): Record<string, number> {
+  return isRecord(value) ? Object.fromEntries(Object.entries(value).filter((entry): entry is [string, number] => isNumber(entry[1]))) : {};
+}
+
+/** Reads names by name, leaving out what is none. */
+function readNames(value: unknown): Record<string, string> {
+  return isRecord(value) ? Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => isString(entry[1]))) : {};
+}
+
+/**
+ * The sound an address names, where it names one of these.
+ *
+ * @param address A mapping's `from`.
+ * @param sounds The sounds' names.
+ * @returns Its name, or `null` for the mix and for what is no sound.
+ */
+export function soundOf(address: string, sounds: readonly string[]): string | null {
+  const dot = address.lastIndexOf('.');
+  const name = dot < 0 ? '' : address.slice(0, dot);
+  return sounds.includes(name) ? name : null;
+}
+
+/**
+ * The events the playhead passed between two frames, from what the program knows.
+ *
+ * @param facts The piece.
+ * @param from Where it stood, which was told.
+ * @param to Where it stands.
+ * @returns Them, the mix's and each sound's own.
+ */
+export function passed(facts: PieceFacts, from: number, to: number): LinkEvent[] {
+  return facts.sounds.flatMap((sound) =>
+    Object.entries(sound.events).flatMap(([kind, hits]) =>
+      hits
+        .filter(([at]) => at > from && at <= to)
+        .flatMap(([at, strength]): LinkEvent[] => [
+          [null, kind, at, strength],
+          [sound.name, kind, at, strength],
+        ]),
+    ),
+  );
+}
+
+/** A PNG's bytes from its `data:` address. */
+function bytesOf(address: string): Uint8Array<ArrayBuffer> {
+  const text = atob(address.slice(address.indexOf(',') + 1));
+  return Uint8Array.from(text, (character) => character.charCodeAt(0));
+}
+
+/** A file as a `data:` address, its kind told by its name. */
+function addressOf(name: string, bytes: Uint8Array): string {
+  const ending = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+  const kinds: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', mp4: 'video/mp4', webm: 'video/webm' };
+  const kind = kinds[ending];
+  if (kind === undefined) {
+    throw new Error(`${name} is not a picture or a video a page can show (${Object.keys(kinds).join(', ')}).`);
+  }
+  let text = '';
+  for (let at = 0; at < bytes.length; at += 0x8000) {
+    text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  }
+  return `data:${kind};base64,${btoa(text)}`;
+}
+
+/** The stage. */
+export class Stage implements Part {
+  readonly name = 'stage';
+  readonly commands = COMMANDS;
+  private show: Show | null = null;
+  private meter: Record<string, number> = {};
+  private facts: PieceFacts | null = null;
+  private factsOfRevision = '';
+  private track: ControlTrack | null = null;
+  private at = -1;
+  private toldAt = 0;
+  private playing = false;
+  private resent = false;
+  /** Where the page is held while it is pictured, or `null`. */
+  private heldAt: number | null = null;
+  private shots = 0;
+  private readonly waiting = new Map<number, (message: { png: string; width: number; height: number } | { error: string }) => void>();
+  private greeting: ReturnType<typeof setInterval> | undefined;
+  private readonly heardOf = new Map<string, number[]>();
+  /** Files of inline pages the studio has not been asked to keep. */
+  private readonly unkept = new Set<string>();
+
+  private readonly hands: Hands;
+  private readonly tracks: Tracks;
+  private readonly easel: EaselPort;
+  private readonly hearing: Hearing;
+  private readonly templates: readonly Template[];
+  private readonly scripts: () => Promise<Scripts>;
+
+  /**
+   * @param hands What the room lends it.
+   * @param tracks The piece's control tracks.
+   * @param easel The frame.
+   * @param hearing The ears.
+   * @param templates The site's own creations.
+   * @param scripts Reads what goes into every page.
+   */
+  constructor(hands: Hands, tracks: Tracks, easel: EaselPort, hearing: Hearing, templates: readonly Template[], scripts: () => Promise<Scripts>) {
+    this.hands = hands;
+    this.tracks = tracks;
+    this.easel = easel;
+    this.hearing = hearing;
+    this.templates = templates;
+    this.scripts = scripts;
+  }
+
+  /** What the page draws of the stage, or `null` where nothing is on it. */
+  view(): StageView | null {
+    const { show } = this;
+    return show === null
+      ? null
+      : { title: show.title, driven: show.driven, knobs: show.knobs, bindings: this.bindings(show), meter: this.meter, sounds: this.sounds() };
+  }
+
+  /** The creations there are. */
+  offered(): readonly Template[] {
+    return this.templates;
+  }
+
+  private sounds(): string[] {
+    return this.facts?.sounds.map((sound) => sound.name) ?? [];
+  }
+
+  private bindings(show: Show): Record<string, Mapping | null> {
+    return { ...show.own, ...show.bindings };
+  }
+
+  /**
+   * Where a knob rests while nothing moves it.
+   *
+   * @param name The knob.
+   * @returns Its value.
+   */
+  restOf(name: string): number {
+    return this.show?.values[name] ?? this.show?.knobs[name]?.value ?? 0;
+  }
+
+  /**
+   * The quiet and the loud of a channel, to spread over a knob's range: from the finished track
+   * where there is one, else from what was heard of it since the page came on.
+   *
+   * @param address The channel.
+   * @returns The two, or `null` where too little is known.
+   */
+  range(address: string): [number, number] | null {
+    const frames = this.track === null ? null : openControl(this.track).frames(address);
+    const heard = frames ?? this.heardOf.get(address) ?? [];
+    const sorted = Float32Array.from(heard).filter((value) => value > 0.01).sort();
+    const low = sorted[Math.floor(sorted.length * 0.1)] ?? 0;
+    const high = sorted[Math.floor(sorted.length * 0.97)] ?? 0;
+    return sorted.length < RANGE_LEAST || high - low < 0.02 ? null : [Math.round(low * 1000) / 1000, Math.round(high * 1000) / 1000];
+  }
+
+  /** Keeps the last of what is heard of each channel, for {@link range}. */
+  private remember(heard: Heard): void {
+    const keep = (address: string, value: number): void => {
+      const values = this.heardOf.get(address) ?? [];
+      values.push(value);
+      if (values.length > RANGE_MOST) {
+        values.splice(0, RANGE_MOST / 2);
+      }
+      this.heardOf.set(address, values);
+    };
+    for (const [name, value] of Object.entries(heard.channels)) {
+      keep(name, value);
+    }
+    for (const [stem, channels] of Object.entries(heard.stems)) {
+      for (const [name, value] of Object.entries(channels)) {
+        keep(`${stem}.${name}`, value);
+      }
+    }
+  }
+
+  /** Listens to the sounds something is moved by, where no finished track says what they do. */
+  private listen(): void {
+    const { show, facts } = this;
+    if (show === null || this.track !== null) {
+      this.hearing.rest();
+      return;
+    }
+    const names = this.sounds();
+    const wanted = new Set(
+      Object.values(this.bindings(show)).flatMap((one) => (one === null ? [] : (soundOf(one.from, names) ?? []))),
+    );
+    this.hearing.follow((facts?.sounds ?? []).filter((sound) => wanted.has(sound.name)).slice(0, APART));
+  }
+
+  private say(message: HostMessage): void {
+    this.easel.say(posted(message));
+  }
+
+  private greet(): void {
+    const piece = this.hands.piece();
+    this.say({
+      kind: 'hello',
+      title: this.hands.scoreName(),
+      seconds: this.tracks.seconds(),
+      tempo: this.facts?.tempo ?? null,
+      cues: piece.markers.map((marker) => ({ at: marker.atSec, name: marker.name })),
+      stems: this.sounds(),
+      channels: Object.keys(this.hearing.read(Math.max(0, this.at)).channels),
+    });
+  }
+
+  /** Reads the piece where it changed, and has the page told of it. */
+  private follow(): void {
+    const revision = this.hands.revision();
+    if (revision === this.factsOfRevision) {
+      return;
+    }
+    this.factsOfRevision = revision;
+    this.useTrack();
+    this.tracks.facts().then(
+      (facts) => {
+        if (this.factsOfRevision === revision && this.show !== null) {
+          this.facts = facts;
+          this.useTrack();
+          this.greet();
+          this.listen();
+          this.hands.changed();
+        }
+      },
+      () => {
+        // Read again once the piece changes.
+      },
+    );
+  }
+
+  /** The finished track, where there is one of the piece as it stands that has every sound something is moved by. */
+  private serving(show: Show): ControlTrack | null {
+    const track = this.tracks.current();
+    const stems = this.facts === null ? [] : Object.keys(this.needed(show, this.facts));
+    return track !== null && stems.every((name) => Object.keys(track.stems?.[name]?.channels ?? {}).length > 0) ? track : null;
+  }
+
+  /** Gives the page the finished track where there is one that serves it, or takes it back. */
+  private useTrack(): void {
+    const track = this.show === null ? null : this.serving(this.show);
+    if (track !== this.track) {
+      this.track = track;
+      this.say({ kind: 'track', track });
+      this.listen();
+      this.resent = true;
+    }
+  }
+
+  /**
+   * Tells the page where the music stands, once for each frame drawn.
+   *
+   * @param clock The music.
+   * @param now The time, in milliseconds.
+   */
+  frame(clock: ScoreRoomClock, now: number): void {
+    if (this.show === null) {
+      return;
+    }
+    this.follow();
+    const at = this.heldAt ?? clock.positionSec;
+    const playing = clock.playing && this.heldAt === null;
+    const still = at === this.at && playing === this.playing;
+    if (still && !playing && !this.resent && now - this.toldAt < STILL_MS) {
+      return;
+    }
+    const heard: Heard = this.track === null ? this.hearing.read(at) : { channels: {}, stems: {}, events: [] };
+    const spectrum = heard.spectrum === undefined ? {} : { spectrum: heard.spectrum };
+    if (playing) {
+      this.remember(heard);
+    }
+    const ran = this.playing && playing && at > this.at && at - this.at < STEP_SEC;
+    const exact = ran && this.facts !== null && this.track === null ? passed(this.facts, this.at, at) : [];
+    this.say({ kind: 'frame', at, playing, channels: heard.channels, stems: heard.stems, events: [...heard.events, ...exact], ...spectrum });
+    this.at = at;
+    this.playing = playing;
+    this.toldAt = now;
+    this.resent = false;
+  }
+
+  /** Takes in what the page's window said. */
+  private hear(show: Show, data: unknown): void {
+    if (this.show !== show) {
+      return;
+    }
+    const camera = cameraMessage(data);
+    if (camera !== null) {
+      if (camera.moodyStage === 'error') {
+        if (show.errors.length < ERRORS && !show.errors.includes(camera.error)) {
+          show.errors.push(camera.error);
+        }
+      } else {
+        this.waiting.get(camera.id)?.(camera);
+        this.waiting.delete(camera.id);
+      }
+      return;
+    }
+    const message = readPageMessage(data);
+    if (message?.kind === 'meter') {
+      this.meter = message.values;
+    } else if (message?.kind === 'ready') {
+      const again = JSON.stringify([message.knobs, message.bindings]);
+      if (show.driven && again === JSON.stringify([show.knobs, show.own])) {
+        return;
+      }
+      show.driven = true;
+      show.title = message.title || show.title;
+      show.knobs = message.knobs;
+      show.own = message.bindings;
+      clearInterval(this.greeting);
+      this.say({ kind: 'track', track: this.track });
+      this.say({ kind: 'set', values: show.values });
+      this.say({ kind: 'map', bindings: show.bindings });
+      this.listen();
+      this.resent = true;
+      this.hands.changed();
+    }
+  }
+
+  /**
+   * Puts a page on the stage.
+   *
+   * @param page Where it is from, its text, and what it is set to.
+   */
+  private async put(page: Saved & { title: string; html: string }): Promise<Show> {
+    if (page.html.length > PAGE_LIMIT) {
+      throw new Error(`The page is too large for the stage: ${page.html.length} characters, of at most ${PAGE_LIMIT}.`);
+    }
+    const media: Record<string, string> = {};
+    for (const [name, path] of Object.entries(page.files)) {
+      media[name] = addressOf(path, await this.hands.read(path));
+    }
+    if (Object.values(media).reduce((sum, one) => sum + one.length, 0) > MEDIA_LIMIT) {
+      throw new Error('The files are too large to put into the page: 24 MB in all at most.');
+    }
+    const document = stageDocument(page.html, media, await this.scripts());
+    const show: Show = { ...page, media, knobs: {}, own: {}, driven: false, errors: [] };
+    this.clear();
+    this.show = show;
+    this.facts = this.hands.piece().strokes === 0 ? null : await this.tracks.facts().catch(() => null);
+    this.factsOfRevision = this.facts === null ? '' : this.hands.revision();
+    this.track = this.serving(show);
+    this.easel.show(document, show.title, (data) => {
+      this.hear(show, data);
+    });
+    this.listen();
+    this.greeting = setInterval(() => {
+      this.greet();
+    }, HELLO_MS);
+    this.hands.changed();
+    return show;
+  }
+
+  private clear(): void {
+    clearInterval(this.greeting);
+    this.easel.clear();
+    this.show = null;
+    this.meter = {};
+    this.heardOf.clear();
+    this.track = null;
+    this.at = -1;
+    this.hearing.rest();
+    for (const answer of this.waiting.values()) {
+      answer({ error: 'The page was taken off the stage.' });
+    }
+    this.waiting.clear();
+  }
+
+  /** Takes the page off. */
+  close(): void {
+    this.clear();
+    this.hands.changed();
+  }
+
+  private needShow(): Show {
+    if (this.show === null) {
+      throw new Error('Nothing is on the stage. stage.open shows a page; stage.templates names some.');
+    }
+    return this.show;
+  }
+
+  /** What is told of the stage. */
+  private told(show: Show): Record<string, unknown> {
+    return {
+      title: show.title,
+      ...(show.template === undefined ? { page: show.page } : { template: show.template }),
+      driven: show.driven,
+      ...(show.driven ? {} : { note: 'The page does not follow the music: it has to call SoundMap.open({live: "parent"}).' }),
+      knobs: Object.fromEntries(
+        Object.entries(show.knobs).map(([name, knob]) => [name, { ...knob, ...(show.values[name] === undefined ? {} : { value: show.values[name] }), ...(this.meter[name] === undefined ? {} : { now: Math.round(this.meter[name] * 1000) / 1000 }) }]),
+      ),
+      bindings: this.bindings(show),
+      sounds: this.sounds(),
+      follows: this.track === null ? 'what is heard now' : 'the finished control track',
+      errors: show.errors,
+    };
+  }
+
+  /** Waits until the page says that it follows the music. */
+  private async ready(show: Show): Promise<void> {
+    const end = Date.now() + READY_MS;
+    while (!show.driven && this.show === show && Date.now() < end) {
+      await pause(50);
+    }
+    // What the page breaks on in its first frames is told with it.
+    await pause(200);
+  }
+
+  /**
+   * Shows one of the site's creations, or a page.
+   *
+   * @param params As `stage.open` takes them.
+   * @returns What is on the stage.
+   */
+  async open(params: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const show = await this.fetch(params);
+    await this.ready(show);
+    return this.told(show);
+  }
+
+  /** Finds the page that is asked for and puts it on the stage. */
+  private async fetch(params: Record<string, unknown>): Promise<Show> {
+    const set = { files: readNames(params.files), bindings: readBindings(params.bindings), values: readValues(params.values) };
+    if (isString(params.template)) {
+      const template = this.templates.find((one) => one.id === params.template);
+      if (template === undefined) {
+        throw new Error(`There is no template ${params.template}. There are: ${this.templates.map((one) => one.id).join(', ')}.`);
+      }
+      return this.put({ ...set, template: template.id, title: template.name, html: await template.read() });
+    }
+    if (isString(params.html)) {
+      const plain = (isString(params.name) ? params.name : 'Creation').replace(/^.*\//, '').replace(PAGE_NAME, '').trim() || 'Creation';
+      const page = `${plain}.html`;
+      this.hands.put(`/files/${page}`, new Blob([params.html], { type: 'text/html' }));
+      this.unkept.add(page);
+      return this.put({ ...set, page, title: plain, html: params.html });
+    }
+    const path = isString(params.path) ? params.path : isString(params.tag) ? await this.hands.bring(params.tag) : null;
+    if (path === null) {
+      throw new Error('stage.open needs a template, a path, a tag, or html.');
+    }
+    if (!PAGE_NAME.test(path)) {
+      throw new Error(`${path} is not an HTML page.`);
+    }
+    const page = path.slice(path.lastIndexOf('/') + 1);
+    return this.put({ ...set, page, title: page.replace(PAGE_NAME, ''), html: new TextDecoder().decode(await this.hands.read(path)) });
+  }
+
+  /**
+   * Sets what moves the knobs, and where they rest.
+   *
+   * @param bindings What moves each knob named.
+   * @param values Where each knob named rests.
+   * @param reset Whether to go back to the page's own first.
+   */
+  map(bindings: Record<string, Mapping | null>, values: Record<string, number> = {}, reset = false): void {
+    const show = this.needShow();
+    const names = Object.keys(show.knobs);
+    const stranger = [...Object.keys(bindings), ...Object.keys(values)].find((name) => show.driven && !names.includes(name));
+    if (stranger !== undefined) {
+      throw new Error(`The page has no knob ${stranger}. It has: ${names.join(', ') || 'none'}.`);
+    }
+    const own = reset ? { ...Object.fromEntries(names.map((name) => [name, null])), ...show.own } : {};
+    const rest = reset ? Object.fromEntries(Object.entries(show.knobs).map(([name, knob]) => [name, knob.value])) : {};
+    show.bindings = { ...(reset ? {} : show.bindings), ...bindings };
+    show.values = { ...(reset ? {} : show.values), ...values };
+    this.say({ kind: 'set', values: { ...rest, ...values } });
+    this.say({ kind: 'map', bindings: { ...own, ...bindings } });
+    this.useTrack();
+    this.listen();
+    this.resent = true;
+    this.hands.changed();
+  }
+
+  /** The sounds whose channels something on the stage is moved by, which a track has to have. */
+  private needed(show: Show, facts: PieceFacts): Record<string, string[]> {
+    const names = facts.sounds.map((sound) => sound.name);
+    const channels = Object.values(this.bindings(show)).flatMap((one) => {
+      const name = one === null ? null : soundOf(one.from, names);
+      const known = one !== null && facts.sounds.some((sound) => sound.name === name && one.from.slice(sound.name.length + 1) in sound.events);
+      return name === null || known ? [] : [name];
+    });
+    return Object.fromEntries([...new Set(channels)].map((name) => [name, [name]]));
+  }
+
+  /** A track that serves what is on the stage, and whether it had to be made. */
+  private finished(show: Show): Promise<{ track: ControlTrack; made: boolean }> {
+    return this.hands.serial(async () => {
+      await this.hands.refresh();
+      const made = await this.tracks.track(this.needed(show, await this.tracks.facts()));
+      this.useTrack();
+      return made;
+    });
+  }
+
+  private async look(params: Record<string, unknown>): Promise<unknown> {
+    const show = this.needShow();
+    if (!isNumber(params.atSec)) {
+      throw new Error('stage.look needs a number called atSec.');
+    }
+    const atSec = Math.min(Math.max(params.atSec, 0), this.tracks.seconds());
+    const width = Math.min(SHOT_MOST, Math.max(64, isNumber(params.width) ? Math.round(params.width) : SHOT_WIDTH));
+    const live = params.live === true;
+    const made = live ? false : (await this.finished(show)).made;
+    this.shots += 1;
+    const id = this.shots;
+    const answered = new Promise<{ png: string; width: number; height: number } | { error: string }>((resolve) => {
+      this.waiting.set(id, resolve);
+      setTimeout(() => {
+        this.waiting.delete(id);
+        resolve({ error: 'The page did not answer with a picture.' });
+      }, SHOT_MS);
+    });
+    this.heldAt = live ? null : atSec;
+    this.easel.size(width);
+    this.resent = true;
+    // Some frames of the room's own, so the page has the moment and its size before it is asked.
+    await pause(SETTLE_MS);
+    this.easel.say({ moodyShot: id, width });
+    const shot = await answered;
+    this.easel.size(null);
+    this.heldAt = null;
+    this.resent = true;
+    if ('error' in shot) {
+      throw new Error(`The stage could not be pictured: ${shot.error}`);
+    }
+    const bytes = bytesOf(shot.png);
+    const path = `/frames/stage-${(live ? Math.max(0, this.at) : atSec).toFixed(2)}.png`;
+    this.hands.put(path, new Blob([bytes], { type: 'image/png' }));
+    return { path, width: shot.width, height: shot.height, made, ...(live ? { atSec: this.at } : { atSec }), values: this.meter, errors: show.errors };
+  }
+
+  private async pack(params: Record<string, unknown>): Promise<unknown> {
+    const show = this.needShow();
+    const { track, made } = await this.finished(show);
+    const name = (isString(params.name) ? params.name : show.title).replace(/^.*\//, '').replace(PAGE_NAME, '').trim() || 'Creation';
+    const { kit } = await this.scripts();
+    const file = new Blob([packedPage(show.html, show.media, kit, { track, bindings: this.bindings(show), values: show.values })], { type: 'text/html' });
+    const path = `/exports/${name}.html`;
+    this.hands.put(path, file);
+    return { path, bytes: file.size, seconds: track.seconds, made };
+  }
+
+  async answer(method: string, params: Record<string, unknown>): Promise<unknown> {
+    switch (method) {
+      case 'stage.templates':
+        return { templates: this.templates.map(({ id, name, line }) => ({ id, name, line })) };
+      case 'stage.open':
+        return this.open(params);
+      case 'stage.map':
+        this.map(readBindings(params.bindings), readValues(params.values), params.reset === true);
+        await pause(150);
+        return this.told(this.needShow());
+      case 'stage.look':
+        return this.look(params);
+      case 'stage.info':
+        return this.show === null ? { title: null } : this.told(this.show);
+      case 'stage.export':
+        return this.pack(params);
+      case 'stage.close':
+        this.close();
+        return { title: null };
+      default:
+        throw new Error(`There is no command ${method}.`);
+    }
+  }
+
+  saved(): Saved | undefined {
+    const { show } = this;
+    return show === null
+      ? undefined
+      : {
+          ...(show.template === undefined ? { page: show.page ?? '' } : { template: show.template }),
+          files: show.files,
+          bindings: show.bindings,
+          values: show.values,
+        };
+  }
+
+  async restore(saved: unknown): Promise<void> {
+    if (!isRecord(saved)) {
+      this.clear();
+      return;
+    }
+    const set = { files: saved.files, bindings: saved.bindings, values: saved.values };
+    await this.fetch(isString(saved.template) ? { ...set, template: saved.template } : { ...set, path: saved.page });
+  }
+
+  uses(): string[] {
+    const { show } = this;
+    if (show === null) {
+      return [];
+    }
+    for (const page of this.unkept) {
+      if (page === show.page) {
+        this.unkept.delete(page);
+        this.hands.offer(page);
+      }
+    }
+    return [...(show.page === undefined ? [] : [show.page]), ...Object.values(show.files).map((path) => path.slice(path.lastIndexOf('/') + 1))];
+  }
+}

@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  Silk: slow folds of cloth in the dark, lit from one side. Everything in it is worked out from the second
+  of the music, so a moment looks the same however it is reached.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Silk</title>
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; background: #080808; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+    </style>
+    <script src="soundmap.js"></script>
+  </head>
+  <body>
+    <canvas aria-label="Silk, a picture that moves with the music" role="img"></canvas>
+    <script>
+      const canvas = document.querySelector('canvas');
+      /** Compiles the picture's program. */
+      const program = (gl, vertex, fragment) => {
+        const made = gl.createProgram();
+        for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+          const shader = gl.createShader(kind);
+          gl.shaderSource(shader, `#version 300 es\nprecision highp float;\n${text}`);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+          gl.attachShader(made, shader);
+        }
+        gl.linkProgram(made);
+        gl.useProgram(made);
+        return new Proxy({}, { get: (known, name) => (known[name] ??= gl.getUniformLocation(made, name)) });
+      };
+      /** Sizes the canvas to the window, to at most this many pixels in all. */
+      const fit = (gl, most) => {
+        const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(most / Math.max(1, innerWidth * innerHeight)));
+        const width = Math.max(1, Math.round(innerWidth * scale));
+        const height = Math.max(1, Math.round(innerHeight * scale));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        gl.viewport(0, 0, width, height);
+      };
+      /** Someone who asked for less motion sees it at a third of its pace, and hits do not jolt it. */
+      const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      const gl = canvas.getContext('webgl2', { antialias: false });
+      const at = program(gl, 'void main() { vec2 at = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(at * 2. - 1., 0., 1.); }', `
+        uniform vec2 size; uniform float time, fold, light, sheen, accent, drift;
+        out vec4 color;
+        float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y);
+        }
+        float cloth(vec2 p) {
+          vec2 bend = vec2(noise(p * .9 + vec2(0., time * .05)), noise(p * .9 + vec2(5.2, -time * .04)));
+          p += (bend - .5) * 1.9;
+          float broad = sin(p.x * 2.6 + p.y * 1.1 + time * .13 + bend.y * 3.);
+          float cross = sin(p.x * 5.4 - p.y * 2.3 - time * .09 + bend.x * 5.);
+          return broad * .62 + cross * .24 * (.4 + fold) + noise(p * 2.4 + bend * 2.) * .3;
+        }
+        void main() {
+          vec2 p = (gl_FragCoord.xy * 2. - size) / size.y;
+          p = mat2(.88, -.47, .47, .88) * p * (1.05 - drift * .12);
+          float e = .012, h = cloth(p);
+          vec2 slope = vec2(cloth(p + vec2(e, 0)) - h, cloth(p + vec2(0, e)) - h) / e * (.34 + fold * .42);
+          vec3 n = normalize(vec3(-slope, 1.));
+          vec3 key = normalize(vec3(-.75, .5, .62)), eye = vec3(0, 0, 1);
+          float lit = max(dot(n, key), 0.);
+          float gloss = pow(max(dot(n, normalize(key + eye)), 0.), 26.);
+          float rim = pow(1. - n.z, 2.4);
+          vec3 bone = vec3(.949, .941, .910), lilac = vec3(.776, .753, .961), lime = vec3(.839, .980, .447);
+          vec3 ink = vec3(.031);
+          vec3 tone = mix(lilac * .34, bone * .62, smoothstep(-.5, .9, h));
+          vec3 lightOn = ink + tone * lit * lit * (.10 + light * .75) + bone * gloss * (.05 + sheen * .7) * (.35 + light);
+          lightOn += lilac * rim * .10 * (.4 + light);
+          float thread = smoothstep(.055, .0, abs(h - .34 - .1 * sin(time * .11))) * lit;
+          lightOn += lime * thread * accent * .55;
+          lightOn *= 1. - .42 * dot(p, p) * .28;
+          lightOn += (hash(gl_FragCoord.xy + fract(time) * 61.) - .5) * .014;
+          color = vec4(pow(max(lightOn, 0.), vec3(.86)), 1.);
+        }`);
+      (async () => {
+        const sm = await SoundMap.open({ live: 'parent' });
+        sm.expose(
+          {
+            light: { min: 0, max: 1, value: 0.38, label: 'Light' },
+            fold: { min: 0, max: 1, value: 0.3, label: 'Depth of the folds' },
+            sheen: { min: 0, max: 1, value: 0.25, label: 'Sheen' },
+            accent: { min: 0, max: 1, value: 0.12, label: 'Green thread' },
+            drift: { min: 0, max: 1, value: 0, label: 'Nearness' },
+          },
+          {
+            light: { from: 'level', low: 0.35, high: 0.9, attack: 0.08, release: 0.5, curve: 'smooth', to: [0.22, 0.95] },
+            fold: { from: 'bass', low: 0.25, high: 0.85, attack: 0.12, release: 0.7, curve: 'smooth', to: [0.15, 0.9] },
+            sheen: { from: 'high', low: 0.15, high: 0.65, attack: 0.05, release: 0.4, to: [0.1, 1] },
+            accent: { from: 'onset', attack: 0.04, release: 0.6, to: [0.06, 0.9] },
+          },
+        );
+        sm.onFrame((t, v) => {
+          fit(gl, 640000);
+          gl.uniform2f(at.size, canvas.width, canvas.height);
+          gl.uniform1f(at.time, 20 + t * (calm.matches ? 0.33 : 1));
+          for (const name of ['light', 'fold', 'sheen', 'accent', 'drift']) gl.uniform1f(at[name], v[name]);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        });
+      })();
+    </script>
+  </body>
+</html>

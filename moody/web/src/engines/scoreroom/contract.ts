@@ -62,6 +62,16 @@ export interface ScoreRoomRender extends ScoreRoomFile {
   truePeakDb: number | null;
 }
 
+/** One sound of the piece by itself, as it reaches the mix. */
+export interface ScoreRoomStem {
+  /** The sound. */
+  soundId: number;
+  /** Frames a second. */
+  rate: number;
+  /** Its samples from the piece's start, left then right; it ends where the sound does. */
+  channels: Float32Array[];
+}
+
 /** The program, as the page around it reaches it. */
 export interface ScoreRoomApp {
   /** The build's version, the catalog's `browser.version`. */
@@ -99,6 +109,22 @@ export interface ScoreRoomApp {
   addSound(file: ScoreRoomFile): Promise<{ soundId: number; name: string; seconds: number }>;
   /** Renders one pass of the piece as a 24-bit WAV, the timeline left where it stands. */
   render(name: string): Promise<ScoreRoomRender>;
+  /**
+   * Renders sounds of the piece one by one, each through its own channel (its effects, level, and
+   * pan) and without the master's effects.
+   *
+   * @param soundIds The sounds; one that nothing painted uses is left out of the answer.
+   */
+  renderSounds(soundIds: readonly number[]): Promise<ScoreRoomStem[]>;
+  /** The engine the sound runs on, to make listeners for {@link tap} with, or `null` where it did not start. */
+  audioContext(): AudioContext | null;
+  /**
+   * Lets a node hear what the whole piece (`null`) or one sound's channel puts out. The node is a
+   * listener beside the sound's way out and changes nothing of it.
+   *
+   * @returns What takes the node off again, or `null` where the sound has no channel.
+   */
+  tap(soundId: number | null, node: AudioNode): (() => void) | null;
   /**
    * Takes the files the program would otherwise download, those asked for together as one list.
    *
