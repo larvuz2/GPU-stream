@@ -53,12 +53,23 @@ export interface OpenOptions extends SceneOptions {
   readonly tempo?: { readonly bpm: number; readonly offset?: number; readonly meter?: number } | null;
   /** The page's audio context, where it has one. */
   readonly context?: AudioContext;
+  /** Where the sound goes in place of the speakers: the first node of the page's own effects, which lead on to them. What is heard live is the sound before it. */
+  readonly output?: AudioNode;
   /** Whether `audio` is decoded beside its `control`, for a picture that draws the waveform. */
   readonly wave?: boolean;
   /** Whether the sound starts over at its end. */
   readonly loop?: boolean;
 }
 
+/**
+ * The context a page's sound plays in.
+ *
+ * @param options What the page gave.
+ * @returns Its context, that of its output, or a fresh one.
+ */
+function contextOf({ context, output }: OpenOptions): AudioContext {
+  return context ?? (output?.context instanceof AudioContext ? output.context : new AudioContext());
+}
 
 /**
  * Makes an element that plays a sound.
@@ -265,19 +276,20 @@ async function ready(element: HTMLMediaElement): Promise<HTMLMediaElement> {
  * @param context The context.
  * @param source The sound.
  * @param loop Whether it starts over at its end.
+ * @param output Where it goes.
  * @returns Both.
  */
-async function nodeOf(context: AudioContext, source: SoundSource | AudioNode, loop: boolean): Promise<{ node: AudioNode; clock: Clock }> {
+async function nodeOf(context: AudioContext, source: SoundSource | AudioNode, loop: boolean, output: AudioNode): Promise<{ node: AudioNode; clock: Clock }> {
   if (source instanceof AudioNode) {
     return { node: source, clock: contextClock(context) };
   }
   if (source instanceof AudioBuffer) {
     const gain = new GainNode(context);
-    gain.connect(context.destination);
+    gain.connect(output);
     return { node: gain, clock: bufferClock(context, source, gain, loop) };
   }
   const element = await ready(elementOf(source, loop));
-  return { node: elementNode(context, element), clock: elementClock(element, context) };
+  return { node: elementNode(context, element, output), clock: elementClock(element, context) };
 }
 
 /**
@@ -289,12 +301,13 @@ async function nodeOf(context: AudioContext, source: SoundSource | AudioNode, lo
  */
 async function openLive(source: SoundSource | AudioNode, options: OpenOptions): Promise<Scene> {
   const own = source instanceof AudioNode && source.context instanceof AudioContext ? source.context : undefined;
-  const context = options.context ?? own ?? new AudioContext();
+  const context = own ?? contextOf(options);
   const loop = options.loop ?? false;
-  const { node, clock } = source === 'mic' ? { node: await microphone(context), clock: contextClock(context) } : await nodeOf(context, source, loop);
+  const output = options.output ?? context.destination;
+  const { node, clock } = source === 'mic' ? { node: await microphone(context), clock: contextClock(context) } : await nodeOf(context, source, loop, output);
   const stems: Record<string, AudioNode> = {};
   for (const [name, stem] of Object.entries(options.stems ?? {})) {
-    stems[name] = (await nodeOf(context, stem, loop)).node;
+    stems[name] = (await nodeOf(context, stem, loop, output)).node;
   }
   const stream = new Stream();
   stream.tempo = tempoOf(options.tempo ?? null);
@@ -338,10 +351,15 @@ export async function open(options: OpenOptions = {}): Promise<Scene> {
   const length = control?.track.seconds ?? 0;
   let clock = silentClock(length > 0 ? length : Infinity);
   if (audio instanceof AudioBuffer) {
-    const context = options.context ?? new AudioContext();
-    clock = bufferClock(context, audio, context.destination, options.loop ?? false);
+    const context = contextOf(options);
+    clock = bufferClock(context, audio, options.output ?? context.destination, options.loop ?? false);
   } else if (audio !== undefined) {
-    clock = elementClock(await ready(elementOf(audio, options.loop ?? false)), null);
+    const element = await ready(elementOf(audio, options.loop ?? false));
+    const context = options.output === undefined ? null : contextOf(options);
+    if (context !== null && options.output !== undefined) {
+      elementNode(context, element, options.output);
+    }
+    clock = elementClock(element, context);
   }
   const scene = new Scene({ clock, control, stream: live === 'parent' ? new Stream() : null, samples, sampleRate: DECODE_RATE, hear: null, options });
   if (live === 'parent') {

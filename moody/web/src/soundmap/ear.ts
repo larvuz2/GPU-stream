@@ -351,10 +351,11 @@ const elementNodes = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>(
  *
  * @param context The context it is to play through. An element belongs to the first it was given.
  * @param element The element.
+ * @param output Where its sound goes: the speakers where left out.
  * @returns Its node.
  * @throws {Error} Where its sound is another origin's and it was not marked `crossorigin`.
  */
-export function elementNode(context: AudioContext, element: HTMLMediaElement): MediaElementAudioSourceNode {
+export function elementNode(context: AudioContext, element: HTMLMediaElement, output: AudioNode = context.destination): MediaElementAudioSourceNode {
   const held = elementNodes.get(element);
   if (held !== undefined) {
     return held;
@@ -365,7 +366,7 @@ export function elementNode(context: AudioContext, element: HTMLMediaElement): M
     throw new Error(`The sound comes from ${url.origin}: set crossorigin="anonymous" on the element before its src, or serve the file beside the page.`);
   }
   const node = new MediaElementAudioSourceNode(context, { mediaElement: element });
-  node.connect(context.destination);
+  node.connect(output);
   elementNodes.set(element, node);
   return node;
 }
