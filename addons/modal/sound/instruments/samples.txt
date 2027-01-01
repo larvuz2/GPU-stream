@@ -27,8 +27,11 @@ bass-tremolo-g0-2 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_G0_v2_
 bass-tremolo-gs1-1 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_G#1_v1_rr1.wav
 bass-tremolo-gs1-2 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_G#1_v2_rr1.wav
 brake-drum-bowed | copy | vcsl/Idiophones/Struck Idiophones/Brake Drum/BrakeDrum1_Bowed_rr2_Mid.wav
+brake-drum-bowed-2 | copy | vcsl/Idiophones/Struck Idiophones/Brake Drum/BrakeDrum2_Bowed_rr1_Mid.wav
 brake-drum-hammer | copy | vcsl/Idiophones/Struck Idiophones/Brake Drum/BrakeDrum1_Hammer_v3_rr1_Mid.wav
 brake-drum-hung | copy | vcsl/Idiophones/Struck Idiophones/Brake Drum/BrakeDrum1_Susp_v3_rr1_Mid.wav
+chain-dragged | copy | vsco/Miscellania Raw/Misc 1/chaingrindLoop.wav
+chain-pulled | copy | vsco/Miscellania Raw/Misc 1/chain_grind.wav
 cymbal-bowed-1 | copy | vcsl/Idiophones/Struck Idiophones/Suspended Cymbal 2/susCymb2_bowed_2.wav
 cymbal-bowed-2 | copy | vcsl/Idiophones/Struck Idiophones/Suspended Cymbal 2/susCymb2_bowed_4.wav
 cymbal-bowed-3 | copy | vcsl/Idiophones/Struck Idiophones/Suspended Cymbal 2/susCymb2_bowed_6.wav
@@ -131,6 +134,10 @@ psaltery-plucked-as3 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Pluc
 psaltery-plucked-as4 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_A#4_Main_Pluck_rr1.wav
 psaltery-plucked-d4 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_D4_Main_Pluck_rr1.wav
 psaltery-plucked-fs5 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_F#5_Main_Pluck_rr3.wav
+ratchet-click-1 | copy | vcsl/Idiophones/Struck Idiophones/Ratchet/Ratchet1_Crank_rr1_Mid.wav
+ratchet-click-2 | copy | vcsl/Idiophones/Struck Idiophones/Ratchet/Ratchet2_Crank_v1_rr1_Mid.wav
+ratchet-slow | copy | vcsl/Idiophones/Struck Idiophones/Ratchet/Ratchet1_Slow_rr1_Mid.wav | end=6
+ratchet-wheel | copy | vcsl/Idiophones/Struck Idiophones/Ratchet/Ratchet2_Slow_rr1_Mid.wav | end=6
 reversed-piano-c1 | reverse | steinway-c1 | end=4
 reversed-piano-c2 | reverse | steinway-c2 | end=4
 reversed-piano-c3 | reverse | steinway-c3 | end=4
@@ -159,6 +166,8 @@ steinway-fs4 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPi
 steinway-fs5 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#5_vl3_rr1.wav | end=6
 steinway-fs6 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#6_vl3_rr1.wav | end=6
 steinway-fs7 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#7_vl3_rr1.wav | end=6
+stone-slide-1 | copy | vsco/Miscellania Raw/Misc 1/brick_scrape.wav | end=0.9
+stone-slide-2 | copy | vsco/Miscellania Raw/Misc 1/brick_scrape2.wav
 trombone-short-as0-2 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_A#0_v2_rr1.wav
 trombone-short-as0-3 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_A#0_v3_rr1.wav
 trombone-short-as1-2 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_A#1_v2_rr1.wav

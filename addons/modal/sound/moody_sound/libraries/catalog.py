@@ -67,7 +67,7 @@ LIBRARIES = (
     ),
     Library(
         "moody", "Moody's own instruments",
-        "Seventeen cinematic instruments written as SFZ over CC0 recordings: slow and swelling strings, tremolo tension, brass stabs and rises, big drums, metal impacts, gong swells, bowed metal, prepared and reversed piano, wine glasses, glass chimes, a sub drone, and strings, choir, and piano frozen by PaulStretch.",
+        "Eighteen cinematic instruments written as SFZ over CC0 recordings: slow and swelling strings, tremolo tension, brass stabs and rises, big drums, metal impacts, gong swells, bowed metal, prepared and reversed piano, wine glasses, glass chimes, doors and mechanisms, a sub drone, and strings, choir, and piano frozen by PaulStretch.",
         "The first choice for a trailer, a title, or a scene that needs dread, size, or stillness. They are made to be layered: `sub-drone` under `frozen strings` under `tension tremolo`.",
         "Spitfire Albion, Heavyocity Damage, 8Dio, Soundiron",
         f"Recordings CC0, and the choir MIT. {NOTHING}",
