@@ -225,6 +225,15 @@
   that needs a decoder the frame does not load), every picture a RIFF WebP, and every size within its bound. A
   model that passes can still be hostile to a parser it reaches; the frame that parses it holds no credential of
   Moody's beyond the studio page's own origin, as with any model the generators return.
+- Moody's watch on its storage (`moody/control/storage_watch.py`; `watch_storage` in `moody/control/app.py`, on a clock,
+  never from a route): it walks the whole workspace Volume, every account's files, mounted read-only, reading names,
+  kinds, and sizes and no file's content, and mails the operator's one address (`MOODY_ALERT_EMAIL`, in the Modal
+  Secret) how full it is and which projects hold the most, by their names. What it learns across accounts reaches that
+  mail and the deployment's log (counts alone) and no customer: no route, page, or tool answers with it. A project's
+  name is its person's text, so it is escaped, cut, and stripped of control characters as in every mail, and no link is
+  followed on the walk. `moody/control/storage_move.py`, which an operator runs, copies the Volume to another: it mounts
+  the first read-only, writes to and removes from only a Volume that was empty or that it marked as its copy, and keeps
+  every file's owner, mode, and link as it was, a link's target never followed.
 - Moody's scheduled tasks (`moody/control/schedule.py`; the migration `20270109000000_scheduled_tasks.sql`; the routes
   `GET /v1/schedule`, `GET /v1/schedule/{id}/runs`, `POST /v1/projects/{id}/schedule`, `PATCH` and `DELETE
   /v1/schedule/{id}`, `POST /v1/schedule/{id}/run`; the agent's `schedule` tool): work of a project that starts with
