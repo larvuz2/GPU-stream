@@ -1,0 +1,354 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One curve</title>
+<script src="soundmap.js"></script>
+<!-- bench: the same in every page, written here by `node pack.ts --bench` from bench.html; the page's own part follows it -->
+<style>
+:root { color-scheme: dark; --ground: #080808; --ink: #f2f0e8; --dim: #a5a39c; --line: #3a3936; --lime: #d6fa72; --lilac: #c6c0f5; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--ground); color: var(--ink); font: 400 15px/1.45 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46ch); gap: 32px; align-items: end; padding: 28px 32px 22px; }
+h1 { margin: 0; font-size: clamp(30px, 4vw, 56px); font-weight: 600; letter-spacing: -0.035em; line-height: 1; text-wrap: balance; }
+p { margin: 0; color: var(--dim); text-wrap: pretty; }
+canvas { display: block; width: 100%; height: 100%; min-height: 0; }
+footer { display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: center; padding: 20px 32px 24px; }
+button { min-width: 168px; height: 48px; padding: 0 22px; border: 0; border-radius: 0; background: var(--ink); color: var(--ground); font: 600 15px/1 Inter, system-ui, sans-serif; text-align: left; cursor: pointer; }
+button:disabled { background: var(--line); color: var(--dim); cursor: default; }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+label { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; width: 176px; font-size: 14px; }
+label output { color: var(--dim); font-variant-numeric: tabular-nums; }
+input[type='range'] { grid-column: 1 / -1; appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; cursor: pointer; }
+input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 22px; background: var(--ink); }
+input[type='range']::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
+table { margin-left: auto; border-spacing: 0; font-size: 13px; line-height: 1.5; color: var(--dim); font-variant-numeric: tabular-nums; }
+td { padding: 0 0 0 16px; text-align: right; } td:first-child { padding: 0; text-align: left; } td:last-child { color: var(--lime); } tr.off td:last-child { color: #ff8a5c; }
+body.full canvas { position: fixed; inset: 0; z-index: -1; }
+body.full header, body.full footer { transition: opacity 0.5s; } body.full.idle header, body.full.idle footer { opacity: 0; }
+body.full footer { grid-row: 3; }
+body.film header, body.film footer { display: none; } body.film { cursor: none; } body.film canvas { position: fixed; inset: 0; }
+@media (max-width: 720px) {
+  header { grid-template-columns: 1fr; gap: 10px; padding: 20px 20px 16px; } h1 { font-size: 32px; } p { font-size: 14px; }
+  footer { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; padding: 14px 20px 18px; } button, table { grid-column: 1 / -1; width: 100%; margin: 0; } label { width: auto; } table { font-size: 12px; } td { padding-left: 8px; }
+}
+</style>
+<script>
+/**
+ * The bench an experiment stands on. `bench.open({...})` makes the page's sound in an offline context, measures it with
+ * the kit, and gives the page one moment to draw from. A turned knob makes the sound anew and goes on from where it was.
+ * A loop's tail is laid over its own start, so that it has no seam.
+ *
+ * For a film, with no sound playing: `seek(second)` and `frame(n, fps)` draw the picture alone and answer when it is
+ * there, and `wav()` answers the sound as a data address. `?knob=0.5` in the page's address sets a knob.
+ */
+const bench = (() => {
+  const RATE = 48000;
+  const less = matchMedia('(prefers-reduced-motion: reduce)');
+  /** Numbers by chance from 0 to 1, the same for the same seed. */
+  const dice = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 2 ** 32; };
+  /** A buffer filled by a function of the second and the channel. */
+  const fill = (ctx, seconds, sides, make) => { const made = ctx.createBuffer(sides, Math.ceil(seconds * RATE), RATE); for (let side = 0; side < sides; side += 1) { const data = made.getChannelData(side); for (let i = 0; i < data.length; i += 1) data[i] = make(i / RATE, side); } return made; };
+  const noise = (ctx, seconds, seed = 1) => { const next = dice(seed); return fill(ctx, seconds, 2, () => next() * 2 - 1); };
+  /** A reverb: noise that dies away by 60 dB in `seconds`, duller as it goes. */
+  const room = (ctx, seconds, seed = 7) => { const next = dice(seed); let held = 0; return new ConvolverNode(ctx, { buffer: fill(ctx, seconds, 2, (t) => { held += (next() * 2 - 1 - held) * (0.7 - 0.6 * t / seconds); return held * 10 ** (-3 * t / seconds) * Math.min(1, t * 200); }) }); };
+  /** A note's gain: up in `attack`, then down by 60 dB over `release`. */
+  const ring = (ctx, at, loud, attack, release) => { const gain = new GainNode(ctx, { gain: 0 }); gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(loud, at + attack); gain.gain.exponentialRampToValueAtTime(loud / 1000, at + attack + release); gain.gain.linearRampToValueAtTime(0, at + attack + release + 0.01); return gain; };
+  const play = (node, at, seconds) => { node.start(at); node.stop(at + seconds); return node; };
+  const drums = {
+    kick: (ctx, out, at, loud = 0.9) => { const tone = play(new OscillatorNode(ctx, { frequency: 46 }), at, 0.5); tone.frequency.setValueAtTime(190, at); tone.frequency.exponentialRampToValueAtTime(46, at + 0.07); tone.connect(ring(ctx, at, loud, 0.002, 0.42)).connect(out); },
+    snare: (ctx, out, at, loud = 0.5) => { const wires = play(new AudioBufferSourceNode(ctx, { buffer: noise(ctx, 0.3, 3) }), at, 0.3); wires.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2600, Q: 0.5 })).connect(ring(ctx, at, loud, 0.001, 0.22)).connect(out); play(new OscillatorNode(ctx, { type: 'triangle', frequency: 186 }), at, 0.2).connect(ring(ctx, at, loud * 0.8, 0.001, 0.14)).connect(out); },
+    hat: (ctx, out, at, loud = 0.16, length = 0.06) => { play(new AudioBufferSourceNode(ctx, { buffer: noise(ctx, length + 0.02, 5) }), at, length + 0.02).connect(new BiquadFilterNode(ctx, { type: 'highpass', frequency: 7500 })).connect(ring(ctx, at, loud, 0.001, length)).connect(out); },
+  };
+  /** Draws a fragment shader over a whole canvas: `uSize`, `uTime`, and what it is given by name. It writes `vec4 color`. */
+  const shader = (canvas, text) => {
+    const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
+    const program = gl.createProgram();
+    for (const [kind, source] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }'], [gl.FRAGMENT_SHADER, `#version 300 es\nprecision highp float;\nuniform vec2 uSize;\nuniform float uTime;\nout vec4 color;\n${text}`]]) {
+      const made = gl.createShader(kind); gl.shaderSource(made, source); gl.compileShader(made); gl.attachShader(program, made);
+      if (!gl.getShaderParameter(made, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(made));
+    }
+    gl.linkProgram(program);
+    return Object.assign((values) => { gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(program); SoundMap.setUniforms(gl, program, { uSize: [canvas.width, canvas.height], ...Object.fromEntries(Object.entries(values).filter(([, value]) => !(value instanceof Float32Array))) }); for (const [name, value] of Object.entries(values)) if (value instanceof Float32Array) gl.uniform1fv(gl.getUniformLocation(program, name), value); gl.drawArrays(gl.TRIANGLES, 0, 3); }, { canvas });
+  };
+
+  /**
+   * Opens a page: see any of them for its shape.
+   *
+   * @param page `seconds`, `bpm`, `still` (the second shown before the start), `tail` (what rings over the end), `peak` (what the
+   *   sound is brought to; 0 leaves it), `stems` (buses, `mix` alone where left out), `hear` (`false`: nothing is measured), `knobs`
+   *   (`{name: {label, min, max, value, step, unit}}`), `sound(ctx, out, k)` (may answer `{events, cues}`, told to the
+   *   kit), `setup(sm)`, `draw({g, W, H, t, k, sm, beat, calm})`, and `checks(k, samples)`, rows of `{say, got, want, near}`.
+   */
+  const open = (page) => {
+    const { seconds, bpm = null, still = 0, tail = 0, peak = 0.7, stems = ['mix'], hear = true, knobs = {}, dots = 2 } = page;
+    const canvas = document.querySelector('canvas');
+    const g = page.flat === false ? null : canvas.getContext('2d');
+    const footer = document.body.appendChild(document.createElement('footer'));
+    const button = footer.appendChild(document.createElement('button'));
+    const asked = new URLSearchParams(location.search);
+    const k = {};
+    let [scene, context, made, own, film, started, dirty, making, again] = [null, null, null, null, false, false, true, null, false];
+    button.textContent = 'Making the sound'; button.disabled = true;
+
+    /** Makes the sound and its control track with the knobs as they stand. */
+    const make = async () => {
+      const length = Math.round(seconds * RATE);
+      const ctx = new OfflineAudioContext(stems.length * 2, length + Math.round(tail * RATE), RATE);
+      ctx.destination.channelInterpretation = 'discrete';
+      const all = new ChannelMergerNode(ctx, { numberOfInputs: stems.length * 2 });
+      all.connect(ctx.destination);
+      const out = Object.fromEntries(stems.map((name, index) => {
+        const bus = new GainNode(ctx, { channelCount: 2, channelCountMode: 'explicit' });
+        const sides = new ChannelSplitterNode(ctx, { numberOfOutputs: 2 });
+        bus.connect(sides); sides.connect(all, 0, index * 2); sides.connect(all, 1, index * 2 + 1);
+        return [name, bus];
+      }));
+      const told = (await page.sound(ctx, out, { ...k })) ?? {};
+      const whole = await ctx.startRendering();
+      const parts = stems.map((_, index) => [0, 1].map((side) => { const long = whole.getChannelData(index * 2 + side); const loop = long.slice(0, length); for (let i = length; i < long.length; i += 1) loop[i - length] += long[i]; return loop; }));
+      const buffer = new AudioBuffer({ length, numberOfChannels: 2, sampleRate: RATE });
+      const mix = [0, 1].map((side) => { const sum = buffer.getChannelData(side); for (const part of parts) for (let i = 0; i < length; i += 1) sum[i] += part[side][i]; return sum; });
+      const most = mix.reduce((top, side) => side.reduce((one, value) => Math.max(one, Math.abs(value)), top), 1e-6);
+      const level = peak === 0 ? 1 : peak / most;
+      for (const side of [...mix, ...parts.flat()]) for (let i = 0; i < length; i += 1) side[i] *= level;
+      const tempo = bpm && { bpm, offset: 0, meter: 4, confidence: 1 };
+      const rest = { format: 'moody.control/1', title: document.title, seconds, rate: 60, tempo, beats: SoundMap.beatsOf(tempo, seconds), channels: {}, events: {}, cues: [] };
+      const track = hear ? await SoundMap.analyzeInTurns(mix, RATE, { title: document.title, tempo, stems: stems.length > 1 ? Object.fromEntries(stems.map((name, index) => [name, parts[index]])) : {} }) : rest;
+      return { buffer, mix, level, control: new SoundMap.Control({ ...track, events: { ...track.events, ...told.events }, cues: told.cues ?? [] }) };
+    };
+
+    /** Opens a scene on what was made, at the moment the last one stood at. */
+    const stand = async () => {
+      const was = scene;
+      const output = context && new GainNode(context, { gain: 0 });
+      output?.connect(context.destination);
+      const next = await SoundMap.open({ title: document.title, control: made.control, loop: true, live: 'parent', ...(context && { audio: made.buffer, context, output }) });
+      next.update(); next.output = output; own = made.control;
+      next.expose(Object.fromEntries(Object.entries(knobs).map(([name, { min, max }]) => [name, { min, max, value: k[name] }])));
+      page.setup?.(next);
+      next.onFrame(paint);
+      if (was?.playing) { next.seek(was.time); was.output?.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.pause(), 60); await next.play(); }
+      else if (was && started) next.seek(was.time);
+      output?.gain.setTargetAtTime(1, context.currentTime, 0.01);
+      scene = next; dirty = true;
+    };
+
+    /** Writes the checks' rows, and leaves them on the window for whoever drives the page. */
+    const check = async () => {
+      if (!page.checks) return;
+      const rows = (await page.checks({ ...k }, made)).map(({ say, got, want, near = 0.001, digits = 3 }) => ({ say, got, want, digits, passes: Math.abs(got - want) <= near }));
+      const table = footer.querySelector('table') ?? footer.appendChild(document.createElement('table'));
+      table.replaceChildren(...rows.map(({ say, got, digits, passes }) => { const row = document.createElement('tr'); row.className = passes ? '' : 'off'; for (const text of [say, got.toFixed(digits), passes ? 'passes' : 'is off']) row.appendChild(document.createElement('td')).textContent = text; return row; }));
+      window.checks = rows;
+    };
+
+    /** Makes the sound anew after a knob was turned; turns that come meanwhile are made once, after it. */
+    const renew = async () => {
+      if (making) { again = true; return making; }
+      making = (async () => { do { again = false; made = await make(); } while (again); if (!scene || scene.control === own) await stand(); await check(); })();
+      try { await making; } finally { making = null; }
+      return again ? renew() : undefined;
+    };
+
+    /** Draws one moment. */
+    const paint = (t, values, sm) => {
+      const sharp = Math.min(devicePixelRatio, dots) * (film ? 1 : ease);
+      const [W, H] = [canvas.clientWidth, canvas.clientHeight];
+      const [width, height] = [Math.round(W * sharp), Math.round(H * sharp)];
+      if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+      g?.setTransform(sharp, 0, 0, sharp, 0, 0);
+      page.draw({ g, W, H, t, k: { ...k, ...values }, sm, beat: sm.beat, calm: less.matches, film });
+    };
+
+    for (const [name, { label, min, max, value, step = 'any', unit = '', digits = 2 }] of Object.entries(knobs)) {
+      k[name] = Number(asked.get(name) ?? value);
+      const row = footer.appendChild(document.createElement('label'));
+      row.append(label, document.createElement('output'), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name }));
+      const [number, slider] = [row.querySelector('output'), row.querySelector('input')];
+      const say = () => { number.textContent = k[name].toFixed(digits) + unit; };
+      slider.oninput = () => { k[name] = slider.valueAsNumber; say(); scene?.expose({ [name]: { min, max, value: k[name] } }); dirty = true; void renew(); };
+      say();
+    }
+    const start = async () => {
+      if (button.disabled) return;
+      if (scene.playing) { scene.pause(); return; }
+      if (!context) { context = new AudioContext(); scene.seek(0); await stand(); }
+      started = true;
+      await scene.play();
+    };
+    button.onclick = start;
+    let [quiet, before, slow, ease] = [0, 0, 0, 1];
+    for (const kind of ['pointermove', 'pointerdown', 'keydown', 'focusin']) addEventListener(kind, () => { quiet = performance.now(); });
+    addEventListener('keydown', (event) => { if (event.key === ' ' && event.target === document.body) { event.preventDefault(); void start(); } });
+    addEventListener('resize', () => { dirty = true; });
+    /** Draws with the screen, and on fewer pixels where the machine cannot keep up. */
+    const turn = (now = 0) => {
+      if (film) return;
+      requestAnimationFrame(turn);
+      if (!scene) return;
+      const hosted = scene.control !== own;
+      button.hidden = hosted;
+      const text = scene.playing ? 'Pause' : started ? 'Play on' : 'Start the sound';
+      if (!button.disabled && button.textContent !== text) button.textContent = text;
+      document.body.classList.toggle('idle', scene.playing && performance.now() - quiet > 3000);
+      if (scene.playing || hosted || (started && dirty)) scene.update(); else if (dirty) scene.draw(still);
+      dirty = false;
+      slow = scene.playing ? slow * 0.9 + (now - before) * 0.1 : 0; before = now;
+      if (slow > 30 && ease > 0.4) { ease *= 0.8; slow = 16; }
+    };
+    const ready = (async () => { await document.fonts.ready; await renew(); button.disabled = false; turn(); })();
+    const filmed = async () => { film = true; document.body.classList.add('film'); await ready; };
+    window.seek = async (second, fps = 30) => { await filmed(); scene.draw(second % seconds, fps); await scene.settled(); };
+    window.frame = (n, fps = 30) => window.seek(n / fps, fps);
+    window.wav = async () => {
+      await ready;
+      const samples = new Int16Array(made.mix[0].length * 2).map((_, i) => Math.round(Math.max(-1, Math.min(1, made.mix[i % 2][i >> 1])) * 32767));
+      const head = new DataView(new ArrayBuffer(44));
+      [[0, 'RIFF'], [8, 'WAVEfmt '], [36, 'data']].forEach(([at, word]) => [...word].forEach((letter, i) => head.setUint8(at + i, letter.charCodeAt(0))));
+      [[4, 36 + samples.byteLength], [16, 16], [24, RATE], [28, RATE * 4], [40, samples.byteLength]].forEach(([at, value]) => head.setUint32(at, value, true));
+      [[20, 1], [22, 2], [32, 4], [34, 16]].forEach(([at, value]) => head.setUint16(at, value, true));
+      return new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(new Blob([head, samples], { type: 'audio/wav' })); });
+    };
+    return { again: renew, redraw: () => { dirty = true; }, length: seconds, ready };
+  };
+  return { RATE, open, dice, fill, noise, room, ring, play, drums, shader, calm: () => less.matches };
+})();
+</script>
+<!-- /bench -->
+<body>
+<header>
+  <h1>One curve</h1>
+  <p>Draw on the square. The same line bends the chord into distortion and the cloth into contrast.</p>
+</header>
+<canvas tabindex="0" aria-label="The curve, which you can draw on: left and right choose a point, up and down move it. Beside it, a gray cloth that the curve is applied to."></canvas>
+<script>
+/**
+ * Mapping 29, a waveshaper and a tone curve read from one table, with 30. Sound goes in as `u = (x + 1) / 2` and comes
+ * out as `2 T(u) - 1`; a gray goes in and out as it is. The table has 65 points, read on straight lines between them.
+ */
+const LAST = 64;
+const KNOTS = [0, 0.1, 0.5, 0.9, 1];
+const drawn = Float32Array.from({ length: LAST + 1 }, (_, i) => { const at = Math.min(3, Math.floor(i / 16)); return KNOTS[at] + (KNOTS[at + 1] - KNOTS[at]) * (i / 16 - at); });
+const CHORDS = [[110, 165, 261.63], [87.31, 174.61, 220], [130.81, 196, 246.94], [98, 146.83, 246.94]];
+const chosen = { at: 48, shown: false };
+let square = { x: 0, y: 0, side: 1 };
+
+/** The table in use: the drawn one, as far as `amount` takes it from the straight line. */
+const table = (k) => drawn.map((value, i) => i / LAST + (value - i / LAST) * k.amount);
+/** Reads the table at 0 to 1. */
+const read = (T, u) => { const at = Math.min(LAST, Math.max(0, u * LAST)); const i = Math.min(LAST - 1, Math.floor(at)); return T[i] + (T[i + 1] - T[i]) * (at - i); };
+const shaper = (ctx, k) => new WaveShaperNode(ctx, { curve: table(k).map((y) => 2 * y - 1) });
+/** How loud a chord is, `second` after it starts. */
+const swell = (second) => Math.min(1, second / 0.03) * Math.exp(-second * 0.9) * Math.min(1, (2 - second) / 0.05);
+
+const cloth = bench.shader(document.createElement('canvas'), `
+uniform float uTable[${LAST + 1}]; uniform float uLight;
+float rise(vec2 p) {
+  p += 0.35 * vec2(sin(p.y * 1.7 + 0.6), sin(p.x * 1.3 - p.y * 0.8));
+  float h = 0.0, size = 0.5;
+  for (int i = 0; i < 4; i++) {
+    float fold = sin(p.x * 2.1 + 0.9 * sin(p.y * 0.9 + float(i)));
+    h += size * (1.0 - sqrt(fold * fold + 0.012));
+    p = mat2(0.84, 0.54, -0.54, 0.84) * p * 1.72 + 1.3; size *= 0.42;
+  }
+  return h;
+}
+void main() {
+  vec2 p = (gl_FragCoord.xy - 0.5 * uSize) / min(uSize.x, uSize.y) * 2.7 + vec2(0.4, 0.9);
+  vec2 e = vec2(0.004, 0.0);
+  float h = rise(p);
+  vec3 n = normalize(vec3(h - rise(p + e.xy), h - rise(p + e.yx), 0.0075));
+  vec3 l = normalize(vec3(cos(uLight), sin(uLight), 0.62));
+  float light = pow(max(0.0, dot(n, l)), 0.9) * smoothstep(-0.35, 0.6, h) + 0.05;
+  float at = clamp(light, 0.0, 1.0) * ${LAST}.0; int i = min(${LAST - 1}, int(at));
+  color = vec4(mix(vec3(0.031), vec3(0.949, 0.941, 0.910), mix(uTable[i], uTable[i + 1], at - float(i))), 1);
+}`);
+const picture = cloth.canvas;
+
+const stage = bench.open({
+  seconds: 8, bpm: 120, still: 2.25, peak: 0.5, hear: false,
+  knobs: { amount: { label: 'Curve', min: 0, max: 1, value: 1, step: 0.01 }, loud: { label: 'Into it', min: 0.1, max: 1, value: 0.9, step: 0.01 } },
+  sound(ctx, out, k) {
+    const sum = new GainNode(ctx, { gain: k.loud });
+    CHORDS.forEach((chord, bar) => {
+      const gain = new GainNode(ctx, { gain: 0 });
+      gain.gain.setValueCurveAtTime(Float32Array.from({ length: 400 }, (_, i) => swell(i / 399 * 2) / 3), bar * 2, 1.999);
+      for (const frequency of chord) bench.play(new OscillatorNode(ctx, { frequency }), bar * 2, 2).connect(gain);
+      gain.connect(sum);
+    });
+    sum.connect(shaper(ctx, k)).connect(out.mix);
+  },
+  draw({ g, W, H, t, k, calm }) {
+    const T = table(k);
+    const wide = W > 720;
+    const pad = wide ? 32 : 20;
+    const side = wide ? Math.min(W * 0.36, H - 150) : Math.min(W * 0.52, H * 0.46);
+    square = { x: pad, y: wide ? 8 : H - side - 8, side };
+    const view = wide ? { x: pad * 2 + side, y: 0, w: W - pad * 2 - side, h: H } : { x: 0, y: 0, w: W, h: H - side - 30 };
+    g.fillStyle = '#080808'; g.fillRect(0, 0, W, H);
+    const second = t % 2;
+    const chord = CHORDS[Math.floor(t / 2) % 4];
+    picture.width = Math.round(Math.min(960, view.w * 1.25)); picture.height = Math.round(picture.width * view.h / view.w);
+    cloth({ uTable: T, uLight: 2.2 + (calm ? 0 : 0.75 * Math.sin(2 * Math.PI * t / 8)) });
+    g.imageSmoothingQuality = 'high'; g.drawImage(picture, view.x, view.y, view.w, view.h);
+
+    const at = (u, v) => [square.x + u * side, square.y + (1 - v) * side];
+    g.strokeStyle = '#3a3936'; g.lineWidth = 1; g.strokeRect(square.x + 0.5, square.y + 0.5, side - 1, side - 1);
+    g.beginPath(); g.moveTo(...at(0, 0)); g.lineTo(...at(1, 1)); g.stroke();
+    const reach = swell(second) * k.loud;
+    g.fillStyle = '#1d1d1a'; g.fillRect(square.x + side * (0.5 - reach / 2), square.y + 1, side * reach, side - 2);
+    g.beginPath(); T.forEach((value, i) => g.lineTo(...at(i / LAST, value)));
+    g.strokeStyle = '#d6fa72'; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke();
+    if (chosen.shown) { const [x, y] = at(chosen.at / LAST, T[chosen.at]); g.fillStyle = '#f2f0e8'; g.fillRect(x - 7, y - 7, 14, 14); }
+
+    const line = wide ? { x: pad, y: square.y + side + 74, w: side, h: 46 } : { x: pad * 2 + side, y: square.y + side / 2, w: W - side - pad * 3, h: side * 0.42 };
+    const into = (s) => reach * chord.reduce((sum, f) => sum + Math.sin(2 * Math.PI * f * s), 0) / 3;
+    for (const [style, width, bend] of [['#7d7b75', 1.5, (x) => x], ['#f2f0e8', 2.5, (x) => 2 * read(T, (x + 1) / 2) - 1]]) {
+      g.beginPath(); for (let x = 0; x <= line.w; x += 1) g.lineTo(line.x + x, line.y - line.h * bend(into(x / line.w * 0.028)));
+      g.strokeStyle = style; g.lineWidth = width; g.stroke();
+    }
+  },
+  async checks(k) {
+    const ctx = new OfflineAudioContext(1, 256, bench.RATE);
+    const steady = new ConstantSourceNode(ctx, { offset: -0.5 }); steady.connect(shaper(ctx, k)).connect(ctx.destination); steady.start();
+    const heard = (await ctx.startRendering()).getChannelData(0)[200];
+    const T = table(k);
+    return [
+      { say: 'Gray 0.25 comes out', got: read(T, 0.25), want: (heard + 1) / 2, near: 1e-4 },
+      { say: 'Sound \u22120.5 comes out', got: heard, want: 2 * read(T, 0.25) - 1, near: 1e-4 },
+      { say: 'Between points, at 0.125', got: read(T, 0.125), want: (T[7] + T[9]) / 2, near: 0.03 },
+    ];
+  },
+});
+
+const canvas = document.querySelector('canvas[tabindex]');
+let last = null;
+/** Takes the pointer's place as a point of the curve, and fills in what it passed over. */
+const sketch = (event) => {
+  const box = canvas.getBoundingClientRect();
+  const [u, v] = [(event.clientX - box.x - square.x) / square.side, 1 - (event.clientY - box.y - square.y) / square.side];
+  if (last === null && (u < -0.05 || u > 1.05 || v < -0.05 || v > 1.05)) return;
+  const point = { i: Math.round(Math.min(1, Math.max(0, u)) * LAST), v: Math.min(1, Math.max(0, v)) };
+  const from = last ?? point;
+  for (let i = Math.min(from.i, point.i); i <= Math.max(from.i, point.i); i += 1) drawn[i] = from.i === point.i ? point.v : from.v + (point.v - from.v) * (i - from.i) / (point.i - from.i);
+  last = point; chosen.shown = false; stage.redraw(); void stage.again();
+};
+canvas.style.touchAction = 'none';
+canvas.addEventListener('pointerdown', (event) => { canvas.setPointerCapture(event.pointerId); last = null; sketch(event); });
+canvas.addEventListener('pointermove', (event) => { if (last) sketch(event); });
+canvas.addEventListener('pointerup', () => { last = null; });
+canvas.addEventListener('blur', () => { chosen.shown = false; stage.redraw(); });
+canvas.addEventListener('keydown', (event) => {
+  const [along, up] = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, 0.05], ArrowDown: [0, -0.05] }[event.key] ?? [];
+  if (along === undefined) return;
+  event.preventDefault(); chosen.shown = true; chosen.at = Math.min(LAST, Math.max(0, chosen.at + along));
+  if (up) { const change = Math.min(1, Math.max(0, drawn[chosen.at] + up)) - drawn[chosen.at]; for (let i = 0; i <= LAST; i += 1) drawn[i] += change * Math.max(0, 1 - Math.abs(i - chosen.at) / 16); void stage.again(); }
+  stage.redraw();
+});
+</script>
