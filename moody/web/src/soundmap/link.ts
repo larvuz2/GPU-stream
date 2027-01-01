@@ -91,6 +91,8 @@ export type HostMessage =
       stems: Record<string, Record<string, number>>;
       /** What happened since the last frame. */
       events: LinkEvent[];
+      /** The mix's spectrum, in the bands of a control track's, where it is heard. */
+      spectrum?: number[];
     }
   | { kind: 'map'; bindings: Record<string, Mapping | null> }
   | { kind: 'set'; values: Record<string, number> }
@@ -221,7 +223,15 @@ export function readHostMessage(data: unknown): HostMessage | null {
         isNumbers(data.channels) &&
         recordOf(isNumbers)(data.stems) &&
         arrayOf(isEvent)(data.events)
-        ? { kind: 'frame', at: data.at, playing: data.playing, channels: data.channels, stems: data.stems, events: data.events }
+        ? {
+            kind: 'frame',
+            at: data.at,
+            playing: data.playing,
+            channels: data.channels,
+            stems: data.stems,
+            events: data.events,
+            ...(arrayOf(isNumber)(data.spectrum) && data.spectrum.length <= MOST ? { spectrum: data.spectrum } : {}),
+          }
         : null;
     case 'map': {
       const given = data.bindings;

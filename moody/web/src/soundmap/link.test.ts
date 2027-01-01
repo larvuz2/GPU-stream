@@ -29,7 +29,7 @@ const same = (one: unknown, other: unknown): boolean => JSON.stringify(one) === 
 const said: HostMessage[] = [
   { kind: 'hello', title: 'Tide', seconds: 12, tempo: { bpm: 90, offset: 0, meter: 4, confidence: 1 }, cues: [{ at: 4, name: 'whale' }], stems: ['Wonder bed'], channels: ['level'] },
   { kind: 'track', track: null },
-  { kind: 'frame', at: 1.5, playing: true, channels: { level: 0.4 }, stems: { 'Wonder bed': { level: 0.2 } }, events: [[null, 'kick', 1.49, 0.8], ['Wonder bed', 'note', 1.5, 1]] },
+  { kind: 'frame', at: 1.5, playing: true, channels: { level: 0.4 }, stems: { 'Wonder bed': { level: 0.2 } }, events: [[null, 'kick', 1.49, 0.8], ['Wonder bed', 'note', 1.5, 1]], spectrum: [0.1, 0.2] },
   { kind: 'map', bindings: { glow: { from: 'level', to: [0, 1] }, size: null } },
   { kind: 'set', values: { glow: 0.5 } },
   { kind: 'bye' },
