@@ -26,7 +26,7 @@ import chainData from './chains.json';
 import { command, object, seconds } from './commands';
 import type { ScoreRoomTool } from './contract';
 import { runSteps, type Step } from './moods';
-import type { Hands, Part } from './part';
+import type { Finished, Hands, Part } from './part';
 import {
   field,
   fitted,
@@ -204,11 +204,14 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'chain.add',
     'Add an effect chain',
-    'Puts an effect chain after the effects a sound has (soundId) or on the master (channel: "master"), in front of its limiter. A master chain for film, television, or social renders the piece, brings it to its loudness, and answers what came out; that takes two renders, so add it last.',
+    'Puts an effect chain after the effects a sound has (soundId) or on the master (channel: "master"), in front of its limiter. A master chain for film, television, or social renders the piece, brings it to its loudness, and answers what came out; that takes two renders or more, so add it last.',
     false,
     object({ id: { type: 'string', description: 'An id from chain.list.' }, channel: { type: 'string', enum: ['master'] }, soundId: { type: 'integer' } }, ['id']),
   ),
 ];
+
+/** How long setting the loudness may take, in milliseconds: a call the studio hands over is given up after 110 s. */
+const CALL_MS = 90_000;
 
 /** The index of the limiter in a chain of effects, and its settings. */
 interface Limiter {
@@ -441,25 +444,43 @@ export class Shelf implements Part {
     };
   }
 
-  /** Brings the finished piece to a loudness with the master's limiter. */
-  private async level(target: number, ceiling: number): Promise<{ loudnessLufs: number | null; truePeakDb: number | null; gainDb: number }> {
+  /**
+   * Brings the finished piece to a loudness with the master's limiter.
+   *
+   * What the gain needs is known after one render. It is rendered again to hear what came out, and
+   * to put right what the limiter held down, only while that fits into a call's time.
+   */
+  private async level(target: number, ceiling: number): Promise<Record<string, unknown>> {
     const limiter = limiterOf(await this.hands.tool('get_channel', { channel: 'master' }));
     if (limiter === null) {
       throw new Error('The master has no limiter to set the loudness with.');
     }
-    const set = (gain: number): Promise<unknown> =>
-      this.hands.tool('update_effect', { channel: 'master', index: limiter.index, params: { autoGain: 0, ceiling, gain: tenths(gain) } });
+    const began = performance.now();
     let gain = limiter.gain;
-    await set(gain);
-    await this.hands.refresh();
-    let heard = await this.hands.finished(null);
-    for (let pass = 0; pass < 2 && heard.loudnessLufs !== null && Math.abs(target - heard.loudnessLufs) > 0.3; pass += 1) {
-      gain = Math.min(24, Math.max(-12, gain + target - heard.loudnessLufs));
-      await set(gain);
+    let longest = 0;
+    const heard = async (): Promise<Finished> => {
+      const from = performance.now();
+      await this.hands.tool('update_effect', { channel: 'master', index: limiter.index, params: { autoGain: 0, ceiling, gain } });
       await this.hands.refresh();
-      heard = await this.hands.finished(null);
+      const finished = await this.hands.finished(null);
+      longest = Math.max(longest, performance.now() - from);
+      return finished;
+    };
+    let last = await heard();
+    let sure = true;
+    for (let pass = 0; pass < 2 && last.loudnessLufs !== null && Math.abs(target - last.loudnessLufs) > 0.3; pass += 1) {
+      gain = tenths(Math.min(24, Math.max(-12, gain + target - last.loudnessLufs)));
+      if (performance.now() - began + longest > CALL_MS) {
+        await this.hands.tool('update_effect', { channel: 'master', index: limiter.index, params: { gain } });
+        await this.hands.refresh();
+        sure = false;
+        break;
+      }
+      last = await heard();
     }
-    return { loudnessLufs: heard.loudnessLufs, truePeakDb: heard.truePeakDb, gainDb: tenths(gain) };
+    return sure
+      ? { loudnessLufs: last.loudnessLufs, truePeakDb: last.truePeakDb, gainDb: gain }
+      : { gainDb: gain, note: `Set for ${target} LUFS, but not rendered again, since this piece takes long to render: score.render says what came out.` };
   }
 
   private async chain(params: Record<string, unknown>): Promise<unknown> {
@@ -481,6 +502,6 @@ export class Shelf implements Part {
     }
     await this.hands.refresh();
     const level = chain.lufs === null ? null : await this.level(chain.lufs, chain.truePeak ?? -1);
-    return { id: chain.id, ...where, effects: chain.effects.map((effect) => effect.deviceId), ...(level ?? {}) };
+    return { id: chain.id, ...where, effects: chain.effects.map((effect) => effect.deviceId), ...level };
   }
 }
