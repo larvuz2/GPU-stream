@@ -1,0 +1,426 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The mapping: one small object that says which part of the sound moves something, and how far.
+ *
+ * ```js
+ * { from: 'drums.level', low: 0.4, high: 0.9, attack: 0.02, release: 0.18, curve: 'smooth', to: [1, 1.3] }
+ * ```
+ *
+ * The same object is read here, by the machine's command, and by the Score Room, and the value at a
+ * second depends on that second alone: frame 300 is the same played, sought, or rendered first.
+ * The steps, in order, for a moment `t`:
+ *
+ * 1. **The source**, `x(t)`.
+ *    - A channel (`level`, `bass`, `drums.rms`): read on a straight line between control frames.
+ *    - An event (`kick`, `drums.snare`): every hit `h` of strength `s` at or before `t` counts as
+ *      `s * d / attack` for its first `attack` seconds (`d = t - h`) and `s * exp(-(d - attack) / release)`
+ *      from there; `x` is the largest of them, so a soft hit never cuts a loud one short. The two
+ *      default to 0 and 0.25, and step 3 is left out.
+ *    - `cue:name`: 0 before the first cue of that name and 1 after it, or `1 - exp(-d / attack)`.
+ *    - `beat` and `bar`: how far into the beat or the bar, `frac(b / every + phase)`, `b` being the
+ *      beat number and a bar `meter` beats. `lfo`: `0.5 + 0.5 sin(2 pi (b / every + phase))`, `every`
+ *      being 4 beats where left out. In a piece with no pulse, `beat` and `bar` are 0 and `lfo`
+ *      counts seconds in place of beats.
+ *    - `time`: the seconds themselves.
+ * 2. **The range**: `u = (x - low) / (high - low)`, held inside 0 to 1. `low` above `high` turns it over.
+ * 3. **The lag**, where `attack` or `release` is given: `y = a y + (1 - a) u` at each control frame,
+ *    `a = exp(-dt / tau)`, `tau` being `attack` where `u` is above `y` and `release` where it is not,
+ *    from `y = u` at frame 0; read on a straight line between frames. Each mapping is run over the
+ *    whole track once, and kept. 63 percent of a step is there after one `tau`, 90 after 2.3.
+ * 4. **The curve**: `linear`; `smooth`, `u u (3 - 2 u)`; `ease-in`, `u^2`; `ease-out`, `1 - (1 - u)^2`;
+ *    `pow:n`, `u^n`; `db`, `10^(3 (u - 1))` and 0 at 0, a straight line in decibels; `steps:n`, `n`
+ *    levels from 0 to 1, `min(n - 1, floor(n u)) / (n - 1)`.
+ * 5. **The output**: `to[0] + (to[1] - to[0]) c`, and by `blend` that value (`set`), or the base with
+ *    it added (`add`) or multiplied by it (`multiply`).
+ *
+ * With sound heard as it comes (`ear.ts`) there is no track to run over, so the same lag steps from
+ * one drawn frame to the next by the time between them; {@link Mapper} does either.
+ * @module
+ */
+import { isNumber, isRecord, isString } from '../lib/narrow';
+import { clamp01, countUntil, readLinear, type Control, type Hit } from './control';
+
+/** How a mapped value meets the value already there. */
+export type Blend = 'set' | 'add' | 'multiply';
+
+/** Which part of the sound moves something, and how far. */
+export interface Mapping {
+  /** The source: a channel or an event, `beat`, `bar`, `lfo`, `cue:name`, or `time`. */
+  readonly from: string;
+  /** Beats in a cycle of `beat` and `lfo`, bars in one of `bar`. */
+  readonly every?: number;
+  /** How far into its cycle it starts, in cycles. */
+  readonly phase?: number;
+  /** The source's value read as 0; 0 where left out. */
+  readonly low?: number;
+  /** The source's value read as 1; 1 where left out. */
+  readonly high?: number;
+  /** The seconds it rises by. */
+  readonly attack?: number;
+  /** The seconds it falls by. */
+  readonly release?: number;
+  /** `linear`, `smooth`, `ease-in`, `ease-out`, `pow:n`, `db`, or `steps:n`. */
+  readonly curve?: string;
+  /** What 0 and 1 come out as; `[0, 1]` where left out. */
+  readonly to?: readonly [number, number];
+  readonly blend?: Blend;
+}
+
+/** What a mapping reads from: a decoded track, or a sound as it is heard. */
+export interface Reader {
+  /** The second of the control frame `index` is `index / rate`, or `null` where the sound is not known ahead. */
+  readonly rate: number | null;
+  /** How many control frames there are. */
+  readonly count: number;
+  /** Beats in a bar. */
+  readonly meter: number;
+  /** A channel's value at a second, or `null` where there is no such channel. */
+  channel(address: string, second: number): number | null;
+  /** An event's hits, or `null` where there is no such event. */
+  hits(address: string): readonly Hit[] | null;
+  /** The beat number at a second, or `null` without a pulse. */
+  beat(second: number): number | null;
+  /** The second of a cue, or `null` where there is none of that name. */
+  cue(name: string): number | null;
+}
+
+/** How long an event rings where its mapping does not say, in seconds. */
+export const EVENT_RELEASE = 0.25;
+/** The beats in a cycle of `lfo` where its mapping does not say. */
+const LFO_BEATS = 4;
+
+/** The curves that take no number. */
+const CURVES: Readonly<Record<string, (u: number) => number>> = {
+  linear: (u) => u,
+  smooth: (u) => u * u * (3 - 2 * u),
+  'ease-in': (u) => u * u,
+  'ease-out': (u) => 1 - (1 - u) * (1 - u),
+  db: (u) => (u <= 0 ? 0 : 10 ** (3 * (u - 1))),
+};
+
+/**
+ * Finds a curve by its name.
+ *
+ * @param name The name, with its number after a colon where it takes one.
+ * @returns The curve over 0 to 1.
+ * @throws {Error} Where there is none of that name.
+ */
+export function curveOf(name: string): (u: number) => number {
+  const [kind = '', given] = name.split(':');
+  const plain = CURVES[kind];
+  const amount = Number(given);
+  if (plain !== undefined && given === undefined) {
+    return plain;
+  }
+  if (kind === 'pow' && amount > 0) {
+    return (u) => u ** amount;
+  }
+  if (kind === 'steps' && amount >= 2) {
+    const steps = Math.floor(amount);
+    return (u) => Math.min(steps - 1, Math.floor(u * steps)) / (steps - 1);
+  }
+  throw new Error(`There is no curve ${name}: it is ${Object.keys(CURVES).join(', ')}, pow:2, or steps:4.`);
+}
+
+/**
+ * Checks that a value is a mapping.
+ *
+ * @param value What was given: a mapping, or a source's name alone.
+ * @returns The mapping.
+ * @throws {Error} Saying which field is wrong.
+ */
+export function readMapping(value: unknown): Mapping {
+  const given = isString(value) ? { from: value } : value;
+  if (!isRecord(given) || !isString(given.from) || given.from === '') {
+    throw new Error('A mapping has no from: name a channel, an event, beat, bar, lfo, cue:<name>, or time.');
+  }
+  const numbers: Partial<Record<'every' | 'phase' | 'low' | 'high' | 'attack' | 'release', number>> = {};
+  for (const key of ['every', 'phase', 'low', 'high', 'attack', 'release'] as const) {
+    const field = given[key];
+    if (field === undefined || field === null) {
+      continue;
+    }
+    if (!isNumber(field) || (key === 'every' && field <= 0) || ((key === 'attack' || key === 'release') && field < 0)) {
+      throw new Error(`The mapping of ${given.from} has a ${key} that is not a number it can use.`);
+    }
+    numbers[key] = field;
+  }
+  const curve = given.curve ?? undefined;
+  if (curve !== undefined && !isString(curve)) {
+    throw new Error(`The mapping of ${given.from} has a curve that is not a name.`);
+  }
+  if (curve !== undefined) {
+    curveOf(curve);
+  }
+  const to: readonly unknown[] | undefined = Array.isArray(given.to) ? given.to : undefined;
+  const least = to?.[0];
+  const most = to?.[1];
+  if (given.to !== undefined && (to?.length !== 2 || !isNumber(least) || !isNumber(most))) {
+    throw new Error(`The mapping of ${given.from} has a to that is not two numbers.`);
+  }
+  const blend = given.blend ?? undefined;
+  if (blend !== undefined && blend !== 'set' && blend !== 'add' && blend !== 'multiply') {
+    throw new Error(`The mapping of ${given.from} has a blend that is not set, add, or multiply.`);
+  }
+  return {
+    from: given.from,
+    ...numbers,
+    ...(curve === undefined ? {} : { curve }),
+    ...(isNumber(least) && isNumber(most) ? { to: [least, most] as const } : {}),
+    ...(blend === undefined ? {} : { blend }),
+  };
+}
+
+/**
+ * The fraction of a number above its floor, which is not below 0 for a number that is.
+ *
+ * @param value The number.
+ * @returns From 0 up to 1.
+ */
+function fraction(value: number): number {
+  return value - Math.floor(value);
+}
+
+/**
+ * The height of an event's envelope.
+ *
+ * @param hits The hits, in order.
+ * @param second The moment.
+ * @param attack The seconds each rises by.
+ * @param release The seconds each falls by.
+ * @returns The largest of what the hits leave.
+ */
+export function ring(hits: readonly Hit[], second: number, attack: number, release: number): number {
+  let most = 0;
+  for (let index = countUntil(hits.length, (at) => hits[at]?.[0] ?? 0, second) - 1; index >= 0; index -= 1) {
+    const [at, strength] = hits[index] ?? [0, 0];
+    const since = second - at;
+    const left = release > 0 ? Math.exp(-Math.max(0, since - attack) / release) : Number(since <= attack);
+    // No hit is stronger than 1, so once that leaves less than what was found, no earlier one counts.
+    if (left <= most || left < 1e-5) {
+      break;
+    }
+    most = Math.max(most, strength * (since < attack ? since / attack : left));
+  }
+  return most;
+}
+
+/**
+ * Reads a mapping's source, and whether a lag still applies to it.
+ *
+ * @param reader The sound.
+ * @param mapping The mapping.
+ * @param second The moment.
+ * @returns The value and whether it already has its own rise and fall; `null` where the sound has no
+ *   such source.
+ */
+function sourceAt(reader: Reader, mapping: Mapping, second: number): { readonly value: number; readonly shaped: boolean } | null {
+  const { from, every, phase = 0 } = mapping;
+  const plain = (value: number): { value: number; shaped: boolean } => ({ value, shaped: false });
+  if (from.startsWith('cue:')) {
+    const at = reader.cue(from.slice(4));
+    const attack = mapping.attack ?? 0;
+    return at === null ? null : { value: second < at ? 0 : attack > 0 ? 1 - Math.exp(-(second - at) / attack) : 1, shaped: true };
+  }
+  switch (from) {
+    case 'time':
+      return plain(second);
+    case 'beat':
+    case 'bar': {
+      const beat = reader.beat(second);
+      return plain(beat === null ? 0 : fraction(beat / ((every ?? 1) * (from === 'bar' ? reader.meter : 1)) + phase));
+    }
+    case 'lfo':
+      return plain(0.5 + 0.5 * Math.sin(2 * Math.PI * ((reader.beat(second) ?? second) / (every ?? LFO_BEATS) + phase)));
+    default: {
+      const channel = reader.channel(from, second);
+      if (channel !== null) {
+        return plain(channel);
+      }
+      const hits = reader.hits(from);
+      return hits === null ? null : { value: ring(hits, second, mapping.attack ?? 0, mapping.release ?? EVENT_RELEASE), shaped: true };
+    }
+  }
+}
+
+/**
+ * How much of the last value stays after a step of the lag.
+ *
+ * @param gap The step, in seconds.
+ * @param tau The time constant, in seconds.
+ * @returns `exp(-gap / tau)`, and 0 for no time constant.
+ */
+export function stay(gap: number, tau: number): number {
+  return tau > 0 ? Math.exp(-gap / tau) : 0;
+}
+
+/** Where a mapping's lag stands while the sound is heard as it comes. */
+interface Running {
+  second: number;
+  value: number;
+}
+
+/** Evaluates mappings of one sound, keeping what each needs between moments. */
+export class Mapper {
+  private readonly reader: Reader;
+  private readonly lagged = new Map<string, Float64Array>();
+  private readonly running = new Map<string, Running>();
+  private readonly curves = new Map<string, (u: number) => number>();
+
+  /**
+   * Makes a mapper.
+   *
+   * @param reader The sound.
+   */
+  constructor(reader: Reader) {
+    this.reader = reader;
+  }
+
+  /**
+   * Whether the sound has what a mapping reads.
+   *
+   * @param mapping The mapping.
+   * @returns Whether its source is there; without it, the mapping reads 0.
+   */
+  knows(mapping: Mapping): boolean {
+    return sourceAt(this.reader, mapping, 0) !== null;
+  }
+
+  /**
+   * Evaluates a mapping.
+   *
+   * @param mapping The mapping.
+   * @param second The moment.
+   * @param base The value already there, which `add` and `multiply` start from.
+   * @returns The value.
+   */
+  value(mapping: Mapping, second: number, base = 0): number {
+    const name = mapping.curve ?? 'linear';
+    const curve = this.curves.get(name) ?? curveOf(name);
+    this.curves.set(name, curve);
+    const [least, most] = mapping.to ?? [0, 1];
+    const out = least + (most - least) * curve(this.drive(mapping, second));
+    return mapping.blend === 'add' ? base + out : mapping.blend === 'multiply' ? base * out : out;
+  }
+
+  /**
+   * How far a mapping is driven, before its curve: steps 1 to 3.
+   *
+   * @param mapping The mapping.
+   * @param second The moment.
+   * @returns From 0 to 1.
+   */
+  private drive(mapping: Mapping, second: number): number {
+    const lags = (mapping.attack ?? 0) > 0 || (mapping.release ?? 0) > 0;
+    if (!lags || sourceAt(this.reader, mapping, second)?.shaped === true) {
+      return this.ranged(mapping, second);
+    }
+    const key = `${mapping.from}|${mapping.every ?? ''}|${mapping.phase ?? ''}|${mapping.low ?? ''}|${mapping.high ?? ''}|${mapping.attack ?? ''}|${mapping.release ?? ''}`;
+    return this.reader.rate === null ? this.step(key, mapping, second) : readLinear(this.run(key, mapping, this.reader.rate), second * this.reader.rate);
+  }
+
+  /**
+   * Reads the source on the mapping's range.
+   *
+   * @param mapping The mapping.
+   * @param second The moment.
+   * @returns From 0 to 1.
+   */
+  private ranged(mapping: Mapping, second: number): number {
+    const { low = 0, high = 1 } = mapping;
+    const value = sourceAt(this.reader, mapping, second)?.value ?? 0;
+    return high === low ? Number(value >= high) : clamp01((value - low) / (high - low));
+  }
+
+  /**
+   * Runs the lag over the whole track, once.
+   *
+   * @param key What the run depends on.
+   * @param mapping The mapping.
+   * @param rate Control frames a second.
+   * @returns The lagged value at each control frame.
+   */
+  private run(key: string, mapping: Mapping, rate: number): Float64Array {
+    const held = this.lagged.get(key);
+    if (held !== undefined) {
+      return held;
+    }
+    const rise = stay(1 / rate, mapping.attack ?? 0);
+    const fall = stay(1 / rate, mapping.release ?? 0);
+    const values = new Float64Array(this.reader.count);
+    let value = this.ranged(mapping, 0);
+    for (let index = 0; index < values.length; index += 1) {
+      const wanted = this.ranged(mapping, index / rate);
+      const left = wanted > value ? rise : fall;
+      value = left * value + (1 - left) * wanted;
+      values[index] = value;
+    }
+    this.lagged.set(key, values);
+    return values;
+  }
+
+  /**
+   * Steps the lag from the last moment asked about to this one. A moment before it, or over a second
+   * after it, starts the lag again from where the source stands.
+   *
+   * @param key What the lag depends on.
+   * @param mapping The mapping.
+   * @param second The moment.
+   * @returns The lagged value.
+   */
+  private step(key: string, mapping: Mapping, second: number): number {
+    const wanted = this.ranged(mapping, second);
+    const last = this.running.get(key);
+    const gap = second - (last?.second ?? -Infinity);
+    if (last === undefined || gap < 0 || gap > 1) {
+      this.running.set(key, { second, value: wanted });
+      return wanted;
+    }
+    const left = gap === 0 ? 1 : stay(gap, (wanted > last.value ? mapping.attack : mapping.release) ?? 0);
+    last.value = left * last.value + (1 - left) * wanted;
+    last.second = second;
+    return last.value;
+  }
+}
+
+/**
+ * Reads a decoded track as a mapping's sound.
+ *
+ * @param control The track.
+ * @returns The reader.
+ */
+export function readerOf(control: Control): Reader {
+  const { track } = control;
+  return {
+    rate: track.rate,
+    count: Math.floor(track.seconds * track.rate) + 1,
+    meter: track.tempo?.meter ?? 4,
+    channel: (address, second) => (control.frames(address) === null ? null : control.at(address, second)),
+    hits: (address) => control.hits(address),
+    beat: (second) => control.beat(second),
+    cue: (name) => track.cues.find((cue) => cue.name === name)?.at ?? null,
+  };
+}
+
+/** The mapper of each track {@link evaluate} was asked about. */
+const mappers = new WeakMap<Control, Mapper>();
+
+/**
+ * Evaluates a mapping on a track.
+ *
+ * @param control The track.
+ * @param mapping The mapping.
+ * @param second The moment.
+ * @param base The value already there.
+ * @returns The value, the same whatever was asked before.
+ */
+export function evaluate(control: Control, mapping: Mapping, second: number, base = 0): number {
+  const mapper = mappers.get(control) ?? new Mapper(readerOf(control));
+  mappers.set(control, mapper);
+  return mapper.value(mapping, second, base);
+}
