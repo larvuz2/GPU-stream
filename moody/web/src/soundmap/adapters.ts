@@ -281,16 +281,20 @@ export function followLottie(
   });
 }
 
-/** How far a running video may be from where it should stand before it is sought, in seconds. */
+/** How far a running video may be from where it should stand before it is sought, in seconds; nearer, its speed makes up for it. */
 const VIDEO_DRIFT_SEC = 0.12;
+/** How far into a frame a video is sought, in seconds: files round a frame's time to a millisecond, and its very edge may show the one before. */
+const INTO_FRAME_SEC = 0.001;
 /** The longest a render waits for one sought frame, in milliseconds. */
 const SEEK_WAIT_MS = 5000;
 
 /**
  * Holds a muted video to the sound.
  *
- * While the sound plays, the video plays by itself and is moved only where it has drifted. Otherwise
- * it is sought to the very moment, and {@link Scene.settled} waits until its picture is there.
+ * While the sound plays, the video plays by itself at the speed `place` moves at, a little faster or
+ * slower where it is off, and is sought only where it is far off. Otherwise, and where `place` stands
+ * or runs backward, it is sought to the very moment, and {@link Scene.settled} waits until its
+ * picture is there.
  *
  * @param scene The scene.
  * @param video The video.
@@ -300,13 +304,15 @@ const SEEK_WAIT_MS = 5000;
 export function followVideo(scene: Scene, video: HTMLVideoElement, place: (second: number) => number = (second) => second): () => void {
   video.muted = true;
   const stop = scene.onFrame((second) => {
-    const wanted = Math.min(Number.isFinite(video.duration) ? video.duration : Infinity, Math.max(0, place(second)));
-    const off = Math.abs(video.currentTime - wanted);
-    if (scene.playing && !scene.still) {
+    const wanted = Math.min(Number.isFinite(video.duration) ? video.duration : Infinity, Math.max(0, place(second)) + INTO_FRAME_SEC);
+    const late = wanted - video.currentTime;
+    const speed = (place(second + 0.1) - place(second)) * 10;
+    if (scene.playing && !scene.still && speed >= 0.1 && speed <= 8) {
+      video.playbackRate = speed * (1 + Math.min(0.05, Math.max(-0.05, late)));
       if (video.paused) {
         void video.play().catch(() => undefined);
       }
-      if (off > VIDEO_DRIFT_SEC && !video.seeking) {
+      if (Math.abs(late) > VIDEO_DRIFT_SEC && !video.seeking) {
         video.currentTime = wanted;
       }
       return;
@@ -314,7 +320,7 @@ export function followVideo(scene: Scene, video: HTMLVideoElement, place: (secon
     if (!video.paused) {
       video.pause();
     }
-    if (off > 1e-4) {
+    if (Math.abs(late) > 1e-4) {
       const sought = new Promise<void>((resolve) => {
         video.addEventListener('seeked', () => {
           resolve();
