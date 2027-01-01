@@ -1,0 +1,13 @@
+[settings.tone]
+says = "darker to brighter"
+moves = { "*.cut" = 1.0, "air.gain" = 4, "front.gain" = 2 }
+[settings.weight]
+says = "how much there is under 90 Hz"
+moves = { "sub.gain" = 7 }
+[families.braam]
+name="x"
+line="x"
+words=["x"]
+picture=[]
+lufs=-13
+bus=["squeeze -8 2 attack=30 release=250", "drive 2"]

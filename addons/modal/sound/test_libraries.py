@@ -24,6 +24,7 @@ import numpy as np
 
 from moody_sound import cli, media, score
 from moody_sound.cli import Wrong
+from moody_sound.commands import play
 from moody_sound.libraries import catalog, grain, index, measure, moves, notes, places, prepare, presets, render, stretch
 
 HERE = Path(__file__).resolve().parent
@@ -210,6 +211,8 @@ def test_sfizzs_state_names_the_file_by_its_whole_path(tmp_path: Path, monkeypat
     (tmp_path / "mine.sfz").write_text("<region> sample=*sine")
     class_id, state, _ = presets.parts(presets.of_file(Path("mine.sfz")))
     assert class_id == presets.SFIZZ and str((tmp_path / "mine.sfz").resolve()).encode() in state
+    plugin, text = presets.soundcraft(presets.of_file(Path("mine.sfz")))
+    assert plugin == "clap:tools.sfz.sfizz" and base64.b64decode(text) == state, "SoundCraft plays the CLAP plug-in, whose state has nothing around it"
 
 
 # Measures
@@ -375,3 +378,11 @@ def test_libraries_are_told_apart_in_words_and_an_unknown_one_is_refused(ask) ->
 def test_a_builder_says_how_many_programs_run_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MOODY_SOUND_JOBS", "7")
     assert places.jobs() == 7
+
+
+def test_no_note_for_soundcraft_starts_with_the_bounce() -> None:
+    down, up = bytes([0x90, 60, 80]), bytes([0x80, 60, 0])
+    part = notes.Played([(down, 0.0), (up, 1.0), (down, 1.0), (up, 2.0)], 2.0)
+    asked = [line["params"] for line in play._requests("Distant", presets.preset(presets.SURGE, b"state"), part, 60)]
+    rows = [row["params"] for row in asked if row["command"] == "midi.note_add"]
+    assert [(row["start_ticks"], row["length_ticks"]) for row in rows] == [(10, 950), (960, 960)]

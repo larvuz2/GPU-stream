@@ -44,6 +44,8 @@ if TYPE_CHECKING:
 ABOUT = "play notes, a score's track, or a MIDI file with any instrument, its parameters moving"
 TICKS = 960
 """SoundCraft's ticks in a quarter note."""
+FIRST = 0.01
+"""The earliest a note starts in SoundCraft, in seconds: Surge XT takes its state in with the first block and drops a note in it."""
 
 
 def register(parser: argparse.ArgumentParser) -> None:
@@ -111,7 +113,7 @@ def _requests(name: str, state: bytes, part: Played, tempo: float) -> list[dict[
             down[message[1]] = (at, message[2])
         elif message[1] in down:
             start, strength = down.pop(message[1])
-            ticks = [round(second * tempo / 60 * TICKS) for second in (start, at - start)]
+            ticks = [round(second * tempo / 60 * TICKS) for second in (max(start, FIRST), at - max(start, FIRST))]
             found.append(("midi.note_add", {"clip": "CLIP", "pitch": message[1], "start_ticks": ticks[0], "length_ticks": max(1, ticks[1]), "velocity": strength}))
     asked = [
         ("track.new", {"kind": "instrument", "format": "stereo", "name": name, "instrument": plugin}),

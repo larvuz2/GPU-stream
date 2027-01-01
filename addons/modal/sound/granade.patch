@@ -1,0 +1,88 @@
+Each Granade has its state in the memory its host gives it, in place of one for the whole program, whose second
+instance reads none and ends the program. The library stays open with them, since the state points into it.
+
+Granade is MIT licensed (addons/modal/sound/build.sh keeps its license beside the plug-in), and so is this change.
+
+diff --git a/src/PluginProcessor.cpp b/src/PluginProcessor.cpp
+index 91ed18a..d4b3095 100644
+--- a/src/PluginProcessor.cpp
++++ b/src/PluginProcessor.cpp
+@@ -487,7 +487,6 @@ releaseResources()
+       gsArenaDiscard(loggerArena);
+       loggerArena = 0;
+ #endif
+-      libPlugin.close();
+       resourcesReleased = true;
+     }
+ }
+diff --git a/src/common.h b/src/common.h
+index 327073c..b48660a 100644
+--- a/src/common.h
++++ b/src/common.h
+@@ -56,6 +56,7 @@ struct PluginMemory
+   u32 selectedInputDeviceIndex;
+   
+   PlatformAPI platformAPI;
++  struct PluginState *state;
+ 
+ #if BUILD_LOGGING
+   PluginLogger *logger;
+diff --git a/src/plugin.cpp b/src/plugin.cpp
+index 037236c..0256e5c 100644
+--- a/src/plugin.cpp
++++ b/src/plugin.cpp
+@@ -155,13 +155,11 @@ printButtonState(ButtonState button, char *name)
+ 		  isDown(button) ? "down" : "up");
+ }
+ 
+-static PluginState *globalPluginState = 0;
+-
+ EXPORT_FUNCTION PluginState*
+ gsInitializePluginState(PluginMemory *memoryBlock)
+ {
+-  PluginState *pluginState = 0;
+-  if(!globalPluginState)
++  PluginState *pluginState = memoryBlock->state;
++  if(!pluginState)
+     {
+       //globalPlatform = memoryBlock->platformAPI;
+ #if !defined(HOST_LAYER)
+@@ -354,7 +352,7 @@ gsInitializePluginState(PluginMemory *memoryBlock)
+ #endif
+ 
+       pluginState->initialized = true;
+-      globalPluginState = pluginState;
++      memoryBlock->state = pluginState;
+     }  
+   return(pluginState);
+ }
+@@ -363,7 +361,7 @@ EXPORT_FUNCTION void
+ gsRenderNewFrame(PluginMemory *memory, PluginInput *input, RenderCommands *renderCommands) 
+ { 
+   gsInitializePluginState(memory);
+-  if(globalPluginState)
++  if(memory->state)
+     {
+       // NOTE: DEBUG
+ #if OS_WASM && BUILD_LOGGING
+@@ -374,7 +372,7 @@ gsRenderNewFrame(PluginMemory *memory, PluginInput *input, RenderCommands *rende
+       }
+ #endif
+ 
+-      PluginState *pluginState = globalPluginState;
++      PluginState *pluginState = memory->state;
+       TemporaryMemory scratch = arenaGetScratch(0, 0);
+ 
+ #if 0
+@@ -1621,9 +1619,9 @@ gsAudioProcess(PluginMemory *memory, PluginAudioBuffer *audioBuffer)
+ {
+   UNUSED(memory);
+ 
+-  if(globalPluginState)
++  if(memory->state)
+     {
+-      PluginState *pluginState = globalPluginState;
++      PluginState *pluginState = memory->state;
+       if(pluginState->initialized)
+ 	{
+ 	  TemporaryMemory scratch = arenaGetScratch(0, 0);

@@ -1,0 +1,69 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# The rooms of `spaces.py`: what is done to the sound on its way in (`pre`), the reverb and its settings, what is done to
+# what comes back (`post`), and the decibels (`trim`) that make the return of a steady noise as loud as what was sent.
+
+[room]
+line = "A wooden room, its walls a few meters off: a sound that is close and real."
+plugin = "Dragonfly Hall Reverb"
+pre = ["high 110 order=2"]
+post = ["low 9000 order=2"]
+trim = -2.4
+set = { "Early Level" = 60, "Late Level" = 45, "Size" = 12, "Width" = 110, "Predelay" = 4, "Diffuse" = 96, "Low Cut" = 60, "Low Cross" = 400, "Low Mult" = 0.8, "High Cut" = 9000, "High Cross" = 4000, "High Mult" = 0.6, "Spin" = 3, "Wander" = 40, "Decay" = 0.7, "Early Send" = 30, "Modulation" = 70 }
+
+[stage]
+line = "A scoring stage: its first walls are heard, then two seconds of warm air. What an orchestra is recorded in."
+plugin = "Dragonfly Hall Reverb"
+pre = ["high 120 order=2"]
+post = ["bell 350 -2 q=0.8"]
+trim = -1.5
+set = { "Early Level" = 45, "Late Level" = 45, "Size" = 30, "Width" = 120, "Predelay" = 16, "Diffuse" = 96, "Low Cut" = 60, "Low Cross" = 450, "Low Mult" = 1.0, "High Cut" = 10000, "High Cross" = 4500, "High Mult" = 0.55, "Spin" = 2.6, "Wander" = 34, "Decay" = 2.2, "Early Send" = 25, "Modulation" = 60 }
+
+[hall]
+line = "A large hall, four seconds: the size of a trailer."
+plugin = "Dragonfly Hall Reverb"
+pre = ["high 140 order=2"]
+post = ["bell 320 -2.5 q=0.7"]
+trim = -1.7
+set = { "Early Level" = 30, "Late Level" = 50, "Size" = 44, "Width" = 125, "Predelay" = 28, "Diffuse" = 96, "Low Cut" = 70, "Low Cross" = 450, "Low Mult" = 1.0, "High Cut" = 9500, "High Cross" = 4000, "High Mult" = 0.5, "Spin" = 2.6, "Wander" = 34, "Decay" = 4.0, "Early Send" = 25, "Modulation" = 60 }
+
+[cathedral]
+line = "Stone and height, eight seconds, its front far away."
+plugin = "Dragonfly Hall Reverb"
+pre = ["high 170 order=2"]
+post = ["bell 300 -3 q=0.7"]
+trim = -2.4
+set = { "Early Level" = 18, "Late Level" = 55, "Size" = 60, "Width" = 115, "Predelay" = 48, "Diffuse" = 92, "Low Cut" = 90, "Low Cross" = 400, "Low Mult" = 0.9, "High Cut" = 8000, "High Cross" = 3500, "High Mult" = 0.5, "Spin" = 2.6, "Wander" = 34, "Decay" = 8.0, "Early Send" = 20, "Modulation" = 60 }
+
+[plate]
+line = "A bright, dense plate without walls: a sheen on brass, drums, and glass."
+plugin = "plate"
+pre = ["high 250 order=2"]
+post = ["double 6 mix=0.5 delay=0.011"]
+trim = 1.4
+set = { "Predelay" = 8, "Decay" = 2.4, "Low Cut" = 200, "High Cut" = 13000 }
+
+[canyon]
+line = "Far walls that answer late and dark: a shot across a valley."
+plugin = "Dragonfly Hall Reverb"
+pre = ["high 120 order=2", "low 3500 order=2", "echo 0.31 again=0.45 dark=1800 level=-3"]
+post = ["width 1.1 over=250"]
+trim = -3.2
+set = { "Early Level" = 10, "Late Level" = 55, "Size" = 60, "Width" = 115, "Predelay" = 95, "Diffuse" = 80, "Low Cut" = 80, "Low Cross" = 450, "Low Mult" = 1.0, "High Cut" = 6000, "High Cross" = 2500, "High Mult" = 0.45, "Spin" = 2.6, "Wander" = 34, "Decay" = 5.0, "Early Send" = 20, "Modulation" = 60 }
+
+[tunnel]
+line = "Concrete close by and long: hard, hollow, and metallic."
+plugin = "Dragonfly Hall Reverb"
+pre = ["high 160 order=2", "bell 620 4 q=1.6"]
+post = ["bell 2600 2 q=0.8"]
+trim = -7.4
+set = { "Early Level" = 70, "Late Level" = 40, "Size" = 16, "Width" = 100, "Predelay" = 6, "Diffuse" = 55, "Low Cut" = 60, "Low Cross" = 500, "Low Mult" = 0.8, "High Cut" = 7500, "High Cross" = 3200, "High Mult" = 0.6, "Spin" = 3, "Wander" = 40, "Decay" = 2.8, "Early Send" = 60, "Modulation" = 70 }
+
+[halo]
+line = "A tail an octave up, made of the sound's own grains: light over it."
+plugin = "Dragonfly Hall Reverb"
+pre = ["high 300 order=2", "grain size=0.22 density=34 spray=0.06 pitch=12 spread=0.9", "low 7000 order=2"]
+post = ["width 1.1 over=300"]
+trim = -2.2
+set = { "Early Level" = 5, "Late Level" = 60, "Size" = 56, "Width" = 115, "Predelay" = 40, "Diffuse" = 95, "Low Cut" = 150, "Low Cross" = 500, "Low Mult" = 0.6, "High Cut" = 9000, "High Cross" = 5000, "High Mult" = 0.6, "Spin" = 2.6, "Wander" = 34, "Decay" = 7.0, "Early Send" = 10, "Modulation" = 60 }

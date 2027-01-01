@@ -1049,7 +1049,7 @@ def with_plugins(image: modal.Image) -> modal.Image:
     install = f"sh {shared}/install.sh"
     made = "/var/tmp/moody-sound"
     build = f"sh {shared}/build.sh"
-    for name in ("build.sh", "build.lock"):
+    for name in ("build.sh", "build.lock", "granade.patch"):
         image = image.add_local_file(HERE / "sound" / name, f"{shared}/{name}", copy=True)
     image = with_sound_libraries(
         image.dockerfile_commands(

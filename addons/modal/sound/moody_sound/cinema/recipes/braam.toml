@@ -1,0 +1,18 @@
+[braam-test]
+name="t"
+line="l"
+when="w"
+instead=""
+mood=["huge"]
+words=["a"]
+see=""
+root="D"
+seconds=6
+lands="attack"
+at=0
+settings={tone=true, weight=true}
+layers=[
+ {as="body", play="trombone", notes="D2,A2 3.5 ff", loose=true, fx=["drive 9","low 0:900 0.5:5000 4:700"], space="stage -6, hall -10"},
+ {as="body-tuba", play="tuba", notes="D1 3.5 ff", loose=true, gain=-2, fx=["drive 12"], space="stage -8"},
+ {as="sub", tone="0:42 0.15:36.7 4:36.7", level="0:-60 0.03:0 3:-6 5:-60", gain=-2},
+]

@@ -29,7 +29,8 @@
 #   cannot use, are left out always.
 # - `plugins`: Cardinal, sfizz, OB-Xf, Dexed, and CHOW Tape Model, the VST3
 #   plug-ins of each release. `full` adds Cardinal's effect, which shares its
-#   resources with the synthesizer.
+#   resources with the synthesizer, and has sfizz as its CLAP plug-in instead:
+#   SoundCraft hosts both kinds, and its VST3 one stays silent there.
 # - `python`: the Cut Room's NumPy and Pedalboard in an environment of its own
 #   in `BUILD`, by the hashes of PYTHON_LOCK, for a machine without the Cut
 #   Room. The steps after it use that one where it is there.
@@ -49,7 +50,7 @@
 #   plug-ins, it fails unless each finds every library it links.
 #
 # Everything lands at the same paths on both machines: /usr/lib/vst3,
-# /usr/share/surge-xt, and /opt/sound, with each part's license in
+# /usr/lib/clap, /usr/share/surge-xt, and /opt/sound, with each part's license in
 # /opt/sound/licenses. What was installed is listed in
 # /opt/cutroom/provenance.txt, which `cutroom versions` prints. DESTDIR is put
 # before every path that is written, as `make install` takes it.
@@ -57,6 +58,7 @@ set -eu
 
 ROOT="${DESTDIR-}/opt/sound"
 VST3="${DESTDIR-}/usr/lib/vst3"
+CLAP="${DESTDIR-}/usr/lib/clap"
 SHARED="${DESTDIR-}/usr/share"
 LICENSES="${ROOT}/licenses"
 PROVENANCE="${DESTDIR-}/opt/cutroom/provenance.txt"
@@ -168,7 +170,11 @@ case "${1-}" in
     license cardinal "${own}/x/LICENSE" "${own}/x/docs/LICENSES.md" "${own}/x/docs/LICENSE-PERMISSIONS.md"
     archive sfizz
     tar -xzf "${own}/sfizz" -C "${own}/x" --no-same-owner --strip-components 1
-    plugin "${own}/x/sfizz.vst3"
+    if [ "${3-}" = full ]; then
+      install -D -m 0755 "${own}/x/sfizz.clap" "${CLAP}/sfizz.clap"
+    else
+      plugin "${own}/x/sfizz.vst3"
+    fi
     license sfizz "${own}/x/LICENSE"
     archive obxf
     dpkg-deb -x "${own}/obxf" "${own}/x"
@@ -266,7 +272,8 @@ PY
     ln -sf "$2/moody-sound" "${DESTDIR-}/usr/local/bin/moody-sound"
     ;;
   verify)
-    find "${VST3}" -name '*.so' | while read -r file; do
+    mkdir -p "${CLAP}"
+    find "${VST3}" "${CLAP}" -name '*.so' -o -name '*.clap' -type f | while read -r file; do
       missing="$(ldd "${file}" | grep 'not found' || true)"
       [ -z "${missing}" ] || fail "${file} links what is not here: ${missing}"
     done

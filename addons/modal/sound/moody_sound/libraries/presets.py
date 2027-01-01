@@ -12,8 +12,10 @@ behind a header that names the plug-in:
 - Cardinal takes a `.vcv` patch, packed or plain, as text in its state.
 - sfizz's state begins with the path of the SFZ file.
 
-SoundCraft stores a plug-in's state as base64 of its own container: `SCV3`,
-then the component's state and the controller's, each behind its length.
+SoundCraft stores a plug-in's state as base64: a CLAP plug-in's as it is, and
+a VST3 plug-in's in a container of its own, `SCV3`, then the component's state
+and the controller's, each behind its length. sfizz is its CLAP plug-in there:
+as a VST3 one it stays silent in SoundCraft, and both keep the same state.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from xml.etree import ElementTree
 SURGE = "ABCDEF019182FAEB566D624153675854"
 CARDINAL = "2046504473616C63536E436400000000"
 SFIZZ = "E8FAB71815ED46E38B5983101E12993F"
+SFIZZ_CLAP = "tools.sfz.sfizz"
 OBXF = "ABCDEF019182FAEB535354784F425846"
 HEAD = 48
 """The length of a preset file's header."""
@@ -60,6 +63,8 @@ def parts(data: bytes) -> tuple[str, bytes, bytes]:
 def soundcraft(data: bytes) -> tuple[str, str]:
     """SoundCraft's name for a preset's plug-in, and its state as `mix.insert_state` takes it."""
     class_id, component, controller = parts(data)
+    if class_id == SFIZZ:
+        return f"clap:{SFIZZ_CLAP}", base64.b64encode(component).decode("ascii")
     packed = b"SCV3" + b"".join(struct.pack("<I", len(part)) + part for part in (component, controller))
     return f"vst3:{class_id}", base64.b64encode(packed).decode("ascii")
 

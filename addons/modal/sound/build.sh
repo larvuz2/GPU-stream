@@ -20,15 +20,18 @@
 #   fails where apt would change anything that is there.
 # - `plugins`: the three, with their licenses in /opt/sound/licenses. They are
 #   built for any x86-64 processor since 2009, without a browser or the network
-#   in them.
+#   in them. Shortcircuit XT is its CLAP plug-in, which its VST3 one only
+#   wraps. Granade keeps its state in one place for the whole program, and
+#   SoundCraft makes a second Granade to bounce with, which ends SoundCraft;
+#   granade.patch gives each its own.
 # - `clean`, privileged again: takes off every package `tools` added.
 #
 # What the base lacks for running them, install.sh's `packages` adds.
 set -eu
 
-ROOT=/opt/sound
 VST3=/usr/lib/vst3
-LICENSES="${ROOT}/licenses"
+CLAP=/usr/lib/clap
+LICENSES=/opt/sound/licenses
 PROVENANCE=/opt/cutroom/provenance.txt
 BUILD=/var/tmp/moody-sound-build
 TOOLS="build-essential cmake ninja-build git pkg-config python3 python3-venv libasound2-dev libjack-jackd2-dev libcurl4-openssl-dev
@@ -108,8 +111,9 @@ case "${1-}" in
     # From its own folder, where it asks Git for the commit its version names
     (cd "${own}/shortcircuit" && cmake -S . -B "${own}/sc" -GNinja -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=TRUE \
       -DSCXT_BUILD_STANDALONE=OFF -DSCXT_BUILD_AUV2=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
-    ninja -j "${jobs}" -C "${own}/sc" scxt_clapfirst_vst3
-    plugin "$(find "${own}/sc" -name 'Shortcircuit XT.vst3' | head -n 1)"
+    ninja -j "${jobs}" -C "${own}/sc" scxt_clapfirst_clap
+    install -D -m 0755 "$(find "${own}/sc" -name 'Shortcircuit XT.clap' -type f | head -n 1)" "${CLAP}/Shortcircuit XT.clap"
+    strip "${CLAP}/Shortcircuit XT.clap"
     license shortcircuit "${own}/shortcircuit/LICENSE" "${own}/shortcircuit/README.md"
     rm -rf "${own}/sc" "${own}/shortcircuit"
 
@@ -121,6 +125,7 @@ case "${1-}" in
     rm -rf "${own}/px" "${own}/paulxstretch"
 
     checkout granade
+    git -C "${own}/granade" apply "$(dirname "${lock}")/granade.patch"
     # For any processor and not the builder's own, without a browser and the network in it, and with its data beside it
     data="/usr/lib/vst3/Granade.vst3/Contents/data"
     sed -i 's/-march=native/-march=x86-64-v2/' "${own}/granade/src/CMakeLists.txt" "${own}/granade/src/build.sh"
