@@ -35,7 +35,7 @@ already follow these rules, so a study you start from keeps them unless an edit 
 | A volume turns to white fog in a close-up | The camera sits inside a dense additive volume | Put the camera outside the dense part, and frame the detail from there |
 
 Also undefined, and so different from one device to another: `smoothstep` whose first edge is not
-below its second (`shader_check` refuses it with literal edges), `atan(0.0, 0.0)`, `sqrt` of a
+below its second (`shader.check` refuses it with literal edges), `atan(0.0, 0.0)`, `sqrt` of a
 negative, and `normalize` of zero.
 
 ## It is slow: the levers, biggest first

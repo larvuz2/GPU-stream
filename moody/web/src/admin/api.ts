@@ -120,6 +120,8 @@ export interface Overview {
   since: string;
   /** When the figures were read. */
   generated_at: string;
+  /** What is refusing Moody's own account now, none where nothing is; left out by a server older than this page. */
+  outages?: Outage[];
   /** Accounts: all of them, those made in the period, and those that began a turn in the last 1, 7, and 30 days. */
   users: { total: number; new: number; active_1d: number; active_7d: number; active_30d: number };
   /** Projects: all of them, those made in the period, and all of them by discipline. */
@@ -154,6 +156,18 @@ export interface Overview {
   };
   /** Each UTC day of the period: its turns, the users who began one, and what they cost. */
   daily: DailyFigures[];
+}
+
+/** A service refusing Moody's account: fal (`generation`) or the agent's model (`model`). */
+export interface Outage {
+  /** What is refused. */
+  service: 'generation' | 'model';
+  /** The first refusal within the period since the service last did its work. */
+  since: string;
+  /** The latest refusal. */
+  latest: string;
+  /** How many refusals since then. */
+  refusals: number;
 }
 
 /** One UTC day of the overview's series. */

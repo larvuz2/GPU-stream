@@ -52,9 +52,8 @@ from video_look import EDGES, plain
 REASON = "silent_because"
 REASON_SCHEMA = {
     "type": "string",
-    "description": "Only with audio false, why it has no sound of its own: the person's own words asking for no sound, copied "
-    'from their message, like "no sound please"; or the library tag of the recording it is cut to in the edit, like @score. A '
-    "question or a complaint about a silent video is a wish for sound.",
+    "description": "Only with audio false: the person's own words asking for no sound, copied from their message, or the "
+    "tag of the recording it is cut to in the edit, like @score. A complaint about silence asks for sound.",
 }
 MUSIC_MODEL = MODEL_NAMES[AUDIO_MODELS["music"]]
 

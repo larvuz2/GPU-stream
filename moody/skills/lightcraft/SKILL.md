@@ -1,6 +1,6 @@
 ---
 name: lightcraft
-description: Develop and grade photographs with the person as photographer. Cull and organize a shoot, develop raw files and JPEGs non-destructively (profile and lens, white balance, exposure, tone, color, local adjustments, detail, crop), build a consistent look across a set and keep it as a preset, make black and white, and export for web, print, and social, in LightCraft through its command channel. Use for every Photography project, and whenever someone brings photographs to select, develop, grade, or deliver.
+description: Cull, develop, and grade photographs in LightCraft, and export them for web, print, and social. Every Photography project.
 ---
 
 <!--
@@ -169,7 +169,7 @@ report each file's size, profile, and where it is.
 
 ### 8. Close
 
-`engine_stop(id)` when the work is done or waiting on the person. Nothing needs saving: the
+`engines(action="stop", id)` when the work is done or waiting on the person. Nothing needs saving: the
 library is written with every change. Close the turn with what was made, where the files are, and
 what comes next.
 
@@ -234,7 +234,7 @@ do, and say why before you do.
 - LightCraft holds the library for one tab of a browser: a second tab that opens it says it is
   already open elsewhere (from its documentation; not tried).
 
-**From the browser to a machine** there is nothing to carry: `engine_send` from
+**From the browser to a machine** there is nothing to carry: `engine_files.send` from
 `browser:lightcraft` is refused, since the tab keeps nothing with the project. To continue on a
 machine, bring the originals there from the library with `engine_import` and develop them
 again from what was decided in the tab. A finished export leaves the tab through the library:
@@ -284,7 +284,7 @@ Say these plainly when they come up; never present one as working.
 - **No generative fill, no layers, no type, no reshaping.** Those are PhotoCraft's.
 - **No video.** LightCraft does not import or edit it.
 - **No direct printing.** Export a file for the lab.
-- **Engines do not see each other's new files while both run.** `engine_send` the export to a
+- **Engines do not see each other's new files while both run.** `engine_files.send` the export to a
   receiver that is running, or start the receiver after the export (the delivery reference has
   the order).
 - **One LightCraft engine per project.** A second one would open the same library and one of the
@@ -306,7 +306,7 @@ for LightCraft's side are in the delivery reference; in short:
 
 Each was run on Moody's engines: PhotoCraft 0.23.1 opened LightCraft's TIFF at 16 bits with its
 profile, and FilmCraft imported the PNG as a still and played it back unchanged. The order is
-always the same: export, confirm on the LightCraft engine, `engine_send` the file to the
+always the same: export, confirm on the LightCraft engine, `engine_files.send` the file to the
 receiving engine if it is running or start it if it is not, confirm there, then open.
 
 An app in the person's browser has no folder, so work reaches it and leaves it through the

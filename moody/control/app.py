@@ -120,6 +120,13 @@ DEFINITIONS = ("skills", "skills-upstream", "agents")
 COST_STUDY = HERE.parent / "catalog" / "fal_costs.json"
 MODULES = (
     "service.py",
+    # What `Sessions` is put together from (`service.py`)
+    "service_base.py",
+    "service_payments.py",
+    "service_chatgpt.py",
+    "service_github.py",
+    "service_socials.py",
+    "service_ads.py",
     "made_with.py",
     "account_secrets.py",
     "approval.py",
@@ -139,10 +146,31 @@ MODULES = (
     "api.py",
     "admin.py",
     "agent.py",
+    # The agent's tools, one module per concern, and what they share (`agent.py`)
+    "gates.py",
+    "agent_base.py",
+    "agent_prompt.py",
+    "agent_tools.py",
+    "agent_library.py",
+    "agent_generation.py",
+    "agent_video.py",
+    "agent_guides.py",
+    "agent_editing.py",
+    "agent_games.py",
+    "agent_services.py",
+    "agent_engines.py",
+    "agent_preview.py",
+    "agent_shaders.py",
+    "agent_browser.py",
+    "agent_github.py",
+    "agent_schedule.py",
+    "agent_ads.py",
+    "agent_unreal.py",
     "loop.py",
     "turn.py",
     "tool_search.py",
     "toolbox.py",
+    "merged.py",
     "controls.py",
     "workings.py",
     "own_loop.py",
@@ -150,6 +178,7 @@ MODULES = (
     "providers.py",
     "provider_anthropic.py",
     "citations.py",
+    "outage.py",
     "provider_openrouter.py",
     "provider_chatgpt.py",
     "chatgpt_plan.py",
@@ -215,7 +244,7 @@ MODULES = (
     "github_client.py",
     "unreal.py",
     "playsite.py",
-    # Data the tools read beside the code: every tool of the Unreal Editor's MCP (`agent.unreal_mcp_catalog`)
+    # Data the tools read beside the code: every tool of the Unreal Editor's MCP (`agent_unreal.unreal_mcp_catalog`)
     "unreal_mcp_catalog.json",
     # Moody's catalog of video styles as the agent's `video_styles` looks it up (`styles.py`)
     "video_styles.json",
@@ -320,7 +349,7 @@ def carried(base: modal.Image) -> modal.Image:
     # it the offers show no examples
     if COST_STUDY.exists():
         made = made.add_local_file(COST_STUDY, "/root/fal_costs.json")
-    # The pre-built Unreal templates (`agent.unreal_templates`), read from their one home beside the machine command
+    # The pre-built Unreal templates (`agent_tools.unreal_templates`), read from their one home beside the machine command
     # that copies them, never kept a second time in this folder
     made = made.add_local_file(REPO / "addons" / "modal" / "unreal" / "templates.json", "/root/unreal_templates.json")
     # The look library's pictures, which the site serves and a scene's look keeps a copy of (`looks.picture`); the

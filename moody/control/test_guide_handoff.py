@@ -45,7 +45,7 @@ def test_look_approval_and_positional_bindings_follow_the_approved_plan():
     assert "2.250–3.000s" in handoff["prompt"] and "32 mm" in handoff["prompt"]
     assert "Distant train" in handoff["prompt"] and "No crowds" in handoff["prompt"]
     assert handoff["draft"]["arguments"]["references"] == ["@motion", "@traveler", "@station"]
-    assert "shot_redo" in handoff["patch"] and "both sides of each cut" in handoff["verify"]
+    assert "shot.redo" in handoff["patch"] and "both sides of each cut" in handoff["verify"]
     reused = package(plan, "@motion", {"station": "@TRAVELER"})
     assert [ref["provider_label"] for ref in reused["look"]] == ["Image 1", "Image 1"]
     assert reused["draft"]["arguments"]["references"] == ["@motion", "@traveler"]

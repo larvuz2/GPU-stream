@@ -26,9 +26,10 @@ import pytest
 
 import shader_inputs
 import shaders
-from agent import ARTIFACT_MARK, SPECS
+from agent import SPECS
+from agent_base import ARTIFACT_MARK
 from definitions import read_skills, skills_directory, skills_for
-from test_api import CATALOG, TOOL_NAMES, events, handed, kinds, message, new_project, reply, say, studio, tool_charges, tool_results, use
+from test_api import CATALOG, TOOL_NAMES, unmerged, events, handed, kinds, message, new_project, reply, say, studio, tool_charges, tool_results, use
 
 # The backend a test runs on, which pytest finds by name in this module
 __all__ = ["studio"]
@@ -445,7 +446,7 @@ def test_the_shaders_skill_is_read_for_every_project_and_names_only_tools_the_ag
     skill = next(one for one in skills if one.name == "shaders")
     for discipline in CATALOG.disciplines:
         assert "shaders" in [one.name for one in skills_for(skills, CATALOG, discipline)], discipline
-    named = set(re.findall(r"`([a-z]+_[a-z_]+)[`(]", skill.body)) - {"glsl_tools"}
+    named = set(re.findall(r"`([a-z]+_[a-z_]+)[`(]", unmerged(skill.body))) - {"glsl_tools"}
     assert {"shader_check", "shader_render", "ask_user", "show_ui"} <= named <= set(TOOL_NAMES), named - set(TOOL_NAMES)
     for linked in re.findall(r"\]\(((?:references|templates)/[\w.-]+)\)", skill.body):
         assert (skill.directory / linked).is_file(), linked

@@ -24,6 +24,14 @@ text is put before upstream's: what differs in Moody, said once, while the
 upstream text stays as its authors wrote it. A deployment reads both
 (`deployed_skills`), and a name may be one or the other's, never both's.
 
+A skill may be offered and not listed (`listed: false` in its front matter):
+the agent opens it by name, and neither loop spends a line of its list on what
+it is for. Three of them are for a person who asks by name or a project that
+already uses them (`UNLISTED_GUIDES`, which the prompt names), and one is read
+by the guides that use it. A guide that became a page of another keeps its old
+name the same way (`MOVED`, `moved_skills`), so a stored project, a saved
+prompt, and an old habit still open the craft they named.
+
 A person's account may keep skills of its own, written or accepted by them
 (`memory.py`): rows, not files, made into skills as a turn begins
 (`account_skill`) and offered beside the deployed ones where the account's
@@ -61,6 +69,7 @@ from typing import Any
 import memory
 from models import MODEL_TIERS
 from service import STARTABLE, Catalog
+from toolbox import MOVED
 
 HERE = Path(__file__).resolve().parent
 # The `disciplines` a skill or a subagent names to be offered to every project
@@ -84,6 +93,8 @@ UPSTREAM_OVERLAYS = "overlays"
 # whatever puts the files in the workspace reads too
 SKILL_DIR_TOKEN = "{skill_dir}"
 WORKSPACE_SKILLS = "/opt/moody-skills"
+# The guides offered without a line in the list and opened only where the person names one or the project uses it
+UNLISTED_GUIDES = ("hyperframes", "previs-film", "v2")
 # Where an account's skill would have its files, which it has none of (`account_skill`)
 ACCOUNT_SKILLS = Path("/nonexistent/account-skills")
 
@@ -113,6 +124,10 @@ class Skill:
     account: bool = False
     # Whether the operator wrote its description over the file's (`controls.Controls.skills`)
     redescribed: bool = False
+    # Whether the list of guides names what it is for (`listed: false`)
+    listed: bool = True
+    # The guide whose page it is, where it is an old name of that page (`moved_skills`)
+    moved: str = ""
 
 
 @dataclass(frozen=True)
@@ -200,6 +215,7 @@ def read_skills(directory: Path) -> list[Skill]:
                 body.strip(),
                 path.parent,
                 listed(fields.get("operator_tools", "")),
+                listed=fields.get("listed", "").lower() != "false",
             )
         )
     return skills
@@ -309,9 +325,29 @@ def account_skill(row: dict[str, Any]) -> Skill:
     )
 
 
+def moved_skills(offered: list[Skill]) -> list[Skill]:
+    """The old names of the guides that are now pages (`MOVED`), for each whose holding guide is offered.
+
+    Each opens as its page, unlisted: the text, under a line saying where it is
+    kept and from where its links read.
+    """
+    held = {skill.name: skill for skill in offered}
+    moved = []
+    for old, (name, page) in MOVED.items():
+        home = held.get(name)
+        path = home and home.directory / page
+        if old in held or not path or not path.is_file():
+            continue
+        note = f"`{old}` is now the page `{page}` of the `{name}` guide, and its links read from `references/`."
+        moved.append(
+            replace(home, name=old, body=f"{note}\n\n{prose(path.read_text())}", listed=False, moved=name, operator_tools=())
+        )
+    return moved
+
+
 def account_skills(rows: list[dict[str, Any]], deployed: list[Skill]) -> list[Skill]:
     """The account's enabled skills a turn is offered: each but one whose name a deployed skill has, which a loop keys by."""
-    taken = {skill.name for skill in deployed}
+    taken = {skill.name for skill in deployed} | set(MOVED)
     return [account_skill(row) for row in rows if row.get("enabled", True) and row["name"] not in taken]
 
 

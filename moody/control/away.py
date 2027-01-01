@@ -398,7 +398,8 @@ class Run:
             Refused: 503 where fal gives no price for the endpoint.
             RuntimeError: fal refused or failed the request, or answered with no picture.
         """
-        from agent import Agent, priced_first
+        from agent import Agent
+        from agent_base import priced_first
 
         prompt, urls = Agent.labeled(wanted.prompt, chosen, SPELLED_NAMES)
         endpoint, arguments = picture_input(wanted, prompt, urls["image"])
@@ -727,7 +728,7 @@ def make_take(run: Run, piece: Piece, answer: str) -> None:
     Raises:
         ValueError: It is not one take of this project's references, or `takes.py` refuses it.
     """
-    from agent import settled_takes, take_card
+    from agent_video import settled_takes, take_card
 
     found = found_object(answer)
     given = found.get("takes")

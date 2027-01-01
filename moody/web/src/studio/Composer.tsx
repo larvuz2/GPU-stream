@@ -38,13 +38,9 @@
  * way, or one that was refused and not removed, would be sent as less than the person sees. A
  * message may be files alone, sent mid-turn as any other.
  *
- * While subagents work, a small blue tag over the box counts them ("3 subagents working") and opens
- * their list in the right column; it sits above the box, never in it, so the field and its send
- * arrow stay as they are, and the person goes on talking to the agent while they work.
- *
  * While the agent's open question recommends an answer (`agree`), Enter in the empty field sends
  * that answer: agreeing with the agent is then as short as saying yes, and the field's placeholder
- * says so. Anything typed is sent as it is, as ever.
+ * says so, the one place the page says it. Anything typed is sent as it is, as ever.
  *
  * While a movie is on the Screen (`MovieScreen.tsx`), one small chip in the box's lower row says
  * where the person is on it, the playhead's time and the shot there ("0:43 · Shot 7"), and a
@@ -100,10 +96,6 @@ interface ComposerProps {
   onStop: () => Promise<void>;
   /** The files attached to the message. */
   attachments: Attaching;
-  /** How many subagents are working now, which the tag over the box counts while there are any. */
-  subagents: number;
-  /** Shows the subagents at work in the right column. */
-  onSubagents: () => void;
   /** Whether the message box takes the focus as it appears, as it does in a new conversation. */
   autoFocus?: boolean;
   /**
@@ -133,8 +125,6 @@ export function Composer({
   onSend,
   onStop,
   attachments,
-  subagents,
-  onSubagents,
   autoFocus = false,
   filled = 0,
   placeholder,
@@ -283,7 +273,7 @@ export function Composer({
   const hint = running
     ? 'The agent is working. Write here and it reads it as it goes'
     : canAgree
-      ? 'Enter to agree with the recommendation, or answer in your own words'
+      ? 'Pick one above or write your own. Enter takes the recommended'
       : (placeholder ?? 'Describe what to make next, or answer the agent');
   return (
     <div className="mx-auto w-full max-w-[46rem] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
@@ -295,13 +285,6 @@ export function Composer({
       {error === null ? null : (
         <div className="mb-2.5">
           {refusal === null ? <ErrorNotice error={error} /> : <Notice tone="warn">{refusal}</Notice>}
-        </div>
-      )}
-      {subagents === 0 ? null : (
-        <div className="mb-2 flex">
-          <button type="button" className="subagent-tag" title="See each one in the side panel" onClick={onSubagents}>
-            {subagents} {subagents === 1 ? 'subagent' : 'subagents'} working
-          </button>
         </div>
       )}
       <div className="composer">

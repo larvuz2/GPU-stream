@@ -118,6 +118,7 @@ from typing import Any, Callable, Protocol
 import board
 import looks
 import media_models
+import styles
 from guide_spec import WRITTEN_CAMERA
 from approval import STATUS, STATUSES, normal_status, settled_metadata
 from generation import (
@@ -759,6 +760,33 @@ def in_look(take: Take, held: Mapping[str, looks.Look], rows: Sequence[Mapping[s
     )
 
 
+def in_art_look(take: Take, style_id: str, offers: Sequence[Mapping[str, Any]] = ()) -> Take:
+    """The take with the look line of the art style its card shows, said once at the head of its look paragraph.
+
+    The card names a style, so the prompt says that one and no other: the line
+    of any other art style, left in a take written over from an earlier one,
+    goes. A take with no such style, or one outside the art styles, is as it was.
+
+    Raises:
+        Invalid: where the line takes the prompt past what may be sent.
+    """
+    style = styles.by_id(style_id)
+    if style is None or not styles.is_art(style):
+        return take
+    paragraph = take.standing_text("look")
+    if paragraph == STANDING_DEFAULTS["look"]:
+        paragraph = ""
+    for other in styles.styles():
+        if other["id"] != style["id"] and styles.is_art(other):
+            paragraph = paragraph.replace(other["look"], "")
+    if style["look"] not in paragraph:
+        paragraph = f"{style['look'].rstrip('.')}. {paragraph}"
+    paragraph = " ".join(paragraph.split()) or STANDING_DEFAULTS["look"]
+    made = replace(take, standing=tuple((key, paragraph if key == "look" else said) for key, said in take.standing))
+    _check_prompt(made, f"Take {take.take_id}", offer_of(take.model, offers))
+    return made
+
+
 def approved_first(take: Take, statuses: Mapping[str, Any]) -> Take:
     """The take with its references in the library's order of standing: approved, then proposed and unmarked, then rejected.
 
@@ -1162,6 +1190,14 @@ def _general_lacking(take: Take) -> list[str]:
     return lacking
 
 
+def staged(take: Take) -> bool:
+    """Whether a take is held to a general part written in full besides its shots: a long one, or a film's past a few seconds.
+
+    Every other take is one clip, whose shots carry it (`thin`).
+    """
+    return take.duration_seconds >= STAGED_SECONDS or (take.film or take.model == LONG) and take.duration_seconds > SHORT_TAKE
+
+
 def thin(take: Take, said: Sequence[str] = ()) -> str | None:
     """What a take lacks to be written in full, every shot and the take itself in one message, or nothing where it lacks nothing.
 
@@ -1192,8 +1228,7 @@ def thin(take: Take, said: Sequence[str] = ()) -> str | None:
     shots = len(take.beats)
     lacking = []
     animates = shots == 1 and any(reference.role == "frame" for reference in take.references)
-    staged = take.duration_seconds >= STAGED_SECONDS or (take.film or take.model == LONG) and take.duration_seconds > SHORT_TAKE
-    if staged and not animates:
+    if staged(take) and not animates:
         lacking += _general_lacking(take)
     fewest = math.ceil(take.duration_seconds / LONGEST_AVERAGE_SHOT)
     if 1 < shots < fewest:
@@ -1452,6 +1487,26 @@ class Answer:
     approve: tuple[str, ...]
     note: str
     fast: tuple[tuple[str, str], ...]
+    # The look picked on the card in place of the one it showed, which the takes are then written again in (`read_look`)
+    look: Mapping[str, str] | None = None
+
+
+def read_look(value: Any) -> dict[str, str] | None:
+    """A look picked on a take card: `{id, name}` of an art style, or `{own}`, a line of the person's own; none for none.
+
+    Raises:
+        Invalid: for anything else.
+    """
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        own = value.get("own")
+        if isinstance(own, str) and (line := " ".join(own.split())[:TITLE_CHARACTERS]):
+            return {"own": line}
+        style = styles.by_id(str(value.get("id") or ""))
+        if style is not None and styles.is_art(style):
+            return {"id": style["id"], "name": style["name"]}
+    raise Invalid("A look picked on a take card is an art style or a line of your own.")
 
 
 def read_answer(value: Any, card: dict[str, Any]) -> Answer:
@@ -1490,12 +1545,15 @@ def read_answer(value: Any, card: dict[str, Any]) -> Answer:
     if value["action"] == "generate" and not approve:
         raise Invalid("Approve at least one take to generate.")
     note = _text(value.get("note"), "What to change", NOTE_CHARACTERS)
+    look = read_look(value.get("look"))
+    if look is not None and value["action"] != "revise":
+        raise Invalid("A new look is written into the takes before they are generated: ask for the change.")
     fast = tuple(
         (take.take_id, was) for take in edited
         if take.film and take.model == LONG
         and (was := CINEMATIC_WAS if (was := str(shown[take.take_id].get("model") or "")) == CINEMATIC else was) != LONG
     )
-    return Answer(value["action"], tuple(edited), tuple(dict.fromkeys(approve)), note, fast)
+    return Answer(value["action"], tuple(edited), tuple(dict.fromkeys(approve)), note, fast, look)
 
 
 def answer_line(title: str, answer: Answer) -> str:
@@ -1527,8 +1585,19 @@ def answer_line(title: str, answer: Answer) -> str:
             f"take set to each, all in one step, with one line to them that says how long it takes, and make nothing else beside "
             f"it.{rest} The takes as they stand: {edited}]"
         )
+    asked = json.dumps(answer.note)
+    if answer.look is not None:
+        style = styles.by_id(answer.look.get("id", ""))
+        picked = (
+            f"the art style {style['name']} (pass style={style['id']}; its look line, word for word in each look paragraph: "
+            f"{json.dumps(style['look'])})" if style is not None
+            else f"a look in their own words, {json.dumps(answer.look['own'])}"
+        )
+        asked = f"they changed the look to {picked}. Write every shot again in that look" + (
+            f", and also: {asked}" if answer.note else ""
+        )
     return (
-        f"[The person asks for changes to the takes on the card {title}: {json.dumps(answer.note)}. Revise them from how "
+        f"[The person asks for changes to the takes on the card {title}: {asked}. Revise them from how "
         f"they left them and show them again with show_take, the same take_ids, giving only what changes, and a new one for a take you "
         f"add. The takes as they left them: {edited}]"
     )

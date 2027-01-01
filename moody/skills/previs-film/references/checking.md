@@ -30,7 +30,7 @@ Show the film when it holds up, with one line on anything that differs. To fix i
   about. A push that ran too far is taken back the same way with a number below 1. It enlarges the
   picture, so nothing slides behind the person as it does for a real camera, and past about 1.2 it
   softens.
-- One shot wrong: put the take in a `cutroom edit` and make that shot again with `shot_redo`,
+- One shot wrong: put the take in a `cutroom edit` and make that shot again with `shot.redo`,
   keeping the rest.
 - A part wrong: regenerate that part alone, from its own draft.
 - Join parts at their cuts, never inside a shot, and look at both sides of each join.

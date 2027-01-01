@@ -40,6 +40,7 @@ import json
 from typing import Any, Awaitable, Callable, Collection, Iterable, Mapping, Protocol, Sequence
 
 from media_route import PRODUCTIONS
+from merged import offered
 
 # What every project starts with: talking, asking, showing a card, a first picture, the workspace, the
 # library, and the plan
@@ -71,6 +72,13 @@ FORMATS: Mapping[str, frozenset[str]] = {
     "3D object": ENGINES,
 }
 
+# A guide that is now a page of another: its old name, the guide that holds it, and the page under that guide
+MOVED = {
+    "animated-short": ("video", "references/animated-short.md"),
+    "beat-sampling": ("soundcraft", "references/beat-sampling.md"),
+    "bloodshot": ("blood", "references/bloodshot.md"),
+    "retina": ("blood", "references/retina.md"),
+}
 # The apps run by commands and files in a shared folder
 _STUDIO = (
     "engine_start", "engine_exec", "engine_call", "engine_send", "engine_files", "engine_import",
@@ -110,7 +118,7 @@ FILM_WITHHELD = frozenset({"media_route", "show_take"})
 SKILLS: Mapping[str, tuple[str, ...]] = {
     "video": (
         "show_ui", "media_route", "treg_call", "generate_video", "show_take", "generate_audio", "scene_look", "shot_redo", "shot_dialogue",
-        "finish_draft", "media_edit", "preview", "library_keep", "video_styles",
+        "finish_draft", "media_edit", "preview", "library_keep", "video_styles", "video_frame",
     ),
     "cinematic": (
         "show_ui", "media_route", "treg_call", "generate_video", "show_take", "scene_look", "finish_draft", "shot_redo", "video_frame",
@@ -120,7 +128,6 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
         "show_ui", "generate_video", "show_take", "generate_audio", "finish_draft", "scene_look", "video_frame", "set_library_sections",
         "library_read", "engine_import", "filmcraft",
     ),
-    "animated-short": ("show_ui", "treg_call", "show_take", "generate_audio", "finish_draft", "library_keep", "preview", "video_frame"),
     "previs-film": ("cinematic_guide", "generate_video", "show_take", "scene_look", "preview"),
     "shaders": ("shader_check", "shader_render", "generate_audio", "social_post"),
     "games": (
@@ -134,7 +141,9 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
     "lightcraft": (*_STUDIO, "filmcraft", "engine_show"),
     "photocraft": (*_STUDIO, "engine_show", "brand_kit"),
     "vectorcraft": (*_STUDIO, "engine_show", "brand_kit"),
-    "soundcraft": (*_STUDIO, "filmcraft", "generate_audio", "fal_models", "fal_run"),
+    "soundcraft": (
+        *_STUDIO, "filmcraft", "generate_audio", "fal_models", "fal_run", "audio_stems", "voice_clone", "preview", "library_keep",
+    ),
     "cadcraft": _STUDIO,
     "scoreroom": (*_BROWSER_ONLY, "filmcraft", "generate_audio"),
     "hyperframes": (
@@ -143,7 +152,6 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
     ),
     "architecture": (*_STUDIO, "set_library_sections"),
     "motion": ("show_ui", "treg_call", "brand_kit", "engine_start", "generate_audio", "social_post", "preview", "library_keep"),
-    "beat-sampling": ("audio_stems", "voice_clone", "preview", "library_keep"),
     "ads": ("ads", "social_post", "schedule", "preview"),
     "brand": ("brand_kit", "library_keep", "engine_import"),
     "cards": ("show_ui", "preview", "video_styles", "scene_look", "library_keep"),
@@ -154,9 +162,7 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
     "algorithmic-art": _SITE,
     "web-artifacts-builder": _SITE,
     "walkable-worlds": (*_SITE, "engine_import"),
-    "blood": (*_SITE, "engine_import", "generate_audio", "github_read", "github_save"),
-    "bloodshot": _FILM_CODE,
-    "retina": _FILM_CODE,
+    "blood": ("artifact", *_FILM_CODE, "github_read", "github_save"),
     "docx": _DOCUMENT,
     "pdf": _DOCUMENT,
     "pptx": _DOCUMENT,
@@ -176,96 +182,71 @@ APPS: Mapping[str, tuple[str, ...]] = {
 # What planning a production loads: its opening reads what is trending before its first cards, which it shows
 PLANNING = ("treg_call", "show_ui")
 
-# What each tool does, in the few words the shelf lists it with, in the order it lists them
+# The order the shelf lists the tools in, with a few words for each whose name does not say what it does
 LINES: Mapping[str, str] = {
-    "generate_audio": "make music, a voice, or a sound effect",
-    "voice_clone": "clone a voice from a recording",
-    "voice_delete": "delete a cloned voice",
-    "audio_stems": "split a recording into stems",
-    "generate_video": "make a video clip",
-    "show_take": "show a video's take to approve",
-    "finish_draft": "finish an approved draft video",
-    "media_route": "choose the model for a picture or video",
-    "media_edit": "edit, upscale, or lip-sync media",
-    "shot_redo": "redo one shot of a video",
-    "shot_dialogue": "change the lines of one shot",
-    "video_frame": "take a frame from a video",
-    "scene_look": "fix a film's light and colors",
-    "video_styles": "styles for videos drawn in code",
-    "cinematic_guide": "shot and camera craft",
-    "filmcraft": "edit a timeline in FilmCraft",
-    "shader_check": "check a GLSL shader and run it live",
-    "shader_render": "render a shader to a still or a clip",
-    "generate_image": "make or edit a picture",
-    "media_feedback": "record what the person thought of a result",
-    "fal_models": "search fal's models",
-    "fal_model": "one fal model's inputs",
-    "fal_run": "run any fal model",
-    "brand_kit": "the project's brand kit",
-    "engine_start": "start an app: Blender, FilmCraft, Unreal, and more",
-    "engine_list": "apps running now",
-    "engine_stop": "stop an app",
-    "engine_screenshot": "see an app's screen",
-    "engine_exec": "run a command on an app's machine",
-    "engine_show": "show an app's view to the person",
-    "engine_import": "copy library files to an app's folder",
-    "engine_call": "call an app's own commands",
-    "engine_files": "list an app's files",
-    "engine_send": "write a file to an app's folder",
-    "library_keep": "keep an app's file in the library",
-    "game_script": "write and play a Three.js game",
-    "game_character": "make a game character",
-    "game_set": "make a game's set",
-    "game_world": "build a game's 3D world",
-    "game_prop": "make a game prop",
-    "game_play": "play the game and see what happened",
-    "project_kind": "change the project's kind, like to Unreal",
-    "catalog_search": "search ready 3D models",
-    "catalog_add": "add a ready 3D model to the library",
-    "unreal_projects": "Unreal projects there are",
-    "unreal_open": "open an Unreal project",
-    "unreal_new": "start a new Unreal game",
-    "unreal_templates": "show the templates, when asked to see them",
-    "unreal_editor": "start or stop the Unreal editor",
-    "unreal_mcp": "drive the Unreal editor",
-    "unreal_assets": "find Unreal assets",
-    "unreal_preview": "play an Unreal game in the browser",
-    "unreal_publish": "publish an Unreal game",
-    "artifact": "publish a page or app beside the chat",
-    "preview": "show work in progress",
-    "github_save": "commit and push to GitHub",
-    "github_pr": "open a pull request",
-    "github_checks": "a pull request's checks",
-    "github_merge": "merge a pull request",
-    "github_read": "read a GitHub repository",
-    "github_import": "bring a repository into the project",
-    "social_post": "publish a social post",
-    "schedule": "work later or on a rhythm, by itself",
-    "ads": "plan, launch, and read ad campaigns",
-    "connectors": "the accounts the person connected",
-    "connector_call": "use a connected account",
-    "treg_search": "search outside data and tools",
-    "treg_tool": "one outside tool's inputs",
-    "treg_call": "run an outside tool",
-    "http_request": "call a web address",
-    "credits": "the person's balance",
-    "library_read": "read a library document",
-    "set_library_sections": "set the library's sections",
-    "library_list": "list the library",
-    "library_look": "look at library media",
-    "library_upsert": "add or change a library entry",
-    "workspace": "run code on a scratch machine",
-    "ask_user": "ask the person",
-    "show_ui": "show a card",
-    "update_plan": "show the plan",
-    "memory_save": "remember something about the person",
-    "memory_forget": "forget a memory",
-    "memory_list": "what is remembered",
-    "skill_save": "save a skill of the person's",
-    "sessions_list": "the person's other projects",
-    "session_read": "read another project's conversation",
-    "session_look": "look at another project's media",
-    "session_bring": "bring media from another project",
+    "generate_audio": "music, voice, sound",
+    "voice": "their voice",
+    "audio_stems": "",
+    "generate_video": "",
+    "show_take": "a video to approve",
+    "finish_draft": "",
+    "media_route": "which model",
+    "media_edit": "edit, upscale, lip-sync",
+    "shot": "redo a shot or its lines",
+    "video_frame": "",
+    "scene_look": "a film's light and colors",
+    "video_styles": "",
+    "cinematic_guide": "camera craft",
+    "shader": "GLSL",
+    "generate_image": "",
+    "media_feedback": "their verdict on a result",
+    "fal": "fal's models",
+    "brand_kit": "",
+    "engine_start": "",
+    "engines": "what runs, and stop",
+    "engine_screenshot": "",
+    "engine_exec": "",
+    "engine_show": "",
+    "engine_import": "library files to an app",
+    "engine_call": "an app's commands",
+    "engine_files": "list and copy an app's files",
+    "library_keep": "",
+    "game_model": "",
+    "game_set": "",
+    "game_world": "",
+    "game_play": "play and script",
+    "project_kind": "",
+    "catalog": "ready 3D models",
+    "unreal_project": "",
+    "unreal_templates": "",
+    "unreal_editor": "",
+    "unreal_mcp": "",
+    "unreal_publish": "",
+    "artifact": "publish a page",
+    "preview": "work in progress",
+    "github_save": "",
+    "github_pr": "",
+    "github_read": "",
+    "github_import": "",
+    "social_post": "",
+    "schedule": "work later or on repeat",
+    "ads": "",
+    "connectors": "connected accounts",
+    "treg_tools": "outside data and tools",
+    "http_request": "",
+    "credits": "",
+    "library_read": "",
+    "set_library_sections": "",
+    "library_list": "",
+    "library_look": "",
+    "library_upsert": "",
+    "workspace": "run code",
+    "ask_user": "",
+    "show_ui": "a card",
+    "update_plan": "",
+    "memory": "about the person",
+    "skill_save": "",
+    "sessions": "their other projects",
 }
 
 # The longest piece of written definitions: the Claude program writes a hook's context past 10,000
@@ -309,7 +290,7 @@ def start(discipline: str, chosen_format: str = "") -> frozenset[str]:
 
 
 def listing(shelved: Collection[str]) -> str:
-    """What the system prompt says of the tools on the shelf, a line each, or nothing where none are.
+    """What the system prompt says of the tools on the shelf, their names in one list, or nothing where none are.
 
     The order is `LINES`'s, with a tool it does not name after them by name, so
     the text is the same whatever order the tools came in.
@@ -317,20 +298,28 @@ def listing(shelved: Collection[str]) -> str:
     if not shelved:
         return ""
     names = [name for name in LINES if name in shelved] + sorted(set(shelved) - set(LINES))
-    lines = "\n".join(f"- {name}: {LINES[name]}" if name in LINES else f"- {name}" for name in names)
+    lines = ", ".join(f"{name} ({LINES[name]})" if LINES.get(name) else name for name in names)
     return (
-        "# Finding a tool\n\nThese tools are yours too; their definitions are not loaded yet. Opening a skill or "
-        "starting an app loads the ones it uses, and `ToolSearch` loads any by name (`select:name,name`) or by what "
-        "it does, without mentioning it to the person. Never say you lack one of these or ask for a plugin.\n" + lines
+        "# Finding a tool\n\nThese tools are yours too, not loaded yet: opening a guide or starting an app loads what it "
+        "uses, and `ToolSearch` loads any by name (`select:name,name`) or by what it does. Never say you lack one or "
+        "ask for a plugin.\n" + lines
     )
 
 
 def brings(tool: str, arguments: Mapping[str, Any]) -> tuple[str, ...]:
     """The tools a call loads, if any: a skill's for opening it (`SKILLS`), an app's for starting it (`APPS`), a new kind's
     (`FORMATS`) for changing to it, and an opening's for planning a production (`PLANNING`).
+
+    The lists here name operations, and each is loaded as the tool that offers it (`merged.py`).
     """
+    return tuple(dict.fromkeys(offered(name) for name in wanted_by(tool, arguments)))
+
+
+def wanted_by(tool: str, arguments: Mapping[str, Any]) -> Iterable[str]:
+    """The operations a call brings (`brings`)."""
     if tool == "Skill":
-        return SKILLS.get(str(arguments.get("skill", "")), ())
+        name = str(arguments.get("skill", ""))
+        return SKILLS.get(MOVED.get(name, (name,))[0], ())
     if tool == "engine_start":
         return APPS.get(str(arguments.get("app", "")), _STUDIO)
     if tool == "project_kind":

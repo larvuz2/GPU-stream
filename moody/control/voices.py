@@ -270,7 +270,8 @@ def sources_of(agent: Agent, turn: Turn, samples: list[str]) -> tuple[list[dict[
         Refused: 404 for a tag no entry has, 409 for an entry with no sound or video, 400 for a path outside the
             project folder or a link that is not https.
     """
-    from agent import folder_path, project_folder
+    from agent import project_folder
+    from agent_base import folder_path
 
     folder = project_folder(turn.project_id)
     sources: list[dict[str, Any]] = []
@@ -503,7 +504,7 @@ def clone(
         raise Refused(400, NEEDS_CONSENT)
     user_id = turn.project["user_id"]
     if any(str(row["name"]).casefold() == name.casefold() for row in account_voices(agent, user_id)):
-        raise Refused(400, f"This account already has a voice named {name}: use it, or delete it with voice_delete first.")
+        raise Refused(400, f"This account already has a voice named {name}: use it, or delete it with voice.delete first.")
     if agent.sessions.relay_connectors().get(CONNECTOR) is None:
         raise Refused(503, NOT_MADE)
     sources, labels, tags = sources_of(agent, turn, samples)

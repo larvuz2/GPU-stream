@@ -998,10 +998,10 @@ UNNAMED = tuple(
     (re.compile(pattern, re.IGNORECASE), said_instead)
     for pattern, said_instead in (
         (r"\b(?:(?:the|an?) )?FAL_KEY\b", "the service key"),
-        (r"\b(?:(?:the|an?) )?fal_models\b", "the model search"),
-        (r"\b(?:(?:the|an?) )?fal_model\b", "the model details"),
+        (r"\b(?:(?:the|an?) )?fal_models\b|(?<![\w./-])fal\.search\b", "the model search"),
+        (r"\b(?:(?:the|an?) )?fal_model\b|(?<![\w./-])fal\.read\b", "the model details"),
         (r"\bthe fal_run\b", "the model run"),
-        (r"\b(?:an? )?fal_run\b", "a model run"),
+        (r"\b(?:an? )?fal_run\b|(?<![\w./-])fal\.run\b(?!/)", "a model run"),
         (r"\bfal's (?:catalog|catalogue)\b", "the model catalog"),
         (r"\bfal's pricing(?: API)?\b", "the pricing service"),
         (r"\bfal's closest\b", "the closest"),

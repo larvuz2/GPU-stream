@@ -190,10 +190,10 @@
         "anima esta foto"
       ],
       "steps": [
-        "Pick the look on the look card if none is chosen",
+        "Recommend a look if none is chosen; the take card shows it",
         "Write the take with its beats, light, and sound",
         "Show the take card; the person presses Generate",
-        "Another look later is the same take with another style's line"
+        "Another look picked on the card means writing the take again in it"
       ],
       "skill": "video",
       "tools": [
@@ -508,9 +508,9 @@
       ],
       "skill": "animated-short",
       "references": [
-        "references/painted.md",
-        "references/character.md",
-        "references/action.md"
+        "references/animated-short/painted.md",
+        "references/animated-short/character.md",
+        "references/animated-short/action.md"
       ],
       "tools": [
         "treg_call",
@@ -560,7 +560,7 @@
       ],
       "skill": "animated-short",
       "references": [
-        "references/cutaway.md"
+        "references/animated-short/cutaway.md"
       ],
       "tools": [
         "generate_image",
@@ -605,7 +605,7 @@
       ],
       "skill": "animated-short",
       "references": [
-        "references/one-take.md"
+        "references/animated-short/one-take.md"
       ],
       "tools": [
         "generate_image",

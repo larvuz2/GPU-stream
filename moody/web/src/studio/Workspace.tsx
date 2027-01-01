@@ -1023,10 +1023,6 @@ export function Workspace(props: WorkspaceProps) {
               pointer={pointer}
               onStop={data.stop}
               attachments={attaching}
-              subagents={working.length}
-              onSubagents={() => {
-                reveal('working', workingRef);
-              }}
               autoFocus={props.arrived === true}
             />
             {props.arrived === true ? (

@@ -161,7 +161,10 @@ class Request:
     many tokens; its answer then carries the summary as a `ProviderPart`.
     Zero asks for none. `once` says that no request follows this one, so its
     conversation is not kept in the provider's cache, which is billed above
-    plain input and which nothing would read.
+    plain input and which nothing would read. `cache_key` names the
+    conversation, the same at every request of it and different for every
+    other, for a provider that routes its cache by one; it says nothing of who
+    or what the conversation is.
     """
 
     model: Model
@@ -174,6 +177,7 @@ class Request:
     max_tokens: int | None = None
     compact: int = 0
     once: bool = False
+    cache_key: str = ""
 
 
 @dataclass(frozen=True)

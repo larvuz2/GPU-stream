@@ -32,7 +32,6 @@
  * @module
  */
 import {
-  createContext,
   useContext,
   useEffect,
   useId,
@@ -57,10 +56,8 @@ import {
   shownPrompt,
   type PromptLine,
 } from './madeWith';
+import { MadeWithContext } from './madeWithOpen';
 import './made-with.css';
-
-/** Opens the settings view of a file; `null` outside an open project, where there is none to read. */
-const MadeWithContext = createContext<((media: Media) => void) | null>(null);
 
 /** Reads a record by its identifier. */
 type ReadRecord = (id: string) => Promise<MadeWith>;

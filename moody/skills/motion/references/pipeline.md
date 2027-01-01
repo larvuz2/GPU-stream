@@ -7,7 +7,7 @@
 # From an idea to the finished video
 
 Every step on the Cut Room, as the commands you run. A video of about a minute or less runs
-straight through, as the `studio` skill's "A video" says: the script is shown as the work starts,
+straight through, as the `studio` skill's `references/video.md` says: the script is shown as the work starts,
 and the voice, the plan, the stills, and the glimpse are yours to settle and look at, not
 questions. Where a step below waits on the person, that is for longer work, or for a person who
 said they want to direct each step. Each line is one

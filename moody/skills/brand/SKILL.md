@@ -1,6 +1,6 @@
 ---
 name: brand
-description: Read a person's brand from their website with `brand_kit` (logos, palette, fonts, name, backdrops) and build the work with it: an ad, a commercial, a social post or story, a promo, a poster, a product shot, an identity, a brand film. Open it when the person gives their site, in an opening card's website field or in chat, or names their company's site, and whenever the turn's state carries a brand kit and the work shows their brand. It holds when to call the tool and when not, the card that confirms the kit, and how the colors, logos, fonts, and backdrops go into prompts, on-screen words, end cards, and layouts.
+description: Read a brand from their website (logos, colors, fonts) and build ads, posts, posters, or films with it. Open it when they give or name their site, or the state carries a brand kit.
 disciplines: all
 ---
 

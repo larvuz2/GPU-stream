@@ -21,7 +21,9 @@ from typing import Any
 import pytest
 
 from ads_plan import CHANGE_MOST
-from agent import SPECS, TOOL_NAMES, ads_money, change_said, money_said
+from agent import SPECS
+from agent_ads import ads_money, change_said, money_said
+from agent_tools import TOOL_NAMES
 from definitions import read_skills, skills_directory, skills_for
 from loop import PREFIX
 from service import Refused

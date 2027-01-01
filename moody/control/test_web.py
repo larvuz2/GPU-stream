@@ -25,7 +25,7 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
-import agent as agent_module
+import agent_unreal
 from playsite import CHUNK, Reloading, create_site
 from service import GAME_UNSHARED, START_TO_PUBLISH, Refused, unreal_copyright, unreal_trademark
 from test_api import (
@@ -326,7 +326,7 @@ def test_a_turn_of_a_published_unreal_project_ends_by_starting_its_sync_and_a_fa
 
 
 def test_unreal_publish_answers_with_the_link_the_time_and_the_size_or_the_reason_it_failed(studio, unreal_for_everyone, monkeypatch):
-    monkeypatch.setattr(agent_module, "PUBLISH_POLL_SECONDS", 0.01)
+    monkeypatch.setattr(agent_unreal, "PUBLISH_POLL_SECONDS", 0.01)
     film = new_project(studio.client)
     game, _, _ = running_unreal(studio)
     studio.launcher.answers.append(("web-publish", published()))
@@ -675,7 +675,7 @@ def test_concurrent_requests_past_a_links_expiry_cost_one_read_and_none_is_refus
 
 
 def test_unreal_publish_that_joins_a_sync_finding_nothing_changed_answers_with_the_live_link(studio, unreal_for_everyone, monkeypatch):
-    monkeypatch.setattr(agent_module, "PUBLISH_POLL_SECONDS", 0.01)
+    monkeypatch.setattr(agent_unreal, "PUBLISH_POLL_SECONDS", 0.01)
     game, _, _ = running_unreal(studio)
     studio.launcher.answers.append(("web-publish", published()))
     publish(studio, game["id"])

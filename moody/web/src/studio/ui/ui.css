@@ -51,6 +51,54 @@
     margin-top: 0.8rem;
   }
 
+  /* A card that asks nothing is content alone; its title is a caption under it. */
+  .ui-card.ui-show {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .ui-show > .ui-body {
+    margin-top: 0;
+  }
+
+  .ui-show > .ui-card-title {
+    margin-top: 0.4rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  /* A card of many choices taller than about 60% of the screen shows its first ones. */
+  .ui-tall:not([data-open]) {
+    max-height: max(14rem, calc(60vh - 15rem));
+    max-height: max(14rem, calc(60dvh - 15rem));
+    overflow: clip;
+  }
+
+  .ui-tall[data-clipped] {
+    mask-image: linear-gradient(to bottom, #000 75%, transparent);
+  }
+
+  .ui-more {
+    display: block;
+    width: 100%;
+    min-height: 2.25rem;
+    margin-top: 0.4rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.6rem;
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  @media (pointer: coarse), (max-width: 639.98px) {
+    .ui-more {
+      min-height: 2.75rem;
+    }
+  }
+
   /* Layout */
   .ui-stack {
     display: grid;

@@ -111,16 +111,16 @@ numbered from the oldest, so keep one run to an entry) and answers with the path
 
 ```text
 library_keep(engine_id="workspace", path="work/NAME/model-input.mp4", save_to={"section": "Inputs", "name": "Shot 3 in", "tag": "@shot3-in"})
-fal_run(endpoint="ENDPOINT", input={...}, references={"FIELD": ["@shot3-in"]}, save_to={"section": "Runs", "name": "Shot 3 run 1", "tag": "@shot3-r1"})
+fal(action="run", endpoint="ENDPOINT", input={...}, references={"FIELD": ["@shot3-in"]}, save_to={"section": "Runs", "name": "Shot 3 run 1", "tag": "@shot3-r1"})
 engine_import(engine_id="workspace", tags=["@shot3-r1"])
 ```
 
-`ENDPOINT` comes from `fal_models`; `fal_model` names `FIELD`, lengths, sizes, rates, and
+`ENDPOINT` comes from `fal.search`; `fal.read` names `FIELD`, lengths, sizes, rates, and
 reference counts. In `generate_image` and `generate_video` you write tags in the prompt and the
-tool names them to the model; `fal_run` sends `input` as written, its prompt naming inputs the
-endpoint's way, as `fal_model` shows. `media_edit` with `instruction_edit` runs a clip of 2 to
+tool names them to the model; `fal.run` sends `input` as written, its prompt naming inputs the
+endpoint's way, as `fal.read` shows. `media_edit` with `instruction_edit` runs a clip of 2 to
 15 seconds through one of two endpoints and names the one that ran; any other endpoint is
-`fal_run` ("Good current choices" in [generation.md](generation.md) says which it runs when, and
+`fal.run` ("Good current choices" in [generation.md](generation.md) says which it runs when, and
 which video-edit endpoints kept time when measured).
 
 - **The input starts on a cut.** Where the shot goes on, it runs a few frames past the last frame
@@ -195,7 +195,7 @@ the workspace, where numpy and cv2 alone load 223 MB: count 250 MB a command.
 
 - **A mask for something that moves** is a folder of PNGs, one per frame, made from the source:
   a key on its color, or the difference between the run and the source, grown a few pixels and
-  blurred. Where neither separates it, look for a matting model with `fal_models`. Under such a
+  blurred. Where neither separates it, look for a matting model with `fal.search`. Under such a
   mask everything around the change is the source, so runs may be joined inside a shot: put a
   run back in step with `cutroom splice` first (its `offset`; one frame of another run fills a
   frame a run lost), then composite that.
@@ -282,7 +282,7 @@ Tell the person what is not perfect and when, in their terms ("at 0:07 the hand 
 
 ## Splitting the job across subagents
 
-"Delegating to subagents" in the studio skill holds the rules. A piece that needs the shell, the
+The studio skill's `references/delegating.md` holds the rules. A piece that needs the shell, the
 models, and looking together goes to the `maker` subagent, one per piece, its brief giving its
 folder and tags, the inputs exactly, the shared spec file (format, rate, size, `TAGS`, naming,
 windows by frame number), done as numbers, and its generation runs; it keeps `notes.md` and
@@ -311,6 +311,6 @@ folder, and offer what fits (`cutroom fit MASTER OUT --mb N` encodes a video aga
 A real person's face or voice is changed (lip sync, dubbing, a voice changed, a face replaced)
 only once the person said permission was given, whichever tool or command would do it. Lip sync,
 dubbing, and a voice change go through `media_edit`, which holds that word as `confirmed: true`,
-never through `fal_run` or a command of your own; a voice made from a person's recording is
+never through `fal.run` or a command of your own; a voice made from a person's recording is
 `own-voice.md`'s. A real brand's mark is never drawn from memory: use the person's material, or
 invent one and say so.

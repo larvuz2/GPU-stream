@@ -70,7 +70,8 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import SPECS, TOOL_NAMES, Agent
+from agent import SPECS, Agent
+from agent_tools import OFFERED_NAMES
 from api import create_app
 from controls import CORE_TOOLS, DIALS_BY_KEY
 from definitions import (
@@ -86,7 +87,7 @@ from scripted_loop import Reply
 from service import Sessions
 from proving import PLUGIN_NOTE
 import toolbox
-from turn import ACT_NOTE, ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, LOWERED_EFFORT, QUIET_NOTE
+from turn import ACT_NOTE, ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, GUIDE_OPEN, LOWERED_EFFORT, MODEL_REFUSED, QUIET_NOTE
 from test_models import NEWER, NEWER_USD, with_a_newer_claude
 from test_own_loop_chain import CAST, PICTURE, SlowFal, face, of, story_card, style
 from test_api import (
@@ -386,7 +387,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
 
     first, second = model.asked(AGENT)
     offered = [tool["name"] for tool in first["tools"]]
-    assert offered == [*KEPT, *sorted(f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit"))], (
+    assert offered == [*KEPT, *sorted(f"{PREFIX}{name}" for name in OFFERED_NAMES if name not in ("ads", "brand_kit"))], (
         "Moody's tools but those the deployment is not configured for, and of the program's own only these"
     )
     assert not {"Bash", "Write", "Edit", "Glob", "Grep", "NotebookEdit"} & set(offered)
@@ -677,9 +678,9 @@ def test_a_deploy_that_changes_the_prompt_or_a_tool_reaches_the_next_turn_of_a_s
         "description",
         SPECS["update_plan"]["description"] + " DEPLOYED-DESCRIPTION",
     )
-    schema = SPECS["engine_stop"]["input_schema"]
+    schema = SPECS["engine_start"]["input_schema"]
     monkeypatch.setitem(
-        SPECS["engine_stop"],
+        SPECS["engine_start"],
         "input_schema",
         {
             **schema,
@@ -695,7 +696,7 @@ def test_a_deploy_that_changes_the_prompt_or_a_tool_reaches_the_next_turn_of_a_s
         "the prompt is the one the code that runs the turn builds"
     )
     assert "DEPLOYED-DESCRIPTION" in tools[plan]["description"]
-    assert "deployed" in tools[f"{PREFIX}engine_stop"]["input_schema"]["properties"]
+    assert "deployed" in tools[f"{PREFIX}engine_start"]["input_schema"]["properties"]
     assert (
         "DEPLOYED-DESCRIPTION"
         not in {tool["name"]: tool for tool in before["tools"]}[plan]["description"]
@@ -853,7 +854,7 @@ def test_a_first_video_turn_asks_its_look_in_one_request_with_the_skills_listed_
             in told
         )
         video = next(s for s in read_skills(skills_directory()) if s.name == "video")
-        assert "- video: Start and steer any video project." in told, (
+        assert "- video: Any video: choose how to make it" in told, (
             "the skills are listed by name and a line"
         )
         assert video.body.strip()[:200] not in told.replace("\\n", "\n"), (
@@ -1277,13 +1278,59 @@ def test_a_skill_is_loaded_when_it_is_opened_and_nothing_else_of_the_machine_can
     ]
 
 
+def test_a_skill_opened_on_an_earlier_turn_is_not_given_again_where_the_resumed_session_still_holds_it(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    opening, again = use("skill", skill="filmcraft"), use("skill", skill="filmcraft")
+    model.script(AGENT, reply(opening), reply(say("Read.")))
+    message(client, film["id"], "Grade the film")
+    model.script(AGENT, reply(again), reply(say("Done.")))
+    message(client, film["id"], "And now?")
+    after = model.asked(AGENT)[-1]
+    told = results(after)[again["id"]]
+    assert told["is_error"] and GUIDE_OPEN.format(name="filmcraft") in told["text"]
+    assert spoken(after).count("FILMCRAFT-SKILL-TEXT") == 1
+    assert [e["data"]["tool"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"] == ["skill"], (
+        "a refused reopening shows no step")
+
+
+def test_a_skill_the_program_summarized_away_is_given_again(studio):
+    client, model = studio.client, studio.model
+    with_config(studio, agent_context_tokens=100_000)
+    film = new_project(client)
+    short, near = (
+        {"input_tokens": 100, "output_tokens": 20, "cache_read_input_tokens": tokens, "cache_creation_input_tokens": 0}
+        for tokens in (40_000, 95_000)
+    )
+    again = use("skill", skill="filmcraft")
+    answers = [
+        Reply([use("skill", skill="filmcraft")], usage=short),
+        Reply([use("library_list")], usage=near),
+        Reply([say("Read.")], usage=short),
+        Reply([again], usage=short),
+        Reply([say("Done.")], usage=short),
+    ]
+
+    def answered(body: dict[str, Any]) -> Reply:
+        if "Do NOT call any tools" in spoken(body):
+            return Reply([say("<summary>A skill was read.</summary>")], usage=short)
+        return answers.pop(0)
+
+    model.script(AGENT, *[answered] * 8)
+    message(client, film["id"], "Grade the film")
+    message(client, film["id"], "And now?")
+    assert any("Do NOT call any tools" in spoken(body) for body in model.asked(AGENT))
+    told = results(model.asked(AGENT)[-1])[again["id"]]
+    assert not told.get("is_error") and GUIDE_OPEN.format(name="filmcraft") not in told["text"] and not answers
+
+
 def test_a_turn_that_would_end_with_an_engine_open_is_told_so_once_by_the_real_hook(
     studio,
 ):
     client, model = studio.client, studio.model
     film = new_project(client)
     engine = start_engine(studio, film["id"])
-    stop = use("engine_stop", engine_id=engine["id"])
+    stop = use("engines", action="stop", engine_id=engine["id"])
     model.script(
         AGENT,
         reply(say("The cut is done.")),
@@ -1296,7 +1343,7 @@ def test_a_turn_that_would_end_with_an_engine_open_is_told_so_once_by_the_real_h
         asked[1]
     )
     assert (
-        "engine_stop" in spoken(asked[1])
+        "engines.stop" in spoken(asked[1])
         and "- " + engine["id"] not in spoken(asked[0]).split("</project_state>")[-1]
     )
     assert studio.launcher.stopped == ["sb-1"]
@@ -1337,7 +1384,7 @@ def test_a_turn_the_model_could_not_finish_says_so_and_holds_nothing(
     with_config(studio, loop_env=frozenset({"CLAUDE_CODE_MAX_RETRIES"}))
     model.script(AGENT, Reply([], error="authentication_failed"))
     message(client, film["id"], "Hello")
-    assert told() == ["The agent's model is not available right now."] and kinds(
+    assert told() == [MODEL_REFUSED] and kinds(
         client, film["id"]
     )[-3:] == ["error", "usage", "turn_end"]
     assert not any(
@@ -1799,3 +1846,13 @@ def test_the_program_is_started_with_the_most_output_the_turns_cap_pays_for_and_
     assert [e["data"]["limit"] for e in log if e["kind"] == "error"] == ["budget"]
     assert usage["cost_usd"] < 0.15 / 1.2 + 0.04
     assert model.asked(AGENT)[0]["max_tokens"] < 7_000
+
+
+def test_the_programs_own_retries_and_its_switch_to_the_fallback_model_are_counted_in_the_turns_usage(studio):
+    client, model = studio.client, studio.model
+    with_config(studio, agent_fallback_model="claude-sonnet-5-6")
+    film = new_project(client)
+    model.script(AGENT, *[Reply([], error="overloaded")] * 3, reply(say("Done.")))
+    message(client, film["id"], "Hello")
+    (usage,) = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "usage"]
+    assert usage["nets"] == {"retry": 2, "fallback": 1}

@@ -6,14 +6,19 @@
 
 from __future__ import annotations
 
+import re
 import json
 from typing import Any
 
 import pytest
 
 import genui
+import merged
 import toolbox
-from agent import SPECS, TAKE_STANDARD, TAKE_THIN
+from agent import SPECS, offered_tools
+from agent_prompt import CLIP_STANDARD, TAKE_STANDARD
+from agent_tools import OFFERED_NAMES
+from agent_video import FILM_HOW
 import test_api as api
 from test_api import CATALOG
 from definitions import deployed_skills
@@ -31,14 +36,22 @@ MOST_START = 45_000
 KINDS = [("", ""), *((discipline["id"], chosen) for discipline in CATALOG.data["disciplines"] for chosen in ("", *discipline["formats"]))]
 
 
+DEFINED = {name: definition for name, (definition, _) in offered_tools(SPECS).items()}
+
+
+def carried_names(operations) -> list[str]:
+    """The tools that offer some operations, each once."""
+    return list(dict.fromkeys(merged.offered(name) for name in operations))
+
+
 def size(name: str) -> int:
     """A tool's definition in a request, in characters."""
-    spec = SPECS[name]
+    spec = DEFINED[name]
     return len(json.dumps({"name": PREFIX + name, "description": spec["description"], "input_schema": spec["input_schema"]}, ensure_ascii=False))
 
 
 def test_every_tool_the_table_names_exists_and_every_tool_has_its_few_words():
-    assert set(toolbox.LINES) == set(SPECS)
+    assert set(toolbox.LINES) == set(OFFERED_NAMES)
     named = set(toolbox.CORE).union(*toolbox.KINDS.values(), *toolbox.FORMATS.values(), *toolbox.SKILLS.values(), *toolbox.APPS.values())
     assert named <= set(SPECS)
     assert set(toolbox.SKILLS) <= {skill.name for skill in deployed_skills()}
@@ -49,11 +62,13 @@ def test_every_tool_the_table_names_exists_and_every_tool_has_its_few_words():
 @pytest.mark.parametrize("discipline,chosen", KINDS)
 def test_every_kind_starts_light_and_is_told_it_can_make_sound_video_3d_and_publish(discipline: str, chosen: str):
     start = toolbox.start(discipline, chosen)
-    listed = toolbox.listing(set(SPECS) - start)
-    assert sum(map(size, start)) + len(listed) <= MOST_START
-    for name in ("generate_audio", "voice_clone", "generate_video", "game_world", "engine_start", "social_post", "artifact", "unreal_publish"):
-        assert name in start or f"\n- {name}: " in listed, name
-    assert "Never say you lack one of these or ask for a plugin" in listed
+    carried = carried_names(start)
+    listed = toolbox.listing(set(OFFERED_NAMES) - set(carried))
+    assert sum(map(size, carried)) + len(listed) <= MOST_START
+    start = carried
+    for name in ("generate_audio", "voice", "generate_video", "game_world", "engine_start", "social_post", "artifact", "unreal_publish"):
+        assert name in start or re.search(rf"(\n|, ){name}\b", listed), name
+    assert "Never say you lack one or ask for a plugin" in listed
 
 
 def test_a_new_project_starts_with_the_routes_tools_and_no_shaders_or_unreal_and_each_kind_has_its_own():
@@ -67,13 +82,14 @@ def test_a_new_project_starts_with_the_routes_tools_and_no_shaders_or_unreal_and
 
 
 def test_planning_a_film_loads_what_its_opening_reads_with_and_planning_a_clip_loads_nothing():
-    assert toolbox.brings("media_route", {"intent": "film"}) == ("treg_call", "show_ui")
+    assert toolbox.brings("media_route", {"intent": "film"}) == ("treg_tools", "show_ui")
     assert toolbox.brings("media_route", {"intent": "clip"}) == ()
 
 
 def test_what_a_skill_or_an_app_brings_is_written_out_whole_in_pieces_the_program_passes_on():
     for names in (*toolbox.SKILLS.values(), *toolbox.APPS.values()):
-        pieces = toolbox.written((PREFIX + name, SPECS[name]["description"], SPECS[name]["input_schema"]) for name in names)
+        names = carried_names(names)
+        pieces = toolbox.written((PREFIX + name, DEFINED[name]["description"], DEFINED[name]["input_schema"]) for name in names)
         assert len(pieces) <= toolbox.PIECES and all(len(piece) <= toolbox.PIECE_CHARACTERS for piece in pieces)
         written = "".join(pieces)
         assert all(f"## {PREFIX}{name}\n" in written or f"## {PREFIX}{name} (part 1 of " in written for name in names), "none is left to be searched for"
@@ -115,7 +131,7 @@ def loaded(body: dict[str, Any]) -> list[str]:
 def test_on_claudes_loop_a_skill_hands_over_its_tools_a_cold_call_runs_and_the_start_holds_across_turns_and_projects(studio):
     client, model = studio.client, studio.model
     film = new_project(client)["id"]
-    model.script(AGENT, reply(use("Skill", skill="filmcraft")), reply(use(f"{PREFIX}catalog_search", query="deer")),
+    model.script(AGENT, reply(use("Skill", skill="filmcraft")), reply(use(f"{PREFIX}catalog", action="search", query="deer")),
                  reply(say("Done.")))
     message(client, film, "What do we have?")
     first, opened, ran = model.asked(AGENT)
@@ -204,18 +220,21 @@ def strings(value: Any) -> str:
 
 def test_the_takes_standard_is_in_the_tool_its_refusal_and_what_a_film_skill_hands_over():
     assert all(number in TAKE_STANDARD for number in STANDARD)
-    assert TAKE_STANDARD in SPECS["show_take"]["description"] and TAKE_STANDARD in TAKE_THIN
-    for skill in ("video", "cinematic", "movie", "animated-short", "previs-film"):
+    described = SPECS["show_take"]["description"]
+    assert TAKE_STANDARD in described and CLIP_STANDARD in described and "shot-writing.md" in FILM_HOW
+    for skill in ("video", "cinematic", "movie", "previs-film"):
         assert "show_take" in toolbox.SKILLS[skill]
-        handed = toolbox.written((PREFIX + name, SPECS[name]["description"], SPECS[name]["input_schema"]) for name in toolbox.SKILLS[skill])
+        handed = toolbox.written(
+            (PREFIX + name, DEFINED[name]["description"], DEFINED[name]["input_schema"]) for name in carried_names(toolbox.SKILLS[skill])
+        )
         assert TAKE_STANDARD in "".join(handed), skill
 
 
-def test_every_component_of_a_card_is_listed_in_the_tool_that_writes_one_which_every_project_starts_with():
+def test_every_component_of_a_card_but_a_retired_one_is_listed_in_the_tool_that_writes_one_which_every_project_starts_with():
     listed = SPECS["show_ui"]["input_schema"]["properties"]["components"]["description"]
     assert "show_ui" in toolbox.CORE
     for name, entry in genui.catalog().components.items():
-        assert f"- {name}({genui.catalog().signature(entry['props'])}):" in listed, name
+        assert (f"- {name}({genui.catalog().signature(entry['props'])}):" in listed) != bool(entry.get("retired")), name
 
 
 def thin_take() -> dict[str, Any]:

@@ -22,20 +22,16 @@
  * recommendation and goes ahead on it at zero, unless the person acts on it or types in the composer
  * first (`decide.ts`, `Countdown.tsx`).
  * Its steps (thoughts and tool calls) between two things it shows the person are a stretch
- * (`calls.ts`), drawn as one quiet line set as its reasoning is (`ToolCard.tsx`): once the agent has
- * moved past it, the line says what it was ("12 FilmCraft commands" or "5 steps") and unfolds to
- * every step in order, a failed one marked there. Pictures of the work under way (a `preview` that is
- * a `step`, such as a screenshot) sit in a row of medium thumbnails above their stretch's line. The
- * agent's plan is one entry per turn that wrote one, at the end of the turn's work (`PlanCard.tsx`):
- * a card for the newest turn, with the step under way under it while the turn runs, and a folded line
- * for an earlier one. A change the agent made to the library or an engine reads as a line that
- * leads to it; an entry it added to the library reads as one quiet line with the square
- * that stands for the entry (`AssetThumb.tsx`), which opens it, and the icon that downloads its
- * newest file where that is a picture, a video, or a sound. A change the agent made to the account's
- * memory reads as a small icon and two words, whose detail on hover says what changed, undoes it,
- * and takes a comment (`MemoryLine.tsx`). A
- * file to take away (an archive, a document) that the person asked for is no such
- * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`); one the
+ * (`calls.ts`), drawn as one quiet line set as its reasoning is (`ToolCard.tsx`): "12 FilmCraft
+ * commands" or "5 steps", which unfolds to every step in order, a failed one marked there. The
+ * agent's plan is one entry per turn that wrote one (`PlanCard.tsx`). A change the agent made to the
+ * library or an engine reads as a line that leads to it; an entry it added to the library reads as
+ * one quiet line with the square that stands for the entry (`AssetThumb.tsx`), which opens it, and
+ * the icon that downloads its newest file where that is a picture, a video, or a sound. A change the
+ * agent made to the account's memory reads as a small icon and two words, whose detail on hover says
+ * what changed, undoes it, and takes a comment (`MemoryLine.tsx`). A file to take away (an archive,
+ * a document) that the person asked for is no such line but the turn's answer, a block with its menu
+ * beside the reply (`FileCard.tsx`); one the
  * agent kept on its own is such a line, with no download, which the Library panel offers. A
  * message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
@@ -50,7 +46,8 @@
  * out until the next arrives (`reveal.ts`), ending in a caret until it is whole. Before a tool that costs or changes something it asks, as a card with three answers
  * (`ApprovalCard.tsx`). Under a finished turn's last entry is its footer, shown while that entry
  * is hovered or holds focus (always where nothing hovers): a button that copies the turn's answer
- * as Markdown, how long ago the turn ended, and how long it worked, whose title holds the tokens,
+ * as Markdown, how long ago the turn ended, and how long it worked, which opens what it did and
+ * whose title holds the tokens,
  * cost, loop, and model its `usage` names (by the names the control plane offers them under,
  * `AgentModels`), and its subagents. A turn that stopped
  * at one of the person's own limits (an `error` that names the `limit`) is no failure: its line is
@@ -81,14 +78,12 @@
  * from that moment, before the log has the message. The message itself reads as one compact line
  * naming the card and what was chosen, never as the state's JSON.
  *
- * While a turn runs and its newest entry is a stretch, that stretch is the live line: the step
- * under way (a thought's words, or a call's title and how long it has run), replaced by the next
- * step as it starts, never a stack, with the pixel eyes playing its activity beside it. Where the
- * turn ends on anything else, one line under the newest entry says what the agent is doing: the
- * eyes, the catalog's label for the activity, and the tool it is running (`agentActivity`), in
- * lavender, the color of the intelligence at work. It gives way while something else on screen
- * says the same: the answer being written, subagents at work, or an approval that waits for the
- * person.
+ * One answer says what it is doing once (`turnFold.ts`, `ProgressLine.tsx`). While a turn runs, one
+ * line under the newest entry says what is being made now in plain words, with one clock (or how
+ * long is left, where the call's usual length is known), a thin bar where progress is known, and the
+ * pixel eyes; its steps, helpers, thoughts, plan, and "Added" lines are behind it, one press away.
+ * Once the turn has ended, "Worked for 8 min" in its footer opens the same list. Errors, approvals,
+ * questions, cards, and finished media are never behind either.
  *
  * Work in progress the agent shows as a result is a card of its own (`PreviewCard.tsx`). A turn
  * that showed many keeps its newest few in view and folds the earlier ones behind "Show earlier previews",
@@ -129,7 +124,7 @@
  * changed is loaded again, since its address is part of its identity in every list.
  * @module
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, Copy, Lock, MonitorPlay, Play, Sparkles } from 'lucide-react';
 import { MoodyFace } from '../components/Moody';
 import { ArtifactCard } from './ArtifactViewer';
@@ -174,6 +169,8 @@ import { ScheduledCard, ScheduledLine } from './schedule/ScheduledLine';
 import { StyleOpening } from './StyleQuestion';
 import { ThinkingNote } from './ThinkingNote';
 import { StretchRow, ToolCard, Waited } from './ToolCard';
+import { ProgressLine } from './ProgressLine';
+import { foldTurns, holdsEntry, type Work } from './turnFold';
 import { useUnrealGate } from './unrealGate';
 import { useChosenStyle } from './useChosenStyle';
 import type { UploadFile } from './ui/context';
@@ -184,7 +181,6 @@ import { TakeServicesContext, type TakeServices } from './take/context';
 import { viewerItems } from './viewer/items';
 import { Viewable } from './viewer/Viewable';
 import {
-  agentActivity,
   firstDelivery,
   foldPreviews,
   openQuestion,
@@ -538,16 +534,23 @@ export function Conversation(props: ConversationProps) {
       ),
     [items, question, folds],
   );
-  const tail = shown.at(-1);
-  const beforeTail = shown.at(-2);
-  // The plan stands at the end of the turn's work, and the step under way stays under it. The
-  // two trade places, so they trade which of them starts the agent's run and carries its mark.
-  const ordered =
-    data.running && tail?.type === 'plan' && !tail.ended && beforeTail?.type === 'stretch' && beforeTail.steps.length > 0
-      ? [...shown.slice(0, -2), { ...tail, first: beforeTail.first }, { ...beforeTail, first: false }]
-      : shown;
-  const last = ordered.at(-1);
-  const live = data.running && last?.type === 'stretch' && last.steps.length > 0 ? last : null;
+  const turns = useMemo(() => foldTurns(shown, data.running), [shown, data.running]);
+  const [openWork, setOpenWork] = useState<ReadonlySet<string>>(() => new Set());
+  const listId = useId();
+  /**
+   * Folds or unfolds a turn's work.
+   *
+   * @param key The work's key.
+   */
+  const toggleWork = (key: string): void => {
+    setOpenWork((keys) => {
+      const next = new Set(keys);
+      if (!next.delete(key)) {
+        next.add(key);
+      }
+      return next;
+    });
+  };
   const scroller = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   // The plan keeps its key while it changes, so the newest entry is the newest other than it.
@@ -560,7 +563,6 @@ export function Conversation(props: ConversationProps) {
   const stood = useRef(0);
   const place = useRef<Mark[]>([]);
   const lead = useRef<Lead | null>(null);
-  const activity = useMemo(() => (data.running && live === null ? agentActivity(items) : null), [data.running, live, items]);
   // A card the conversation ends on is the present too, until something newer follows it.
   const [far, setFar] = useState(false);
   const away = !following && far && onCard !== newest;
@@ -580,7 +582,7 @@ export function Conversation(props: ConversationProps) {
       lead.current = null;
     }
     settle(element, following, data.pending !== null, held, place, lead.current);
-  }, [items, data.pending, activity, following, waiting]);
+  }, [items, data.pending, data.running, following, waiting]);
 
   const [shownWaiting, setShownWaiting] = useState<string | null>(null);
   if (waiting !== shownWaiting) {
@@ -628,6 +630,13 @@ export function Conversation(props: ConversationProps) {
     const led = items.find((item) => item.key === reveal.key);
     if (led?.type === 'preview' && folds.hidden.has(led.key)) {
       setUnfolded(new Set(unfolded).add(String(led.turn)));
+    }
+    // An entry folded with its turn's work is led to by unfolding that work.
+    const holding = [...turns.ended.values(), ...turns.rows.flatMap((row) => (row.type === 'work' ? [row.work] : [])), turns.live]
+      .filter((work) => work !== null)
+      .find((work) => holdsEntry(work, reveal.key));
+    if (holding !== undefined) {
+      setOpenWork(new Set(openWork).add(holding.key));
     }
   }
   useEffect(() => {
@@ -766,32 +775,32 @@ export function Conversation(props: ConversationProps) {
           ) : (
             <ol className="grid grid-cols-1 gap-y-3" aria-label="Conversation">
               {styleQuestion}
-              {ordered.map((item) => {
+              {turns.rows.map((item) => {
                 if (item.key === stop?.key) {
                   return null;
                 }
-                if (item.type === 'stretch') {
-                  const newest = item.steps.at(-1);
+                if (item.type === 'work') {
                   return (
-                    <AgentRow
-                      key={item.key}
-                      first={item.first}
-                      entry={item.key}
-                      mark={
-                        item === live ? (
-                          // The eyes stand beside the live line, under the stretch's pictures.
-                          <span className="mt-auto">
-                            <MoodyEyes
-                              expression={showActivity(newest?.type === 'tool' ? newest.activity : 'thinking').expression}
-                              tone="active"
-                            />
-                          </span>
-                        ) : undefined
-                      }
-                    >
-                      <StretchRow stretch={item} live={item === live} since={item === live ? data.events.at(-1)?.created_at : undefined} />
-                    </AgentRow>
+                    <li key={item.key} className="pl-10">
+                      <button
+                        type="button"
+                        className="work-toggle"
+                        aria-expanded={openWork.has(item.key)}
+                        onClick={() => {
+                          toggleWork(item.key);
+                        }}
+                      >
+                        Steps
+                        <ChevronRight className="work-chevron" aria-hidden="true" />
+                      </button>
+                      {openWork.has(item.key) ? (
+                        <WorkList work={item.work} props={props} />
+                      ) : null}
+                    </li>
                   );
+                }
+                if (item.type === 'stretch') {
+                  return null;
                 }
                 const folded = folds.lines.get(item.key);
                 if (item.type === 'preview' && folded !== undefined) {
@@ -812,6 +821,27 @@ export function Conversation(props: ConversationProps) {
                     </li>
                   );
                 }
+                if (item.type === 'end') {
+                  const work = turns.ended.get(item.key);
+                  return (
+                    <TurnFooter
+                      key={item.key}
+                      end={item}
+                      agent={props.agent}
+                      work={
+                        work === undefined
+                          ? null
+                          : {
+                              open: openWork.has(work.key),
+                              onToggle: () => {
+                                toggleWork(work.key);
+                              },
+                              list: <WorkList work={work} props={props} />,
+                            }
+                      }
+                    />
+                  );
+                }
                 return (
                   <Entry
                     key={item.key}
@@ -819,6 +849,7 @@ export function Conversation(props: ConversationProps) {
                     celebrate={item.key === delivery}
                     open={item.key === question?.key}
                     deciding={item.key === deciding}
+                    bare
                     {...props}
                   />
                 );
@@ -864,7 +895,26 @@ export function Conversation(props: ConversationProps) {
                   }
                 />
               )}
-              {activity === null ? null : <ActivityLine activity={activity} since={data.events.at(-1)?.created_at} />}
+              {data.running ? (
+                <li className="mt-2">
+                  <ProgressLine
+                    items={items}
+                    events={data.events}
+                    listId={listId}
+                    open={turns.live === null ? null : openWork.has(turns.live.key)}
+                    onToggle={() => {
+                      if (turns.live !== null) {
+                        toggleWork(turns.live.key);
+                      }
+                    }}
+                  />
+                  {turns.live !== null && openWork.has(turns.live.key) ? (
+                    <div id={listId} className="pl-10">
+                      <WorkList work={turns.live} props={props} />
+                    </div>
+                  ) : null}
+                </li>
+              ) : null}
             </ol>
           )}
           <CatchingUp active={data.catchingUp} />
@@ -1106,6 +1156,8 @@ interface TakeEntryProps {
   onLock: ConversationProps['onLock'];
   /** What the card asks the control plane, or `null`. */
   services: TakeServices | null;
+  /** The files the person is attaching to their next message. */
+  attachments: Attaching;
 }
 
 /**
@@ -1114,7 +1166,7 @@ interface TakeEntryProps {
  * @param props The component's props.
  * @returns The card.
  */
-function TakeEntry({ ui, remember, locked, live, again, onLock, services }: TakeEntryProps) {
+function TakeEntry({ ui, remember, locked, live, again, onLock, services, attachments }: TakeEntryProps) {
   const [error, setError] = useState<unknown>(null);
   return (
     <TakeServicesContext value={services}>
@@ -1124,9 +1176,10 @@ function TakeEntry({ ui, remember, locked, live, again, onLock, services }: Take
         locked={locked}
         live={live}
         again={again}
-        onSubmit={(value) => {
+        attachments={attachments}
+        onSubmit={(value, attached) => {
           setError(null);
-          onLock(ui, value).catch((failure: unknown) => {
+          onLock(ui, value, attached).catch((failure: unknown) => {
             setError(failure);
           });
         }}
@@ -1140,12 +1193,50 @@ function TakeEntry({ ui, remember, locked, live, again, onLock, services }: Take
   );
 }
 
+/** Props of {@link WorkList}. */
+interface WorkListProps {
+  /** The turn's folded work. */
+  work: Work;
+  /** The conversation's props, which its entries are drawn with. */
+  props: ConversationProps;
+}
+
+/**
+ * Renders a turn's folded work: every step, helper card, plan, and line, in order. A stretch of
+ * steps is one line that unfolds to each step.
+ *
+ * @param props The component's props.
+ * @returns The list.
+ */
+function WorkList({ work, props }: WorkListProps) {
+  const list = useRef<HTMLOListElement>(null);
+  // A list opened at the end of the view grows below it, so the view is moved just far enough to show it.
+  useEffect(() => {
+    list.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
+  return (
+    <ol ref={list} className="work-list" aria-label="What was done">
+      {work.entries.map((item) =>
+        item.type === 'stretch' ? (
+          <AgentRow key={item.key} first={false} entry={item.key}>
+            <StretchRow stretch={item} live={false} />
+          </AgentRow>
+        ) : (
+          <Entry key={item.key} item={item} celebrate={false} open={false} deciding={false} {...props} />
+        ),
+      )}
+    </ol>
+  );
+}
+
 /** Props of {@link TurnFooter}. */
 interface TurnFooterProps {
   /** The turn's end. */
   end: Extract<TranscriptItem, { type: 'end' }>;
   /** The loops and models the control plane offers, which name the turn's; `null` until read. */
   agent: AgentModels | null;
+  /** The turn's folded work, which the footer's time opens, or `null` where it has none. */
+  work: { open: boolean; onToggle: () => void; list: ReactNode } | null;
 }
 
 /**
@@ -1161,7 +1252,7 @@ interface TurnFooterProps {
  * @param props The component's props.
  * @returns The list item.
  */
-function TurnFooter({ end, agent }: TurnFooterProps) {
+function TurnFooter({ end, agent, work }: TurnFooterProps) {
   const now = useNow(true, 30_000);
   const [copied, setCopied] = useState(false);
   const { usage } = end;
@@ -1181,8 +1272,10 @@ function TurnFooter({ end, agent }: TurnFooterProps) {
           usage.model === undefined || usage.model === null ? null : modelName(usage.model, agent),
           usage.agents === 0 ? null : `${usage.agents} ${usage.agents === 1 ? 'subagent' : 'subagents'}`,
         ].filter((part) => part !== null);
-  return (
-    <li className="turn-footer pl-10">
+  const worked = `Worked for ${workedText(end.seconds)}`;
+  const detail = took.length === 0 ? undefined : took.join(' · ');
+  const footer = (
+    <li className={cx('turn-footer pl-10', work !== null && 'turn-footer-work')}>
       {end.answer === '' ? null : (
         <button
           type="button"
@@ -1205,8 +1298,23 @@ function TurnFooter({ end, agent }: TurnFooterProps) {
         {agoText(end.at, now)}
       </time>
       <span aria-hidden="true">·</span>
-      <span title={took.length === 0 ? undefined : took.join(' · ')}>Worked for {workedText(end.seconds)}</span>
+      {work === null ? (
+        <span title={detail}>{worked}</span>
+      ) : (
+        <button type="button" className="work-toggle" aria-expanded={work.open} title={detail} onClick={work.onToggle}>
+          {worked}
+          <ChevronRight className="work-chevron" aria-hidden="true" />
+        </button>
+      )}
     </li>
+  );
+  return work?.open === true ? (
+    <>
+      {footer}
+      <li className="pl-10">{work.list}</li>
+    </>
+  ) : (
+    footer
   );
 }
 
@@ -1280,6 +1388,8 @@ interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
   open: boolean;
   /** Whether it is the newest question or card, the one that may count down to its recommendation. */
   deciding: boolean;
+  /** Whether a call draws its files alone, its row being part of the turn's folded work. */
+  bare?: boolean;
 }
 
 /**
@@ -1333,6 +1443,7 @@ function Entry({
   reveal,
   agent,
   takeServices,
+  bare = false,
 }: EntryProps) {
   switch (item.type) {
     case 'user':
@@ -1398,6 +1509,7 @@ function Entry({
               again={locked !== null && canSend && !data.running && data.pending === null}
               onLock={onLock}
               services={takeServices ?? null}
+              attachments={attachments}
             />
           </AgentRow>
         );
@@ -1412,7 +1524,14 @@ function Entry({
             onLock={onLock}
             onUpload={onUpload}
             attachments={attachments}
-            decide={{ at: item.at, armed: deciding && live && data.pending === null, touches: 0, draft, confirm: data.readFresh }}
+            decide={{
+              remember: `${project.id}:${item.ui.ui_id}`,
+              at: item.at,
+              armed: deciding && live && data.pending === null,
+              touches: 0,
+              draft,
+              confirm: data.readFresh,
+            }}
           />
         </AgentRow>
       );
@@ -1424,11 +1543,11 @@ function Entry({
         </AgentRow>
       );
     case 'end':
-      return <TurnFooter end={item} agent={agent} />;
+      return <TurnFooter end={item} agent={agent} work={null} />;
     case 'tool':
       return (
         <AgentRow first={item.first} entry={item.key}>
-          <ToolCard call={item} />
+          <ToolCard call={item} bare={bare} />
         </AgentRow>
       );
     case 'agents':
@@ -1454,6 +1573,7 @@ function Entry({
             onChoose={onChoose}
             decideSeconds={item.decideSeconds}
             clock={{
+              remember: `${project.id}:${item.key}`,
               at: item.at,
               armed: deciding && open && canSend && !data.running && data.pending === null,
               touches: 0,
@@ -1520,6 +1640,7 @@ function Entry({
                   again={standing.locked !== null && canSend && !data.running && data.pending === null}
                   onLock={onLock}
                   services={takeServices ?? null}
+                  attachments={attachments}
                 />
               )
             }
@@ -1772,17 +1893,17 @@ interface AskCardProps {
  * Renders the agent's question with its answers as buttons.
  *
  * A question is the next step the agent offers, never its answer, so it is the quietest thing in
- * the turn: no box or ground of its own, a small label and question, and its options as a short
- * list of small numbered rows under them, set below the size of the agent's words so the answer
- * and the media above stay what the eye lands on. The option the agent would choose says so after
+ * the turn: no box or ground of its own, a small label and question, and its options as numbered
+ * buttons under them, 44px tall on a touch screen or a phone, so the answer and the media above stay
+ * what the eye lands on. The option the agent would choose says so after
  * its text, as a quiet "(recommended)" in the agent's lavender: it is the agent's word, not an
  * action, so it never takes the lime of what the person does, and it stays on the option once the
  * question is answered, whichever answer was given. Agreeing is one click on that option, or Enter
- * in the empty composer (`Composer.tsx`), which the line under the options says while the question
- * is open.
+ * in the empty composer (`Composer.tsx`), which the composer's placeholder alone says while the
+ * question is open.
  *
  * A question that carries `decide_seconds` and is the newest thing asked counts down to its
- * recommendation, in a line under the options beside the one that names the recommendation
+ * recommendation, in a line under the options that names what it will send and offers "Wait"
  * (`Countdown.tsx`), never between two options, where it would read as the next one's, and at zero
  * sends that option as a click on it would. A pointer down, a key, or the focus moving anywhere in
  * the question stops it for good, and so does typing in the composer.
@@ -1853,18 +1974,12 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
       {recommended === null ? null : (
         <Countdown
           seconds={decideSeconds}
+          what={recommended}
           clock={{ ...clock, armed: clock.armed && !answered && sending === null, touches: clock.touches + touches }}
           onDecide={() => {
             void choose(recommended);
           }}
         />
-      )}
-      {answered || !live ? null : (
-        <p className="ask-hint">
-          {recommended === null
-            ? 'Or answer in your own words below.'
-            : 'Press Enter in the empty message box to go with the recommendation, or answer in your own words.'}
-        </p>
       )}
       {error === null ? null : (
         <div className="mt-3">

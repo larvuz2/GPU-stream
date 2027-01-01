@@ -1,9 +1,3 @@
----
-name: retina
-description: Make a 3D film of characters or objects written in code with Retina, a path tracer in the Blood language - real light, soft shadows, glass, fur, skin, smoke - rendered to an mp4. Open it ONLY when the person names Retina as the tool in this conversation ("use Retina", "in Retina", "a Retina film"), the project already has a film under retina/ that they are changing, or they named Blood and want such a video. Never choose it or suggest it otherwise - a 3D, character, animation, or video request that names none of these goes where it always does, and the retina of an eye or a retina display is not the tool.
-disciplines: all
----
-
 <!--
   This Source Code Form is subject to the terms of the Mozilla Public
   License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -30,8 +24,8 @@ renderer is there if they meant it.
 | They named | Use |
 |---|---|
 | Retina | this |
-| Bloodshot | the `bloodshot` skill |
-| Blood, and want a video | this for a 3D film of characters or objects that lives on light; the `bloodshot` skill for 2D, type, charts, any other style, sound, and editing |
+| Bloodshot | [bloodshot.md](bloodshot.md) |
+| Blood, and want a video | this for a 3D film of characters or objects that lives on light; [bloodshot.md](bloodshot.md) for 2D, type, charts, any other style, sound, and editing |
 
 ## The loop
 
@@ -90,7 +84,7 @@ The Cut Room's engine runs the same image and project folder on a larger machine
 `engine_start("cutroom", "builder")`, 4 cores, about twice the workspace's speed. Start it after the
 film's files are written, since an engine sees the folder as it was when it started; run the commands
 with `engine_exec`, from the project folder's full path, the long one as a job; bring the frames or
-the video back with `engine_send` (`to_engine_id: "workspace"`); then `engine_stop` it. Parts of one
+the video back with `engine_files.send` (`to_engine_id: "workspace"`); then `engines.stop` it. Parts of one
 film can be drawn on more than one machine with `--from` and `--to`, their frames brought together,
 and then `join`. If a start is refused, say why and render what fits here.
 
