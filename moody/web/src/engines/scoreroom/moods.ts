@@ -229,13 +229,62 @@ export function timeMap(turns: readonly number[], marks: readonly number[], mood
   };
 }
 
+/** The rows a stroke of the usual brush covers, and the fade of one cut short. */
+const STROKE_ROWS = 2;
+const CUT_FADE_SEC = 0.05;
+
+/** Whether a stroke of a mood is a thing that happens once. */
+const happensOnce = (stroke: unknown): boolean => isRecord(stroke) && isNumber(stroke.lands);
+
+/**
+ * Ends a stroke where the next one on its rows begins. Two that share a row fade into each other for
+ * as long as they overlap, which would take the front off the hit that comes.
+ *
+ * @param stroke The stroke.
+ * @param all All of them.
+ * @returns It, as long as nothing else begins on its rows.
+ */
+function cutShort(stroke: unknown, all: readonly unknown[]): unknown {
+  if (!isRecord(stroke) || !isNumber(stroke.startSec) || !isNumber(stroke.durationSec)) {
+    return stroke;
+  }
+  const { startSec, durationSec } = stroke;
+  const rowOf = (one: Record<string, unknown>): number => (isNumber(one.row) ? one.row : 0);
+  const next = all.flatMap((other) =>
+    isRecord(other) && isNumber(other.startSec) && Math.abs(rowOf(other) - rowOf(stroke)) < STROKE_ROWS && other.startSec >= startSec + STROKE_LEAST_SEC
+      ? [other.startSec]
+      : [],
+  );
+  const length = Math.min(...next) - startSec;
+  return length < durationSec ? { ...stroke, durationSec: Math.floor(length * 1000 + 1e-6) / 1000, fadeOutSec: CUT_FADE_SEC } : stroke;
+}
+
+/**
+ * What lands of each sound of a mood that happens once, by the sound's name, which is what a painted
+ * stroke still has of it.
+ *
+ * @param mood The mood.
+ * @returns The second of each such sound that is put on its moment.
+ */
+export function landings(mood: Mood): Map<string, number> {
+  const names = new Map<string, string>(mood.steps.flatMap(({ as, args }) => (as !== null && isString(args.name) ? [[`$${as}`, args.name] as const] : [])));
+  const strokes = mood.steps.flatMap(({ args }): unknown[] => (Array.isArray(args.strokes) ? args.strokes : []));
+  return new Map(
+    strokes.flatMap((stroke) => {
+      const name = isRecord(stroke) ? names.get(String(stroke.soundId)) : undefined;
+      return isRecord(stroke) && name !== undefined && isNumber(stroke.lands) ? [[name, stroke.lands] as const] : [];
+    }),
+  );
+}
+
 /**
  * The arguments of an `add_strokes` with each stroke moved and stretched to the film, its fades
  * kept within it. Strokes are not snapped to the beat, which would move them off the film's marks.
  *
  * A stroke that says `lands` is a thing that happens once, such as a hit or a riser: it keeps its
  * length, since a stroke longer than its sound plays it again, and the second of it that `lands`
- * names is what is moved.
+ * names is what is moved. Its tail ends where a shorter film brings the next stroke of its rows
+ * sooner.
  *
  * @param args The mood's arguments.
  * @param map The mood's times to the film's ({@link timeMap}).
@@ -245,33 +294,30 @@ export function retimed(args: Record<string, unknown>, map: (atSec: number) => n
   const strokes: unknown[] = Array.isArray(args.strokes) ? args.strokes : [];
   // Down, never up: a stroke a rounding past the end of the piece is refused.
   const thousandths = (value: number): number => Math.floor(value * 1000 + 1e-6) / 1000;
-  return {
-    ...args,
-    snap: false,
-    strokes: strokes.map((stroke) => {
-      if (!isRecord(stroke) || !isNumber(stroke.startSec) || !isNumber(stroke.durationSec)) {
-        return stroke;
-      }
-      if (isNumber(stroke.lands)) {
-        const once = Object.fromEntries(Object.entries(stroke).filter(([key]) => key !== 'lands'));
-        const at = map(stroke.startSec + stroke.lands) - stroke.lands;
-        const start = thousandths(Math.max(0, at));
-        const room = map(Number.POSITIVE_INFINITY) - start;
-        const late = at < 0 ? { phaseSec: thousandths((isNumber(stroke.phaseSec) ? stroke.phaseSec : 0) - at) } : {};
-        const length = Math.min(stroke.durationSec + Math.min(0, at), room);
-        return { ...once, ...late, startSec: start, durationSec: thousandths(Math.max(STROKE_LEAST_SEC, length)) };
-      }
-      const start = thousandths(map(stroke.startSec));
-      const length = thousandths(Math.max(STROKE_LEAST_SEC, thousandths(map(stroke.startSec + stroke.durationSec)) - start));
-      const fades = Object.fromEntries(
-        ['fadeInSec', 'fadeOutSec'].flatMap((key) => {
-          const fade = stroke[key];
-          return isNumber(fade) ? [[key, thousandths(Math.min(fade, length))]] : [];
-        }),
-      );
-      return { ...stroke, ...fades, startSec: start, durationSec: length };
-    }),
-  };
+  const laid = strokes.map((stroke) => {
+    if (!isRecord(stroke) || !isNumber(stroke.startSec) || !isNumber(stroke.durationSec)) {
+      return stroke;
+    }
+    if (isNumber(stroke.lands)) {
+      const once = Object.fromEntries(Object.entries(stroke).filter(([key]) => key !== 'lands'));
+      const at = map(stroke.startSec + stroke.lands) - stroke.lands;
+      const start = thousandths(Math.max(0, at));
+      const room = map(Number.POSITIVE_INFINITY) - start;
+      const late = at < 0 ? { phaseSec: thousandths((isNumber(stroke.phaseSec) ? stroke.phaseSec : 0) - at) } : {};
+      const length = Math.min(stroke.durationSec + Math.min(0, at), room);
+      return { ...once, ...late, startSec: start, durationSec: thousandths(Math.max(STROKE_LEAST_SEC, length)) };
+    }
+    const start = thousandths(map(stroke.startSec));
+    const length = thousandths(Math.max(STROKE_LEAST_SEC, thousandths(map(stroke.startSec + stroke.durationSec)) - start));
+    const fades = Object.fromEntries(
+      ['fadeInSec', 'fadeOutSec'].flatMap((key) => {
+        const fade = stroke[key];
+        return isNumber(fade) ? [[key, thousandths(Math.min(fade, length))]] : [];
+      }),
+    );
+    return { ...stroke, ...fades, startSec: start, durationSec: length };
+  });
+  return { ...args, snap: false, strokes: laid.map((stroke, index) => (happensOnce(strokes[index]) ? cutShort(stroke, laid) : stroke)) };
 }
 
 /**
@@ -284,6 +330,7 @@ export function retimed(args: Record<string, unknown>, map: (atSec: number) => n
  * @param from Where the mood's times were put.
  * @param to Where they belong.
  * @param moodSec The mood's own length.
+ * @param once What lands of the sounds that happen once ({@link landings}).
  * @returns The updates for `update_strokes`.
  */
 export function refitted(
@@ -292,6 +339,7 @@ export function refitted(
   from: (atSec: number) => number,
   to: (atSec: number) => number,
   moodSec: number,
+  once: ReadonlyMap<string, number> = new Map(),
 ): Record<string, unknown>[] {
   const knots: [number, number][] = [[from(0), to(0)]];
   for (const turn of [...turns].sort((one, other) => one - other).concat(moodSec)) {
@@ -308,7 +356,11 @@ export function refitted(
   };
   // Past the last turn is the piece's end.
   const end = knots.at(-1)?.[0] ?? moodSec;
-  const moved = retimed({ strokes }, (atSec) => map(Math.min(atSec, end))).strokes;
+  const known = strokes.map((stroke) => {
+    const lands = isRecord(stroke) ? once.get(String(stroke.name)) : undefined;
+    return isRecord(stroke) && lands !== undefined ? { ...stroke, lands } : stroke;
+  });
+  const moved = retimed({ strokes: known }, (atSec) => map(Math.min(atSec, end))).strokes;
   return (Array.isArray(moved) ? moved : []).flatMap((stroke: unknown) => {
     if (!isRecord(stroke) || typeof stroke.strokeId !== 'string') {
       return [];

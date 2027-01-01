@@ -14,7 +14,7 @@
 import { isNumber, isRecord, isString } from '../../lib/narrow';
 import type { Hands } from './part';
 import { MOODS } from './room';
-import { retimed, type Step } from './moods';
+import { landings, refitted, retimed, type Step } from './moods';
 import { CHAINS, FAMILIES, PALETTES, Shelf, SOUNDS } from './shelf';
 import { fitted, found, freeRow, pictureOf, readKey, type Wish } from './sounds';
 import deviceData from './sounds/devices.json';
@@ -222,6 +222,17 @@ check(
     '[{"soundId":1,"startSec":3,"durationSec":5},{"soundId":1,"startSec":0,"durationSec":2,"phaseSec":1},{"soundId":1,"startSec":15,"durationSec":1}]',
   'what happens once lands where its moment went, as long as it was',
 );
+
+const close = { strokes: [{ soundId: 1, startSec: 4, durationSec: 4, row: 1, lands: 0 }, { soundId: 2, startSec: 8, durationSec: 4, row: 0, lands: 0 }] };
+check(
+  JSON.stringify(recordsOf(retimed(close, map).strokes).map(({ startSec, durationSec }) => [startSec, durationSec])) === '[[2,2],[4,4]]',
+  'a tail ends where the next hit on its rows begins',
+);
+const trailer = MOODS.find(({ id }) => id === 'trailer');
+check(trailer !== undefined && landings(trailer).get('Classic braam, hit') === 0, 'a mood says what lands of its hits');
+const painted32 = [{ strokeId: 'a', name: 'Hit', startSec: 8, durationSec: 5, row: 0 }, { strokeId: 'b', name: 'Bed', startSec: 0, durationSec: 8, row: 4 }];
+const again = refitted(painted32, [8], (at) => at, (at) => at * 2, 32, new Map([['Hit', 0]]));
+check(again[0]?.startSec === 16 && again[0].durationSec === 5 && again[1]?.durationSec === 16, 'and fitted anew a hit keeps its length where a bed is stretched');
 
 // The commands.
 const calls: { name: string; args: unknown }[] = [];

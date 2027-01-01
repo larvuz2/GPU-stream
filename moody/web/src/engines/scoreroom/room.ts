@@ -54,7 +54,7 @@ import { PAGE_COMMANDS, PAGE_GUIDE } from './commands';
 import type { ScoreRoomApp, ScoreRoomTool } from './contract';
 import filmMoodData from './moods-film.json';
 import moodData from './moods.json';
-import { readMoods, readSteps, refitted, retimed, runSteps, StepError, timeMap, type Mood, type Step } from './moods';
+import { landings, readMoods, readSteps, refitted, retimed, runSteps, StepError, timeMap, type Mood, type Step } from './moods';
 import type { Finished, Hands, Part } from './part';
 import { stamped, stampOf } from './stamp';
 import { cutWav } from './wav';
@@ -959,7 +959,7 @@ export class Room {
     );
     const listed = await this.tool('list_strokes');
     const strokes: unknown[] = isRecord(listed) && Array.isArray(listed.strokes) ? listed.strokes : [];
-    const updates = refitted(strokes, loose.turns, loose.map, map, loose.mood.seconds);
+    const updates = refitted(strokes, loose.turns, loose.map, map, loose.mood.seconds, landings(loose.mood));
     if (updates.length > 0) {
       await this.tool('update_strokes', { updates, snap: false });
     }

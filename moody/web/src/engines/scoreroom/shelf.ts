@@ -439,7 +439,7 @@ export class Shelf implements Part {
       ...(fit.cut ? { cut: 'Its end is cut at the end of the piece.' } : {}),
       ...(sound.pitched && key !== null ? { key: keyWords(key), halfSteps: fit.halfSteps } : {}),
       ...(sound.bpm === null ? {} : { bpm: tenths(sound.bpm / fit.rate) }),
-      ...(less === 0 ? {} : { level: `Painted ${tenths(less)} dB lower, since the master turns the piece up by that.` }),
+      ...(less === 0 ? {} : { level: `Painted ${Math.abs(tenths(less))} dB ${less > 0 ? 'lower' : 'higher'}, since the master turns the piece ${less > 0 ? 'up' : 'down'} by that.` }),
       ...(family === undefined ? {} : { picture: { see: sound.see, mappings: pictureOf(sound, family, gainDb - less, fit.rate, row) } }),
     };
   }
