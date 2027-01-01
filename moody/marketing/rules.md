@@ -33,3 +33,9 @@ Source of truth: owner-supplied Moody-Brand-Guidelines.pdf v1.0 (December 2026),
 - “for next ones change stories! no more years! only things people le relate toand fun facts”
 - Replace historical stories and name/year openings with familiar everyday moments and a surprising, verified fun fact. No years in narration, visuals, captions, titles or post copy. Show the recognizable situation immediately; reveal the explanation through a playful visual payoff. Vary subjects and hooks.
 - Keep the existing three-hour originals schedule and release safeguards. Earlier batch scopes are closed. Do not restore held or rejected stories or retry previous posts.
+
+## New Moody originals after #54 — code and shaders only
+
+- “stop doing videos from video models! make them with code and shaders”
+- Render the actual scenes and motion procedurally with original code and GLSL shaders. No video models, generated plates, reused model footage or generative edits, even for drafts or fallback. Keep the source with the project. If the render fails, stop and report rather than switching methods.
+- Preserve the narration, score, sound effects, captions, brand assets, quality checks, posting cadence and release safeguards.
