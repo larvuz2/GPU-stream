@@ -149,6 +149,7 @@ import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
 import { Countdown, type DecideClock } from './Countdown';
+import type { DraftStore } from './draft';
 import { FileCards } from './FileCard';
 import { SaveLink } from './FileLink';
 import { takeAway } from './kinds';
@@ -505,8 +506,8 @@ interface ConversationProps {
   onPlay: (() => void) | null;
   /** The loops and models the control plane offers, which name a turn's in its footer; `null` until read. */
   agent: AgentModels | null;
-  /** How many times the person has typed in the composer, which stops a question's count (`Countdown.tsx`). */
-  typed: number;
+  /** What is being written in the composer, where typing stops a question's count (`Countdown.tsx`). */
+  draft: DraftStore;
 }
 
 /**
@@ -1422,7 +1423,7 @@ function Entry({
   project,
   open,
   deciding,
-  typed,
+  draft,
   data,
   canSend,
   tags,
@@ -1527,7 +1528,8 @@ function Entry({
               remember: `${project.id}:${item.ui.ui_id}`,
               at: item.at,
               armed: deciding && live && data.pending === null,
-              touches: typed,
+              touches: 0,
+              draft,
               confirm: data.readFresh,
             }}
           />
@@ -1574,7 +1576,8 @@ function Entry({
               remember: `${project.id}:${item.key}`,
               at: item.at,
               armed: deciding && open && canSend && !data.running && data.pending === null,
-              touches: typed,
+              touches: 0,
+              draft,
               confirm: data.readFresh,
             }}
           />
