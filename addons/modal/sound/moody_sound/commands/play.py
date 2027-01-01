@@ -19,11 +19,13 @@ C4. They are the words of `cutroom score`, whose JSON rows work here too.
   on its range (@0.5). `moody-sound plugin NAME --params WORD` lists them.
 - `--automate` moves a parameter: points as second:value, or a mapping of the
   control track `moody-sound map` made of a film or a sound. An SFZ instrument
-  is moved by `cc1` (0 to 127), and any synth also by `bend` (-1 to 1).
+  is moved by `cc1` (0 to 127), and any synth also by `bend` (-1 to 1) and
+  `pressure` (0 to 127). A patch that is silent until its keys are pressed
+  harder gets that pressure unless you set it.
 - `--preset` writes what was played, settings and all, as a `.vstpreset`, which
   any VST3 host opens. `--soundcraft` writes the requests that make the same
   track in SoundCraft, where `CLIP` stands for the number that the reply to
-  `midi.new_clip` gives. Automation is not in either.
+  `midi.new_clip` gives. Automation, controllers, and pressure are in neither.
 """
 
 from __future__ import annotations
@@ -92,6 +94,8 @@ def run(args: argparse.Namespace) -> int:
         lines = _requests(entry.name, made.state, part, args.tempo)
         Path(args.soundcraft).write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
         print(f"{args.soundcraft}: {len(lines)} requests for SoundCraft, at {args.tempo:g} quarter notes a minute")
+        if entry.press:
+            print("  this patch sounds only under pressure on its keys, which SoundCraft's clips do not hold: import the sound file there instead")
     return 0
 
 
