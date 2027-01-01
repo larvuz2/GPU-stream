@@ -12,7 +12,7 @@ import { studioMessage } from '../../lib/engineHost';
 import { isNumber, isRecord } from '../../lib/narrow';
 import { studioApi } from './bridge';
 import type { ScoreRoomApp } from './contract';
-import { fitFor, Room, type Outside, type Screening } from './room';
+import { fitFor, MOODS, Room, type Outside, type Screening } from './room';
 import { stamped, stampOf } from './stamp';
 import { wavShape, cutWav } from './wav';
 
@@ -83,6 +83,12 @@ const app: ScoreRoomApp = {
       transport.markers.push({ positionSec: value('positionSec'), name: String(given.name) });
     } else if (name === 'add_strokes') {
       const painted: unknown[] = Array.isArray(given.strokes) ? given.strokes : [];
+      // As the program refuses it: against the length it has, not the one its state tells.
+      const times = painted.flatMap((stroke) => (isRecord(stroke) ? [stroke.startSec, stroke.durationSec] : [])).filter(isNumber);
+      const past = times.find((sec) => sec > length() + 1e-9);
+      if (past !== undefined) {
+        return Promise.resolve({ ok: false, error: `${past} is past the end of the loop.` });
+      }
       strokes = painted.length;
       lastStrokes = painted.map((stroke, index) => (isRecord(stroke) ? { ...stroke, strokeId: `s${index}` } : stroke));
       revision += 1;
@@ -112,7 +118,8 @@ const app: ScoreRoomApp = {
     }
     return Promise.resolve({
       ok: true,
-      result: { transport: { ...transport, loopLengthSec: length() }, timeline: { strokes, sounds: soundNames.map((name) => ({ name })) } },
+      // The program's state tells the length to four decimals, up as often as down.
+      result: { transport: { ...transport, loopLengthSec: Number(length().toFixed(4)) }, timeline: { strokes, sounds: soundNames.map((name) => ({ name })) } },
     });
   },
   tools: () => [{ name: 'get_state', title: 'State', description: '', area: 'session', readOnly: true, input: {} }],
@@ -139,10 +146,12 @@ const app: ScoreRoomApp = {
 
 let level = 0;
 let shown = false;
+/** How long the next film is. */
+let filmSec = 24;
 const screening: Screening = {
   load: () => {
     shown = true;
-    return Promise.resolve({ seconds: 24, width: 1080, height: 1920 });
+    return Promise.resolve({ seconds: filmSec, width: 1080, height: 1920 });
   },
   clear: () => {
     shown = false;
@@ -278,6 +287,20 @@ const ends = lastStrokes.map((stroke) => (isRecord(stroke) && isNumber(stroke.st
 check(Math.abs(Math.max(...ends) - 24) < 0.01, 'its last strokes end with the film');
 check(lastStrokes.some((stroke) => isRecord(stroke) && stroke.startSec === 5), 'its first turn takes the scene given');
 check(transport.markers.length === 1 && painter.view().undo && painter.view().painted, 'the scene is marked, and the painting can be undone');
+const short: string[] = [];
+for (const seconds of [6.04, 15.015, 24, 29.97, 30.03, 45.064333, 59.96, 61.5, 89.99, 121.3]) {
+  filmSec = seconds;
+  await painter.importUrl('https://example.test/a', `film ${seconds}.mp4`);
+  for (const mood of MOODS) {
+    await painter.request('mood.paint', { mood: mood.id, replace: true, scenes: [] }).catch((failure: unknown) => {
+      short.push(`${mood.id} on ${seconds} s: ${failure instanceof Error ? failure.message : ''}`);
+    });
+  }
+}
+check(short.length === 0, `every mood paints on a film of any length: ${short.join('; ')}`);
+filmSec = 24;
+await painter.importUrl('https://example.test/a', 'film.mp4');
+await painter.request('mood.paint', { mood: 'wonder', replace: true });
 let refused = '';
 await painter.request('mood.paint', { mood: 'grief' }).catch((failure: unknown) => {
   refused = failure instanceof Error ? failure.message : '';
